@@ -11,8 +11,8 @@
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
  *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands off
  *   `done`; a list gives one handoff per turn (the last repeats). Without it, it hands off nothing
- * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands off
- *   `done`; without `done` it hands off nothing
+ * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
+ *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
  * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision and an incomplete plan
  *   unless `FAKE_ORCHESTRATION` names its own
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
@@ -32,6 +32,7 @@ import { dirname, join, resolve } from "node:path";
 import { EngineError, type Engine, type HarnessId, type Json, type McpServer, type ModelId, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
+import { HAND_OVER_TOOLS } from "../actions/hand-over-tool.ts";
 import { pointClientAt } from "../agents/message-client.ts";
 import { openMessageHost, type MessageHost } from "../agents/message-host.ts";
 import * as toolServer from "../agents/tool-server.ts";
@@ -238,14 +239,15 @@ function addAnswer(thread: Thread, turn: TurnId, startedAt: string, { result, te
   thread.requests.push({ turn, model: thread.model, startedAt, endedAt, usage: USAGE, costsUsd: null, callIds: [], ...failure });
 }
 
-async function play(thread: SessionId, { role, workspace }: toolServer.ThreadRecord, prompt: string, values: Values, outputSchema: object | undefined, stop: AbortSignal): Promise<Answer> {
+async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: string, values: Values, outputSchema: object | undefined, stop: AbortSignal): Promise<Answer> {
+  const { role, workspace } = record;
   const limitedCalls = noted<{ role: string }>("rate_limited").filter((call) => call.role === role).length;
   if (limitedCalls < Number(values.FAKE_RATE_LIMIT ?? 0)) {
     note("rate_limited", { sessionId: thread, role });
     return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
   if (role === "architect") return playArchitect(thread, prompt, values);
-  if (role === "planner") return playPlanner(thread, prompt, values);
+  if (role === "planner") return playPlanner(thread, workspace, prompt, values);
   const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
   const gate = values.FAKE_REVIEW_GATE;
@@ -288,13 +290,20 @@ async function applyGraphAs(thread: SessionId, changes: Json[]): Promise<void> {
   }
 }
 
-/** The planner's turn: its changes of the graph, then the turn's handoff; see the header. */
-async function playPlanner(thread: SessionId, prompt: string, values: Values): Promise<Answer> {
-  note("planning", { prompt });
+/** The planner's turn: its changes of the graph in the first one, then its hand-over; see the header. */
+async function playPlanner(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
+  const isFirstTurn = noted<{ thread: SessionId }>("planning").every((turn) => turn.thread !== thread);
+  note("planning", { thread, prompt });
   const { changes = [], done } = JSON.parse(values.FAKE_PLANNER ?? "{}") as { changes?: Json[]; done?: Json };
-  if (changes.length > 0) await applyGraphAs(thread, changes);
-  if (done === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
-  return { result: { status: "completed", output: done, usage: USAGE } };
+  if (isFirstTurn && changes.length > 0) await applyGraphAs(thread, changes);
+  if (done !== undefined) await callHandOverTool("planner_done", thread, workspace, done);
+  return { result: { status: "completed", usage: USAGE }, text: "done" };
+}
+
+/** Calls the hand-over tool `name` as the agent of `thread` does. */
+export async function callHandOverTool(name: string, thread: SessionId, workspace: string, params: Json): Promise<void> {
+  const tool = HAND_OVER_TOOLS.find((each) => each.name === name)!;
+  await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
 }
 
 /** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */

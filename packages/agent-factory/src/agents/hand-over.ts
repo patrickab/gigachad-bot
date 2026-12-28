@@ -80,6 +80,12 @@ async function openedTurn(session: AgentSession): Promise<OpenedTurn | null> {
 
 const isLimitReached = (turn: OpenedTurn): boolean => turn.refusals.length >= MAX_HAND_OVER_REFUSALS;
 
+/** Whether the opened turn may still take a hand-over: its refusals have not reached the limit. */
+export async function canHandOverAgain(session: AgentSession): Promise<boolean> {
+  const turn = await openedTurn(session);
+  return turn !== null && !isLimitReached(turn);
+}
+
 /** Before the turn is sent; null: it expects none. Replaces what an earlier turn of the session expected. */
 export async function openHandOver(session: AgentSession, turn: TurnHandOver<unknown> | null): Promise<void> {
   await append(session, { type: "opened", turn: randomUUID(), contract: turn?.contract.name ?? null, given: turn?.given ?? null });
@@ -99,8 +105,13 @@ export async function readHandOver<T>(session: AgentSession, contract: AgentCont
 export async function refuseHandOver(session: AgentSession, id: HandOverId, reason: string): Promise<boolean> {
   const turn = await openedTurn(session);
   if (turn?.accepted?.id === id) await append(session, { type: "refused", turn: turn.id, by: "effect", reason });
-  const refusedTurn = await openedTurn(session);
-  return refusedTurn !== null && !isLimitReached(refusedTurn);
+  return canHandOverAgain(session);
+}
+
+/** The opened turn's answer as a JSON text did not fit its contract: counts as a call the schema refused. */
+export async function refuseTextAnswer(session: AgentSession, reason: string): Promise<void> {
+  const turn = await openedTurn(session);
+  if (turn !== null) await append(session, { type: "refused", turn: turn.id, by: "schema", reason });
 }
 
 /** How often the opened turn's calls were refused: `malformed` by the schema, `refused` by the check or the effect. */
