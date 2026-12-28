@@ -44,7 +44,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`foundation/`](lib/foundation.md)         | Small helpers without knowledge of the app: running git, locks, safe file writes, text merging, child processes. |
 | [`host_files/`](lib/host_files.md)         | Reads, lists, watches and writes the host's files and mounted folders, and builds LaTeX projects. |
 | [`host_programs/`](lib/host_programs.md)   | Runs the host programs the browser works with: terminal processes, Neovim, Jupyter and project plugins. |
-| [`machine_sync/`](lib/machine_sync.md)     | Keeps the user's machines in step (logins, settings, usage) and chooses a machine for a job. |
+| [`machine_sync/`](lib/machine_sync.md)     | Keeps the user's machines in step, manages the Claude accounts Pi uses and chooses a machine for a job. |
 | [`model_access/`](lib/model_access.md)     | The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures. |
 | [`previews/`](lib/previews.md)             | Runs extra copies of the app: previews of factory tasks and workspaces, and warm copies that agents claim. |
 | [`storage/`](lib/storage.md)               | Keeps the users' data in PostgreSQL: documents, binary assets, settings, identities, changes and the schema. |

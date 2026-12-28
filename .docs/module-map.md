@@ -2,7 +2,7 @@
 
 GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
 
-The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in its native app on Linux, Windows or Android, or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code, as do the contracts, the schemas by which an agent hands over its result; `perf/` records how long the app's work takes and reports where time goes.
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in its native app on Linux, Windows or Android, or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code; `perf/` records how long the app's work takes, keeps the factory's figures and reports where time goes.
 
 One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
@@ -1120,7 +1120,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── latex.py                          HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates.
 │   │   │   ├── library.py                        `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only.
 │   │   │   ├── logins.py                         `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only.
-│   │   │   ├── machines.py                       HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts.
+│   │   │   ├── machines.py                       HTTP API of the user's machines and hosts: list and probe them for the UI, and answer what other hosts ask of this one.
 │   │   │   ├── models.py                         HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts.
 │   │   │   ├── neovim.py                         WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection.
 │   │   │   ├── ocr.py                            Streams the text and LaTeX formulas a vision model reads out of an image.
@@ -2325,10 +2325,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── background.py                     Periodic background work of the backend: how a job repeats, and how all jobs start and stop together.
 │       │   ├── clock.py                          Gives the current UTC time as an ISO 8601 text.
 │       │   ├── cron.py                           Five-field cron expressions (minute, hour, day of month, month, day of week) as slots on the clocks of a timezone.
-│       │   ├── file_lock.py                      Named locks that hold across processes, for work the backend's several workers must not do at once.
+│       │   ├── file_lock.py                      Locks that hold across processes, for work the backend's several workers must not do at once.
 │       │   ├── git.py                            The common way to run git commands, with a timeout and one error type, and to snapshot a folder's files as a tree.
 │       │   ├── git_worktree.py                   Manages git clones and their worktrees: clone, list, create, remove, and delete branches.
-│       │   ├── heavy_jobs.py                     Runs PDF parsing and deep research as separate processes in their own Python environment.
+│       │   ├── heavy_jobs.py                     Runs PDF parsing as separate processes in their own Python environment.
 │       │   ├── json_io.py                        Defines how the app writes and parses its stored JSON documents.
 │       │   ├── llm_json.py                       Pulls the JSON object out of a model's answer that wraps it in code fences or prose.
 │       │   ├── machine_settings.py               This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
@@ -2350,7 +2350,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── file_walk.py                      Lists a folder's files the way git would ignore them, for the file tree, file lists and search.
 │       │   ├── file_watch.py                     Reports changed files live from a set of watched files and folders that the caller can swap at any time.
 │       │   ├── git_diff.py                       Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions.
-│       │   ├── host_access.py                    Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
+│       │   ├── host_access.py                    Decides which host files privileged logins may open outside their mounted folders: all but secrets and system folders.
 │       │   ├── latex.py                          Builds LaTeX documents with latexmk and finds the root document of a LaTeX project.
 │       │   ├── latex_references.py               Repoints the references a LaTeX project holds to a file that was renamed.
 │       │   ├── latex_templates.py                LaTeX template sets in `templates/latex`: Beamer presentations with slide primitives and plain document templates such…
@@ -2372,7 +2372,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       │   ├── plugins.py                        Finds project plugins and runs each plugin's server as a process while it is in use.
 │       │   ├── pty_process.py                    A child process on a pseudo-terminal: bytes in and out, resizes, and a hangup on close.
 │       │   └── pyproject.toml                    ?
-│       ├── machine_sync/                         Keeps the user's machines in step (logins, settings, usage) and chooses a machine for a job.
+│       ├── machine_sync/                         Keeps the user's machines in step, manages the Claude accounts Pi uses and chooses a machine for a job.
 │       │   ├── __init__.py                       ?
 │       │   ├── claude_accounts.py                Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time.
 │       │   ├── claude_api_keys.py                API keys of the owner's Claude accounts: their credits pay for calls once every subscription is used up.

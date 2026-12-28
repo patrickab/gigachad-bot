@@ -8,16 +8,17 @@ Consumes:
 - Session entries of type `custom` with a known `factory-*` name and their timestamps
 - The user messages of a Pi coder's session, for the follow-ups
 - The JSON payload of `/factory start`
-- The reading and wording of review findings (findings.ts) and the rule for which severities reject (`agents/contracts`)
 
 Provides:
 - Which states rest, which are final and which wait for the factory's own next step
 - The reason prefix of a task blocked because it lost the engine, and the test for such a task resting without a runner
 - The cause code of a blocked task, read from how its stored reason begins; `other` for no reason or one it does not know
-- The task's snapshot: round, budget, last review, failure, merge result, notes and time spent; review findings in today's form, whatever form the entry holds
+- The task's snapshot: round, budget, last review, failure, merge result, notes and time spent
+- The rule that approves a review from its status and severities
 - The minor findings of a review's round, as published
 - The pool ids of the open question and of every handled message, where the log's entries carry one
 - The messages sent to a task after its request, for its reviewer: a Pi coder's user messages, a thread coder's `factory-message` entries
+- The shape of the entry that holds a coder's accepted hand-over (`coder_done`) with its id and round
 - Feedback texts for failed gates, conflicts, protected paths, missing tests, map gaps and review findings
 
 Invariants:
@@ -34,9 +35,10 @@ Facts:
 - A merge intent is written before the irreversible merge step and cleared by the next state or merge entry; it is how a resumed session tells whether the merge landed
 - Gate time is moved from the state it ran in to its own `gates` bucket
 - Unknown `factory-*` entries are skipped
+- A `factory-hand-over` entry leaves the snapshot unchanged: its readers take it from the log's entries
 - A question or message entry without a pool id is from before the message pools: a waiting task then has a question but no question id, and a `factory-message` entry leaves the snapshot as it is
 - `followUpMessages` must get a thread task's own log, not its merged transcript: there the factory's deliveries are user messages too
-- Gate and other feedback is kept short because thread coders pay per token, each shortened text naming where the full detail is; review feedback holds every rejecting finding whole
+- Gate and other feedback is kept short because thread coders pay per token, each shortened text naming where the full detail is; review feedback cuts each rejecting finding to its first line, `tasks.get` has them whole
 - `isFactoryPrompt` recognises the plain retry prompt by its exact text and the one after a failed merge by its opening words, so rewording those turns old ones into user messages
 
 ## Directory

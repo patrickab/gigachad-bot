@@ -23,6 +23,7 @@ Provides:
 
 Invariants:
 - Every HTTP route needs host access, and a thread id in the path passes the ownership check; each socket subscribe checks ownership itself
+- In a preview, a thread it did not create answers 409 to every HTTP method but GET, except answering a secret request and noting a widget error; the browser panel's socket is refused for it too
 - The legacy routes reach an engine thread's file through the factory record of the asked session; they check no thread owner
 - Between two reads of a factory agent the joined list grows only at its end, apart from tool results filling their call, so the own file's `harness` entries are left out beside threads
 - A created thread, fork or side question is registered to its user before the answer
