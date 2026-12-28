@@ -169,6 +169,11 @@ test("a coder's thread is listed its own factory actions and an orchestrator's t
   }
 });
 
+test("a thread that an older release granted factory_message still calls the message tool by that name", async () => {
+  const entry = await boundEntry("scout", ["factory_message"], "session-of-older-release");
+  expect((await callMcpTool(entry, "factory_message", { action: "list" })).text).toContain("You are in no pool");
+});
+
 test("two threads of one role are each listed report_finding with the categories of their own record", async () => {
   for (const name of ["style", "speed"]) {
     const session = `session-finding-${name}`;
@@ -358,8 +363,8 @@ test(
   async () => {
     await stopToolServer();
     await makeCurrent(await otherRelease());
-    const entry = await boundEntry("scout", ["factory_message"], "session-without-pool");
-    const supervisorGrant = await issueGrant({ role: "supervisor", tools: ["factory_message"] });
+    const entry = await boundEntry("scout", ["intercom"], "session-without-pool");
+    const supervisorGrant = await issueGrant({ role: "supervisor", tools: ["intercom"] });
     const outdatedPid = await serverPid();
     // No kind serves the pool: its messages are neither delivered nor sent back.
     const recipient = "post:nobody/retiring";
@@ -377,7 +382,7 @@ test(
       const text = `message ${texts.length}`;
       texts.push(text);
       posted.push(post(text));
-      toolCalls.push(callMcpTool(entry, "factory_message", { action: "list" }));
+      toolCalls.push(callMcpTool(entry, "intercom", { action: "list" }));
       await Bun.sleep(20);
     };
     // The issued grant holds the retiring server up until it is revoked.

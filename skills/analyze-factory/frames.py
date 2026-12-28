@@ -3,6 +3,7 @@
 - Loads `waves`, `tasks`, `agents`, `reviews` and `gates`, each row with the `tag` and `period` of its wave and with
   `periodMerged`, the merged tasks of that period
 - Loads `allReviews`, the reviews a reviewer ran for a task, wave or workspace, and `findings`, each with its `outcome`
+- Loads `messages`, those between agents, with the `tag` and `period` of their wave where they have one
 - `field` names a value inside nested columns
 """
 
@@ -10,7 +11,7 @@ from datetime import UTC, datetime, timedelta
 
 import polars as pl
 
-from perf.factory_records import AGENTS, GATES, REVIEWS, TASKS, WAVES, scan
+from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, scan
 from perf.review_records import WORKSPACE_REVIEWS, finding_outcomes
 
 RECENT_FROM = datetime.now(UTC) - timedelta(days=7)
@@ -56,6 +57,7 @@ _of_wave = waves.lazy().select("wave", "tag", "period", "periodMerged")
 tasks = scan(TASKS).join(_of_wave, on="wave", how="left").collect()
 agents = scan(AGENTS).join(_of_wave, on="wave", how="left").collect()
 reviews = scan(REVIEWS).join(_of_wave, on="wave", how="left").collect()
+messages = scan(MESSAGES).join(_of_wave, on="wave", how="left").collect()
 
 # The runs `factory insights` counts: of waves with run facts, and of a plan outside its waves.
 _covered_waves = waves.filter("isCovered")["wave"].implode()

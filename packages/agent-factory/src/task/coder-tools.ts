@@ -1,6 +1,6 @@
 /**
  * The declarations of the retired `factory_ask_supervisor` and `factory_note`, which only coder and documenter threads
- * of an older release are granted; the others write to their partner with `factory_message` (`agents/message-host.ts`).
+ * of an older release are granted; the others write to their partner with `intercom` (`agents/message-host.ts`).
  * `actions/agent-tools.ts` runs them; the check of a call is `tool-outbox.ts`'s.
  */
 import { obj, oneOf, opt, str } from "harness-bridge/schema";

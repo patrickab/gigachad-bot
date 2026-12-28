@@ -77,7 +77,7 @@ afterEach(async () => {
 });
 
 async function call(session: string, input: { [key: string]: Json }): Promise<ToolResult> {
-  const tool = createPoolTool({ name: "pool", owner, store, post: async (draft) => store.append(draft).message });
+  const tool = createPoolTool({ name: "pool", textOf: (message) => agentText(message, { toolName: "pool", owner }), owner, store, post: async (draft) => store.append(draft).message });
   return tool.call(input, { session: session as SessionId } as ToolContext);
 }
 
@@ -104,6 +104,7 @@ test.each([
 test("a message the closing pools had stored is not to be sent again", async () => {
   const delivery = createDelivery({ owner, engine: new FakeEngine([]), store, agentText: async () => ({ text: "", summary: "" }) });
   const tool = createPoolTool({
+    textOf: (message) => agentText(message, { toolName: "pool", owner }),
     name: "pool",
     owner,
     store,

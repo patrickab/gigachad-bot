@@ -2,11 +2,14 @@
  * The `figures.export` answer through its action (contract factory-figures-answer): its figures against those of
  * `insights` and `waves.table`, its keys over two exports, `from`, a gate run's outcome and that no text gets out.
  */
-import { expect } from "bun:test";
+import { afterEach, expect } from "bun:test";
 import type { SessionFigures, WaveTableRow } from "../answers.ts";
 import { recordRunFact, type GateFact } from "../base/run-facts.ts";
 import { INFRA_EXIT, KILLED_EXIT } from "../task/state.ts";
 import { callAction } from "../core.ts";
+import { pointClientAt } from "../agents/message-client.ts";
+import type { MessageTrace } from "../agents/message-host.ts";
+import { derivedMessageId } from "../agents/messages.ts";
 import type { Kept } from "../agents/metrics.ts";
 import { appendWaveEvents, createWave } from "../wave/wave-store.ts";
 import type { WaveEvent } from "../wave/wave-record.ts";
@@ -14,6 +17,7 @@ import { appendWorkspaceReview } from "../workspace/workspace-review-log.ts";
 import { declaration, REVIEWER, useWaveFixture, uuid } from "../wave/wave-test-kit.ts";
 
 const test = useWaveFixture();
+afterEach(() => pointClientAt(null));
 
 const COVERED = uuid(1);
 const UNCOVERED = uuid(2);
@@ -224,4 +228,29 @@ test("no title, name, finding, report or prompt of the records is in the answer"
   const figures = await callAction("figures.export");
   expect(figures.waves).toHaveLength(2);
   expect(JSON.stringify(figures)).not.toContain(TEXT);
+});
+
+test("messages are rows with roles, tasks, delivery and answer; from repeats those still open or answered since", async () => {
+  await finishedWave(COVERED, 10, true);
+  const [question, answer, lost, early] = ["question", "answer", "lost", "early"].map((name) => derivedMessageId(name)) as [MessageTrace["id"], MessageTrace["id"], MessageTrace["id"], MessageTrace["id"]];
+  const coder = `post:coder/${COVERED}/a` as const;
+  const reviewer = "reviewer-session" as MessageTrace["from"];
+  const wavePool = { pool: `wave/${COVERED}`, question: null, outcome: "delivered" as const };
+  const traces: MessageTrace[] = [
+    { ...wavePool, id: early, kind: "message", from: coder, to: reviewer, at: at(9, 0), settledAt: at(9, 1) },
+    { ...wavePool, id: question, kind: "question", from: reviewer, to: coder, at: at(10, 0), settledAt: at(10, 1) },
+    { ...wavePool, id: answer, kind: "answer", from: coder, to: reviewer, at: at(12, 0), settledAt: at(12, 0), question },
+    { id: lost, kind: "message", pool: `orchestrator/${COVERED}`, from: `post:supervisor/orchestrator/${COVERED}`, to: `post:orchestrator/${COVERED}`, at: at(9, 0), question: null, outcome: null, settledAt: null },
+  ];
+  pointClientAt({ answer: async () => traces });
+
+  const { messages } = await callAction("figures.export");
+  const byId = new Map(messages.map((row) => [row.id as string, row]));
+  expect(byId.get(question)).toEqual({
+    id: question, kind: "question", pool: "wave", wave: COVERED, fromRole: "reviewer", toRole: "coder", fromTask: null, toTask: taskId(COVERED, "a"),
+    sentAt: at(10, 0), settledAt: at(10, 1), outcome: "delivered", settleMs: 60_000, answeredAt: at(12, 0), answerMs: 7_200_000,
+  });
+  expect(byId.get(lost)).toMatchObject({ pool: "orchestrator", fromRole: "supervisor", toRole: "orchestrator", outcome: null, settleMs: null });
+  const recent = await callAction("figures.export", { from: at(11, 0) });
+  expect(recent.messages.map(({ id }) => id as string).sort()).toEqual([question, answer, lost].map(String).sort());
 });

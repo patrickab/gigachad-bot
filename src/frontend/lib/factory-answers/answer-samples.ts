@@ -6459,6 +6459,40 @@ export const ANSWER_SAMPLES: {
         "tests": null,
         "merges": 2
       }
+    ],
+    "messages": [
+      {
+        "id": "5b1c0000-1111-4222-8333-944445555666",
+        "kind": "question",
+        "pool": "wave",
+        "wave": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
+        "fromRole": "coder",
+        "toRole": "coder",
+        "fromTask": "4ae7325b-1111-4222-8333-944445555666",
+        "toTask": "0be11a5e-1111-4222-8333-944445555666",
+        "sentAt": "2025-01-02T10:06:00.000Z",
+        "settledAt": "2025-01-02T10:06:02.000Z",
+        "outcome": "delivered",
+        "settleMs": 2000,
+        "answeredAt": "2025-01-02T10:08:00.000Z",
+        "answerMs": 120000
+      },
+      {
+        "id": "5b1c0001-1111-4222-8333-944445555666",
+        "kind": "message",
+        "pool": "repository",
+        "wave": null,
+        "fromRole": "supervisor",
+        "toRole": null,
+        "fromTask": null,
+        "toTask": null,
+        "sentAt": "2025-01-02T10:07:00.000Z",
+        "settledAt": null,
+        "outcome": null,
+        "settleMs": null,
+        "answeredAt": null,
+        "answerMs": null
+      }
     ]
   },
   "reviews.findings": {

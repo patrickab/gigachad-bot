@@ -81,11 +81,11 @@ async function connect(endpoint: McpEndpoint): Promise<ToolClient> {
   };
 }
 
-type FakeSession = Pick<SessionSummary, "id" | "title" | "workspace" | "status" | "updatedAt" | "archived">;
+type FakeSession = Pick<SessionSummary, "id" | "title" | "workspace" | "status" | "updatedAt" | "archived" | "visibility">;
 
 /** An idle session that just changed, but for `details`. */
 export function fakeSession(id: string, details: Partial<Omit<FakeSession, "id">> = {}): FakeSession {
-  const session = { title: "", workspace: `/work/${id}`, status: "idle", updatedAt: new Date().toISOString(), archived: false } as const;
+  const session = { title: "", workspace: `/work/${id}`, status: "idle", updatedAt: new Date().toISOString(), archived: false, visibility: "listed" } as const;
   return { ...session, ...details, id: id as SessionId };
 }
 

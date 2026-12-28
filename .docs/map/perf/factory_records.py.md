@@ -22,15 +22,16 @@ Keeps records of the agent factory for good, one table per kind of record, and r
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`REVIEWS`](#interface-REVIEWS) | constant | ×3 | ×6 |  | `perf/factory_records.py:255-285` |
-| [`scan`](#interface-scan) | function | ×3 | ×15 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:312-324` |
+| [`scan`](#interface-scan) | function | ×3 | ×16 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:335-347` |
 | [`AGENTS`](#interface-AGENTS) | constant | ×2 | ×3 |  | `perf/factory_records.py:230-254` |
 | [`GATES`](#interface-GATES) | constant | ×2 | ×3 |  | `perf/factory_records.py:286-309` |
+| [`MESSAGES`](#interface-MESSAGES) | constant | ×2 | ×4 |  | `perf/factory_records.py:310-332` |
 | [`TASKS`](#interface-TASKS) | constant | ×2 | ×4 |  | `perf/factory_records.py:206-229` |
 | [`Table`](#interface-Table) | class | ×2 | ×8 | A kind of record. | `perf/factory_records.py:51-89` |
 | [`WAVES`](#interface-WAVES) | constant | ×2 | ×5 |  | `perf/factory_records.py:173-205` |
 | [`TIME`](#interface-TIME) | constant | ×1 | ×2 |  | `perf/factory_records.py:92` |
-| [`root_dir`](#interface-root_dir) | function | ×1 | ×1 | Return the folder all records and their export's state lie in. | `perf/factory_records.py:359-363` |
-| [`upsert`](#interface-upsert) | function | ×1 | ×1 | Store `rows`, each replacing the stored row of its key as a whole, in one step for readers and after a crash. | `perf/factory_records.py:327-344` |
+| [`root_dir`](#interface-root_dir) | function | ×1 | ×1 | Return the folder all records and their export's state lie in. | `perf/factory_records.py:382-386` |
+| [`upsert`](#interface-upsert) | function | ×1 | ×1 | Store `rows`, each replacing the stored row of its key as a whole, in one step for readers and after a crash. | `perf/factory_records.py:350-367` |
 | [`CODER_FIGURES`](#interface-CODER_FIGURES) | constant | ×0 | ×0 |  | `perf/factory_records.py:146-154` |
 | [`CODER_FLOW`](#interface-CODER_FLOW) | constant | ×0 | ×0 |  | `perf/factory_records.py:97-99` |
 | [`CODER_TIME`](#interface-CODER_TIME) | constant | ×0 | ×0 |  | `perf/factory_records.py:136-145` |
@@ -50,7 +51,7 @@ Keeps records of the agent factory for good, one table per kind of record, and r
 | [`TABLE_NAME_PATTERN`](#interface-TABLE_NAME_PATTERN) | constant | ×0 | ×0 |  | `perf/factory_records.py:28` |
 | [`TASK_ROUNDS`](#interface-TASK_ROUNDS) | constant | ×0 | ×0 |  | `perf/factory_records.py:109-122` |
 | [`WAKE_UPS`](#interface-WAKE_UPS) | constant | ×0 | ×0 |  | `perf/factory_records.py:95` |
-| [`sizes`](#interface-sizes) | function | ×0 | ×0 | Describe every table found on disk, by name; `bytes_per_week` is null for one younger than `GROWTH_WEEKS`. | `perf/factory_records.py:347-356` |
+| [`sizes`](#interface-sizes) | function | ×0 | ×0 | Describe every table found on disk, by name; `bytes_per_week` is null for one younger than `GROWTH_WEEKS`. | `perf/factory_records.py:370-379` |
 
 <a id="interface-REVIEWS"></a>
 
@@ -62,7 +63,7 @@ REVIEWS
 
 <a id="interface-scan"></a>
 
-**`scan`** · `perf/factory_records.py:312-324` · function · ×3 files · ×15 uses
+**`scan`** · `perf/factory_records.py:335-347` · function · ×3 files · ×16 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame
@@ -86,6 +87,14 @@ AGENTS
 
 ```python
 GATES
+```
+
+<a id="interface-MESSAGES"></a>
+
+**`MESSAGES`** · `perf/factory_records.py:310-332` · constant · ×2 files · ×4 uses
+
+```python
+MESSAGES
 ```
 
 <a id="interface-TASKS"></a>
@@ -141,7 +150,7 @@ TIME
 
 <a id="interface-root_dir"></a>
 
-**`root_dir`** · `perf/factory_records.py:359-363` · function · ×1 files · ×1 uses
+**`root_dir`** · `perf/factory_records.py:382-386` · function · ×1 files · ×1 uses
 
 ```python
 def root_dir() -> Path
@@ -151,7 +160,7 @@ Return the folder all records and their export's state lie in.
 
 <a id="interface-upsert"></a>
 
-**`upsert`** · `perf/factory_records.py:327-344` · function · ×1 files · ×1 uses
+**`upsert`** · `perf/factory_records.py:350-367` · function · ×1 files · ×1 uses
 
 ```python
 def upsert(table: Table, rows: pl.DataFrame) -> None
@@ -316,7 +325,7 @@ WAKE_UPS
 
 <a id="interface-sizes"></a>
 
-**`sizes`** · `perf/factory_records.py:347-356` · function · ×0 files · ×0 uses
+**`sizes`** · `perf/factory_records.py:370-379` · function · ×0 files · ×0 uses
 
 ```python
 def sizes() -> pl.DataFrame

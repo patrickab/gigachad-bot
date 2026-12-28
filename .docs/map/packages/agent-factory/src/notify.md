@@ -69,7 +69,7 @@ Pool messages take another way through the same look: `supervisor-inbox.ts` find
 | [`releaseSendings`](notify/notified.ts.md#interface-releaseSendings) | function | ×1 | ×1 | Undoes the claims of `sendings` (ids) that reached nobody: their keys are due again. One undone already is skipped. | `packages/agent-factory/src/notify/notified.ts:70-73` |
 | [`reportPlannerChanges`](notify/planner-report.ts.md#interface-reportPlannerChanges) | function | ×1 | ×1 | Tells each supervisor of the plans run `run` changed what changed there and why; none changed: tells nobody. `log`: the… | `packages/agent-factory/src/notify/planner-report.ts:157-177` |
 | [`sessionOfPost`](notify/supervisor-inbox.ts.md#interface-sessionOfPost) | function | ×1 | ×2 | The session that gets the messages of a supervisor's post now; null: nobody supervises there. | `packages/agent-factory/src/notify/supervisor-inbox.ts:78-80` |
-| [`takeOverOlderPlanMessages`](notify/older-plan-messages.ts.md#interface-takeOverOlderPlanMessages) | function | ×1 | ×1 | Posts what waits in the older files. A repository that fails goes to `onError`; its messages come with the next call. | `packages/agent-factory/src/notify/older-plan-messages.ts:122-131` |
+| [`takeOverOlderPlanMessages`](notify/older-plan-messages.ts.md#interface-takeOverOlderPlanMessages) | function | ×1 | ×1 | Posts what waits in the older files. A repository that fails goes to `onError`; its messages come with the next call. | `packages/agent-factory/src/notify/older-plan-messages.ts:123-132` |
 | [`taskCause`](notify/decisions.ts.md#interface-taskCause) | function | ×1 | ×4 | The cause of an action on task `id`. `asked`: only a task in `waiting_answer` or `blocked` is settled (null: not a… | `packages/agent-factory/src/notify/decisions.ts:72-78` |
 | [`waitingPosts`](notify/supervisor-inbox.ts.md#interface-waitingPosts) | function | ×1 | ×2 | The posts of known form with undelivered messages. | `packages/agent-factory/src/notify/supervisor-inbox.ts:70-75` |
 
@@ -235,7 +235,7 @@ export async function sessionOfPost(post: SupervisorPost): Promise<string | null
 
 The session that gets the messages of a supervisor's post now; null: nobody supervises there.
 
-**`takeOverOlderPlanMessages`** · `packages/agent-factory/src/notify/older-plan-messages.ts:122-131` · function · ×1 files · ×1 uses
+**`takeOverOlderPlanMessages`** · `packages/agent-factory/src/notify/older-plan-messages.ts:123-132` · function · ×1 files · ×1 uses
 
 ```ts
 export async function takeOverOlderPlanMessages(onError: (error: unknown) => void): Promise<void>

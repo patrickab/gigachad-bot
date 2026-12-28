@@ -328,7 +328,7 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
       }
       if (by === "orchestrator" && taskId === null) {
         // One without a message id was not asked through the pools, so the message tool cannot reply to it.
-        const answering = message === undefined ? "waves.message" : "factory_message or waves.message";
+        const answering = message === undefined ? "waves.message" : "the factory's intercom or waves.message";
         const title = `the orchestrator of wave ${view.tag} asks: answer it with ${answering}`;
         const needsAnswer = isOrchestratorQuestionOpenAt(events as readonly WaveEvent[], index) && !waveFinal(view.stage);
         // The row stays `waves.message` alone: by exactly it the app offers its button to answer.

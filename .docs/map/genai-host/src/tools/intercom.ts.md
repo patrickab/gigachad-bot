@@ -44,13 +44,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:50-58` |
-| [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Rejects when the state in `stateDirectory` cannot be read. | `genai-host/src/tools/intercom.ts:37-47` |
-| [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/intercom.ts:7` |
+| [`knownSession`](#interface-knownSession) | function | ×1 | ×2 | The engine's summary of `session`, undefined when it does not know the session. | `genai-host/src/tools/intercom.ts:53-61` |
+| [`openIntercom`](#interface-openIntercom) | function | ×1 | ×1 | Rejects when the state in `stateDirectory` cannot be read. | `genai-host/src/tools/intercom.ts:40-50` |
+| [`INTERCOM_TOOL_NAME`](#interface-INTERCOM_TOOL_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/intercom.ts:10` |
 
 <a id="interface-knownSession"></a>
 
-**`knownSession`** · `genai-host/src/tools/intercom.ts:50-58` · function · ×1 files · ×2 uses
+**`knownSession`** · `genai-host/src/tools/intercom.ts:53-61` · function · ×1 files · ×2 uses
 
 ```ts
 export async function knownSession(engine: SessionLookup, session: SessionId): Promise<SessionSummary | undefined>
@@ -60,7 +60,7 @@ The engine's summary of `session`, undefined when it does not know the session.
 
 <a id="interface-openIntercom"></a>
 
-**`openIntercom`** · `genai-host/src/tools/intercom.ts:37-47` · function · ×1 files · ×1 uses
+**`openIntercom`** · `genai-host/src/tools/intercom.ts:40-50` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openIntercom(engine: SessionDirectory & Pick<Engine, "injectContext">, stateDirectory: string): Promise<MessagePools>
@@ -70,7 +70,7 @@ Rejects when the state in `stateDirectory` cannot be read.
 
 <a id="interface-INTERCOM_TOOL_NAME"></a>
 
-**`INTERCOM_TOOL_NAME`** · `genai-host/src/tools/intercom.ts:7` · constant · ×0 files · ×0 uses
+**`INTERCOM_TOOL_NAME`** · `genai-host/src/tools/intercom.ts:10` · constant · ×0 files · ×0 uses
 
 ```ts
 export const INTERCOM_TOOL_NAME

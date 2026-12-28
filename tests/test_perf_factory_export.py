@@ -16,7 +16,7 @@ import pytest
 from lib.factory_client.factory_workspaces import WorkspaceFinding, WorkspaceReview
 from lib.threads import workspace_reviews
 from lib.threads.workspace_reviews import FixReport
-from perf.factory_records import AGENTS, GATES, REVIEWS, TASKS, WAVES, Table, scan
+from perf.factory_records import AGENTS, GATES, MESSAGES, REVIEWS, TASKS, WAVES, Table, scan
 from perf.review_records import REVIEW_FINDINGS, REVIEW_TEXTS, TRANSLATIONS, WORKSPACE_REVIEWS, WORKSPACE_ROUNDS
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
@@ -25,7 +25,7 @@ FACTORY_SOURCE = REPOSITORY / "packages/agent-factory/src"
 SAMPLE = json.loads((FACTORY_SOURCE / "figures-export-sample.json").read_text())
 FINDINGS_SAMPLE = json.loads((FACTORY_SOURCE / "review-findings-sample.json").read_text())
 TEXTS_SAMPLE = json.loads((FACTORY_SOURCE / "review-texts-sample.json").read_text())
-TABLES = (WAVES, TASKS, AGENTS, REVIEWS, GATES)
+TABLES = (WAVES, TASKS, AGENTS, REVIEWS, GATES, MESSAGES)
 RELEASE = "a" * 40
 ACTION = "figures.export"
 FINDINGS_ACTION = "reviews.findings"

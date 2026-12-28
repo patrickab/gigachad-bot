@@ -41,3 +41,9 @@ test.each<[string, Parameters<typeof takesUp>[0], MessageName[]]>([
 ])("a task %s is taken up by exactly its messages", (_, task, expected) => {
   expect(ALL.filter((name) => takesUp(task, MESSAGES[name]))).toEqual(expected);
 });
+
+test("a message of another agent of the wave takes up no task", () => {
+  const fromWave = ALL.map((name) => ({ ...MESSAGES[name], pool: "wave/w1" }) as PoolMessage);
+  const states = ["waiting_answer", "blocked", "reviewing", "running"] as const;
+  expect(states.flatMap((state) => fromWave.filter((message) => takesUp({ state, ...inWave }, message)))).toEqual([]);
+});

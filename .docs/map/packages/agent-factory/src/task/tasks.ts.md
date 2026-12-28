@@ -73,6 +73,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](coder-inbox.ts.md)
@@ -120,11 +121,11 @@ Facts:
 | [`taskLockPath`](#interface-taskLockPath) | function | ×6 | ×11 |  | `packages/agent-factory/src/task/tasks.ts:114-116` |
 | [`tasksDir`](#interface-tasksDir) | function | ×5 | ×7 |  | `packages/agent-factory/src/task/tasks.ts:93-95` |
 | [`lockTask`](#interface-lockTask) | function | ×4 | ×5 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:269-271` |
+| [`readStoredTask`](#interface-readStoredTask) | function | ×4 | ×7 | The task's record; null only when none is stored. Any other failure throws as `readTask`. | `packages/agent-factory/src/task/tasks.ts:180-188` |
 | [`tagInGroup`](#interface-tagInGroup) | function | ×4 | ×4 | Whether `tag` is `group` or lies under it: `a` holds `a/b`, not `ab`. | `packages/agent-factory/src/task/tasks.ts:79-81` |
 | [`indexedTasks`](#interface-indexedTasks) | function | ×3 | ×4 | Every task's index line, in no order; reads only the records the index lacks, and adds them to it. An invalid record is… | `packages/agent-factory/src/task/tasks.ts:227-237` |
 | [`isCancelRequested`](#interface-isCancelRequested) | function | ×3 | ×5 |  | `packages/agent-factory/src/task/tasks.ts:154-156` |
 | [`isHeldByPi`](#interface-isHeldByPi) | function | ×3 | ×4 | Whether a user's Pi session holds the task's lock (`lockTaskInPi`): it works the task, and there is no runner. The mark… | `packages/agent-factory/src/task/tasks.ts:302-304` |
-| [`readStoredTask`](#interface-readStoredTask) | function | ×3 | ×6 | The task's record; null only when none is stored. Any other failure throws as `readTask`. | `packages/agent-factory/src/task/tasks.ts:180-188` |
 | [`signalTaskChanged`](#interface-signalTaskChanged) | function | ×3 | ×5 | Tells watchers of `tasksDir()` to read the task again; call it once the news can be read in the task's log. Never… | `packages/agent-factory/src/task/tasks.ts:137-143` |
 | [`ContractStamp`](#interface-ContractStamp) | type | ×2 | ×5 | A contract as a task saw it: the hash of the whole and of each fact (by its path in the store). | `packages/agent-factory/src/task/tasks.ts:65` |
 | [`sessionTask`](#interface-sessionTask) | function | ×2 | ×2 | The record of the task whose Pi session is `sessionId`. Reads every record: for a user's own Pi, which knows no task… | `packages/agent-factory/src/task/tasks.ts:252-254` |
@@ -216,6 +217,16 @@ export async function lockTask(id: string): Promise<void>
 
 Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it.
 
+<a id="interface-readStoredTask"></a>
+
+**`readStoredTask`** · `packages/agent-factory/src/task/tasks.ts:180-188` · function · ×4 files · ×7 uses
+
+```ts
+export async function readStoredTask(id: string): Promise<TaskRecord | null>
+```
+
+The task's record; null only when none is stored. Any other failure throws as `readTask`.
+
 <a id="interface-tagInGroup"></a>
 
 **`tagInGroup`** · `packages/agent-factory/src/task/tasks.ts:79-81` · function · ×4 files · ×4 uses
@@ -254,16 +265,6 @@ export async function isHeldByPi(id: string): Promise<boolean>
 
 Whether a user's Pi session holds the task's lock (`lockTaskInPi`): it works the task, and there is no runner. The mark
 a crashed Pi left is of a process that does not hold the lock.
-
-<a id="interface-readStoredTask"></a>
-
-**`readStoredTask`** · `packages/agent-factory/src/task/tasks.ts:180-188` · function · ×3 files · ×6 uses
-
-```ts
-export async function readStoredTask(id: string): Promise<TaskRecord | null>
-```
-
-The task's record; null only when none is stored. Any other failure throws as `readTask`.
 
 <a id="interface-signalTaskChanged"></a>
 

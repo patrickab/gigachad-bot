@@ -25,9 +25,9 @@ import { addUsage, isRecord } from "../base/util.ts";
 import { lockHeld } from "../base/lock.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessions, type AgentRecord } from "../agents/agent-runs.ts";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { parsePool } from "../agents/messages.ts";
 import { callUsage } from "../agents/metrics.ts";
+import { isMessageTool } from "../agents/session-figures.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
 import { orchestratorTurnAt, type OrchestratorTurn, type WaveEvent } from "./wave-record.ts";
 import { waveDir } from "./wave-store.ts";
@@ -53,7 +53,7 @@ const TELLING_ACTIONS: readonly unknown[] = ["send", "ask", "reply"];
 export function isActingCall({ name, arguments: { action }, isRefused }: OrchestratorCall): boolean {
   if (isRefused === true) return false;
   if (name === "factory") return CHANGING_ACTIONS.includes(action);
-  if (name === MESSAGE_TOOL_NAME) return TELLING_ACTIONS.includes(action);
+  if (isMessageTool(name)) return TELLING_ACTIONS.includes(action);
   return name === "contract_write" || name === RULE_ON_FINDINGS.name;
 }
 
@@ -90,7 +90,7 @@ function quotedQuestions(prompt: string): QuotedQuestion[] {
 /** Marks `call` with what its tool result says. */
 function applyResult(call: OrchestratorCall, result: Record<string, unknown>): void {
   if (result.isError === true) call.isRefused = true;
-  else if (call.name === MESSAGE_TOOL_NAME) call.repliedTo = REPLY_RESULT.exec(messageText(result))?.[1];
+  else if (isMessageTool(call.name)) call.repliedTo = REPLY_RESULT.exec(messageText(result))?.[1];
 }
 
 function orchestratorTurns(entries: Record<string, unknown>[]): SessionTurn[] {

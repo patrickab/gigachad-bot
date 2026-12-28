@@ -100,7 +100,7 @@ Follow the steps in order. Each says what is specific to a new machine and links
 
 | Units | Installed from | With |
 | --- | --- | --- |
-| `gigachad-bot`, `gigachad-bot-genai-host`, `gigachad-bot-pi-engine`, `gigachad-bot-preview-gate`, `gigachad-bot-catch-up.timer` | Production checkout | `deploy/install-systemd-service.sh` |
+| `gigachad-bot`, `gigachad-bot-genai-host`, `gigachad-bot-pi-engine`, `gigachad-bot-preview-gate`, `gigachad-bot-catch-up.timer`, `gigachad-bot-backup.timer` | Production checkout | `deploy/install-systemd-service.sh` |
 | `gigachad-bot-dev` (runs `run.sh`) | Main checkout | `deploy/install-systemd-service.sh --development` |
 | `repo-map-explorer` | Main checkout | A link to the unit file |
 

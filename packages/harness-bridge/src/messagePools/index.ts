@@ -14,6 +14,7 @@ export type {
   Address,
   MessageId,
   MessagePools,
+  MessageRecord,
   NewPoolMessage,
   Pool,
   PoolMember,
@@ -31,7 +32,8 @@ const RETENTION_MS = 30 * DAY_MS;
  * Opens the pools of one message store. To reach sessions by their own id, hand them to `createToolServer` as
  * `messagePools`, with the same `engine`; posts need no tool server.
  * - `statePath`: file of the message store; its directory is created
- * - `toolName`: the name of the agents' tool, which the texts agents read mention
+ * - `toolName`: the name of the agents' tool
+ * - `nameInTexts`: what the texts agents read call it, for agents that hold tools of several pools; default `toolName`
  * - Rejects when the store cannot be read, or while other pools hold it open, also those of another process
  */
 export async function openMessagePools(options: {
@@ -39,8 +41,9 @@ export async function openMessagePools(options: {
   engine: Pick<Engine, "injectContext">;
   statePath: string;
   toolName: string;
+  nameInTexts?: string;
 }): Promise<MessagePools> {
-  const { owner, engine, statePath, toolName } = options;
+  const { owner, engine, statePath, toolName, nameInTexts = toolName } = options;
   const store = await openMessageStore(statePath);
 
   function pruneExpired(): void {
@@ -51,17 +54,18 @@ export async function openMessagePools(options: {
     }
   }
 
-  const textOf = (message: PoolMessage) => agentText(message, { toolName, owner });
+  const textOf = (message: PoolMessage) => agentText(message, { toolName: nameInTexts, owner });
 
   const delivery = createDelivery({ owner, engine, store, agentText: textOf });
   pruneExpired();
   const pruneTimer = setInterval(pruneExpired, DAY_MS);
 
   const pools: MessagePools = {
-    tool: createPoolTool({ name: toolName, owner, store, post: delivery.post }),
+    tool: createPoolTool({ name: toolName, textOf, owner, store, post: delivery.post }),
     post: async (message) => delivery.post(checkedMessage(message)),
     openQuestions: delivery.openQuestions,
     pendingPosts: delivery.pendingPosts,
+    history: delivery.history,
     textOf,
     pending: delivery.pending,
     confirm: delivery.confirmPost,

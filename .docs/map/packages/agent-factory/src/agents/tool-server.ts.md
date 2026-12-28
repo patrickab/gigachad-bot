@@ -78,6 +78,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](../plan/run-kinds.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
@@ -87,7 +88,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readThreadRecord`](#interface-readThreadRecord) | function | ×9 | ×11 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:160-162` |
+| [`readThreadRecord`](#interface-readThreadRecord) | function | ×10 | ×14 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:160-162` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×6 | ×9 |  | `packages/agent-factory/src/agents/tool-server.ts:48` |
 | [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×5 | ×8 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`ThreadRecord`](#interface-ThreadRecord) | type | ×4 | ×11 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:99-109` |
@@ -122,7 +123,7 @@ Facts:
 
 <a id="interface-readThreadRecord"></a>
 
-**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:160-162` · function · ×9 files · ×11 uses
+**`readThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:160-162` · function · ×10 files · ×14 uses
 
 ```ts
 export function readThreadRecord(session: string): Promise<ThreadRecord | null>

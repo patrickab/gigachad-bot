@@ -141,7 +141,7 @@ async function tellSupervisor(repo: string, session: string, planTexts: readonly
   const text = [
     "The planner changed the graph of your plans:",
     ...planTexts,
-    "To object: change it back with `graph.apply`, or write to `planner` (`factory_message`), who reads it at its next run.",
+    "To object: change it back with `graph.apply`, or write to `planner` (the factory's intercom), who reads it at its next run.",
   ].join("\n");
   await postMessage({
     id: derivedMessageId(run, session),

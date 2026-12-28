@@ -1,4 +1,7 @@
-/** Opens the message pool in which every agent session may message every other one, also a terminal Pi the engine does not know. */
+/**
+ * Opens the message pool in which every agent session may message every other one, also a terminal Pi the engine does not know.
+ * A hidden session, e.g. a factory agent, is no member: it has no tool of this pool, its program's own pools reach it.
+ */
 import { join } from "node:path";
 import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
 import { openMessagePools, type MessagePools, type Pool, type PoolMember, type PoolOwner } from "harness-bridge/message-pools";
@@ -111,10 +114,10 @@ function sessionPoolOwner(engine: SessionDirectory, callers: JsonFileRecord<Call
     // An archived session is listed nowhere but still gets its messages and answers
     async standing(_pool, address) {
       const session = address as SessionId;
-      const isKnown = (await knownSession(engine, session)) !== undefined;
-      if (isKnown) {
+      const known = await knownSession(engine, session);
+      if (known !== undefined) {
         await forgetCallers([session]);
-        return { state: "member" };
+        return { state: isHidden(known) ? "unknown" : "member" };
       }
       const lastCallAt = (await callers.value()).get(session);
       const isRememberedCaller = lastCallAt !== undefined && isRemembered(lastCallAt);
@@ -142,7 +145,11 @@ async function unarchivedSessions(engine: Pick<Engine, "list">): Promise<Session
     summaries.push(...page.items);
     cursor = page.nextCursor ?? undefined;
   } while (cursor);
-  return summaries;
+  return summaries.filter((summary) => !isHidden(summary));
+}
+
+function isHidden({ visibility }: SessionSummary): boolean {
+  return visibility === "hidden";
 }
 
 function enginePeer({ id, title, workspace, status, updatedAt }: SessionSummary): Peer {

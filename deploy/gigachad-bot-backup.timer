@@ -1,0 +1,10 @@
+[Unit]
+Description=gigachad-bot database backup, weekly
+
+[Timer]
+OnCalendar=Mon 04:00
+# Made up for when the machine was off or asleep
+Persistent=true
+
+[Install]
+WantedBy=timers.target

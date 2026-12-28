@@ -37,6 +37,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`insights-summary.ts`](stats/insights-summary.ts.md)         | Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers. |
 | [`insights-task-times.ts`](stats/insights-task-times.ts.md)   | Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded. |
 | [`insights.ts`](stats/insights.ts.md)                         | Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan. |
+| [`message-rows.ts`](stats/message-rows.ts.md)                 | The messages of `figures.export`: one row per message the factory's pools still store, without what it says. |
 | [`plan-report.ts`](stats/plan-report.ts.md)                   | Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary. |
 | [`reviews-export.ts`](stats/reviews-export.ts.md)             | The `reviews.findings` and `reviews.texts` answers (contract review-records): what reviews of waves and workspaces… |
 
@@ -65,7 +66,7 @@ For the insights answer, `insights.ts` reads the waves' records, the recorded ru
 | [`InsightWave`](stats/insights.ts.md#interface-InsightWave) | type | ×2 | ×5 | One wave as the core reads it. `began`/`ended` ISO, `ended` null while it runs; `titles`: its tasks' titles by key. | `packages/agent-factory/src/stats/insights.ts:44-64` |
 | [`writePlanReport`](stats/plan-report.ts.md#interface-writePlanReport) | function | ×2 | ×2 | Rewrites `run/report.md` of the plan's store from its plan state and the state of its waves; nothing for a store that… | `packages/agent-factory/src/stats/plan-report.ts:575-586` |
 | [`coldResumeText`](stats/plan-report.ts.md#interface-coldResumeText) | function | ×1 | ×1 | Each role's cold resumes and their extra cost. | `packages/agent-factory/src/stats/plan-report.ts:248-250` |
-| [`figuresExport`](stats/figures-export.ts.md#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all. | `packages/agent-factory/src/stats/figures-export.ts:50-68` |
+| [`figuresExport`](stats/figures-export.ts.md#interface-figuresExport) | function | ×1 | ×1 | `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by… | `packages/agent-factory/src/stats/figures-export.ts:53-72` |
 | [`handOversOf`](stats/insights-hand-overs.ts.md#interface-handOversOf) | function | ×1 | ×1 | The counts of the scope's turns; a turn of an agent that works for no wave belongs to the scope of all waves alone. | `packages/agent-factory/src/stats/insights-hand-overs.ts:6-11` |
 | [`insightWaveOf`](stats/insights.ts.md#interface-insightWaveOf) | function | ×1 | ×1 | The wave from its kept record, else computed now from `look` (read here when the caller has none). | `packages/agent-factory/src/stats/insights.ts:184-205` |
 | [`insights`](stats/insights.ts.md#interface-insights) | function | ×1 | ×1 | The `insights` answer: every final wave with a kept record, or the wave `wave` (an id or its prefix; `not_found` when… | `packages/agent-factory/src/stats/insights.ts:128-144` |
@@ -104,13 +105,13 @@ export function coldResumeText(summary: ColdResumeSummary): string
 
 Each role's cold resumes and their extra cost.
 
-**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:50-68` · function · ×1 files · ×1 uses
+**`figuresExport`** · `packages/agent-factory/src/stats/figures-export.ts:53-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport>
 ```
 
-`from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all.
+`from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it and `messageRows` since it, by default all.
 
 **`handOversOf`** · `packages/agent-factory/src/stats/insights-hand-overs.ts:6-11` · function · ×1 files · ×1 uses
 

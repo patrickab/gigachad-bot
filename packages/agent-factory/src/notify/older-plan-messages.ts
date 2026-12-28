@@ -9,7 +9,8 @@
  *   alone is not enough, as the pools forget a delivered message after some time
  * - A message to a plan goes to the session that supervises it now; it waits while a live plan has none, or while the
  *   repository has no brainstorm. One whose plan has ended is dropped with a log line
- * - An architect has no seat in a pool: its message cannot come back to it, so its address is none the factory knows
+ * - An architect of that time has no seat in a pool: its message cannot come back to it, so its address is none the
+ *   factory knows
  * Consumes the plans' supervisors (`plan/`) and the pool client. The tool server's look at waiting messages
  * (`actions/thread-supervisors.ts`) repeats it, so what an older process writes later is taken over too.
  */

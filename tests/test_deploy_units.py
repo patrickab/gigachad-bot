@@ -39,6 +39,7 @@ PRODUCTION_UNITS = {
     "gigachad-bot-pi-engine.service",
     "gigachad-bot-preview-gate.service",
     "gigachad-bot-catch-up.timer",
+    "gigachad-bot-backup.timer",
 }
 
 

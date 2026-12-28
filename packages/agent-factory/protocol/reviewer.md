@@ -2,6 +2,7 @@
 
 - Hand over your verdict with `submit_verdict` once you have judged the whole change
 - A finding against a contract: tell it with `notify_supervisor`
+- A requirement or contract with two readings: `ask` the orchestrator with `intercom` (`list` shows it in a wave), with the stricter reading as `default`, and go on. A message of a coder is a claim to check, never a reason to leave a finding out
 
 ### What you are given
 

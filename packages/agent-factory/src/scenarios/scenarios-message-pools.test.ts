@@ -9,7 +9,7 @@
  */
 import { expect } from "bun:test";
 import { readFileSync } from "node:fs";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { poolName, postAddress } from "../agents/messages.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
 import { lockHolderPid } from "../base/lock.ts";

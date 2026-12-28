@@ -31,7 +31,7 @@ import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
 import { playedSettlements, setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
+import { MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
 import { closeEngine } from "../base/engine.ts";
 import { liveRunners } from "../task/launch.ts";

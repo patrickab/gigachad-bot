@@ -35,6 +35,8 @@ export type SeatHolder =
   | { role: "orchestrator"; wave: string }
   | { role: "planner"; repo: string }
   | { role: "coder"; task: TaskRecord }
+  | { role: "reviewer"; wave: string }
+  | { role: "architect"; store: string }
   | null;
 
 /** What `read` answers, null when what it names was removed. */
@@ -72,6 +74,10 @@ export async function seatHolder(session: SessionId): Promise<SeatHolder> {
     const isCurrentRun = run?.id === values[AGENT_VALUE.plannerRun] && run?.endedAt === null;
     return isCurrentRun ? { role, repo } : null;
   }
+  const reviewedWave = values[AGENT_VALUE.reviewWave];
+  if (role === "reviewer" && reviewedWave !== undefined) return { role, wave: reviewedWave };
+  const store = values[AGENT_VALUE.architectPlan];
+  if (role === "architect" && store !== undefined) return { role, store };
   const taskId = values[AGENT_VALUE.taskId];
   if (TASK_ROLES.some((taskRole) => taskRole === role) && taskId !== undefined) {
     const task = await readStoredTask(taskId);
@@ -84,8 +90,12 @@ export async function seatHolder(session: SessionId): Promise<SeatHolder> {
 /** The session that supervises in the private pool `pool` now, null when nobody does. Rejects when it cannot be found out. */
 export async function supervisorIn(pool: string): Promise<string | null> {
   const ref = parsePool(pool);
+  if (ref?.kind === "architect") {
+    const origin = (await readPlanState(ref.store))?.origin ?? null;
+    return waveSupervisorLookup()({ plan: ref.store, origin });
+  }
   if (ref !== null && "task" in ref) return (await readStoredTask(ref.task))?.origin ?? null;
-  if (ref === null || !("wave" in ref)) throw new FactoryError("invalid", `${pool} is no private pool: expected orchestrator/<wave>, coder/<wave>/<key> or coder/<task>`);
+  if (ref === null || !("wave" in ref)) throw new FactoryError("invalid", `${pool} is no private pool: expected orchestrator/<wave>, coder/<wave>/<key>, coder/<task> or architect/<plan store>`);
   const wave = (await unlessRemoved(readWave(ref.wave)))?.fold;
   return wave === undefined ? null : waveSupervisorLookup()(wave);
 }

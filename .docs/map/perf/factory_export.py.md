@@ -20,29 +20,30 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Answer`](#interface-Answer) | class | ×0 | ×0 | The factory's answer to one action: who computed it and its lists of rows by their name in the answer. | `perf/factory_export.py:66-70` |
+| [`Answer`](#interface-Answer) | class | ×0 | ×0 | The factory's answer to one action: who computed it and its lists of rows by their name in the answer. | `perf/factory_export.py:68-72` |
 | [`FIGURES_ACTION`](#interface-FIGURES_ACTION) | constant | ×0 | ×0 |  | `perf/factory_export.py:45` |
 | [`FINDINGS_ACTION`](#interface-FINDINGS_ACTION) | constant | ×0 | ×0 |  | `perf/factory_export.py:46` |
-| [`FiguresAnswer`](#interface-FiguresAnswer) | class | ×0 | ×0 | The factory's figures: who computed them and their rows by table name, without a table its release lacks. | `perf/factory_export.py:74-78` |
+| [`FiguresAnswer`](#interface-FiguresAnswer) | class | ×0 | ×0 | The factory's figures: who computed them and their rows by table name, without a table its release lacks. | `perf/factory_export.py:76-80` |
 | [`KNOWN_VERSION`](#interface-KNOWN_VERSION) | constant | ×0 | ×0 |  | `perf/factory_export.py:48` |
 | [`LAST_EXPORT_FILE`](#interface-LAST_EXPORT_FILE) | constant | ×0 | ×0 |  | `perf/factory_export.py:52` |
+| [`LATER_LISTS`](#interface-LATER_LISTS) | constant | ×0 | ×0 |  | `perf/factory_export.py:57` |
 | [`LATE_RECORD_MARGIN`](#interface-LATE_RECORD_MARGIN) | constant | ×0 | ×0 |  | `perf/factory_export.py:51` |
-| [`LastExport`](#interface-LastExport) | class | ×0 | ×0 | The last export that stored everything. | `perf/factory_export.py:82-85` |
+| [`LastExport`](#interface-LastExport) | class | ×0 | ×0 | The last export that stored everything. | `perf/factory_export.py:84-87` |
 | [`MAX_TEXTS_PER_CALL`](#interface-MAX_TEXTS_PER_CALL) | constant | ×0 | ×0 |  | `perf/factory_export.py:49` |
 | [`REPOSITORY`](#interface-REPOSITORY) | constant | ×0 | ×0 |  | `perf/factory_export.py:31` |
-| [`Row`](#interface-Row) | constant | ×0 | ×0 |  | `perf/factory_export.py:62` |
-| [`STORING_COLUMNS`](#interface-STORING_COLUMNS) | constant | ×0 | ×0 |  | `perf/factory_export.py:58` |
+| [`Row`](#interface-Row) | constant | ×0 | ×0 |  | `perf/factory_export.py:64` |
+| [`STORING_COLUMNS`](#interface-STORING_COLUMNS) | constant | ×0 | ×0 |  | `perf/factory_export.py:60` |
 | [`TEXTS_ACTION`](#interface-TEXTS_ACTION) | constant | ×0 | ×0 |  | `perf/factory_export.py:47` |
-| [`UNCHANGED_SCOPE`](#interface-UNCHANGED_SCOPE) | constant | ×0 | ×0 |  | `perf/factory_export.py:56` |
-| [`Value`](#interface-Value) | constant | ×0 | ×0 |  | `perf/factory_export.py:61` |
+| [`UNCHANGED_SCOPE`](#interface-UNCHANGED_SCOPE) | constant | ×0 | ×0 |  | `perf/factory_export.py:58` |
+| [`Value`](#interface-Value) | constant | ×0 | ×0 |  | `perf/factory_export.py:63` |
 | [`WORKSPACE_REVIEWS_LIST`](#interface-WORKSPACE_REVIEWS_LIST) | constant | ×0 | ×0 |  | `perf/factory_export.py:55` |
 | [`WRITE_ORDER`](#interface-WRITE_ORDER) | constant | ×0 | ×0 |  | `perf/factory_export.py:54` |
-| [`export_records`](#interface-export_records) | function | ×0 | ×0 | Store what the factory and the database tell since the last export, or all of it. | `perf/factory_export.py:88-100` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/factory_export.py:342-345` |
+| [`export_records`](#interface-export_records) | function | ×0 | ×0 | Store what the factory and the database tell since the last export, or all of it. | `perf/factory_export.py:90-102` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/factory_export.py:344-347` |
 
 <a id="interface-Answer"></a>
 
-**`Answer`** · `perf/factory_export.py:66-70` · class · ×0 files · ×0 uses
+**`Answer`** · `perf/factory_export.py:68-72` · class · ×0 files · ×0 uses
 
 ```python
 class Answer
@@ -68,7 +69,7 @@ FINDINGS_ACTION
 
 <a id="interface-FiguresAnswer"></a>
 
-**`FiguresAnswer`** · `perf/factory_export.py:74-78` · class · ×0 files · ×0 uses
+**`FiguresAnswer`** · `perf/factory_export.py:76-80` · class · ×0 files · ×0 uses
 
 ```python
 class FiguresAnswer
@@ -92,6 +93,14 @@ KNOWN_VERSION
 LAST_EXPORT_FILE
 ```
 
+<a id="interface-LATER_LISTS"></a>
+
+**`LATER_LISTS`** · `perf/factory_export.py:57` · constant · ×0 files · ×0 uses
+
+```python
+LATER_LISTS
+```
+
 <a id="interface-LATE_RECORD_MARGIN"></a>
 
 **`LATE_RECORD_MARGIN`** · `perf/factory_export.py:51` · constant · ×0 files · ×0 uses
@@ -102,7 +111,7 @@ LATE_RECORD_MARGIN
 
 <a id="interface-LastExport"></a>
 
-**`LastExport`** · `perf/factory_export.py:82-85` · class · ×0 files · ×0 uses
+**`LastExport`** · `perf/factory_export.py:84-87` · class · ×0 files · ×0 uses
 
 ```python
 class LastExport
@@ -128,7 +137,7 @@ REPOSITORY
 
 <a id="interface-Row"></a>
 
-**`Row`** · `perf/factory_export.py:62` · constant · ×0 files · ×0 uses
+**`Row`** · `perf/factory_export.py:64` · constant · ×0 files · ×0 uses
 
 ```python
 Row
@@ -136,7 +145,7 @@ Row
 
 <a id="interface-STORING_COLUMNS"></a>
 
-**`STORING_COLUMNS`** · `perf/factory_export.py:58` · constant · ×0 files · ×0 uses
+**`STORING_COLUMNS`** · `perf/factory_export.py:60` · constant · ×0 files · ×0 uses
 
 ```python
 STORING_COLUMNS
@@ -152,7 +161,7 @@ TEXTS_ACTION
 
 <a id="interface-UNCHANGED_SCOPE"></a>
 
-**`UNCHANGED_SCOPE`** · `perf/factory_export.py:56` · constant · ×0 files · ×0 uses
+**`UNCHANGED_SCOPE`** · `perf/factory_export.py:58` · constant · ×0 files · ×0 uses
 
 ```python
 UNCHANGED_SCOPE
@@ -160,7 +169,7 @@ UNCHANGED_SCOPE
 
 <a id="interface-Value"></a>
 
-**`Value`** · `perf/factory_export.py:61` · constant · ×0 files · ×0 uses
+**`Value`** · `perf/factory_export.py:63` · constant · ×0 files · ×0 uses
 
 ```python
 Value
@@ -184,7 +193,7 @@ WRITE_ORDER
 
 <a id="interface-export_records"></a>
 
-**`export_records`** · `perf/factory_export.py:88-100` · function · ×0 files · ×0 uses
+**`export_records`** · `perf/factory_export.py:90-102` · function · ×0 files · ×0 uses
 
 ```python
 async def export_records(is_full: bool) -> None
@@ -196,7 +205,7 @@ Raises an ExceptionGroup of the failures once every part had its turn.
 
 <a id="interface-main"></a>
 
-**`main`** · `perf/factory_export.py:342-345` · function · ×0 files · ×0 uses
+**`main`** · `perf/factory_export.py:344-347` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None

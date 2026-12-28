@@ -924,7 +924,9 @@ test("the factory actions that count as acting are the changing ones among those
   const { actions } = ROLES.orchestrator.tools;
   const acting = actions.filter((action) => isActingCall({ name: "factory", arguments: { action } }));
   expect(acting).toEqual(actions.filter((action) => ACTIONS[action].mutates));
-  const isMessageActing = (action: string) => isActingCall({ name: "factory_message", arguments: { action } });
-  expect(["send", "ask", "reply", "list", "read"].filter(isMessageActing)).toEqual(["send", "ask", "reply"]);
+  for (const name of ["intercom", "factory_message"]) {
+    const isMessageActing = (action: string) => isActingCall({ name, arguments: { action } });
+    expect(["send", "ask", "reply", "list", "read"].filter(isMessageActing)).toEqual(["send", "ask", "reply"]);
+  }
   expect(isActingCall({ name: "contract_write", arguments: {} })).toBe(true);
 });

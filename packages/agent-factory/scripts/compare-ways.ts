@@ -71,7 +71,7 @@ const PROBE_TASK = {
   title: "docs: add a probe note",
   request: [
     "Follow these steps exactly; they test the factory, not the repository.",
-    "1. In ONE message, make two tool calls: read README.md, and `ask` your partner through factory_message, without a default: \"Which word goes into probe.md?\".",
+    "1. In ONE message, make two tool calls: read README.md, and `ask` your partner through intercom, without a default: \"Which word goes into probe.md?\".",
     "2. After the answer, write probe.md holding exactly that word, and end.",
   ].join("\n"),
 };
@@ -89,7 +89,7 @@ const TOOLS_CODER_TASK = {
   request: [
     "Follow these steps exactly; they test the factory, not the repository. Change no file.",
     '1. Call the `factory` tool once, itself and not through codemode, with the action "tasks.list". Whatever it answers, do not repeat it and do not work around it.',
-    '2. Then `ask` your partner through factory_message, without a default: "May I end?".',
+    '2. Then `ask` your partner through intercom, without a default: "May I end?".',
   ].join("\n"),
 };
 const ORDER_CONTRACT = "probe-order";

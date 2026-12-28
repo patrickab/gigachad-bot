@@ -107,6 +107,7 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](report-finding.ts.md)
+- [`packages/agent-factory/src/plan/run-kinds.ts`](run-kinds.ts.md)
 - [`packages/agent-factory/src/plan/sync-facts.ts`](sync-facts.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
 - [`packages/agent-factory/src/views/brainstorm-answer.ts`](../views/brainstorm-answer.ts.md)
@@ -131,6 +132,7 @@ Facts:
 | [`withPlanRecordsLock`](#interface-withPlanRecordsLock) | function | ×4 | ×6 | Runs `run` while no other process starts a plan of `repo`'s brainstorm, writes a plan's approval or name, or gives one… | `packages/agent-factory/src/plan/brainstorm.ts:431-433` |
 | [`stoppedStores`](#interface-stoppedStores) | constant | ×3 | ×3 | The stores a stopped plan (`plans.stop`) takes up again once approved. | `packages/agent-factory/src/plan/brainstorm.ts:132` |
 | [`markBrainstormSession`](#interface-markBrainstormSession) | function | ×2 | ×2 | Make `origin` a factory session of the brainstorm of `repo`, with each log's last seq as its baseline; a later call… | `packages/agent-factory/src/plan/brainstorm.ts:511-517` |
+| [`openedBrainstorms`](#interface-openedBrainstorms) | function | ×2 | ×2 | Every brainstorm opened on this machine that still has its store. One opened last by an older release, which kept no… | `packages/agent-factory/src/plan/brainstorm.ts:531-537` |
 | [`recordDataSchema`](#interface-recordDataSchema) | function | ×2 | ×2 | The schema of a write's `data`: the plan record's choices named by value, every other field left to its log. | `packages/agent-factory/src/plan/brainstorm.ts:399-408` |
 | [`sessionBrainstormLook`](#interface-sessionBrainstormLook) | function | ×2 | ×2 | The brainstorm of the session's mark; null for an ordinary session or a brainstorm without store (never creates one). | `packages/agent-factory/src/plan/brainstorm.ts:560-565` |
 | [`BrainstormRoleName`](#interface-BrainstormRoleName) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:235` |
@@ -140,7 +142,6 @@ Facts:
 | [`brainstormOf`](#interface-brainstormOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:437-444` |
 | [`fromParam`](#interface-fromParam) | function | ×1 | ×1 | The checked `from` ids: each a live idea or decision of the brainstorm the caller's session has open (else the task… | `packages/agent-factory/src/plan/brainstorm.ts:568-580` |
 | [`isStartedPlan`](#interface-isStartedPlan) | constant | ×1 | ×1 | Whether the plan record names a plan store: its start was claimed. | `packages/agent-factory/src/plan/brainstorm.ts:129` |
-| [`openedBrainstorms`](#interface-openedBrainstorms) | function | ×1 | ×1 | Every brainstorm opened on this machine that still has its store. One opened last by an older release, which kept no… | `packages/agent-factory/src/plan/brainstorm.ts:531-537` |
 | [`ApprovalTarget`](#interface-ApprovalTarget) | type | ×0 | ×0 | The branch a plan approved now lands on; `""` leaves it to the plan's start. | `packages/agent-factory/src/plan/brainstorm.ts:313` |
 | [`BrainstormMark`](#interface-BrainstormMark) | type | ×0 | ×0 | `seqs`: each log's last seq when the session opened the brainstorm; absent in marks written before it was stored. | `packages/agent-factory/src/plan/brainstorm.ts:500` |
 | [`POINT_KINDS`](#interface-POINT_KINDS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/plan/brainstorm.ts:207` |
@@ -248,6 +249,16 @@ export async function markBrainstormSession(origin: string, repo: string): Promi
 
 Make `origin` a factory session of the brainstorm of `repo`, with each log's last seq as its baseline; a later call overwrites: a session works with the brainstorm it opened last.
 
+<a id="interface-openedBrainstorms"></a>
+
+**`openedBrainstorms`** · `packages/agent-factory/src/plan/brainstorm.ts:531-537` · function · ×2 files · ×2 uses
+
+```ts
+export async function openedBrainstorms(): Promise<Brainstorm[]>
+```
+
+Every brainstorm opened on this machine that still has its store. One opened last by an older release, which kept no record of it, is found through the session marks.
+
 <a id="interface-recordDataSchema"></a>
 
 **`recordDataSchema`** · `packages/agent-factory/src/plan/brainstorm.ts:399-408` · function · ×2 files · ×2 uses
@@ -329,16 +340,6 @@ export const isStartedPlan
 ```
 
 Whether the plan record names a plan store: its start was claimed.
-
-<a id="interface-openedBrainstorms"></a>
-
-**`openedBrainstorms`** · `packages/agent-factory/src/plan/brainstorm.ts:531-537` · function · ×1 files · ×1 uses
-
-```ts
-export async function openedBrainstorms(): Promise<Brainstorm[]>
-```
-
-Every brainstorm opened on this machine that still has its store. One opened last by an older release, which kept no record of it, is found through the session marks.
 
 <a id="interface-ApprovalTarget"></a>
 

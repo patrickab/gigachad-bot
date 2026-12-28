@@ -261,7 +261,7 @@ describe("the pool messages of a building wave's orchestrator", () => {
     await lookTwice();
     const prompts = turnPrompts();
     expect([await launchedTurns(), prompts.length]).toEqual([["relaying"], 1]);
-    const positions = ["PLAIN", "WHICH-SHAPE", "factory_message", "## This turn"].map((text) => prompts[0].indexOf(text));
+    const positions = ["PLAIN", "WHICH-SHAPE", "intercom", "## This turn"].map((text) => prompts[0].indexOf(text));
     expect(positions[0]).toBeGreaterThan(-1);
     expect(positions).toEqual(positions.toSorted((left, right) => left - right));
     expect(prompts[0]).toContain(question.id);

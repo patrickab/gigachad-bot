@@ -66,9 +66,8 @@ import type {
   TurnEndEventResult,
 } from "@earendil-works/pi-coding-agent";
 import { callPoolTool } from "../agents/message-client.ts";
-import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { messageData } from "../agents/messages.ts";
-import { isMessageAsk } from "../agents/session-figures.ts";
+import { isMessageAsk, MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { DecisionAsk, State } from "../answers.ts";
 import { unlockFile } from "../base/lock.ts";

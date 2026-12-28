@@ -154,6 +154,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │       └── 0057_workspace_review_rulings.sql     What became of a review's findings, by their ids (contract finding-answers). `findings` holds all that are open after…
 ├── deploy/                                       Runs the app in production: its system services, their launch scripts and access over the private network.
 │   ├── addresses.json                            The one list of local addresses and ports of the app's services, for development, production and shared ones.
+│   ├── gigachad-bot-backup.service               Backs production's database up; started by its timer
+│   ├── gigachad-bot-backup.timer                 ?
 │   ├── gigachad-bot-catch-up.service             One-shot systemd service that deploys on this host what other hosts landed.
 │   ├── gigachad-bot-catch-up.timer               systemd user timer that regularly has this host deploy what other hosts landed.
 │   ├── gigachad-bot-dev.service                  The development stack of the main checkout. Only `install-systemd-service.sh --development` installs it: a production…
@@ -450,7 +452,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── defaults-command.ts           The /factory-defaults command: shows a repository's model tiers and roles and where each setting comes from
 │   │   │   │   ├── index.ts                      The agent factory's Pi extension: decides if a session works a task or supervises, and runs that kind's hooks
 │   │   │   │   ├── map-tools.ts                  Offers a Pi session the tools that read and write the repository's map.
-│   │   │   │   ├── pool-tool.ts                  Registers `factory_message` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's tool…
+│   │   │   │   ├── pool-tool.ts                  Registers the factory's `intercom` in a user's Pi session, a supervisor's or a coder's: the pool tool the factory's…
 │   │   │   │   ├── register-factory-tool.ts      Registers the `factory` tool in a Pi session, with the schema of the caller's role and cards for its results.
 │   │   │   │   ├── session-messages.ts           Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it.
 │   │   │   │   ├── spawn-subagent-tool.ts        Registers the `spawn_subagent` tool (`actions/spawn-subagent-tool.ts`) in a supervisor's Pi session.
@@ -490,6 +492,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── planner-runner.ts             `bun planner-runner.ts <primary checkout>`: the planner's detached runner, the main of its job (`plannerJob`,…
 │   │   │   │   ├── planner.ts                    Runs a repository's planner, the read-only agent that reduces the links between open plans, and records its runs.
 │   │   │   │   ├── report-finding.ts             Stores what factory agents report through the `report_finding` tool, stamped with their task, wave, plan and commit.
+│   │   │   │   ├── run-kinds.ts                  Who is in the message pools of agents that live for one run: `wave/<wave>`, where the reviewers, coders and the…
 │   │   │   │   ├── sync-facts.ts                 Tells branch and worktree syncs what only plan and wave records know: open plan branches, landings, conflict tasks.
 │   │   │   │   └── work-graph.ts                 Builds the graph of a brainstorm's plans, waves and tasks: the state of each, what it waits for and its progress
 │   │   │   ├── pool/                             Shares the machine's limited resources among factory agents: work folders, cores for test and gate runs, running apps.
@@ -523,6 +526,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights-summary.ts           Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers.
 │   │   │   │   ├── insights-task-times.ts        Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded.
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
+│   │   │   │   ├── message-rows.ts               The messages of `figures.export`: one row per message the factory's pools still store, without what it says.
 │   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
 │   │   │   │   └── reviews-export.ts             The `reviews.findings` and `reviews.texts` answers (contract review-records): what reviews of waves and workspaces…
 │   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
@@ -1107,6 +1111,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
 ├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI and types generated from schemas.
+│   ├── backup-production-database.sh             Backs production's database up into ~/backups/gigachad and keeps the newest three backups. An older one is deleted only…
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
@@ -1123,6 +1128,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── sections/                             ?
 │   │       ├── context.md                        ?
 │   │       ├── cost.md                           ?
+│   │       ├── messages.md                       ?
 │   │       ├── orchestration.md                  ?
 │   │       ├── planning.md                       ?
 │   │       ├── reviews.md                        ?

@@ -5,7 +5,7 @@ import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
 import { dirname } from "node:path";
 import { EngineError } from "../contract";
-import type { Address, DistributiveOmit, MessageId, PoolMessage } from "./types";
+import type { Address, DistributiveOmit, MessageId, MessageRecord, PoolMessage } from "./types";
 
 const STORE_FORMAT = 1;
 
@@ -56,6 +56,8 @@ export interface MessageStore {
   append(draft: MessageDraft): { message: PoolMessage; isNew: boolean };
   /** Any stored message, delivered or not. */
   find(id: string): PoolMessage | undefined;
+  /** Every stored message, oldest first. */
+  history(): MessageRecord[];
   /** Oldest first, across all pools. */
   undelivered(address: Address): PoolMessage[];
   addressesWithUndelivered(): Address[];
@@ -196,6 +198,14 @@ function messageStore(database: Database): MessageStore {
   return {
     append,
     find,
+    history() {
+      const rows = database
+        .query<MessageRow & Pick<MessageRecord, "outcome" | "settledAt">, []>(
+          "SELECT message, outcome, settled_at AS settledAt FROM messages ORDER BY sequence",
+        )
+        .all();
+      return rows.map((row) => ({ ...row, message: JSON.parse(row.message) as PoolMessage }));
+    },
     undelivered: (address) => messagesWhere("recipient = ? AND outcome IS NULL", address),
     addressesWithUndelivered() {
       const rows = database
