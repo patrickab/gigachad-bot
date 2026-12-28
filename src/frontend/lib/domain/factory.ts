@@ -2,7 +2,7 @@
 // Types of the factory release are imported as types only, so the bundle carries none of it.
 
 import type {
-  AgentRow, BrainstormAnswer, FactoryTree as FactoryTreeAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
+  AgentRow, BrainstormAnswer, OrchestratorView, PlanAnswer, Roles, SettingsSource, State, Tier,
   GatePhase, Promotion, TaskListRow, ReleaseStatus, ResolvedSettings, ReviewStatus, RoundTrigger, ScoutView, Settings, StoredSettings, TaskActionName,
   TaskView, TimelineData, TimelineKind, Usage, WaveListRow, WaveReview, WaveStage, WaveState, WaveView, WavesListAnswer, WavesListParts,
 } from "agent-factory/answers"
@@ -160,15 +160,6 @@ export type FactoryWaveReview = WaveReview
 /** Tasks on one branch, reviewed and merged as a whole. */
 export type FactoryWave = WaveView
 
-/**
- * The factory tree, grouped by the factory.
- *
- * - `now`: work at it or waiting for a ruling, what needs the supervisor first; empty: the factory is idle
- * - `plans`: the brainstorm row, then each open plan with its architect, scouts and waves
- * - `history`: closed rows, newest end first
- */
-export type FactoryTree = FactoryTreeAnswer
-
 /** A row of the agents table; `agent` is null before a launch is recorded. */
 export type FactoryAgentRow = AgentRow
 export type FactoryScout = ScoutView
@@ -177,13 +168,13 @@ export type FactoryOrchestrator = OrchestratorView
 /** An answer without `version`, from an older factory or a stored copy, counts as version 1. */
 export type FactoryVersioned<Answer extends { version: number }> = Omit<Answer, "version"> & { version?: number }
 /** `waves.list`; `brainstorm` is null outside a factory session. */
-export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
+export type FactoryWaveList = FactoryVersioned<Omit<WavesListAnswer, "brainstorm" | "workspaces" | "unknown">> & { brainstorm: FactoryVersioned<BrainstormAnswer> | null }
 /** A row of part `waveRows` of `waves.list`. */
 export type FactoryWaveRow = WaveListRow
 /** A wave row with the fields an older factory's row lacks. */
 export type FactoryBoardWave = FactoryWaveRow & Required<Pick<FactoryWaveRow, "origin" | "createdAt" | "usage" | "endedAt">>
 /** `waves.list` read with `parts`: only the parts asked for are there. */
-export type FactoryWaveListParts = Partial<FactoryWaveList & Pick<WavesListParts, "waveRows" | "activeAgents" | "cost">>
+export type FactoryWaveListParts = Partial<FactoryWaveList & Pick<WavesListParts, "unknown" | "waveRows" | "activeAgents" | "cost">>
 
 export type FactoryWaveTaskReview = FactoryWaveReview & { key: string; taskId: string }
 

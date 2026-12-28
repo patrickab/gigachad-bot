@@ -100,6 +100,7 @@ describe("waves", () => {
 
     expect(await list({ parts: ["waveRows", "cost", "brainstorm"] })).toMatchObject({ waveRows: [], cost: null, brainstorm: null });
     await expectError(list({ parts: ["waves", "everything"] }), "invalid");
+    await expectError(list({ parts: ["tree"] }), "invalid");
     await expectError(list({ parts: "waves" }), "invalid");
   });
 
@@ -111,7 +112,7 @@ describe("waves", () => {
   });
 
   test("waves.list's text of an answer in parts names the parts instead of claiming there are no waves", () => {
-    const { card } = actionView("waves.list", { parts: ["cost"] }, { version: 1, cost: 2 });
+    const { card } = actionView("waves.list", { parts: ["cost"] }, { version: 2, cost: 2 });
     expect(card).toMatchObject({ title: "waves.list: cost" });
   });
 

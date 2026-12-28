@@ -1,8 +1,9 @@
 /**
- * The factory tree's input (`treeInput`, contract wave-metrics-specification-40/assembly): the one assembly of
- * `waves.list` and the Pi widget over a listing's wave looks, with the session's agents outside waves, its brainstorm,
- * its ended waves as kept folds, the plans with their map reports and identities, the open workspaces. `noticeInputs`: what the notifier
- * judges for a session, and its tree's input when the session draws it.
+ * The factory tree's input (`treeInput`, contract wave-metrics-specification-40/assembly): the assembly of
+ * the Pi widget over the session's wave looks, with the session's agents outside waves, its brainstorm,
+ * its ended waves as kept folds, the plans with their map reports and identities, the open workspaces. `runsInput`: its part
+ * `waves.list` takes for the agents table and the cost. `noticeInputs`: what the notifier judges for a session, and its
+ * tree's input when the session draws it.
  * - A final wave without a kept record is computed from its session files (`keptOf`); one that cannot be is `unknown`
  * - A wave this release cannot read (`UnreadableWave`) is left out with its tasks and named in `unknown`
  * - A session's task records are chosen by the task index (`indexedTasks`): only the chosen ones are read
@@ -129,7 +130,7 @@ function reportsTo(declaration: WaveDeclaration, origin: string, repo: string | 
 
 /**
  * What notifications (`notify.ts`) judge for the Pi session `origin` of the repository `repo` (null: none), and with
- * `hasTree` its tree's input as `waves.list {origin}` builds it (`treeInput`). Its own work is what it started and declared, and the
+ * `hasTree` its tree's input (`treeInput`). Its own work is what it started and declared, and the
  * origin-less plan waves of `repo` with their tasks (`reportsTo`). Only those records and the peers' are read; the ids in
  * `skip` not even those (the notifier's finished, delivered ones), but for the session's tasks outside waves when
  * the tree shows their agents.

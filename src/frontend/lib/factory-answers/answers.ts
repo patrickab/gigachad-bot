@@ -15,7 +15,7 @@ import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkN
 export type * from "./generated-answers.ts";
 
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
-export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1, "figures.export": 1, "reviews.findings": 1, "reviews.texts": 1 } as const;
+export const ANSWER_VERSIONS = { "waves.list": 2, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1, "figures.export": 1, "reviews.findings": 1, "reviews.texts": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
 export type BrainstormItem = { id: string; seq: number; at: string; by: string } & Record<string, unknown>;
 
@@ -1368,8 +1368,10 @@ export type BrainstormDetails = {
  * - `brainstormRef`: the brainstorm of the session `origin`; null without a brainstorm session's `origin`
  * - `brainstorm`: what `brainstormRef` names, in full; null with it, and in a `brief` answer
  * - `workspaces`: the open workspaces of the listing's repository, every open one without a repository
+ * - `unknown`: each agent whose usage is unknown, each ended wave whose record could not be computed and each wave this
+ *   release cannot read, which the answer leaves out; empty when all is known
  */
-export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; tree: FactoryTree; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[] };
+export type WavesListAnswer = { version: number; waves: WaveView[]; orchestrators: OrchestratorView[]; plans: PlanView[]; agents: AgentTable; brainstormRef: Pick<BrainstormLook, "repo" | "store"> | null; brainstorm: BrainstormAnswer | null; workspaces: WorkspaceView[]; unknown: Unknown[] };
 /** A wave as one line of a listing: the fields of its `WaveView` that need no text of its work. The optional ones are absent in the answer of a release before them. */
 export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stage" | "reason" | "running" | "interrupted" | "attention" | "counts"> &
   Partial<Pick<WaveView, "origin" | "createdAt" | "usage">> & {
@@ -1379,100 +1381,28 @@ export type WaveListRow = Pick<WaveView, "id" | "tag" | "repo" | "title" | "stag
   };
 /**
  * Every part a `waves.list` call can name in `parts`: those of the full answer and three short ones.
- * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: `tree.header.cost`
+ * - `waveRows`: `waves` as rows; `activeAgents`: the active ones of `agents.rows`; `cost`: the cost of the session's runs in dollars, unrounded, null while none is known
  */
 export type WavesListParts = Omit<WavesListAnswer, "version"> & { waveRows: WaveListRow[]; activeAgents: AgentRow[]; cost: number | null };
 export type WavesListPart = keyof WavesListParts;
 /** The parts of the full answer, which a call without `parts` gets. */
-export const WAVES_LIST_FULL_PARTS = ["waves", "orchestrators", "plans", "tree", "agents", "brainstormRef", "brainstorm", "workspaces"] as const satisfies readonly WavesListPart[];
+export const WAVES_LIST_FULL_PARTS = ["waves", "orchestrators", "plans", "agents", "brainstormRef", "brainstorm", "workspaces", "unknown"] as const satisfies readonly WavesListPart[];
 /** The parts a call gets only by name. */
 export const WAVES_LIST_SHORT_PARTS = ["waveRows", "activeAgents", "cost"] as const satisfies readonly WavesListPart[];
 /** The answer of `waves.list` with `parts`: `version` and the parts named, any other absent. */
 export type WavesListPartsAnswer = { version: number } & Partial<WavesListParts>;
-export type TreeRowKind = "architect" | "plan" | "wave" | "finished" | "orchestrator" | "reviewer" | "task" | "scout" | "why" | "brainstorm" | "brainstorm-item" | "workspace";
-/** The type column: an agent's role, or the stage of a row that is no single agent. */
-export type TreeRowType = AgentType | "plan" | "wave";
-export type TreeMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting";
-/** `<done>/<total> tasks` or `<done>/<total> specifications`. */
-export type TreeCount = { done: number; total: number; of: "tasks" | "specifications" };
-export const PLAN_MAP_KEYS = ["pagesDelivered", "pagesCurrent", "pagesCited", "confirms", "replacements", "refusedWrites"] as const;
-/** A plan's map numbers, summed over its stores' map reports. */
-export type PlanMap = Record<(typeof PLAN_MAP_KEYS)[number], number>;
-export interface TreeRow {
-  /** Unique in the tree and the same at every read, starting with its group: a surface keys its open state on it. */
-  id: string;
-  kind: TreeRowKind;
-  mark: TreeMark | null;
-  /** ms. */
-  time: number | null;
-  /** Output tokens of all the agent's own calls, every round; null on a row that is no single agent. */
-  context: number | null;
-  tier: Tier | null;
-  /** On a row that is no single agent: shown where context and tier are. null on an agent's row. */
-  count: TreeCount | null;
-  type: TreeRowType | null;
-  name: string;
-  /** The conventional `type(scope)` prefix of the row's title, with `!`; "" without one. */
-  prefix: string;
-  /** On a titled row (wave, task): the title's text after `prefix`. */
-  description: string;
-  /** What moves a wave of `now` now, or why it waits; "" on every other row. */
-  step: string;
-  /** Shown after the description, in order; the first to give way to the width. */
-  facts: string[];
-  /** Dollars, unrounded. */
-  cost: number | null;
-  /** One or two words; empty: none. */
-  status: string;
-  /** Open by default; without meaning for a row with no rows. */
-  open: boolean;
-  /** What a click opens: the task's id for `task`, the plan's store for `architect`, the wave's id for the others. */
-  detail: { kind: "task" | "orchestrator" | "reviewer" | "architect"; id: string } | null;
-  /** On a plan row whose stores have a map report; null elsewhere. */
-  map: PlanMap | null;
-  rows: TreeRow[];
-}
-export interface TreeHeader {
-  /** Agents at work now. */
-  active: number;
-  /** Dollars, unrounded: the session's total (`sessionRuns`); null: none known. */
-  cost: number | null;
-  /** Over the done tasks of the newest `RECENT_PLANS` ended plans. */
-  perTask: PerTask;
-}
-export interface FactoryTree {
-  header: TreeHeader;
-  now: TreeRow[];
-  plans: TreeRow[];
-  history: TreeRow[];
-  /** What the tree's numbers could not know; empty when all is known. */
-  unknown: Unknown[];
-}
 export interface AgentTable {
   /** The agents of `window` (`agentTable`), by `started`, oldest first. */
   rows: AgentRow[];
   window: Window;
   /** `byType` over `rows`: one per type, in the order of the type's first row. */
   foot: TypeTotal[];
-  /** `byType` over the session's runs (`sessionRuns`): their costs sum to `TreeHeader.cost`. */
+  /** `byType` over the session's runs (`sessionRuns`): their costs sum to the part `cost`. */
   totals: TypeTotal[];
 }
 export type TypeTotal = { type: AgentType; count: number; cost: number | null; time: number | null };
 /** Which plans the per-task numbers span: `all` and `listed` every plan given (`listed`: a listing's window of `ms`), `plans` the newest `n`. */
 export type Window = { kind: "all" } | { kind: "listed"; ms: number } | { kind: "plans"; n: number };
-/**
- * Per done task of the window's plans, each over the same tasks: `cost` and `time` the means of the tasks' own,
- * `allInCost` the plans' whole cost, `throughput` the plans' durations; null without a done task or with an unknown member.
- */
-export interface PerTask {
-  window: Window;
-  plans: number;
-  tasks: number;
-  cost: number | null;
-  allInCost: number | null;
-  time: number | null;
-  throughput: number | null;
-}
 
 // Figures export (contract `factory-figures-answer`): one row per finished wave, task, agent, review, gate run
 // and message, for programs. Dollars and ms, unrounded; null or an absent optional field is unknown, never 0. No free text, and a map

@@ -7,7 +7,7 @@ import {
   type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type HandOverCounts, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
-  type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
+  type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
 } from "agent-factory/answers"
 import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraphNode, BrainstormPoint } from "./brainstorm"
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
@@ -23,7 +23,7 @@ export interface FactoryAnswers {
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
-  "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
+  "waves.list": 2, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
   "scouts.get": 1, "map.agentView": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
@@ -216,26 +216,6 @@ const PLAN_AGENTS: Spec<PlanView> = {
   fields: { plan: "string", architect: { nullable: ARCHITECT }, usage: { nullable: USAGE }, agents: { array: AGENT_ROW } },
 }
 
-// A getter, because a tree row holds tree rows: the table refers to itself only when it is read
-const TREE_ROW: Spec<TreeRow> = {
-  fields: {
-    id: "string", kind: "string", mark: { nullable: "string" }, time: { nullable: "number" }, context: { nullable: "number" },
-    tier: { nullable: "string" }, count: { nullable: { fields: { done: "number", total: "number", of: "string" } } },
-    type: { nullable: "string" }, name: "string", prefix: "string", description: "string", step: "string", facts: STRINGS,
-    cost: { nullable: "number" }, status: "string", open: "boolean",
-    detail: { nullable: { fields: { kind: "string", id: "string" } } },
-    map: {
-      nullable: {
-        fields: {
-          pagesDelivered: "number", pagesCurrent: "number", pagesCited: "number", confirms: "number", replacements: "number",
-          refusedWrites: "number",
-        },
-      },
-    },
-    rows: { get array() { return TREE_ROW } },
-  },
-}
-
 const WINDOW = {
   byKind: { all: { kind: "string" }, listed: { kind: "string", ms: "number" }, plans: { kind: "string", n: "number" } },
 } as const
@@ -392,25 +372,10 @@ const WAVE_LIST_PARTS: FieldSpecs<CheckedWaveListParts> = {
   waves: { array: WAVE },
   orchestrators: { array: ORCHESTRATOR },
   plans: { array: PLAN_AGENTS },
-  tree: {
-    fields: {
-      header: {
-        fields: {
-          active: "number", cost: { nullable: "number" },
-          perTask: {
-            fields: {
-              window: WINDOW, plans: "number", tasks: "number", cost: { nullable: "number" },
-              allInCost: { nullable: "number" }, time: { nullable: "number" }, throughput: { nullable: "number" },
-            },
-          },
-        },
-      },
-      now: { array: TREE_ROW }, plans: { array: TREE_ROW }, history: { array: TREE_ROW }, unknown: { array: UNKNOWN },
-    },
-  },
   agents: { fields: { rows: { array: AGENT_ROW }, window: WINDOW, foot: { array: TYPE_TOTAL }, totals: { array: TYPE_TOTAL } } },
   brainstormRef: { nullable: { fields: { repo: "string", store: "string" } } },
   brainstorm: { nullable: BRAINSTORM },
+  unknown: { array: UNKNOWN },
   waveRows: { array: WAVE_LIST_ROW },
   activeAgents: { array: AGENT_ROW },
   cost: { nullable: "number" },
@@ -818,7 +783,8 @@ const MAP_AGENT_VIEW: Spec<MapAgentView> = {
   },
 }
 
-const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces")
+// No view reads `workspaces`; `unknown` may be missing, as in the answer of an older factory
+const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspaces" && part !== "unknown")
 
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
   "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "brainstorm.details": BRAINSTORM_DETAILS, "plans.get": PLAN,

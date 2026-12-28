@@ -26,7 +26,7 @@ import type { TaskView } from "../answers.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { AgentTable, FactoryTree, PlanState, State, TaskAgents, WaveView } from "../answers.ts";
+import type { AgentTable, PlanState, State, TaskAgents, WaveView } from "../answers.ts";
 import { lastFactoryState } from "./session-inbox.ts";
 import { handLockFile, lockFile, lockHeld, lockHolderPid } from "../base/lock.ts";
 import { toolServerPaths } from "../agents/tool-server.ts";
@@ -271,7 +271,7 @@ export const taskOf = (wave: WaveView, key: string) => {
 /** The fake orchestrator's marker file: each turn holds until it exists (`FAKE_REVIEW_GATE`). */
 export const reviewGate = () => join(caseDir, "orchestrator-gate");
 
-export type Listing = { waves: WaveView[]; plans: { plan: string }[]; tree: FactoryTree; agents: AgentTable };
+export type Listing = { waves: WaveView[]; plans: { plan: string }[]; agents: AgentTable };
 
 /** A plan store of `repo` (its own brainstorm) as the approval creates it, without its plan record. */
 export async function startPlanStore(repo: string): Promise<PlanState> {

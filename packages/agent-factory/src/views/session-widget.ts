@@ -16,7 +16,8 @@
  * The height (`windowed`, `scrolled`, `dragged`): Pi sets none, so the surface draws a window of the lines.
  */
 import { dollars, duration, kiloTokens, plural } from "../base/util.ts";
-import type { AgentTable, FactoryTree, TreeRow, Window } from "../answers.ts";
+import type { AgentTable, Window } from "../answers.ts";
+import type { FactoryTree, TreeRow } from "./view-rows.ts";
 
 export type WidgetTone = "title" | "text" | "muted" | "dim" | "accent" | "success" | "warning" | "error" | "cost";
 type WidgetMark = "working" | "done" | "cancelled" | "attention" | "question" | "waiting";

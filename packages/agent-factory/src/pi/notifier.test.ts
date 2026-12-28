@@ -18,7 +18,8 @@ import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";
 import { NOTICE_TYPE } from "./cards-tui.ts";
 import factory from "./index.ts";
 import { startNotifier } from "../actions/notifier.ts";
-import type { AgentTable, FactoryTree } from "../answers.ts";
+import type { AgentTable } from "../answers.ts";
+import { sessionTree } from "../views/view-fixtures.ts";
 import { agentTable, factoryTree, type TreeInput } from "../views/view-rows.ts";
 import { callAction } from "../core.ts";
 import { pendingMessages } from "../agents/message-client.ts";
@@ -626,7 +627,7 @@ describe("the widget's input", () => {
     expect(last.plans.map((plan) => plan.plan)).toEqual([store]);
   });
 
-  test("builds the same tree and agents as waves.list {origin}, a cached final look included; a wave ended before the window comes as its fold", async () => {
+  test("builds the same tree as a fresh read and the same agents as waves.list {origin}, a cached final look included; a wave ended before the window comes as its fold", async () => {
     process.env.MEMORY_STORE_ROOT = join(scratch, `stores-${caseSerial()}`);
     const store = `app/plan-${caseSerial()}`;
     const day = 24 * 3_600_000;
@@ -645,8 +646,8 @@ describe("the widget's input", () => {
       await notifier.look();
       const input = inputs.at(-1)!;
       const at = new Date().toISOString();
-      const listing = (await callAction("waves.list", { origin: "sess-A" })) as { tree: FactoryTree; agents: AgentTable };
-      expect({ tree: factoryTree(input, at), agents: agentTable(input, at) }).toEqual({ tree: listing.tree, agents: listing.agents });
+      const listing = (await callAction("waves.list", { origin: "sess-A" })) as { agents: AgentTable };
+      expect({ tree: factoryTree(input, at), agents: agentTable(input, at) }).toEqual({ tree: await sessionTree("sess-A"), agents: listing.agents });
       return { looks: input.waves.map((wave) => wave.view.id).toSorted(), folds: input.ended.map((fold) => fold.id) };
     };
     expect(await expectSameAsListing()).toEqual({ looks: [ID(2), ID(3)], folds: [ID(1)] });

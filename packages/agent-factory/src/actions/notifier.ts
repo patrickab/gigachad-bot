@@ -57,7 +57,7 @@ export interface NotifierOptions {
   isTaskSession: () => boolean;
   /** Every failure of a look, a retry or a delivery; the notifier goes on. It must not throw. */
   onError: (error: unknown) => void;
-  /** After every look: the tree's input `noticeInputs` built, as `waves.list {origin}` builds it. Only for a session that draws it: it makes every look dearer. */
+  /** After every look: the tree's input `noticeInputs` built. Only for a session that draws it: it makes every look dearer. */
   onWaves?: (input: TreeInput) => void;
   /** Asked before each look: false leaves the notices to the session's other deliverer. */
   canDeliver?: () => Promise<boolean>;

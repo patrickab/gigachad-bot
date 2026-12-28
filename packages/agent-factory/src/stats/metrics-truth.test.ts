@@ -22,8 +22,10 @@ import { callAction } from "../core.ts";
 import { git } from "../base/base-test-kit.ts";
 import { TASK_ENTRY, writeSession, type Listing } from "../task/core-test-kit.ts";
 import { planCard } from "../views/plan-card.ts";
+import { sessionTree } from "../views/view-fixtures.ts";
+import type { FactoryTree, TreeRow } from "../views/view-rows.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
-import type { Insights, State, TaskRole, TreeRow, Unknown, WaveView } from "../answers.ts";
+import { WAVES_LIST_FULL_PARTS, type Insights, type State, type TaskRole, type Unknown, type WaveView } from "../answers.ts";
 import { orchestratorHome } from "../wave/orchestrator.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { writeTask } from "../task/tasks.ts";
@@ -253,20 +255,21 @@ async function truthHome(): Promise<Home> {
 }
 
 type Graph = { nodes: { id: string; cost: number | null }[] };
-type GraphListing = Listing & { brainstorm: { graph: Graph } };
+type GraphListing = Listing & { brainstorm: { graph: Graph }; cost: number | null; unknown: Unknown[] };
 type ReportTask = { key: string; cost: number | null };
 type PlanReport = { cost: number | null; waves: { id: string; cost: number | null; tasks: ReportTask[] }[]; unknown: Unknown[] };
 type Check = [name: string, actual: number | null | undefined, expected: number];
 
-const list = async (home: Home, params: object = {}) => (await callAction("waves.list", { origin: home.origin, ...params })) as GraphListing;
+const LISTED_PARTS = [...WAVES_LIST_FULL_PARTS, "cost"] as const;
+const list = async (home: Home, params: object = {}) => (await callAction("waves.list", { origin: home.origin, parts: LISTED_PARTS, ...params })) as unknown as GraphListing;
 const report = async (store: string) => (await callAction("plans.report", { plan: store })) as PlanReport;
 const allRows = (rows: readonly TreeRow[]): TreeRow[] => rows.flatMap((row) => [row, ...allRows(row.rows)]);
-const treeRow = (listing: Listing, id: string) => allRows([...listing.tree.now, ...listing.tree.plans, ...listing.tree.history]).find((row) => row.id.endsWith(`/${id}`));
+const treeRow = (tree: FactoryTree, id: string) => allRows([...tree.now, ...tree.plans, ...tree.history]).find((row) => row.id.endsWith(`/${id}`));
 const isClose = ([, actual, expected]: Check) => typeof actual === "number" && Math.abs(actual - expected) < TOLERANCE;
 
-/** The numbers of one `waves.list` answer against the home's truths. */
-function listingChecks(home: Home, name: string, listing: GraphListing): Check[] {
-  const { header } = listing.tree;
+/** The numbers of one `waves.list` answer, and of the tree over the same waves, against the home's truths. */
+function listingChecks(home: Home, name: string, listing: GraphListing, tree: FactoryTree): Check[] {
+  const { header } = tree;
   const { rows, foot, totals } = listing.agents;
   const totalsCost = totals.reduce((sum, entry) => sum + (entry.cost ?? 0), 0);
   const totalsCount = totals.reduce((sum, entry) => sum + entry.count, 0);
@@ -283,7 +286,7 @@ function listingChecks(home: Home, name: string, listing: GraphListing): Check[]
   const done = home.landedDoneTasks;
   const graphCost = (id: string) => listing.brainstorm.graph.nodes.find((node) => node.id === id)?.cost;
   const waveChecks = waveIds(home).flatMap((id): Check[] => {
-    const row = treeRow(listing, `wave:${id}`);
+    const row = treeRow(tree, `wave:${id}`);
     return [
       [`${name}: wave ${id} cost`, row?.cost, owned(home, [id])],
       [`${name}: wave ${id} done`, row?.count?.done, home.counts[id]!.done],
@@ -292,14 +295,15 @@ function listingChecks(home: Home, name: string, listing: GraphListing): Check[]
   });
   return [
     [`${name}: header cost`, header.cost, total(home)],
+    [`${name}: cost`, listing.cost, total(home)],
     [`${name}: agents totals cost`, totalsCost, total(home)],
     [`${name}: agents totals count`, totalsCount, home.truths.length],
     ...footChecks,
     [`${name}: foot types`, rows.filter((row) => !footTypes.has(row.type)).length, 0],
     ...waveChecks,
-    [`${name}: landed plan row cost`, treeRow(listing, `plan:${home.brainstormKey}/plan-landed`)?.cost, landedPlanCost(home)],
-    [`${name}: open plan row cost`, treeRow(listing, `plan:${home.brainstormKey}/plan-open`)?.cost, openPlanCost(home)],
-    [`${name}: other plan row cost`, treeRow(listing, `plan:${home.brainstormKey}/plan-other`)?.cost, otherPlanCost(home)],
+    [`${name}: landed plan row cost`, treeRow(tree, `plan:${home.brainstormKey}/plan-landed`)?.cost, landedPlanCost(home)],
+    [`${name}: open plan row cost`, treeRow(tree, `plan:${home.brainstormKey}/plan-open`)?.cost, openPlanCost(home)],
+    [`${name}: other plan row cost`, treeRow(tree, `plan:${home.brainstormKey}/plan-other`)?.cost, otherPlanCost(home)],
     [`${name}: graph landed plan cost`, graphCost(home.planRecords.landed), landedPlanCost(home)],
     [`${name}: graph open plan cost`, graphCost(home.planRecords.open), openPlanCost(home)],
     [`${name}: graph other plan cost`, graphCost(home.planRecords.other), otherPlanCost(home)],
@@ -325,6 +329,8 @@ test("every cost, count and per-task number equals an independent sum over the s
   const home = await truthHome();
   const windowed = await list(home);
   const all = await list(home, { all: true });
+  const windowedTree = await sessionTree(home.origin);
+  const allTree = await sessionTree(home.origin, { isWholeHistory: true });
   expect(windowed.waves.map((wave) => wave.id)).not.toContain(home.waves.old);
   expect(all.waves.map((wave) => wave.id)).toContain(home.waves.old);
   const landedReport = await report(home.stores.landed);
@@ -339,8 +345,8 @@ test("every cost, count and per-task number equals an independent sum over the s
     }),
   );
   const checks: Check[] = [
-    ...listingChecks(home, "{origin}", windowed),
-    ...listingChecks(home, "{origin, all}", all),
+    ...listingChecks(home, "{origin}", windowed, windowedTree),
+    ...listingChecks(home, "{origin, all}", all, allTree),
     ...reportChecks(home, home.stores.landed, landedReport, landedPlanCost(home)),
     ...reportChecks(home, home.stores.open, openReport, openPlanCost(home)),
     ...reportChecks(home, home.stores.other, otherReport, otherPlanCost(home)),
@@ -352,7 +358,8 @@ test("every cost, count and per-task number equals an independent sum over the s
   expect(all.agents.rows.filter(isOutsideWindow)).toHaveLength(3);
   expect(windowed.agents.rows.filter(isOutsideWindow)).toEqual([]);
   expect([windowed.agents.rows.length, all.agents.rows.length]).toEqual([home.truths.length - 3, home.truths.length]);
-  expect([windowed.tree.unknown, all.tree.unknown, landedReport.unknown, openReport.unknown, otherReport.unknown]).toEqual([[], [], [], [], []]);
+  expect([windowedTree.unknown, allTree.unknown]).toEqual([[], []]);
+  expect([windowed.unknown, all.unknown, landedReport.unknown, openReport.unknown, otherReport.unknown]).toEqual([[], [], [], [], []]);
 });
 
 test("a removed session file is an unknown named in every answer, its run left out of the sums", async () => {
@@ -360,12 +367,14 @@ test("a removed session file is an unknown named in every answer, its run left o
   rmSync(home.removable.path);
   const remaining = total(home) - home.removable.cost;
   const missing = expect.arrayContaining([expect.objectContaining({ kind: "agent", id: home.removable.id })]);
-  const { tree } = await list(home);
+  const listing = await list(home);
+  const tree = await sessionTree(home.origin);
   const openReport = await report(home.stores.open);
   const { unknown: waveUnknown } = (await callAction("waves.get", { id: home.removable.owner })) as { unknown: Unknown[] };
-  expect([tree.unknown, openReport.unknown, waveUnknown]).toEqual([missing, missing, missing]);
+  expect([listing.unknown, tree.unknown, openReport.unknown, waveUnknown]).toEqual([missing, missing, missing, missing]);
   const checks: Check[] = [
     ["header cost", tree.header.cost, remaining],
+    ["cost", listing.cost, remaining],
   ];
   expect(checks.filter((check) => !isClose(check))).toEqual([]);
 });
