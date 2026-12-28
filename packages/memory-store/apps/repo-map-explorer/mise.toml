@@ -1,6 +1,5 @@
-# Build toolchain and the build-and-install command of the repo-map explorer app.
-# Once per checkout: `mise trust && mise install`. Then, in app/: `mise run install` builds the binary and the
-# AppImage and installs both to ~/.local/bin; running it again is the update. Needs bun on PATH for the page bundle.
+# Toolchain and install command of the repo-map explorer app. In this folder, once per checkout:
+# `mise trust && mise install`; then `mise run install`, which is also the update. Needs bun on PATH.
 [tools]
 rust = "1.100.1"
 tauri-cli = "2.13.1"

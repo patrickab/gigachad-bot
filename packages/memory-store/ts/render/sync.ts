@@ -1,12 +1,6 @@
 /**
- * Make a folder hold exactly a set of rendered pages (contract markdown-sync): the page sync of
- * repo-map's `module-map.md` plus `map/`.
- *
- * - Owns only the paths of `owned` (default: everything under `dir`); nothing outside them is written or removed
- * - Writes a page only when its bytes differ, through `writeAtomic`, so an unchanged page keeps its file and mtime
- * - Removes every owned file that is no page, then every owned folder left empty, deepest first; never `dir` itself
- * - Checks every page path before touching the disk; nothing else is caught: a rerun converges
- * - Consumes `ifMissing`, `writeAtomic` and `MemoryStoreError` of ts/util.ts
+ * Makes a folder hold exactly a set of rendered pages: writes those that differ and removes the other files it owns
+ * there, with the folders they leave empty.
  */
 import { readdir, readFile, rm, rmdir } from "node:fs/promises";
 import { join, relative, sep } from "node:path";
@@ -15,14 +9,13 @@ import { ifMissing, MemoryStoreError, writeAtomic } from "../util.ts";
 export interface SyncResult {
   /** Every page path, sorted by code unit. */
   files: string[];
-  /** Pages whose bytes differed or were missing, sorted. */
   written: string[];
   /** Owned files that were no page, sorted. */
   removed: string[];
 }
 
 export interface SyncOptions {
-  /** What the sync owns under `dir`: entries ending in '/' are folders, others exact files (e.g. ["module-map.md", "map/"]). Default: everything under `dir`. */
+  /** What may be written and removed under `dir`, default everything: `map/` is a folder, `module-map.md` a file. */
   owned?: readonly string[];
 }
 
@@ -34,7 +27,10 @@ interface Ownership {
 
 const EVERYTHING: Ownership = { files: [], folders: [""] };
 
-/** `pages`: path relative to `dir` (POSIX) -> the file's whole UTF-8 text. `dir` absolute. */
+/**
+ * `pages` maps a path relative to the absolute `dir` (POSIX) to the file's whole text. An invalid path is refused
+ * before anything changes; after another failure a rerun completes the sync.
+ */
 export async function syncPages(dir: string, pages: ReadonlyMap<string, string>, options: SyncOptions = {}): Promise<SyncResult> {
   const ownership = options.owned === undefined ? EVERYTHING : parseOwned(options.owned);
   const pagePaths = [...pages.keys()].sort();
@@ -53,7 +49,6 @@ export async function syncPages(dir: string, pages: ReadonlyMap<string, string>,
   return { files: pagePaths, written, removed };
 }
 
-/** Split `owned` into exact files and folders; an entry that is no relative path is refused like a page path. */
 function parseOwned(owned: readonly string[]): Ownership {
   const invalidEntries = owned.filter((entry) => !isRelativePath(entry.endsWith("/") ? entry.slice(0, -1) : entry));
   if (invalidEntries.length > 0) {
@@ -70,7 +65,6 @@ function quotedList(paths: readonly string[]): string {
   return paths.map((path) => JSON.stringify(path)).join(", ");
 }
 
-/** Whether `path` is non-empty, not absolute, and has no `..` or empty segment. */
 function isRelativePath(path: string): boolean {
   return path.split("/").every((segment) => segment !== "" && segment !== "..");
 }
@@ -80,7 +74,6 @@ function isOwned(path: string, ownership: Ownership): boolean {
   return ownership.files.includes(path) || isUnderOwnedFolder;
 }
 
-/** Write `text` to `file` unless it already holds exactly these bytes; answers whether it wrote. */
 async function writeIfChanged(file: string, text: string): Promise<boolean> {
   const currentBytes = await ifMissing(readFile(file), null);
   if (currentBytes !== null && currentBytes.equals(Buffer.from(text, "utf8"))) return false;
@@ -88,7 +81,6 @@ async function writeIfChanged(file: string, text: string): Promise<boolean> {
   return true;
 }
 
-/** Remove every owned file whose path is not in `keptPaths`; answers the removed paths, sorted. */
 async function removeFilesOtherThan(dir: string, ownership: Ownership, keptPaths: ReadonlySet<string>): Promise<string[]> {
   const candidates = new Set(ownership.files);
   for (const folder of ownership.folders) {

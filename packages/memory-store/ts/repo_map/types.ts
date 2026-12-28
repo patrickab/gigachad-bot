@@ -1,8 +1,4 @@
-/**
- * The shapes of repo-map's directory overviews (data, write request and result) and repo-map's error class.
- *
- * - Provides the types every other module of repo-map imports
- */
+/** The shapes of repo-map's directory overviews (data, write requests and result) and repo-map's error class. */
 
 /** Repository-relative POSIX path of a directory: "" is the root, else no leading "./", no trailing "/". */
 export type DirectoryPath = string;
@@ -21,7 +17,7 @@ export type StaleReason =
   | { kind: "file_added" | "file_removed" | "header_changed"; path: string }
   | { kind: "child_added" | "child_removed" | "child_overview_replaced"; path: DirectoryPath };
 
-/** One row of where-to-change: a kind of change and the paths that own it; stored and read back in the parts, shown nowhere. */
+/** One row of where-to-change: a kind of change and the paths that own it. */
 export interface ChangeRow {
   /** One line, non-empty. */
   change: string;
@@ -29,42 +25,34 @@ export interface ChangeRow {
   paths: string[];
 }
 
-/** The parts of a directory overview. */
 export interface OverviewParts {
   /** One line, at most MAX_LINE_CHARS; null exactly for a free-prose overview. */
   summary: string | null;
   /** Structured: the description, "" when written without one; free prose: the whole stored text. */
   description: string;
-  /** One line each; [] when none. */
+  /** One line each. */
   boundaries: string[];
-  /** [] when none; in the order written; never part of `Overview.text`. */
   whereToChange: ChangeRow[];
 }
 
-/** The parts of a structured overview write; validated, then stored trimmed and normalised. */
+/** The parts of a structured overview to write; stored trimmed, a row's paths sorted and each once. */
 export interface OverviewPartsWrite {
   /** One line, non-empty, at most MAX_LINE_CHARS. */
   summary: string;
-  /** At most 4,000 characters; omitted or empty after trimming is stored as "". */
+  /** At most 4,000 characters. */
   description?: string;
   /** One line each, non-empty. */
   boundaries?: string[];
-  /** Validated and stored, shown nowhere. */
   whereToChange?: ChangeRow[];
 }
 
 export interface Overview {
-  /**
-   * Free prose as written, trimmed; for a structured overview the markdown rendering of its parts at the read:
-   * summary, description when not empty, boundaries; never the where-to-change rows.
-   */
+  /** Free prose as written, trimmed; for a structured overview the markdown rendering of its parts. */
   text: string;
-  /** The stored parts; a free-prose overview reads as summary null with its text as description. */
   parts: OverviewParts;
   version: OverviewVersion;
-  /** Of this version. */
   author: Author;
-  /** ISO 8601 UTC, of this version. */
+  /** ISO 8601 UTC. */
   time: string;
   /** Empty = current; order: by path, then kind. */
   stale: StaleReason[];
@@ -76,25 +64,27 @@ export interface PageFile {
   header: string | null;
 }
 
-/** Root: memory-store root, passed through. */
 export interface StoreOptions {
   store: string;
+  /** The memory-store root; default memory-store's own. */
   root?: string;
 }
 
-export interface OverviewWrite extends StoreOptions {
+/** Which version of which overview to confirm, and who does it. */
+export interface OverviewConfirm extends StoreOptions {
   repositoryDir: string;
   directory: DirectoryPath;
   /** The version read; null = none existed. */
   base: OverviewVersion | null;
   author: Author;
-  /** Free prose. Neither `text` nor `parts` = confirm the current version; both = `invalid_overview`. */
-  text?: string;
-  /** A structured overview. */
-  parts?: OverviewPartsWrite;
-  /** Tree the write is checked against; default HEAD. */
+  /** The commit whose tree the overview describes; default HEAD. */
   commit?: string;
 }
+
+/** What a new version says: free prose or a structured overview. */
+export type OverviewContent = { text: string; parts?: never } | { parts: OverviewPartsWrite; text?: never };
+
+export type OverviewWrite = OverviewConfirm & OverviewContent;
 
 export type WriteResult =
   /** The new version, stale: []. */

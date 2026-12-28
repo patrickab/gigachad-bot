@@ -1,7 +1,4 @@
-// Completion request -> pi-ai context and stream options.
-// - Consumes a `CompletionRequest` and the resolved pi-ai model.
-// - Provides `toContext` (messages, images, tools, signed thinking back in) and `streamOptions`
-//   (tool_choice, clamped reasoning_effort, max tokens, temperature, Mistral Vibe-quota metadata).
+// Translates a completion request into pi-ai's context and stream options.
 import {
   type Api,
   type AssistantMessage,
@@ -83,7 +80,7 @@ function assistantMessage(message: CompletionMessage, model: Model<Api>, timesta
       arguments: toolArguments(call.function.arguments),
     });
   }
-  // Marked as the target model so pi-ai keeps signed thinking blocks (it drops them for other models).
+  // Marked as the target model: pi-ai drops signed thinking blocks of other models
   return {
     role: "assistant",
     content,
@@ -96,7 +93,6 @@ function assistantMessage(message: CompletionMessage, model: Model<Api>, timesta
   };
 }
 
-/** Translate the request's messages and tools into a pi-ai context for `model`. */
 export async function toContext(request: CompletionRequest, model: Model<Api>, signal: AbortSignal): Promise<Context> {
   if (!Array.isArray(request.messages)) throw new CompletionError(400, "messages must be an array");
   const system: string[] = [];
@@ -107,7 +103,6 @@ export async function toContext(request: CompletionRequest, model: Model<Api>, s
     switch (message.role) {
       case "system":
       case "developer":
-        // Leading system turns form the prompt, later ones stay in place as pi system messages.
         if (messages.length === 0) system.push(textOf(message.content));
         else messages.push({ role: "system", content: textOf(message.content), timestamp: now });
         break;
@@ -132,7 +127,6 @@ export async function toContext(request: CompletionRequest, model: Model<Api>, s
         throw new CompletionError(400, `unsupported message ${JSON.stringify(message).slice(0, 200)}`);
     }
   }
-  // OpenAI JSON Schema passes through unchanged: pi-ai tools take plain JSON Schema.
   const tools: Tool[] | undefined = request.tools?.map(({ function: definition }) => ({
     name: definition.name,
     description: definition.description ?? "",
@@ -142,18 +136,14 @@ export async function toContext(request: CompletionRequest, model: Model<Api>, s
   return { systemPrompt: system.length ? system.join("\n\n") : undefined, messages, tools };
 }
 
-/**
- * Mistral bills a request to the plan's Vibe Code quota instead of the exhausted API budget when its body carries
- * `metadata.call_source = "vibe_code"`, as the Vibe CLI sends it. The Pi extension `mistral-vibe.ts` does the same
- * for Pi sessions; the bridge's calls bypass Pi's extension hooks, so it is set here.
- */
+// Bills a Mistral call to the plan's Vibe quota; set here because the bridge's calls run no Pi extension
 export function vibeQuotaPayload(payload: unknown, model: Model<Api>): unknown {
   if (model.provider !== "mistral" || typeof payload !== "object" || payload === null) return undefined;
   const metadata = (payload as { metadata?: Record<string, unknown> }).metadata;
   return { ...payload, metadata: { ...metadata, call_source: "vibe_code" } };
 }
 
-/** Stream options: with `relief` the call runs on its API key or API budget; tool_choice degrades to auto/none, effort is clamped, temperature drops while thinking. */
+/** `tool_choice` degrades to auto or none, the effort to what the model has, and thinking drops the temperature. */
 export function streamOptions(
   request: CompletionRequest,
   model: Model<Api>,

@@ -8,7 +8,6 @@ import { posix } from "node:path";
 import { directoriesAbove, type ImportResolution, type LanguageUnit } from "./unit.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
 
-const VERSION = 4;
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";
 const SOURCE_DIRECTORY_NAME = "src";
@@ -133,7 +132,6 @@ export const pythonUnit: LanguageUnit = {
   extensions: [MODULE_FILE_EXTENSION],
   grammar: "python",
   codeFence: "python",
-  version: VERSION,
   queries: { definitions: DEFINITIONS_QUERY, imports: IMPORTS_QUERY, listedExports: LISTED_EXPORTS_QUERY, locals: LOCALS_QUERY },
   documentation,
   isExported,

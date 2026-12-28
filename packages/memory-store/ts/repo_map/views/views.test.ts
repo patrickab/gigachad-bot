@@ -1,4 +1,3 @@
-/** Tests of ./views.ts on temporary git repositories: the index and the views of files and directories at each detail. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { readCurrentBaselines } from "../notes/read.ts";
@@ -234,7 +233,6 @@ function createInterfaceWorld(): { repositoryDir: string; options: StoreOptions 
   return { repositoryDir, options: { store: "repo", root: createTemporaryDirectory() } };
 }
 
-/** Each row as `path name ×count`, in the view's order. */
 function rowsOf(interfaces: FileInterface[] | undefined): string[] {
   if (interfaces === undefined) throw new Error("expected interfaces");
   return interfaces.map((row) => `${row.path} ${row.name} ×${row.importedBy.length}`);

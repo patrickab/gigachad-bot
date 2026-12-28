@@ -1,17 +1,14 @@
 /**
- * Shapes shared by the exploration during a map check: recorded scout jobs, what an exploring pass is, and options, plans
- * and outcomes of the workflow, decoupling and explain passes (no behaviour).
- *
- * - ExplorationJob and Workflow are stored as JSON in the map's store, so changing one changes what earlier records mean
- * - `exploration` is always the memory_store path of an exploration of the plugin memory-store/exploration
- * - Consumes the scout engine's request and run (type only) and the map's resolved store (type only)
- * - Provides the shapes to the other modules of ts/explore and to `repo-map populate`
+ * Shapes of the exploring passes: their recorded scout jobs, options, plans and outcomes. `exploration` is everywhere
+ * the memory_store path of an exploration.
  */
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import type { ResolvedStore } from "../store.ts";
 
+// Workflow and ExplorationJob are stored as JSON: earlier records must stay readable.
 export interface Workflow {
+  /** Its identity within an exploration. */
   name: string;
   description: string;
   /** Where it starts and the main files it runs through. */
@@ -26,7 +23,7 @@ export type ExplorationJob =
   | { kind: "decoupling"; folders: string[] }
   /** `commit`: HEAD of the checkout when its explainer started. */
   | { kind: "explain"; findingIds: string[]; commit: string }
-  /** Stored by earlier versions; nothing collects it any more. */
+  /** Stored by earlier versions and still read; nothing collects it. */
   | { kind: "judge"; findingIds: string[] };
 
 export interface StartedScout {
@@ -42,7 +39,7 @@ export interface SettledScout extends StartedScout {
   workflows: Workflow[];
 }
 
-/** What a pass supplies to run its scouts as recorded jobs. `paths` are the scout engine's keys: a workflow's name, folders, finding ids, or the workflow list's label. */
+/** What a pass supplies to run its scouts as recorded jobs. A job's `paths` name its work: a workflow, folders, finding ids or the list label. */
 export interface RecordedPass {
   repositoryDir: string;
   factoryCommand: string;
@@ -51,15 +48,23 @@ export interface RecordedPass {
   /** refusedBefore: path -> why an earlier scout's result did not count. */
   prepare(paths: readonly string[], deliveryDirectory: string, refusedBefore: ReadonlyMap<string, string>): Promise<ScoutRequest>;
   jobOf(paths: readonly string[]): ExplorationJob;
-  /** Stores what the report holds; throws an Error when it is unusable. Must bear a second call with the same report. */
-  accept(job: ExplorationJob, report: string, scoutId: string): Promise<AcceptedReport>;
+  /** Stores what the report holds, or refuses it; throws only when storing fails. Must bear a second call with the same report. */
+  accept(job: ExplorationJob, report: string, scoutId: string): Promise<ReportVerdict>;
 }
 
 export interface AcceptedReport {
+  kind: "accepted";
   /** Path -> reason. */
   missed: Map<string, string>;
   workflows: Workflow[];
 }
+
+export interface RefusedReport {
+  kind: "refused";
+  reason: string;
+}
+
+export type ReportVerdict = AcceptedReport | RefusedReport;
 
 export interface RecordedOutcome {
   done: string[];
@@ -76,7 +81,7 @@ export interface LeftOver {
 }
 
 export interface WorkflowOutcome {
-  /** Set: no workflow was explored that is not on a kept list. */
+  /** Why no list of the workflows could be had, else null. */
   listFailure: string | null;
   explored: string[];
   alreadyExplored: string[];
@@ -139,7 +144,7 @@ export type ExplorePlanOptions = Omit<ExplorePassOptions, "factoryCommand" | "wo
 /** What `--only` calls the exploring passes. */
 export type ExploringPassName = "workflows" | "decoupling" | "explain";
 
-/** One pass of ./index.ts. A caller that goes over the list hands each plan and outcome back to the pass it came from. */
+/** One exploring pass. `planLines` and `outcomeLines` take what its own `plan` and `run` answered. */
 export interface ExploringPass<Plan = unknown, Outcome = unknown> {
   name: ExploringPassName;
   run(options: ExplorePassOptions): Promise<Outcome>;

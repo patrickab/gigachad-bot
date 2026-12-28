@@ -1,9 +1,6 @@
 /**
- * Tests of ./workflow-pass.ts on a temporary git repository and store, with a `factory` that plays
- * the scouts within the test's process.
- *
- * - `scouts.start` answers the planned report of the workflow the concern's first line names, else the planned list
- * - `scouts.get` answers the reports of scouts an aborted run left open; any other one fails, so that scout may still run
+ * Tests of ./workflow-pass.ts with a played `factory`: `scouts.start` answers the planned report of the workflow the
+ * task's first line names, else the planned list; `scouts.get` knows only `openReports`, so any other scout may still run.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
@@ -37,7 +34,7 @@ interface FakePlan {
 interface StartedScout {
   /** LIST or the workflow's name. */
   job: string;
-  concern: string;
+  task: string;
 }
 
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -117,7 +114,7 @@ test.each(unusableLists)("an unusable list is a listFailure: %s", async (_case, 
   expect(listFailure).toContain(reason);
   expect(outcome).toMatchObject({ explored: [], unexplored: [] });
   expect(startedJobs()).toEqual([LIST, LIST]);
-  expect(startedScouts[1].concern).toContain(listFailure!);
+  expect(startedScouts[1].task).toContain(listFailure!);
 }, TEST_TIMEOUT_MS);
 
 test("another scope gets a list of its own, told what is explored already", async () => {
@@ -131,7 +128,7 @@ test("another scope gets a list of its own, told what is explored already", asyn
   scoutPlan = { reports: { [LIST]: listReport(MERGE), [MERGE.name]: findingsReport("Built twice") } };
 
   expect(await exploreWorkflows(options(["cli"]))).toMatchObject({ explored: [MERGE.name], alreadyExplored: [SEND.name] });
-  expect(startedScouts[0].concern).toContain(SEND.name);
+  expect(startedScouts[0].task).toContain(SEND.name);
 }, TEST_TIMEOUT_MS);
 
 test("scouts an aborted run left open are collected, and one that may still run gets no second scout", async () => {
@@ -196,10 +193,10 @@ function startedJobs(): string[] {
 }
 
 async function exploreByPlan({ params }: FactoryCall): Promise<FactoryReply> {
-  const { task: concern } = params;
-  const firstLine = concern.split("\n")[0]!;
+  const { task } = params;
+  const firstLine = task.split("\n")[0]!;
   const job = [SEND.name, MERGE.name].find((name) => firstLine.includes(name)) ?? LIST;
-  startedScouts.push({ job, concern });
+  startedScouts.push({ job, task });
   return finishedScoutReply({ report: scoutPlan.reports[job] ?? UNUSABLE_REPORT });
 }
 

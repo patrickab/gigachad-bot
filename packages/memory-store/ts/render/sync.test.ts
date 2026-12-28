@@ -1,4 +1,3 @@
-/** Tests of the page sync (ts/render/sync.ts) against contract markdown-sync, incl. repo-map's sync cases with its ownership. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, statSync, writeFileSync } from "node:fs";
 import { mkdtemp, rm } from "node:fs/promises";

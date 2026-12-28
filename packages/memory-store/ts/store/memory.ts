@@ -1,7 +1,4 @@
-/** The memory file on disk.
- *
- * Provides strict reading, the stable dump, active facts, ids and timestamps; knows nothing of stores, roots or locks.
- */
+/** The memory file: strict reading, its stable written form, and the ids and timestamps of its facts. */
 import { randomInt } from "node:crypto";
 import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
@@ -31,12 +28,12 @@ export interface MemoryFile {
   [extra: string]: unknown;
 }
 
-/** UTC `YYYY-MM-DDTHH:MM:SSZ` of `date` (default now), fractions cut off. */
+/** UTC `YYYY-MM-DDTHH:MM:SSZ`, fractions cut off. */
 export function timestamp(date: Date = new Date()): string {
   return date.toISOString().slice(0, 19) + "Z";
 }
 
-/** The file's text decoded as strict UTF-8, BOM kept; file-system errors are thrown as they are. */
+/** The file as strict UTF-8, BOM kept; invalid bytes throw corrupt, file-system errors pass unchanged. */
 export async function readStrictUtf8(file: string): Promise<string> {
   const bytes = await readFile(file);
   try {
@@ -97,7 +94,6 @@ export async function loadMemory(file: string): Promise<MemoryFile | null> {
   return data as MemoryFile;
 }
 
-/** `JSON.stringify(data, null, 2) + "\n"`. */
 export function dumpJson(data: unknown): string {
   return JSON.stringify(data, null, 2) + "\n";
 }
@@ -111,14 +107,14 @@ function ordered(item: Record<string, unknown>, keys: readonly string[]): Record
   return result;
 }
 
-/** The file text of a memory in the stable key order of contract ts-store, fact `files`. */
+/** The file text of a memory, keys in a stable order. */
 export function dumpMemory(memory: MemoryFile): string {
   const facts = memory.facts.map((fact) => ordered(fact, FACT_KEYS));
   const withDefaults = { ...memory, description: memory.description ?? "", facts };
   return dumpJson(ordered(withDefaults, ["description", "facts"]));
 }
 
-/** The facts without a truthy `retired`, newest `updated` first; ties keep the later fact first. */
+/** The facts that are not retired, newest `updated` first; ties put the later fact first. */
 export function activeFacts(memory: MemoryFile): MemoryFact[] {
   const active = [...memory.facts].reverse().filter((fact) => !fact.retired);
   const updatedOf = (fact: MemoryFact): string => fact.updated || "";
@@ -128,7 +124,7 @@ export function activeFacts(memory: MemoryFile): MemoryFact[] {
   });
 }
 
-/** `memory` with only its live facts, without the legacy keys: the form a write leaves. */
+/** `memory` as a write leaves it: without retired facts and legacy keys. */
 export function withoutRetired(memory: MemoryFile): MemoryFile {
   const liveFacts = memory.facts.filter((fact) => !fact.retired);
   const isCurrentKey = ([key]: [string, unknown]): boolean => !LEGACY_FACT_KEYS.includes(key);

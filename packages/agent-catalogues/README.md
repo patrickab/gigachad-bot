@@ -50,7 +50,7 @@ Finds and downloads the agents, skills and connectors the store offers. For whoe
 ## Cached copies
 
 - Only marketplaces are cached: `~/.cache/gigachad/catalogues/<id>/` (option `cacheDirectory`), shared by development, production and previews
-  - `<commit>/`: a bare repository of that commit, never changed once it is there; the previous one stays for running downloads
+  - `<commit>/`: a bare repository of that commit, never changed once it is there; the previous one stays for running downloads, others are removed once not taken into use for an hour
   - `state.json`: the current commit and when the repository was last asked
 - A repository is asked at most once an hour, when something reads it; if it does not answer, the copy serves on
 - Downloads go to the system's temp folder until `release`; plugins from other repositories are fetched anew on each `load`

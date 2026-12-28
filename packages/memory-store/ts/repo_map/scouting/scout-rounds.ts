@@ -1,80 +1,60 @@
 /**
- * The scout engine: starts scouts through the factory command, waits for each to end, checks every job through its pass
- * and gives every job with missed paths exactly one retry for those paths.
- *
- * - Consumes the factory's `--call` interface (child process, params as JSON on stdin, one JSON line answered on stdout)
- *   and a ScoutPass, whose `prepare` writes the delivery and whose `missedOf` checks through repo-map
- *   - `scouts.start` without `wait` answers at once; `scouts.get` with `wait` answers after at most 15 minutes, also for
- *     a scout that still runs, so it is repeated until the scout ended or SCOUT_TIME_LIMIT_MS is over
- * - Provides `runScoutJobs` to the notes, overviews and check passes and to the exploring passes; the last two also use
- *   `awaitScout` for a scout started earlier, and `mapWithConcurrency` to keep the limit when they await several
- * - Invariants:
- *   - At most MAX_CONCURRENT_SCOUTS scouts run at once, from start to end: a scout queued inside the factory would use up
- *     its time limit before it ran
- *   - A failed scout run never aborts the others; its job is checked like any other
- *   - A job whose scout may still run (time limit over, or a failed wait) gets no retry: the factory cannot cancel a
- *     scout, and two scouts must not write the same paths
- *     - A wait the factory answers with `not_found` is final: a removed scout runs no more
- *   - Retries start only after every first run returned and was checked; a retry delivers into
- *     `<deliveryDirectory>-retry`; nothing written is ever undone
- *   - Every request of a round is prepared before its first scout starts, so a `prepare` error fails before any scout runs
- *   - `scouts.start` takes the scout's type, its task and that type's params; `writes` is among them exactly when the
- *     request carries it, and an explainer's params name the repository alone
+ * Runs scouts through the factory command: starts one per job, waits for it, checks what it missed and retries those
+ * paths once.
  */
 import type { ScoutRun } from "./types.ts";
 
+// A scout queued inside the factory would use up its time limit before it ran
 export const MAX_CONCURRENT_SCOUTS = 4;
 export const SCOUT_TIME_LIMIT_MS = 60 * 60 * 1000;
 
 const FINAL_SCOUT_STATES = ["done", "failed", "cancelled"];
 const UNKNOWN_SCOUT_CODE = "not_found";
 
-/** What one scout is asked for. concern: its task. role: its type, default scout. writes and length (of the report, default brief): of a scout only. */
-export interface ScoutRequest {
-  concern: string;
-  writes?: string[];
-  length?: "brief" | "normal" | "full";
-  role?: "scout" | "explainer";
-}
+type ReportLength = "brief" | "normal" | "full";
+
+/** What one scout is asked for; `length` is that of its report, default "brief". */
+export type ScoutRequest =
+  | { role?: "scout"; task: string; writes?: string[]; length?: ReportLength }
+  | { role: "explainer"; task: string };
 
 /** What a pass supplies to run its scouts. */
 export interface ScoutPass {
   repositoryDir: string;
   factoryCommand: string;
-  /** Writes what the scout reads for `paths` into `deliveryDirectory` and answers its request. */
+  /** Writes what the scout reads for `paths` into `deliveryDirectory`. */
   prepare(paths: readonly string[], deliveryDirectory: string): Promise<ScoutRequest>;
-  /** Called with the id of the scout started for `paths`, before the engine waits for it. */
+  /** Called once the scout for `paths` started, before the wait for it. */
   started?(scoutId: string, paths: readonly string[]): Promise<void>;
-  /** Those of `paths` not written, in the given order; read through repo-map. Called once per run, also for a failed one. */
+  /** Those of `paths` not written, in the given order. Called once per run, also for a failed one. */
   missedOf(paths: readonly string[], run: ScoutRun): Promise<string[]>;
 }
 
-/** The paths one scout is asked for (files or directories); deliveryDirectory: absolute, of the first run. */
 export interface ScoutJob {
+  /** Files or directories. */
   paths: string[];
+  /** Absolute; a retry delivers into `<deliveryDirectory>-retry`. */
   deliveryDirectory: string;
 }
 
-/** written and missed together are the job's paths, in their order; scoutRuns: the first run, then the retry if one was made. */
 export interface JobOutcome {
   written: string[];
   missed: string[];
+  /** The first run, then the retry if one was made. */
   scoutRuns: ScoutRun[];
 }
 
-/** One scout run and the job's paths still missed after it. */
 interface ScoutAttempt {
   run: ScoutRun;
   missed: string[];
 }
 
-/** A factory call that answered no scout; code: of the factory's error, null when it answered none. */
 interface FailedCall {
   failure: string;
+  /** The factory's error code, null when it answered none. */
   code: string | null;
 }
 
-/** The parts of the factory's scout this module reads. */
 interface FactoryScout {
   id: string;
   state: string;
@@ -84,25 +64,22 @@ interface FactoryScout {
   report: string | null;
 }
 
-/** The parts of the factory's `--call` answer this module reads. */
 interface FactoryAnswer {
   result?: { scout?: FactoryScout };
   error?: { code: string; message: string };
 }
 
-/** The params of `scouts.start`, sent as JSON on stdin. */
 interface ScoutStartParams {
   type: NonNullable<ScoutRequest["role"]>;
   task: string;
   /** The params of the type. */
   params: {
     repo: string;
-    length?: ScoutRequest["length"];
+    length?: ReportLength;
     writes?: string[];
   };
 }
 
-/** The params of `scouts.get`, sent as JSON on stdin. */
 interface ScoutWaitParams {
   id: string;
   wait: true;
@@ -114,10 +91,14 @@ interface CommandOutput {
   stderr: string;
 }
 
-/** One scout per job, checked; then one retry per job with missed paths whose scout ended, for those paths only, checked again. Outcomes in job order. */
+/**
+ * One scout per job; a job with missed paths whose scout has ended gets one retry for those paths. A failed scout does
+ * not stop the others. Outcomes in job order.
+ */
 export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<JobOutcome[]> {
   const firstAttempts = await runScoutRound(pass, jobs);
 
+  // The factory cannot cancel a scout, and two scouts must not write the same paths
   const needsRetry = (attempt: ScoutAttempt) => attempt.missed.length > 0 && !attempt.run.mayStillRun;
   const retriedJobIndices = jobs.flatMap((_, jobIndex) => (needsRetry(firstAttempts[jobIndex]) ? [jobIndex] : []));
   const retryJobs = retriedJobIndices.map((jobIndex) => ({
@@ -135,13 +116,13 @@ export async function runScoutJobs(pass: ScoutPass, jobs: readonly ScoutJob[]): 
   });
 }
 
-/** The run of a scout started earlier, once it ended or SCOUT_TIME_LIMIT_MS from now is over. */
+/** Waits for a scout started earlier, at most SCOUT_TIME_LIMIT_MS from now. */
 export function awaitScout(factoryCommand: string, scoutId: string): Promise<ScoutRun> {
   return waitForEnding(factoryCommand, scoutId, Date.now() + SCOUT_TIME_LIMIT_MS);
 }
 
-/** Prepares every job, then runs its scouts at most MAX_CONCURRENT_SCOUTS at once; attempts in job order. */
 async function runScoutRound(pass: ScoutPass, jobs: readonly ScoutJob[]): Promise<ScoutAttempt[]> {
+  // All prepared before the first start, so a `prepare` error fails before any scout runs
   const requests: ScoutRequest[] = [];
   for (const job of jobs) requests.push(await pass.prepare(job.paths, job.deliveryDirectory));
   const jobIndices = jobs.map((_, jobIndex) => jobIndex);
@@ -163,17 +144,20 @@ async function runScout(pass: ScoutPass, paths: readonly string[], request: Scou
 }
 
 function startParamsOf(request: ScoutRequest, repositoryDir: string): ScoutStartParams {
-  const { concern: task, role: type = "scout", length = "brief", writes } = request;
-  const params = type === "explainer" ? { repo: repositoryDir } : { repo: repositoryDir, length, writes };
-  return { type, task, params };
+  const { task } = request;
+  if (request.role === "explainer") return { type: "explainer", task, params: { repo: repositoryDir } };
+  const { length = "brief", writes } = request;
+  return { type: "scout", task, params: { repo: repositoryDir, length, writes } };
 }
 
-/** Waits until the scout ended; gives up once `deadlineMs` (epoch) is over or a wait fails. */
+/** Gives up once `deadlineMs` (epoch) is over or a wait fails. */
 async function waitForEnding(factoryCommand: string, scoutId: string, deadlineMs: number): Promise<ScoutRun> {
   const params: ScoutWaitParams = { id: scoutId, wait: true };
+  // One `scouts.get` returns after at most 15 minutes, also for a scout that still runs
   while (Date.now() < deadlineMs) {
     const scout = await callFactory(factoryCommand, "scouts.get", params);
     if ("failure" in scout) {
+      // A scout the factory no longer knows runs no more
       const isUnknownScout = scout.code === UNKNOWN_SCOUT_CODE;
       return failedRun(scoutId, scout.failure, !isUnknownScout);
     }
@@ -207,7 +191,6 @@ function failedRun(scoutId: string | null, failure: string, mayStillRun: boolean
   return { scoutId, failure, costDollars: null, report: null, mayStillRun };
 }
 
-/** The scout a factory call answers, or why it answered none. */
 async function callFactory(
   factoryCommand: string,
   action: "scouts.start" | "scouts.get",
@@ -253,7 +236,7 @@ function parsedAnswer(stdout: string): FactoryAnswer | null {
   }
 }
 
-/** `transform` over `items` with at most `concurrency` calls open at once; results in item order. */
+/** Results in item order. */
 export async function mapWithConcurrency<Item, Result>(
   items: readonly Item[],
   concurrency: number,

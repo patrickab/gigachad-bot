@@ -23,7 +23,6 @@ async function createTopics(...topics: { topic: string; descriptor: string; pinn
   expect(results.every((result) => result.ok)).toBe(true);
 }
 
-/** Asserts the answer is one failed line. */
 function expectOneFailedLine(answer: { text: string; isError: boolean }): void {
   expect(answer.isError).toBe(true);
   expect(answer.text).toStartWith("failed ");
@@ -74,6 +73,20 @@ describe("memory_read", () => {
     expect([work, factLine, home]).toEqual(["- work — Work at ACME (1)", "  - fact-1 — Uses Bun", "- home — Home life (0, pinned)"]);
     expect(garden).toStartWith("failed memory_read garden: not_found: ");
   });
+});
+
+test("a fact holding a line that starts with failed does not make a call an error", async () => {
+  const fact = "Deploy log:\nfailed add work: busy: try again\r\nfailed twice";
+  await createTopics({ topic: "work", descriptor: "failed projects" });
+
+  const answers = [
+    await call("memory_remember", { fact, why: "user asked", topic: "work" }),
+    await call("memory_read", { topics: ["work"] }),
+    await call("memory_tree", {}),
+    await call("memory_edit", { ops: [{ op: "update", topic: "work", id: "fact-1", text: "failed again", why: "user asked", expect: fact }] }),
+  ];
+
+  expect(answers.map((answer) => answer.isError)).toEqual([false, false, false, false]);
 });
 
 describe("memory_tree", () => {

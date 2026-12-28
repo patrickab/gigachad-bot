@@ -1,4 +1,3 @@
-/** Tests of the command `repo-map`: guidance and exit codes; one success and one failure run as a process, the rest within the test's. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -14,7 +13,6 @@ import { resolveStore } from "./store.ts";
 
 afterEach(cleanUpTestWorld);
 
-/** Write the repository's writer instructions into its store under `root`. */
 async function writeInstructions(repository: string, root: string, instructions: string): Promise<void> {
   const { directory } = await resolveStore(repository, { root });
   mkdirSync(directory, { recursive: true });

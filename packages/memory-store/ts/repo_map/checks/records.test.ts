@@ -1,8 +1,3 @@
-/**
- * Tests of ./records.ts on a temporary git repository and store: when a page counts as checked, and which scouts are open.
- *
- * - MEMORY_STORE_ROOT points at a temporary directory, since readPageStates takes no store of its own
- */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -11,7 +6,7 @@ import { headCommit } from "../git.ts";
 import { readNote } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { confirmNotes, writeNote } from "../notes/write.ts";
-import { writeOverview } from "../pages/page.ts";
+import { confirmOverview, writeOverview } from "../pages/page.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import type { OverviewPartsWrite } from "../types.ts";
 import { isChecked, readCheckLog, readPageStates, recordStartedCheck, settleCheck } from "./records.ts";
@@ -29,6 +24,7 @@ let repositoryDir: string;
 let store: ResolvedStore;
 
 beforeEach(async () => {
+  // readPageStates takes no store of its own
   process.env.MEMORY_STORE_ROOT = createTemporaryDirectory();
   repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, NOTED_FILE, "export const a = 1;\n");
@@ -52,11 +48,12 @@ async function writeTestNote(summary: string): Promise<void> {
   await writeNote({ repositoryDir, path: NOTED_FILE, contentHash: contentHash!, author: WRITER, summary, description: "", consumes: [], provides: [] });
 }
 
-/** Write an overview on its latest version; without `parts` confirm it. */
+/** Without `parts`, confirms the overview. */
 async function writeTestOverview(directory: string, parts?: OverviewPartsWrite): Promise<void> {
   const { directories } = await readDirectories(repositoryDir, { store: store.store, commit: await headCommit(repositoryDir) });
   const overview = directories.find((candidate) => candidate.path === directory)?.overview;
-  const result = await writeOverview({ repositoryDir, store: store.store, directory, base: overview?.version ?? null, author: parts ? WRITER : CONFIRMER, parts });
+  const version = { repositoryDir, store: store.store, directory, base: overview?.version ?? null };
+  const result = parts ? await writeOverview({ ...version, author: WRITER, parts }) : await confirmOverview({ ...version, author: CONFIRMER });
   expect(result.ok).toBe(true);
 }
 

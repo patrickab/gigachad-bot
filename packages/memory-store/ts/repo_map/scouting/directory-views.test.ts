@@ -1,9 +1,3 @@
-/**
- * Tests of ./directory-views.ts: view texts and grouping.
- *
- * - Temp git repositories with notes and overviews written through repo-map; MEMORY_STORE_ROOT points at a temp directory
- * - An overview's staleness baseline holds its children's overviews, so a test writes children before their parents
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -43,7 +37,6 @@ function commitAll(repositoryDir: string): void {
   git(repositoryDir, "commit", "-q", "-m", "change");
 }
 
-/** A committed repository holding `files` (path -> content). */
 function createRepository(files: Record<string, string>): string {
   const repositoryDir = createTemporaryDirectory("repo-map-scouting-directory-views-repo-");
   git(repositoryDir, "init", "-q");
@@ -111,6 +104,7 @@ test("a directory's view text holds its files' notes, its subdirectories, its im
     invariants: ["app stays constant"],
     entry: "App entry line.",
   });
+  // Children first: an overview goes stale when a child's overview changes
   await writeStructuredOverview(repositoryDir, "src/sub", "Sub description text.");
   const sourceOverview = await writeStructuredOverview(repositoryDir, "src");
 

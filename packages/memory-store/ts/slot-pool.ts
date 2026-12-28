@@ -1,24 +1,14 @@
 /**
- * The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are
- * built on it.
- * - Releases share a pool's folders, running at the same time: the layout under `dir` and the marker stay compatible
- * - State under the pool's `dir`: `pool.lock` serialises every choice, `waiting/` holds the queue markers,
- *   `<n>/hold` holds numbered slot n (`holdFree`)
- * - Only the head of the queue chooses, under `pool.lock`; `priority` takers go before every
- *   other, then first in, first out. A marker is written only once a first look found nothing free, so a taker that
- *   never waits never shows as waiting; a marker whose process died is removed
- * - A marker's name is `<pid>-<start>-<parent pid>-<uuid>`: `look` tells who waits by pid and parent pid
- * - A `child` never queues: it chooses at once, since parents waiting for their children could deadlock the factory
- * - Every hold is a pid lock (`lockFile`): a holder that dies frees its slot
- * - A taker's `wait` replaces the sleep between looks once its marker is written (the merge queue brings the target
- *   in while it waits)
+ * A slot queue that processes share through a folder: takers wait their turn, priority first, then first in first out,
+ * and a slot whose holder died is free again. Releases of different age use one folder at once, so its layout stays
+ * compatible.
  */
-import { mkdir, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdir, readdir, readFile, rename, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { lockFile, lockHeld, procAlive, procStart, unlockFile, withLock } from "./lock.ts";
 import { isBusy } from "./util.ts";
 
-/** A taker that waits in the queue, read from its marker. */
+/** A taker that waits in the queue. */
 export interface Waiter<Owner> {
   name: string;
   owner: Owner;
@@ -33,8 +23,9 @@ export interface TakeOptions<Taken> {
   choose: () => Promise<Taken | null>;
   /** Turns true to end the wait: `take` answers null. */
   stop: () => boolean;
-  /** Instead of sleeping `pollMs` between looks: the taker's own work while it waits; true ends the wait as `stop` does. */
+  /** The taker's own work instead of sleeping `pollMs` between looks; true ends the wait as `stop` does. */
   wait?: () => Promise<boolean>;
+  /** Chooses at once and throws when nothing is free: parents waiting for queued children could deadlock. */
   child?: boolean;
   priority?: boolean;
 }
@@ -42,7 +33,10 @@ export interface TakeOptions<Taken> {
 export interface Pool<Owner> {
   dir: string;
   size: number;
-  /** What `choose` gave, once this taker's queue turn came; null when `stop()` or `wait` turned true while waiting. */
+  /**
+   * What `choose` gave once this taker's turn came; null when `stop` or `wait` ended the wait. The taker shows as
+   * waiting only after a first try got nothing.
+   */
   take<Taken>(owner: Owner, options: TakeOptions<Taken>): Promise<Taken | null>;
   /** The queue as it is: priority takers first, then oldest first. */
   look(): Promise<Waiter<Owner>[]>;
@@ -56,7 +50,7 @@ export interface Pool<Owner> {
 /** Longer than any step held under `pool.lock`, the eviction of a folder included. */
 const POOL_LOCK_WAIT_MS = 60_000;
 
-/** Takes the pid lock `path` when no live process holds it: whether it was taken. */
+/** Takes the pid lock `path` unless a live process holds it; true when taken. */
 export async function tryHold(path: string): Promise<boolean> {
   try {
     await lockFile(path, `${path} is held`);
@@ -64,6 +58,18 @@ export async function tryHold(path: string): Promise<boolean> {
   } catch (error) {
     if (isBusy(error)) return false;
     throw error;
+  }
+}
+
+/** What a marker file holds; its name tells who waits. */
+type Marker<Owner> = Pick<Waiter<Owner>, "owner" | "priority" | "at">;
+
+/** Null for a marker not yet whole: older releases write theirs in place. */
+function parseMarker<Owner>(text: string): Marker<Owner> | null {
+  try {
+    return JSON.parse(text) as Marker<Owner>;
+  } catch {
+    return null;
   }
 }
 
@@ -80,10 +86,8 @@ export function pool<Owner>({ dir, size, pollMs }: { dir: string; size: number; 
         await rm(join(waitingDir, name), { force: true });
         continue;
       }
-      // A marker still being written reads empty: it joins the queue at the next look.
-      const text = await readFile(join(waitingDir, name), "utf8").catch(() => "");
-      if (text === "") continue;
-      const marker = JSON.parse(text) as Pick<Waiter<Owner>, "owner" | "priority" | "at">;
+      const marker = parseMarker<Owner>(await readFile(join(waitingDir, name), "utf8").catch(() => ""));
+      if (marker === null) continue;
       waiters.push({ name, pid: Number(pid), parentPid: Number(parentPid), ...marker });
     }
     return waiters.sort((a, b) => Number(b.priority) - Number(a.priority) || a.at - b.at || a.name.localeCompare(b.name));
@@ -93,7 +97,10 @@ export function pool<Owner>({ dir, size, pollMs }: { dir: string; size: number; 
     const start = await procStart(process.pid);
     if (start === null) throw new Error(`cannot read the start time of process ${process.pid}`);
     const name = `${process.pid}-${start}-${process.ppid}-${crypto.randomUUID()}`;
-    await writeFile(join(waitingDir, name), JSON.stringify({ owner, priority, at: Date.now() }), "utf8");
+    // Written outside `waiting/` and renamed in: every release parses the files there, so a marker appears whole.
+    const draft = join(dir, `${name}.tmp`);
+    await writeFile(draft, JSON.stringify({ owner, priority, at: Date.now() }), "utf8");
+    await rename(draft, join(waitingDir, name));
     return name;
   };
 
