@@ -253,8 +253,8 @@ async def test_a_blocked_extraction_store_does_not_stall_the_loop(monkeypatch: p
     monkeypatch.setattr(extract_queue.mineru, "parse_pdf", fake_parse_pdf)
     library = BlockingStore({"read": b"%PDF blocked"})
     store = BlockingStore({"store": None})
-    extract_queue.enqueue(extract_queue.QueuedPdf("blocked.pdf", "sha256", library.read, store.store))
     await extract_queue.start()
+    extract_queue.enqueue(extract_queue.QueuedPdf("blocked.pdf", "sha256", library.read, lambda: False, store.store))
     try:
         for blocked in (library, store):
             assert await asyncio.to_thread(blocked.entered.wait, _BLOCK_SECONDS)

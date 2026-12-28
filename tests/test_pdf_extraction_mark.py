@@ -1,5 +1,3 @@
-"""The document list names the PDF each extraction was made from, and never takes a user's Markdown for one."""
-
 from functools import partial
 
 import pytest
@@ -57,7 +55,7 @@ class Library:
         self.projects.add_file("thesis", PDF)
 
     def extractions(self, slug="thesis"):
-        """`{markdown path: PDF path}` as the document list of *slug* tells it."""
+        """`{markdown path: PDF path}` as the document list of *slug* answers it."""
         client = route_client(documents.router, overrides={
             get_project_store: self.projects,
             get_document_store: self.docs,

@@ -1,18 +1,16 @@
-"""Tests for ``lib.content.attachment_materialize`` — the shared attach/parse core.
-
-A PDF's MinerU markdown is cached once per user in Postgres
-(``Mineru/<stem>.md``), not on disk: ``materialize`` must read that row, and
-only ever touch the filesystem to write a Nextcloud mirror (a convenience
-copy, read back only to restore missing images).
-"""
-
 import hashlib
 from threading import Thread
 
 import pytest
 
 from lib.content import extract_queue
-from lib.content.attachment_materialize import materialize, replace_library_pdf, store_library_output, store_library_pdf
+from lib.content.attachment_materialize import (
+    cached_markdown,
+    materialize,
+    replace_library_pdf,
+    store_library_output,
+    store_library_pdf,
+)
 from lib.storage.storage_namespace import library_markdown
 from tests.support.database import asset_store_fixture, clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.documents import documents_root_fixture, no_enqueue_fixture  # noqa: F401
@@ -65,9 +63,8 @@ def test_materialize_cache_miss_enqueues_by_default(asset_store, no_enqueue):
     assert no_enqueue == ["unseen.pdf"]
 
 
-def test_materialize_cache_miss_skips_enqueue_when_disabled(asset_store, no_enqueue):
-    """``enqueue_on_miss=False`` is the path ``files.parse_attachments`` uses to parse synchronously."""
-    result = materialize("sync.pdf", PDF_SHA256, asset_store, enqueue_on_miss=False)
+def test_reading_missing_markdown_does_not_enqueue(asset_store, no_enqueue):
+    result = cached_markdown(asset_store, "sync.pdf")
 
     assert result is None
     assert no_enqueue == []
@@ -112,7 +109,6 @@ def test_a_replaced_pdf_loses_the_nextcloud_copy_of_its_text_but_not_of_its_imag
 
 
 def test_materialize_strips_only_the_pdf_suffix(asset_store, no_enqueue):
-    """A dotted name like ``paper.v1.pdf`` must not be truncated to ``paper`` under ``Path.stem`` semantics."""
     asset_store.write("mineru_markdown", library_markdown("paper.v1"), b"# v1", mime="text/markdown")
 
     assert materialize("paper.v1.pdf", PDF_SHA256, asset_store) == "# v1"

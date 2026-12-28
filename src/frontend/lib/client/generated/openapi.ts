@@ -2042,14 +2042,11 @@ export interface paths {
         put?: never;
         /**
          * Attach File
-         * @description Attach a file as a live reference: validate the path, return current content.
+         * @description Answer the current content of a file. Call it again to refresh the content.
          *
-         *     - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
-         *     - A file that moved inside its mount is followed, the returned `path` is where it is now
-         *     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
-         *     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
-         *     - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
-         *     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
+         *     - `path` is a mounted file, a project PDF (`project/<slug>/document/<name>`) or a library PDF (`PDFs/<name>`)
+         *     - A file that moved inside its mount is followed: the returned `path` is where it is now
+         *     - A PDF without `parsedMd` is still being extracted, unless `extractionFailed` is set
          */
         post: operations["attach_file_api_fileroots_attach_post"];
         delete?: never;
@@ -2069,14 +2066,11 @@ export interface paths {
         put?: never;
         /**
          * Add To Project
-         * @description Reference file-root files and LaTeX project folders from a project.
+         * @description List mounted files and folders in a project, without copying them.
          *
-         *     - A folder holding a root `.tex` stays one folder entry, any other folder expands to its files recursively
-         *     - Every entry is stored as its absolute path, so the project always sees the mounted file or folder
-         *       and removing it from the project never touches the filesystem
-         *     - PDFs are also synced into the shared library and queued for extraction, as on attach,
-         *       and their Markdown joins the project's files once done
-         *     - Files that are neither PDF nor valid UTF-8 text are skipped
+         *     - A LaTeX project folder becomes one entry, any other folder is replaced by all files below it
+         *     - The Markdown of a PDF joins the project once it is extracted
+         *     - Files that are neither PDF nor UTF-8 text are skipped
          */
         post: operations["add_to_project_api_fileroots_add_to_project_post"];
         delete?: never;
@@ -2226,7 +2220,7 @@ export interface paths {
         put?: never;
         /**
          * Ocr
-         * @description Stream OCR text and LaTeX from an image as SSE, defaulting to the configured vision model.
+         * @description Stream the text and LaTeX of an image as SSE. Without `model` the user's default vision model reads it.
          */
         post: operations["ocr_api_ocr_post"];
         delete?: never;
