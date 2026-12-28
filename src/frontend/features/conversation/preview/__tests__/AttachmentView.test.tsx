@@ -1,11 +1,9 @@
 // @vitest-environment jsdom
-import { cleanup, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, expect, it, vi } from "vitest"
+import { fireEvent, render, screen } from "@testing-library/react"
+import { expect, it, vi } from "vitest"
 import type { Attachment } from "@/lib/domain/types"
 import { RenderedAttachment } from "@/features/conversation/preview/AttachmentView"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
-
-afterEach(cleanup)
 
 const attachment = { name: "notes.md", mime: "text/markdown", url: "" } as Attachment
 

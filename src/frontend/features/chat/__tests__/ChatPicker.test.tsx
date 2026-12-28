@@ -46,7 +46,6 @@ const search = () => screen.getByRole("combobox", { name: "Search chats…" })
 const titles = (group: HTMLElement) => within(group).getAllByRole("option").map((option) => option.firstElementChild?.firstElementChild?.textContent)
 
 afterEach(() => {
-  cleanup()
   api.chats = []
   api.search.mockReset()
 })
