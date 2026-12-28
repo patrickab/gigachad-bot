@@ -63,9 +63,6 @@ const INITIAL_TAB: Tab = nextTab()
 
 const SAVED_TABS_KEY = sessionKey("gigachad:tabs")
 
-/** Corner radius inside the preview window's 1px border, the peeked tab is clipped to it. */
-const PEEK_RADIUS_PX = PICKER_PANEL_RADIUS_PX - 1
-
 /** Keep the peeked tab inside `root` over `slot`, scaled down from its full size, wherever the slot moves, until the peek ends. */
 function usePeekOverSlot(root: React.RefObject<HTMLDivElement | null>, peekedTabId: string | null, slot: HTMLElement | null) {
   useLayoutEffect(() => {
@@ -78,7 +75,7 @@ function usePeekOverSlot(root: React.RefObject<HTMLDivElement | null>, peekedTab
       const origin = host.getBoundingClientRect()
       const scale = host.offsetWidth > 0 ? box.width / host.offsetWidth : 1
       container.style.transform = `translate(${box.left - origin.left}px, ${box.top - origin.top}px) scale(${scale})`
-      container.style.borderRadius = `${PEEK_RADIUS_PX / scale}px`
+      container.style.borderRadius = `${PICKER_PANEL_RADIUS_PX / scale}px`
       request = requestAnimationFrame(follow)
     }
     follow()
