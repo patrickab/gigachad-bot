@@ -13,7 +13,7 @@ import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { createChatStore } from "@/features/chat/chatStore"
 import { useChatConfig } from "@/features/chat/useChatConfig"
 import { useChatPersistence } from "@/features/chat/useChatPersistence"
-import { chatUnsaved, useChatTurns } from "@/features/chat/useChatTurns"
+import { chatUnsaved, joinNotices, useChatTurns } from "@/features/chat/useChatTurns"
 import { useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
@@ -60,9 +60,9 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const chatInputRef = useRef<ChatInputHandle>(null)
   const [naming, setNaming] = useState(false)
 
-  const filePicker = useFilePicker({ hasMessages, chatInputRef, track, onOpenItem })
-  const filesEnabled = filePicker.rootFiles.enabled
   const docs = useProjectDocuments({ isActive, chatShown, projectSlug, chatId, chatInputRef, track })
+  const filePicker = useFilePicker({ hasMessages, chatInputRef, track, tell: docs.setAttachError, onOpenItem })
+  const filesEnabled = filePicker.rootFiles.enabled
   const persistence = useChatPersistence({ tab, projectSlug, chat, chatId, refreshAll, setHistoryFile, setTitle })
   const turns = useChatTurns({
     chat,
@@ -161,14 +161,17 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     }
   }, [tab.historyFile, chat, handleSaveUnsaved, createBranch, onOpenChat, setTurnError])
 
-  // A send that failed after the cut, or was refused without a model, keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
-  // failed leaves the pair, and `turns.turnError` says why
+  // A send that failed after the cut, or was refused without a model, keeps the edited text: it goes into the composer, ahead of any draft there.
+  // Attachments that could not be read go there too, as their question left the chat. A cut that failed leaves the pair, and `turns.turnError` says why
   const { handleEditPair } = turns
   const onEditPair = useCallback((index: number, text: string) => {
+    const attachments = chat.get().messages[index]?.attachments ?? []
     void handleEditPair(index, text).then((outcome) => {
-      if (outcome === "unsent") chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
+      if (outcome === "sent" || outcome === "kept") return
+      if (outcome === "unread") attachments.forEach((attachment) => chatInputRef.current?.addAttachment(attachment))
+      chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
     })
-  }, [handleEditPair])
+  }, [chat, handleEditPair])
 
   /** Save the chat under `name`; a failure is told beside the composer, behind the dialog, so that closes either way. */
   const saveAsNamed = async (name: string) => {
@@ -195,7 +198,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
       slug: projectSlug,
       attachmentActions,
       attachMenuItems,
-      composerNotice: turns.turnError || docs.attachError || undefined,
+      composerNotice: joinNotices(turns.turnError, docs.attachError),
     },
     isEmptyChat: !hasMessages && !historyLoading && !isStreaming,
     chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns,

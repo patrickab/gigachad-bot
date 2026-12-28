@@ -33,10 +33,28 @@ export type Pins = Record<string, ViewPins>
 /** Snapshot files by workspace-relative path, e.g. `.likec4/index.likec4.snap`. */
 export type Snapshots = Record<string, string>
 
+/** A layout file whose positions cannot be used; `reason` is shown to the user. */
+export interface UnreadableLayout {
+  view: string
+  file: string
+  reason: string
+}
+
+export interface SavedLayouts {
+  /** Every layout file as stored, the unreadable ones included. */
+  files: Snapshots
+  pins: Pins
+  unreadable: UnreadableLayout[]
+}
+
 const SNAPSHOT_DIR = '.likec4/'
 const SNAPSHOT_SUFFIX = '.likec4.snap'
 
 export const snapshotPath = (viewId: string) => `${SNAPSHOT_DIR}${viewId}${SNAPSHOT_SUFFIX}`
+
+/** The inverse of `snapshotPath`; null for any other file. */
+export const snapshotView = (path: string): string | null =>
+  path.startsWith(SNAPSHOT_DIR) && path.endsWith(SNAPSHOT_SUFFIX) ? path.slice(SNAPSHOT_DIR.length, -SNAPSHOT_SUFFIX.length) : null
 
 export const edgeKey = (source: string, target: string) => `${source}->${target}`
 
@@ -83,37 +101,45 @@ const isSavedEdge = (edge: unknown): edge is { source: string, target: string, c
   isObject(edge) && typeof edge.source === 'string' && typeof edge.target === 'string'
   && (edge.controlPoints == null || (Array.isArray(edge.controlPoints) && edge.controlPoints.every((point) => hasCoordinates(point, ['x', 'y']))))
 
-/**
- * The pins the snapshot files hold. A file that does not parse, or has any node or
- * edge without string ids and finite coordinates, is ignored as a whole, so its view
- * is auto-laid-out.
- */
-export function readPins(snapshots: Snapshots): Pins {
-  const pins: Pins = {}
-  for (const [path, text] of Object.entries(snapshots)) {
-    if (!path.startsWith(SNAPSHOT_DIR) || !path.endsWith(SNAPSHOT_SUFFIX)) continue
-    let view: unknown
-    try {
-      view = JSON5.parse(text)
-    } catch {
-      continue
-    }
-    if (!isObject(view)) continue
-    const { nodes: savedNodes, edges: savedEdges } = view
-    if (!Array.isArray(savedNodes) || !savedNodes.every(isSavedNode) || !Array.isArray(savedEdges) || !savedEdges.every(isSavedEdge)) continue
-    const nodes = Object.fromEntries(savedNodes.map((node) => [node.id, rectOf(node)]))
-    const edges: Record<string, number> = {}
-    for (const edge of savedEdges) {
-      const control = edge.controlPoints?.[0]
-      const source = nodes[edge.source]
-      const target = nodes[edge.target]
-      if (!control || !source || !target) continue
-      const { mid, normal } = chord(source, target)
-      edges[edgeKey(edge.source, edge.target)] = Math.round((control.x - mid.x) * normal.x + (control.y - mid.y) * normal.y)
-    }
-    pins[path.slice(SNAPSHOT_DIR.length, -SNAPSHOT_SUFFIX.length)] = { nodes, edges }
+/** The pins one snapshot file holds; throws an Error with the reason when any part of it cannot be used. */
+function parsePins(text: string): ViewPins {
+  const view: unknown = JSON5.parse(text)
+  if (!isObject(view) || !Array.isArray(view.nodes) || !Array.isArray(view.edges)) throw new Error('it holds no lists of nodes and edges')
+  const savedNodes: unknown[] = view.nodes
+  const savedEdges: unknown[] = view.edges
+  if (!savedNodes.every(isSavedNode)) {
+    throw new Error(`node ${savedNodes.findIndex((node) => !isSavedNode(node)) + 1} has no valid id, position or size`)
   }
-  return pins
+  if (!savedEdges.every(isSavedEdge)) {
+    throw new Error(`edge ${savedEdges.findIndex((edge) => !isSavedEdge(edge)) + 1} has no valid source, target or control points`)
+  }
+  const nodes = Object.fromEntries(savedNodes.map((node) => [node.id, rectOf(node)]))
+  const edges: Record<string, number> = {}
+  for (const edge of savedEdges) {
+    const control = edge.controlPoints?.[0]
+    const source = nodes[edge.source]
+    const target = nodes[edge.target]
+    if (!control || !source || !target) continue
+    const { mid, normal } = chord(source, target)
+    edges[edgeKey(edge.source, edge.target)] = Math.round((control.x - mid.x) * normal.x + (control.y - mid.y) * normal.y)
+  }
+  return { nodes, edges }
+}
+
+/** Reads the snapshot files. One that cannot be used has no pins, so its view is auto-laid-out, and is listed as unreadable. */
+export function readLayouts(files: Snapshots): SavedLayouts {
+  const pins: Pins = {}
+  const unreadable: UnreadableLayout[] = []
+  for (const [file, text] of Object.entries(files)) {
+    const view = snapshotView(file)
+    if (view === null) continue
+    try {
+      pins[view] = parsePins(text)
+    } catch (error) {
+      unreadable.push({ view, file, reason: error instanceof Error ? error.message : String(error) })
+    }
+  }
+  return { files, pins, unreadable }
 }
 
 /** One cubic Bezier from border to border through the bend, as LikeC4 stores edge paths. */

@@ -1,6 +1,7 @@
 // A tab's chat turns: send and edit pairs, building the request fields from the tab's config.
 // - Nothing is sent while the chat's saved history is missing: the reply would be saved over it
 // - An edit whose save fails keeps the pair and tells the reader
+// - A question whose attachments cannot be read leaves the chat again, unsaved: the caller puts it back into the composer
 // - Every answer that ends, completed, stopped or failed, is saved with its question; a failed save is told in `turnError`
 "use client"
 
@@ -60,6 +61,20 @@ export const EDIT_UNSAVED = "The chat could not be saved, so the turn was not ed
 /** What the reader is told when saving the chat to its file failed. */
 export const chatUnsaved = (reason: unknown) => `The chat could not be saved: ${describeError(reason)}`
 
+/** What the reader is told when a question was not sent because its attachments could not be read. */
+const attachmentsUnread = (reason: unknown) => `Not sent, the attachments could not be read: ${describeError(reason)}`
+
+/** The composer's one notice from those that stand, so that an older one never hides a newer; undefined without any. */
+export function joinNotices(...notices: (string | null)[]): string | undefined {
+  return notices.filter(Boolean).join(" · ") || undefined
+}
+
+/** `messages` without the pair that ends in `answer`. */
+function withoutPair(messages: Message[], answer: Message): Message[] {
+  const answerIndex = messages.indexOf(answer)
+  return messages.filter((_, index) => index !== answerIndex && index !== answerIndex - 1)
+}
+
 /** A question already in the chat, ready to send: its request and the empty answer the reply streams into. */
 interface PreparedTurn { request: ChatRequest; answer: Message }
 
@@ -68,7 +83,7 @@ interface PreparedTurn { request: ChatRequest; answer: Message }
  *
  * - `track` counts a send as busy while its attachments are read and extracted
  * - `save` writes the file the chat has by then (a no-op without one); it rejects when it fails
- * - `turnError`: why the last edit left its pair in place or the last autosave failed, null once a later edit or a send
+ * - `turnError`: why the last edit left its pair in place, the last question was not sent or the last autosave failed, null once a later edit or a send
  *   goes through. The tab reports a failed branch or save there too (`setTurnError`)
  */
 export function useChatTurns({
@@ -144,7 +159,7 @@ export function useChatTurns({
     chat.update((current) => applyReferenceReads(current, reads))
   }, [chat])
 
-  /** Append `text` with `attachments` as a new pair and build its request. Null when the tab left the chat or an attachment could not be parsed. */
+  /** Append `text` with `attachments` as a new pair and build its request. Null when the tab left the chat; rejects, with the pair gone again, when an attachment could not be parsed. */
   const prepareTurn = useCallback(async (text: string, attachments: Attachment[]): Promise<PreparedTurn | null> => {
     const { history, draft } = await refreshForSend(attachments.map((a) => ({ ...a, active: true })))
     const isChatStillShown = chatIdRef.current === chatId && !historyLoadingRef.current
@@ -173,24 +188,31 @@ export function useChatTurns({
       chatId,
       slug: projectSlug,
       baseParams,
-    }, parseFiles).catch(() => null)
-    if (!built) {
-      const failure: Message = { ...answer, content: "Failed to parse attached documents. You can try again or re-upload the file." }
-      const messages = chat.update((current) => current.map((m) => m === answer ? failure : m))
-      if (messages.includes(failure)) storeUnfinished({ messages, usage: chat.get().usage })
-      return null
-    }
+    }, parseFiles).catch((reason) => {
+      const isPairShown = chat.get().messages.includes(answer)
+      if (isPairShown) {
+        chat.update((current) => withoutPair(current, answer))
+        setTurnError(attachmentsUnread(reason))
+      }
+      throw reason
+    })
 
     chat.update((current) => current.map((m) => m === user ? withAttachments(m, built.enriched) : m))
     return { request: built.request, answer }
-  }, [refreshForSend, storeUnfinished, chat, baseParams, chatId, projectSlug])
+  }, [refreshForSend, chat, baseParams, chatId, projectSlug])
 
-  /** Send `text` with `attachments` as a new pair. Resolves to whether the answer completed; false without a trace while the history is missing. */
+  /**
+   * Send `text` with `attachments` as a new pair. Resolves to whether the answer completed; false without a trace while the history is missing.
+   * Rejects when the attachments cannot be read: nothing was sent and `turnError` says why.
+   */
   const handleSend = useCallback(async (text: string, attachments: Attachment[]): Promise<boolean> => {
     if (historyLoadingRef.current) return false
     setTurnError(null)
     if (servedModel(modelsResource.get(), baseParams.model)) rememberLastModel(baseParams.model)
-    const turn = await track(() => prepareTurn(text, attachments))
+    const turn = await track(() => prepareTurn(text, attachments)).catch((reason) => {
+      cancelInteraction("send")
+      throw reason
+    })
     if (!turn) {
       cancelInteraction("send")
       return false
@@ -253,16 +275,21 @@ export function useChatTurns({
   /**
    * Replace the pair whose question is at `index`, and every later pair, by `text` sent with the question's attachments.
    * Resolves to `"sent"` when the new answer completed, `"unsent"` when the text was not sent and belongs back in the
-   * composer (the pairs went but the send failed, or no model is picked), `"kept"` when nothing changed (see `turnError`).
+   * composer (the pairs went but the send failed, or no model is picked), `"unread"` when its attachments could not be read and
+   * belong back there too, `"kept"` when nothing changed (see `turnError`).
    */
-  const handleEditPair = useCallback(async (index: number, text: string): Promise<"sent" | "unsent" | "kept"> => {
+  const handleEditPair = useCallback(async (index: number, text: string): Promise<"sent" | "unsent" | "unread" | "kept"> => {
     if (!baseParams.model) {
       setTurnError(NO_MODEL)
       return "unsent"
     }
     const user = await removeSaved(index)
     if (!user) return "kept"
-    return (await handleSend(text, user.attachments ?? []).catch(() => false)) ? "sent" : "unsent"
+    try {
+      return (await handleSend(text, user.attachments ?? [])) ? "sent" : "unsent"
+    } catch {
+      return "unread"
+    }
   }, [removeSaved, handleSend, baseParams.model])
 
   /** Save an edit of the attachment's text (see `saveAttachmentEdit`) and rebuild what the model reads. A failed save leaves the chat unchanged and rejects. */

@@ -63,7 +63,7 @@ async def _post[Result](path: str, payload: dict[str, Any], result: type[Result]
 
 
 async def render(sources: dict[str, str], snapshots: dict[str, str]) -> RenderResult:
-    """The parsed, laid-out model with saved positions applied, plus the snapshots its pinned views now have."""
+    """The parsed, laid-out model with saved positions applied, plus every snapshot file the workspace should hold."""
     return await _post("/model", {"sources": sources, "snapshots": snapshots}, RenderResult)
 
 

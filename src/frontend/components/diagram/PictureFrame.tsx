@@ -15,6 +15,7 @@ import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { prefersReducedMotion, useCameraGestures } from "@/hooks/useCameraGestures"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
+import { copyText } from "@/lib/copyText"
 import type { Point } from "@/lib/domain/edgeRouting"
 import "./PictureFrame.css"
 
@@ -52,7 +53,7 @@ function visualOf(source: string): Visual {
     name: title?.[1].trim() ?? (isMindMap ? "Mind map" : "Diagram"),
     extension: DIAGRAM_EXTENSION,
     content: () => isMindMap ? source + "\n" : `# Mermaid diagram\n\n\`\`\`mermaid\n${body.trimEnd()}\n\`\`\`\n`,
-    copy: () => navigator.clipboard.writeText(source),
+    copy: () => copyText(source),
   }
 }
 
@@ -251,7 +252,7 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
   return (
     <div className="group/visual relative">
       {frame}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
         <VisualActions visual={visualOf(source)} />
       </div>
     </div>

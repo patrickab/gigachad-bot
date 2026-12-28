@@ -84,8 +84,8 @@ export interface ChatContainerProps {
   /** Why the saved history could not be loaded, shown in place of the pairs. */
   loadFailure?: { message: string; onRetry: () => void } | null
   isStreaming: boolean
-  /** False refuses the message: the composer keeps it. */
-  onSend: (text: string, attachments: Attachment[]) => void | boolean
+  /** False refuses the message: the composer keeps it. A rejection gives it back to the composer later. */
+  onSend: (text: string, attachments: Attachment[]) => void | false | Promise<void>
   onCancel: () => void
   /** Replace the pair whose question is at message `index`, and every later one, by the edited `text`. Unset -> no edit. */
   onEditPair?: (index: number, text: string) => void
@@ -101,7 +101,7 @@ export interface ChatContainerProps {
   attachMenuItems?: AttachMenuItem[]
   /** Extra controls of the composer's action row, after the "+" menu. */
   composerLeading?: ReactNode
-  /** Note under the draft, e.g. why the last attach failed. */
+  /** Note under the draft, e.g. why an attach or a send failed. */
   composerNotice?: string
 }
 
@@ -194,8 +194,7 @@ export function ChatContainer({
     isTurnRunning: isStreaming,
     ownMessage: pairs.length,
     question: pairs.length,
-    // Text outside a stream is no output: attachments that could not be read are told in the answer too
-    hasOutput: isStreaming && hasModelOutput(messages.at(-1)),
+    hasOutput: hasModelOutput(messages.at(-1)),
   })
   const isInFront = useTabActive()
   const isOpened = historyFile !== null && !historyLoading
@@ -262,13 +261,14 @@ export function ChatContainer({
     if (historyLoading) return false
     startInteraction("send")
     sendWatch.start()
-    if (onSend(text, attachments) === false) {
+    const sending = onSend(text, attachments)
+    if (sending === false) {
       sendWatch.end()
       return false
     }
     setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
-    return true
+    return sending
   }, [historyLoading, onSend, messages.length, chatId, sendWatch])
 
   // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send

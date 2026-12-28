@@ -6,6 +6,7 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_WIDTH, FALLBACK_ASPECT, canvasEntityId, emptyCanvasDoc, type CanvasAttachment, type CanvasDocument } from "@/lib/domain/canvasDocument"
 import { writeBinaryDocument } from "@/lib/client"
+import type { BeginCanvasAction } from "../canvasFailures"
 
 const PAGE_GAP = 40
 const DEFAULT_IMAGE_WIDTH = 400 // image-frame default width (canvas units)
@@ -24,10 +25,11 @@ interface CanvasInsertOptions {
   active: boolean
   /** Whether an image pasted at this element is for this canvas and not for another one on the page. */
   isPasteTarget: (target: EventTarget | null) => boolean
+  beginAction: BeginCanvasAction
 }
 
 /** Everything that puts new content on a canvas: pages, image frames, attachment windows and pasted images. */
-export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget }: CanvasInsertOptions) {
+export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget, beginAction }: CanvasInsertOptions) {
   const addPage = useCallback(() => {
     const doc = liveRef.current.doc
     const pages = doc.frames.filter((f) => f.kind === "page")
@@ -77,9 +79,15 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, a
   const uploadPastedImage = useCallback(async (blob: Blob, mime: string, x: number, y: number) => {
     if (!slug) return
     const name = `pasted-${Date.now()}.${mime.split("/")[1] || "png"}`
-    const res = await writeBinaryDocument(slug, name, blob)
-    addImageFrameAt(res.path, x, y)
-  }, [slug, addImageFrameAt])
+    const report = beginAction("canvas")
+    try {
+      const stored = await writeBinaryDocument(slug, name, blob)
+      addImageFrameAt(stored.path, x, y)
+      report.succeeded()
+    } catch (cause) {
+      report.failed("Could not store the pasted image", cause)
+    }
+  }, [slug, addImageFrameAt, beginAction])
 
   // Ctrl+V
   useEventListener("window", "paste", (e) => {
@@ -92,7 +100,7 @@ export function useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, a
       const blob = item.getAsFile()
       if (!blob) continue
       const { cx, cy } = pointAtCenter(DEFAULT_IMAGE_WIDTH, FALLBACK_ASPECT)
-      uploadPastedImage(blob, item.type, cx, cy).catch(() => {})
+      void uploadPastedImage(blob, item.type, cx, cy)
       return
     }
   })

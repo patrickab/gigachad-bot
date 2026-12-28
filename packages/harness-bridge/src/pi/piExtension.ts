@@ -1,6 +1,6 @@
 // The Pi engine's own Pi extension, loaded into every Pi process the service starts (`--extension <this file>`).
-// - Command `/harness-bridge-turn <key>`: appends the turn marker (contract `pi-engine-seams`, "Identity"), a `custom`
-//   entry `harness-bridge.turn` with `data: { turn: <key> }`; the service sends it right before the prompt that starts
+// - Command `/harness-bridge-turn <key> [<message key as JSON>]`: appends the turn marker (contract `pi-engine-seams`,
+//   "Identity"), a `custom` entry `harness-bridge.turn` with `data: { turn: <key>, messageKey? }`; the service sends it right before the prompt that starts
 //   the turn, so the marker lies directly before the turn's user entry. Pi answers the prompt `handled` and emits
 //   `entry_appended`
 // - Command `/harness-bridge-turn-handled <key>`: appends the turn-handled record, a `custom` entry
@@ -65,7 +65,7 @@
 import type { AssistantMessage, Message, SystemMessage, ThinkingLevel, UserMessage } from "@earendil-works/pi-ai";
 import type { ExtensionContext } from "@earendil-works/pi-coding-agent";
 
-/** The prompt `/<TURN_MARKER_COMMAND> <key>` makes Pi append the turn marker of `key`. */
+/** The prompt `/<TURN_MARKER_COMMAND> <key> [<message key as JSON>]` makes Pi append the turn marker of `key`. */
 export const TURN_MARKER_COMMAND = "harness-bridge-turn";
 const TURN_MARKER_TYPE = "harness-bridge.turn";
 /** The prompt `/<TURN_HANDLED_COMMAND> <key>` makes Pi append the turn-handled record of `key`. */
@@ -160,14 +160,18 @@ export default function registerHarnessBridge(pi: PiExtensionApi): void {
   let isTurnOpen = false;
   let isTurnOpening = false;
   let lastSent: SentRequest | undefined;
-  const openTurn = (key: string) => {
-    pi.appendEntry(TURN_MARKER_TYPE, { turn: key });
+  const openTurn = (key: string, messageKey?: string) => {
+    pi.appendEntry(TURN_MARKER_TYPE, { turn: key, ...(messageKey === undefined ? {} : { messageKey }) });
     isTurnOpen = true;
     isTurnOpening = true;
   };
   pi.registerCommand(TURN_MARKER_COMMAND, {
     description: "harness-bridge: marks where the next turn starts",
-    handler: (args) => openTurn(args.trim()),
+    handler: (args) => {
+      const [key = "", ...messageKeyParts] = args.trim().split(" ");
+      const messageKeyJson = messageKeyParts.join(" ");
+      openTurn(key, messageKeyJson === "" ? undefined : (JSON.parse(messageKeyJson) as string));
+    },
   });
   const closeTurnWithoutRun = (context: ExtensionContext) => {
     isTurnOpening = false;
