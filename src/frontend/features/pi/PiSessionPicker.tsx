@@ -14,7 +14,7 @@ import { piSessionPlace, piSessionRepository, usePiRepositories } from "@/featur
 import { useUnmergedConfirmation } from "./useUnmergedConfirmation"
 import { isSessionNamed, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import {
-  archiveSessionRow, deleteSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
+  archiveSessionRow, pinSessionRow, readSessionTranscript, searchSessionThreads,
   type PiRepository, type SessionRow, type SessionStatus, type Transcript,
 } from "@/lib/client"
 import { useDebouncedSearch } from "@/hooks/useDebouncedSearch"
@@ -25,7 +25,7 @@ import { shortPath } from "@/lib/paths"
 import { cn, errorMessage, isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { focusThreadSearchHit, type ThreadSearchHit } from "./searchFocus"
 import { ThreadTranscript } from "./ThreadTranscript"
-import { PiStatusDot } from "./usePiSidebar"
+import { PiStatusDot, useSessionDelete } from "./usePiSidebar"
 
 // Longer than a held arrow key takes per row, so a row passed by requests nothing
 const PREVIEW_REST_MS = 50
@@ -60,10 +60,6 @@ const isPinKey = (event: { key: string; ctrlKey: boolean; metaKey: boolean; altK
   isModKey(event) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "p"
 
 type RowAction = "archive" | "restore" | "delete"
-
-function runRowAction(row: SessionRow, action: RowAction) {
-  return action === "delete" ? deleteSessionRow(row) : archiveSessionRow(row, action === "archive")
-}
 
 /**
  * Read the previews of `wanted`, at once when the picker opens and later once it rests, and abort the reads of other rows.
@@ -206,6 +202,7 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
     }
   }
   const { confirmRemoval, dialog } = useUnmergedConfirmation()
+  const deleteSession = useSessionDelete()
   // Includes the check for unmerged work: pressing the keys again starts no second removal
   const removing = useRef(new Set<string>())
   const tabActive = useTabActive()
@@ -223,7 +220,8 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
   const changeRow = async (row: SessionRow, action: RowAction) => {
     setChanging((current) => new Set(current).add(row.key))
     try {
-      await runRowAction(row, action)
+      if (action === "delete") await deleteSession(row)
+      else await archiveSessionRow(row, action === "archive")
     } finally {
       setChanging((current) => new Set([...current].filter((key) => key !== row.key)))
     }
@@ -236,8 +234,8 @@ export function PiSessionPicker({ onOpenItem }: { onOpenItem: (item: WorkspaceIt
       if (!await confirmRemoval(row.key, row.title, action)) return
       onConfirmed()
       await changeRow(row, action)
-      // The front tab showing the removed thread falls back to the start page
-      if (piThreadOf(tab) === row.key) dropItem()
+      // The front tab showing the archived thread falls back to the start page, as it does after a delete
+      if (action === "archive" && piThreadOf(tab) === row.key) dropItem()
     } catch (cause) {
       setActionError(errorMessage(cause, `Could not ${action} this session`))
     } finally {

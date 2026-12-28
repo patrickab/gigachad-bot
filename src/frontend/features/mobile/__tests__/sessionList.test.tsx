@@ -3,6 +3,7 @@ import { fireEvent, render, screen, waitFor, within } from "@testing-library/rea
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import type { ChatListing } from "@/lib/client"
+import { forgetDraft, readDraft, threadDraftKey, updateDraft } from "@/features/mobile/drafts"
 import { chatHref, threadHref } from "@/features/mobile/routes"
 import { SessionsScreen } from "@/features/mobile/sessions/SessionsScreen"
 
@@ -47,6 +48,7 @@ const backend = {
   chatSearch: new Map<string, ChatListing[]>(),
   unmerged: [] as string[],
   archived: [] as string[],
+  failsDelete: false,
 }
 
 function json(value: unknown): Response {
@@ -69,6 +71,11 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (url.pathname.endsWith("/threads/unmerged")) return json(backend.unmerged)
   if (url.pathname.endsWith("/archive")) {
     backend.archived.push(url.pathname.split("/").at(-2)!)
+    return new Response(null, { status: 204 })
+  }
+  if (request.method === "DELETE") {
+    if (backend.failsDelete) return new Response(JSON.stringify({ detail: "Engine unavailable" }), { status: 503 })
+    backend.threads = backend.threads.filter(({ threadId }) => threadId !== url.pathname.split("/").at(-1))
     return new Response(null, { status: 204 })
   }
   if (url.pathname.endsWith("/threads")) return json(backend.threads)
@@ -97,6 +104,7 @@ afterEach(() => {
   backend.chatSearch.clear()
   backend.unmerged = []
   backend.archived = []
+  backend.failsDelete = false
   router.push.mockReset()
 })
 
@@ -191,6 +199,29 @@ describe("mobile sessions list", () => {
     fireEvent.click(screen.getByRole("button", { name: "Keep it" }))
     expect(await screen.findByRole("button", { name: "Archive" })).toBeInTheDocument()
     expect(screen.queryByText(/has unmerged changes/)).not.toBeInTheDocument()
+  })
+
+  it("forgets the draft typed for a session once it is deleted, not when the delete fails", async () => {
+    const draftKey = threadDraftKey("older")
+    const typed = { text: "unsent", model: "m", files: [new File(["x"], "x.png")] }
+    updateDraft(draftKey, typed)
+    backend.failsDelete = true
+    try {
+      render(<SessionsScreen />)
+      await rowTitles(4)
+      fireEvent.click(screen.getByRole("button", { name: "Actions of Thread older" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Delete" }))
+      fireEvent.click(await screen.findByRole("button", { name: "Yes, delete this session" }))
+      await screen.findByText(/Engine unavailable/)
+      expect(readDraft(draftKey)).toMatchObject(typed)
+
+      backend.failsDelete = false
+      fireEvent.click(screen.getByRole("button", { name: "Yes, delete this session" }))
+      expect(await rowTitles(3)).not.toContain("Thread older")
+      await waitFor(() => expect(readDraft(draftKey)).toMatchObject({ text: "", model: null, files: [] }))
+    } finally {
+      forgetDraft(draftKey)
+    }
   })
 
   it("links thread rows to the thread route and chat rows to the chat route", async () => {

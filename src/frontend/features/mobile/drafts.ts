@@ -29,6 +29,8 @@ const NOTHING: DraftMessage = { text: "", files: [] }
 const drafts = new Map<string, Draft>()
 const listeners = new Map<string, Set<() => void>>()
 
+export const threadDraftKey = (threadId: string): string => `thread:${threadId}`
+
 const joined = (...texts: string[]): string => texts.filter(Boolean).join("\n\n")
 
 export function readDraft(key: string): Draft {
@@ -52,6 +54,11 @@ export function updateDraft(key: string, change: Partial<Draft>) {
   writeStorageOrMemory(STORAGE_PREFIX + key, joined(draft.outgoing?.text ?? "", draft.text) || null)
   writeStorageOrMemory(MODEL_STORAGE_PREFIX + key, draft.model)
   listeners.get(key)?.forEach((listener) => listener())
+}
+
+/** Drop the text, model and files of `key`, on the device too. */
+export function forgetDraft(key: string) {
+  updateDraft(key, { ...NOTHING, outgoing: null, error: null, model: null, isSentOnOpen: false })
 }
 
 export function addToDraft(key: string, added: DraftMessage, place: "front" | "end") {
