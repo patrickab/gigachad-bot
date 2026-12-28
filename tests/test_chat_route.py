@@ -33,7 +33,7 @@ def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
     """A chat may call a web search, and every model sees images."""
 
     async def list_tools(_chat_id: str, enabled: list[str], *, has_host_access: bool) -> list[Tool]:  # noqa: ARG001
-        return [Tool("web_search", "d", {"type": "object"})] if "web_search" in enabled else []
+        return [Tool("web_search", "d", {"type": "object"}, "Searching")] if "web_search" in enabled else []
 
     monkeypatch.setattr(chat_tools, "list_tools", list_tools)
     monkeypatch.setattr(pi_models, "sees_images", lambda _model: True)
@@ -42,7 +42,7 @@ def _offered_tools(monkeypatch: pytest.MonkeyPatch) -> None:
 @pytest.mark.parametrize("has_host_access", [True, False])
 def test_the_tool_list_is_asked_for_with_the_logins_own_access(monkeypatch: pytest.MonkeyPatch, has_host_access: bool) -> None:
     async def offered_tools(*, has_host_access: bool) -> list[Tool]:
-        return [Tool("memory_read" if has_host_access else "web_search", "d", {"type": "object"})]
+        return [Tool("memory_read" if has_host_access else "web_search", "d", {"type": "object"}, "Reading")]
 
     monkeypatch.setattr(chat_route, "offered_tools", offered_tools)
 
@@ -71,7 +71,7 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
     ]
     monkeypatch.setattr(completions, "stream", lambda *_, **__: rounds.pop(0))
 
-    async def run(_self: Any, _call: ToolCall, _stage: Any) -> ToolOutcome:
+    async def run(_self: Any, _call: ToolCall) -> ToolOutcome:
         return ToolOutcome(content="[ap] evidence", summary="1 source", sources=[{"label": "ap", "url": "u", "title": ""}])
 
     monkeypatch.setattr(chat_tools.ChatTools, "run", run)
@@ -90,9 +90,9 @@ def test_chat_route_streams_tool_events_over_sse(monkeypatch: pytest.MonkeyPatch
     assert response.headers["cache-control"] == "no-cache, no-transform"
     assert response.headers["x-accel-buffering"] == "no"
     events = _sse_events(response.text)
-    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_result", "token", "done"]
+    assert [name for name, _ in events] == ["tool_call", "tool_progress", "tool_progress", "tool_result", "token", "done"]
     assert '"name": "web_search"' in events[0][1]
-    assert events[3][1] == "Try [ap]"
+    assert events[4][1] == "Try [ap]"
 
 
 def test_chat_route_streams_plain_turn_without_proxy_buffering(monkeypatch: pytest.MonkeyPatch) -> None:

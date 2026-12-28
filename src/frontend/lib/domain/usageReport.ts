@@ -7,7 +7,6 @@ export type UsageMetricView = "cost" | "tokens"
 export type UsageBreakdownView = "model" | "day" | "project"
 
 export interface UsageReport {
-  timeRange: UsageTimeRange
   granularity: UsageGranularity
   summary: {
     totalCost: number
@@ -18,7 +17,6 @@ export interface UsageReport {
     cacheReadTokens: number
     cacheWriteTokens: number
     cacheSavings: number
-    activeDays: number
     tokensPerActiveDay: number
     cachePercentage: number
     /** Percent of cost the provider reported, priced from model rates, and left unpriced. */
@@ -26,29 +24,15 @@ export interface UsageReport {
   }
   providers: { provider: string; name: string; cost: number; tokens: number; share: number }[]
   timeSeries: {
-    date: string
     label: string
-    timestamp: number
     totalCost: number
     totalTokens: number
     byProvider: Record<string, { cost: number; tokens: number }>
   }[]
-  modelBreakdown: {
-    model: string
-    provider: string
-    cost: number
-    tokens: number
-    inputTokens: number
-    outputTokens: number
-    cacheReadTokens: number
-    cacheWriteTokens: number
-    reasoningTokens: number
-    share: number
-    recordsCount: number
-  }[]
-  dayBreakdown: { date: string; label: string; cost: number; tokens: number; inputTokens: number; outputTokens: number; cacheReadTokens: number; share: number }[]
-  projectBreakdown: { project: string; projectName: string; cost: number; tokens: number; share: number; sessionsCount: number }[]
+  modelBreakdown: { model: string; provider: string; cost: number; tokens: number; share: number }[]
+  dayBreakdown: { date: string; label: string; cost: number; tokens: number; share: number }[]
+  projectBreakdown: { project: string; projectName: string; cost: number; tokens: number; share: number }[]
   /** Adds up to the total: a request kept on several hosts counts for this one. */
   hostBreakdown: { host: string; name: string; isCurrent: boolean; cost: number; tokens: number; share: number }[]
-  scanInfo: { transcriptsScanned: number; transcriptsOutsideWindow: number; usageRecordsCount: number; durationSeconds: number; scannedAt: number }
+  scanInfo: { transcriptsScanned: number; usageRecordsCount: number; scannedAt: number }
 }

@@ -1,3 +1,5 @@
+"""Tests of the genai-host client and the routes that answer from it."""
+
 import json
 import os
 from types import SimpleNamespace
@@ -140,18 +142,6 @@ async def test_a_changed_token_file_is_picked_up(monkeypatch, token_file):
     await genai_host.memory_topic("work")
 
     assert host.requests[-1].headers["authorization"] == "Bearer rotated"
-
-
-def test_the_gateway_token_is_its_own_file(monkeypatch, tmp_path):
-    monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path))
-    monkeypatch.delenv("PI_GATEWAY_TOKEN_FILE", raising=False)
-    (tmp_path / "gigachad-bot").mkdir()
-    (tmp_path / "gigachad-bot" / "pi-gateway.token").write_text("gateway-only\n")
-    assert genai_host.gateway_token() == "gateway-only"
-
-    monkeypatch.setenv("PI_GATEWAY_TOKEN_FILE", str(tmp_path / "absent"))
-    with pytest.raises(genai_host.GenaiHostUnavailable, match="gateway token"):
-        genai_host.gateway_token()
 
 
 async def test_a_genai_host_that_does_not_answer_is_logged_with_the_call_and_the_exception(monkeypatch, caplog):

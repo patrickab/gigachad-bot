@@ -313,6 +313,10 @@ def _take_finding(connection: Connection, heard: Finding) -> None:
     )
 
 
+# Only the kind of an error: its text could quote an answer
+_failures = background.FailureLog(log, "%s did not tell its Claude API keys: %s")
+
+
 async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, body: bytes) -> None:
     """Take over what the host at *address* has newer."""
     # Keys travel only in answers: sent unasked, one could reach a machine that merely looks like a host
@@ -323,9 +327,9 @@ async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, bo
         answer.raise_for_status()
         newer = Exchange.model_validate_json(answer.content)
     except (httpx.HTTPError, ValidationError) as error:
-        # The type alone: a message could quote the answer
-        log.info("%s did not tell its Claude API keys: %s", address, type(error).__name__)
+        _failures.failed(address, type(error).__name__)
         return
+    _failures.succeeded(address)
     await asyncio.to_thread(take_over, pool, newer)
 
 

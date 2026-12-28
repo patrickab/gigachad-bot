@@ -57,20 +57,6 @@ class FactoryCall(BaseModel):
     origin: str | None = None
 
 
-class FactoryActionSpec(BaseModel):
-    """One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged."""
-
-    model_config = ConfigDict(extra="allow")
-
-    summary: str
-    params: dict[str, Any]
-    mutates: bool
-
-
-class FactoryActions(BaseModel):
-    actions: dict[str, FactoryActionSpec]
-
-
 class FactoryImage(BaseModel):
     path: str
 
@@ -182,12 +168,6 @@ async def get_read(action: str, params: str = "{}") -> Response:
     # As bytes: the megabytes of JSON need none of the encoding FastAPI does per value of a returned object.
     body = await asyncio.to_thread(json.dumps, answer, ensure_ascii=False, separators=(",", ":"))
     return Response(body, media_type="application/json")
-
-
-@router.get("/actions", response_model=FactoryActions)
-async def get_actions() -> dict[str, Any]:
-    """The factory's actions by name; `params` is a JSON schema."""
-    return {"actions": await factory_result(factory_cli.factory_actions())}
 
 
 @router.post("/images", response_model=FactoryImage)

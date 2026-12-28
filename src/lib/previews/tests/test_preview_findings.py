@@ -8,6 +8,7 @@ import sys
 
 import pytest
 
+from lib.foundation.process_owner import process_stat
 from lib.previews import preview_runtime
 from lib.previews.preview_plans import FedFolders
 from lib.previews.preview_runtime import PreviewState, ProcessState
@@ -34,7 +35,7 @@ def start_preview(tmp_path, monkeypatch) -> Iterator[Callable[[Path], Path]]:
         processes.append(process)
         data_dir.mkdir(parents=True)
         recorded = ProcessState(
-            name="genai_host", pid=process.pid, start_ticks=preview_runtime.process_stat(process.pid)[2], ready_url="", log="",
+            name="genai_host", pid=process.pid, start_ticks=process_stat(process.pid).start_ticks, ready_url="", log="",
         )
         preview_runtime.write_state(PreviewState(
             task_id="sample", boot_id=preview_runtime.current_boot_id(), url=URL, started_at=0, ready_timeout_s=1,

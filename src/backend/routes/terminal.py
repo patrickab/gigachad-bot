@@ -22,6 +22,7 @@ from starlette import status
 from starlette.websockets import WebSocketState
 
 from backend.identity import RequestIdentity, get_request_identity
+from backend.reverse_proxy import relay_until_first_ends
 from backend.routes.deps import get_thread_owners
 from backend.websocket_origin import POLICY_VIOLATION, is_allowed_websocket
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
@@ -159,13 +160,9 @@ async def terminal_session(websocket: WebSocket, identity: RequestIdentity = Dep
         return
     shell = PtyProcess.spawn(argv, cwd=start_directory(opening.cwd), rows=opening.rows, cols=opening.cols)
     page = _PageProgress()
-    relays = [asyncio.create_task(_relay_output(websocket, shell, page)), asyncio.create_task(_relay_input(websocket, shell, page))]
     try:
-        await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
+        await relay_until_first_ends(_relay_output(websocket, shell, page), _relay_input(websocket, shell, page))
     finally:
-        for relay in relays:
-            relay.cancel()
-        await asyncio.gather(*relays, return_exceptions=True)
         await shell.close()
         if websocket.client_state == WebSocketState.CONNECTED:
             with contextlib.suppress(RuntimeError):

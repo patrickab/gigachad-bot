@@ -19,7 +19,7 @@ from lib.storage.data_store import (
     StorageNotFoundError,
     create_text,
     overwrite_text,
-    read_text_or,
+    read_text_or_none,
 )
 from lib.storage.storage_namespace import PROMPT
 
@@ -76,7 +76,7 @@ class PromptStore:
 
     @cached_property
     def _order(self) -> list[str]:
-        order = read_text_or(self._store, ORDER_KEY)
+        order = read_text_or_none(self._store, ORDER_KEY)
         return order.split() if order is not None else []
 
     @cached_property
@@ -128,7 +128,7 @@ class PromptStore:
 
     def get_raw(self, slug: str) -> str | None:
         """The prompt's file, frontmatter and includes as written."""
-        return read_text_or(self._store, self._key(slug))
+        return read_text_or_none(self._store, self._key(slug))
 
     @staticmethod
     def _name(slug: str, content: str) -> str:

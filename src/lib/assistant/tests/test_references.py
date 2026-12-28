@@ -13,9 +13,8 @@ from lib.content.document_service import DocumentScope
 from lib.content.project_store import ProjectStore
 from lib.content.references import References, Released, annotation_canvas
 from lib.storage.asset_store import AssetStore
-from lib.storage.json_docs import JsonDocs
 from lib.storage.postgres_data_store import PostgresDataStore
-from lib.storage.storage_namespace import pdf_annotations, sandbox_asset, sandbox_run
+from lib.storage.storage_namespace import pdf_annotations, sandbox_asset
 from tests.support.database import (  # noqa: F401
     CountingScope,
     clean_database_fixture,
@@ -28,14 +27,6 @@ PDF = b"%PDF-1.7 paper"
 EMPTY_CANVAS = {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
 
 
-class SandboxStub:
-    def __init__(self) -> None:
-        self.deleted: list[str] = []
-
-    async def delete_chat_state(self, *, chat_id: str) -> None:
-        self.deleted.append(chat_id)
-
-
 class World:
     """One user's stores, wired as in a request."""
 
@@ -45,8 +36,7 @@ class World:
         self.chats = ChatStore(data_store=docs)
         self.projects = ProjectStore(self.chats, rename=lambda *_: None)
         self.references = References(docs, self.assets)
-        self.sandbox = SandboxStub()
-        self.cleanup = ChatCleanup(self.references, self.sandbox)
+        self.cleanup = ChatCleanup(self.references, SandboxFiles(docs, self.assets))
 
     def library_pdf(self, name: str, content: bytes = PDF) -> str:
         """Store a library PDF with its MinerU markdown, one image and an annotation canvas, and return the canvas's key."""
@@ -107,7 +97,6 @@ async def test_chat_delete_removes_its_uploads_and_unused_library_data(world: Wo
     assert world.assets.list("attachment") == []
     assert not world.library_left("paper.pdf") and world.mineru_kept("paper.pdf")
     assert not world.has(annotation)
-    assert world.sandbox.deleted == ["c1"]
 
 
 async def test_chat_delete_keeps_library_data_another_chat_references(world: World) -> None:
@@ -146,7 +135,6 @@ async def test_cascade_delete_releases_every_branch(world: World) -> None:
 
     assert world.assets.list("attachment") == []
     assert not world.library_left("paper.pdf") and world.mineru_kept("paper.pdf")
-    assert sorted(world.sandbox.deleted) == sorted(["root", child["chat_id"]])
 
 
 async def test_uploads_of_a_merged_branch_stay_until_the_last_chat_showing_them_is_deleted(world: World) -> None:
@@ -195,39 +183,19 @@ async def test_an_upload_stays_while_another_chat_may_show_it(world: World, hold
     assert not world.has(key)
 
 
-@pytest.fixture
-def sandbox(world: World) -> SandboxFiles:
-    """Real sandbox files instead of the stub, cleaned up with the world's deleted chats."""
-    files = SandboxFiles(world.docs, world.assets)
-    world.cleanup = ChatCleanup(world.references, files)
-    return files
+def plot_answer(world: World) -> tuple[dict, str]:
+    """An answer showing a stored plot, and the plot's asset key."""
+    content = b"a plot"
+    key = sandbox_asset(hashlib.sha256(content).hexdigest())
+    world.assets.write("sandbox", key, content)
+    call = {"id": "t1", "name": "show_plot", "detail": {"figureAsset": key}}
+    return {"role": "assistant", "content": "a", "tool_calls": [call]}, key
 
 
-def workspace_agent_answer(world: World, chat_id: str) -> tuple[dict, str]:
-    """An older chat's answer showing an output of the retired workspace agent, and the output's asset key.
-
-    The run's record also names a workspace snapshot, which no message shows.
-    """
-    keys = {}
-    for name, content in (("plot", b"a plot"), ("workspace", b"a workspace")):
-        keys[name] = sandbox_asset(hashlib.sha256(content).hexdigest())
-        world.assets.write("sandbox", keys[name], content)
-    outputs = [
-        {"title": name, "mime_bundle": {"image/png": {"sha256": key.rsplit("/", 1)[1], "asset_path": key}}}
-        for name, key in keys.items()
-    ]
-    JsonDocs(world.docs).write(sandbox_run(chat_id, "t1", "workspace_agent"), {"result": {"outputs": outputs}})
-    shown = {"status": "completed", "outputs": [output for output in outputs if output["title"] == "plot"]}
-    call = {"id": "t1", "name": "workspace_agent", "status": "done", "sandbox": shown}
-    return {"role": "assistant", "content": "a", "toolCalls": [call]}, keys["plot"]
-
-
-async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is_deleted(
-    world: World, sandbox: SandboxFiles
-) -> None:
+async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is_deleted(world: World) -> None:
     world.chat("root.json", "root", [])
     branch = world.chats.branch("root.json", 0)
-    answer, plot = workspace_agent_answer(world, branch["chat_id"])
+    answer, plot = plot_answer(world)
     question = world.chats.load(branch["child_file"])["messages"][0]
     world.chats.save(branch["child_file"], {"messages": [question, answer]})
 
@@ -242,9 +210,9 @@ async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is
 
 @pytest.mark.parametrize("stored_before_the_field", [False, True])
 async def test_a_plot_of_a_deleted_parent_stays_while_its_branch_shows_it(
-    world: World, sandbox: SandboxFiles, stored_before_the_field: bool
+    world: World, stored_before_the_field: bool
 ) -> None:
-    answer, plot = workspace_agent_answer(world, "root")
+    answer, plot = plot_answer(world)
     world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
     world.chats.branch("root.json", 0)
     if stored_before_the_field:
@@ -256,8 +224,8 @@ async def test_a_plot_of_a_deleted_parent_stays_while_its_branch_shows_it(
     assert [asset.logical_path for asset in world.assets.list("sandbox")] == [plot]
 
 
-async def test_a_plot_stays_while_an_unreadable_chat_may_show_it(world: World, sandbox: SandboxFiles) -> None:
-    answer, plot = workspace_agent_answer(world, "root")
+async def test_a_plot_stays_while_an_unreadable_chat_may_show_it(world: World) -> None:
+    answer, plot = plot_answer(world)
     world.chats.save("root.json", {"messages": [{"role": "user", "content": "q"}, answer], "chat_id": "root"})
     world.docs.write_bytes("chat/broken.json", b"{cut off")
 
@@ -304,7 +272,6 @@ async def test_a_failed_delete_releases_nothing(world: World) -> None:
 
     assert world.has("attachment/chat/c1/paper.pdf")
     assert world.library_left("paper.pdf")
-    assert world.sandbox.deleted == []
 
 
 async def test_project_delete_removes_its_documents_canvases_and_what_only_they_used(world: World) -> None:
@@ -332,7 +299,6 @@ async def test_project_delete_removes_its_documents_canvases_and_what_only_they_
     assert not world.library_left("paper.pdf") and world.mineru_kept("paper.pdf")
     assert world.has(shared)
     assert world.assets.list("attachment") == []
-    assert world.sandbox.deleted == ["c1"]
 
 
 async def test_project_delete_keeps_a_library_pdf_a_notes_canvas_shows(world: World) -> None:
@@ -426,14 +392,6 @@ def test_dry_run_lists_existing_orphans_and_deletes_nothing(world: World) -> Non
     assert [asset.logical_path for asset in world.references.orphan_uploads()] == ["attachment/chat/gone/a.txt"]
     assert world.references.size("PDFs/orphan.pdf") == len(b"%PDF orphan")
     assert world.library_left("orphan.pdf") and world.mineru_kept("orphan.pdf") and world.has(orphan_annotation)
-
-
-def test_dry_run_lists_sandbox_state_of_unstored_chats(world: World) -> None:
-    world.chat("one.json", "c1", [])
-    for chat_id in ("c1", "c2"):
-        workspace_agent_answer(world, chat_id)
-
-    assert world.references.orphan_sandbox_chats() == ["c2"]
 
 
 def test_mineru_output_is_never_deleted_even_when_nothing_references_its_pdf(world: World) -> None:

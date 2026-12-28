@@ -25,7 +25,6 @@ from lib.storage.data_store import DataStore, InvalidStorageKey, validate_key
 from lib.storage.storage_namespace import library_markdown, pdf_stem
 from lib.threads import engine, user_threads
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
-from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 
 ChatKind = Literal["latex", "markdown", "pdf", "canvas", "notebook"]
@@ -96,7 +95,6 @@ class DocumentChats:
     roots: FileRoots
     assets: AssetStore
     owners: ThreadOwners
-    imports: ThreadImports
     configs: ThreadConfigs
 
     async def open(self, path: str, *, thread_id: str | None, new: bool, model: engine.ModelRef | None) -> OpenedChat:
@@ -111,7 +109,7 @@ class DocumentChats:
 
         # Two tabs opening one file at once, also in different workers, share one new thread.
         async with async_file_lock(f"workbench-chat:{key}"):
-            link = await self._carried_over_link(key)
+            link = await asyncio.to_thread(self._links.of, key, self.roots)
             wanted = None if new else thread_id or link.active
             thread = None if wanted is None else await self._resumable(wanted)
             if thread is None:
@@ -133,7 +131,7 @@ class DocumentChats:
 
     async def of(self, path: str) -> ChatList:
         """The chats of *path*, an absolute file, LaTeX project folder or canvas key."""
-        link = await self._carried_over_link(_link_key(path))
+        link = await asyncio.to_thread(self._links.of, _link_key(path), self.roots)
         owned = set(await asyncio.to_thread(self.owners.owned))
         linked = await engine.list_threads(thread_id for thread_id in link.threads if thread_id in owned)
         threads = await user_threads.with_records(self.configs, [thread for thread in linked if not thread.archived])
@@ -154,23 +152,6 @@ class DocumentChats:
             chat.cwd.mkdir(parents=True, exist_ok=True)
         pdf_text = _pdf_text(Path(chat.file), self.assets) if chat.kind == "pdf" else None
         return chat, pdf_text
-
-    async def _carried_over_link(self, key: str) -> Link:
-        """The link of *key*, with each Pi session linked before chats were threads replaced by the thread imported from it."""
-        link = await asyncio.to_thread(self._links.of, key, self.roots)
-        owned = set(await asyncio.to_thread(self.owners.owned))
-        unowned = [linked_id for linked_id in link.threads if linked_id not in owned]
-        if not unowned:
-            return link
-        originals = await asyncio.to_thread(self.imports.of_originals, unowned)
-        renamed = {
-            session_id: imported.thread_id
-            for session_id, imported in originals
-            if imported.continuable and imported.thread_id in owned
-        }
-        if not renamed:
-            return link
-        return await asyncio.to_thread(self._links.rename, key, renamed)
 
     async def _resumable(self, thread_id: str) -> engine.ThreadSummary | None:
         """The thread *thread_id*, None when the user does not own it or the engine lost it."""

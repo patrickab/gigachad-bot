@@ -354,12 +354,6 @@ def test_a_failed_create_keeps_the_folders_that_existed_before(client, root, pro
     assert [path.name for path in project.iterdir()] == ["other.tex"]
 
 
-def test_a_bare_session_id_stored_before_session_lists_reads_as_one_active_session(docs):
-    store_links(docs, {"/a.md": "old"})
-    assert ThreadLinks(docs).activate("/a.md", "new") == Link("new", ("old", "new"))
-    assert stored_links(docs) == {"/a.md": {"active": "new", "sessions": ["old", "new"]}}
-
-
 def test_sessions_of_a_moved_file_name_it_again_until_each_was_told(docs):
     store_links(docs, {"/b.md": {"active": "s2", "sessions": ["s1", "s2"], "moved": ["s1", "s2"]}})
     links = ThreadLinks(docs)

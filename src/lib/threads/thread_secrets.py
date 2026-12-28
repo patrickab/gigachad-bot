@@ -8,6 +8,7 @@ from __future__ import annotations
 import asyncio
 from contextlib import suppress
 from dataclasses import dataclass
+from datetime import datetime  # noqa: TC003 - Pydantic resolves it at runtime
 import json
 import re
 import subprocess
@@ -16,13 +17,13 @@ from uuid import uuid4
 
 import psycopg
 
+from lib.foundation.upstream import ContractModel
 from lib.storage.postgres_pool import listen
 from lib.threads.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
     from contextlib import AbstractAsyncContextManager
-    from datetime import datetime
 
     from psycopg_pool import ConnectionPool
 
@@ -58,6 +59,10 @@ class SecretUnresolvable(SecretReferenceRefused):
 
 @dataclass(frozen=True)
 class SecretRequest:
+    """An open request as the browser gets it: never give it the reference or the value."""
+
+    __pydantic_config__ = ContractModel.model_config
+
     request_id: str
     name: str
     purpose: str

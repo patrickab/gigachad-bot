@@ -7,7 +7,7 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_file_roots
-from backend.routes.schemas import OkResponse, RootFile
+from backend.routes.schemas import RootFile
 from lib.foundation import git_worktree
 from lib.foundation.git import GitError
 from lib.host_files import git_diff
@@ -176,21 +176,19 @@ def default_worktree(body: DefaultWorktreeBody, roots: FileRoots = Depends(get_f
         return _checkout(git_worktree.default_worktree(repository))
 
 
-@router.delete("/worktrees", response_model=OkResponse)
+@router.delete("/worktrees", status_code=204)
 def remove_worktree(
     root: str = Query(...), path: str = Query(...), force: bool = Query(default=False), roots: FileRoots = Depends(get_file_roots),
-) -> dict[str, bool]:
+) -> None:
     """Remove a worktree, keeping its branch. 409 when it holds uncommitted changes and *force* is off."""
     with http_errors(*_GIT_REFUSALS):
         git_worktree.remove_worktree(_clone_root(root, roots), path, force=force)
-    return {"ok": True}
 
 
-@router.delete("/worktrees/branch", response_model=OkResponse)
+@router.delete("/worktrees/branch", status_code=204)
 def delete_worktree_branch(
     root: str = Query(...), branch: str = Query(...), force: bool = Query(default=False), roots: FileRoots = Depends(get_file_roots),
-) -> dict[str, bool]:
+) -> None:
     """Delete a local branch. 409 when it is not fully merged and *force* is off."""
     with http_errors(*_GIT_REFUSALS):
         git_worktree.delete_branch(_clone_root(root, roots), branch, force=force)
-    return {"ok": True}

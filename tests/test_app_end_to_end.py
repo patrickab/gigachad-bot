@@ -46,7 +46,7 @@ def test_mounting_host_folders_needs_the_host_capability(client, tmp_path):
     body = {"path": str(tmp_path)}
     assert client.post("/api/fileroots/roots", json=body, headers=headers("alice@example.test")).status_code == 403
     assert client.get("/api/fileroots/browse", headers=headers("alice@example.test")).status_code == 403
-    assert client.post("/api/fileroots/roots", json=body, headers=headers("alice@example.test", host=True)).status_code == 200
+    assert client.post("/api/fileroots/roots", json=body, headers=headers("alice@example.test", host=True)).status_code == 204
 
 
 def test_unidentified_request_is_rejected(client):
@@ -297,7 +297,7 @@ def test_attachment_bytes_round_trip_through_the_asset_route(client):
     assert served.content == b"attachment bytes"
     assert client.get(f"/api/assets/{logical_path}", headers=bob).status_code == 404
 
-    assert client.delete("/api/files/chat/chat-1/att/note.txt", headers=alice).status_code == 200
+    assert client.delete("/api/files/chat/chat-1/att/note.txt", headers=alice).status_code == 204
     assert client.get(f"/api/assets/{logical_path}", headers=alice).status_code == 404
 
 
@@ -406,7 +406,7 @@ def test_embedded_canvas_images_come_from_storage(client, tmp_path, monkeypatch)
 def test_pdf_annotations_follow_content_not_path(client, tmp_path):
     """Copies of a PDF share one annotation canvas, reopening keeps its ink, other bytes get their own."""
     alice = headers("alice@example.test", str(uuid4()), host=True)
-    assert client.post("/api/fileroots/roots", json={"path": str(tmp_path)}, headers=alice).status_code == 200
+    assert client.post("/api/fileroots/roots", json={"path": str(tmp_path)}, headers=alice).status_code == 204
     (tmp_path / "paper.pdf").write_bytes(b"%PDF-1.7 paper")
     (tmp_path / "moved").mkdir()
     (tmp_path / "moved" / "renamed.pdf").write_bytes(b"%PDF-1.7 paper")
@@ -451,7 +451,7 @@ def _library_pdf(client, alice, tmp_path, monkeypatch, content: bytes) -> str:
     monkeypatch.setattr(attachment_materialize.extract_queue, "enqueue", lambda pdf: None)
     slug = f"lib-{uuid4().hex[:8]}"
     assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
-    assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 200
+    assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 204
     (mount / "paper.pdf").write_bytes(content)
     added = client.post("/api/fileroots/add-to-project", json={"slug": slug, "paths": [str(mount / "paper.pdf")]}, headers=alice)
     assert added.status_code == 200
@@ -524,7 +524,7 @@ def test_a_stored_project_file_moves_into_a_mounted_folder_for_every_project(cli
         assert client.post("/api/projects", json={"name": slug}, headers=alice).status_code == 200
     mount = tmp_path / "mount"
     (mount / "docs").mkdir(parents=True)
-    assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 200
+    assert client.post("/api/fileroots/roots", json={"path": str(mount)}, headers=alice).status_code == 204
     key = _upload_project_pdf(client, alice, first, b"%PDF-1.7 moved")
     assert client.post("/api/documents/add", params={"slug": second}, json={"path": key}, headers=alice).status_code == 200
 

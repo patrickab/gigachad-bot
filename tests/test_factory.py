@@ -16,7 +16,6 @@ from lib.threads import engine
 from tests.support.routes import request_identity, route_client
 
 TASK_ID = "6f1c2a3b-4d5e-4f60-8a7b-9c0d1e2f3a4b"
-ACTIONS = {"tasks.get": {"summary": "One task", "params": {"type": "object", "required": ["id"], "properties": {}}, "mutates": False}}
 STATUS = {
     "invalid": 400,
     "not_found": 404,
@@ -58,9 +57,6 @@ class FakeCore:
             raise factory_cli.FactoryCallError(code, message, detail[0] if detail else None)
         return self._call(action, params)
 
-    async def factory_actions(self) -> dict[str, Any]:
-        return ACTIONS
-
     def _call(self, action: str, params: dict[str, Any]) -> Any:
         match action:
             case "tasks.get":
@@ -84,7 +80,6 @@ class FakeCore:
 def host(monkeypatch) -> FakeCore:
     fake = FakeCore()
     monkeypatch.setattr(factory_cli, "factory_call", fake.factory_call)
-    monkeypatch.setattr(factory_cli, "factory_actions", fake.factory_actions)
     return fake
 
 
@@ -173,17 +168,10 @@ def test_a_core_refusal_answers_its_status_with_code_and_message(client, host, c
     assert response.json() == {"detail": {"code": code, "message": "task 6f1c2a3b is done, retry needs blocked or cancelled"}}
 
 
-def test_actions_are_the_cores(client):
-    response = client.get("/api/factory/actions")
-
-    assert (response.status_code, response.json()) == (200, {"actions": ACTIONS})
-
-
 def test_the_routes_need_host_access(host):
     outsider = route_client(router, overrides={get_request_identity: request_identity(has_host_access=False)})
 
     assert outsider.post("/api/factory/call", json={"action": "repos.list", "params": {}}).status_code == 403
-    assert outsider.get("/api/factory/actions").status_code == 403
     assert host.calls == []
 
 

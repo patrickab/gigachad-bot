@@ -92,7 +92,7 @@ describe("thread turn actions", () => {
     await act(async () => { fireEvent.click(screen.getByRole("button", { name: "Edit" })) })
 
     await waitFor(() => expect(bodiesOf("POST", "/threads/t1/send")).toHaveLength(1))
-    expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: true }])
+    expect(bodiesOf("POST", "/threads/t1/remove-turn")).toEqual([{ turn: "turn-1", restoreFiles: true }])
     expect(bodiesOf("POST", "/threads/t1/send")).toEqual([{ text: "first, edited", images: [{ mimeType: "image/png", data: btoa(IMAGE_BYTES) }], mode: "prompt" }])
     const removedBeforeSent = backend.requests.findIndex((request) => request.path.endsWith("/remove-turn")) < backend.requests.findIndex((request) => request.path.endsWith("/send"))
     expect(removedBeforeSent).toBe(true)
@@ -136,7 +136,7 @@ describe("useThreadTurnActions", () => {
     await edit(currentActions())
 
     const removeBodies = bodiesOf("POST", "/threads/t1/remove-turn")
-    expect(removeBodies).toEqual([{ turn: "turn-1", dryRun: false, restoreFiles: false }])
+    expect(removeBodies).toEqual([{ turn: "turn-1", restoreFiles: false }])
   })
 
   it("offers only fork when the harness has no checkpoints", async () => {

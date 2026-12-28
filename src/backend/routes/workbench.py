@@ -18,7 +18,6 @@ from backend.routes.deps import (
     get_file_roots,
     get_project_store,
     get_relocate,
-    get_thread_imports,
     get_thread_owners,
     resolve_allowed,
     saved_plot,
@@ -38,7 +37,6 @@ from lib.storage.asset_store import AssetStore
 from lib.storage.data_store import DataStore, InvalidStorageKey, StorageNotFoundError, validate_key
 from lib.storage.storage_namespace import NOTE, PDFS, library_pdf
 from lib.threads import engine
-from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.workbench_chats import (
     ChatFileNotFound,
@@ -375,10 +373,9 @@ def get_document_chats(
     roots: Annotated[FileRoots, Depends(get_file_roots)],
     assets: Annotated[AssetStore, Depends(get_asset_store)],
     owners: Annotated[ThreadOwners, Depends(get_thread_owners)],
-    imports: Annotated[ThreadImports, Depends(get_thread_imports)],
     configs: Configs,
 ) -> DocumentChats:
-    return DocumentChats(docs, roots, assets, owners, imports, configs)
+    return DocumentChats(docs, roots, assets, owners, configs)
 
 
 Chats = Annotated[DocumentChats, Depends(get_document_chats)]

@@ -170,7 +170,7 @@ describe("useWholeTranscript", () => {
 })
 
 describe("removeTurn", () => {
-  it("re-reads the thread before a non-dry run resolves; a dry run changes nothing", async () => {
+  it("re-reads the thread before it resolves", async () => {
     addThread("rt", { items: [assistant("a1", "t1"), assistant("a2", "t2"), assistant("a3", "t3")] })
     const live = liveThread("rt")
     unmounts.push(live.attach())
@@ -180,9 +180,6 @@ describe("removeTurn", () => {
     const { result: actions } = renderHook(() => useThreadActions("rt"))
 
     // Awaited without `act`, which would also flush a re-read that `removeTurn` did not wait for
-    expect(await actions.current.removeTurn("t2", { dryRun: true })).toEqual(["t2", "t3"])
-    expect(itemIds()).toEqual(["a1", "a2", "a3"])
-
     expect(await actions.current.removeTurn("t2", { restoreFiles: false })).toEqual(["t2", "t3"])
     expect(itemIds()).toEqual(["a1"])
   })
