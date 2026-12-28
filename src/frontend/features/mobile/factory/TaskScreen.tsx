@@ -1,7 +1,5 @@
-// One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with exactly the commands the core
-// accepts now (`FactoryTask.actions`) and a composer to its coder while it takes messages.
-// - Title and state come from the task's row at once, its session and last message with its detail (`useOpenedTask`)
-// - The handoff and the brief's final message are the detail's `lastMessage`, never a timeline entry
+// One factory task on the phone (`/m/task`): its session, brief, handoff and changes, with the actions the factory accepts
+// now and a message field to its coder while it takes messages.
 "use client"
 
 import { useState } from "react"

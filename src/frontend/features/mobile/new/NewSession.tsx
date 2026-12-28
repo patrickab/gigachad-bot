@@ -1,17 +1,6 @@
-// The phone's new-session screen (`/m/new`): begin an agent session, a chat or a factory task from one composer.
-// - The folder picked last on this device is offered first; the sheet lists the folders by their newest session
-// - `Coding` stands for no agent, so it is offered also while the host's agents are unread, none or failed; the pick holds
-//   over a change of the project, not for the next new session. An agent that lacks a login offers the sign-in in its row
-// - An agent starts on the user's most recently used model unless the project or the agent sets one, as on the desktop: a
-//   model is sent only when it is the user's own (`shownModel` may be the backend's default)
-// - A thread created for a message that could not be sent is kept, so sending again uses it instead of leaving empty ones
-// - Each kind replaces this screen by what it started, so Back leads to where the user came from; left before, it starts
-//   in the background and the kind stays put until then
-// - Picking another host of the network opens this screen there with the text and the project's name (`lib/hostHandoff`);
-//   images stay behind, and so does the agent, which belongs to a host. A project that host lacks is left for the user to pick
-// - A send that creates an agent session or a chat is recorded as `send` and as `new_session`, which the view it leads to ends
-// - A task's title is the request's first line, cut by `chatTitleOf`. The factory refuses one that is no commit subject, so
-//   the title really sent is checked before anything leaves the phone
+// The phone's new-session screen (`/m/new`): begins an agent session, a chat or a factory task from one message field.
+// - A thread whose first message could not be sent is used again by the next send
+// - Picking another host opens this screen there with the text and the project's name, without images and agent
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -106,14 +95,12 @@ export function NewSession({ kind: firstKind, repo, text }: NewSessionProps) {
 
 interface RepoProps {
   repo: string | null
-  /** Name of the project another host's composer handed over. */
+  /** A project's name, handed over by another host. */
   handedRepo: string | null
 }
 
-/** The checkout of a handed-over project here, null when this host lacks it. */
 const checkoutNamed = (name: string, paths: readonly string[]) => paths.find((path) => baseName(path) === name) ?? null
 
-/** A pill naming the current choice; a tap opens the choices in a sheet. */
 function ChoicePill({ label, icon: Icon, choices, value, isIconOnly = false, disabled, onChange }: { label: string; icon: typeof Folder; choices: readonly Choice[]; value: string | null; isIconOnly?: boolean; disabled?: boolean; onChange: (value: string) => void }) {
   const [isOpen, setOpen] = useState(false)
   const current = choices.find((choice) => choice.value === value)
@@ -129,7 +116,6 @@ function ChoicePill({ label, icon: Icon, choices, value, isIconOnly = false, dis
   </>
 }
 
-/** The host the session starts on, hidden while there is no second one. Another host has its own sessions, so the app goes on there. */
 function HostPill({ kind, project }: { kind: NewSessionKind; project: string | null }) {
   const { value: hosts } = useResourceOnMount(hostsResource)
   // Leaving the page now could lose the message on its way
@@ -158,7 +144,7 @@ function useFolders(): string[] {
   return [...new Set([...recent, ...repositories.map((repository) => repository.path)])]
 }
 
-/** The user's last model as Pi's part of the catalog serves it, null when it does not. */
+/** The user's last model as Pi serves it, null when it does not. */
 function lastUsedIn(harnesses: readonly Harness[], lastModel: string): ModelRef | null {
   const pi = selectableHarnesses([...harnesses]).find((harness) => harness.id === PI_HARNESS)
   if (!pi) return null
@@ -196,7 +182,7 @@ function NewAgent({ repo, handedRepo }: RepoProps) {
   const [pickedBranch, setPickedBranch] = useState<string | null>(null)
   const [pickedModel, setPickedModel] = useState<ModelRef | null>(null)
   const [lastModel] = useUserSetting("last_model")
-  /** The model to send, given the folder's defaults and the catalog: none where the project or the agent sets its own. */
+  /** The model to send: none where the project or the agent sets its own. */
   const ownModelFor = (read: ThreadDefaults | null | undefined, catalog: readonly Harness[]) => {
     if (pickedModel) return pickedModel
     // A picked agent often sets a model: until that is read, the last one is not shown for it
@@ -298,7 +284,7 @@ function NewTask({ repo, handedRepo }: RepoProps) {
     if (!shown) throw new Error("Pick a repository first")
     if (!files.every(isImageFile)) throw new Error("A task takes images only")
     const paths = await oneByOne(files, async (file) => uploadFactoryImage(await scaledPhoto(file)))
-    // Awaited, unlike the desktop's launch: until the factory has accepted it, the request stays this device's draft
+    // Awaited: until the factory has accepted it, the request stays this device's draft
     await startTask({ repo: shown, title, request: withImages(request, paths) })
     pick(shown)
     showStarted(FACTORY_HREF)

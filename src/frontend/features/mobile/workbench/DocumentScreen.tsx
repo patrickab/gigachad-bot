@@ -1,11 +1,5 @@
-// The phone's view of one workbench document (`/m/document`): prepared like the desktop's workbench (`prepareWorkbench`),
-// rendered, its source to edit as a second view, and its agent in a panel below that leaves the document in sight.
-// - Markdown shows through `MarkdownFileView`, which follows the file itself
-// - LaTeX shows the PDF of its project's root (`loadTexProject`, `useLatexBuild`): built on open and on every change in
-//   the project folder, the last good PDF stays while a build fails, the build's errors show above it
-// - Every build with new content has a new PDF path: the PDF view is identified by the project's root, never by that
-//   path, or each build would throw the reader back to page one
-// - The chat is the desktop's: keyed by the LaTeX project folder, else the file, its lead naming the project or the file
+// The phone's view of one workbench document (`/m/document`): rendered Markdown or LaTeX PDF, its source to edit, and its
+// agent in a panel below. LaTeX is rebuilt on every change; while a build fails, the last good PDF stays below the errors.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -26,7 +20,6 @@ import { BottomSheet, Segments, SheetRow, useShownSurface } from "../ui"
 import { WORKBENCH_HREF } from "../routes"
 import { DocumentChatSheet } from "./DocumentChatSheet"
 
-/** The chat a shown document links to: its key and the line naming the file or project. */
 interface DocumentChatTarget {
   chatKey: string
   namedLead: (cwd: string) => string
@@ -34,7 +27,6 @@ interface DocumentChatTarget {
 
 type DocumentView = "read" | "source"
 
-/** The LaTeX source files in the project `folder`. */
 async function listLatexSources(folder: string): Promise<string[]> {
   const { files } = await listRootFiles()
   return files.map((file) => file.path).filter((path) => isInside(path, folder) && workbenchKindOf(path) === "latex").sort(PATH_COLLATOR.compare)
@@ -44,7 +36,7 @@ function Notice({ children }: { children: string }) {
   return <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{children}</p>
 }
 
-/** One workbench document by its listed path (stored key or disk path). */
+/** `listedPath` is a stored key or a disk path. */
 export function DocumentScreen({ listedPath }: { listedPath: string }) {
   const prepared = useLoaded(listedPath, prepareWorkbench)
   const diskPath = prepared.value?.path ?? null
@@ -120,7 +112,6 @@ function latexLeadOf(project: TexProject): (cwd: string) => string {
   return (cwd) => projectLead(project.folder, project.root, cwd)
 }
 
-/** The PDF of the project's root, rebuilt on every change in its folder, with the latest build's problems above it. */
 function LatexPdf({ project }: { project: TexProject }) {
   const build = useLatexBuild(project.root, { folder: project.folder })
   const { trigger } = build
@@ -137,6 +128,7 @@ function LatexPdf({ project }: { project: TexProject }) {
       {build.building && <p role="status" className="shrink-0 px-4 py-1 text-xs text-ink-subtle">Building…</p>}
       {problems.length > 0 && <BuildProblems problems={problems} />}
       <div className="min-h-0 flex-1">
+        {/* Each build has a new PDF path: keyed by the root, the reader keeps their page */}
         {pdfPath ? <PdfFileView path={pdfPath} documentKey={project.root} />
           : build.result || build.failure ? <Notice>No PDF yet: the build failed</Notice>
           : <LoadingPlaceholder />}
@@ -145,7 +137,6 @@ function LatexPdf({ project }: { project: TexProject }) {
   )
 }
 
-/** A TeX error with where it is: its file relative to the project `folder`, then its line, when the log names them. */
 function issueText(issue: LatexIssue, folder: string): string {
   const location = [issue.file ? relativeIn(folder, issue.file) : null, issue.line !== null ? `line ${issue.line}` : null].filter(Boolean).join(" ")
   return location ? `${location}: ${issue.message}` : issue.message

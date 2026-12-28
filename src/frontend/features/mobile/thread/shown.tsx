@@ -1,7 +1,5 @@
-// Opening what a phone session shows (widgets, files, its app preview) above the chat, and the card that does it in the transcript.
-// - The open one is the `show` parameter of the thread's address in an entry of its own: the phone's back gesture closes it, and a
-//   reload keeps it. The page stays the same, so the chat below keeps its place and draft
-// - A new version never opens by itself: it would cover what the user is typing
+// Opening what a phone session shows (widgets, files, its app preview) above the chat, and the transcript card that does it.
+// The open one is in the address: Back closes it and a reload keeps it.
 "use client"
 
 import { useSearchParams } from "next/navigation"
@@ -21,7 +19,6 @@ function shownOf(value: string | null): Shown | null {
   return value && kind ? { kind, id: value.slice(kind.length + 1) } : null
 }
 
-/** What the thread's address shows above the chat, and how to open and close it. */
 export function useShown(): { shown: Shown | null; open: (shown: Shown) => void; close: () => void } {
   const shown = shownOf(useSearchParams().get(SHOW_PARAM))
   // Whether the entry below the open one is this chat; after a reload it may be any page

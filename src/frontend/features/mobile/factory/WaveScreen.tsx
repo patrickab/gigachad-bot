@@ -1,6 +1,5 @@
-// One factory wave on the phone (`/m/wave`): its goal, tasks, reviews with their findings and open notes, the commands the
-// core accepts now (`FactoryWave.actions`) and a composer to its orchestrator while it takes messages.
-// - Title and state come from the wave's row at once, the rest with its detail (`useWaveDetail`)
+// One factory wave on the phone (`/m/wave`): its goal, tasks, reviews and their findings, with the actions the factory
+// accepts now and a message field to its orchestrator while it takes messages.
 "use client"
 
 import Link from "next/link"
@@ -38,7 +37,6 @@ function WaveTaskRow({ repo, task }: { repo: string; task: FactoryWaveTask }) {
     : <div className={className}>{text}</div>
 }
 
-/** What the opened wave's detail adds below its title: why it waits, its tasks, goal, reviews and branch. */
 function WaveDetail({ repo, wave }: { repo: string; wave: FactoryWaveDetail }) {
   return (
     <>

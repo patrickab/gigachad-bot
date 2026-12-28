@@ -1,11 +1,5 @@
-// The phone's factory channel (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the
-// supervisor sessions behind it, and the finished waves and tasks.
-// - The repository is the user's last pick on this device; without one that of the newest session
-// - A task of a wave shows inside its wave only; it surfaces here while it waits
-// - Finished work grows without end: `FINISHED_PAGE` entries at a time
-// - Reads the current tasks (`useFactoryTasks`); the whole history only once more finished tasks are asked for than they hold
-//   (`useOlderTasks`). The finished count and the supervisor sessions span the tasks read
-// - In the performance records it is the surface `board`, sized by the waves and tasks read, and ends `open_board`
+// The phone's factory page (`/m/factory`) of one repository: what waits for the user or the supervisor, what works, the
+// supervisor sessions behind it and the finished work. A wave's task is listed by itself only while it waits.
 "use client"
 
 import Link from "next/link"
@@ -33,7 +27,6 @@ import { isWaveFinal, TaskRow, WaveRow } from "./FactoryRows"
 const REPO_KEY = "mobile-factory-repo"
 const FINISHED_PAGE = 15
 
-/** The repositories the factory knows, null until read. */
 function useFactoryRepos(): { repos: string[] | null; error: string | null } {
   const [repos, setRepos] = useState<string[] | null>(null)
   const [error, setError] = useState<string | null>(null)

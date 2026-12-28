@@ -1,7 +1,3 @@
-// The phone's new-session screen: what was typed survives switching the kind and a reload, a link's text joins it once; an
-// agent starts on the user's own model and the shown branch, a refused first message reuses its thread, a picked agent goes
-// along and its own model wins over the user's last one, and a chat's first message reaches the chat's
-// screen with its files. A task whose title the factory would refuse is never sent.
 import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import type { Harness } from "@/lib/domain/threads"
@@ -72,7 +68,7 @@ const field = () => screen.getByRole<HTMLTextAreaElement>("textbox", { name: "Me
 const type = (text: string) => fireEvent.change(field(), { target: { value: text } })
 const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
 
-/** Open the screen by an address, as a tap or a reload does: the page hands over what the address holds then. */
+/** Open the screen by an address, as a tap or a reload does. */
 async function open(address?: string) {
   if (address) window.history.replaceState(null, "", address)
   const text = new URL(window.location.href).searchParams.get("text") ?? ""
