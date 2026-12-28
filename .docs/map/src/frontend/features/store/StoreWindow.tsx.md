@@ -1,6 +1,15 @@
 # `src/frontend/features/store/StoreWindow.tsx`
 
-The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window).
+The store's window: everything that can be browsed and installed, each kind in a tab.
+
+Consumes:
+- The list of store tabs from its caller
+
+Provides:
+- A window that keeps a visited tab's state until it closes
+
+Facts:
+- The window and `storeTabs.ts` load only through `LazyStoreWindow` (`features/settings/LazySettings.ts`), never statically from the start page, which would put them into its bundle
 
 ## Directory
 

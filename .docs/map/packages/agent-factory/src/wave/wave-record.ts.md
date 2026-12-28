@@ -97,6 +97,7 @@ Facts:
 - [`packages/agent-factory/src/plan/sync-facts.ts`](../plan/sync-facts.ts.md)
 - [`packages/agent-factory/src/plan/work-graph.ts`](../plan/work-graph.ts.md)
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
+- [`packages/agent-factory/src/stats/figures-export.ts`](../stats/figures-export.ts.md)
 - [`packages/agent-factory/src/stats/insights-standstills.ts`](../stats/insights-standstills.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
@@ -150,15 +151,15 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`WaveFold`](#interface-WaveFold) | interface | ×37 | ×222 | Everything of a `WaveView` that needs no task state, and the last stage event's `detail`. | `packages/agent-factory/src/wave/wave-record.ts:299-355` |
 | [`waveFinal`](#interface-waveFinal) | constant | ×35 | ×71 |  | `packages/agent-factory/src/wave/wave-record.ts:76` |
-| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×61 |  | `packages/agent-factory/src/wave/wave-record.ts:268-270` |
+| [`WaveFile`](#interface-WaveFile) | interface | ×27 | ×63 |  | `packages/agent-factory/src/wave/wave-record.ts:268-270` |
 | [`WaveEvent`](#interface-WaveEvent) | type | ×17 | ×71 | One line after the declaration. | `packages/agent-factory/src/wave/wave-record.ts:123-205` |
 | [`NewWaveEvent`](#interface-NewWaveEvent) | type | ×13 | ×37 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:260` |
 | [`FoldedWave`](#interface-FoldedWave) | interface | ×8 | ×41 | A wave as its kept fold tells it, its events not read. | `packages/agent-factory/src/wave/wave-record.ts:263-266` |
+| [`EndedFold`](#interface-EndedFold) | type | ×5 | ×12 | An ended wave's fold with its kept record. | `packages/agent-factory/src/wave/wave-record.ts:372` |
 | [`FoldedTask`](#interface-FoldedTask) | type | ×5 | ×14 | A wave's task as the log knows it: `started` and `sessionId` set by the `task` event that started it. `dropped`: never… | `packages/agent-factory/src/wave/wave-record.ts:276-296` |
 | [`WaveTaskReview`](#interface-WaveTaskReview) | type | ×5 | ×7 | One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round judged, `tree` the… | `packages/agent-factory/src/wave/wave-record.ts:102` |
 | [`waveCentral`](#interface-waveCentral) | constant | ×5 | ×8 | The wave's central branch as the shared code of `central-worktree/` takes it. | `packages/agent-factory/src/wave/wave-record.ts:358` |
 | [`waveClosed`](#interface-waveClosed) | constant | ×4 | ×4 |  | `packages/agent-factory/src/wave/wave-record.ts:78` |
-| [`EndedFold`](#interface-EndedFold) | type | ×3 | ×9 | An ended wave's fold with its kept record. | `packages/agent-factory/src/wave/wave-record.ts:372` |
 | [`WaveConflict`](#interface-WaveConflict) | type | ×3 | ×10 | Bringing the target or a source (`from`) in conflicted: the task `key` resolves it, whose worktree holds the wave's… | `packages/agent-factory/src/wave/wave-record.ts:115` |
 | [`WaveTaskEntry`](#interface-WaveTaskEntry) | type | ×3 | ×4 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:33` |
 | [`awaitsWaveRuling`](#interface-awaitsWaveRuling) | function | ×3 | ×3 | Whether an orchestrated wave still awaits its orchestrator's ruling on the wave: its rejection, or its own suites… | `packages/agent-factory/src/wave/wave-record.ts:243-251` |
@@ -219,7 +220,7 @@ export const waveFinal
 
 <a id="interface-WaveFile"></a>
 
-**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:268-270` · interface · ×27 files · ×61 uses
+**`WaveFile`** · `packages/agent-factory/src/wave/wave-record.ts:268-270` · interface · ×27 files · ×63 uses
 
 ```ts
 export interface WaveFile extends FoldedWave
@@ -254,6 +255,16 @@ export interface FoldedWave
 ```
 
 A wave as its kept fold tells it, its events not read.
+
+<a id="interface-EndedFold"></a>
+
+**`EndedFold`** · `packages/agent-factory/src/wave/wave-record.ts:372` · type · ×5 files · ×12 uses
+
+```ts
+export type EndedFold
+```
+
+An ended wave's fold with its kept record.
 
 <a id="interface-FoldedTask"></a>
 
@@ -296,16 +307,6 @@ The wave's central branch as the shared code of `central-worktree/` takes it.
 ```ts
 export const waveClosed
 ```
-
-<a id="interface-EndedFold"></a>
-
-**`EndedFold`** · `packages/agent-factory/src/wave/wave-record.ts:372` · type · ×3 files · ×9 uses
-
-```ts
-export type EndedFold
-```
-
-An ended wave's fold with its kept record.
 
 <a id="interface-WaveConflict"></a>
 

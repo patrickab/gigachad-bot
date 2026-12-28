@@ -3,23 +3,27 @@
 What was done again, and whether it was worth it. Read this section before you propose any saving.
 
 **Look at**
-```bash
+```python
 # Extra rounds by period and cause: count, those with a known cost, dollars
-jq -r '.summary as $s | (.measures | map({key: .wave, value: .startedAt}) | from_entries) as $began
-  | [.taskTimes[] | $began[.wave] as $b | select($b != null and $b >= $s.baselineFrom) | .rounds[] | . + {p: (if $b >= $s.from then "recent" else "before" end)} | select(.cause != "start")]
-  | group_by([.p, .cause])[] | [.[0].p, .[0].cause, length, (map(select(.cost != null)) | length), (map(.cost // 0) | add | round)] | @tsv' insights.json
+rounds = tasks.drop_nulls("period").select("period", "rounds").explode("rounds").drop_nulls("rounds")
+print(rounds.group_by("period", cause=field("rounds.cause")).agg(
+    pl.len(), cost_known=field("rounds.cost").count(), cost=field("rounds.cost").sum(),
+).filter(pl.col("cause") != "start").sort("period", "cause"))
 # Review verdicts, and findings whose file the next round changed (only where git still has the reviewed tree)
-jq -c 'map(select(.reviewer)) | group_by(.period)[] | {period: .[0].period, approved: map(.reviewer.reviews.approved) | add, rejected: map(.reviewer.reviews.rejected) | add
-  } + (map(.reviewer.changeFindings | select(.ledToChange != null)) | {findings: map(.total) | add, ledToChange: map(.ledToChange) | add})' agents.json
+led_to_change = field("reviewer.changeFindings.ledToChange")
+print(agents.drop_nulls(["period", "reviewer"]).group_by("period").agg(
+    approved=field("reviewer.reviews.approved").sum(), rejected=field("reviewer.reviews.rejected").sum(),
+    findings=field("reviewer.changeFindings.total").filter(led_to_change.is_not_null()).sum(), led_to_change=led_to_change.sum(),
+).sort("period"))
 # Failed gate runs by kind, all time
-jq -c '.runtime.total.gates | map_values({runs, failed})' insights.json
+print(gates.group_by("kind").agg(pl.len(), failed=(pl.col("outcome") == "failed").sum()).sort("kind"))
 # Reviews by what they looked at, all time
-jq -c '[.measures[].reviews[]] | group_by(.scope) | map({scope: .[0].scope, count: map(.count) | add, cost: map(.cost // 0) | add})' insights.json
+print(reviews.group_by("scope").agg(pl.len(), cost=field("usage.cost").sum()).sort("scope"))
 ```
 
 **Read it**
 - `gates` rounds: checks the agent could have run itself. `review`: real defects or unclear tasks. `conflict`: tasks that touch the same files, `planning.md`
-- `retry` rounds are often the provider, not the work: compare with `jq -c '.errors.byKind' insights.json`
+- `retry` rounds are often the provider, not the work: compare with `factory insights --json | jq -c '.errors.byKind'`
 - Whether a rejection was worth it: read its findings, no figure says it
 
 **Misleads**
@@ -27,7 +31,7 @@ jq -c '[.measures[].reviews[]] | group_by(.scope) | map({scope: .[0].scope, coun
 - `discarded` leaves map and conflict rounds out, so it is not all rework
 - Map upkeep moved: since `factory-lean` scouts update the map once per wave, and a `map` round only asks for a missing file header. Fewer map rounds with more scout cost is no saving
 - Rounds have a cost only in newer waves, none before 2026-12-20: their rise in dollars is unknown
-- Review scopes are recorded only since `factory-lean`, `unknown` before
+- Review scopes are recorded only since `factory-lean`, null before
 - `ledToChange` covers only blocker and major findings of rejected task reviews, and means only that the next round changed a file the finding names. After a rejection that is nearly certain, so it does not prove the review's worth
 - Fewer rejections can mean a weaker review, not better code
 

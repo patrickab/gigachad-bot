@@ -7,6 +7,7 @@ Lets the user try a task's result before it is merged. On request the backend se
 Consumes:
 - The backend's preview routes for a task: read, start, stop
 - The shared polling hook, which pauses reads while the page is hidden
+- The shared app preview frame, which shows the running preview
 
 Provides:
 - The preview pane of the task view
@@ -18,7 +19,7 @@ State:
 - The preview's last answer lives in the component; the running preview itself belongs to the backend and outlives the pane
 
 Facts:
-- The polling hook reads as soon as polling begins, so the pane skips that read after a start, whose answer is already fresh
+- Polling reads at once only while the preview is unread: after a start that answers `starting`, the start's answer is already fresh
 - A failed read during starting does not end the polling
 - A ready preview without a url is treated as failed
 

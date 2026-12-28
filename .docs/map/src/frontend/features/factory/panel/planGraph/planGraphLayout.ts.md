@@ -45,7 +45,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×3 | A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and… | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` |
+| [`CARD_SIZE`](#interface-CARD_SIZE) | constant | ×2 | ×4 | A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and… | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` |
 | [`FRAME_HEADER_HEIGHT`](#interface-FRAME_HEADER_HEIGHT) | constant | ×1 | ×1 | An open card keeps its title and one line with the rest in this strip, its children sit below. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:32` |
 | [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×1 | ×1 | Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:35` |
 | [`PlacedCard`](#interface-PlacedCard) | interface | ×1 | ×4 | Absolute position; same shape the shared diagram parts nest. | `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:18` |
@@ -55,7 +55,7 @@ Facts:
 
 <a id="interface-CARD_SIZE"></a>
 
-**`CARD_SIZE`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` · constant · ×2 files · ×3 uses
+**`CARD_SIZE`** · `src/frontend/features/factory/panel/planGraph/planGraphLayout.ts:30` · constant · ×2 files · ×4 uses
 
 ```ts
 export const CARD_SIZE: Size

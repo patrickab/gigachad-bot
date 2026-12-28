@@ -8,9 +8,10 @@ Consumes:
 - The backend's machine list, statuses and host routes
 
 Provides:
-- Editing and saving the whole machine list
+- Editing and saving the whole machine list; a failed save takes the change back
 
 Facts:
+- A machine without a task gets no status probe, but every host is still asked whether its gigachad answers (`host_choices` in `src/lib/machine_sync/machines.py`)
 - Statuses and hosts are read every 30 seconds while the page is visible, since remote machines send no notice
 
 ## Directory

@@ -4,20 +4,23 @@
 "use client"
 
 import { useLayoutEffect } from "react"
-import { BookOpen, ChartNoAxesColumn } from "lucide-react"
+import { BookOpen, ChartNoAxesColumn, Workflow } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote } from "@/components/ui/Library"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { showContent, useFrontContent } from "@/components/ui/snap-view/content"
 import { FactorySidebar } from "@/features/factory/panel/FactorySidebar"
 import { AGENT_VIEW } from "@/features/factory/panel/agentWindow"
+import { OVERVIEW_TAB } from "@/features/factory/panel/brainstormDocument"
+import { SlimTreeContext } from "@/features/factory/panel/PlanTree"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useStore } from "@/hooks/useStore"
 import { callFactory } from "@/lib/client"
+import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { frontThread } from "../frontThread"
 import { useThreadWork } from "../useThreadWork"
-import { itemPath, parseItemPath } from "./factoryPaths"
+import { ALL_PLANS, itemPath, parseItemPath, shownItemId } from "./factoryPaths"
 import { factoryAnalyticsView, factoryDocsView, factoryItemView } from "./snapFactoryView"
 
 interface OverviewProps {
@@ -32,11 +35,14 @@ const PAGE_KINDS = [factoryItemView.kind, AGENT_VIEW.kind]
 function useOpenItemId(): string | null {
   const page = useFrontContent(PAGE_KINDS)
   if (page === null) return null
-  return page.kind === AGENT_VIEW.kind ? page.path.slice(page.path.indexOf(":") + 1) : parseItemPath(page.path).itemId
+  return page.kind === AGENT_VIEW.kind ? page.path.slice(page.path.indexOf(":") + 1) : shownItemId(parseItemPath(page.path))
 }
 
-function Pages({ threadId, repo }: { threadId: string | null; repo: string }) {
+function Pages({ threadId, brainstormRef }: { threadId: string | null; brainstormRef: BrainstormRef }) {
+  const { repo } = brainstormRef
   return <>
+    <IconButton icon={Workflow} label="Graph of all plans" className={LIBRARY_ICON_CLASS}
+      onClick={() => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId }, { documentId: ALL_PLANS, tab: OVERVIEW_TAB }), title: "All plans" })} />
     <IconButton icon={ChartNoAxesColumn} label="Analytics" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryAnalyticsView, { path: threadId ?? "" })} />
     <IconButton icon={BookOpen} label="Agent docs" className={LIBRARY_ICON_CLASS} onClick={() => showContent(factoryDocsView, { path: repo })} />
   </>
@@ -52,7 +58,7 @@ function OfThread({ threadId, repo, isShown, ...reveal }: OverviewProps & { thre
   const brainstormRef = brainstorm ?? { repo, store: repo }
   return (
     <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={brainstorm !== null} origin={origin} otherOwnIds={otherOwnIds} isShown={isShown} error={error}
-      {...reveal} selectedId={selectedId} pages={<Pages threadId={threadId} repo={brainstormRef.repo} />}
+      {...reveal} selectedId={selectedId} pages={<Pages threadId={threadId} brainstormRef={brainstormRef} />}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId }, target), title })}
       // Before every id was read, opening would point an existing brainstorm at the thread's folder
       planHere={brainstorm === null && isRead && <div className="px-2 text-xs">
@@ -66,12 +72,13 @@ function OfRepository({ repo, isShown, ...reveal }: OverviewProps & { repo: stri
   const brainstormRef = { repo, store: repo }
   const selectedId = useOpenItemId()
   return (
-    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId} pages={<Pages threadId={null} repo={repo} />}
+    <FactorySidebar brainstormRef={brainstormRef} hasBrainstorm={false} origin={null} isShown={isShown} {...reveal} selectedId={selectedId} pages={<Pages threadId={null} brainstormRef={brainstormRef} />}
       onOpenItem={(target, title) => showContent(factoryItemView, { path: itemPath({ brainstormRef, threadId: null }, target), title })} />
   )
 }
 
-export function FactoryOverview(props: OverviewProps) {
+/** `isSlim`: it lies in the sidebar, where the trees show no figures. */
+export function FactoryOverview({ isSlim = false, ...props }: OverviewProps & { isSlim?: boolean }) {
   const thread = useStore(frontThread)
   const showsPlans = props.isShown && thread !== null
   // A layout effect: the plans end the interaction in an effect of the same commit when their answer is cached
@@ -81,7 +88,11 @@ export function FactoryOverview(props: OverviewProps) {
     return () => cancelInteraction("open_plans")
   }, [showsPlans])
   if (thread === null) return <div className={LIBRARY_CLASS}><LibraryNote>Open an agent chat to see the plans of its repository.</LibraryNote></div>
-  return thread.threadId === null
-    ? <OfRepository key={thread.repo} repo={thread.repo} {...props} />
-    : <OfThread key={thread.threadId} threadId={thread.threadId} repo={thread.repo} {...props} />
+  return (
+    <SlimTreeContext.Provider value={isSlim}>
+      {thread.threadId === null
+        ? <OfRepository key={thread.repo} repo={thread.repo} {...props} />
+        : <OfThread key={thread.threadId} threadId={thread.threadId} repo={thread.repo} {...props} />}
+    </SlimTreeContext.Provider>
+  )
 }

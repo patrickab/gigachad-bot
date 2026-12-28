@@ -6,12 +6,11 @@ Pi's session files know messages, not the engine's turns, and the service needs 
 
 Consumes:
 - Pi's extension API: commands, custom entries and messages, session tree navigation, active tools, run and message events, the messages of each model request
-- Commands the service sends as prompts, with a turn key (plus an optional message key as JSON), JSON or nothing as argument
+- Commands the service sends as prompts, with a turn key, JSON or nothing as argument
 - The service's answer to the steer dialog, which ends Pi's wait; the service also gives it when it held no steer, kept its steers held or its time limit for handing them over passed
 
 Provides:
 - Turn marker, turn-handled, steer and rewind records in the session file
-- The caller's message key of a keyed send in the turn marker (`data.messageKey`), which the service later finds the turn by
 - A turn marker with a key of its own for a run Pi starts by itself while no turn is open
 - A pause after each model answer with its tool calls, in which the service can hand over held steers; none after a failed or aborted answer
 - The model's answer to a side question, or its error, as JSON in the file the command names
@@ -20,7 +19,7 @@ Provides:
 - A step-stop record and an aborted run when the service answers that dialog with `stop`
 
 Invariants:
-- The record type names must equal those in the transcript mapping; they are repeated because the file cannot import them
+- The types of the engine's turn, steer, step-stop, injected context and rewind records have their only home here; others import them, so this file imports nothing at run time but Pi's packages and Node modules, and Pi's only lazily
 - A command registered here must also be in the engine command set, else consumers see it
 - The service must send the turn marker right before the prompt that starts the turn
 - The service must report a refused prompt behind a marker, else the turn stays open and the next run Pi starts by itself gets no marker
@@ -41,10 +40,11 @@ Facts:
 - A system message neither opens a turn nor ends its opening, since Pi can emit one before the turn's user message
 - The rewind record is what makes a move survive a reload, because Pi takes a file's last line as the current position; a move Pi refuses leaves no record
 - Rewinding restores the active tools afterwards, since Pi's navigation brings back tools the session may no longer be granted
-- A context injected while Pi is idle between two runs of a turn starts a run instead of steering
+- A `running` delivery that finds Pi idle does nothing and stays unread: Pi is idle only after the turn's last run settled, so a run started then would go on with an ended turn. The service delivers it at the turn's end
 - A run started from an `agent_settled` handler gets its marker, but the service counts it to the turn before
 - A turn is ended by recording step-stop and aborting: Pi 1.11 lets a `turn_end` handler ask for more turns, not for an end
-- The turn marker's argument is split at the first space: the message key follows as JSON, so it may hold spaces and line breaks
+- Pi hands the results of a script's nested calls only to the script, so their images are kept in the script result's `details.nestedImages` (the latest 20, `nestedImagesLeftOut` counts the rest): shown to the user, never sent to the model
+- Pi resizes a large image after the `tool_result` handler, so the script may hold a smaller copy than the one kept: both count as the same image
 
 ## Directory
 
