@@ -197,7 +197,7 @@ _naming_waits_until: dict[str, float] = {}
 def _name_parked(pool: ConnectionPool) -> None:
     """Move each login parked without a name to its account, where the one that ends last stays.
 
-    An expired login keeps its place: Anthropic no longer says whose it is.
+    An expired login keeps its place, as does one whose move Anthropic gives no answer for.
     """
     for place, raw_login in read_logins().items():
         login = shared_login(raw_login)
@@ -213,7 +213,9 @@ def _name_parked(pool: ConnectionPool) -> None:
         if name.startswith(UNNAMED):
             _naming_waits_until[place] = time.monotonic() + CLAUDE_RETRY_SECONDS
         else:
-            _move_to_account(pool, place, login, name)
+            # The move may have to ask Anthropic for the active login's name
+            with suppress(ProfileUnavailable):
+                _move_to_account(pool, place, login, name)
 
 
 def _move_to_account(pool: ConnectionPool, place: str, login: OAuthLogin, name: str) -> None:

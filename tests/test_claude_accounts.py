@@ -311,6 +311,26 @@ def test_a_parked_login_that_cannot_be_named_is_not_asked_about_at_every_read(
     assert len(questions) == asked
 
 
+def test_a_parked_login_stays_while_the_active_one_cannot_be_named(setup: Setup, monkeypatch: pytest.MonkeyPatch) -> None:
+    unnamed = f"{login_sync.UNNAMED} 123456"
+    parked = _login("b")
+    setup.write(**{"anthropic": _login("a"), f"anthropic@{unnamed}": parked})
+
+    def signed_in_anew_during_the_read(url: str, headers: dict[str, str], **options) -> httpx.Response:
+        if headers["Authorization"] == "Bearer access-c":
+            raise httpx.ConnectError("offline", request=httpx.Request("GET", url))
+        if headers["Authorization"] == "Bearer access-b":
+            setup.write(**{"anthropic": _login("c"), f"anthropic@{unnamed}": parked})
+        return setup.profile(url, headers, **options)
+
+    monkeypatch.setattr(login_sync.httpx, "get", signed_in_anew_during_the_read)
+    assert setup.get() == {"active": "a", "others": [unnamed]}
+    assert setup.read() == {"anthropic": "access-c", f"anthropic@{unnamed}": "access-b"}
+
+    monkeypatch.setattr(login_sync.httpx, "get", setup.profile)
+    assert setup.get() == {"active": "c", "others": ["b"]}
+
+
 @pytest.mark.parametrize(
     "body",
     [{"login": {"type": "oauth", "refresh": "refresh-secret", "expires": 1}}, {"logon": _login("secret")}, ["refresh-secret"]],
