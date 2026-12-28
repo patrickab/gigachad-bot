@@ -130,6 +130,7 @@ What the agent factory did: one row per finished wave, task, agent, review and g
 - It asks for what ended since 7 days before the newest stored wave; for everything with `--all`, when nothing is stored, or after the factory's release changed or a part failed
 - What it cannot ask it skips with one line and exit 0: no factory installed, an action its release lacks, `GIGACHAD_DATABASE_URL` unset as by hand
 - Any other failure leaves the stored rows whole and the other parts their turn, then exits non-zero
+- An export that broke off, killed or failed, is made up for by the next one, which asks for everything; the texts of reviews are stored call by call, so it fetches only those still missing
 
 **Read** through `perf.factory_records` only; the files are no interface:
 
@@ -162,6 +163,10 @@ Reviews are kept to be judged and run again. The tables are declared in `perf.re
 - Figures stand in the figure tables alone: join `REVIEW_TEXTS.id` and `REVIEW_FINDINGS.review` with the `id` of `REVIEWS` or `WORKSPACE_REVIEWS`
 - A `tree` names the code a review judged. It lies in the git of the reviewed repository on this machine only, kept by the ref `refs/factory/reviewed/<tree>`: `git ls-tree -r <tree>`, `git show <tree>:<path>`. Reviews from before that ref existed may have lost theirs
 - `TRANSLATIONS.commit` is the app's commit that stored the row; its schema named in `contract` is the one the answer had to fit
+- `REVIEW_TEXTS` is by far the largest table and is stored split by the UTC day a review ended:
+  - Select the columns you need: a query that names no text column, such as one for the ids, does not load the texts
+  - Its `scan` reads when the query runs, not when `scan` is called. An `upsert` over several days is all or nothing per day only
+  - Declare another table `is_split_by_day` only when it grows as fast and the `at` of a stored key never changes
 - A text is fetched once; a finding, round or translation is written again only when it changed
 
 ## Reports over time

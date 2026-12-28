@@ -60,6 +60,7 @@ REVIEW_TEXTS = Table(
     ),
     key=("id",),
     holds_text=True,
+    is_split_by_day=True,  # Hourly exports would otherwise rewrite every prompt and patch ever stored.
 )
 # What became of a workspace's findings: the app's database knows it, the factory does not.
 WORKSPACE_ROUNDS = Table(

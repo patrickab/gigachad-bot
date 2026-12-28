@@ -3,6 +3,7 @@
 from datetime import datetime, timedelta
 import json
 from pathlib import Path
+import signal
 import subprocess
 import sys
 
@@ -31,8 +32,9 @@ FINDINGS_ACTION = "reviews.findings"
 TEXTS_ACTION = "reviews.texts"
 
 # Answers each action from its file beside it, only the asked ids of texts, and logs the params of each call.
+# A call for the id in `broken-text` fails, one for the id in `deadly-text` kills the export.
 STAND_IN = """#!{python}
-import json, sys
+import json, os, signal, sys
 from pathlib import Path
 folder = Path(__file__).parent
 action = sys.argv[1]
@@ -42,6 +44,14 @@ if action == "actions":
 params = json.load(sys.stdin)
 with (folder / "calls.jsonl").open("a") as calls:
     calls.write(json.dumps([action, params]) + "\\n")
+def asks_for_text_in(name):
+    return (folder / name).exists() and (folder / name).read_text() in params.get("ids", [])
+if asks_for_text_in("deadly-text"):
+    os.kill(os.getppid(), signal.SIGKILL)
+    sys.exit(1)
+if asks_for_text_in("broken-text"):
+    print(json.dumps({{"error": {{"code": "failed", "message": "broken text"}}}}))
+    sys.exit(1)
 answer = json.loads((folder / (action + ".json")).read_text())
 if "ids" in params and "result" in answer:
     texts = answer["result"]["texts"]
@@ -306,16 +316,44 @@ def test_a_second_run_asks_for_no_text_it_has_and_rewrites_no_text_table(factory
     assert text_files(factory) == written
 
 
-def test_more_texts_than_one_call_answers_are_fetched_in_several(factory: Factory) -> None:
+def answer_many_texts(factory: Factory) -> set[str]:
+    """Let the factory answer 120 reviews with their texts, which take three calls; return their ids."""
     reviews = [SAMPLE["reviews"][0] | {"id": f"review-{number}", "scope": None} for number in range(120)]
     factory.answers(SAMPLE | {"reviews": reviews, "workspaceReviews": []})
     texts = [TEXTS_SAMPLE["texts"][0] | {"id": review["id"]} for review in reviews]
     factory.answers(TEXTS_SAMPLE | {"texts": texts}, TEXTS_ACTION)
+    return {review["id"] for review in reviews}
+
+
+def test_more_texts_than_one_call_answers_are_fetched_in_several(factory: Factory) -> None:
+    answer_many_texts(factory)
 
     export_successfully()
 
     assert [len(call["ids"]) for call in factory.asked(TEXTS_ACTION)] == [50, 50, 20]
     assert scan(REVIEW_TEXTS).collect().height == 120
+
+
+@pytest.mark.parametrize(("trouble", "exit_code"), [("broken-text", 1), ("deadly-text", -signal.SIGKILL)])
+def test_texts_fetched_before_a_call_fails_or_the_export_dies_are_kept_and_the_next_export_asks_for_the_rest(
+    factory: Factory, trouble: str, exit_code: int
+) -> None:
+    export_successfully()
+    review_ids = answer_many_texts(factory)
+    (factory.folder / trouble).write_text(max(review_ids))  # All end at the same time, so the last id comes last.
+    assert run_export().returncode == exit_code
+    stored_ids = set(scan(REVIEW_TEXTS).collect()["id"]) & review_ids
+    assert len(stored_ids) >= 100
+    (factory.folder / trouble).unlink()
+    (factory.folder / "calls.jsonl").unlink()
+
+    export_successfully()
+
+    calls = [json.loads(line) for line in (factory.folder / "calls.jsonl").read_text().splitlines()]
+    assert [params for action, params in calls if action == ACTION] == [{}]
+    [text_params] = [params for action, params in calls if action == TEXTS_ACTION]
+    assert set(text_params["ids"]) == review_ids - stored_ids
+    assert review_ids <= set(scan(REVIEW_TEXTS).collect()["id"])
 
 
 def test_a_round_deleted_from_the_database_keeps_its_stored_rows(factory: Factory, pool: ConnectionPool) -> None:

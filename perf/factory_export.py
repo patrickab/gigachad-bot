@@ -129,18 +129,20 @@ async def _export_from_factory(is_full: bool, failures: list[Exception]) -> None
             figures = await _ask_figures(since)
         if figures is None:
             return
-        _store_figures(figures)
+    # Until this run stored everything, also when it is killed, the next one asks for everything: the figures it would
+    # start from may be newer than what is missing.
+    _last_export_path().unlink(missing_ok=True)
+    if figures is not None:
+        with _collecting(factory_failures):
+            _store_figures(figures)
     with _collecting(factory_failures):
         await _export_findings(since)
     if figures is not None:
         with _collecting(factory_failures):
             await _export_texts(figures)
 
-    if factory_failures:
-        # The next export asks for everything: the figures it would start from may be newer than what is missing here.
-        _last_export_path().unlink(missing_ok=True)
-        failures.extend(factory_failures)
-    elif figures is not None:
+    failures.extend(factory_failures)
+    if figures is not None and not factory_failures:
         _write_last_export(LastExport(figures.release))
 
 
@@ -204,22 +206,20 @@ async def _export_findings(since: datetime | None) -> None:
 
 
 async def _export_texts(figures: FiguresAnswer) -> None:
-    """Fetch and store the texts of the answered reviews that a reviewer ran and that have none stored."""
+    """Fetch the texts of the answered reviews that a reviewer ran and that have none stored; store them call by call."""
     wave_reviews = [review for review in figures.rows[REVIEWS.name] if review["scope"] != UNCHANGED_SCOPE]
     workspace_reviews = figures.rows.get(WORKSPACE_REVIEWS.name, [])
     ended_at = {review["id"]: review["at"] for review in (*wave_reviews, *workspace_reviews)}
     stored_ids = set(scan(REVIEW_TEXTS).select("id").collect()["id"])
-    missing_ids = [review_id for review_id in ended_at if review_id not in stored_ids]
+    # By time, so that few calls write the same day of the table again.
+    missing_ids = sorted(ended_at.keys() - stored_ids, key=lambda review_id: (ended_at[review_id], review_id))
 
-    frames = []
     for ids in batched(missing_ids, MAX_TEXTS_PER_CALL):
         answer = await _ask(TEXTS_ACTION, {"ids": list(ids)})
         if answer is None:
             return
         rows = [text | {"at": ended_at[text["id"]]} for text in answer.lists["texts"]]
-        frames.append(_frame(REVIEW_TEXTS, rows, answer.release))
-    if frames:
-        _write(REVIEW_TEXTS, pl.concat(frames))
+        _write(REVIEW_TEXTS, _frame(REVIEW_TEXTS, rows, answer.release))
 
 
 def _export_from_database(failures: list[Exception]) -> None:
