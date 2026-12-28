@@ -63,9 +63,10 @@ test.each([...AGENT_ROLES])("offeredActions(%s) is the role's declared list", (r
   expect(offeredActions(role)).toEqual(OFFERED_BY_ROLE[role]!);
 });
 
-test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("%s is not offered figures.export, which is for programs", (role) => {
-  expect(Object.keys(ACTIONS)).toContain("figures.export");
-  expect(agentActions(role)).not.toContain("figures.export");
+test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("%s is not offered the actions for programs", (role) => {
+  const programActions = ["figures.export", "reviews.findings", "reviews.texts"];
+  expect(Object.keys(ACTIONS)).toEqual(expect.arrayContaining(programActions));
+  expect(agentActions(role).filter((name) => programActions.includes(name))).toEqual([]);
 });
 
 test.each(["supervisor", ...AGENT_ROLES] as ToolRole[])("every param the actions of %s describe differently has a shared description", (role) => {

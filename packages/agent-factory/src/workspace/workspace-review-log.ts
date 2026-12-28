@@ -3,10 +3,10 @@
  * only place of the earlier reviews, since the workspace record keeps the latest alone.
  */
 import type { EarlierFinding, Finding } from "agent-definitions/contracts";
-import { appendFile, mkdir } from "node:fs/promises";
-import { join } from "node:path";
+import { appendFile, mkdir, readdir } from "node:fs/promises";
+import { dirname, join } from "node:path";
 import type { AgentLaunch, ReviewStatus, Usage } from "../answers.ts";
-import { readJsonl } from "../base/util.ts";
+import { ifMissing, readJsonl } from "../base/util.ts";
 import { reviewDiffFile } from "../task/reviewer.ts";
 import { reviewDir } from "./workspace-review.ts";
 
@@ -47,4 +47,14 @@ export async function appendWorkspaceReview(workspaceId: string, review: Recorde
 /** Oldest first. */
 export async function readWorkspaceReviews(workspaceId: string): Promise<RecordedWorkspaceReview[]> {
   return readJsonl<RecordedWorkspaceReview>(logFile(workspaceId));
+}
+
+/** The recorded reviews of every workspace, landed and released ones included, each workspace's oldest first. */
+export async function readAllWorkspaceReviews(): Promise<(RecordedWorkspaceReview & { workspace: string })[]> {
+  const reviewDirs = dirname(reviewDir("any"));
+  const workspaceIds = await ifMissing(readdir(reviewDirs), []);
+  const reviews = await Promise.all(
+    workspaceIds.map(async (workspace) => (await readWorkspaceReviews(workspace)).map((review) => ({ workspace, ...review }))),
+  );
+  return reviews.flat();
 }

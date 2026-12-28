@@ -67,6 +67,8 @@ export type FactoryActionName =
   | "points.close"
   | "release.status"
   | "release.promote"
+  | "reviews.findings"
+  | "reviews.texts"
   | "scouts.start"
   | "scouts.get"
   | "workspaces.open"

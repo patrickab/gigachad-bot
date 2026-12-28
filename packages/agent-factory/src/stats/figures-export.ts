@@ -1,15 +1,17 @@
 /**
- * The `figures.export` answer (contract factory-figures-answer): one row per finished wave, its tasks, agents and
- * reviews, and per recorded gate run, for programs that keep the figures. The figures come from the computations behind
- * `insights` and from the waves' kept tables; no row holds free text.
+ * The `figures.export` answer (contracts factory-figures-answer and review-records): one row per finished wave, its
+ * tasks, agents and reviews, per review of a workspace and per recorded gate run, for programs that keep the figures.
+ * The figures come from the computations behind `insights`, the waves' kept tables and the workspaces' review logs; no
+ * row holds free text. Also which waves and reviews a period holds and their ids, for `reviews-export.ts`.
  */
 import { createHash } from "node:crypto";
-import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveTableRow } from "../answers.ts";
+import { ANSWER_VERSIONS, type FiguresAgentRow, type FiguresExport, type FiguresFlow, type FiguresGateRow, type FiguresReviewRow, type FiguresTaskRow, type FiguresWaveRow, type FiguresWorkspaceReviewRow, type SeverityCount, type State, type TaskTime, type WaveFlow, type WaveTableRow } from "../answers.ts";
 import { ownFactoryRoot, releaseOfPath } from "../base/release-roots.ts";
 import { readRunFacts, type GateFact, type LaunchFact, type RunFacts } from "../base/run-facts.ts";
 import { newFindings } from "../task/findings.ts";
-import type { EndedFold, JudgedReview } from "../wave/wave-record.ts";
+import type { EndedFold, JudgedReview, WaveFile, WaveFinalReview, WaveTaskReview } from "../wave/wave-record.ts";
 import { listWaves } from "../wave/wave-store.ts";
+import { readAllWorkspaceReviews, type RecordedWorkspaceReview } from "../workspace/workspace-review-log.ts";
 import { measuresOf } from "./insights-comparison.ts";
 import { launchComposition, parallelismOf } from "./insights-roles.ts";
 import { gateDurations, isFailedCheck, runtimeOf } from "./insights-runtime.ts";
@@ -19,13 +21,37 @@ import { insightWaveOf, isKeptWave, isoTime, tasksOf, type InsightWave } from ".
 /** A finished wave: its record and as the insights sections read it. */
 type FinishedWave = { fold: EndedFold; wave: InsightWave };
 
-/** `from`: ISO; only the waves and gate runs that ended at or after it, by default all. */
+/** A review of the workspace `workspace`. */
+export type WorkspaceReview = RecordedWorkspaceReview & { workspace: string };
+
+/** The start of the period the `action` is asked for, in ms; without `from` it holds everything. */
+export function periodStartMs(action: string, from: string | undefined): number {
+  return from === undefined ? -Infinity : Date.parse(isoTime(`${action}: from`, from));
+}
+
+/** The finished waves with a kept record that ended at or after `fromMs`. */
+export function wavesEndedSince(files: readonly WaveFile[], fromMs: number): (WaveFile & { fold: EndedFold })[] {
+  return files.filter(isKeptWave).filter(({ fold }) => Date.parse(fold.kept.ended) >= fromMs);
+}
+
+/** The workspace reviews that ended at or after `fromMs`. */
+export async function workspaceReviewsSince(fromMs: number): Promise<WorkspaceReview[]> {
+  return (await readAllWorkspaceReviews()).filter(({ at }) => Date.parse(at) >= fromMs);
+}
+
+/** The lasting id of a wave's review: of one of its tasks or, without a task, of the wave itself. */
+export function waveReviewId(wave: string, review: WaveTaskReview | WaveFinalReview): string {
+  return factId([wave, reviewedTask(review), review.at, review.round]);
+}
+
+const reviewedTask = (review: WaveTaskReview | WaveFinalReview): string | null => ("taskId" in review ? review.taskId : null);
+
+/** `from`: ISO; only the waves, workspace reviews and gate runs that ended at or after it, by default all. */
 export async function figuresExport({ from }: { from?: string } = {}): Promise<FiguresExport> {
-  const fromMs = from === undefined ? -Infinity : Date.parse(isoTime("figures.export: from", from));
+  const fromMs = periodStartMs("figures.export", from);
   const at = new Date().toISOString();
-  const [files, facts] = await Promise.all([listWaves({ scope: "all" }), readRunFacts("all")]);
-  const endedFiles = files.filter(isKeptWave).filter(({ fold }) => Date.parse(fold.kept.ended) >= fromMs);
-  const finished = await Promise.all(endedFiles.map(async (file) => ({ fold: file.fold, wave: await insightWaveOf(file) })));
+  const [files, facts, workspaceReviews] = await Promise.all([listWaves({ scope: "all" }), readRunFacts("all"), workspaceReviewsSince(fromMs)]);
+  const finished = await Promise.all(wavesEndedSince(files, fromMs).map(async (file) => ({ fold: file.fold, wave: await insightWaveOf(file) })));
   const gates = facts.gates.filter((gate) => Date.parse(gate.endedAt) >= fromMs);
   const taskIds = new Map(files.flatMap(({ fold }) => fold.tasks.map((task) => [`${fold.id}/${task.key}`, task.id])));
   return {
@@ -36,7 +62,7 @@ export async function figuresExport({ from }: { from?: string } = {}): Promise<F
     tasks: taskRows(finished, facts),
     agents: agentRows(finished, facts),
     reviews: finished.flatMap(({ fold }) => reviewRows(fold)),
-    workspaceReviews: [],
+    workspaceReviews: workspaceReviews.map(workspaceReviewRow),
     gates: gates.map((gate) => gateRow(gate, taskIds)),
   };
 }
@@ -114,13 +140,24 @@ function launchFigures(launches: readonly LaunchFact[] | null): Pick<FiguresAgen
 }
 
 function reviewRows({ id: wave, taskReviews, reviews }: EndedFold): FiguresReviewRow[] {
-  return [...taskReviews.map((review) => reviewRow(wave, review.taskId, review)), ...reviews.map((review) => reviewRow(wave, null, review))];
+  return [...taskReviews, ...reviews].map((review) => reviewRow(wave, review));
 }
 
-function reviewRow(wave: string, task: string | null, review: JudgedReview): FiguresReviewRow {
-  const { at, round, scope, verdict, status, sessionId, agent, usage, wallMs } = review;
+function reviewRow(wave: string, review: WaveTaskReview | WaveFinalReview): FiguresReviewRow {
+  const { round, scope, sessionId } = review;
+  return { id: waveReviewId(wave, review), wave, task: reviewedTask(review), round, scope: scope ?? null, session: sessionId, ...reviewFigures(review) };
+}
+
+function workspaceReviewRow(review: WorkspaceReview): FiguresWorkspaceReviewRow {
+  const { workspace, session } = review;
+  return { id: session, workspace, session, ...reviewFigures(review) };
+}
+
+/** What the row of every review holds, whatever it judged. */
+function reviewFigures(review: JudgedReview | WorkspaceReview): Omit<FiguresWorkspaceReviewRow, "id" | "workspace" | "session"> {
+  const { at, verdict, status, agent, usage, wallMs } = review;
   const { tier, model, thinking } = agent;
-  return { id: factId([wave, task, at, round]), wave, task, at, round, scope: scope ?? null, verdict, status, session: sessionId, tier, model, thinking, findings: severityCounts(newFindings(review)), usage, wallMs };
+  return { at, verdict, status, tier, model, thinking, findings: severityCounts(newFindings(review)), usage, wallMs };
 }
 
 /** One entry per severity that occurs. */

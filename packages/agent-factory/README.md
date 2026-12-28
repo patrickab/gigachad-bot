@@ -298,7 +298,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
 
-**Figures for programs**: `factory figures.export - --call` (params on stdin, `{"from"?: <ISO time>}`) answers the same figures as rows with lasting keys: one per finished wave, task, agent, review and gate run (`src/stats/figures-export.ts`)
+**Figures for programs**: `factory figures.export - --call` (params on stdin, `{"from"?: <ISO time>}`) answers the same figures as rows with lasting keys: one per finished wave, task, agent, review, workspace review (`workspaceReviews`) and gate run (`src/stats/figures-export.ts`). `reviews.findings` (the same params) answers what those reviews found and what became of it, `reviews.texts` (`{"ids": [1 to 50 review ids]}`) the prompt, patch, tree and report behind them (`src/stats/reviews-export.ts`)
 - No agent's `factory` tool offers it
 - It holds no free text: a new field is an id, a tag, an enum value, a name of a model, tool or gate step, a number, a time or a flag
 - An `id` of a review or gate run is derived from its recorded fact; deriving it differently gives every row its reader stored a second copy

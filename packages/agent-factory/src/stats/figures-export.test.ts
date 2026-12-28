@@ -10,6 +10,7 @@ import { callAction } from "../core.ts";
 import type { Kept } from "../agents/metrics.ts";
 import { appendWaveEvents, createWave } from "../wave/wave-store.ts";
 import type { WaveEvent } from "../wave/wave-record.ts";
+import { appendWorkspaceReview } from "../workspace/workspace-review-log.ts";
 import { declaration, REVIEWER, useWaveFixture, uuid } from "../wave/wave-test-kit.ts";
 
 const test = useWaveFixture();
@@ -189,6 +190,24 @@ test("from keeps the waves ended at or after it with all their rows, and the gat
 
   expect(await callAction("figures.export", { from: at(23, 0) })).toMatchObject({ waves: [], tasks: [], agents: [], reviews: [], gates: [] });
   await expect(callAction("figures.export", { from: "yesterday" })).rejects.toMatchObject({ code: "invalid" });
+});
+
+test("a workspace's reviews are rows with model, cost and new findings only, and from leaves out the older ones", async () => {
+  const workspace = uuid(4);
+  const finding = (id: string) => ({ id, file: "a.ts", line: 1, severity: "high" as const, claim: `${TEXT} claim`, failing_scenario: null, fix: null });
+  const review = { status: "ok" as const, agent: REVIEWER, usage: USAGE, wallMs: 60_000, tree: "t", base: "b", release: null };
+  await appendWorkspaceReview(workspace, { ...review, at: at(10, 0), session: "first", verdict: "rejected", findings: [finding("one")], earlier: [] });
+  const settled = [{ finding: "one", is_settled: false, reason: `${TEXT} reason` }];
+  await appendWorkspaceReview(workspace, { ...review, at: at(12, 0), session: "second", verdict: "rejected", findings: [finding("two"), finding("one")], earlier: settled });
+
+  const { workspaceReviews } = await callAction("figures.export");
+  const row = { workspace, verdict: "rejected", status: "ok", ...REVIEWER, findings: [{ severity: "high", count: 1 }], usage: USAGE, wallMs: 60_000 };
+  expect(workspaceReviews).toEqual([
+    { ...row, id: "first", session: "first", at: at(10, 0) },
+    { ...row, id: "second", session: "second", at: at(12, 0) },
+  ] as typeof workspaceReviews);
+  expect((await callAction("figures.export", { from: at(12, 0) })).workspaceReviews).toEqual([workspaceReviews[1]!]);
+  expect(JSON.stringify(workspaceReviews)).not.toContain(TEXT);
 });
 
 test("a killed gate run and one in a broken environment are aborted, not failed", async () => {

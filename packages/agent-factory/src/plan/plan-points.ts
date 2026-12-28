@@ -12,12 +12,12 @@
  *   closing task takes it up once more. `left` notes of older tasks give a why too
  */
 import { createHash } from "node:crypto";
-import type { FindingAnswer } from "agent-definitions/contracts";
+import type { Finding, FindingAnswer } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
 import type { Brainstorm, PointKind } from "./brainstorm.ts";
 import { storePlanRecord } from "./feedback.ts";
 import { errorText, FactoryError } from "../base/util.ts";
-import { indentedInItem } from "../task/findings.ts";
+import { answeredFinding, indentedInItem } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksWithIds } from "../task/tasks.ts";
@@ -59,6 +59,11 @@ export function pointId(waveId: string, point: PointContent): string {
 
 function minorContent(task: string | null, minor: { file: string; line: number | null; text: string }): PointContent {
   return { task, kind: "minor", file: minor.file === "" ? null : minor.file, line: minor.line, text: minor.text };
+}
+
+/** The id the medium `finding` has on the plan's list; `task`: the key of the task its review judged, null: the wave's own review. */
+export function findingPointId(waveId: string, task: string | null, finding: Finding): string {
+  return pointId(waveId, minorContent(task, answeredFinding(finding)));
 }
 
 /** The wave's points from its view and log (rules: contract `points-1-open-points`). */
@@ -131,6 +136,15 @@ export async function planPoints(store: string): Promise<Point[]> {
   const storeItems = await storePointItems(store);
   if (storeItems === null) return [];
   return storeItems.items.filter((item) => item.state !== "dropped").map(toPoint);
+}
+
+/** What became of a point: its state on the plan's list and why the plan's minors task left it. */
+export type PointOutcome = { state: "open" | "closed" | "dropped"; why: string | null };
+
+/** Every point ever on the plan's list by its id, dropped ones included. */
+export async function pointOutcomes(store: string): Promise<Map<string, PointOutcome>> {
+  const items = (await storePointItems(store))?.items ?? [];
+  return new Map(items.map(({ key, state, why }) => [key, { state: state as PointOutcome["state"], why: orNull(why) }]));
 }
 
 const countOpen = (points: readonly Point[]) => points.filter((point) => point.state === "open").length;

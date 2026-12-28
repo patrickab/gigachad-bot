@@ -7,16 +7,16 @@ export const FIGURES = namespace({
   name: "figures",
   actions: {
     "figures.export": action({
-      summary: "Answer the figures of finished waves as rows, for programs that keep them",
+      summary: "Answer the figures of finished waves and workspace reviews as rows, for programs that keep them",
       help: [
-        "- Answers {version, release, at, waves, tasks, agents, reviews, gates}: one row per finished wave, per task that left pending, per agent, per review and per recorded gate run",
+        "- Answers {version, release, at, waves, tasks, agents, reviews, workspaceReviews, gates}: one row per finished wave, per task that left pending, per agent, per review of a wave or its tasks, per review of a workspace and per recorded gate run",
         "- Each figure is the one insights and waves.table answer; dollars and ms, unrounded; null or an absent field: unknown, never 0",
         "- release: the commit of the release that computed the answer, null from a checkout; a wave's launchRelease: the one that ran it",
-        "- Keys stay the same in every later export: wave; wave and task; wave and agent; a review's and a gate run's id",
+        "- Keys stay the same in every later export: wave; wave and task; wave and agent; the id of a review, a workspace's review and a gate run",
         "- Refused (invalid): from is no time",
       ].join("\n"),
       params: {
-        from: opt(str({ description: "ISO time: only the waves that ended at or after it, with all their rows, and the gate runs that ended at or after it, whatever their wave. Default: all" })),
+        from: opt(str({ description: "ISO time: only the waves that ended at or after it, with all their rows, and the workspace reviews and gate runs that ended at or after it, whatever their wave. Default: all" })),
       },
       mutates: false,
       run: (params) => figuresExport(params),
