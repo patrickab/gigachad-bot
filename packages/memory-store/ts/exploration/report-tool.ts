@@ -4,28 +4,25 @@
  * - Pure: it reads no store, no file and knows nothing of the factory, so factory agents and chats share it
  * - `checkedCategories` is the one check of a repository's `categories_findings`; who reads its `factory.yaml` calls it
  * - A tool's listing and the check of its calls must get the same categories, or an agent is refused one it was shown
- * - `FindingReport` and `Evidence` are the shapes the exploration's finding log stores; its record in `records.ts` checks
- *   each entry with `checkedEvidence` too
+ * - `FindingReport` and `Evidence` are the shapes the exploration's finding log stores, typed by the contract
+ *   `code_findings`; its record in `records.ts` checks each entry with `checkedEvidence` too
  */
 import { posix } from "node:path";
 
+import { IMPACTS, type CodeFindings } from "agent-definitions/contracts";
 import { MemoryStoreError } from "../plugin-kit.ts";
 
 /** Category name to the one sentence that says what belongs to it. */
 export type FindingCategories = Readonly<Record<string, string>>;
 
 /** From the highest impact to the lowest. */
-export const IMPACTS = ["critical", "high", "medium"] as const;
+export { IMPACTS };
 
-export type Evidence = { file: string; line: number } | { command: string; input?: string; output?: string };
+type CodeFinding = CodeFindings["findings"][number];
 
-export interface FindingReport {
-  category: string;
-  impact: (typeof IMPACTS)[number];
-  title: string;
-  problem: string;
-  evidence: Evidence[];
-}
+export type Evidence = CodeFinding["evidence"][number];
+
+export type FindingReport = Pick<CodeFinding, "impact" | "title" | "problem" | "evidence"> & { category: string };
 
 export const DEFAULT_CATEGORIES: FindingCategories = {
   security: "Someone can read, change or run something they must not.",

@@ -128,7 +128,7 @@ describe("populateGroups", () => {
     expect(outcomes.map((outcome) => outcome.missed)).toEqual([[], []]);
     for (const outcome of outcomes) {
       expect(outcome.scoutRuns).toHaveLength(1);
-      expect(outcome.scoutRuns[0]).toEqual({ scoutId: expect.any(String), failure: null, costDollars: null, report: null, mayStillRun: false });
+      expect(outcome.scoutRuns[0]).toEqual({ scoutId: expect.any(String), failure: null, costDollars: null, report: null, answer: null, mayStillRun: false });
     }
     expect(calls).toHaveLength(2);
     for (const call of calls) {

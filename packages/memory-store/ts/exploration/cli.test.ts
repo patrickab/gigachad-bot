@@ -3,7 +3,7 @@ import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { applyExplainerReport, listExplorations, readFindings } from "./index.ts";
+import { applyExplainerReport, listExplorations, readExplainerAnswer, readFindings } from "./index.ts";
 
 const MAIN_PATH = join(import.meta.dir, "..", "cli", "main.ts");
 const EXPLORATION = "shop/explorations/locking";
@@ -134,6 +134,18 @@ test("brief without ids covers the due findings", async () => {
   expect(await givenIds()).toEqual(["finding-1", "finding-3"]);
   expect(await givenIds("--clean-up")).toEqual(["finding-1", "finding-2", "finding-3"]);
 }, 30_000);
+
+test("brief asks for a JSON block, and explain takes such a block", async () => {
+  await exploration(["start", EXPLORATION], START);
+  await exploration(["add", EXPLORATION], PROPOSAL);
+  const { stdout: brief } = await exploration(["brief", EXPLORATION, ...COMMIT]);
+  expect(brief).toContain("```json");
+
+  const block = JSON.stringify({ findings: [{ id: "finding-1", outcome: "not-real", reason: "the caller checks it" }] });
+  const report = readExplainerAnswer({ report: `\`\`\`json\n${block}\n\`\`\``, answer: null });
+  expect((await exploration(["explain", EXPLORATION, "1", ...COMMIT], report)).exitCode).toBe(0);
+  expect(await readFindings(EXPLORATION, { root })).toMatchObject([{ status: "rejected" }]);
+});
 
 test("explain stores a report, names what was missed and exits 1 then", async () => {
   await exploration(["start", EXPLORATION], START);

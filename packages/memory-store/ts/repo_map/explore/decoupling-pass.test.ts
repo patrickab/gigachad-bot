@@ -3,7 +3,7 @@
  * test's process.
  *
  * - The played factory's scout ends within its `scouts.start`: it reads its folders from the concern, logs both, and fails
- *   or answers the planned findings
+ *   or answers the planned findings, typed
  * - `scouts.get` always fails, so a scout an aborted run left open may still run
  * - Two folders hold a large file, so that the folders do not fit one scout
  */
@@ -12,7 +12,7 @@ import { readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { readFindings } from "memory-store/exploration";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { blockReport, finishedScoutReply, listedItemsOf, playFactory, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
+import { finishedScoutReply, listedItemsOf, playFactory, typedAnswer, type FactoryCall, type FactoryReply } from "../populate/test-support.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { decouplingPass } from "./decoupling-pass.ts";
 import { explorationPath, openRunExploration } from "./findings.ts";
@@ -47,6 +47,9 @@ interface FakePlan {
 interface StartedScout {
   folders: string[];
   concern: string;
+  id: string;
+  /** The name of the contract it was asked by. */
+  contract?: string;
 }
 
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -91,6 +94,9 @@ test("every coupled folder goes to one scout with its facts, and the findings ar
   expect(outcome).toMatchObject({ alreadyExamined: [], unexamined: [], findingCount: 1 });
   expect(outcome.examined.sort()).toEqual(COUPLED_FOLDERS);
   expect(await readFindings(explorationPath(store, EXPLORATION_NAME))).toMatchObject([FINDING]);
+  const [addition] = readFileSync(join(store.directory, "explorations", EXPLORATION_NAME, "findings.jsonl"), "utf8").split("\n");
+  expect(JSON.parse(addition!)).toMatchObject({ op: "add", by: `scout:${scoutOf("src/web").id}` });
+  expect(new Set(scouts.map(({ contract }) => contract))).toEqual(new Set(["code_findings"]));
 }, TEST_TIMEOUT_MS);
 
 test("a second run of the exploration starts no scout", async () => {
@@ -196,10 +202,10 @@ function scoutOf(folder: string): StartedScout {
 async function examineByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const { failingFolder, finding } = scoutPlan;
   const folders = listedItemsOf(params);
-  startedScouts.push({ folders, concern: params.task });
+  const id = `scout-${startedScouts.length + 1}`;
+  startedScouts.push({ folders, concern: params.task, id, contract: params.answer });
 
   const isFailing = failingFolder !== undefined && folders.includes(failingFolder);
   const isFinder = finding !== undefined && folders.includes(dirname(finding.evidence[0]!.file));
-  const report = blockReport({ findings: isFinder ? [finding] : [] });
-  return finishedScoutReply({ state: isFailing ? "failed" : "done", report });
+  return finishedScoutReply({ id, state: isFailing ? "failed" : "done", ...typedAnswer({ findings: isFinder ? [finding] : [] }) });
 }

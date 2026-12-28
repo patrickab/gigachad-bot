@@ -33,11 +33,12 @@ export interface GroupPack {
   entryCandidates: string[];
 }
 
-/** One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars: scout.usage.cost of the answer, null when absent. report: the whole report of a scout in state done, else null. mayStillRun: the engine stopped waiting without having seen a final state. */
+/** One started scout. failure: null when the factory answered a scout in state done, else the reason as text. costDollars: scout.usage.cost of the answer, null when absent. report: the whole report of a scout in state done, else null. answer: its typed answer, null when none was asked for, the factory is older or the scout failed. mayStillRun: the engine stopped waiting without having seen a final state. */
 export interface ScoutRun {
   scoutId: string | null;
   failure: string | null;
   costDollars: number | null;
   report: string | null;
+  answer: unknown;
   mayStillRun: boolean;
 }

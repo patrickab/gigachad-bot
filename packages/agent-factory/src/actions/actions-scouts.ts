@@ -75,12 +75,16 @@ export const SCOUTS = namespace({
         "- At most four scouts of one caller run at once; more queue",
         "- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked",
         "- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done",
-        "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`",
-        "- Refused: invalid for an unknown type, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+        "- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same",
+        "- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`",
+        "- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
       ].join("\n"),
-      params: SUBAGENT_START_PARAMS,
+      params: {
+        ...SUBAGENT_START_PARAMS,
+        answer: opt(str({ description: "The name of a contract in AGENT_CONTRACTS: the agent hands over a value of its schema beside the report" })),
+      },
       mutates: true,
-      run: async ({ type, tier: givenTier, ...call }, context) => {
+      run: async ({ type, tier: givenTier, answer, ...call }, context) => {
         const { cwd, env, origin, signal } = context;
         if (process.env[AGENT_VALUE.scoutId] !== undefined) throw new FactoryError("refused", "a scout starts no scout");
         const task = nonEmpty(call.task)?.trim();
@@ -90,7 +94,7 @@ export const SCOUTS = namespace({
         const { caller, plan, waveOverrides } = await scoutCallerOf(dir, origin);
         const tier = scoutTier(caller.kind, givenTier, type);
         const repo = await primaryOf(dir, undefined);
-        const sent = await sendScout({ type, task, params, caller, plan, repo, waveOverrides, dir, tier }, env);
+        const sent = await sendScout({ type, task, params, answer, caller, plan, repo, waveOverrides, dir, tier }, env);
         if (wait !== true) return { scout: await scoutView(sent.dir), timedOut: false, joined: sent.joined };
         const waited = await waitForScout(sent.dir, signal);
         await claimWaitedNotice(waited.scout, context);
@@ -101,7 +105,7 @@ export const SCOUTS = namespace({
     "scouts.get": action({
       summary: "One scout with its state and report",
       help: [
-        "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), the map entries it wrote (directories and files), `contextHandle` for contexts.get",
+        "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), `answer` (the value of the contract named as `answer` at the start, else null), the map entries it wrote (directories and files), `contextHandle` for contexts.get",
         "- `wait: true`: answers once the scout ended or was interrupted, after 15 minutes at the latest with what it wrote so far; else answers at once",
       ].join("\n"),
       params: {

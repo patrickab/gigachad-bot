@@ -13,6 +13,8 @@
  *   opened again: only then may a rejected finding go back to proposed, and a small gain at high complexity be confirmed
  * - `clean_up_requested_on` is set on the exploration of a repository's reported findings alone, for all its explorations
  * - A finding's category is a free name here: which ones are allowed is checked by who reports it
+ * - `PROPOSED_FIELDS` are what a finder gives, `ADDED_FIELDS` what a finding gets afterwards, all written by the program.
+ *   What an agent gives has its type and lists of choices from the contracts of `agent-definitions`
  * - `session` is filled in on every add from the environment, never by the finder. The other fields of a finding's origin,
  *   its sightings and `imported_from` are set by a program that reports findings; elsewhere they keep their defaults
  * - Stored lines are never rewritten: `currentFinding` gives an item in the old format (`kind`, `rank`, `file`, `line` and a
@@ -25,20 +27,19 @@
  * - Works with the log primitive through `ts/plugin-kit.ts` and with the evidence and impacts of `report-tool.ts`; `report.ts`
  *   renders the items
  */
+import { EXPLORATION_CATEGORIES, LEVELS, MAX_SOLUTIONS, type CodeFindings, type FindingOutcomes } from "agent-definitions/contracts";
 import { choice, json, line, lines, MemoryStoreError, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
 import { checkedEvidence, EVIDENCE_FORMS, IMPACTS, type Evidence } from "./report-tool.ts";
 
-/** The categories an exploration's finders are asked for, in the order of the report. */
-export const EXPLORATION_CATEGORIES = ["bug", "security", "performance", "structure", "map error"] as const;
+export { EXPLORATION_CATEGORIES, LEVELS, MAX_SOLUTIONS };
+
 export const STATUSES = ["proposed", "confirmed", "rejected", "duplicate"] as const;
 export const RESOLUTIONS = ["fixed", "obsolete", "dropped"] as const;
-/** How much a change gains and how much complexity it adds, from the most to the least. */
-export const LEVELS = ["high", "medium", "small"] as const;
 
+/** How much a change gains and how much complexity it adds, from the most to the least. */
 export type Level = (typeof LEVELS)[number];
 /** Who closed a finding, by a resolution or as not real. */
 export const CLOSERS = ["user", "explainer"] as const;
-export const MAX_SOLUTIONS = 3;
 
 /** What the levels of an explainer's assessment mean: explainers never see each other's work, and the overview sorts by them. */
 export const GAIN_SCALE = "high: users or every agent run notice it, medium: noticeable on one path, small: local tidiness";
@@ -52,25 +53,12 @@ export interface Sighting {
   date: string;
 }
 
-export interface Solution {
-  title: string;
-  /** What changes, in plain words. */
-  description: string;
-  effort: Level;
-}
-
 /** A finding in plain words, for a person who does not know the code. */
-export interface Explanation {
-  problem: string;
-  /** Who notices, how often. */
-  impact: string;
-  /** One to three. */
-  solutions: Solution[];
-  /** Index in `solutions`, from 0. */
-  recommended: number;
-  /** Why that one. */
-  recommendation: string;
-}
+export type Explanation = NonNullable<FindingOutcomes["findings"][number]["explanation"]>;
+export type Solution = Explanation["solutions"][number];
+
+/** What a finder says about a finding, with its category as a free name and `boundary` always a list. */
+export type FindingProposal = Omit<CodeFindings["findings"][number], "category" | "boundary"> & { category: string; boundary: string[] };
 
 /** A run that left the finding without a usable outcome; `date` is ISO 8601. */
 export interface ExplainFailure {
@@ -97,7 +85,7 @@ const EXPLORATION_FIELDS = {
  */
 const CALLING_SESSION = process.env.MEMORY_STORE_SESSION ?? process.env.PI_SESSION_ID ?? "";
 
-const FINDING_FIELDS = {
+export const PROPOSED_FIELDS = {
   title: line({ required: true, describe: "the problem or opportunity in one plain sentence" }),
   category: line({
     required: true,
@@ -114,6 +102,10 @@ const FINDING_FIELDS = {
     describe:
       "only for a finding of category structure about a line to draw between parts: the folders on its sides, at least two, relative to the repository's root; left out for every other finding",
   }),
+} satisfies Record<keyof FindingProposal, Field>;
+
+/** `gain`, `complexity` and `explanation` hold what an explainer gave; `impact`, `duplicate_of` and reasons can come from it too. */
+const ADDED_FIELDS = {
   status: choice(STATUSES, {
     initial: "proposed",
     describe: `one of ${STATUSES.join(", ")}; a finding starts as proposed, the others are verdicts`,
@@ -156,6 +148,8 @@ const FINDING_FIELDS = {
   added_complexity: text({ describe: "only on older findings: what the finder expected it to cost" }),
 };
 
+const FINDING_FIELDS = { ...PROPOSED_FIELDS, ...ADDED_FIELDS };
+
 /** What a finding reads as in the fields it was stored without. */
 const UNSTORED_VALUES = { ...Object.fromEntries(Object.entries(FINDING_FIELDS).map(([name, field]) => [name, field.initial])), session: "" };
 
@@ -174,27 +168,27 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isDateTime = (value: unknown): boolean => isText(value) && !Number.isNaN(Date.parse(value));
 
-// Readers of model-written values: each throws `invalid` naming the value's place.
+// Readers of a written explanation: each throws `invalid` naming the value's place.
 
-export function objectAt(value: unknown, place: string): Record<string, unknown> {
+function objectAt(value: unknown, place: string): Record<string, unknown> {
   return isObject(value) ? value : refuse(place, `must be an object, got ${JSON.stringify(value)}`);
 }
 
-export function textAt(value: unknown, place: string): string {
+function textAt(value: unknown, place: string): string {
   return isText(value) && !isBlank(value) ? value : refuse(place, `must be a text that is not blank, got ${JSON.stringify(value)}`);
 }
 
-export function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice {
+function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice {
   return choices.find((option) => option === value) ?? refuse(place, `must be one of ${choices.join(", ")}, got ${JSON.stringify(value)}`);
 }
 
-export function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[] {
+function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[] {
   if (!Array.isArray(value)) refuse(place, `must be a list, got ${JSON.stringify(value)}`);
   return value.map((entry, index) => entryAt(entry, `${place}[${index}]`));
 }
 
 /** The explanation in `value`, without unknown fields. */
-export function explanationAt(value: unknown, place: string): Explanation {
+function explanationAt(value: unknown, place: string): Explanation {
   const { problem, impact, solutions, recommended, recommendation } = objectAt(value, place);
   const explanation = {
     problem: textAt(problem, `${place}.problem`),
