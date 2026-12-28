@@ -1,4 +1,4 @@
-"""Client and signed-in identity of the route tests. Imports the backend, so only for `tests/`.
+"""Client, signed-in identity and database of the route tests. Imports the backend, so only for `tests/`.
 
 Importing this module makes FastAPI analyse each module-level dependency once per process, which keeps the clients fast.
 """
@@ -6,12 +6,14 @@ Importing this module makes FastAPI analyse each module-level dependency once pe
 from collections.abc import Callable, Mapping
 from contextvars import ContextVar
 from typing import Any
-from uuid import uuid4
+from uuid import UUID, uuid4
 
 from fastapi import APIRouter, FastAPI
 from fastapi.dependencies import utils as fastapi_dependencies
 from fastapi.dependencies.models import Dependant
 from fastapi.testclient import TestClient
+from psycopg_pool import ConnectionPool
+import pytest
 from starlette.routing import BaseRoute
 from starlette.types import Receive, Scope, Send
 
@@ -80,8 +82,16 @@ def _shared_routes(routers: tuple[APIRouter, ...]) -> list[BaseRoute]:
     return _routes_by_router_ids[router_ids]
 
 
-def request_identity(has_host_access: bool = True) -> RequestIdentity:
-    return RequestIdentity(uuid4(), "me@example.test", None, has_host_access)
+def request_identity(has_host_access: bool = True, user_id: UUID | None = None) -> RequestIdentity:
+    """A signed-in user, a random one if no *user_id* is given."""
+    return RequestIdentity(user_id or uuid4(), "me@example.test", None, has_host_access)
+
+
+@pytest.fixture(name="pool")
+def route_pool_fixture(postgres_pool: ConnectionPool, monkeypatch: pytest.MonkeyPatch) -> ConnectionPool:
+    """`postgres_pool`, which the routes then use as well."""
+    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
+    return postgres_pool
 
 
 def _returning(value: Any) -> Callable[[], Any]:

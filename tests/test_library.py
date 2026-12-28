@@ -10,7 +10,10 @@ import pytest
 from backend.identity import get_request_identity
 from backend.routes.library import router
 from lib.model_access import genai_host
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.routes import request_identity, route_client
+
+pytestmark = pytest.mark.usefixtures("genai_host_token")
 
 ITEM = {
     "kind": "agent",
@@ -41,26 +44,6 @@ ROUTES = [
 ]
 
 
-@pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "genai-host.token"
-    path.write_text("token")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-def _serve(monkeypatch, status: int, body: object) -> list[httpx.Request]:
-    """Let genai-host answer every request with *body*. Returns the list its requests are added to."""
-    requests: list[httpx.Request] = []
-
-    def answer(request: httpx.Request) -> httpx.Response:
-        requests.append(request)
-        content = b"" if body is None else json.dumps(body).encode()
-        return httpx.Response(status, content=content)
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer))
-    return requests
-
-
 def _client(has_host_access: bool = True) -> TestClient:
     return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
 
@@ -71,7 +54,7 @@ def test_a_login_without_host_access_is_refused(method: str, path: str, body: ob
 
 
 def test_an_item_page_passes_through(monkeypatch) -> None:
-    requests = _serve(monkeypatch, 200, PAGE)
+    requests = serve_genai_host(monkeypatch, (200, PAGE)).requests
 
     response = _client().get("/api/library/items", params={"kind": "agent", "query": "review"})
 
@@ -80,7 +63,7 @@ def test_an_item_page_passes_through(monkeypatch) -> None:
 
 
 def test_a_detail_passes_through_with_all_fields(monkeypatch) -> None:
-    _serve(monkeypatch, 200, DETAIL)
+    serve_genai_host(monkeypatch, (200, DETAIL))
 
     response = _client().get("/api/library/item", params=ENTRY)
 
@@ -92,7 +75,7 @@ def test_a_detail_passes_through_with_all_fields(monkeypatch) -> None:
     [("/api/library/install", ENTRY), ("/api/library/connectors", {"url": "https://example.test/mcp"})],
 )
 def test_an_install_passes_through(monkeypatch, path: str, body: dict[str, str]) -> None:
-    requests = _serve(monkeypatch, 200, DETAIL)
+    requests = serve_genai_host(monkeypatch, (200, DETAIL)).requests
 
     response = _client().post(path, json=body)
 
@@ -101,7 +84,7 @@ def test_an_install_passes_through(monkeypatch, path: str, body: dict[str, str])
 
 
 def test_a_removal_passes_through(monkeypatch) -> None:
-    requests = _serve(monkeypatch, 204, None)
+    requests = serve_genai_host(monkeypatch, (204, None)).requests
 
     response = _client().delete("/api/library/items/i1")
 
@@ -111,7 +94,7 @@ def test_a_removal_passes_through(monkeypatch) -> None:
 
 @pytest.mark.parametrize("status", [400, 404, 503])
 def test_genai_hosts_refusal_keeps_its_status_and_sentence(monkeypatch, status: int) -> None:
-    _serve(monkeypatch, status, {"detail": "The source cannot be read."})
+    serve_genai_host(monkeypatch, (status, {"detail": "The source cannot be read."}))
 
     response = _client().post("/api/library/install", json=ENTRY)
 
@@ -160,9 +143,6 @@ def test_a_client_that_goes_away_ends_the_read(monkeypatch) -> None:
 
 
 def test_an_unreachable_genai_host_is_503(monkeypatch) -> None:
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(refuse))
+    serve_genai_host(monkeypatch, {})
 
     assert _client().get("/api/library/items", params={"kind": "skill"}).status_code == 503
