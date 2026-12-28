@@ -1,5 +1,3 @@
-"""Rewriting the references of a LaTeX project to a renamed file."""
-
 from pathlib import Path
 
 import pytest
@@ -8,7 +6,6 @@ from lib.host_files.latex_references import rewrite_references
 
 
 def project(tmp_path, files: dict[str, str | bytes]):
-    """A project folder holding *files* (relative name -> content), returned."""
     folder = tmp_path / "paper"
     for name, content in files.items():
         path = folder / name
@@ -18,7 +15,7 @@ def project(tmp_path, files: dict[str, str | bytes]):
 
 
 def rename(folder, old: str, new: str) -> list[str]:
-    """Rewrite the references to *old* (renamed to *new*), returning the rewritten files relative to *folder*."""
+    """Rewrite the references to *old*, returning the rewritten files relative to *folder*."""
     return [path.relative_to(folder).as_posix() for path in rewrite_references(folder, folder / old, folder / new)]
 
 

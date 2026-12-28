@@ -1,22 +1,4 @@
-"""LaTeX builds with `latexmk` and tex projects.
-
-- `build` compiles one file into `<directory>/.latex-build`, without shell escape, one build at a time per file over all
-  backend workers
-- Builds read no latexmkrc: latexmk runs it as Perl, so a cloned repository's would run code and could enable shell escape
-- `build_output` locates one output of a root document in its build folder
-- `discard_build` deletes the outputs of a file that was renamed or replaced, so a build never shows or reuses another file's PDF
-- `project_of` finds the root document of any file of a tex project, `set_root` writes the `% !TEX root` comment that picks it
-- `is_build_output` tells the files that are not sources
-- `ensure_package` loads a package a pasted reference needs (`graphicx` for an image)
-- `NEW_DOCUMENT` is the content of a new `.tex` file
-
-Traps and invariants:
-- latexmk answers an unchanged failed build from its cache without writing a log, so such a run is repeated with `-g`,
-  which else is left out: it forces all TeX passes on an unchanged document
-- A published PDF never changes, each build gets a name of its own: the viewer reads it by byte ranges
-- The build lock (`lib.foundation.file_lock`) lies outside `.latex-build`, so `discard_build` cannot remove it
-- `discard_build` does not wait for a running build
-"""
+"""LaTeX builds with `latexmk`, and tex projects: which root document a file belongs to and small edits of its sources."""
 
 from __future__ import annotations
 
@@ -34,6 +16,7 @@ import time
 import zlib
 
 from lib.foundation.file_lock import async_file_lock
+from lib.host_files.disk_files import rewrite_text
 from lib.host_files.tex_source import COMMENT, plain_lines
 
 BUILD_DIRECTORY = ".latex-build"
@@ -87,10 +70,7 @@ class LatexUnavailable(RuntimeError):
 
 @dataclass(frozen=True)
 class LatexIssue:
-    """One TeX error, `line` is None when the log does not name a line of a project file.
-
-    `file` is None when the log does not name the file.
-    """
+    """One TeX error, with the line and file as far as the log names them."""
 
     line: int | None
     message: str
@@ -99,7 +79,7 @@ class LatexIssue:
 
 @dataclass(frozen=True)
 class TexProject:
-    """A tex project: its *folder*, its *root* document (None when unknown) and, without one, the root documents to choose from."""
+    """A tex project, with the root documents to choose from when its root is unknown."""
 
     folder: Path
     root: Path | None
@@ -108,7 +88,7 @@ class TexProject:
 
 @dataclass(frozen=True)
 class LatexBuild:
-    """Outcome of one build, `pdf_path` is the PDF of the last successful build (possibly an earlier one) or None."""
+    """Outcome of one build. A failed one still names the PDF of the last successful build, if there is one."""
 
     ok: bool
     pdf_path: str | None
@@ -122,7 +102,7 @@ def is_latexmk_installed() -> bool:
 
 
 def engine_flag(source: str) -> str:
-    """The latexmk flag for the `% !TEX program = ...` magic comment in the first lines of *source*, `-pdf` without one."""
+    """The latexmk flag for the engine a `% !TEX program` comment at the top of *source* names, else for pdflatex."""
     for line in source.splitlines()[:MAGIC_COMMENT_LINES]:
         if match := _ENGINE_COMMENT.match(line):
             return _ENGINE_FLAGS.get(match.group(1).lower(), "-pdf")
@@ -130,10 +110,9 @@ def engine_flag(source: str) -> str:
 
 
 def parse_errors(output: str, source: Path) -> list[LatexIssue]:
-    """TeX errors from latexmk or `.log` text: `file:line: message` lines, else `! message` lines with their `l.N` line.
+    """The distinct TeX errors in the *output* of latexmk or TeX for *source*.
 
-    A `file:line` error names the absolute path of its file when that lies in the folder of the built *source*,
-    else (a package) the file and line move into the message and the line is None.
+    An error outside the folder of *source*, as in a package, names its file and line in the message only.
     """
     lines = output.splitlines()
     errors: list[LatexIssue] = []
@@ -170,7 +149,7 @@ def _tail(output: str) -> str:
 def _command(source: Path, output_directory: Path, engine: str) -> list[str]:
     return [
         "latexmk",
-        "-norc",
+        "-norc",  # latexmk runs an rc file as Perl: a cloned repository's could run code and enable shell escape
         engine,
         "-interaction=nonstopmode",
         "-halt-on-error",
@@ -187,7 +166,7 @@ def _kill_group(process: asyncio.subprocess.Process) -> None:
 
 
 async def _run_latexmk(command: list[str], directory: Path) -> tuple[int | None, str]:
-    """Run *command*, returning (exit code, combined output), or (None, output so far) after killing it on timeout."""
+    """The exit code of *command*, None when it was stopped at the time limit, and its output."""
     process = await asyncio.create_subprocess_exec(
         *command,
         cwd=directory,
@@ -214,26 +193,20 @@ def _modification_time(path: Path) -> int | None:
 
 
 async def _compile(source: Path, output_directory: Path, engine: str) -> tuple[int | None, str]:
-    """Run latexmk on *source*, and once more with `-g` when it failed without running TeX.
-
-    Its cached failure has no TeX errors and stays after their cause is gone, such as a package installed since.
-    """
     log_path = output_directory / f"{source.stem}.log"
     previous_log_time = _modification_time(log_path)
     command = _command(source, output_directory, engine)
     code, output = await _run_latexmk(command, source.parent)
     is_failure = code not in (0, None)
     if is_failure and _modification_time(log_path) == previous_log_time:
+        # latexmk repeated a cached failure without running TeX, which `-g` forces: its cause may be gone
         program, *arguments = command
         return await _run_latexmk([program, "-g", *arguments], source.parent)
     return code, output
 
 
 async def build(source: Path) -> LatexBuild:
-    """Compile *source* with latexmk, waiting for a build of the same file already running.
-
-    Raises `LatexUnavailable` when `latexmk` is missing. TeX errors and timeouts are reported in the result.
-    """
+    """Compile *source* after any build of it that already runs. TeX errors and a timeout are part of the result."""
     if not is_latexmk_installed():
         raise LatexUnavailable("latexmk is not installed on the server, install a TeX distribution such as TeX Live")
     async with async_file_lock(f"latex-build:{source}"):
@@ -263,7 +236,7 @@ async def build(source: Path) -> LatexBuild:
 
 
 def _published_copies(pdf: Path) -> list[Path]:
-    """The published copies of *pdf* (`<stem>.<content hash>.view.pdf`), newest first."""
+    """The published copies of *pdf*, newest first."""
     if not pdf.parent.is_dir():
         return []
     name = re.compile(rf"{re.escape(pdf.stem)}\.[0-9a-f]{{{_PUBLISHED_HASH_LENGTH}}}\.view\.pdf")
@@ -271,12 +244,8 @@ def _published_copies(pdf: Path) -> list[Path]:
     return sorted(copies, key=lambda path: path.stat().st_mtime_ns, reverse=True)
 
 
-def _without_build_time(pdf: bytes) -> bytes:
-    """A digest of *pdf* that two builds of the same pages share: it leaves out the dates and IDs of the build.
-
-    - They are blanked only where a PDF keeps its metadata, never in a page's content
-    - A compressed date changes lengths and offsets too, so those are left out and metadata counts by its inflated bytes
-    """
+def _digest_without_build_time(pdf: bytes) -> bytes:
+    """A digest of *pdf* that two builds of the same pages share."""
     digest = hashlib.sha256()
     end = 0
     while stream := _PDF_STREAM_START.search(pdf, end):
@@ -287,6 +256,7 @@ def _without_build_time(pdf: bytes) -> bytes:
         before = pdf[end:stream.start()]
         end = stream_end + len(_PDF_STREAM_END)
         dictionary = before[before.rfind(b" obj") + 1:]
+        # Offsets go too: a compressed date changes the length of its stream
         digest.update(_PDF_OFFSETS.sub(b"", _PDF_BUILD_TIME.sub(b"", before)))
         if re.search(rb"/Type\s*/XRef\b", dictionary):
             continue
@@ -305,22 +275,17 @@ def _shows_the_same(pdf: Path, published: Path) -> bool:
     """Whether *published* differs from *pdf* at most in when it was built."""
     if abs(pdf.stat().st_size - published.stat().st_size) > _BUILD_TIME_SIZE_DIFFERENCE:
         return False
-    return _without_build_time(pdf.read_bytes()) == _without_build_time(published.read_bytes())
+    return _digest_without_build_time(pdf.read_bytes()) == _digest_without_build_time(published.read_bytes())
 
 
 def _publish(pdf: Path) -> None:
-    """Publish *pdf* under a name of its content, written in one step, and drop all but the newest copies.
-
-    - TeX rewrites *pdf* in place while it builds, a reader never sees a half-written file
-    - The viewer loads a PDF by byte ranges, so a published copy never changes under a reader
-    - Earlier copies stay a while: the viewer reads the shown build until the new one swaps in
-    - A build that shows the same as the newest copy leaves that one untouched, its modification time is part of its ETag
-    """
+    """Publish *pdf* as `<stem>.<content hash>.view.pdf`, unless it shows the same as the newest copy, and drop old copies."""
     if not pdf.is_file():
         return
     newest = next(iter(_published_copies(pdf)), None)
     if newest is not None and _shows_the_same(pdf, newest):
         return
+    # The viewer reads a PDF by byte ranges, so a published copy must never change and the shown one stays a while
     staging = pdf.with_suffix(".view.tmp")
     shutil.copyfile(pdf, staging)
     with staging.open("rb") as file:
@@ -336,18 +301,16 @@ def _read_log(log: Path) -> str:
 
 
 def build_output(root: Path, suffix: str) -> Path:
-    """Locate the build output of *root* with *suffix* (`.pdf`, `.synctex.gz`)."""
+    """Where a build of *root* writes its output with *suffix*, such as `.pdf`."""
     return root.parent / BUILD_DIRECTORY / f"{root.stem}{suffix}"
 
 
 def discard_build(source: Path) -> None:
-    """Delete `<directory>/.latex-build/<stem>.*` of *source*.
-
-    The outputs of a sibling whose stem extends it (`a.b` for `a`) stay.
-    """
+    """Delete all build outputs of *source*, without waiting for a running build."""
     outputs = source.parent / BUILD_DIRECTORY
     if not outputs.is_dir():
         return
+    # The outputs of `a.b.tex` begin with `a.` too
     longer = [f"{sibling.stem}." for sibling in source.parent.glob("*.tex") if sibling.stem.startswith(f"{source.stem}.")]
     for output in outputs.iterdir():
         if output.is_file() and output.name.startswith(f"{source.stem}.") and not output.name.startswith(tuple(longer)):
@@ -355,7 +318,7 @@ def discard_build(source: Path) -> None:
 
 
 def is_build_output(path: Path) -> bool:
-    """Whether *path* is LaTeX build output: inside `.latex-build/`, a `*.view.pdf`, or an aux file of a sibling `.tex`."""
+    """Whether *path* is LaTeX build output. An aux file counts only beside its `.tex` file."""
     if BUILD_DIRECTORY in path.parts or path.name.endswith(".view.pdf"):
         return True
     source = aux_source_name(path.name)
@@ -363,7 +326,7 @@ def is_build_output(path: Path) -> bool:
 
 
 def aux_source_name(name: str) -> str | None:
-    """Name of the `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`), None without an aux suffix."""
+    """The `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`), None without an aux suffix."""
     suffix = next((suffix for suffix in _AUX_SUFFIXES if name.endswith(suffix)), None)
     return None if suffix is None else f"{name.removesuffix(suffix)}.tex"
 
@@ -374,38 +337,33 @@ def _read_head(source: Path) -> str:
 
 
 def ensure_package(root: Path, package: str) -> bool:
-    r"""Add `\usepackage{package}` on its own line before the `\begin{document}` line of *root* unless it loads it already.
+    """Load *package* in the preamble of *root* unless *root* itself loads it already, returning whether it wrote.
 
-    Returns whether it wrote.
-
-    Loads are looked up in *root* alone (`\usepackage`/`\RequirePackage`, comments ignored, options and lists across lines): a package
-    that only an `\input` preamble or a `.sty` loads is added again. The file keeps its line endings; an unreadable, non-UTF-8 or
-    unwritable root answers False. The read-modify-write is not locked against a concurrent save.
+    A root that cannot be read, decoded or written stays as it is.
     """
     try:
-        text = root.read_bytes().decode("utf-8")
+        return rewrite_text(root, lambda text: _with_package(text, package))
     except (OSError, UnicodeDecodeError):
         return False
+
+
+def _with_package(text: str, package: str) -> str:
     lines = text.splitlines(keepends=True)
     plain = plain_lines(lines)
     code = "".join(plain)
     for loaded in _PACKAGE_LOAD.finditer(code):
         if package in (name.strip() for name in loaded.group("names").split(",")):
-            return False
+            return text
     begun = next((index for index, line in enumerate(plain) if r"\begin{document}" in line), None)
     if begun is None:
-        return False
+        return text
     newline = "\r\n" if "\r\n" in text else "\n"
     lines.insert(begun, f"\\usepackage{{{package}}}{newline}")
-    try:
-        root.write_bytes("".join(lines).encode("utf-8"))
-    except OSError:
-        return False
-    return True
+    return "".join(lines)
 
 
 def is_root_document(path: Path) -> bool:
-    r"""Whether the `.tex` file *path* has a `\documentclass` before its `\begin{document}`, comments ignored."""
+    r"""Whether *path* has a `\documentclass` before any `\begin{document}`, comments ignored."""
     try:
         with path.open(encoding="utf-8", errors="replace") as file:
             for line in file:
@@ -421,14 +379,12 @@ def is_root_document(path: Path) -> bool:
 
 
 def _roots_in(folder: Path) -> list[Path]:
-    """The `.tex` files of *folder* that are root documents, by name."""
     return [
         path for path in sorted(folder.glob("*.tex")) if not path.name.startswith(".") and path.is_file() and is_root_document(path)
     ]
 
 
 def holds_root_document(folder: Path) -> bool:
-    """Whether *folder* itself holds a root `.tex` document, so it is a LaTeX project folder."""
     return bool(_roots_in(folder))
 
 
@@ -442,7 +398,7 @@ def _default_root(folder: Path) -> Path | None:
 
 
 def _magic_root(path: Path, ceiling: Path) -> Path | None:
-    """The existing `.tex` file *path* names in a `% !TEX root = ...` line of its first lines, when inside *ceiling*."""
+    """The root a `% !TEX root` comment at the top of *path* names, None when it is missing or outside *ceiling*."""
     try:
         head = _read_head(path)
     except OSError:
@@ -457,10 +413,9 @@ def _magic_root(path: Path, ceiling: Path) -> Path | None:
 def project_of(path: Path, *, ceiling: Path) -> TexProject:
     """The tex project of *path*, reading only inside *ceiling*.
 
-    A `.tex` file's root is the one its `% !TEX root` comment names, else itself when it is a root document, else the
-    default root of its folder (`main.tex`, else its only root document). Without a root, `candidates` lists the root
-    documents of its folder and the two folders above, never above *ceiling*. Other files take the default root of the
-    nearest of those folders that has one and have no candidates.
+    - A `.tex` file's root: the one its `% !TEX root` comment names, else itself, else the default root of its folder.
+      Without any, the root documents of its folder and the two above are the candidates
+    - Another file's root: the default root of the nearest of these folders that has one, never with candidates
     """
     if not path.parent.is_relative_to(ceiling):
         return TexProject(path.parent, None, [])
@@ -477,15 +432,19 @@ def project_of(path: Path, *, ceiling: Path) -> TexProject:
 
 
 def set_root(path: Path, root: Path) -> None:
-    """Make `% !TEX root = <root relative to the folder>` the first line of the `.tex` file *path*, replacing its current one."""
-    lines = path.read_bytes().decode("utf-8").splitlines(keepends=True)
+    """Make a `% !TEX root` comment naming *root* the first line of *path*, in place of its current one."""
+    root_line = f"% !TEX root = {Path(os.path.relpath(root, path.parent)).as_posix()}\n"
+    rewrite_text(path, lambda text: _with_root_line(text, root_line))
+
+
+def _with_root_line(text: str, root_line: str) -> str:
+    lines = text.splitlines(keepends=True)
     head = [line for line in lines[:MAGIC_COMMENT_LINES] if not ROOT_COMMENT.match(line)]
-    line = f"% !TEX root = {Path(os.path.relpath(root, path.parent)).as_posix()}\n"
-    path.write_bytes("".join([line, *head, *lines[MAGIC_COMMENT_LINES:]]).encode("utf-8"))
+    return "".join([root_line, *head, *lines[MAGIC_COMMENT_LINES:]])
 
 
 def new_file_content(path: Path, root: Path | None) -> str:
-    """What a new file at *path* starts with: a `.tex` file points at its *root*, or is a new document without one."""
+    """What a new file at *path* starts with: a `.tex` file names its *root*, or is a document of its own without one."""
     if path.suffix != ".tex":
         return ""
     return NEW_DOCUMENT if root is None else f"% !TEX root = {Path(os.path.relpath(root, path.parent)).as_posix()}\n\n"

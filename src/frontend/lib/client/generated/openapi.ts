@@ -1169,7 +1169,7 @@ export interface paths {
         };
         /**
          * Get Template Sets
-         * @description The template sets a new presentation can start from, by name.
+         * @description The template sets a new document can start from, by name.
          */
         get: operations["get_template_sets_api_latex_template_sets_get"];
         put?: never;
@@ -1189,7 +1189,7 @@ export interface paths {
         };
         /**
          * Get Templates
-         * @description The template set the root document *root* is a presentation of and its slides, null and none for any other root.
+         * @description The template set the root document *root* uses, with its slides.
          */
         get: operations["get_templates_api_latex_templates_get"];
         put?: never;
@@ -1209,7 +1209,7 @@ export interface paths {
         };
         /**
          * Get Template Preview
-         * @description The preview PNG of primitive `<group>/<name>` of template set *theme*, 404 for an unknown set or primitive or without one.
+         * @description The preview PNG of slide `<group>/<name>` of template set *theme*, 404 without one.
          */
         get: operations["get_template_preview_api_latex_templates__theme__previews__group___name__png_get"];
         put?: never;
@@ -1231,7 +1231,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex
-         * @description The source line and column that typeset a point of the last build of the root document *path*, 404 without a match.
+         * @description The source line and column of a point of the last built PDF, 404 without a match.
          */
         post: operations["post_synctex_api_latex_synctex_post"];
         delete?: never;
@@ -1251,7 +1251,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex View
-         * @description Where a line of *file* lands in the last build of the root document *path*, 404 without a match.
+         * @description Where a source line lands in the last built PDF, 404 without a match.
          */
         post: operations["post_synctex_view_api_latex_synctex_view_post"];
         delete?: never;
@@ -1271,7 +1271,7 @@ export interface paths {
         put?: never;
         /**
          * Post Root
-         * @description Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` line.
+         * @description Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` comment.
          */
         post: operations["post_root_api_latex_root_post"];
         delete?: never;
@@ -1291,7 +1291,7 @@ export interface paths {
         put?: never;
         /**
          * Post File
-         * @description Create the empty file *name* in *folder*, a `.tex` file pointing at the folder's root, and record the change.
+         * @description Create a file in *folder*. A `.tex` file names the folder's root document, or is a new document in a folder without one.
          */
         post: operations["post_file_api_latex_file_post"];
         delete?: never;
@@ -1311,7 +1311,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex Slide
-         * @description The source line after the slide on a page of the last build of the root document *path*: where a new frame goes, else 404.
+         * @description The source line below which a new frame follows the slide on a page of the last built PDF, 404 without one.
          */
         post: operations["post_synctex_slide_api_latex_synctex_slide_post"];
         delete?: never;
@@ -6604,7 +6604,7 @@ export interface components {
         };
         /**
          * LatexBuild
-         * @description Outcome of one build, `pdf_path` is the PDF of the last successful build (possibly an earlier one) or None.
+         * @description Outcome of one build. A failed one still names the PDF of the last successful build, if there is one.
          */
         LatexBuild: {
             /** Ok */
@@ -6626,9 +6626,7 @@ export interface components {
         };
         /**
          * LatexIssue
-         * @description One TeX error, `line` is None when the log does not name a line of a project file.
-         *
-         *     `file` is None when the log does not name the file.
+         * @description One TeX error, with the line and file as far as the log names them.
          */
         LatexIssue: {
             /** Line */
@@ -6640,7 +6638,7 @@ export interface components {
         };
         /**
          * LatexPrimitive
-         * @description One slide of a template set: id `<group>/<name>`, its group's label, the label and description of its header line, the description's plain first clause, its frame and the version (mtime in ms) of its preview PNG, None without one.
+         * @description A ready-made slide of a template set, *text* is its LaTeX and *preview* the version of its preview PNG, if it has one.
          */
         LatexPrimitive: {
             /** Id */
@@ -6662,7 +6660,7 @@ export interface components {
         };
         /**
          * LatexTemplates
-         * @description The template set a root document is a presentation of (null for any other root) and that set's slides.
+         * @description The template set a presentation uses and that set's slides, null and none for any other document.
          */
         LatexTemplates: {
             /** Theme */
@@ -8523,7 +8521,7 @@ export interface components {
         };
         /**
          * SynctexClickedSource
-         * @description The source spot of a double-clicked PDF point, with the 0-based UTF-8 byte *column* of the clicked character (0 if unknown).
+         * @description The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown.
          */
         SynctexClickedSource: {
             /** Path */
@@ -8535,7 +8533,7 @@ export interface components {
         };
         /**
          * SynctexLine
-         * @description A 1-based *line* of the source *file* typeset by the root document *path*, both absolute.
+         * @description A 1-based line of the source *file* of the root document *path*, both absolute.
          */
         SynctexLine: {
             /** Path */
@@ -8547,7 +8545,7 @@ export interface components {
         };
         /**
          * SynctexPage
-         * @description A 1-based *page* of the PDF of the root document *path*.
+         * @description A 1-based page of the PDF of the root document *path*.
          */
         SynctexPage: {
             /** Path */
@@ -8557,8 +8555,9 @@ export interface components {
         };
         /**
          * SynctexPoint
-         * @description A point of the PDF of the root document *path*: 1-based *page*, PDF points from its top-left corner, the clicked *word*,
-         *     the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line.
+         * @description A clicked point of the PDF of the root document *path*, in PDF points from the top-left corner of the 1-based *page*.
+         *
+         *     *offset* is the clicked character in *word*, *occurrence* counts equal words of the rendered line before it, both from 0.
          */
         SynctexPoint: {
             /** Path */
@@ -8584,7 +8583,7 @@ export interface components {
         };
         /**
          * SynctexSource
-         * @description The absolute source file and 1-based line that typeset a PDF point.
+         * @description A 1-based line of an absolute source file.
          */
         SynctexSource: {
             /** Path */
@@ -8594,7 +8593,7 @@ export interface components {
         };
         /**
          * SynctexSpot
-         * @description The 1-based *page* and top-left corner of what a source line typeset, in PDF points from the page's top-left, and its *words*.
+         * @description The page and top-left corner of what a source line typeset, and the first *words* to find there.
          */
         SynctexSpot: {
             /** Page */
@@ -8697,7 +8696,7 @@ export interface components {
         };
         /**
          * TemplateSetEntry
-         * @description A template set a presentation starts from: its folder *name* and the *label* it is shown as.
+         * @description A template set a new document can start from, shown as *label*.
          */
         TemplateSetEntry: {
             /** Name */
@@ -8707,7 +8706,7 @@ export interface components {
         };
         /**
          * TexFileRequest
-         * @description The new file *name* (one segment) in the absolute *folder*.
+         * @description A new file in the absolute *folder*.
          */
         TexFileRequest: {
             /** Folder */
@@ -8717,7 +8716,7 @@ export interface components {
         };
         /**
          * TexPath
-         * @description Absolute path of a file.
+         * @description An absolute path.
          */
         TexPath: {
             /** Path */
@@ -8725,7 +8724,7 @@ export interface components {
         };
         /**
          * TexProjectResponse
-         * @description Absolute paths of a tex project's folder, root (null when unknown) and root candidates.
+         * @description The absolute paths of a tex project, with candidates for an unknown root.
          */
         TexProjectResponse: {
             /** Folder */
@@ -8737,7 +8736,7 @@ export interface components {
         };
         /**
          * TexRootChoice
-         * @description The `.tex` file *path* and the root document *root* it belongs to, both absolute.
+         * @description The `.tex` file *path* and the root document it belongs to, both absolute.
          */
         TexRootChoice: {
             /** Path */

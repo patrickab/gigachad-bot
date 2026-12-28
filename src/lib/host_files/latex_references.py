@@ -31,16 +31,11 @@ _PADDED = re.compile(r"(\s*)(.*?)(\s*)", re.DOTALL)
 
 
 def rewrite_references(folder: Path, renamed_from: Path, renamed_to: Path) -> list[Path]:
-    r"""Make every reference in the `.tex` and `.bib` files under *folder* that resolves to *renamed_from* resolve to *renamed_to*.
+    """Repoint the references in the `.tex` and `.bib` files under *folder*, returning the files it rewrote.
 
-    - Commands: `\includegraphics`, `\input`, `\include`, `\includeonly`, `\bibliography`, `\addbibresource`, resolved against *folder*
-    - The `% !TEX root` line of a file resolves against the file's own folder
-    - A file no command can point at (not `.tex`, `.bib` or a graphic) rewrites nothing and walks nothing
-    - A reference without extension stays without one while the extension is unchanged and no other format shadows it,
-      else it names the new file in full. A `./` prefix stays, commented-out text is left alone
-    - Every other byte of a file stays, a file that cannot be read, decoded or written is logged and skipped
-    - Dot folders and `node_modules` are not searched
-    Returns the files it rewrote.
+    - A reference keeps its form, without an extension or with `./`, as long as it still finds the renamed file
+    - Commented-out references stay, `% !TEX root` lines are repointed
+    - A file that cannot be read, decoded or written is logged and skipped
     """
     source = Path(os.path.normpath(renamed_from))
     target = Path(os.path.normpath(renamed_to))
@@ -60,7 +55,6 @@ def rewrite_references(folder: Path, renamed_from: Path, renamed_to: Path) -> li
 
 
 def _source_files(folder: Path) -> list[Path]:
-    """The `.tex` and `.bib` files under *folder* that are not build output, sorted."""
     found = []
     for directory, subfolders, names in os.walk(folder):
         subfolders[:] = sorted(name for name in subfolders if not name.startswith(".") and name not in _SKIPPED_FOLDERS)
@@ -72,12 +66,12 @@ def _source_files(folder: Path) -> list[Path]:
 
 
 def _rewritten(text: str, file: Path, folder: Path, source: Path, target: Path) -> str:
-    """*text* of *file* with its references to *source* pointing at *target*."""
     lines = []
     for number, line in enumerate(io.StringIO(text, newline="")):
         body = line.rstrip("\r\n")
         ending = line[len(body):]
         if number < latex.MAGIC_COMMENT_LINES and (root := latex.ROOT_COMMENT.match(body)):
+            # Relative to the file's own folder, unlike the commands
             body = root["head"] + _followed(root["root"], file.parent, (), source, target) + root["tail"]
         else:
             comment = latex.COMMENT.search(body)
@@ -88,7 +82,6 @@ def _rewritten(text: str, file: Path, folder: Path, source: Path, target: Path) 
 
 
 def _command_followed(command: re.Match[str], folder: Path, source: Path, target: Path) -> str:
-    """The command *command* with its file references repointed, its options and braces untouched."""
     name = command["name"]
     references = command["args"].split(",") if name in _LISTS else [command["args"]]
     implied = _IMPLIED_SUFFIXES[name]
@@ -96,7 +89,7 @@ def _command_followed(command: re.Match[str], folder: Path, source: Path, target
 
 
 def _followed(reference: str, base: Path, implied: tuple[str, ...], source: Path, target: Path) -> str:
-    """*reference* (resolved against *base*, possibly padded) pointing at *target* when it points at *source*, else unchanged."""
+    """*reference*, relative to *base*, pointing at *target* when it points at *source*, else unchanged."""
     leading, path, trailing = _PADDED.fullmatch(reference).groups()
     resolved = os.path.normpath(base / path)
     followed = Path(os.path.relpath(target, base)).as_posix()
@@ -114,7 +107,7 @@ def _followed(reference: str, base: Path, implied: tuple[str, ...], source: Path
 
 
 def _implies(resolved: str, implied: tuple[str, ...], source: Path) -> bool:
-    """Whether the extension-less *resolved* names *source* by one of the *implied* suffixes and no earlier suffix shadows it."""
+    """Whether TeX finds *source* for *resolved*, trying the *implied* suffixes in order."""
     for suffix in implied:
         if resolved + suffix == str(source):
             return True

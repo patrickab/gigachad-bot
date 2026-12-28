@@ -1,5 +1,3 @@
-"""Renaming a file of a LaTeX project through `POST /api/documents/rename` repoints the references to it."""
-
 import pytest
 
 from backend.routes import documents as documents_route

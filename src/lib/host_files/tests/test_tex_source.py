@@ -24,7 +24,7 @@ UNENDED = [*SLIDES[:2], "a"]
 
 
 def _inserted(lines: list[str], cursor: int, frame: list[str]) -> tuple[list[str], int]:
-    """*lines* with *frame* inserted for a cursor on line *cursor*, and the line the cursor lands on."""
+    """The lines after the insertion, and the line the cursor lands on."""
     insertion = frame_insertion(lines, cursor, frame)
     return [*lines[: insertion.row], *insertion.lines, *lines[insertion.row :]], insertion.cursor_row
 
@@ -79,7 +79,7 @@ def test_the_cursor_lands_on_the_frames_begin_line_else_on_its_first_line(frame,
         (r"\roundimage{example-image-16x9}", r"\roundimage{imgs/100%.png}"),
         # Several placeholders: the first only
         (r"\figrow{example-image-a}{example-image-b}{example-image}", r"\figrow{imgs/100%.png}{example-image-b}{example-image}"),
-        # ASCII letters, digits and `-` only, as the old Lua `[%w%-]`
+        # A placeholder's name ends at `_`
         (r"\roundimage{example-image_x}", r"\roundimage{imgs/100%.png_x}"),
         ("text", None),
     ],

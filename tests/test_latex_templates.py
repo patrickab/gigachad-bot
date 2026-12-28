@@ -1,19 +1,16 @@
-"""Tests of the LaTeX template sets: finding them, their primitives and previews, and the routes serving them."""
-
 import os
 from pathlib import Path
 
 import pytest
 
 from lib.host_files import latex_templates
-from tests.support.latex import scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
+from tests.support.latex import ROOT_SOURCE, scope_fixture, tex_client_fixture, vault_fixture, write_files  # noqa: F401
 from tests.support.latex_templates import PRESENTATION_SOURCE, PREVIEW_PNG, PRIMITIVE_FRAME, template_sets_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
-from tests.test_latex import ROOT_SOURCE, write_files
 
 
 def preview_version(base: Path) -> int:
-    """The `preview` of `text/bullets` in the fake template sets at *base*."""
+    """The version of the preview of the slide `text/bullets`."""
     return (base / "demo" / "previews" / "text" / "01-bullets.png").stat().st_mtime_ns // 1_000_000
 
 

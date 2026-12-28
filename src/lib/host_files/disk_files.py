@@ -3,16 +3,42 @@
 from __future__ import annotations
 
 from pathlib import Path
+import stat
 from typing import TYPE_CHECKING
 
+from lib.foundation.atomic_write import write_atomically
 from lib.foundation.file_lock import file_lock
 from lib.foundation.text_merge import text_over
 
 if TYPE_CHECKING:
-    from collections.abc import Iterable
+    from collections.abc import Callable, Iterable
+    from contextlib import AbstractContextManager
 
     from lib.host_files.file_roots import FileRoots
     from lib.storage.changes import UserScope
+
+
+def _save_lock(path: str | Path) -> AbstractContextManager[None]:
+    return file_lock(f"disk-file:{Path(path).expanduser().resolve()}")
+
+
+def rewrite_text(path: Path, change: Callable[[str], str]) -> bool:
+    """Replace the UTF-8 text of *path* with what *change* makes of it, returning whether it differs.
+
+    - Line endings reach *change* as they are
+    - Blocks while a save of the same file runs, so never call it on the event loop
+    - Does not record the change
+    """
+    with _save_lock(path):
+        target = path.resolve()
+        # Opened for writing too: a write-protected file is refused, which the rename would replace
+        with target.open("r+b") as file:
+            text = file.read().decode("utf-8")
+        changed = change(text)
+        if changed == text:
+            return False
+        write_atomically(target, changed.encode("utf-8"), mode=stat.S_IMODE(target.stat().st_mode))
+    return True
 
 
 class DiskFiles:
@@ -38,7 +64,7 @@ class DiskFiles:
         - Raises TextMergeConflict and writes nothing when the two cannot be merged
         - Blocks while another process or thread does this for the same file: never call it on the event loop
         """
-        with file_lock(f"disk-file:{Path(path).expanduser().resolve()}"):
+        with _save_lock(path):
             try:
                 on_disk = self._roots.read(path)
             except FileNotFoundError:
