@@ -4,7 +4,7 @@ import { rmSync } from "node:fs";
 import { isAbsolute, join, resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
-import { EngineError, type Json, type SessionId, type ToolCallRequest, type ToolDecision } from "harness-bridge";
+import type { Json, SessionId, ToolCallRequest, ToolDecision } from "harness-bridge";
 
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { encodeTurnId } from "../ids";
@@ -19,17 +19,15 @@ import { OPERATIONS, TOOL_HOOK_METHODS, type NextAskInput, type ToolCallAsk, typ
 import { expandHome } from "../../places/expandHome";
 import { isPlainObject } from "../../values";
 import type { LiveSession } from "./liveSession";
-import { LongPollWaiters } from "./longPoll";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
+import { WaitingAsks } from "./waitingAsks";
 
 /** Pi's tools that write the file their `path` names. */
 const PATH_WRITING_TOOLS: ReadonlySet<string> = new Set(["write", "edit"]);
 /** Pi's codemode tool: each call of its script is gated on its own, so the script itself writes nothing. */
 const CODEMODE_TOOL = "codemode";
-
-type WaitingCall = { requestId: string; call: ToolCallRequest; live: LiveSession; piRequestId: string; turnKey: string };
 
 const toolHooks: OperationGroup = {
   ...OPERATIONS.toolHooks,
@@ -64,21 +62,16 @@ export async function writeToolGate(stateDir: string, id: SessionId, gate: ToolG
 }
 
 class ToolGates {
-  /** In the order Pi asked them. */
-  private readonly waitingCalls = new Map<string, WaitingCall>();
-  private readonly pollWaiters = new LongPollWaiters();
+  private readonly waitingCalls: WaitingAsks<{ call: ToolCallRequest }>;
 
   constructor(
     private readonly api: ServiceApi,
     private readonly sessions: Sessions,
   ) {
-    sessions.onLiveSessionStarted((live) => {
-      live.observe((event) => this.takePiEvent(live, event));
-      void live.exited.then(() => this.dropCallsOf(live));
-    });
-    sessions.onTurnEnded((id) => this.cancelCallsOfEndedTurns(id));
-    api.onStop(() => this.pollWaiters.wakeAll());
-    sessions.onSessionDeleted((id) => this.forgetSession(id));
+    this.waitingCalls = new WaitingAsks(api, sessions, "tool call");
+    sessions.onLiveSessionStarted((live) => live.observe((event) => this.takePiEvent(live, event)));
+    // Runs under the deleted session's lock: append no event for the session here
+    sessions.onSessionDeleted((id) => rmSync(toolGateFile(api.stateDir, id), { force: true }));
   }
 
   async isGated(id: SessionId): Promise<boolean> {
@@ -88,20 +81,12 @@ class ToolGates {
 
   async next(input: NextAskInput): Promise<ToolCallAsk | null> {
     await this.sessions.getSession(input.id);
-    const offered = this.firstWaitingCall(input) ?? (await this.pollWaiters.wait().then(() => this.firstWaitingCall(input)));
-    return offered === undefined ? null : { requestId: offered.requestId, call: offered.call };
+    return this.waitingCalls.next(input);
   }
 
   decide(input: { requestId: string; decision: ToolDecision }): void {
-    const waiting = this.waitingCalls.get(input.requestId);
-    if (waiting === undefined) throw new EngineError("not_found", `No tool call waits on request ${input.requestId}`);
-    this.waitingCalls.delete(input.requestId);
-    this.answer(waiting.live, waiting.piRequestId, input.decision);
-  }
-
-  private firstWaitingCall(input: NextAskInput): WaitingCall | undefined {
-    const deciding = new Set(input.deciding);
-    return [...this.waitingCalls.values()].find((waiting) => waiting.call.session === input.id && !deciding.has(waiting.requestId));
+    const { live, piRequestId } = this.waitingCalls.take(input.requestId);
+    this.answer(live, piRequestId, input.decision);
   }
 
   private takePiEvent(live: LiveSession, event: PiRecord): void {
@@ -122,38 +107,11 @@ class ToolGates {
       input,
       writes: writesOf(approval.toolName, input, live.workspace),
     };
-    const requestId = JSON.stringify([live.id, piRequestId]);
-    this.waitingCalls.set(requestId, { requestId, call, live, piRequestId, turnKey });
-    this.pollWaiters.wakeAll();
+    this.waitingCalls.add({ live, piRequestId, turnKey, content: { call } });
   }
 
   private answer(live: LiveSession, piRequestId: string, answer: ToolApprovalAnswer): void {
     live.send({ type: "extension_ui_response", id: piRequestId, value: JSON.stringify(answer) });
-  }
-
-  private cancelCallsOfEndedTurns(id: SessionId): void {
-    const runningKey = this.sessions.runningTurnOf(id)?.key;
-    for (const waiting of [...this.waitingCalls.values()]) {
-      const isOfEndedTurn = waiting.call.session === id && waiting.turnKey !== runningKey;
-      if (!isOfEndedTurn) continue;
-      this.waitingCalls.delete(waiting.requestId);
-      waiting.live.send({ type: "extension_ui_response", id: waiting.piRequestId, cancelled: true });
-    }
-  }
-
-  // Runs under the deleted session's lock: append no event for the session here
-  private forgetSession(id: SessionId): void {
-    rmSync(toolGateFile(this.api.stateDir, id), { force: true });
-    for (const waiting of [...this.waitingCalls.values()]) {
-      if (waiting.call.session === id) this.waitingCalls.delete(waiting.requestId);
-    }
-    this.pollWaiters.wakeAll();
-  }
-
-  private dropCallsOf(live: LiveSession): void {
-    for (const waiting of [...this.waitingCalls.values()]) {
-      if (waiting.live === live) this.waitingCalls.delete(waiting.requestId);
-    }
   }
 }
 
