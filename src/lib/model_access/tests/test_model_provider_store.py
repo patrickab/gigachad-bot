@@ -1,3 +1,5 @@
+"""Tests what the model provider store saves and loads, and which providers it offers."""
+
 import pytest
 import yaml
 
@@ -30,6 +32,13 @@ def test_provider_catalog_round_trips_yaml_and_rejects_duplicates(data_store):
         assert "duplicate" in str(exc)
     else:
         raise AssertionError("duplicate model names must be rejected")
+
+
+def test_a_saved_tab_order_is_loaded_again(data_store):
+    catalog = ModelProviderStore(data_store)
+    catalog.save_tab_order(["Pi", "OpenAI"])
+
+    assert catalog.load_tab_order() == ["Pi", "OpenAI"]
 
 
 def test_provider_catalog_propagates_primary_store_errors():
