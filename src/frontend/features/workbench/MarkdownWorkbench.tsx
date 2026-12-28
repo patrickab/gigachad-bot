@@ -21,6 +21,7 @@ import { InsertIntoDocument } from "./InsertIntoDocument"
 import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
+import { EditorNote } from "./WorkbenchFrame"
 
 interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "status" | "project" | "notices" | "onSaved" | "quoteLanguage"> {
   /** The project the file belongs to, which may give it a display name. */
@@ -33,7 +34,6 @@ const linesIn = (place: SourcePlace | null): LineRange | null => place && { star
 
 // Lets the last lines scroll clear of the comments' bar
 const TRAY_ROOM_PX = 56
-const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
 /** The rendered Markdown, lined up with the editor. */
 function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice, showPassage, saveUnsaved, comments }: WorkbenchPane & {
@@ -70,7 +70,7 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
     const place = range && placeOf(range)
     showPassage(place && shownText !== null ? { first: rowAndColumn(shownText, place.from), last: rowAndColumn(shownText, place.to) } : null)
   }
-  if (loadError) return <div className={CENTERED_NOTE}>{loadError}</div>
+  if (loadError) return <EditorNote className="h-full">{loadError}</EditorNote>
   if (shownText === null) return <LoadingPlaceholder size="fill" />
   const artifact = isToolArtifact(path, shownText)
   return (

@@ -11,6 +11,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { useTabId } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
+import { useFileOpening } from "@/hooks/useFileOpening"
 import { TEXT_CODEC, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { PlotElement } from "@/components/content/PlotElement"
 import { fileContentOf } from "@/lib/domain/fileContent"
@@ -22,7 +23,6 @@ import { NotebookDocument, useEditorPath } from "@/features/notebook/NotebookDoc
 import { createNotebookTextStore } from "@/features/notebook/notebookTextStore"
 import { opensInWorkbench } from "@/lib/domain/workbench"
 import { errorMessage } from "@/lib/utils"
-import { cancelInteraction, interactionPainted } from "@/lib/perf"
 import { FilePanel, LOAD_MESSAGES, useOpenInWorkbench } from "./FilePanel"
 import { NeovimEditor } from "./NeovimEditor"
 import { RawFileView } from "./RawFileView"
@@ -72,9 +72,8 @@ function TextPreview({ path, title, onShown }: { path: string; title: string; on
   const { value, loadError } = useRootFileDocument({ path, codec: TEXT_CODEC, write: refuseWrite, blankWhenMissing: false })
   const content = useMemo(() => value === null ? null : fileContentOf(path, value), [path, value])
   const isTextRead = content !== null
+  useFileOpening(path, isTextRead, loadError !== null)
   useEffect(() => {
-    if (loadError) cancelInteraction("open_file")
-    else if (isTextRead) interactionPainted("open_file", "shown", { key: path })
     if (loadError || isTextRead) onShown?.()
   }, [loadError, isTextRead, path, onShown])
   if (value === null || content === null) return <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{loadError ? LOAD_MESSAGES[loadError] : "Loading…"}</div>
@@ -127,10 +126,7 @@ function TextFileView({ path, at, onPathChange, onClose, label }: RootFileViewPr
   }, [neovim.enabled, at])
   // Neovim marks itself once it has drawn
   const isTextShown = !neovim.enabled && editor.content !== null
-  useEffect(() => {
-    if (editor.loadError) cancelInteraction("open_file")
-    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
-  }, [editor.loadError, isTextShown, path])
+  useFileOpening(path, isTextShown, editor.loadError !== null)
 
   return (
     <FilePanel

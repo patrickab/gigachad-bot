@@ -1,7 +1,7 @@
 // Edits a text document, or a `.c4` architecture source, in Neovim or a plain code editor, beside a rendered preview.
 "use client"
 
-import { useCallback, useEffect, useMemo, useState } from "react"
+import { useCallback, useMemo, useState } from "react"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { cn, errorMessage, isModKey } from "@/lib/utils"
 import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
@@ -16,6 +16,7 @@ import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/
 import { baseName, isDiskPath, kindOf } from "@/lib/paths"
 import { useTabActive } from "@/contexts/TabContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
+import { useFileOpening } from "@/hooks/useFileOpening"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { fileContentOf } from "@/lib/domain/fileContent"
 import { followFileLink, useEditorView } from "./useEditorView"
@@ -30,13 +31,11 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { cancelInteraction, interactionPainted } from "@/lib/perf"
 
 export interface DocumentEditorProps {
   path: string
   slug: string
   onClose: () => void
-  onSaved?: () => void
   persistOverride?: (content: string, base?: string) => Promise<void>
   onNavigate?: (path: string) => void
   model?: string
@@ -79,7 +78,7 @@ export function ArchitectureSourceEditor(props: DocumentEditorProps) {
  * - A change on disk reaches a clean editor and is merged into Neovim's unsaved edits. Unsaved text in the plain editor stays as it is
  * - `persistOverride` replaces the default write
  */
-export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onNavigate, model, isFramed = false }: DocumentEditorProps) {
+export function TextDocumentEditor({ path, slug, onClose, persistOverride, onNavigate, model, isFramed = false }: DocumentEditorProps) {
   const isActive = useTabActive()
   const neovim = useNeovimSetting()
   // Counts the saves and followed changes, each of which outdates the rendered copy
@@ -97,7 +96,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   // A confirmed-missing document legitimately starts blank. The server prunes uses of removed elements
   // from a hand-edited `.c4`, so its saves read back what it stored.
   const { value: content, loadError, reload: loadFromServer, refresh, setValue: handleTextChange, persist, saveFromNeovim } = useRootFileDocument({
-    path, codec: TEXT_CODEC, write: store, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path), onSaved,
+    path, codec: TEXT_CODEC, write: store, blankWhenMissing: true, readBackAfterSave: isArchitecturePath(path),
     // While Neovim runs it holds the text, so a change on disk is merged into its buffer
     onFollowed: (text, changedPath) => {
       setFileVersion((version) => version + 1)
@@ -108,10 +107,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
 
   // Neovim's source view marks itself once it has drawn
   const isTextShown = content !== null && (view === "preview" || !neovim.enabled)
-  useEffect(() => {
-    if (loadError) cancelInteraction("open_file")
-    else if (isTextShown) interactionPainted("open_file", "shown", { key: path })
-  }, [loadError, isTextShown, path])
+  useFileOpening(path, isTextShown, loadError !== null)
 
   const language = editorLanguage(path)
   const fileContent = useMemo(() => fileContentOf(path, content ?? ""), [content, path])
@@ -143,11 +139,6 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   }
 
   const [previewNotice, setPreviewNotice] = useState<string | null>(null)
-  const writePreviewEdit = useCallback(async (next: string, base: string) => {
-    const stored = await store(next, base)
-    onSaved?.()
-    return stored
-  }, [store, onSaved])
   // Neovim's buffer holds the text while it runs, so an edit in the preview goes to disk and reaches it from there
   const { send: sendToNeovim } = neovimSession
   const unsaved = neovimSession.unsaved.get(path) ?? null
@@ -155,7 +146,7 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
     text: content,
     unsaved,
     editUnsaved: useCallback((next, base) => sendToNeovim({ type: "edit_content", content: next, base, path }), [sendToNeovim, path]),
-    write: writePreviewEdit,
+    write: store,
     refresh,
     report: setPreviewNotice,
   })
