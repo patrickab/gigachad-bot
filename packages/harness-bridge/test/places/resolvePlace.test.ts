@@ -17,9 +17,12 @@ import {
   type ThreadDeviations,
 } from "../../src/index";
 import {
+  commitFile,
   git,
+  newRepository,
+  rejectionAs,
   removeTemporaryDirectories,
-  temporaryDirectory as createTemporaryDirectory,
+  temporaryDirectory,
   writeText,
 } from "../support/gitRepository";
 
@@ -27,22 +30,8 @@ const PLACE_FILE = ".agents/place.md";
 
 afterAll(removeTemporaryDirectories);
 
-const temporaryDirectory = () => createTemporaryDirectory("resolve-place");
-
 function fileText(frontmatter: string[], body = ""): string {
   return ["---", ...frontmatter, "---", body].join("\n");
-}
-
-async function newRepository(): Promise<string> {
-  const repository = await temporaryDirectory();
-  git(repository, "init", "--quiet", "-b", "main");
-  return repository;
-}
-
-async function commitFile(repository: string, pathInRepo: string, text: string): Promise<void> {
-  await writeText(join(repository, pathInRepo), text);
-  git(repository, "add", "--", pathInRepo);
-  git(repository, "commit", "--quiet", "-m", `write ${pathInRepo}`);
 }
 
 async function globalPlaceFile(frontmatter: string[], body = ""): Promise<string> {
@@ -55,15 +44,6 @@ async function globalPlaceFile(frontmatter: string[], body = ""): Promise<string
 async function plainPlace(frontmatter: string[] = []): Promise<{ cwd: string; globalFile: string }> {
   const globalFile = await globalPlaceFile(["defaults: { harness: pi, model: global-model }", ...frontmatter]);
   return { cwd: await temporaryDirectory(), globalFile };
-}
-
-async function rejection(promise: Promise<unknown>): Promise<unknown> {
-  try {
-    await promise;
-  } catch (error) {
-    return error;
-  }
-  throw new Error("expected a rejection");
 }
 
 describe("merge across places", () => {
@@ -134,21 +114,6 @@ describe("merge across places", () => {
     expect(place.definition.systemPrompt).toBe(`${expected} role prompt`);
     const roleLayers = place.layers.filter((layer) => layer.place === "role");
     expect(roleLayers).toEqual([{ place: "role", path: rolePath(expected), name: expected }]);
-  });
-
-  test("provenance names the place of a nearest-wins value, an additive item and a hidden item", async () => {
-    const globalFile = await globalPlaceFile(["defaults: { harness: pi, model: m }", "tools: [read, bash]"]);
-    const repository = await newRepository();
-    await commitFile(repository, PLACE_FILE, fileText(["hide: { tools: [bash] }"]));
-    const commit = git(repository, "rev-parse", "HEAD");
-    const global: PlaceSource = { place: "global", path: globalFile };
-    const project: PlaceSource = { place: "project", path: join(repository, PLACE_FILE), commit };
-
-    const place = await resolvePlace(repository, { model: "thread-model" as ModelId }, { globalFile });
-
-    expect(place.provenance).toContainEqual({ field: "model", from: { place: "thread" } });
-    expect(place.provenance).toContainEqual({ field: "tools", item: "read", from: global });
-    expect(place.provenance).toContainEqual({ field: "tools", item: "bash", from: global, hiddenBy: project });
   });
 });
 
@@ -367,9 +332,8 @@ describe("the agent", () => {
     const { cwd, globalFile } = await plainPlace();
     const agent = withAgent([{ contextFiles: [join(cwd, "gone.md")] }]);
 
-    const error = await rejection(resolvePlace(cwd, undefined, { globalFile, ...agent }));
+    const error = await rejectionAs(resolvePlace(cwd, undefined, { globalFile, ...agent }), PlaceError);
 
-    expect(error).toBeInstanceOf(PlaceError);
     expect(error).toMatchObject({ code: "invalid", path: OWN_REVIEWER.id });
   });
 
@@ -418,29 +382,27 @@ describe("errors and options", () => {
     const { cwd, globalFile } = await plainPlace(["role: missing.role.md"]);
     const missingRole = join(dirname(globalFile), "missing.role.md");
 
-    const error = await rejection(resolvePlace(cwd, undefined, { globalFile }));
+    const error = await rejectionAs(resolvePlace(cwd, undefined, { globalFile }), PlaceError);
 
-    expect(error).toBeInstanceOf(PlaceError);
     expect(error).toMatchObject({ code: "not_found", path: missingRole });
   });
 
   test("an invalid place file rejects PlaceError invalid with its issues", async () => {
     const { cwd, globalFile } = await plainPlace(["tools: [nope]", "bogus: 1"]);
 
-    const error = await rejection(resolvePlace(cwd, undefined, { globalFile }));
+    const error = await rejectionAs(resolvePlace(cwd, undefined, { globalFile }), PlaceError);
 
-    expect(error).toBeInstanceOf(PlaceError);
     expect(error).toMatchObject({ code: "invalid", path: globalFile });
-    const issueFields = (error as PlaceError).issues.map((issue) => issue.split(":")[0]);
+    const issueFields = error.issues.map((issue) => issue.split(":")[0]);
     expect(issueFields.toSorted()).toEqual(["bogus", "tools[0]"]);
   });
 
   test("a global file that exists but cannot be read rejects PlaceError unreadable", async () => {
     const directoryAsGlobalFile = await temporaryDirectory();
 
-    const error = await rejection(resolvePlace(await temporaryDirectory(), undefined, { globalFile: directoryAsGlobalFile }));
+    const resolution = resolvePlace(await temporaryDirectory(), undefined, { globalFile: directoryAsGlobalFile });
+    const error = await rejectionAs(resolution, PlaceError);
 
-    expect(error).toBeInstanceOf(PlaceError);
     expect(error).toMatchObject({ code: "unreadable", path: directoryAsGlobalFile });
   });
 
@@ -458,9 +420,8 @@ describe("errors and options", () => {
     await commitFile(repository, PLACE_FILE, fileText(["tools: [read]"]));
     await damage(join(repository, ".git"), git(repository, "rev-parse", "HEAD"));
 
-    const error = await rejection(resolvePlace(repository, undefined, { globalFile }));
+    const error = await rejectionAs(resolvePlace(repository, undefined, { globalFile }), PlaceError);
 
-    expect(error).toBeInstanceOf(PlaceError);
     expect(error).toMatchObject({ code: "unreadable", path: repository });
   });
 

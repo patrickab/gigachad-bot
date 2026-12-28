@@ -7,6 +7,7 @@ import type { PlaceLayer } from "../../src/places/layer";
 import { parsePlaceFile, readRoleChain } from "../../src/places/layerFile";
 import { PlaceError } from "../../src/places/types";
 import { RoleError } from "../../src/roles/role";
+import { rejectionAs } from "../support/gitRepository";
 
 const VALID_DEFAULTS = "defaults:\n  harness: pi\n  model: claude-opus\n";
 
@@ -28,15 +29,6 @@ async function writeFileIn(relativePath: string, content: string): Promise<strin
 
 function roleFile(name: string, fields: string, body = "Body"): string {
   return `---\nname: ${name}\n${fields}---\n${body}\n`;
-}
-
-async function rejection<E extends Error>(promise: Promise<unknown>, errorClass: new (...args: never[]) => E): Promise<E> {
-  const error = await promise.then(
-    () => null,
-    (reason: unknown) => reason,
-  );
-  if (!(error instanceof errorClass)) throw new Error(`expected a ${errorClass.name}, got ${String(error)}`);
-  return error;
 }
 
 function issueFields(error: { issues: string[] }): string[] {
@@ -129,7 +121,7 @@ describe("parsePlaceFile", () => {
       "",
     ].join("\n");
 
-    const error = await rejection(parsePlaceFile(placeText, source), PlaceError);
+    const error = await rejectionAs(parsePlaceFile(placeText, source), PlaceError);
 
     expect([error.code, error.path]).toEqual(["invalid", source.path]);
     expect(issueFields(error).toSorted()).toEqual(
@@ -181,20 +173,20 @@ describe("readRoleChain", () => {
 
   test("a `null` from readText is a missing file", async () => {
     const missingPath = join(directory, "virtual", "absent.role.md");
-    const error = await rejection(readRoleChain(missingPath, async () => null), RoleError);
+    const error = await rejectionAs(readRoleChain(missingPath, async () => null), RoleError);
     expect([error.code, error.path]).toEqual(["not_found", missingPath]);
   });
 
   test("a missing base rejects RoleError not_found naming the missing file", async () => {
     const childPath = await writeFileIn("orphan/child.role.md", roleFile("child", "include: gone.role.md\n"));
-    const error = await rejection(readRoleChain(childPath), RoleError);
+    const error = await rejectionAs(readRoleChain(childPath), RoleError);
     expect([error.code, error.path]).toEqual(["not_found", join(directory, "orphan", "gone.role.md")]);
   });
 
   test("an include cycle rejects RoleError invalid with an issue starting `include:`", async () => {
     const firstPath = await writeFileIn("cycle/first.role.md", roleFile("first", "include: second.role.md\n"));
     await writeFileIn("cycle/second.role.md", roleFile("second", "include: first.role.md\n"));
-    const error = await rejection(readRoleChain(firstPath), RoleError);
+    const error = await rejectionAs(readRoleChain(firstPath), RoleError);
     expect(error.code).toBe("invalid");
     expect(error.issues).toHaveLength(1);
     expect(error.issues[0]).toStartWith("include:");
@@ -207,7 +199,7 @@ describe("readRoleChain", () => {
     const inheritingPath = await writeFileIn("inherit/child.role.md", roleFile("child", "include: base.role.md\n"));
     await writeFileIn("inherit/base.role.md", roleFile("base", VALID_DEFAULTS));
 
-    const error = await rejection(readRoleChain(unsetPath), RoleError);
+    const error = await rejectionAs(readRoleChain(unsetPath), RoleError);
     const chain = await readRoleChain(inheritingPath);
 
     expect([error.code, error.path]).toEqual(["invalid", unsetBasePath]);

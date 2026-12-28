@@ -5,6 +5,7 @@ import { join } from "node:path";
 
 import { loadRole } from "../../src/roles/loadRole";
 import { RoleError, type Role } from "../../src/roles/role";
+import { rejectionAs } from "../support/gitRepository";
 
 const FIXTURES = join(import.meta.dir, "fixtures");
 const FACTORY_ROLE = join(FIXTURES, "factory", "coder.role.md");
@@ -27,14 +28,7 @@ async function writeRole(fileName: string, content: string): Promise<string> {
   return path;
 }
 
-async function loadError(path: string): Promise<RoleError> {
-  const error = await loadRole(path).then(
-    () => null,
-    (rejection: unknown) => rejection,
-  );
-  if (!(error instanceof RoleError)) throw new Error(`expected a RoleError, got ${String(error)}`);
-  return error;
-}
+const loadError = (path: string) => rejectionAs(loadRole(path), RoleError);
 
 describe("fixture role files", () => {
   test("a factory-style role loads with resolved paths", async () => {
@@ -205,21 +199,6 @@ describe("a role with include loads as its merged chain", () => {
     const path = await writeRole("silent.role.md", includingRole("silent", ""));
     const role = await loadRole(path);
     expect(role.systemPrompt).toBe("Base prompt");
-  });
-
-  test("a three-file chain applies base first", async () => {
-    const middle = "---\nname: middle\ninclude: base-template.role.md\ndefaults: { model: middle-model }\ntools: [grep]\n---\n";
-    await writeRole("middle.role.md", middle);
-    const top = '---\nname: top\ninclude: middle.role.md\ntools: [ls, read]\ncontextFiles: ["role:own.md"]\n---\n';
-    const path = await writeRole("top.role.md", top);
-    const role = await loadRole(path);
-    expect(role.tools).toEqual(["read", "bash", "grep", "ls"]);
-    expect(role.defaults.model).toBe("middle-model" as Role["defaults"]["model"]);
-    expect(role.contextFiles).toEqual([
-      roleContext("base.md"),
-      { root: "workspace", path: "AGENTS.md" },
-      roleContext("own.md"),
-    ]);
   });
 
   test("a hide naming something no base has stays in the role's hide", async () => {

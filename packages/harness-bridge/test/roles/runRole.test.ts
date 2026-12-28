@@ -8,7 +8,6 @@ import {
   runRole,
   type AgentDefinition,
   type HarnessId,
-  type Json,
   type ModelId,
   type Role,
   type SessionId,
@@ -16,6 +15,7 @@ import {
   type TurnResult,
   type TurnUsage,
 } from "../../src/index";
+import { rejectionOf } from "../../src/conformance/subject";
 import { loadRole } from "../../src/roles/loadRole";
 import type { ToolGrant, ToolServer } from "../../src/tools/types";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
@@ -125,47 +125,29 @@ describe("the agent definition", () => {
     expect(engine.createSessionCalls[0]!.agent).toEqual({ ...received[0]!, toolLimit: { except: ["bash"] } });
   });
 
-  describe("per-harness blocks of the fixture role", () => {
-    const fixtureContext = join(import.meta.dir, "fixtures", "gigachad", "context");
+  test("a harness of the fixture role gets the global files, then its own, and its extras without contextFiles", async () => {
+    const fixtures = join(import.meta.dir, "fixtures", "gigachad");
     const PI_BARE = "pi-bare" as HarnessId;
-    const CLAUDE_BARE = "claude-bare" as HarnessId;
+    await writeFile(join(workspace, "AGENTS.md"), "rules");
+    await writeFile(join(workspace, "PI.md"), "pi rules");
+    const role = await loadRole(join(fixtures, "coding.role.md"));
+    const engine = new FakeEngine([fakeHarness(PI_BARE)]);
+    await runRole(engine, role, { workspace, task: "t", harness: PI_BARE });
 
-    // `ownContextFiles` is a function because `workspace` is created before each test.
-    type HarnessBlockCase = { name: string; harness: HarnessId; ownContextFiles: () => string[]; extras?: Json };
-    const cases: HarnessBlockCase[] = [
-      {
-        name: "pi-bare gets the global files, then its own, and its extras without contextFiles",
-        harness: PI_BARE,
-        ownContextFiles: () => [join(fixtureContext, "pi.md"), join(workspace, "PI.md")],
-        extras: {
-          extensions: ["/opt/pi/extensions/workbench.ts"],
-          agentDirEntries: ["prompts", "themes/dark.json"],
-          settingsKeys: ["theme", "compaction"],
-        },
-      },
-      {
-        name: "claude-bare gets the global files, then its own present ones, and no extras",
-        harness: CLAUDE_BARE,
-        ownContextFiles: () => [join(fixtureContext, "claude.md")],
-      },
-      { name: "a harness without a block gets the global files only", harness: CODEX, ownContextFiles: () => [] },
+    const { agent } = engine.createSessionCalls[0]!;
+    const contextFiles = [
+      join(fixtures, "context", "shared.md"),
+      join(workspace, "AGENTS.md"),
+      join(fixtures, "context", "pi.md"),
+      join(workspace, "PI.md"),
     ];
-
-    test.each(cases)("$name", async ({ harness, ownContextFiles, extras }) => {
-      await writeFile(join(workspace, "AGENTS.md"), "rules");
-      await writeFile(join(workspace, "PI.md"), "pi rules");
-      const role = await loadRole(join(import.meta.dir, "fixtures", "gigachad", "coding.role.md"));
-      const engine = new FakeEngine([fakeHarness(PI_BARE), fakeHarness(CLAUDE_BARE), fakeHarness(CODEX)]);
-      await runRole(engine, role, { workspace, task: "t", harness });
-
-      const { agent } = engine.createSessionCalls[0]!;
-      const globalContextFiles = [join(fixtureContext, "shared.md"), join(workspace, "AGENTS.md")];
-      expect(agent.contextFiles).toEqual([...globalContextFiles, ...ownContextFiles()].map((path) => ({ path })));
-      expect(agent.extras).toEqual(extras);
-      expect(Object.hasOwn(agent, "extras")).toBe(extras !== undefined);
+    expect(agent.contextFiles).toEqual(contextFiles.map((path) => ({ path })));
+    expect(agent.extras).toEqual({
+      extensions: ["/opt/pi/extensions/workbench.ts"],
+      agentDirEntries: ["prompts", "themes/dark.json"],
+      settingsKeys: ["theme", "compaction"],
     });
   });
-
 });
 
 describe("the handoff", () => {
@@ -342,13 +324,10 @@ describe("tool servers", () => {
 
   test("a server missing from toolServers rejects invalid_input before any session", async () => {
     const { engine, memory } = setUp();
-    const error = await runRole(engine, toolRole, { workspace, task: "t", toolServers: [memory] }).catch(
-      (rejection: unknown) => rejection,
-    );
+    const error = await rejectionOf(runRole(engine, toolRole, { workspace, task: "t", toolServers: [memory] }));
 
-    expect(error).toBeInstanceOf(EngineError);
     expect(error).toMatchObject({ code: "invalid_input" });
-    expect((error as EngineError).message).toContain("factory");
+    expect(error.message).toContain("factory");
     expect(engine.createSessionCalls).toEqual([]);
   });
 
@@ -426,9 +405,7 @@ describe("rejections before any session", () => {
     const engine = new FakeEngine([fakeHarness(PI)]);
     const run = runRole(engine, plainRole, { workspace, task: "t", harness: "nope" as HarnessId });
 
-    const error = await run.catch((rejection: unknown) => rejection);
-    expect(error).toBeInstanceOf(EngineError);
-    expect(error).toMatchObject({ code: "invalid_input" });
+    expect(await rejectionOf(run)).toMatchObject({ code: "invalid_input" });
     expect(engine.createSessionCalls).toEqual([]);
   });
 

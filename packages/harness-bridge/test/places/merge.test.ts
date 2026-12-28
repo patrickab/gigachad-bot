@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { PlaceError, type BuiltinTool, type HarnessId, type Json, type ModelId, type PlaceSource } from "../../src/index";
 import type { PlaceLayer } from "../../src/places/layer";
 import { emptyLayer, flattenLayers, resolveLayers } from "../../src/places/merge";
+import { rejectionAs } from "../support/gitRepository";
 
 const PI = "pi-bare" as HarnessId;
 const CODEX = "codex" as HarnessId;
@@ -420,11 +421,10 @@ const unresolvableCases: { name: string; layers: PlaceLayer[]; issue: string }[]
   { name: "model", layers: [layer(GLOBAL, { harness: PI })], issue: "defaults.model:" },
 ];
 test.each(unresolvableCases)("no layer setting the $name rejects PlaceError invalid", async ({ layers, issue }) => {
-  const error = await resolveLayers(layers, workspace).catch((rejection: unknown) => rejection);
+  const error = await rejectionAs(resolveLayers(layers, workspace), PlaceError);
 
-  expect(error).toBeInstanceOf(PlaceError);
   expect(error).toMatchObject({ code: "invalid", path: workspace });
-  expect((error as PlaceError).issues.map((text) => text.split(" ")[0])).toEqual([issue]);
+  expect(error.issues.map((text) => text.split(" ")[0])).toEqual([issue]);
 });
 
 test("flattenLayers of a chain gives one layer whose hide still applies to a lower layer", async () => {
