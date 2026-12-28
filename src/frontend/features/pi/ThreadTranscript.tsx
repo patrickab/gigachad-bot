@@ -34,7 +34,6 @@ import { createNoticeKeys, FactoryViewProvider, useIsAgentTextShown, type Factor
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
-import "./MemoryTool"
 import "./ZettelkastenEdit"
 import { OpenFileContext } from "./openFile"
 import { createPrunedStore, PrunedBox, PrunedProvider, prunedIndex, PrunedSummaryRow, usePrunedStates, type PrunedState, type PrunedStore } from "./PrunedContext"

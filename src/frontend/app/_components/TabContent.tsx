@@ -29,8 +29,6 @@ import { useUserSetting } from "@/lib/settings/userSettings"
 import { useTabChat } from "./useTabChat"
 import { useTabRecording } from "./useTabRecording"
 import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
-// Registers Pi's memory row for the chat's memory calls: the chat must not import Pi
-import "@/features/pi/MemoryTool"
 
 /** What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. */
 export interface NewChatNotice {
