@@ -1,10 +1,17 @@
+/** Tests of the map's views: what the repository index, directory views and file views answer at each detail level. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
-import { readCurrentBaselines } from "../notes/read.ts";
-import { appendNote } from "../notes/versions.ts";
+import {
+  cleanUpTestWorld,
+  commitAll,
+  createCommittedRepository,
+  createRepository,
+  createTemporaryDirectory,
+  writeRepositoryFile,
+  writeTestNote,
+  writeTestOverview,
+} from "../module-map/test-support.ts";
 import { writeOverview } from "../pages/page.ts";
-import { resolveStore } from "../store.ts";
-import type { Author, OverviewPartsWrite, StoreOptions } from "../types.ts";
+import type { Author, StoreOptions } from "../types.ts";
 import type { FileInterface } from "../notes/types.ts";
 import type { DirectoryMapView, FileMapView, MapViewEntry } from "./types.ts";
 import { readMapViews, readRepositoryIndex } from "./views.ts";
@@ -38,23 +45,17 @@ async function createWorld(): Promise<World> {
 
   await noteFile(world, "lib/util.ts", "Joins x and s.", "Start of the lib.");
   await noteFile(world, "app/main.ts", "The app.");
+  const writeOptions = { ...world.options, author: coder };
   await writeOverview({ repositoryDir, ...world.options, author: coder, directory: "", base: null, text: "Free prose\nroot.\n\nSecond paragraph." });
-  await writeStructuredOverview(world, "app", { summary: "The app.", description: "Runs the app." });
-  await writeStructuredOverview(world, "lib", { summary: "The library.", description: "Shared helpers." });
+  await writeTestOverview(repositoryDir, "app", { summary: "The app.", description: "Runs the app." }, writeOptions);
+  await writeTestOverview(repositoryDir, "lib", { summary: "The library.", description: "Shared helpers." }, writeOptions);
   writeRepositoryFile(repositoryDir, "app/extra.ts", "export const extra = 1;\n");
   commitAll(repositoryDir, "second");
   return world;
 }
 
 async function noteFile(world: World, path: string, summary: string, entry?: string): Promise<void> {
-  const store = await resolveStore(world.repositoryDir, world.options);
-  const baselines = await readCurrentBaselines(world.repositoryDir, [path]);
-  const content = { summary, description: `About ${path}.`, consumes: [], provides: [], invariants: [], state: [], facts: [], entry };
-  await appendNote(store, { path, content, author: coder, baseline: baselines.get(path)! });
-}
-
-async function writeStructuredOverview(world: World, directory: string, parts: OverviewPartsWrite): Promise<void> {
-  await writeOverview({ repositoryDir: world.repositoryDir, ...world.options, author: coder, directory, base: null, parts });
+  await writeTestNote(world.repositoryDir, path, { summary, description: `About ${path}.`, entry }, { ...world.options, author: coder });
 }
 
 function asDirectory(entry: MapViewEntry | undefined): DirectoryMapView {
