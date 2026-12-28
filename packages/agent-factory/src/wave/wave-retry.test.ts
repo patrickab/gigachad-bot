@@ -137,8 +137,8 @@ test("a wave blocked for its cancelled conflict task tries the conflict again wi
 const proofRested = (id: string) => until(async () => proofRests(await proofView(id)));
 
 /** A wave blocked by the failed gate proof of its base; `main` has moved to a new unproven tip since. */
-async function waveWithFailedBaseProof() {
-  const repo = await eachWave(["a"]);
+async function waveWithFailedBaseProof(keys = ["a"], goal?: string) {
+  const repo = await eachWave(keys, "reviewing", null, goal);
   commit(repo, "factory.yaml", 'gates: []\nmerge_gates: [["false"]]\nrender_map: false\n', "chore: a gate that fails");
   const base = git(repo, "rev-parse", "main");
   const { id: failed } = await proveBranch(repo, "main", null, process.env);
@@ -190,6 +190,19 @@ test("waves.retry proves a tip recorded red again, the automatic retry on anothe
   expect(await proofsOfCommit(repo, tip)).toHaveLength(1);
 
   expect(await proofsAfterRetry(repo, tip)).toHaveLength(2);
+});
+
+test("the automatic retry on a tip recorded red blocks a goal wave before its orchestrator plans", async () => {
+  const { repo, tip } = await waveWithFailedBaseProof([], "a goal");
+  await recordProof(repo, tip, "gate");
+  git(repo, "branch", "green", "main~1");
+  await recordProof(repo, git(repo, "rev-parse", "green"), "passed");
+
+  await retryOnGreenTarget((await readWave(WAVE())).fold, ["green"], process.env, WAVE_RETRY_STEPS);
+  await runners.ended();
+  const { fold: retried, events } = await readWave(WAVE());
+  expect([retried.stage, retried.reason]).toEqual(["blocked", "gates"]);
+  expect(events.filter((event) => event.kind === "stage" && event.stage === "orchestrating")).toEqual([]);
 });
 
 test("a retry of a wave blocked by its failed base proof proves another unproven tip", async () => {
