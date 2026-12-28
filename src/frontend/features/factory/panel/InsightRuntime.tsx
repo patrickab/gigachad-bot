@@ -1,5 +1,5 @@
 // The analytics page's runtime views: where the wall time went, the gate time by kind and step, and how parallel the waves ran.
-// An unrecorded figure reads "not recorded".
+// Over several waves the coders figures are the median average and the highest peak; an unrecorded figure reads "not recorded".
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -108,18 +108,29 @@ function GateBreakdown({ runtime }: { runtime: RuntimeBreakdown }) {
   )
 }
 
+function medianOf(values: number[]): number | null {
+  if (values.length === 0) return null
+  const sorted = values.toSorted((first, second) => first - second)
+  const middle = (sorted.length - 1) / 2
+  return (sorted[Math.floor(middle)] + sorted[Math.ceil(middle)]) / 2
+}
+
 function ParallelismView({ parallelism, isAllWaves }: { parallelism: ParallelismInsight; isAllWaves: boolean }) {
   const { box } = parallelism
-  const wave = isAllWaves ? undefined : parallelism.waves[0]
-  const effective = isAllWaves ? box?.median ?? null : wave?.effective ?? null
+  const effective = isAllWaves ? box?.median ?? null : parallelism.waves[0]?.effective ?? null
+  const averages = parallelism.waves.flatMap((wave) => wave.codersAverage ?? [])
+  const peaks = parallelism.waves.flatMap((wave) => wave.codersPeak ?? [])
+  const highestPeak = peaks.length > 0 ? Math.max(...peaks) : null
   return (
     <div className="flex flex-col gap-1">
       <div className="flex flex-wrap gap-4">
         <Figure label="Effective parallelism" value={formatRecorded(effective, formatParallelism)} />
-        <Figure label="Coders running, average" value={formatRecorded(wave?.codersAverage ?? null, formatCoders)} />
-        <Figure label="Coders running, peak" value={formatRecorded(wave?.codersPeak ?? null, formatPeak)} />
+        <Figure label="Coders running, average" value={formatRecorded(medianOf(averages), formatCoders)} />
+        <Figure label="Coders running, peak" value={formatRecorded(highestPeak, formatPeak)} />
       </div>
-      <p className="font-sans text-[9px] text-ink-faint">Agent time over wave time{isAllWaves ? ", median over waves" : ""}.</p>
+      <p className="font-sans text-[9px] text-ink-faint">
+        Agent time over wave time{isAllWaves ? ", median over waves. Coders: median of the waves' averages, highest peak of any wave" : ""}.
+      </p>
       {isAllWaves && box && (
         <DistributionChart
           title="Parallelism over waves"

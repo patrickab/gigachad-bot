@@ -81,8 +81,9 @@ function toolInputRow([role, tools]: [AgentType, ToolInputShare[]]): StackedRow 
     const otherShare = otherTools.reduce((sum, tool) => sum + tool.share, 0)
     segments.push({ key: OTHER_TOOLS_KEY, label: "other", value: otherShare })
   }
-  // The answer gives no tool-input total per role
-  return { key: role, label: role, segments, figure: NOT_RECORDED }
+  // The answer lists every tool of the role, so their sum is the role's total
+  const roleInTokens = tools.reduce((sum, tool) => sum + tool.inTokens, 0)
+  return { key: role, label: role, segments, figure: formatTokens(roleInTokens) }
 }
 
 function OverheadFigures({ overhead, isAllWaves }: { overhead: OrchestrationOverhead; isAllWaves: boolean }) {
