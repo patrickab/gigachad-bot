@@ -138,7 +138,7 @@ export type WorkspaceView = {
   /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
   commitMessage?: string;
   createdAt: string;
-  /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `waves.list`. */
+  /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `workspaces.get`. */
   lastActiveAt: string;
   /** Always null: a workspace never ends by its age. Kept because removing a path raises the answer's version, which an older client refuses. */
   releasesAt: string | null;

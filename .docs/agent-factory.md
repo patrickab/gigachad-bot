@@ -58,13 +58,13 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 
 | Repository | What it is | What it brings |
 |---|---|---|
-| `packages/agent-factory` | The factory: core, CLI `factory`, MCP server `factory-mcp`, Pi extension, terminal view `factory-tui` | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
+| `packages/agent-factory` | The factory: core, CLI `factory`, tool server for agent threads (MCP), Pi extension with a terminal view | Tasks in worktrees with rounds and gates · waves with one final review and one merge, a task reviewed on its own only with `review: true` · a merge queue per target branch · notices into the session that declared the work · four model tiers (mini, small, big, huge) and a tier per role per project |
 | `packages/memory-store` | Memory as plain files: JSON fact lists and markdown documents, reached by CLI, MCP or as a Python library | A plan's memory (`plan`, `run/contract.md`, `map`) every agent of a run reads · the descriptions the board shows for a wave · the host's user memory (genai-host's memory tools and Memory window) · no database, no daemon |
 | this repo | The client | Board and task view · factory settings per project · task code and previews · revert of a merged task · `factory.yaml` and `factory/gates.sh` for this repo |
 
 - **Installed as releases.** The running factory is the promoted release (`~/.pi/agent/factory/releases/<sha>`, `current`),
   moved by `bun run promote` in `packages/agent-factory`; a landing that changes the package promotes it;
-  `~/.local/bin/factory` and `factory-mcp` follow `current` and the backend finds `factory` on its PATH
+  `~/.local/bin/factory` follows `current` and the backend finds `factory` on its PATH
   (`AGENT_FACTORY_CLI` is optional; production: `.docs/deployment.md`, "Provision the agent factory"). Pi loads
   the extension from the same release (`factory/releases/current` in Pi's packages).
   - An open Pi session keeps the release it loaded until `/reload`; the waves and tasks it starts or retries run on the
@@ -75,11 +75,10 @@ The factory's own rules are in its `AGENTS.md` (`packages/agent-factory`). What 
 - **Factory tasks of this repo cannot change the factory.** A factory change is a commit in `agent-factory` (its
   tests: `bun run test`, `bun run types`). A change to the contract between the two needs a commit in both.
 - **Contract with gigachad**: the core's actions (`ACTIONS`, `callAction`, the view shapes, see the package's README),
-  which the backend reaches by running the `factory` CLI per call, and the `preview` setting the core stores for
-  gigachad without acting on it.
+  which the backend reaches by running the `factory` CLI per call.
 - **Not installed** (no CLI on PATH, a non-executable one): the backend answers
   `factory_plugin_missing`; the board and a failed start name the link above.
-- **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `parallelize-plan` skill. It is
+- **The protocol** a supervising agent follows (plan, contract, waves, retro) is the `factory` skill of the user. It is
   not part of either package.
 
 ## How a wave runs
@@ -190,7 +189,7 @@ flowchart LR
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`; a wave running on an older release [sets unknown keys aside](../packages/agent-factory/README.md#factoryyaml).
 - **Hooks**: `after_create` (a new worktree; empty here, `agent-worktree` provides an overlay venv and copy-on-write
-  `node_modules`), `after_code` (after every turn), `after_merge` (in the main checkout after a merge that changed a
+  `node_modules`), `after_merge` (in the main checkout after a merge that changed a
   lockfile: installs in place, the dev servers may be running from it).
 
 ---
@@ -212,8 +211,7 @@ Deeper behavior from here on.
   up without work, as the tool server, lie in `factory-agents-standing.slice` inside it),
   outside the unit of whoever started it (the backend, a terminal), so a restart of it leaves the runner running. No
   deploy waits for runners: genai-host starts none, and its restart ends none. A factory update does not wait
-  and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy. A factory process sees and signals only runners that carry its
-  own marker (`FACTORY_MARKER`; unset = the real factory), so a test run cannot touch real work.
+  and restarts nothing: a promotion switches `current` (agent-factory `bun run promote`), outside this repo's deploy.
 - **Read-only sessions**: a session whose workspace was merged sees it read-only, and so does every process it starts,
   a scope too. An action called there runs again as a service of the user manager, outside that view, and so do the
   runners it starts; without a reachable user manager the call fails and names the view. The session itself, and what it
@@ -248,8 +246,7 @@ Deeper behavior from here on.
     it: an older one refuses the whole grant, so a new supervisor chat has no factory tools. Until the promotion after a
     deploy that is short with `redeploy.sh landed`, but lasts to the next catch-up with a full deploy. A rollback of the
     factory past that release needs the role file reverted too
-  - Threads run on `pi-bare`, the only harness the Pi engine serves. Another harness in the factory's tier harnesses
-    (`harnesses`) fails the thread start with Pi's text "The Pi engine has no harness X; it offers pi-bare"
+  - Threads run on `pi-bare`, the only harness the Pi engine serves
   - A supervisor thread is known by gigachad's id (binding file, token, `grants.revoke`); `grants.bind`'s
     `engineSession` (the Pi session id of a moved thread) is what every engine call for it addresses
 - **Two views of every answer**: the full view (JSON, stable: board, backend, scripts with `factory ... --json`) and
@@ -402,7 +399,7 @@ stateDiagram-v2
 
 1. **Start**: the core makes the task worktree on the task's branch, runs `hooks.after_create` and spawns the runner. A task
    never runs in the repo's main checkout.
-2. **Rounds**: coder turn → `hooks.after_code` → `gates` → protected-path check. A problem goes
+2. **Rounds**: coder turn → `gates` → protected-path check. A problem goes
    back to the coder as feedback and opens the next round, up to `maxRounds`.
 3. **Pass**: the task merges by itself, a wave's task into the wave's central branch.
 4. **End**: `done` (merged, or `no_changes` when the diff is empty), else `blocked` with a reason.
@@ -604,7 +601,7 @@ look build the work tree, not in print, JSON and RPC sessions nor for engine thr
 
 Per repo in the `settings` section of its `factory.yaml`, committed on the default branch, overridable per task or wave:
 `maxRounds`, `models`, `roles`; `settings.get` answers `{stored, resolved, defaults, source}` (`source` null without a
-`factory.yaml` there). `preview` (boolean) is kept there for gigachad only.
+`factory.yaml` there).
 A task keeps the settings it started with; a wave resolves its settings once at `waves.start`.
 
 - **Tiers and roles**: `models` names a `provider/model` per tier (`cheap`, `mini`, `small`, `big`, `huge`; `cheap` runs no agent, only gigachad's small one-shot chores); `roles` names the tier of
@@ -642,7 +639,7 @@ A task keeps the settings it started with; a wave resolves its settings once at 
 - **Waves in a Pi tab** (`features/factory/panel/useSessionWaves.ts`): the session's waves, active agents, cost and brainstorm from
   `waves.list` (`origin`: the session), one shared read; an agent thread's under every id its work may be recorded by (`features/pi/useThreadWork.ts`)
   - The top bar counts the active agents and adds the factory's cost to the session's; the count opens a list of them, each leading to its page
-  - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the `tree` or the agents table of `waves.list`: plans,
+  - Analytics covers all waves of the machine, also for a session without waves of its own. No view of the frontend draws the agents table of `waves.list`: plans,
     their waves, tasks and agents come from `brainstorm.get` (the factory overview), and a wave outside a plan shows on the board
   - Decisions taken for the owner stand at the end of the overview (`DecidedForYou.tsx`)
 - **Brainstorm** (`features/factory/panel/FactorySidebar.tsx`, `BrainstormCards.tsx`, `useBrainstorm.ts`): the content of
@@ -672,18 +669,13 @@ A task keeps the settings it started with; a wave resolves its settings once at 
     finding explainers, never in a preview (`src/lib/factory_client/plan_starts.py`)
   - A refused action shows the core's message on its card until dismissed (`cardRuns.ts`);
     only the read error stays at the top
-- **Context panel** (`features/pi/ContextPanel.tsx`, `agentContext.ts`): a pinned right-panel tab showing an agent's
-  first context (`contexts.get`, agent handle `<type>:<id>`)
-  - A bar of its parts in order with tokens and cached share; each part expands to its text; a picker when the agent
-    has several launches
-  - The per-repository `.docs/` entry is built client-side from the repo's rendered `.docs` markdown, tokens estimated as chars/4
 - **Timeline** (task view): per round the trigger, the coder's turn (model, tokens, cost, last message), its
   questions, each gate with duration and failed output, the review with findings, the merge.
 - **Brief** (task view pane, `taskBrief.ts`): the task's request as markdown, its final message once it is finished,
   then what was said to and by its coder in order: messages sent to it, its questions, the message that ended each of
   its turns, failed gates, rejecting reviews. A click on a coder in the factory overview opens the same text as its page
   (`AgentPage.tsx`).
-- **Terminal**: `factory-tui` (read-only), or `factory waves.list`, `factory tasks.list`, `factory waves.get`.
+- **Terminal**: `factory waves.list`, `factory tasks.list`, `factory waves.get`.
 - **Logs**: the backend logs failed or slow (> 5 s) genai-host calls; genai-host logs its slow requests and event-loop stalls.
   A runner logs next to its record under `<agent dir>/factory/`.
 

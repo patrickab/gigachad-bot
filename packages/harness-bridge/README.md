@@ -796,10 +796,9 @@ const result = await engine.btw(session.id, { message: [{ type: "text", text: "W
 
 `engine.handoff(session.id, { schema, message? })` gives the session's work as a value of `schema`; each harness decides how it asks its agent.
 
-- `awaitHandoff(engine, session, turn, schema, onUsage?)` takes the final message of a turn sent with `schema` as its `outputSchema` as the handoff and calls `handoff` only when that is missing or invalid, so a normal run costs no extra model call
 - `runRole` asks for no handoff: `RoleRun.handoff` is what `engine.awaitTurn` answers for the first turn
 - On Pi it is a `btw`: the same limits apply
-- `usage` is in no turn's usage: `awaitHandoff` hands it to `onUsage`
+- `usage` is in no turn's usage: the caller counts it
 
 ### On Pi (`harness-bridge/pi`)
 
