@@ -25,7 +25,7 @@ These modules are how the app works with real files on the host's disk: the fold
 | [`file_walk.py`](host_files/file_walk.py.md)                         | Lists a folder's files the way git would ignore them, for the file tree, file lists and search. |
 | [`file_watch.py`](host_files/file_watch.py.md)                       | Reports changed files live from a set of watched files and folders that the caller can swap at any time. |
 | [`git_diff.py`](host_files/git_diff.py.md)                           | Computes a folder's uncommitted git changes for the diff viewer: changed files, line counts, patches and both versions. |
-| [`host_access.py`](host_files/host_access.py.md)                     | Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets. |
+| [`host_access.py`](host_files/host_access.py.md)                     | Decides which host files privileged logins may open outside their mounted folders: all but secrets and system folders. |
 | [`latex.py`](host_files/latex.py.md)                                 | Builds LaTeX documents with latexmk and finds the root document of a LaTeX project. |
 | [`latex_references.py`](host_files/latex_references.py.md)           | Repoints the references a LaTeX project holds to a file that was renamed. |
 | [`latex_templates.py`](host_files/latex_templates.py.md)             | LaTeX template sets in `templates/latex`: Beamer presentations with slide primitives and plain document templates such… |

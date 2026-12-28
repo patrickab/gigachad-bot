@@ -20,7 +20,7 @@ State:
 - The follow-up draft, reset when another side question becomes current
 
 Facts:
-- With no side question to show, closing the tab dismisses the read error
+- Closing the tab also dismisses the read error; the close button and Escape do not
 - An earlier side question whose first answer failed shows no error in the collapsed list; only its follow-ups' errors show there
 
 ## Directory

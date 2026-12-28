@@ -18,7 +18,8 @@ Facts:
 - Starting waits in sequence for: place resolution, opening the workspace, engine thread creation, owner registration, config record, workspace binding
 - Only the start in a workspace undoes something on failure: the workspace is released
 - A delete asks the engine before it removes anything; a thread the engine lost, or an engine too old to be asked, passes that check
-- A `register` argument marks the performance records as a spare's (`for_spare`), so passing one for another purpose would mislabel them
+- A `spare_place` argument registers the thread as a hidden spare of that place and marks its performance records `for_spare`
+- Callers check ownership and announce what changed
 
 ## Directory
 
