@@ -1,7 +1,7 @@
 /**
  * The proof gate of a wave: its tasks start only once the gate proof of its base passed (`proofGate`). A wave that leaves
  * the queue proves the base it starts on (`proveBase`), and `waves.retry` proves a failed or interrupted base again on the
- * target's tip (`reproveWave`). A wave that starts on a base known red is blocked from its start (`redBaseBlock`).
+ * target's tip (`reproveWave`). A wave that starts or is retried on a base known red is blocked at once (`redBaseBlock`).
  * - The proofs themselves are `central-worktree/proof.ts`, which may not read wave records: `isWaveMerge` is handed to it
  * - A plan's landing is read in plan/, which lies above wave: `isPlanLanding` comes from the caller
  * - The branch move is the queue's `cutCentralBranch` (`wave-queue.ts`)
@@ -35,7 +35,7 @@ export async function proofGate(fold: Pick<WaveFold, "proof" | "target">): Promi
   return { state: "failed", detail: `${shown} failed at ${step}: ${tail}\n(full output: ${log}); fix the target, then waves.retry` };
 }
 
-/** The event that blocks a wave as it starts on a base whose `proof` failed already; none while it runs, passed or is not needed. */
+/** The event that blocks a wave as it starts or is retried on a base whose `proof` failed already; none while it runs, passed or is not needed. */
 export async function redBaseBlock(fold: Pick<WaveFold, "proof" | "target">): Promise<NewWaveEvent[]> {
   const gate = await proofGate(fold);
   return gate.state === "failed" ? [{ kind: "stage", stage: "blocked", reason: "gates", detail: gate.detail }] : [];

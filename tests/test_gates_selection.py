@@ -72,6 +72,11 @@ def type_checked_packages(output: str) -> list[str]:
     return sorted(re.findall(r"^-- (packages/\S+)\nbun run types$", output, re.M))
 
 
+@pytest.mark.parametrize("narrowing", ["lint", "tests/test_gates_selection.py", "--changed", "--affected"])
+def test_the_desktop_addition_is_refused_on_a_narrowed_run(repository_copy: Path, narrowing: str) -> None:
+    assert gates_result(repository_copy, "--dry-run", "--with-changed-desktop", narrowing).returncode == 2
+
+
 def test_a_changed_module_runs_the_tests_that_import_it_or_read_the_sources(selected_steps) -> None:
     selected = pytest_files(selected_steps("src/lib/host_files/git_diff.py", "--affected")["python"])
 

@@ -23,7 +23,7 @@ import { isBlockedByGates, waveFinal, type NewWaveEvent, type WaveFold } from ".
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { waveUpstreams } from "./wave-links.ts";
 import { appendWaveEvents, findWave, noteToSupervisor, pokeWaveRunner } from "./wave-store.ts";
-import { reproveWave } from "./wave-proof-gate.ts";
+import { redBaseBlock, reproveWave } from "./wave-proof-gate.ts";
 import { proofsOfCommit, type LandedCommits, type ProofView } from "../central-worktree/central.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -48,11 +48,11 @@ function waveStageText(view: WaveView): string {
   return view.interrupted ? `interrupted (${view.stage}, no runner)` : view.stage;
 }
 
-/** Appends `ahead` and the stage `to` when the wave is at `from` (compare-and-append), else `refused` naming `what`. */
-async function moveWave(id: string, from: WaveStage, to: WaveStage, what: string, ahead: NewWaveEvent[] = []): Promise<void> {
+/** Appends `events` when the wave is at `from` (compare-and-append), else `refused` naming `what`. */
+async function moveWave(id: string, from: WaveStage, what: string, events: NewWaveEvent[]): Promise<void> {
   await appendWaveEvents(id, (fold) => {
     if (fold.stage !== from) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, ${what}`);
-    return [...ahead, { kind: "stage", stage: to, reason: null }];
+    return events;
   });
 }
 
@@ -101,7 +101,10 @@ export async function retryWave(waveId: string, env: RunnerEnv | undefined, { re
     if (!file.fold.started) to = "queued";
     // Blocked by a failed gate proof: the target's tip is proven again.
     const reproved = await reproveWave(file.fold, env ?? process.env, isPlanLanding, provesRedAgain);
-    await moveWave(id, "blocked", to, "retry needs blocked or interrupted", reproved === null ? [] : [reproved]);
+    // A tip known red blocks the wave here: from `orchestrating` it would block only after its orchestrator planned.
+    const redBlock = await redBaseBlock({ proof: reproved?.proof, target: file.fold.target });
+    const moved: NewWaveEvent[] = redBlock.length > 0 ? redBlock : [{ kind: "stage", stage: to, reason: null }];
+    await moveWave(id, "blocked", "retry needs blocked or interrupted", [...(reproved === null ? [] : [reproved]), ...moved]);
   }
   await pokeWaveRunner(id, env);
   return { wave: (await lookWave(id)).view, commit, retried, refused };
