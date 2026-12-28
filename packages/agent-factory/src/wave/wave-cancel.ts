@@ -34,11 +34,11 @@ export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Pr
     await wakeWave(linked.id, env, tellOfLostUpstream);
   }
   failures.push(...(await cancelWaveWork(id, env)));
-  await recordWaveKept(id);
+  const isKept = await recordWaveKept(id);
   // Read before the poke: the view would show the woken runner as the cancelled wave's.
   const { view } = await lookWave(id);
-  // A wave without a plan has no plan stage; a runner would only hold up its `waves.remove`.
-  if (plan !== null) await wakeWave(id, env);
+  // A runner of a wave without a plan has only a missing kept record to make up for, else it would hold up `waves.remove`.
+  if (plan !== null || !isKept) await wakeWave(id, env);
   if (failures.length > 0) throw new FactoryError("failed", `wave ${short(id)} is cancelled, but cleaning up after it failed (${failures.join("; ")}); cancel its tasks with tasks.cancel`);
   return { wave: view };
 }

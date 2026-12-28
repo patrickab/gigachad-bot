@@ -84,7 +84,6 @@ async function questionToAnswer(record: TaskRecord, seat: CoderSeat): Promise<Me
 
 const readSnapshot = async ({ sessionDir, sessionId }: TaskRecord): Promise<Snapshot | undefined> => rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId })));
 
-/** The tasks this process hands messages to beside `deliverToCoderPost`: a runner that reads nothing collects no second one. */
 /** Has the task of the coder at `address` take what waits there. A task without a record gets it at its start. */
 export async function deliverToCoderPost(address: PostAddress, post: CoderPost): Promise<void> {
   const record = await taskOfPost(post);

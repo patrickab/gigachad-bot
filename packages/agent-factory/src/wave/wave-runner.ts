@@ -18,6 +18,8 @@
  *   no more turns, so that undelivered messages go back at once; a hint, whose failure is only logged
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
+ * - A final wave without a kept record, a transcript having been out of reach, records it on a later look; the runner
+ *   waits until it can (`recordWaveKept`)
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
  * - The process's composition root: it hands its stages what lies above them: the index of the waves around the wave
@@ -27,6 +29,7 @@ import { existsSync } from "node:fs";
 import { standingChanged } from "../agents/message-client.ts";
 import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
+import { recordWaveKept } from "./wave-kept.ts";
 import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { reportIgnoredKeysTo } from "../base/config.ts";
@@ -166,7 +169,8 @@ async function step(id: string, reported: Reported): Promise<Next> {
   if (rejection !== null) return settleRejection(wave, rejection);
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
-    return isLandingWaiting ? "wait" : "rest";
+    const isKeptMissing = waveFinal(fold.stage) && fold.kept === undefined && !(await recordWaveKept(id));
+    return isLandingWaiting || isKeptMissing ? "wait" : "rest";
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);

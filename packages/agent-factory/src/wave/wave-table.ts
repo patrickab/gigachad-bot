@@ -8,13 +8,15 @@
  *   as `WaveTime.waiting`) added to its `waitingMs`
  * - A task's state spans come from its session's `factory-task`, `factory-state` and `factory-gate` entries; gate time
  *   is its own `gates` span, never `running`
- * - Every session's entries come from `agentSessionEntries`: a thread's transcript reads as a Pi session's file
+ * - Every session's entries come from `readSessionEntries`: a thread's transcript reads as a Pi session's file; one out
+ *   of reach leaves its figures out, which `computeWaveTable` reports to its caller
  * - Works with `session-figures.ts`, `wave-flow.ts` and `role-figures.ts`; no agent's brief or notice gets the table
  */
 import type { AgentRow, AgentType, CoderTime, RoleSum, State, WaveTable, WaveTableRow } from "../answers.ts";
 import { dirname } from "node:path";
 import { agentSessions, readAgentRecords, type AgentRecord } from "../agents/agent-runs.ts";
-import { agentSessionEntries } from "../agents/thread-transcript.ts";
+import { readSessionEntries } from "../agents/thread-transcript.ts";
+import type { AgentSession } from "../agents/agent-contexts.ts";
 import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { callUsage, sumKnown } from "../agents/metrics.ts";
 import { outputBeforeFirstFileChange, sessionFigures, sessionRounds, sessionTime, sumFigures } from "../agents/session-figures.ts";
@@ -43,6 +45,7 @@ type TableReads = {
   file: WaveFile;
   look: WaveLook;
   records: AgentRecord[];
+  readEntries: (session: AgentSession) => Promise<Entry[]>;
   tasksById: Map<string, { look: TaskLook; entries: Entry[] | null; waitingAnswerMs: number }>;
   scoutsById: Map<string, ScoutView>;
   waveStartAt: number;
@@ -50,8 +53,13 @@ type TableReads = {
   firstTaskAt: number | null;
 };
 
-/** The table of the wave as `look` shows it, computed now. */
-export async function computeWaveTable(look: WaveLook): Promise<WaveTable> {
+/** The table of the wave as `look` shows it, computed now; `onPartial` is called when a thread's transcript is out of reach. */
+export async function computeWaveTable(look: WaveLook, onPartial: () => void = () => {}): Promise<WaveTable> {
+  const readEntries = async (session: AgentSession): Promise<Entry[]> => {
+    const { entries, isComplete } = await readSessionEntries(session);
+    if (!isComplete) onPartial();
+    return entries;
+  };
   const now = Date.now();
   const file = await readWave(look.view.id);
   const { fold, events } = file;
@@ -62,7 +70,7 @@ export async function computeWaveTable(look: WaveLook): Promise<WaveTable> {
   const tasksById = new Map(
     await Promise.all(
       [...looks].map(async ([key, task]) => {
-        const entries = task.view.sessionPath === null ? null : await agentSessionEntries({ dir: dirname(task.view.sessionPath), id: task.view.sessionId });
+        const entries = task.view.sessionPath === null ? null : await readEntries({ dir: dirname(task.view.sessionPath), id: task.view.sessionId });
         return [task.view.id, { look: task, entries, waitingAnswerMs: spents.get(key)?.waiting_answer ?? 0 }] as const;
       }),
     ),
@@ -74,6 +82,7 @@ export async function computeWaveTable(look: WaveLook): Promise<WaveTable> {
     look,
     records,
     tasksById,
+    readEntries,
     scoutsById: new Map(scoutViews.map((scout) => [scout.id, scout])),
     waveStartAt: Date.parse(look.began ?? fold.createdAt),
     waveEndAt: look.ended === null ? now : Date.parse(look.ended),
@@ -85,7 +94,7 @@ export async function computeWaveTable(look: WaveLook): Promise<WaveTable> {
 
 async function tableRow(agent: AgentRow, reads: TableReads): Promise<WaveTableRow> {
   const task = agent.type === "coder" || agent.type === "documenter" ? reads.tasksById.get(agent.task ?? "") : undefined;
-  const entries = task === undefined ? await agentEntries(reads.records, agent.id) : task.entries;
+  const entries = task === undefined ? await agentEntries(reads, agent.id) : task.entries;
   const figures = entries === null ? null : sessionFigures(entries);
   if (figures !== null && task !== undefined) figures.waitingMs += task.waitingAnswerMs;
   const isNamedByDescription = task !== undefined || agent.type === "scout";
@@ -122,8 +131,8 @@ function coderTime(taskId: string, entries: readonly Entry[], { file, waveEndAt 
 }
 
 /** The entries of every session the records name for `handle`, each whole and in launch order; null without any. */
-async function agentEntries(records: readonly AgentRecord[], handle: string): Promise<Entry[] | null> {
-  const entries = (await Promise.all(agentSessions(records, handle).map(agentSessionEntries))).flat();
+async function agentEntries({ records, readEntries }: TableReads, handle: string): Promise<Entry[] | null> {
+  const entries = (await Promise.all(agentSessions(records, handle).map(readEntries))).flat();
   return entries.length === 0 ? null : entries;
 }
 
