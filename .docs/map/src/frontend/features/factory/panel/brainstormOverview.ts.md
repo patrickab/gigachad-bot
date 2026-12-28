@@ -4,13 +4,17 @@ The model of the factory overview: every idea and plan of a brainstorm as a card
 
 Consumes:
 - The `brainstorm.get` answer: record logs, graph, work graph and settled figures of ended plans
+- The plan tree model's status rules for plans, specifications, waves and tasks
 
 Provides:
-- The sections with their cards, each with questions, decisions, agents, specifications and tree
+- The sections with their cards: idea cards with questions, decisions, plans, tasks and agents; plan cards with questions, specifications, chain (what the plan comes from) and tree
+- The mapping of a tree status to a card's status dot, which the fast-lane cards use too
 
 Facts:
-- A card's agents, chain and tree are built on first read, because most cards of a long brainstorm stay closed
+- An idea card's agents, a task line's agents and a plan card's chain and tree are built on first read, because most cards of a long brainstorm stay closed
+- A plan card carries no agent list or cost of its own
 - A cancelled plan is in the parked section whatever waits on it
+- A plan card in the needs-you section takes that dot and a parked one "not yet", whatever its specifications' work shows
 
 ## Directory
 
