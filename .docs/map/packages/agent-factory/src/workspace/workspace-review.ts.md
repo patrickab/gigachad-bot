@@ -46,6 +46,7 @@ Facts:
 
 - [`packages/agent-factory/src/actions/actions-workspaces.ts`](../actions/actions-workspaces.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](workspace-land.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-review-log.ts`](workspace-review-log.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](workspace-review-runner.ts.md)
 
 ## Interfaces
@@ -54,7 +55,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`dropReviewSnapshot`](#interface-dropReviewSnapshot) | function | ×1 | ×2 |  | `packages/agent-factory/src/workspace/workspace-review.ts:31-33` |
 | [`resumeReview`](#interface-resumeReview) | function | ×1 | ×1 | Starts an interrupted review of a `reviewing` workspace again; nothing while its job runs. | `packages/agent-factory/src/workspace/workspace-review.ts:108-115` |
-| [`reviewDir`](#interface-reviewDir) | constant | ×1 | ×1 | The directory of a workspace's review job: its lock, log and the reviewer's session dir. | `packages/agent-factory/src/workspace/workspace-review.ts:26` |
+| [`reviewDir`](#interface-reviewDir) | constant | ×1 | ×4 | The directory of a workspace's review job: its lock, log and the reviewer's session dir. | `packages/agent-factory/src/workspace/workspace-review.ts:26` |
 | [`reviewJob`](#interface-reviewJob) | constant | ×1 | ×1 |  | `packages/agent-factory/src/workspace/workspace-review.ts:35-43` |
 | [`reviewSnapshotRef`](#interface-reviewSnapshotRef) | constant | ×1 | ×1 | The ref that keeps the snapshot of the reviewed worktree alive while its review runs. | `packages/agent-factory/src/workspace/workspace-review.ts:29` |
 | [`startReview`](#interface-startReview) | function | ×1 | ×1 | Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`… | `packages/agent-factory/src/workspace/workspace-review.ts:69-105` |
@@ -80,7 +81,7 @@ Starts an interrupted review of a `reviewing` workspace again; nothing while its
 
 <a id="interface-reviewDir"></a>
 
-**`reviewDir`** · `packages/agent-factory/src/workspace/workspace-review.ts:26` · constant · ×1 files · ×1 uses
+**`reviewDir`** · `packages/agent-factory/src/workspace/workspace-review.ts:26` · constant · ×1 files · ×4 uses
 
 ```ts
 export const reviewDir

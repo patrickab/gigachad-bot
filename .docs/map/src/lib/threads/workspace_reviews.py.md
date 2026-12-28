@@ -2,7 +2,7 @@
 
 Keeps every review round of a session's workspace, what became of its findings and their plain-language version
 
-The factory keeps only a workspace's latest review, so each round is recorded here and shown to the user as a chain of review and fix. It also carries findings from one review to the next: the agent's answers, the reviewer's reasons for keeping one open and the user's rulings on disputed ones.
+The factory's view of a workspace holds only its latest review, so each round is recorded here and shown to the user as a chain of review and fix. It also carries findings from one review to the next: the agent's answers, the reviewer's reasons for keeping one open and the user's rulings on disputed ones.
 
 Consumes:
 - The factory's review of a workspace: its verdict, findings with ids, what it said of earlier findings, failure and the git tree it judged
@@ -14,6 +14,7 @@ Provides:
 - Rounds with their findings in the reviewer's order, each with the agent's answer, why it was kept open, whether it waits for the user's decision and the ruling, plus summary, problem and implications once translated
 - What the next review is told: the latest judged round's findings with answers and rulings, and every finding the user waived
 - A refusal (`DisputeUndecided`) of that while a rejecting finding the agent rejected was kept open by the reviewer and the user has not ruled
+- A stored round's findings and the agent's answers by finding id, older row shapes included, also for the performance records' factory export (`perf/factory_export.py`)
 
 Invariants:
 - A fix report must answer every finding of the latest round that has a verdict exactly once, and rules on each at most once
@@ -48,6 +49,7 @@ Facts:
 
 ## Imported by
 
+- [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/threads/thread_workspaces.py`](thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](workspace_follow_ups.py.md)
@@ -60,6 +62,8 @@ Facts:
 | [`DisputeUndecided`](#interface-DisputeUndecided) | class | ×1 | ×1 | The user has not decided yet on rejections the reviewer did not accept; the message names their findings. | `src/lib/threads/workspace_reviews.py:47-54` |
 | [`NoReviewToAnswer`](#interface-NoReviewToAnswer) | class | ×1 | ×1 | The workspace has no ended review with findings, or not the ones the agent names. | `src/lib/threads/workspace_reviews.py:43-44` |
 | [`ReviewRound`](#interface-ReviewRound) | class | ×1 | ×1 | One review with the fix that followed it. | `src/lib/threads/workspace_reviews.py:89-108` |
+| [`finding_answers`](#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
+| [`stored_findings`](#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/threads/workspace_reviews.py:40` |
 | [`ReviewFinding`](#interface-ReviewFinding) | class | ×0 | ×0 | One finding and what became of it. | `src/lib/threads/workspace_reviews.py:57-72` |
 | [`ReviewFix`](#interface-ReviewFix) | class | ×0 | ×0 | What the agent made of a round's findings as a whole; its answers stand with the findings. | `src/lib/threads/workspace_reviews.py:83-86` |
@@ -116,6 +120,26 @@ One review with the fix that followed it.
 - `summary`: the review in one sentence; `is_summarizing` while it is being written
 - `fix`: None until the agent reported it, for good when it never does
 - `started_at`, `ended_at`: None for a review from before rounds were recorded
+
+<a id="interface-finding_answers"></a>
+
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+
+```python
+def finding_answers(row: dict) -> dict[str, FindingAnswer]
+```
+
+The agent's answers to the round's findings by their ids; empty until it reported.
+
+<a id="interface-stored_findings"></a>
+
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+
+```python
+def stored_findings(row: dict) -> list[WorkspaceFinding]
+```
+
+The round's findings, also those of an older round, stored as lines.
 
 <a id="interface-RETRY_SECONDS"></a>
 

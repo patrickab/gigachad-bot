@@ -2,6 +2,25 @@
 
 # 2026-12-28
 
+## feat(eval): reviews and their translations are recorded so that their quality can be judged later
+
+*Brainstorm plan review-records*
+
+- Every review by the factory's reviewer is now kept for good, with its prompt, the change it saw, the model, cost, time and findings, and what became of each finding
+- Translations of findings are kept too, with the exact request and answer
+- The code a reviewer judged stays in git, so a review can be run again on it later
+- The skill `analyze-factory` says how to judge the quality of reviews and translations, and reports how much space the records take
+- The backend's hourly export fills the records; by hand: `uv run python -m perf.factory_export`
+
+<details><summary>What changed</summary>
+
+- New factory actions for programs: `reviews.findings` and `reviews.texts`; `figures.export` also lists workspace reviews
+- Reviewed code is kept by `refs/factory/reviewed/<tree>`, and nothing in the factory deletes these refs
+- Each finished workspace review adds a line to `workspace-reviews/<id>/reviews.jsonl` and keeps its own patch file
+- New tables in `perf/review_records.py`; the review texts are stored split by day, so the hourly export does not rewrite old ones
+
+</details>
+
 ## chore(factory): previews follow agent contracts, uv sync takes the lock
 
 *Interactive session*

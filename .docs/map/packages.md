@@ -49,7 +49,7 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`FindingOutcome`](packages/memory-store/ts/exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
 | [`FindingReport`](packages/memory-store/ts/exploration/report-tool.ts.md#interface-FindingReport) | type | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
-| [`NewWaveEvent`](packages/agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:276` |
+| [`NewWaveEvent`](packages/agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:277` |
 | [`PlanSpecification`](packages/agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:674-685` |
 | [`REPORTED_EXPLORATION`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`REPORTED_EXPLORATION`](packages/memory-store/ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:11` |
@@ -139,7 +139,7 @@ Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](packages/memo
 export type FindingReport
 ```
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:276` · type · ×1 files · ×3 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:277` · type · ×1 files · ×3 uses
 
 ```ts
 export type NewWaveEvent

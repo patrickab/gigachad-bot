@@ -67,6 +67,7 @@ Facts:
 - [`packages/agent-factory/src/actions/actions-planner.ts`](actions-planner.ts.md)
 - [`packages/agent-factory/src/actions/actions-plans.ts`](actions-plans.ts.md)
 - [`packages/agent-factory/src/actions/actions-release.ts`](actions-release.ts.md)
+- [`packages/agent-factory/src/actions/actions-reviews.ts`](actions-reviews.ts.md)
 - [`packages/agent-factory/src/actions/actions-scouts.ts`](actions-scouts.ts.md)
 - [`packages/agent-factory/src/actions/actions-settings.ts`](actions-settings.ts.md)
 - [`packages/agent-factory/src/actions/actions-tasks.ts`](actions-tasks.ts.md)
@@ -84,8 +85,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`action`](#interface-action) | function | ×21 | ×81 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
-| [`namespace`](#interface-namespace) | function | ×21 | ×21 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:108-110` |
+| [`action`](#interface-action) | function | ×22 | ×83 | An action; its JSON keeps the key order clients print: summary, help, params, mutates, repair. | `packages/agent-factory/src/actions/action.ts:82-96` |
+| [`namespace`](#interface-namespace) | function | ×22 | ×22 | `declared` as it is, its action names and types inferred for `ActionName` and `ActionResult`. | `packages/agent-factory/src/actions/action.ts:108-110` |
 | [`primaryOf`](#interface-primaryOf) | function | ×14 | ×31 | The primary checkout of the repository `repo` is in. | `packages/agent-factory/src/actions/action.ts:185-192` |
 | [`REPO`](#interface-REPO) | constant | ×11 | ×25 |  | `packages/agent-factory/src/actions/action.ts:148` |
 | [`ActionContext`](#interface-ActionContext) | interface | ×3 | ×5 | `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the… | `packages/agent-factory/src/actions/action.ts:34-40` |
@@ -109,7 +110,7 @@ Facts:
 
 <a id="interface-action"></a>
 
-**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×21 files · ×81 uses
+**`action`** · `packages/agent-factory/src/actions/action.ts:82-96` · function · ×22 files · ×83 uses
 
 ```ts
 export function action<const P extends Properties, R>(declared: ActionDeclaration<P, R>): Action<StaticObject<P>, R>
@@ -119,7 +120,7 @@ An action; its JSON keeps the key order clients print: summary, help, params, mu
 
 <a id="interface-namespace"></a>
 
-**`namespace`** · `packages/agent-factory/src/actions/action.ts:108-110` · function · ×21 files · ×21 uses
+**`namespace`** · `packages/agent-factory/src/actions/action.ts:108-110` · function · ×22 files · ×22 uses
 
 ```ts
 export function namespace<const Actions extends Record<string, AnyAction>>(declared: Namespace<Actions>): Namespace<Actions>

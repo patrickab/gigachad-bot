@@ -81,6 +81,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights-task-times.ts`](../stats/insights-task-times.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/stats/reviews-export.ts`](../stats/reviews-export.ts.md)
 - [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/gate-progress.ts`](../task/gate-progress.ts.md)
@@ -103,9 +104,9 @@ Facts:
 | [`LaunchFact`](#interface-LaunchFact) | type | ×6 | ×16 |  | `packages/agent-factory/src/base/run-facts.ts:37-46` |
 | [`GateFact`](#interface-GateFact) | type | ×5 | ×18 |  | `packages/agent-factory/src/base/run-facts.ts:60-72` |
 | [`RuntimeSpan`](#interface-RuntimeSpan) | type | ×5 | ×9 |  | `packages/agent-factory/src/base/run-facts.ts:54-58` |
+| [`readRunFacts`](#interface-readRunFacts) | function | ×5 | ×6 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:404-420` |
 | [`HandOverFact`](#interface-HandOverFact) | type | ×4 | ×17 | How one opened turn's hand-over ended (contract hand-over-build). | `packages/agent-factory/src/base/run-facts.ts:92-105` |
 | [`appendToolFailure`](#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:200-204` |
-| [`readRunFacts`](#interface-readRunFacts) | function | ×4 | ×5 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:404-420` |
 | [`TimeWindow`](#interface-TimeWindow) | type | ×3 | ×21 | ISO times; `from` belongs to it, `to` does not. | `packages/agent-factory/src/base/run-facts.ts:138` |
 | [`readCommands`](#interface-readCommands) | function | ×3 | ×3 | The recorded commands of wave `wave`, null: of the work outside waves. Empty without a record. | `packages/agent-factory/src/base/run-facts.ts:386-388` |
 | [`AgentReading`](#interface-AgentReading) | type | ×2 | ×2 | What an agent's processes used from the start of this launch of `session` until `at`; a later reading replaces it.… | `packages/agent-factory/src/base/run-facts.ts:52` |
@@ -169,6 +170,18 @@ export type GateFact
 export type RuntimeSpan
 ```
 
+<a id="interface-readRunFacts"></a>
+
+**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:404-420` · function · ×5 files · ×6 uses
+
+```ts
+export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>
+```
+
+The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context
+changes) or of every wave, with the machine samples of `options.samples`.
+An empty store answers empty lists; a record file that exists but cannot be read throws.
+
 <a id="interface-HandOverFact"></a>
 
 **`HandOverFact`** · `packages/agent-factory/src/base/run-facts.ts:92-105` · type · ×4 files · ×17 uses
@@ -186,18 +199,6 @@ How one opened turn's hand-over ended (contract hand-over-build).
 ```ts
 export async function appendToolFailure(store: string | null, failure: { tool: string; action: string; error: string; agent: string }, by: string): Promise<void>
 ```
-
-<a id="interface-readRunFacts"></a>
-
-**`readRunFacts`** · `packages/agent-factory/src/base/run-facts.ts:404-420` · function · ×4 files · ×5 uses
-
-```ts
-export async function readRunFacts(scope: { wave: string } | "all", options: { samples?: TimeWindow } = {}): Promise<RunFacts>
-```
-
-The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context
-changes) or of every wave, with the machine samples of `options.samples`.
-An empty store answers empty lists; a record file that exists but cannot be read throws.
 
 <a id="interface-TimeWindow"></a>
 

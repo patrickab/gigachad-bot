@@ -265,6 +265,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/architects/` | per plan store (URI-encoded) a folder with the architect's log, turns and lock; `<store>.changed`: empty marker, rewritten after each event of that log |
 | `<home>/planner/` | per primary checkout (URI-encoded) a folder with the log of its planner's runs, each run's brief and session, and the lock |
 | `<home>/workspaces/` | per workspace its record |
+| `<home>/workspace-reviews/<workspace id>/` | the review job's lock and log; `reviews.jsonl`, one line per finished review; `session/`, the reviewer sessions and the diff each was given |
 | `<home>/messages/<url-encoded primary checkout>.jsonl` | messages an older release stored by plan name. Only read: each undelivered one is posted into its repository's pool once (`src/notify/older-plan-messages.ts`) |
 | `<home>/brainstorms/<URI-encoded primary checkout>` | empty file per opened brainstorm, written by `openBrainstorm`: the seats of the repository pools are found through it, so a supervisor whose session mark moved to another repository keeps its seat |
 | `<home>/message-claims.jsonl` | which session is given which pool message: ids and state, never the text (`src/notify/supervisor-inbox.ts`) |
@@ -280,7 +281,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 | `<home>/repos/`, `releases/` | registered repositories; releases (`current`, previous; `users/<commit>/<pid>` marks a process that loaded the plugin from one) |
 | `<root>/<repo>/` (map store) | its map; per plan `owner-notes.md` (appended once per wave at landing) and `run/` (`plan.jsonl`, `plan.fold`, `contract/`, `report.md`) |
 | `<root>/<repo>/<plan>/run/waves/<tag>/<id 8>/` | a wave's home: `wave.jsonl`, `.fold`, `orchestrator/`, `reviews/`, `sessions/` |
-| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.pid` (the `after_merge` hooks; `factory-after-merge.owed` until they passed), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...` |
+| repository git dir | `factory-merge.lock` (a branch's move), `factory-after-merge.pid` (the `after_merge` hooks; `factory-after-merge.owed` until they passed), `factory-merge-pool/targets/<url-encoded branch>/` (a merge queue per target branch; `batch.json` in it: what its last batch passed or failed); refs `refs/factory/...`, among them `reviewed/<tree>`, every tree a reviewer judged, never deleted |
 | `<repo>/../worktrees/<repo>/` | worktrees of pi-slots (`slot-<n>`) and reading folders (`read-<n>`), gate proofs, plans' central worktrees |
 
 **Machine facts** (`<home>/run-facts/machine/`, written and read only by `src/base/run-facts.ts`):
@@ -297,7 +298,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 - `measures`, per wave of the scope: time from its orchestrator's start to its merge, with and without waiting for earlier waves, its releases and coder models, cost, wake-ups by reason and reviews by scope
 - `comparison`, only with `split` (a time or a factory release) and over all waves: these figures of the merged waves before and after it, per set of coder models; waves on both sides are left out
 
-**Figures for programs**: `factory figures.export - --call` (params on stdin, `{"from"?: <ISO time>}`) answers the same figures as rows with lasting keys: one per finished wave, task, agent, review and gate run (`src/stats/figures-export.ts`)
+**Figures for programs**: `factory figures.export - --call` (params on stdin, `{"from"?: <ISO time>}`) answers the same figures as rows with lasting keys: one per finished wave, task, agent, review, workspace review (`workspaceReviews`) and gate run (`src/stats/figures-export.ts`). `reviews.findings` (the same params) answers what those reviews found and what became of it, `reviews.texts` (`{"ids": [1 to 50 review ids]}`) the prompt, patch, tree and report behind them (`src/stats/reviews-export.ts`)
 - No agent's `factory` tool offers it
 - It holds no free text: a new field is an id, a tag, an enum value, a name of a model, tool or gate step, a number, a time or a flag
 - An `id` of a review or gate run is derived from its recorded fact; deriving it differently gives every row its reader stored a second copy

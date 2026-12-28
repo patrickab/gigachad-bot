@@ -1,0 +1,106 @@
+{
+  "version": 1,
+  "release": null,
+  "at": "2025-01-02T11:00:00.000Z",
+  "findings": [
+    {
+      "review": "review-1",
+      "at": "2025-01-02T10:15:00.000Z",
+      "finding": "k3f9",
+      "file": "src/record.ts",
+      "line": 42,
+      "severity": "high",
+      "claim": "The record is written before it is validated.",
+      "failingScenario": "An empty title is stored.",
+      "fix": "Validate first.",
+      "answers": [
+        {
+          "round": 2,
+          "answer": "fixed",
+          "reason": "Validation now runs before the write."
+        }
+      ],
+      "settlements": [
+        {
+          "round": 2,
+          "isSettled": true,
+          "reason": "The write follows the check."
+        }
+      ],
+      "ruling": null,
+      "point": null
+    },
+    {
+      "review": "review-1",
+      "at": "2025-01-02T10:15:00.000Z",
+      "finding": "m7q2",
+      "file": "src/record.ts",
+      "line": 7,
+      "severity": "medium",
+      "claim": "The helper duplicates an existing one.",
+      "failingScenario": "The two drift apart.",
+      "fix": "Reuse the existing helper.",
+      "answers": [
+        {
+          "round": 2,
+          "answer": "rejected",
+          "reason": "They differ in how they trim."
+        }
+      ],
+      "settlements": [
+        {
+          "round": 2,
+          "isSettled": false,
+          "reason": "The difference is not needed."
+        }
+      ],
+      "ruling": {
+        "mustFix": false,
+        "reason": "Both behaviours are wanted."
+      },
+      "point": {
+        "state": "dropped",
+        "why": "Ruled out by the orchestrator."
+      }
+    },
+    {
+      "review": "review-1",
+      "at": "2025-01-02T10:15:00.000Z",
+      "finding": "p5d8",
+      "file": "src/store.ts",
+      "line": null,
+      "severity": "medium",
+      "claim": "The new module has no test.",
+      "failingScenario": null,
+      "fix": null,
+      "answers": [
+        {
+          "round": 2,
+          "answer": "left_open",
+          "reason": "Out of this task's files."
+        }
+      ],
+      "settlements": [],
+      "ruling": null,
+      "point": {
+        "state": "open",
+        "why": null
+      }
+    },
+    {
+      "review": "0197c0de-aaaa-7666-8777-888899990001",
+      "at": "2025-01-02T10:45:00.000Z",
+      "finding": "t2w6",
+      "file": "src/login.ts",
+      "line": 12,
+      "severity": "high",
+      "claim": "An expired token is accepted.",
+      "failingScenario": "A stale session stays signed in.",
+      "fix": "Compare the expiry.",
+      "answers": [],
+      "settlements": [],
+      "ruling": null,
+      "point": null
+    }
+  ]
+}

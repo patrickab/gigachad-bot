@@ -47,7 +47,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×10 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
-| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×6 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
+| [`FactoryCliMissing`](#interface-FactoryCliMissing) | class | ×6 | ×7 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
 | [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
 | [`factory_call`](#interface-factory_call) | function | ×2 | ×3 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
 | [`validated`](#interface-validated) | function | ×1 | ×1 | The factory's *answer* as *model*. | `src/lib/factory_client/factory_cli.py:55-60` |
@@ -73,7 +73,7 @@ The factory refused an action or gave no answer.
 
 <a id="interface-FactoryCliMissing"></a>
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×6 files · ×6 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×6 files · ×7 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)

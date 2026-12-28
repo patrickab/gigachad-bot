@@ -15,9 +15,11 @@ import fcntl
 import os
 from pathlib import Path
 import re
+from typing import BinaryIO
 
 import polars as pl
 from polars.datatypes import DataTypeClass
+from polars.io.plugins import register_io_source
 
 from perf.compact import write_parquet
 from perf.recorder import state_dir
@@ -61,12 +63,17 @@ class Table:
     holds_text : bool
         True -> may hold prompts, code or answers, kept in a folder apart
         False -> ids, tags, numbers, times and flags only
+    is_split_by_day : bool
+        True -> rows are stored apart per UTC day of `at`, for a table too large to rewrite whole. The `at` of a stored
+        key must never change, and an `upsert` is all or nothing per day only
+        False -> one file, an `upsert` is all or nothing
     """
 
     name: str
     schema: pl.Schema
     key: tuple[str, ...]
     holds_text: bool
+    is_split_by_day: bool = False
 
     def __post_init__(self) -> None:
         if not TABLE_NAME_PATTERN.fullmatch(self.name):
@@ -303,26 +310,25 @@ GATES = Table(
 
 
 def scan(table: Table) -> pl.LazyFrame:
-    """Read all rows ever stored, one per key, as they are now; a column or struct field never stored is null."""
+    """Read all rows ever stored, one per key; a column or struct field never stored is null.
+
+    The rows are those stored now; of a table split by day, those stored when the query runs.
+    """
+    if table.is_split_by_day:
+        return _scan_days(table)
     try:
         # Read at once: a file opened later could be replaced between two reads of one query.
         content = _table_path(table).read_bytes()
     except FileNotFoundError:
         return pl.LazyFrame(schema=table.stored_schema)
-    frame = pl.scan_parquet(
-        content,
-        schema=table.stored_schema,
-        missing_columns="insert",
-        extra_columns="ignore",
-        cast_options=pl.ScanCastOptions(missing_struct_fields="insert", extra_struct_fields="ignore"),
-    )
-    return frame.select(table.stored_schema.names())
+    return _scan_file(table, content)
 
 
 def upsert(table: Table, rows: pl.DataFrame) -> None:
     """Store `rows`, each replacing the stored row of its key as a whole, in one step for readers and after a crash.
 
     Raises ValueError and stores nothing when `rows` do not fit the table or the stored rows have another type.
+    In a table split by day, the one step and the check of stored types hold for each day by itself.
     """
     _check_rows(table, rows)
     if rows.is_empty():
@@ -330,14 +336,12 @@ def upsert(table: Table, rows: pl.DataFrame) -> None:
     path = _table_path(table)
     _create_private_folder(path.parent)
     with _write_lock(path):
-        if path.exists():
-            # Not through `scan`: what only a newer checkout's table has must survive an older one's write.
-            stored_rows = pl.read_parquet(path)
-            _check_stored_types(table, stored_rows.schema)
-            kept_rows = stored_rows.join(rows, on=table.key, how="anti")
-            # Relaxed to unite struct fields; it would also widen types, which the check above rules out.
-            rows = pl.concat([kept_rows, rows], how="diagonal_relaxed")
-        write_parquet(rows, path)
+        if not table.is_split_by_day:
+            _upsert_file(table, rows, path)
+            return
+        _create_private_folder(path)
+        for (day,), rows_of_day in rows.group_by(pl.col("at").dt.date()):
+            _upsert_file(table, rows_of_day, path / f"{day}.parquet")
 
 
 def sizes() -> pl.DataFrame:
@@ -347,6 +351,7 @@ def sizes() -> pl.DataFrame:
         _table_size(path, holds_text, growth_start)
         for holds_text in (False, True)
         for path in _tables_folder(holds_text).glob("*.parquet")
+        if _stored_files(path)
     ]
     return pl.DataFrame(table_sizes, schema=SIZES_SCHEMA).sort("table")
 
@@ -363,7 +368,62 @@ def _tables_folder(holds_text: bool) -> Path:
 
 
 def _table_path(table: Table) -> Path:
+    """Return the table's file, or its folder of one file per day."""
     return _tables_folder(table.holds_text) / f"{table.name}.parquet"
+
+
+def _stored_files(table_path: Path) -> list[Path]:
+    """Return the files with the table's rows, oldest day first; none when a split table has no rows yet."""
+    return sorted(table_path.glob("*.parquet")) if table_path.is_dir() else [table_path]
+
+
+def _scan_file(table: Table, source: bytes | BinaryIO) -> pl.LazyFrame:
+    frame = pl.scan_parquet(
+        source,
+        schema=table.stored_schema,
+        missing_columns="insert",
+        extra_columns="ignore",
+        cast_options=pl.ScanCastOptions(missing_struct_fields="insert", extra_struct_fields="ignore"),
+    )
+    return frame.select(table.stored_schema.names())
+
+
+def _scan_days(table: Table) -> pl.LazyFrame:
+    """Read a table split by day one day after the other, of each only the columns the query needs."""
+
+    def read_days(
+        columns: list[str] | None, predicate: pl.Expr | None, row_limit: int | None, _batch_size: int | None
+    ) -> Iterator[pl.DataFrame]:
+        table_path = _table_path(table)
+        if not table_path.exists():
+            return
+        for path in _stored_files(table_path):
+            if row_limit == 0:
+                return
+            # Opened once: a write replaces the file at the path, never the one held open here.
+            with path.open("rb") as file:
+                rows = _scan_file(table, file).select(columns or pl.all())
+                if row_limit is not None:  # Counts rows before the predicate.
+                    first_rows = rows.head(row_limit).collect()
+                    row_limit -= first_rows.height
+                    rows = first_rows.lazy()
+                if predicate is not None:
+                    rows = rows.filter(predicate)
+                yield rows.collect()
+
+    return register_io_source(read_days, schema=table.stored_schema)
+
+
+def _upsert_file(table: Table, rows: pl.DataFrame, path: Path) -> None:
+    """Put `rows` into the file at `path`, whose write lock the caller holds."""
+    if path.exists():
+        # Not through `scan`: what only a newer checkout's table has must survive an older one's write.
+        stored_rows = pl.read_parquet(path)
+        _check_stored_types(table, stored_rows.schema)
+        kept_rows = stored_rows.join(rows, on=table.key, how="anti")
+        # Relaxed to unite struct fields; it would also widen types, which the check above rules out.
+        rows = pl.concat([kept_rows, rows], how="diagonal_relaxed")
+    write_parquet(rows, path)
 
 
 def _create_private_folder(folder: Path) -> None:
@@ -422,17 +482,22 @@ def _is_same_type(stored: pl.DataType | DataTypeClass, declared: pl.DataType | D
 
 def _table_size(path: Path, holds_text: bool, growth_start: datetime) -> dict[str, object]:
     """Return the table's row of `SIZES_SCHEMA`."""
-    content = path.read_bytes()
-    ended_at = pl.read_parquet(content, columns=["at"])["at"]
+    byte_count = 0
+    ended_at_per_file = []
+    for stored_file in _stored_files(path):
+        with stored_file.open("rb") as file:
+            byte_count += os.fstat(file.fileno()).st_size
+            ended_at_per_file.append(pl.read_parquet(file, columns=["at"])["at"])
+    ended_at = pl.concat(ended_at_per_file)
 
     recent_share = (ended_at >= growth_start).sum() / len(ended_at)
     is_old_enough = (ended_at <= growth_start).any()
-    bytes_per_week = len(content) * recent_share / GROWTH_WEEKS if is_old_enough else None
+    bytes_per_week = byte_count * recent_share / GROWTH_WEEKS if is_old_enough else None
     return {
         "table": path.stem,
         "holds_text": holds_text,
         "rows": len(ended_at),
-        "bytes": len(content),
+        "bytes": byte_count,
         "oldest_at": ended_at.min(),
         "newest_at": ended_at.max(),
         "bytes_per_week": bytes_per_week,

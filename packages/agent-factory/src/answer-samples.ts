@@ -3,7 +3,7 @@
  * One sample answer of each published action, and one of `brainstorm.get` with `foldEnded`, typed so `bun run types` checks each.
  * Imports only `answers.ts`: the closed set `answers.test.ts` holds it to.
  */
-import type { BrainstormAnswer, BrainstormDetails, BrainstormSlimAnswer, FiguresExport, Insights, PlanAnswer, WavesListAnswer, WorkspacesListAnswer, WorkspaceView } from "./answers.ts";
+import type { BrainstormAnswer, BrainstormDetails, BrainstormSlimAnswer, FiguresExport, Insights, PlanAnswer, ReviewFindingsExport, ReviewTextsExport, WavesListAnswer, WorkspacesListAnswer, WorkspaceView } from "./answers.ts";
 
 export const ANSWER_SAMPLES: {
   "waves.list": WavesListAnswer;
@@ -15,6 +15,8 @@ export const ANSWER_SAMPLES: {
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
   "figures.export": FiguresExport;
+  "reviews.findings": ReviewFindingsExport;
+  "reviews.texts": ReviewTextsExport;
 } = {
   "waves.list": {
     "version": 1,
@@ -6326,6 +6328,10 @@ export const ANSWER_SAMPLES: {
           {
             "severity": "high",
             "count": 1
+          },
+          {
+            "severity": "medium",
+            "count": 2
           }
         ],
         "usage": {
@@ -6359,6 +6365,53 @@ export const ANSWER_SAMPLES: {
           "cost": 0.4
         },
         "wallMs": 180000
+      }
+    ],
+    "workspaceReviews": [
+      {
+        "id": "0197c0de-aaaa-7666-8777-888899990001",
+        "workspace": "5b1e0c7a-2222-4333-8444-955556666777",
+        "at": "2025-01-02T10:45:00.000Z",
+        "verdict": "rejected",
+        "status": "ok",
+        "session": "0197c0de-aaaa-7666-8777-888899990001",
+        "tier": "big",
+        "model": "openai/gpt",
+        "thinking": "high",
+        "findings": [
+          {
+            "severity": "high",
+            "count": 1
+          }
+        ],
+        "usage": {
+          "input": 100,
+          "output": 1500,
+          "cacheRead": 20000,
+          "cacheWrite": 4000,
+          "cost": 0.4
+        },
+        "wallMs": 90000
+      },
+      {
+        "id": "0197c0de-bbbb-7666-8777-888899990002",
+        "workspace": "5b1e0c7a-2222-4333-8444-955556666777",
+        "at": "2025-01-02T10:40:00.000Z",
+        "verdict": "failed",
+        "status": "aborted",
+        "session": "0197c0de-bbbb-7666-8777-888899990002",
+        "tier": "big",
+        "model": "openai/gpt",
+        "thinking": null,
+        "findings": [],
+        "usage": {
+          "input": 100,
+          "output": 1500,
+          "cacheRead": 20000,
+          "cacheWrite": 4000,
+          "cost": 0.4
+        },
+        "wallMs": 30000
       }
     ],
     "gates": [
@@ -6404,6 +6457,177 @@ export const ANSWER_SAMPLES: {
         "steps": [],
         "tests": null,
         "merges": 2
+      }
+    ]
+  },
+  "reviews.findings": {
+    "version": 1,
+    "release": null,
+    "at": "2025-01-02T11:00:00.000Z",
+    "findings": [
+      {
+        "review": "review-1",
+        "at": "2025-01-02T10:15:00.000Z",
+        "finding": "k3f9",
+        "file": "src/record.ts",
+        "line": 42,
+        "severity": "high",
+        "claim": "The record is written before it is validated.",
+        "failingScenario": "An empty title is stored.",
+        "fix": "Validate first.",
+        "answers": [
+          {
+            "round": 2,
+            "answer": "fixed",
+            "reason": "Validation now runs before the write."
+          }
+        ],
+        "settlements": [
+          {
+            "round": 2,
+            "isSettled": true,
+            "reason": "The write follows the check."
+          }
+        ],
+        "ruling": null,
+        "point": null
+      },
+      {
+        "review": "review-1",
+        "at": "2025-01-02T10:15:00.000Z",
+        "finding": "m7q2",
+        "file": "src/record.ts",
+        "line": 7,
+        "severity": "medium",
+        "claim": "The helper duplicates an existing one.",
+        "failingScenario": "The two drift apart.",
+        "fix": "Reuse the existing helper.",
+        "answers": [
+          {
+            "round": 2,
+            "answer": "rejected",
+            "reason": "They differ in how they trim."
+          }
+        ],
+        "settlements": [
+          {
+            "round": 2,
+            "isSettled": false,
+            "reason": "The difference is not needed."
+          }
+        ],
+        "ruling": {
+          "mustFix": false,
+          "reason": "Both behaviours are wanted."
+        },
+        "point": {
+          "state": "dropped",
+          "why": "Ruled out by the orchestrator."
+        }
+      },
+      {
+        "review": "review-1",
+        "at": "2025-01-02T10:15:00.000Z",
+        "finding": "p5d8",
+        "file": "src/store.ts",
+        "line": null,
+        "severity": "medium",
+        "claim": "The new module has no test.",
+        "failingScenario": null,
+        "fix": null,
+        "answers": [
+          {
+            "round": 2,
+            "answer": "left_open",
+            "reason": "Out of this task's files."
+          }
+        ],
+        "settlements": [],
+        "ruling": null,
+        "point": {
+          "state": "open",
+          "why": null
+        }
+      },
+      {
+        "review": "0197c0de-aaaa-7666-8777-888899990001",
+        "at": "2025-01-02T10:45:00.000Z",
+        "finding": "t2w6",
+        "file": "src/login.ts",
+        "line": 12,
+        "severity": "high",
+        "claim": "An expired token is accepted.",
+        "failingScenario": "A stale session stays signed in.",
+        "fix": "Compare the expiry.",
+        "answers": [],
+        "settlements": [],
+        "ruling": null,
+        "point": null
+      }
+    ]
+  },
+  "reviews.texts": {
+    "version": 1,
+    "release": null,
+    "at": "2025-01-02T11:00:00.000Z",
+    "texts": [
+      {
+        "id": "review-1",
+        "launchRelease": "0123456789abcdef0123456789abcdef01234567",
+        "tree": "9c4f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+        "base": "89abcdef0123456789abcdef0123456789abcdef",
+        "parts": [
+          {
+            "name": "role",
+            "isStable": true,
+            "text": "You review a change."
+          },
+          {
+            "name": "brief",
+            "isStable": false,
+            "text": "Review the record store."
+          }
+        ],
+        "paths": [
+          "src/record.ts",
+          "src/store.ts"
+        ],
+        "patch": "diff --git a/src/record.ts b/src/record.ts\n",
+        "report": "The record is written too early."
+      },
+      {
+        "id": "0197c0de-aaaa-7666-8777-888899990001",
+        "launchRelease": "0123456789abcdef0123456789abcdef01234567",
+        "tree": "9c4f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+        "base": "89abcdef0123456789abcdef0123456789abcdef",
+        "parts": [
+          {
+            "name": "role",
+            "isStable": true,
+            "text": "You review a change."
+          },
+          {
+            "name": "brief",
+            "isStable": false,
+            "text": "Review the record store."
+          }
+        ],
+        "paths": [
+          "src/record.ts",
+          "src/store.ts"
+        ],
+        "patch": "diff --git a/src/record.ts b/src/record.ts\n",
+        "report": "The record is written too early."
+      },
+      {
+        "id": "review-2",
+        "launchRelease": null,
+        "tree": null,
+        "base": null,
+        "parts": null,
+        "paths": null,
+        "patch": null,
+        "report": null
       }
     ]
   }

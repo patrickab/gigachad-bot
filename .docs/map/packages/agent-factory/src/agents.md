@@ -140,6 +140,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`sumAll`](agents/metrics.ts.md#interface-sumAll) | function | ×3 | ×6 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
 | [`taskMap`](agents/context-map.ts.md#interface-taskMap) | function | ×3 | ×3 | The map of a task's `paths` (repository-relative files or directories; none = the root): the index of directories and… | `packages/agent-factory/src/agents/context-map.ts:101-105` |
 | [`transcriptItems`](agents/thread-transcript.ts.md#interface-transcriptItems) | function | ×3 | ×3 | The thread's transcript items after the first `skip`, oldest first, over all their pages. | `packages/agent-factory/src/agents/thread-transcript.ts:51-59` |
+| [`AgentContext`](agents/agent-contexts.ts.md#interface-AgentContext) | type | ×2 | ×4 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`FlowTask`](agents/wave-flow.ts.md#interface-FlowTask) | interface | ×2 | ×3 |  | `packages/agent-factory/src/agents/wave-flow.ts:14-19` |
 | [`Kept`](agents/metrics.ts.md#interface-Kept) | interface | ×2 | ×8 | A final wave's kept record: its runs and task facts, not sums, and its table. `began`: its start event, else its… | `packages/agent-factory/src/agents/metrics.ts:50-56` |
 | [`PoolKind`](agents/messages.ts.md#interface-PoolKind) | interface | ×2 | ×5 | Who is in the pools whose names start with `&lt;name>/`. | `packages/agent-factory/src/agents/messages.ts:17-19` |
@@ -161,6 +162,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`openMessageHost`](agents/message-host.ts.md#interface-openMessageHost) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/message-host.ts:44-105` |
 | [`pendingPosts`](agents/message-client.ts.md#interface-pendingPosts) | function | ×2 | ×2 | Every post with undelivered messages. One whose messages all go back when fetched is listed too. Every look asks this,… | `packages/agent-factory/src/agents/message-client.ts:55-59` |
 | [`pointClientAt`](agents/message-client.ts.md#interface-pointClientAt) | function | ×2 | ×5 | The client of this process talks to `host` instead of the tool server; null: the tool server again. For tests. | `packages/agent-factory/src/agents/message-client.ts:27-29` |
+| [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×2 | ×3 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`readHandOver`](agents/hand-over.ts.md#interface-readHandOver) | function | ×2 | ×2 | What the opened turn handed over. Repeatable, also by another process after a crash; marks nothing. | `packages/agent-factory/src/agents/hand-over.ts:100-107` |
 | [`readScout`](agents/scouts.ts.md#interface-readScout) | function | ×2 | ×2 |  | `packages/agent-factory/src/agents/scouts.ts:281-285` |
 | [`readToolFailures`](agents/tool-failures.ts.md#interface-readToolFailures) | function | ×2 | ×4 | The failures of `store`'s log, or with null of the factory home's, oldest first. | `packages/agent-factory/src/agents/tool-failures.ts:51-56` |
@@ -179,7 +181,6 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`threadContract`](agents/tool-server.ts.md#interface-threadContract) | function | ×2 | ×3 | The contract `name` as the thread of `record` was started with it; undefined when it has no such tool. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
 | [`toolServerPaths`](agents/tool-server.ts.md#interface-toolServerPaths) | function | ×2 | ×2 | The tool server's files: control socket, kit state, kept port, message store, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:115-128` |
 | [`wakeExplainers`](agents/explainers.ts.md#interface-wakeExplainers) | function | ×2 | ×2 | Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every… | `packages/agent-factory/src/agents/explainers.ts:108-115` |
-| [`AgentContext`](agents/agent-contexts.ts.md#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
 | [`CACHE_RETENTION`](agents/agent-roles.ts.md#interface-CACHE_RETENTION) | constant | ×1 | ×2 | The one cache retention of every agent's pi. | `packages/agent-factory/src/agents/agent-roles.ts:389` |
 | [`CALL_PARAMS`](agents/subagents.ts.md#interface-CALL_PARAMS) | constant | ×1 | ×2 | The parameters of every type that say how a call is made: no part of the agent's brief or of its record, and not a… | `packages/agent-factory/src/agents/subagents.ts:37-40` |
 | [`ContextInputs`](agents/context-launcher.ts.md#interface-ContextInputs) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/context-launcher.ts:72` |
@@ -252,7 +253,6 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`planScouts`](agents/scouts.ts.md#interface-planScouts) | function | ×1 | ×1 | Every scout of `plan` (its store), oldest first. | `packages/agent-factory/src/agents/scouts.ts:402-417` |
 | [`rangedReadDecision`](agents/thread-agent.ts.md#interface-rangedReadDecision) | function | ×1 | ×1 | Allows a call, an unranged `read` ranged from the file start. | `packages/agent-factory/src/agents/thread-agent.ts:72-75` |
 | [`rateLimitWait`](agents/rate-limit-wait.ts.md#interface-rateLimitWait) | function | ×1 | ×1 | The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up. | `packages/agent-factory/src/agents/rate-limit-wait.ts:59-76` |
-| [`readAgentContexts`](agents/agent-contexts.ts.md#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`readMapReport`](agents/map-use.ts.md#interface-readMapReport) | function | ×1 | ×1 | The map report last written for `store`; null before any. | `packages/agent-factory/src/agents/map-use.ts:89-92` |
 | [`readMapUse`](agents/map-use.ts.md#interface-readMapUse) | function | ×1 | ×1 | The uses of `plan`, oldest first. | `packages/agent-factory/src/agents/map-use.ts:62-73` |
 | [`readSessionEntries`](agents/thread-transcript.ts.md#interface-readSessionEntries) | function | ×1 | ×1 | The session's entries in Pi's shapes: its file's entries merged in time order with its threads' transcripts as message… | `packages/agent-factory/src/agents/thread-transcript.ts:302-322` |
@@ -762,6 +762,14 @@ export async function transcriptItems(engine: Engine, thread: SessionId, skip = 
 
 The thread's transcript items after the first `skip`, oldest first, over all their pages.
 
+**`AgentContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:29` · type · ×2 files · ×4 uses
+
+```ts
+export type AgentContext
+```
+
+One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens.
+
 **`FlowTask`** · `packages/agent-factory/src/agents/wave-flow.ts:14-19` · interface · ×2 files · ×3 uses
 
 ```ts
@@ -935,6 +943,14 @@ export function pointClientAt(host: MessageHost | null): void
 
 The client of this process talks to `host` instead of the tool server; null: the tool server again. For tests.
 
+**`readAgentContexts`** · `packages/agent-factory/src/agents/agent-contexts.ts:45-62` · function · ×2 files · ×3 uses
+
+```ts
+export async function readAgentContexts(session: AgentSession): Promise<AgentContext[]>
+```
+
+The session's launches in file order; lines before any launch are skipped.
+
 **`readHandOver`** · `packages/agent-factory/src/agents/hand-over.ts:100-107` · function · ×2 files · ×2 uses
 
 ```ts
@@ -1079,14 +1095,6 @@ export async function wakeExplainers(repo?: string, env: RunnerEnv = process.env
 ```
 
 Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every repository woken before.
-
-**`AgentContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:29` · type · ×1 files · ×3 uses
-
-```ts
-export type AgentContext
-```
-
-One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens.
 
 **`CACHE_RETENTION`** · `packages/agent-factory/src/agents/agent-roles.ts:389` · constant · ×1 files · ×2 uses
 
@@ -1640,14 +1648,6 @@ export async function rateLimitWait(model: string, retriesUsed: number): Promise
 ```
 
 The wait before the next run of an agent on `model` (provider/id) that hit a rate limit; null: its retries are used up.
-
-**`readAgentContexts`** · `packages/agent-factory/src/agents/agent-contexts.ts:45-62` · function · ×1 files · ×1 uses
-
-```ts
-export async function readAgentContexts(session: AgentSession): Promise<AgentContext[]>
-```
-
-The session's launches in file order; lines before any launch are skipped.
 
 **`readMapReport`** · `packages/agent-factory/src/agents/map-use.ts:89-92` · function · ×1 files · ×1 uses
 
