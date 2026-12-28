@@ -14,7 +14,7 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-/** The topic's log, its folder created, written through `Log` as the plugin's writes do. */
+/** The topic's log, its folder created. */
 async function logOf(path: string) {
   const segments = path.split("/");
   const folder = join(root, "user", ...segments.slice(0, -1));

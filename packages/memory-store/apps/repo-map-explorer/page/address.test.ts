@@ -1,4 +1,3 @@
-// Tests the normalisation of pasted explorer server addresses (contract explorer-app, "Server address").
 import { describe, expect, test } from "bun:test";
 import { normalizeServerAddress } from "./address.ts";
 

@@ -1,31 +1,37 @@
-// Model listing and lookup of the Pi adapter, limited to the providers the bridge may serve.
-// - Consumes a pi-ai `Models` collection (Pi's `ModelRuntime` in production) and the Vibe plan's model list in Pi's
-//   agent dir.
-// - Provides `listedModels`, `findServedModel` and `resolveModel` (404 on unknown or unlisted).
-// - Listing needs a usable login, lookup does not: an Anthropic model resolves without one.
+// The models the bridge serves: never Codex's, and of Mistral's only those on the Vibe plan where a list of them exists.
+// Listing needs a usable login, lookup does not: an Anthropic model resolves without one.
 import { type Api, getSupportedThinkingLevels, type Model, type Models } from "@earendil-works/pi-ai";
 import { getAgentDir } from "@earendil-works/pi-coding-agent";
 import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { CompletionError, type CompletionModel } from "../contract";
 
-/**
- * Mistral ids on the user's Vibe plan, written by `~/.os/scripts/sync-vibe-models.mjs`.
- * Absent file means no restriction; Pi cannot hide built-in models, so the adapter filters.
- */
-function vibePlanModels(): Set<string> | undefined {
+/** Whether a Mistral id is on the Vibe plan: any id without a list, none with an unreadable or damaged one. */
+function readVibePlan(): (modelId: string) => boolean {
+  const path = join(getAgentDir(), "vibe-plan-models.json");
   try {
-    return new Set<string>(JSON.parse(readFileSync(join(getAgentDir(), "vibe-plan-models.json"), "utf8")));
-  } catch {
-    return undefined;
+    const ids: unknown = JSON.parse(readFileSync(path, "utf8"));
+    const isIdList = Array.isArray(ids) && ids.every((id) => typeof id === "string");
+    if (!isIdList) throw new Error("not a list of model ids");
+    const plan = new Set(ids);
+    return (modelId) => plan.has(modelId);
+  } catch (error) {
+    const { code } = error as NodeJS.ErrnoException;
+    if (code === "ENOENT") return () => true;
+    // Without the error's text, which can quote the file
+    const reason = code ? `unreadable (${code})` : "damaged";
+    console.warn(`completion-bridge: no Mistral model is served, ${path} is ${reason}`);
+    return () => false;
   }
 }
 
-function isOnPlan(model: Model<Api>): boolean {
-  return model.provider !== "mistral" || (vibePlanModels()?.has(model.id) ?? true);
+/** A filter for the models the Vibe plan allows, which reads the plan's list at most once. */
+function vibePlanFilter(): (model: Model<Api>) => boolean {
+  let isOnPlan: ((modelId: string) => boolean) | undefined;
+  return (model) => model.provider !== "mistral" || (isOnPlan ??= readVibePlan())(model.id);
 }
 
-/** Anthropic (subscription) plus providers with an API key (`models.json` custom ones like `ollama` too), never Codex. */
+/** Anthropic's subscription and every provider with an API key, never Codex. */
 async function isListedProvider(models: Models, providerId: string): Promise<boolean> {
   if (providerId === "openai-codex") return false;
   if (providerId === "anthropic") return true;
@@ -39,7 +45,7 @@ export async function findServedModel(models: Models, id: string): Promise<Model
     slash > 0
       ? models.getModel(id.slice(0, slash), id.slice(slash + 1))
       : models.getModels().find((candidate) => candidate.id === id);
-  if (!model || !isOnPlan(model)) return undefined;
+  if (!model || !vibePlanFilter()(model)) return undefined;
   return (await isListedProvider(models, model.provider)) ? model : undefined;
 }
 
@@ -51,13 +57,14 @@ export async function resolveModel(models: Models, id: unknown): Promise<Model<A
   return model;
 }
 
-/** The models with a usable login, each with its Pi thinking ladder. */
+/** The models with a usable login. */
 export async function listedModels(models: Models): Promise<CompletionModel[]> {
   const available = await models.getAvailable();
   const providers = [...new Set(available.map((model) => model.provider))];
   const listed = new Set(
     (await Promise.all(providers.map(async (id) => ((await isListedProvider(models, id)) ? id : undefined)))).filter(Boolean),
   );
+  const isOnPlan = vibePlanFilter();
   return available
     .filter((model) => listed.has(model.provider) && isOnPlan(model))
     .map((model) => ({

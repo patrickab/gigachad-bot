@@ -1,4 +1,3 @@
-/** Tests of ts/views/render.ts: the index text (one exact whole text, the rest by containment) and the map views. */
 import { expect, test } from "bun:test";
 import { renderNote } from "../notes/render.ts";
 import type { FileInterface, NoteRead } from "../notes/types.ts";

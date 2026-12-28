@@ -2,6 +2,42 @@
 
 # 2026-12-28
 
+## docs(eval): performance and factory evaluation follow one short standard
+
+*Brainstorm plan shared-eval*
+
+- The weekly performance and factory rounds now follow one short standard, `.docs/evaluation.md`: how to state a figure, compare it and judge it (keep, revert or hold)
+- What a later round still has to measure now stands in one file per area, `skills/analyze-performance/open-measurements.md` and `skills/analyze-factory/open-measurements.md`
+- Both analysis skills tell a round to read that file first, close what can be answered, and add new questions at the end
+- The open questions from the existing performance reports moved there, and the reports link to them
+
+<details><summary>What changed</summary>
+
+- A skill for another area can start from `.docs/evaluation.md`: it holds the terms, the form of an open measurement and the duties of a round
+- `perf/README.md` says where open measurements lie, and `AGENTS.md` lists the new document and names the factory records
+- Report figures, commands and baselines are unchanged
+
+</details>
+
+## feat(eval): the factory's figures are kept as Parquet and read with Polars, as the performance records are
+
+*Brainstorm plan shared-eval*
+
+- Factory analyses with the skill `analyze-factory` now read stored figures instead of fetching everything anew each time. Their reports begin with how much space the records take and how fast they grow
+- The figures of finished waves, tasks, agents, reviews and gate runs are kept for good on this machine, even after the factory forgets a wave
+- The backend adds new figures at start and every hour. To do it by hand, run `uv run python -m perf.factory_export`
+- This starts once the factory is promoted to a release that includes this change. Until then the records stay empty
+- Some medians in the analyses differ slightly from before: with an even number of values they are now the mean of the two middle ones
+
+<details><summary>What changed</summary>
+
+- New factory action `figures.export`: one row per finished wave, task, agent, review and gate run, from the same computations as `insights`. It is for programs and not offered to agents
+- `perf.factory_records` stores and reads the tables as Parquet with Polars. Tables that hold texts go into a separate folder; none exists yet
+- The records lie in `~/.local/state/gigachad-bot/factory-records`; `GIGACHAD_FACTORY_RECORDS_DIR` moves them
+- New columns and new nested fields need no migration. Removing or retyping one does
+
+</details>
+
 ## feat(factory): plan tree in the sidebar, plan pages at the right
 
 *Interactive session*

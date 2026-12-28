@@ -1,25 +1,6 @@
 /**
- * The overview of a directory: the version a tree shows, with its stale reasons, and its writing (`writeOverview`).
- *
- * - Consumes the commit readers of ts/module-map (`readTreeAt`, `readHeadersAt`), `headCommit` of ts/git.ts,
- *   the stored versions of ts/pages/overviews.ts, the staleness rule of ts/pages/staleness.ts and `resolveStore` of
- *   ts/store.ts
- * - Provides the operation `writeOverview` of the contract repo-map-pages, `checkAuthor` to the note writers,
- *   `changeRowLine` to the renderers, and `directoriesFrom`, `directoryContentsOf`, `overviewsForTree` and
- *   `overviewWithReasons` to ts/notes/snapshot.ts, whose reads show the versions and stale reasons
- * - A write checks against the tree of a commit, never the working tree; it resolves its store through `resolveStore`
- *   (the store under the memory-store root, whatever the checkout holds)
- * - Which version a directory shows depends on the texts chosen for its children, theirs on their children's and so on:
- *   a write reads the headers and overview logs of the directory and everything below it, never those beside it
- * - An overview is free prose (`text`) or structured (`parts`, validated and refused with `invalid_overview` before any
- *   append); a structured version stores the rendering of its parts with the where-to-change rows as text, whose first
- *   line is the summary; the parents' baselines compare that stored text, so unchanged parts render the same text and
- *   no stored version turns stale
- * - A structured overview reads with `text` rendered from its parts at the read, the where-to-change rows included,
- *   also for versions stored before
- * - A structured description may be empty (stored as ""); no rendering prints an empty paragraph for it
- * - A tree's paths are grouped by parent once per tree object (cached weakly), so reading every directory stays linear;
- *   this assumes a `ModuleTree` is never mutated after it is read
+ * The overview of a directory: which version a tree shows and why it is stale, and writing or confirming a version
+ * against the tree of a commit.
  */
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
@@ -31,13 +12,24 @@ import {
   type ChangeRow,
   type DirectoryPath,
   type Overview,
+  type OverviewConfirm,
+  type OverviewContent,
   type OverviewParts,
   type OverviewPartsWrite,
   type OverviewWrite,
   type PageFile,
   type WriteResult,
 } from "../types.ts";
-import { appendOverview, overviewVersions, versionForBaseline, type Baseline, type StoredOverview } from "./overviews.ts";
+import {
+  appendConfirm,
+  appendOverview,
+  overviewVersions,
+  versionForBaseline,
+  type AppendResult,
+  type Baseline,
+  type StoredOverview,
+  type VersionAppend,
+} from "./overviews.ts";
 import { pageBaseline, staleReasons } from "./staleness.ts";
 
 const MAX_TEXT_CHARACTERS = 4_000;
@@ -45,11 +37,10 @@ const ROOT_DIRECTORY = "";
 
 /** The own files of a directory with their headers, and its child directories. */
 export interface DirectoryContents {
-  files: PageFile[];
-  childPaths: DirectoryPath[];
+  readonly files: readonly PageFile[];
+  readonly childPaths: readonly DirectoryPath[];
 }
 
-/** A directory of the tree of a commit: its own files with headers and its child directories. */
 interface DirectoryAt extends DirectoryContents {
   directory: DirectoryPath;
   commit: string;
@@ -64,19 +55,19 @@ function parentOf(path: string): DirectoryPath {
   return segments.slice(0, -1).join("/");
 }
 
+/** The own files and child directories of a directory, each in tree order. */
 interface OwnPaths {
-  filePaths: string[];
-  childPaths: DirectoryPath[];
+  readonly filePaths: readonly string[];
+  readonly childPaths: readonly DirectoryPath[];
 }
 
 const NO_OWN_PATHS: OwnPaths = { filePaths: [], childPaths: [] };
 
-/** Each tree's paths grouped by parent, built once per tree so a read of all directories stays linear in the paths. */
-const ownPathsByTree = new WeakMap<ModuleTree, Map<DirectoryPath, OwnPaths>>();
+// Grouped once per tree, else a read of all directories would go through all paths for each of them
+const ownPathsByTree = new WeakMap<ModuleTree, ReadonlyMap<DirectoryPath, OwnPaths>>();
 
-/** The paths of `tree` grouped by their parent directory, each group in tree order. */
-function groupByParent(tree: ModuleTree): Map<DirectoryPath, OwnPaths> {
-  const groups = new Map<DirectoryPath, OwnPaths>();
+function groupByParent(tree: ModuleTree): ReadonlyMap<DirectoryPath, OwnPaths> {
+  const groups = new Map<DirectoryPath, { filePaths: string[]; childPaths: DirectoryPath[] }>();
   for (const path of tree.paths) {
     const parent = parentOf(path);
     let group = groups.get(parent);
@@ -90,7 +81,6 @@ function groupByParent(tree: ModuleTree): Map<DirectoryPath, OwnPaths> {
   return groups;
 }
 
-/** The own file paths and child directories of `directory` in `tree`; callers must not mutate them. */
 function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): OwnPaths {
   let groups = ownPathsByTree.get(tree);
   if (groups === undefined) {
@@ -117,10 +107,12 @@ export function directoryContentsOf(
 ): DirectoryContents {
   const { filePaths, childPaths } = ownPathsOf(tree, directory);
   const files = filePaths.map((path) => ({ path, header: headers.get(path) ?? null }));
-  return { files, childPaths: [...childPaths] };
+  return { files, childPaths };
 }
 
-async function readDirectoryAt(repositoryDir: string, directory: DirectoryPath, commit: string): Promise<DirectoryAt> {
+/** The directory an overview is written for, at the commit it names, else HEAD; throws `no_such_directory`. */
+async function readDirectoryAt({ repositoryDir, directory, commit: namedCommit }: OverviewConfirm): Promise<DirectoryAt> {
+  const commit = namedCommit ?? (await headCommit(repositoryDir));
   const tree = await readTreeAt(repositoryDir, commit);
   const isDirectoryOfTree = directory === ROOT_DIRECTORY || tree.paths.includes(`${directory}/`);
   if (!isDirectoryOfTree) {
@@ -131,16 +123,15 @@ async function readDirectoryAt(repositoryDir: string, directory: DirectoryPath, 
   return { directory, commit, tree, headers, ...directoryContentsOf(tree, directory, headers) };
 }
 
-/** The baseline of `contents` with the overviews chosen for its children. */
 function baselineOf(contents: DirectoryContents, overviews: Map<DirectoryPath, StoredOverview>): Baseline {
+  // The text stored at the write, not its rendering today: a changed rendering must mark no parent stale
   const childOverviewTexts = new Map(contents.childPaths.map((path) => [path, overviews.get(path)?.text ?? null]));
   return pageBaseline(contents.files, childOverviewTexts);
 }
 
 /**
- * The overview each directory of `versionsByDirectory` shows in `tree`.
- *
- * `versionsByDirectory` must cover every directory below each of its directories: a parent's choice follows its children's.
+ * The overview each directory of `versionsByDirectory` shows in `tree`; a directory missing there counts as having none,
+ * which can change the version its parent shows.
  */
 export function overviewsForTree(
   tree: ModuleTree,
@@ -164,7 +155,6 @@ async function overviewsAt({ directory, tree, headers }: DirectoryAt, store: Res
   return overviewsForTree(tree, headers, versionsByDirectory);
 }
 
-/** The stored parts; a free-prose version reads with its text as description and no summary. */
 function partsOf(stored: StoredOverview): OverviewParts {
   return stored.parts ?? { summary: null, description: stored.text, boundaries: [], whereToChange: [] };
 }
@@ -195,13 +185,12 @@ function isOneLine(value: string): boolean {
   return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }
 
-/** Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. */
+/** Throws `invalid_author` unless role and id are each one non-empty line. */
 export function checkAuthor(author: Author): void {
   if (isOneLine(author.role) && isOneLine(author.id)) return;
   throw new RepoMapError("invalid_author", `author role and id must each be one non-empty line, got ${JSON.stringify(author)}`);
 }
 
-/** The trimmed text; throws when it is empty or over the limit. */
 function checkedText(text: string): string {
   const trimmed = text.trim();
   if (trimmed === "") throw new RepoMapError("invalid_text", "overview text is empty");
@@ -215,7 +204,6 @@ function invalidOverview(field: string, reason: string): RepoMapError {
   return new RepoMapError("invalid_overview", `overview ${field} ${reason}`);
 }
 
-/** The trimmed `value`; throws `invalid_overview` naming `field` unless it is one non-empty line of at most `maxChars`. */
 function checkedLine(field: string, value: string, maxChars = Number.POSITIVE_INFINITY): string {
   if (!isOneLine(value)) throw invalidOverview(field, `must be one non-empty line, got ${JSON.stringify(value)}`);
   const trimmed = value.trim();
@@ -239,7 +227,7 @@ function checkedRow(row: ChangeRow, index: number): ChangeRow {
   return { change, paths };
 }
 
-/** The trimmed, normalised parts; throws `invalid_overview` on every field check that needs no tree. */
+/** The parts trimmed and normalised; the rows' paths are not checked against the tree yet. */
 function checkedParts(parts: OverviewPartsWrite): OverviewParts {
   return {
     summary: checkedLine("summary", parts.summary, MAX_LINE_CHARS),
@@ -249,13 +237,12 @@ function checkedParts(parts: OverviewPartsWrite): OverviewParts {
   };
 }
 
-/** True when `path` is a file or a non-root directory of `tree` strictly below `directory`, in the map's form. */
+/** Whether `path` is a file or directory of `tree` strictly below `directory`, written without a trailing "/". */
 function isMapPathBelow(tree: ModuleTree, directory: DirectoryPath, path: string): boolean {
   const isMapPath = !path.endsWith("/") && (tree.paths.includes(path) || tree.paths.includes(`${path}/`));
   return isMapPath && isBelow(directory, path);
 }
 
-/** Throws `invalid_overview` for the first row path that is no file or directory of the map inside the directory. */
 function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
   parts.whereToChange.forEach((row, index) => {
     const outsidePath = row.paths.find((path) => !isMapPathBelow(directoryAt.tree, directoryAt.directory, path));
@@ -268,7 +255,6 @@ function checkRowPaths(parts: OverviewParts, directoryAt: DirectoryAt): void {
   });
 }
 
-/** The markdown sections readers see: summary, description when not empty, boundaries, where-to-change rows. */
 function shownSections(parts: OverviewParts): string[] {
   const sections = [parts.summary ?? ""];
   if (parts.description !== "") sections.push(parts.description);
@@ -284,44 +270,47 @@ export function changeRowLine({ change, paths }: ChangeRow): string {
   return `${change}: ${paths.map((path) => `\`${path}\``).join(", ")}`;
 }
 
-/** The stored and shown text of a structured overview; its first line is the summary. */
+/** The text of a structured overview; its first line is the summary. */
 function renderPartsText(parts: OverviewParts): string {
   return shownSections(parts).join("\n\n");
 }
 
-/** The new version's text and parts, checked before any tree is read; both undefined = confirm. */
-function checkedContent(write: OverviewWrite): { text?: string; parts?: OverviewParts } {
-  if (write.text !== undefined && write.parts !== undefined) throw invalidOverview("write", "gives both text and parts");
-  if (write.parts !== undefined) {
-    const parts = checkedParts(write.parts);
-    return { text: renderPartsText(parts), parts };
+/** The text of a new version with the parts it renders, none for free prose. */
+function checkedContent({ text, parts }: OverviewContent): { text: string; parts?: OverviewParts } {
+  // Input from outside the type system can hold both or neither
+  if (text !== undefined && parts !== undefined) throw invalidOverview("write", "gives both text and parts");
+  if (parts !== undefined) {
+    const storedParts = checkedParts(parts);
+    return { text: renderPartsText(storedParts), parts: storedParts };
   }
-  return { text: write.text === undefined ? undefined : checkedText(write.text) };
+  if (text === undefined) throw invalidOverview("write", "gives neither text nor parts");
+  return { text: checkedText(text) };
 }
 
-/**
- * Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`.
- *
- * - `text` writes free prose, `parts` a structured overview, neither confirms the shown version
- * - Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing
- */
+/** Store a new overview of a directory in place of the version `base`; a refusal stores nothing. */
 export async function writeOverview(write: OverviewWrite): Promise<WriteResult> {
   checkAuthor(write.author);
-  const { text, parts } = checkedContent(write);
-  const commit = write.commit ?? (await headCommit(write.repositoryDir));
-  const directoryAt = await readDirectoryAt(write.repositoryDir, write.directory, commit);
-  if (parts !== undefined) checkRowPaths(parts, directoryAt);
-  const store = await resolveStore(write.repositoryDir, { store: write.store, root: write.root });
-  const baseline = baselineOf(directoryAt, await overviewsAt(directoryAt, store));
+  const content = checkedContent(write);
+  const directoryAt = await readDirectoryAt(write);
+  if (content.parts !== undefined) checkRowPaths(content.parts, directoryAt);
+  return storeVersion(write, directoryAt, (store, version) => appendOverview(store, { ...version, ...content }));
+}
 
-  const result = await appendOverview(store, {
-    directory: write.directory,
-    base: write.base,
-    author: write.author,
-    text,
-    parts,
-    baseline,
-  });
+/** Store that the version `base` still holds: a new version with its text and parts, no longer stale. */
+export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult> {
+  checkAuthor(confirm.author);
+  return storeVersion(confirm, await readDirectoryAt(confirm), appendConfirm);
+}
+
+async function storeVersion(
+  request: OverviewConfirm,
+  directoryAt: DirectoryAt,
+  append: (store: ResolvedStore, version: VersionAppend) => Promise<AppendResult>,
+): Promise<WriteResult> {
+  const { directory, base, author } = request;
+  const store = await resolveStore(request.repositoryDir, { store: request.store, root: request.root });
+  const baseline = baselineOf(directoryAt, await overviewsAt(directoryAt, store));
+  const result = await append(store, { directory, base, author, baseline });
   if (!result.ok) return { ok: false, reason: "stale_base", current: overviewOf(result.current, baseline) };
   return { ok: true, overview: overviewOf(result.stored, baseline) };
 }

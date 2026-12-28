@@ -26,7 +26,7 @@
   with the reason. The first app of a pool always starts
 - `maintain` runs on a schedule (`lib.previews.preview_cleanup`): an unused app is frozen, compressed into swap once memory gets
   short, and ended after its `idle_stop_s`, or already after `IDLE_SECONDS` while the machine is scarce of CPU or memory
-  (`_is_scarce`). An ended app keeps ports, checkout and database for a quick start, until it is unused for
+  (`is_machine_scarce`). An ended app keeps ports, checkout and database for a quick start, until it is unused for
   `REMOVE_SECONDS`, or for `IDLE_SECONDS` while few preview ports are left. Apps in use are never touched
 - A slot `maintain` removes is marked not built first, under both locks: no claim picks it from then on, and its slow
   removal holds its own lock alone. Its state goes last, so its name and ports stay taken until nothing of it is left
@@ -59,7 +59,13 @@ import urllib.error
 from pydantic import BaseModel, Field, TypeAdapter, ValidationError
 
 from lib.foundation.git import GitError, main_checkout, snapshot_tree
-from lib.foundation.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
+from lib.foundation.machine_settings import (
+    MachineFileError,
+    MachineSettings,
+    MachineSettingsUnavailable,
+    is_machine_scarce,
+    machine_settings,
+)
 from lib.previews.preview_runtime import (
     DIRECT_OPENER,
     AppConfig,
@@ -296,7 +302,7 @@ def maintain() -> dict[str, str]:
                 is_to_be_removed = True
             elif not state.processes:
                 continue
-            elif idle_seconds > _idle_seconds(state) or (idle_seconds > IDLE_SECONDS and _is_scarce(settings)):
+            elif idle_seconds > _idle_seconds(state) or (idle_seconds > IDLE_SECONDS and is_machine_scarce()):
                 _end(state, {process.name for process in state.processes})
                 done[state.task_id] = "stopped"
             elif idle_seconds > IDLE_SECONDS and not state.is_frozen and _set_frozen(state, True):
@@ -849,15 +855,6 @@ def _idle_seconds(state: SlotState) -> int:
 def _available_memory_mb() -> int:
     lines = Path("/proc/meminfo").read_text().splitlines()
     return next(int(line.split()[1]) // 1024 for line in lines if line.startswith("MemAvailable:"))
-
-
-def _is_scarce(settings: MachineSettings) -> bool:
-    """More work than cores or too little free memory; the same rule closes thread browsers (genai-host, `isMachineScarce`)."""
-    return _load() > settings.cores or _available_memory_mb() < settings.app_stop_below_mb
-
-
-def _load() -> float:
-    return os.getloadavg()[0]
 
 
 def _cpu_wait_percent() -> float:

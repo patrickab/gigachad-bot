@@ -1,8 +1,3 @@
-/**
- * Tests of ./measure.ts: tree parsing on text, measuring with a fake `repomix`.
- *
- * - The fake `repomix` goes first on PATH; the real one never runs
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { chmodSync, mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -11,7 +6,7 @@ import { measureTokens, parseTokenCountTree } from "./measure.ts";
 
 const ESC = "\x1b";
 
-/** The contract's verified Repomix 1.19.0 tree, wrapped in spinner lines, ANSI escapes and the next section. */
+/** A real Repomix 1.19.0 tree, wrapped in spinner lines, ANSI escapes and the next section. */
 const REPOMIX_STDOUT = [
   `\r${ESC}[K${ESC}[?25l⠋ Generating output...`,
   `${ESC}[?25h`,
@@ -54,7 +49,6 @@ function createRepository(): string {
   return repositoryDir;
 }
 
-/** Puts a `repomix` first on PATH that prints `stdout`, writes `stderr` and exits with `exitCode`. */
 function installFakeRepomix(stdout: string, stderr: string, exitCode: number): void {
   const binDirectory = createTemporaryDirectory("repo-map-scouting-measure-bin-");
   writeFileSync(join(binDirectory, "stdout.txt"), stdout);

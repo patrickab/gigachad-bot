@@ -1,20 +1,6 @@
 /**
- * Affected tests: which test files a set of changed paths can affect, or `all` with one reason (contract
- * repo-map-affected-tests). Selection only: runs no test.
- *
- * - `affectedTests` is the imperative shell: the changed set (paths, and `git diff` against `base` of ts/git.ts), the
- *   graph's files (readGraphFiles of ts/module-map/tree.ts: map files and test files) and their analyses
- *   (readTreeAnalyses of ts/notes/read.ts with those files as the tree, so imports may resolve to test helpers)
- * - `selectAffectedTests` is the pure decision over the graph and the changed set
- *   - The changed paths are looked at in sorted order; documentation is skipped, the first path a row of `all` holds
- *     for gives the reason
- *   - Python runs the `__init__.py` files above a file, pytest the `conftest.py` files above a test and vitest the
- *     `vitest.setup.ts` above a test: they count as imported by it
- *   - So do the bun and vitest configurations above a test, which count as importing the files they name for the test
- *     run. They are read, never executed: one whose files cannot be told makes every answer `all`
- *   - A graph file that parsed with errors counts as importing every changed file: its imports may be lost
- * - Where the contract names no case the answer is `all`: a wrong answer may cost a slower gate, never a missed test
- * - Reads only: creates nothing but the checkout record of resolveStore and the parse cache
+ * Selects the test files that a set of changed paths can affect through the import graph and the bun and vitest
+ * configurations, or answers `all` with a reason where they cannot tell; documentation affects nothing. Runs no test.
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
@@ -41,13 +27,12 @@ export type AffectedTests = ({ all: false; reason: null; tests: string[] } | { a
 
 type TestRunner = "bun" | "vitest";
 
-/** One file of the import graph as the decision needs it. */
 export interface GraphFile {
   isTest: boolean;
   hasContent: boolean;
   /** null: not analysed (no grammar or no content). */
   outcome: ParseOutcome | null;
-  /** The graph files its imports resolve to, for a test configuration also those it names for the test run. */
+  /** For a test configuration, also the files it names for the test run. */
   imports: readonly string[];
   /** The runners whose module it imports: `bun:test`, `vitest`. */
   importedRunners: readonly TestRunner[];
@@ -61,7 +46,7 @@ interface NamedPackage {
   exports: unknown;
 }
 
-/** The languages whose tests the import graph selects; a language added to ts/analysis answers `all` until added here. */
+/** Any other language answers `all`. */
 const SELECTED_LANGUAGES: ReadonlySet<LanguageId> = new Set(["typescript", "tsx", "javascript", "jsx", "python"]);
 const PACKAGE_FILE_NAME = "__init__.py";
 const PYTEST_SETUP_FILE_NAME = "conftest.py";
@@ -94,12 +79,11 @@ const PATH_BUILDING_NAMES: ReadonlySet<string> = new Set([
 const SCRIPT_FILE_EXTENSION = /\.[cm]?[jt]sx?$/;
 const DOCUMENTATION_FOLDER = ".docs/";
 const DOCUMENTATION_EXTENSIONS: ReadonlySet<string> = new Set([".md", ".markdown", ".txt"]);
-/** Words in the path of a `.txt` that make it a pip manifest, never documentation. */
+/** A `.txt` with one of these in its path is a pip manifest, not documentation. */
 const PIP_MANIFEST_WORDS = ["requirements", "constraints"];
 
 const NO_AFFECTED_TESTS: AffectedTests = { all: false, reason: null, tests: [] };
 
-/** The test files the changed set of `request` can affect in the working tree of `repositoryDir`, or `all` with a reason. */
 export async function affectedTests(
   repositoryDir: string,
   request: AffectedTestsRequest,
@@ -111,13 +95,11 @@ export async function affectedTests(
   return selectAffectedTests(graph, changedPaths);
 }
 
-/** The paths of `request.changedPaths` and of `request.base` together, each once. */
 async function readChangedPaths(repositoryDir: string, request: AffectedTestsRequest): Promise<string[]> {
   const basePaths = request.base === undefined ? [] : await changedPathsSince(repositoryDir, request.base);
   return [...new Set([...(request.changedPaths ?? []), ...basePaths])];
 }
 
-/** Every graph file of the working tree with its role, content, parse outcome and import edges. */
 async function readImportGraph(repositoryDir: string, options: Partial<StoreOptions>): Promise<Map<string, GraphFile>> {
   const [root, files] = await Promise.all([repositoryRoot(repositoryDir), readGraphFiles(repositoryDir)]);
   const { analyses, filesWithContent } = await readTreeAnalyses(repositoryDir, { ...options, tree: { paths: files, excluded: [] } });
@@ -321,13 +303,14 @@ function resolveSetupFile(
   return isFilePath ? null : [];
 }
 
-/** The test files `changedPaths` can affect in `graph`, or `all` with the reason of the first path in sorted order that needs it. */
+/** The reason for `all` is that of the first path in sorted order that needs it. */
 export function selectAffectedTests(graph: ReadonlyMap<string, GraphFile>, changedPaths: Iterable<string>): AffectedTests {
   const changedSourcePaths = [...new Set(changedPaths)].sort().filter((path) => !isDocumentation(path));
   if (changedSourcePaths.length === 0) return NO_AFFECTED_TESTS;
 
   const configurationsByTest = testConfigurations(graph);
   const unreadableSetups = [...graph.keys()].filter((path) => graph.get(path)!.hasUnreadableSetup);
+  // A file parsed with errors may have lost imports, so it counts as importing every changed file
   const startPaths = [...changedSourcePaths, ...filesParsedWithErrors(graph), ...unreadableSetups];
   const reaching = filesReaching(graph, configurationsByTest, startPaths);
   const testsBySetup = [...configurationsByTest].filter(([, configurations]) => configurations.some((path) => reaching.has(path)));
@@ -374,7 +357,7 @@ function testConfigurations(graph: ReadonlyMap<string, GraphFile>): Map<string, 
   return configurationsByTest;
 }
 
-/** Whether `path` is documentation by its path alone: under `.docs/` or Markdown or text, never test data or a pip manifest. */
+/** By the path alone: under `.docs/`, or Markdown or text, but never a test file or a pip manifest. */
 function isDocumentation(path: string): boolean {
   if (isTestFile(path)) return false;
   const extension = posix.extname(path).toLowerCase();
@@ -384,7 +367,7 @@ function isDocumentation(path: string): boolean {
   return path.startsWith(DOCUMENTATION_FOLDER) || DOCUMENTATION_EXTENSIONS.has(extension);
 }
 
-/** Why a changed `path` makes the answer `all`; null when the import graph can tell what it affects. */
+/** Null when the import graph can tell what `path` affects. */
 function reasonForAll(graph: ReadonlyMap<string, GraphFile>, path: string): string | null {
   const graphFile = graph.get(path);
   if (graphFile === undefined) {
@@ -408,7 +391,7 @@ function filesParsedWithErrors(graph: ReadonlyMap<string, GraphFile>): string[] 
   return [...graph].filter(([, graphFile]) => isParsedWithErrors(graphFile)).map(([path]) => path);
 }
 
-/** The files of `graph` that loading `path` runs without an import naming them. */
+/** `__init__.py`, `conftest.py` and vitest setup files that run when `path` is loaded. */
 function filesLoadedWithoutImport(graph: ReadonlyMap<string, GraphFile>, path: string, isTest: boolean): string[] {
   const fileNames = namesLoadedWithoutImport(path, isTest);
   return directoriesAbove(path)
@@ -421,7 +404,7 @@ function namesLoadedWithoutImport(path: string, isTest: boolean): string[] {
   return isTest ? [VITEST_SETUP_FILE_NAME] : [];
 }
 
-/** `startPaths` and every graph file that loads one of them, directly or through any number of files. */
+/** `startPaths` and every file that loads one of them, directly or indirectly. */
 function filesReaching(
   graph: ReadonlyMap<string, GraphFile>,
   configurationsByTest: ReadonlyMap<string, readonly string[]>,

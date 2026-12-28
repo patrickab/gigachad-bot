@@ -1,11 +1,3 @@
-/**
- * Tests of ./check-pass.ts on a temporary git repository and store, with a `factory` and a `repomix` played within the test's
- * process (../populate/test-support.ts).
- *
- * - The played factory plays a scout within its `scouts.start`: for each page of the concern it follows the test's plan
- *   (change the page, change its source, answer a verdict; by default the page holds) and logs what it was given
- * - `scouts.get` answers the scouts an aborted run left open, with the report the plan holds for them
- */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { readFileSync, rmSync, writeFileSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -49,7 +41,6 @@ const FINDING: Omit<FindingProposal, "boundary"> = {
 };
 const ERROR = { claim: "Wrong text.", correction: "Right text.", kind: "wrong-actor", evidence: [EVIDENCE] };
 
-/** What the scout does with one page. */
 interface PageAct {
   isNamedTwice?: boolean;
   newSummary?: string;
@@ -61,23 +52,21 @@ interface PageAct {
 interface FakePlan {
   first?: Record<string, PageAct>;
   retry?: Record<string, PageAct>;
-  /** The first scout's report in place of the one with its verdicts. */
   firstReport?: string;
-  /** The wrong documentation both scouts of a job list; default none. */
+  /** Listed by both scouts of a job. */
   documentation?: object[];
-  /** The findings of the first scout and of the retry; default: a report without that list. */
+  /** Default: a report without that list. */
   findings?: { first?: object[]; retry?: object[] };
   /** The id of a scout the factory joins the start to, instead of a new one. */
   joinedScout?: string;
-  /** The reports of the scouts an aborted run left open; any other `scouts.get` fails. */
+  /** Of the scouts an aborted run left open; any other `scouts.get` fails. */
   openReports?: Record<string, string>;
 }
 
 interface StartedScout {
   pages: string[];
-  concern: string;
+  task: string;
   isRetry: boolean;
-  /** Everything the scout was told to read. */
   deliveredText: string;
 }
 
@@ -87,7 +76,6 @@ let repositoryDir: string;
 let store: ResolvedStore;
 let world: string;
 let scoutPlan: FakePlan;
-/** In start order. */
 let startedScouts: StartedScout[];
 
 beforeEach(async () => {
@@ -176,7 +164,7 @@ describe("checkNotes", () => {
     const [first, retry] = startedScouts;
     expect([first.isRetry, retry.isRetry]).toEqual([false, true]);
     expect(retry.deliveredText).toContain("Wrong text.");
-    expect(retry.concern).toContain("no fenced json block");
+    expect(retry.task).toContain("no fenced json block");
   }, TEST_TIMEOUT_MS);
 
   test("wrong documentation both scouts of a job met is listed once, another claim of the same line kept", async () => {
@@ -308,7 +296,7 @@ describe("an exploring check", () => {
     expect((await readCheckLog(store)).open).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
-  test("only with an exploration the concern asks for findings, of notes and of overviews", async () => {
+  test("only with an exploration the task asks for findings, of notes and of overviews", async () => {
     await writeTestOverview("a", "Text.");
     scoutPlan = { findings: { first: [] } };
 
@@ -318,9 +306,9 @@ describe("an exploring check", () => {
     await checkNotes(options());
     await checkOverviews(options());
 
-    const concerns = startedScouts.map(({ concern }) => concern);
-    expect(concerns.map((concern) => concern.includes(FINDING_RULES.join("\n")))).toEqual([true, true, false, false]);
-    expect(concerns.map((concern) => /finding/i.test(concern))).toEqual([true, true, false, false]);
+    const tasks = startedScouts.map(({ task }) => task);
+    expect(tasks.map((task) => task.includes(FINDING_RULES.join("\n")))).toEqual([true, true, false, false]);
+    expect(tasks.map((task) => /finding/i.test(task))).toEqual([true, true, false, false]);
   }, TEST_TIMEOUT_MS);
 });
 
@@ -375,25 +363,22 @@ async function writeTestOverview(directory: string, summary: string): Promise<vo
   expect(result.ok).toBe(true);
 }
 
-/** The log as a run leaves it that was aborted while its scout checked the noted file. */
 async function leaveScoutOpen(scoutId = OPEN_SCOUT, exploration: string | null = null): Promise<void> {
   const states = await readPageStates(repositoryDir, "note");
   await recordStartedCheck(store, { scoutId, pages: [states.get(NOTED_FILE)!], exploration });
 }
 
-/** Without `findings` the block has no such list. */
 function reportOf(pages: object[], findings?: object[], documentation: object[] = []): string {
   return ["RESULT", "Done.", "", "ANSWERS", "```json", JSON.stringify({ pages, documentation, findings }), "```"].join("\n");
 }
 
-/** Checks each page of the call as the plan says and logs what the scout was given. */
 async function checkByPlan({ params }: FactoryCall): Promise<FactoryReply> {
-  const { task: concern, params: { repo, writes } } = params;
+  const { task, params: { repo, writes } } = params;
   const pages = listedItemsOf(params);
-  const isRetry = concern.includes("An earlier scout had these pages");
-  const deliveredPaths = [...concern.matchAll(/^- (\/\S+\.txt)$/gm)].map((match) => match[1]!);
+  const isRetry = task.includes("An earlier scout had these pages");
+  const deliveredPaths = [...task.matchAll(/^- (\/\S+\.txt)$/gm)].map((match) => match[1]!);
   const deliveredText = deliveredPaths.map((path) => readFileSync(path, "utf8")).join("");
-  startedScouts.push({ pages, concern, isRetry, deliveredText });
+  startedScouts.push({ pages, task, isRetry, deliveredText });
 
   const verdicts: object[] = [];
   for (const page of pages) {

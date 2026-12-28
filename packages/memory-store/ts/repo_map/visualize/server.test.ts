@@ -1,11 +1,12 @@
-/** Tests of the viewer's server: its route table, the repositories by name, reads at request time, kept snapshots, the port retry and stop(). */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { rmSync } from "node:fs";
 import { createServer, type Server } from "node:http";
 import { connect, type AddressInfo } from "node:net";
 import { readMapViews, readNote, resolveStore, writeNote, type KnownRepository } from "../index.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
+import { FILE_TIME_STEP_MS } from "../file-reads.ts";
 import * as snapshotModule from "../notes/snapshot.ts";
+import { loadViewerAssets } from "./assets.ts";
 import { summarizeGraph } from "./client-lib.ts";
 import { loadRepositories, loadSummary } from "./client/data.ts";
 import { readMapGraph } from "./graph.ts";
@@ -29,7 +30,6 @@ afterEach(async () => {
   cleanUpTestWorld();
 });
 
-/** A committed repository with two files, recorded under `name` in `root`; answer its checkout. */
 async function createRecordedRepository(root: string, name: string, extraFile = "src/b.ts"): Promise<string> {
   const { repositoryDir } = createCommittedRepository({
     "src/a.ts": 'import { b } from "./b";\n',
@@ -39,7 +39,6 @@ async function createRecordedRepository(root: string, name: string, extraFile = 
   return repositoryDir;
 }
 
-/** A free port: listen on 0 and close again. */
 async function freePort(): Promise<number> {
   const server = createServer();
   await new Promise<void>((resolve) => server.listen(0, "127.0.0.1", resolve));
@@ -65,7 +64,7 @@ function portOf(viewer: Viewer): number {
   return Number(new URL(viewer.url).port);
 }
 
-/** The status code and raw body (chunk framing included) of `request` sent verbatim to the viewer on `port`. */
+/** The body keeps its chunk framing. */
 function rawResponse(port: number, request: string): Promise<{ status: number; body: string }> {
   return new Promise((resolve, reject) => {
     const socket = connect(port, "127.0.0.1", () => socket.write(request));
@@ -76,7 +75,7 @@ function rawResponse(port: number, request: string): Promise<{ status: number; b
   });
 }
 
-/** The status code for `requestTarget` sent verbatim, as fetch would normalise `..` and encodings away. */
+/** Sent verbatim: fetch would normalise `..` and encodings away. */
 async function rawStatus(port: number, requestTarget: string, hostHeader = `127.0.0.1:${port}`): Promise<number> {
   const request = `GET ${requestTarget} HTTP/1.1\r\nHost: ${hostHeader}\r\nConnection: close\r\n\r\n`;
   return (await rawResponse(port, request)).status;
@@ -163,6 +162,19 @@ test("two recorded repositories are both listed and each answers its own documen
   const betaGraph = await fetchGraph(viewer, "beta");
   expect(betaGraph.repository).toBe("beta");
   expect(fileNode(betaGraph, "src/beta-only.ts").path).toBe("src/beta-only.ts");
+});
+
+test("the served page holds the parse-error and the load-error element, each once and hidden", async () => {
+  const viewer = await startViewer({ port: await freePort(), assets: await loadViewerAssets(), root: createTemporaryDirectory() });
+  runningViewers.push(viewer);
+
+  const page = await (await fetch(viewer.url)).text();
+
+  for (const id of ["parse-errors", "load-error"]) {
+    const elements = page.match(new RegExp(`<[^>]*\\bid="${id}"[^>]*>`, "g")) ?? [];
+    expect(elements).toHaveLength(1);
+    expect(elements[0]).toMatch(/\shidden>$/);
+  }
 });
 
 test("the summary of a repository holds the counts its graph gives, and the start page's load requests no graph", async () => {
@@ -421,6 +433,8 @@ test("a page asked again of an unchanged repository is answered without a read; 
     return fileView as NodePage;
   };
 
+  // A snapshot of files written this moment is not kept
+  await Bun.sleep(2 * FILE_TIME_STEP_MS);
   try {
     const firstPage = await fetchPage(viewer, "alpha", "src/b.ts");
     const secondPage = await fetchPage(viewer, "alpha", "src/b.ts");
@@ -538,7 +552,7 @@ test.each(["", `${PROXY_HOST}:443`, `https://${PROXY_HOST}`, `${PROXY_HOST}/`, `
   },
 );
 
-/** An address of TEST-NET-1 (RFC 5737), assigned to no machine. */
+/** TEST-NET-1 (RFC 5737): assigned to no machine. */
 const UNBINDABLE_ADDRESS = "192.0.2.1";
 
 test.each(["example.com", "1.2.3", "fe80::1%lo", UNBINDABLE_ADDRESS])("host %p rejects before serving", async (host) => {

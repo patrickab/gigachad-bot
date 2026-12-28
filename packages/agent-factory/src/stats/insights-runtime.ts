@@ -114,17 +114,22 @@ function gateTimes(gates: readonly GateFact[]): Partial<Record<GateKind, GateTim
   const times: Partial<Record<GateKind, GateTime>> = {};
   for (const gate of gates) {
     const time = (times[gate.kind] ??= { runs: 0, failed: 0, queueMs: 0, runMs: 0 });
-    const startedMs = Date.parse(gate.startedAt);
+    const { queueMs, runMs } = gateDurations(gate);
     time.runs += 1;
-    if (failedCheck(gate)) time.failed += 1;
-    time.queueMs += startedMs - Date.parse(gate.queuedAt);
-    time.runMs += Date.parse(gate.endedAt) - startedMs;
+    if (isFailedCheck(gate)) time.failed += 1;
+    time.queueMs += queueMs;
+    time.runMs += runMs;
   }
   return times;
 }
 
+export function gateDurations({ queuedAt, startedAt, endedAt }: GateFact): { queueMs: number; runMs: number } {
+  const startedMs = Date.parse(startedAt);
+  return { queueMs: startedMs - Date.parse(queuedAt), runMs: Date.parse(endedAt) - startedMs };
+}
+
 /** Whether a check failed: a killed run or a broken environment says nothing about the change. */
-function failedCheck({ passed, steps }: GateFact): boolean {
+export function isFailedCheck({ passed, steps }: GateFact): boolean {
   const exit = steps.at(-1)?.exit;
   return !passed && exit !== INFRA_EXIT && exit !== KILLED_EXIT;
 }
