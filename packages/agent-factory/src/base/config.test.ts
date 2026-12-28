@@ -1,10 +1,12 @@
-import { afterAll, describe, expect, test } from "bun:test";
+import { afterAll, afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, rmSync, symlinkSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { DEFAULT_PROTECTED, loadTaskFiles, parseFactoryConfig, parseFactoryYaml, protectedPaths } from "./config.ts";
+import { DEFAULT_PROTECTED, loadTaskFiles, parseFactoryConfig, parseFactoryYaml, protectedPaths, readFactoryConfig, reportIgnoredKeysTo } from "./config.ts";
 import { initDraft } from "./draft.ts";
+import { releasesDir } from "./home.ts";
+import { ownFactoryRoot } from "./release-roots.ts";
 import { CommandRunner } from "./run.ts";
 
 describe("review_preview", () => {
@@ -58,6 +60,82 @@ describe("categories_findings", () => {
     ["null", null],
   ])("an invalid value (%s) throws", (_name, categories_findings) => {
     expect(() => parseFactoryConfig({ categories_findings })).toThrow(/^factory\.yaml: categories_findings/);
+  });
+});
+
+describe("a committed file with keys this release does not know", () => {
+  const home = mkdtempSync(join(tmpdir(), "config-release-"));
+  const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
+  let reported: string[] = [];
+
+  /** Makes the folder `root` the current release; null: no release is. */
+  function pointCurrentAt(root: string | null): void {
+    process.env.PI_CODING_AGENT_DIR = mkdtempSync(join(home, "agent-"));
+    if (root === null) return;
+    mkdirSync(releasesDir(), { recursive: true });
+    symlinkSync(root, join(releasesDir(), "current"));
+  }
+
+  beforeEach(() => {
+    reported = [];
+    reportIgnoredKeysTo(async (text) => void reported.push(text));
+  });
+
+  afterEach(() => {
+    if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
+    else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
+  });
+
+  afterAll(() => {
+    reportIgnoredKeysTo(null);
+    rmSync(home, { recursive: true, force: true });
+  });
+
+  const gates = [["true"]];
+  const known = { gates, hooks: { after_land: [["b"]] }, settings: { models: { small: "p/s" }, maxRounds: 3 } };
+
+  test.each<[string, Record<string, unknown>]>([
+    ["new_gates", { ...known, new_gates: [["x"]] }],
+    ["hooks.after_all", { ...known, hooks: { ...known.hooks, after_all: [["x"]] } }],
+    ["settings.colour", { ...known, settings: { ...known.settings, colour: "red" } }],
+    ["settings.models.tiny", { ...known, settings: { ...known.settings, models: { ...known.settings.models, tiny: "p/t" } } }],
+    ["a/b~c, settings.roles.poet", { ...known, "a/b~c": 1, settings: { ...known.settings, roles: { poet: "big" } } }],
+  ])("%s: an older release sets it aside and names it once, the current one and a checkout without releases refuse it", (names, raw) => {
+    pointCurrentAt(home);
+    const { document, config } = readFactoryConfig(raw);
+    readFactoryConfig(raw);
+    expect(config).toEqual(parseFactoryConfig(known));
+    expect(document).toMatchObject(known);
+    expect(reported).toHaveLength(1);
+    expect(reported[0]).toContain(`: ${names}. `);
+    expect(() => parseFactoryConfig(raw)).toThrow(/^factory\.yaml: /);
+
+    for (const root of [ownFactoryRoot, null]) {
+      pointCurrentAt(root);
+      expect(() => readFactoryConfig(raw)).toThrow(/^factory\.yaml: /);
+    }
+    expect(reported).toHaveLength(1);
+  });
+
+  test.each<[string, Record<string, unknown>]>([
+    ["gates", { gates: "x" }],
+    ["hooks.after_land", { hooks: { after_land: "x" } }],
+    ["settings: maxRounds", { settings: { maxRounds: 0 } }],
+    ["settings: roles.scout", { settings: { roles: { scout: "mini" } } }],
+    ["review_preview.stop", { review_preview: { start: ["s"], user_visible: ["a"] } }],
+  ])("a wrong or missing %s beside an unknown key is refused by an older release and the current one", (name, wrong) => {
+    const raw = { ...wrong, new_key: 1 };
+    pointCurrentAt(home);
+    expect(() => readFactoryConfig(raw)).toThrow(name);
+    pointCurrentAt(ownFactoryRoot);
+    expect(() => readFactoryConfig(raw)).toThrow(/^factory\.yaml: /);
+    expect(reported).toEqual([]);
+  });
+
+  test("an older release that reports ignored keys to nobody refuses an unknown key", () => {
+    pointCurrentAt(home);
+    reportIgnoredKeysTo(null);
+    expect(() => readFactoryConfig({ ...known, new_gates: [["x"]] })).toThrow("new_gates");
   });
 });
 

@@ -1,13 +1,15 @@
 /** The orchestrator's own questions (`wave-questions.ts`): which one a log leaves open, and what recording one writes. */
 import { afterAll, describe, expect, test } from "bun:test";
+import { execFile } from "node:child_process";
 import { mkdtempSync, realpathSync, rmSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
+import { promisify } from "node:util";
 import { restoreEnv } from "../base/base-test-kit.ts";
 import { unlockFile } from "../base/lock.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion, recordOrchestratorAnswer, recordOrchestratorQuestion } from "./wave-questions.ts";
 import type { WaveEvent } from "./wave-record.ts";
-import { createWave, lockWave, readWave, waveLockPath } from "./wave-store.ts";
+import { createWave, lockWave, readWave, waveDir, waveLockPath } from "./wave-store.ts";
 import { declaration } from "./wave-test-kit.ts";
 
 const scratch = realpathSync(mkdtempSync(join(tmpdir(), "factory-questions-test-")));
@@ -57,6 +59,25 @@ test("a second recording of one question or answer changes nothing", async () =>
   await recordOrchestratorAnswer(id, "q1");
   await recordOrchestratorAnswer(id, "q1");
   await recordOrchestratorAnswer(id, null);
+  await unlockFile(waveLockPath(id));
+  expect((await readWave(id)).events.map((event) => event.kind)).toEqual(["note", "answered"]);
+});
+
+test("with the wave's kept fold missing, recording a question and its answer ends and records each once", async () => {
+  const id = crypto.randomUUID();
+  await createWave(declaration(id, { goal: "a goal" }));
+  await lockWave(id);
+  // In a process of its own, killed at the time limit: a recording that waits for its own lock never ends.
+  const recordWithoutKeptFold = async (call: string): Promise<void> => {
+    rmSync(join(waveDir(id), "wave.fold"));
+    const script = `import { recordOrchestratorAnswer, recordOrchestratorQuestion } from ${JSON.stringify(join(import.meta.dir, "wave-questions.ts"))};
+await ${call};
+console.log("recorded");`;
+    const { stdout } = await promisify(execFile)(process.execPath, ["-e", script], { env: { ...process.env }, timeout: 10_000, killSignal: "SIGKILL" });
+    expect(stdout).toBe("recorded\n");
+  };
+  await recordWithoutKeptFold(`recordOrchestratorQuestion("${id}", { id: "q1", text: "Which branch?", default: null })`);
+  await recordWithoutKeptFold(`recordOrchestratorAnswer("${id}", "q1")`);
   await unlockFile(waveLockPath(id));
   expect((await readWave(id)).events.map((event) => event.kind)).toEqual(["note", "answered"]);
 });

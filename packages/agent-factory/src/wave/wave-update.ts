@@ -1,6 +1,6 @@
 /**
  * A declared wave adjusted: `updateTask` (`tasks.update`) and `updateWave` (`waves.update`),
- * a message its done task refused (`noteUndelivered`), the wave runner's side of a task's launch (`launchSpec`),
+ * a message its done task refused (`noteUndelivered`), the keys of `factory.yaml` its processes ignore (`noteIgnoredKeys`), the wave runner's side of a task's launch (`launchSpec`),
  * and what a task's run takes from and gives its wave, on both hosts (`taskRunWave`, `retitleTask`).
  * - Every change is an `update` event in the wave's log, checked and appended under its log lock
  * - A changed goal returns a started orchestrated wave to `orchestrating`: its orchestrator takes a turn before it reviews
@@ -319,6 +319,13 @@ async function startedTaskKeys(waveId: string, tasks: readonly FoldedTask[]): Pr
   const keys: string[] = [];
   for (const task of tasks) if (await isTaskStarted(waveId, task)) keys.push(task.key);
   return keys;
+}
+
+/** Tells the supervisor `text`, the keys of `factory.yaml` a process of the wave ignores, unless its log holds that note; two processes at the same moment may both tell it. */
+export async function noteIgnoredKeys(waveId: string, text: string): Promise<void> {
+  const { events } = await readWave(waveId);
+  const isNoted = events.some((event) => event.kind === "note" && event.text === text);
+  if (!isNoted) await appendWaveEvents(waveId, [{ kind: "note", text, taskId: null, by: "release" }]);
 }
 
 /**

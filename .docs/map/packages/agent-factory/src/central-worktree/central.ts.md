@@ -72,8 +72,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`CentralBranch`](#interface-CentralBranch) | interface | ×12 | ×58 | One central branch, whatever its kind. | `packages/agent-factory/src/central-worktree/central.ts:28-46` |
 | [`targetMoved`](sync.ts.md#interface-targetMoved) | re-export | ×9 | ×10 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:218` |
+| [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×7 | ×10 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:204` |
 | [`SyncConflict`](#interface-SyncConflict) | type | ×7 | ×14 |  | `packages/agent-factory/src/central-worktree/central.ts:58-65` |
-| [`ProofView`](proof.ts.md#interface-ProofView) | re-export | ×6 | ×9 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:204` |
 | [`proofView`](proof.ts.md#interface-proofView) | re-export | ×6 | ×7 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:194` |
 | [`LandedCommits`](proof.ts.md#interface-LandedCommits) | re-export | ×5 | ×6 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:202` |
 | [`RULES`](#interface-RULES) | constant | ×5 | ×7 |  | `packages/agent-factory/src/central-worktree/central.ts:139-167` |
@@ -90,6 +90,7 @@ Facts:
 | [`forkCentral`](fork.ts.md#interface-forkCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/fork.ts | `packages/agent-factory/src/central-worktree/central.ts:182` |
 | [`landCentral`](land.ts.md#interface-landCentral) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/land.ts | `packages/agent-factory/src/central-worktree/central.ts:183` |
 | [`proofRests`](proof.ts.md#interface-proofRests) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:190` |
+| [`proofsDir`](proof.ts.md#interface-proofsDir) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:191` |
 | [`syncMessage`](sync.ts.md#interface-syncMessage) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:215` |
 | [`syncMoveError`](sync.ts.md#interface-syncMoveError) | re-export | ×3 | ×3 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:216` |
 | [`CentralSource`](#interface-CentralSource) | interface | ×2 | ×3 | Another branch whose code a central branch builds on. | `packages/agent-factory/src/central-worktree/central.ts:49-56` |
@@ -97,7 +98,6 @@ Facts:
 | [`ownChangeBase`](sync.ts.md#interface-ownChangeBase) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:211` |
 | [`proofKind`](proof.ts.md#interface-proofKind) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:188` |
 | [`proofNeedsAttention`](proof.ts.md#interface-proofNeedsAttention) | re-export | ×2 | ×3 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:189` |
-| [`proofsDir`](proof.ts.md#interface-proofsDir) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/proof.ts | `packages/agent-factory/src/central-worktree/central.ts:191` |
 | [`removeLeftover`](fork.ts.md#interface-removeLeftover) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/fork.ts | `packages/agent-factory/src/central-worktree/central.ts:182` |
 | [`touchedFiles`](sync.ts.md#interface-touchedFiles) | re-export | ×2 | ×2 | from packages/agent-factory/src/central-worktree/sync.ts | `packages/agent-factory/src/central-worktree/central.ts:220` |
 | [`CentralKind`](#interface-CentralKind) | type | ×1 | ×4 |  | `packages/agent-factory/src/central-worktree/central.ts:25` |
@@ -141,6 +141,12 @@ One central branch, whatever its kind.
 
 Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#interface-targetMoved)
 
+<a id="interface-ProofView"></a>
+
+**`ProofView`** · `packages/agent-factory/src/central-worktree/central.ts:204` · re-export · ×7 files · ×10 uses
+
+Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-ProofView)
+
 <a id="interface-SyncConflict"></a>
 
 **`SyncConflict`** · `packages/agent-factory/src/central-worktree/central.ts:58-65` · type · ×7 files · ×14 uses
@@ -148,12 +154,6 @@ Defined in [`packages/agent-factory/src/central-worktree/sync.ts`](sync.ts.md#in
 ```ts
 export type SyncConflict
 ```
-
-<a id="interface-ProofView"></a>
-
-**`ProofView`** · `packages/agent-factory/src/central-worktree/central.ts:204` · re-export · ×6 files · ×9 uses
-
-Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-ProofView)
 
 <a id="interface-proofView"></a>
 
@@ -255,6 +255,12 @@ Defined in [`packages/agent-factory/src/central-worktree/land.ts`](land.ts.md#in
 
 Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-proofRests)
 
+<a id="interface-proofsDir"></a>
+
+**`proofsDir`** · `packages/agent-factory/src/central-worktree/central.ts:191` · re-export · ×3 files · ×3 uses
+
+Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-proofsDir)
+
 <a id="interface-syncMessage"></a>
 
 **`syncMessage`** · `packages/agent-factory/src/central-worktree/central.ts:215` · re-export · ×3 files · ×3 uses
@@ -300,12 +306,6 @@ Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#
 **`proofNeedsAttention`** · `packages/agent-factory/src/central-worktree/central.ts:189` · re-export · ×2 files · ×3 uses
 
 Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-proofNeedsAttention)
-
-<a id="interface-proofsDir"></a>
-
-**`proofsDir`** · `packages/agent-factory/src/central-worktree/central.ts:191` · re-export · ×2 files · ×2 uses
-
-Defined in [`packages/agent-factory/src/central-worktree/proof.ts`](proof.ts.md#interface-proofsDir)
 
 <a id="interface-removeLeftover"></a>
 

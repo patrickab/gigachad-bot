@@ -326,7 +326,7 @@ export const MAP_TOOL_SPECS = {
     label: "Map write",
     description: `Write the repository's map, in exactly one mode; a refused call writes nothing.
 - Overview {directory, base?, summary, description?, boundaries?, whereToChange?}: the directory's overview, written whole
-  - \`base\`: the overview's version you read (map_read or your context shows it); omit when the directory had no overview
+  - \`base\`: the overview's version you read (a directory's full view, a refused write or a scout's first message shows it); omit when the directory had no overview
   - {directory, base?} alone: confirms the current overview as still true
   - Refused when the overview changed since \`base\`: the answer holds the newer one
   - A caller limited to its own directories (a scout's \`writes\`) is refused any other

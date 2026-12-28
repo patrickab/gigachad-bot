@@ -82,7 +82,7 @@ Where the factory keeps its machine state: its home, the folders and lock paths 
 | [`waveLockPath`](#interface-waveLockPath) | function | ×7 | ×14 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
 | [`registerRepo`](#interface-registerRepo) | function | ×5 | ×5 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`registeredRepos`](#interface-registeredRepos) | function | ×5 | ×8 | The registered repositories, sorted. | `packages/agent-factory/src/base/home.ts:88-93` |
-| [`releasesDir`](#interface-releasesDir) | function | ×5 | ×19 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:41-43` |
+| [`releasesDir`](#interface-releasesDir) | function | ×5 | ×20 | The factory's releases (`src/release.ts`): its link `current` names the commit every runner and Pi's plugin run. | `packages/agent-factory/src/base/home.ts:41-43` |
 | [`repoDirName`](#interface-repoDirName) | function | ×5 | ×5 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`wavePath`](#interface-wavePath) | function | ×5 | ×10 | The wave's log, behind the link `&lt;wavesDir>/&lt;id>` to its home. | `packages/agent-factory/src/base/home.ts:51-53` |
 | [`wavesDir`](#interface-wavesDir) | function | ×4 | ×17 | What runs of every wave: the links to the waves' homes, their runners' logs and locks, their markers. | `packages/agent-factory/src/base/home.ts:46-48` |
@@ -133,7 +133,7 @@ The registered repositories, sorted.
 
 <a id="interface-releasesDir"></a>
 
-**`releasesDir`** · `packages/agent-factory/src/base/home.ts:41-43` · function · ×5 files · ×19 uses
+**`releasesDir`** · `packages/agent-factory/src/base/home.ts:41-43` · function · ×5 files · ×20 uses
 
 ```ts
 export function releasesDir(): string
