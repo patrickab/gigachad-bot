@@ -3,8 +3,7 @@
  * per test, for a test that only looks at what an agent is told or what the wave does with its answer.
  * - Stood in: the engine (`connectPi`) and the tool server's grants; the reading folder, prompts, launch and thread
  *   records and the handoff stay the factory's own
- * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator, which ends with the
- *   summary or JSON of `$FAKE_ORCHESTRATION`, and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
+ * - Plays a reviewer (it approves unless a verdict knob says otherwise, through the real `submit_verdict` tool) and an orchestrator (below), and notes for `noted` (of `rpc`: `set_model` and `set_thinking_level`, once per thread), and these of its knobs: `FAKE_REVIEW_GATE`,
  *   `FAKE_ORCHESTRATION`, `FAKE_ORCHESTRATOR_REPLY`, `FAKE_PI_EXIT`, `FAKE_RATE_LIMIT`, `FAKE_VERDICT_<key>`, `FAKE_REPORT_<key>`,
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
  *   architect and the planner
@@ -14,8 +13,9 @@
  *   `architect_refused`. Without `done` it calls nothing, also when it is asked for it
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
  *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
- * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision and an incomplete plan
- *   unless `FAKE_ORCHESTRATION` names its own
+ * - An orchestrator hands over `$FAKE_ORCHESTRATION`, a summary or JSON, through the real tools; on a thread without them it
+ *   answers by text. Its closing holds one decision and an incomplete plan unless the knob names its own; a JSON list gives
+ *   one per turn (the last repeats), null for none. A changelog turn hands over the knob's `entry`, nothing without one
  * - Trap: reaches only the test process. A detached runner has no stand-in: without `isolated` it fails to start its agent
  * - The message pools are held in the test process, with the factory's real kinds over a store per test (`useInProcessPools`);
  *   nobody pokes a wave for a message there, as the tool server does
@@ -30,6 +30,7 @@ import { randomUUID } from "node:crypto";
 import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, resolve } from "node:path";
+import { ORCHESTRATION_DONE, WAVE_CHANGELOG } from "agent-definitions/contracts";
 import { EngineError, type Engine, type HarnessId, type Json, type McpServer, type ModelId, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult } from "harness-bridge";
 import * as harnessPi from "harness-bridge/pi";
 import type { ToolServer } from "harness-bridge/tools";
@@ -260,15 +261,10 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
   const findings = role === "reviewer" ? playedFindings(key, values) : [];
   const diff = values.FACTORY_REVIEW_DIFF === undefined ? null : readFileSync(values.FACTORY_REVIEW_DIFF, "utf8");
   note("reviewed", { key, prompt, role, diff, base: values[AGENT_VALUE.base] });
-  if (role === "reviewer") {
-    const report = values[`FAKE_REPORT_${key}`];
-    await callHandOverTool("submit_verdict", thread, workspace, { findings, ...(report === undefined ? {} : { report }) });
-    return { result: { status: "completed", usage: USAGE }, text: "done" };
-  }
-  const output = orchestratorOutput(values.FAKE_ORCHESTRATION, outputSchema);
-  const text = values.FAKE_ORCHESTRATOR_REPLY;
-  if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
-  return { result: { status: "completed", output, usage: USAGE }, text };
+  if (role === "orchestrator") return handOverAsOrchestrator(thread, workspace, prompt, values, outputSchema);
+  const report = values[`FAKE_REPORT_${key}`];
+  await callHandOverTool("submit_verdict", thread, workspace, { findings, ...(report === undefined ? {} : { report }) });
+  return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
 /** The architect's turn: its contracts written, then the turn's handoff; see the header. */
@@ -332,20 +328,35 @@ export function useFakePiModels(repo: string): void {
   commitSettings(repo, { models: Object.fromEntries(TIERS.map((tier) => [tier, FAKE_PI_MODEL_ID])) });
 }
 
-/**
- * The orchestrator's handoff for the turn's schema; without `FAKE_ORCHESTRATION` it closes nothing.
- * A turn that may leave the plan as it is wraps the closing (`done`, `closing`); one that must close has no output then.
- */
-function orchestratorOutput(orchestration: string | undefined, outputSchema: object | undefined): Json | undefined {
-  const isClosingOptional = outputSchema !== undefined && "properties" in outputSchema && "done" in (outputSchema.properties as object);
-  const closing = orchestration === undefined ? undefined : closingParams(orchestration);
-  if (!isClosingOptional) return closing;
-  return closing === undefined ? { done: "" } : { done: "", closing };
+/** How the orchestrator ends its turn: by its tool, or by text in the format `outputSchema` asks a thread without it for. */
+async function handOverAsOrchestrator(thread: SessionId, workspace: string, prompt: string, values: Values, outputSchema: object | undefined): Promise<Answer> {
+  const text = values.FAKE_ORCHESTRATOR_REPLY;
+  const contract = prompt.includes("Write its changelog entry") ? WAVE_CHANGELOG : ORCHESTRATION_DONE;
+  const params = orchestratorParams(contract.name, values.FAKE_ORCHESTRATION);
+  if (outputSchema === undefined) {
+    if (params !== undefined) await callHandOverTool(contract.name, thread, workspace, params);
+    return { result: { status: "completed", usage: USAGE }, text };
+  }
+  const isOptional = contract.name in (outputSchema as { properties: object }).properties;
+  const optionalOutput = params === undefined ? {} : { [contract.name]: params };
+  const output = isOptional ? optionalOutput : params;
+  if (output === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT }, text };
+  return { result: { status: "completed", output, usage: USAGE }, text };
 }
 
-/** `orchestration_done`'s params from the knob: a plain summary, or a JSON object of them with plain strings as internal entries. */
-function closingParams(orchestration: string): Json {
-  const given = (orchestration.startsWith("{") ? JSON.parse(orchestration) : { summary: orchestration }) as Record<string, Json>;
+/** What the knob `orchestration` has this turn hand over by the contract `name`; undefined for nothing. */
+function orchestratorParams(name: string, orchestration: string | undefined): Json | undefined {
+  if (orchestration === undefined) return undefined;
+  const played = /^[[{]/.test(orchestration) ? (JSON.parse(orchestration) as Json) : { summary: orchestration };
+  const turnIndex = noted<{ role: string }>("reviewed").filter(({ role }) => role === "orchestrator").length - 1;
+  const given = (Array.isArray(played) ? played[Math.min(turnIndex, played.length - 1)] : played) as Record<string, Json> | null;
+  if (given === null) return undefined;
+  if (name === WAVE_CHANGELOG.name) return given.entry === undefined ? undefined : { entry: given.entry };
+  return closingParams(given);
+}
+
+/** `orchestration_done`'s params: `given`, its plain strings as internal entries, with a decision and an incomplete plan by default. */
+function closingParams(given: Record<string, Json>): Json {
   const entry = (value: Json) => (typeof value === "string" ? { text: value, audience: "internal" } : value);
   const lists = Object.fromEntries(CLOSING_LISTS.map((name) => [name, ((given[name] ?? []) as Json[]).map(entry)]));
   return { plan_complete: false, decisions: [{ key: "played", decision: "played", reason: "played" }], ...given, ...lists };
