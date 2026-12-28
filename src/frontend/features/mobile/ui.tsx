@@ -1,11 +1,11 @@
-// The phone UI's shared parts: sheets, pickers, rows, buttons and the performance marks of screens. Controls are touch targets
+// The phone UI's shared parts: sheets, pickers, rows, buttons, fields, notes and the performance marks of screens. Controls are touch targets
 // of at least 44 px.
 "use client"
 
 import Link from "next/link"
 import { useEffect, useId, useRef, useState, useSyncExternalStore, type ReactNode, type PointerEvent } from "react"
 import { createPortal } from "react-dom"
-import { ChevronDown, ChevronRight, X, type LucideIcon } from "lucide-react"
+import { ChevronDown, ChevronRight, Search, X, type LucideIcon } from "lucide-react"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { liveThread } from "@/lib/client"
 import { cancelInteraction, interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
@@ -18,6 +18,8 @@ export const QUIET_BUTTON = "flex min-h-11 items-center justify-center gap-2 rou
 export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover disabled:opacity-40"
 // 16 px text: iOS zooms into smaller inputs on focus
 export const FIELD = "w-full rounded-xl border border-divider bg-surface px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
+
+const CENTRED_NOTE = "px-6 py-10 text-center text-sm text-ink-faint"
 
 const subscribeToNothing = () => () => {}
 
@@ -234,7 +236,30 @@ export function SectionHeading({ children, count }: { children: string; count?: 
 }
 
 export function EmptyNote({ children }: { children: ReactNode }) {
-  return <p className="px-6 py-10 text-center text-sm text-ink-faint">{children}</p>
+  return <p className={CENTRED_NOTE}>{children}</p>
+}
+
+/** Why a screen has nothing to show: a failed load, or a link that names nothing. */
+export function AlertNote({ children }: { children: ReactNode }) {
+  return <p role="alert" className={CENTRED_NOTE}>{children}</p>
+}
+
+export function SearchField({ label, placeholder = label, query, onChange, onFocus, className }: {
+  label: string
+  placeholder?: string
+  query: string
+  onChange: (query: string) => void
+  onFocus?: () => void
+  className?: string
+}) {
+  return (
+    <label className={cn("flex items-center gap-2 rounded-full border border-divider bg-surface px-4", className)}>
+      <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
+      {/* 16 px text: iOS zooms into smaller inputs on focus */}
+      <input type="search" aria-label={label} placeholder={placeholder} value={query} onChange={(event) => onChange(event.target.value)} onFocus={onFocus}
+        spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
+    </label>
+  )
 }
 
 /** Views or filters side by side; scrolls sideways when they do not fit. */

@@ -1,3 +1,4 @@
+// Tests the sidebar's inbox of agent sessions.
 import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
@@ -43,7 +44,7 @@ const cards = () => screen.queryAllByRole("button", { name: /^Archive / }).map((
 async function renderInbox(shown: string[]) {
   const onOpenItem = vi.fn()
   const dropItem = vi.fn()
-  render(<TabContext.Provider value={{ tab: TAB, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  render(<TabContext.Provider value={{ tab: TAB, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     <SessionInbox onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   await waitFor(() => expect(cards()).toEqual(shown))
@@ -232,6 +233,7 @@ it("shows a merge's share around its dot and its time left in place of the proje
 
 const wave = (origin: string | null, stage: string, running = true) => ({
   id: `${origin}-${stage}`, tag: "plan/wave", repo: "/git/proj", title: "wave", stage, reason: null, running, interrupted: false, attention: false,
+  createdAt: "2026-01-01T00:00:00Z", usage: null, endedAt: null,
   counts: { done: 0, total: 1 }, origin, tasks: [],
 })
 const supervisor = (threadId: string, ageMs = 300 * MINUTE): ThreadSummary => ({ ...thread(threadId, ageMs), isSupervisor: true, harnessSessionId: `pi-${threadId}` })

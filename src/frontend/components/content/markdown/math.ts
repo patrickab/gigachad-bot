@@ -1,4 +1,5 @@
 // Tells formulas from prices in markdown and brings `\( \)`, `\[ \]` and formulas in raw HTML into the form the renderer draws.
+import type { Nodes } from "mdast"
 
 const VERBATIM_TAGS = ["code", "pre", "kbd", "samp", "script", "style"]
 const VERBATIM_ELEMENT = VERBATIM_TAGS.map((tag) => `<${tag}\\b[\\s\\S]*?</${tag}>`).join("|")
@@ -153,15 +154,9 @@ export function htmlMathToCode(html: string): string {
     .join("")
 }
 
-interface MarkdownNode {
-  type: string
-  value?: string
-  children?: MarkdownNode[]
-}
-
-function rewriteHtmlMath(node: MarkdownNode): void {
-  if (node.type === "html" && node.value) node.value = htmlMathToCode(node.value)
-  node.children?.forEach(rewriteHtmlMath)
+function rewriteHtmlMath(node: Nodes): void {
+  if (node.type === "html") node.value = htmlMathToCode(node.value)
+  if ("children" in node) node.children.forEach(rewriteHtmlMath)
 }
 
 /** Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `<table>` cells). */

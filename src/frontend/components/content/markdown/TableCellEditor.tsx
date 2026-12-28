@@ -189,7 +189,7 @@ function CellTextarea({ root, draft, onChange, onBlur, onKeyDown }: {
   })
 
   useLayoutEffect(() => {
-    if (root.current) cellElement(root.current, { table, row, column })?.scrollIntoView?.({ block: "nearest", inline: "nearest" })
+    if (root.current) cellElement(root.current, { table, row, column })?.scrollIntoView({ block: "nearest", inline: "nearest" })
     field.current?.focus({ preventScroll: true })
     field.current?.select()
   }, [root, table, row, column])

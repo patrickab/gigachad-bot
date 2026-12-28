@@ -17,8 +17,8 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { cn, errorMessage } from "@/lib/utils"
 import { withoutFileLead } from "@/lib/workbenchLead"
 import type { DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
+import { EditorNote } from "./WorkbenchFrame"
 
-const CENTERED_NOTE = "flex flex-1 items-center justify-center text-xs text-ink-faint"
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink"
 
 function titleOf(thread: ThreadSummary): string {
@@ -144,9 +144,9 @@ export function DocumentChat({ chat, width, onClose, modelProps, insertion, onIn
         />
       ) : <>
         {inBar(null)}
-        <div role="status" className={CENTERED_NOTE}>
+        <EditorNote role="status">
           {error && !opened ? <ErrorText>{error}</ErrorText> : pending ? "Extracting the PDF text…" : "Loading…"}
-        </div>
+        </EditorNote>
       </>}
     </FilePanel>
   )

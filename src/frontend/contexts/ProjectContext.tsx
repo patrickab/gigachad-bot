@@ -13,7 +13,6 @@ import {
 
 interface ProjectContextState {
   projects: ProjectListItem[]
-  refreshProjects: () => Promise<void>
   createProject: (name: string) => Promise<string>
   deleteProject: (name: string) => Promise<void>
   setProjectArchived: (slug: string, archived: boolean) => Promise<void>
@@ -28,6 +27,31 @@ export function useProject(): ProjectContextState {
 
 const NO_PROJECTS: ProjectListItem[] = []
 
+const refreshProjects = () => refresh(projectsResource)
+
+async function thenRefresh<T>(call: Promise<T>): Promise<T> {
+  const result = await call
+  await refreshProjects()
+  return result
+}
+
+const createProject = async (name: string) => (await thenRefresh(apiCreateProject(name))).slug
+
+async function deleteProject(slug: string) {
+  await apiDeleteProject(slug)
+  forgetProjectDocuments(slug)
+  await refreshProjects()
+}
+
+const setProjectArchived = (slug: string, archived: boolean) => thenRefresh(apiSetProjectArchived(slug, archived))
+
+async function renameProject(slug: string, name: string) {
+  const renamed = (await apiRenameProject(slug, name)).slug
+  if (renamed !== slug) forgetProjectDocuments(slug)
+  await refreshProjects()
+  return renamed
+}
+
 /** Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. */
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined {
   const projects = useContext(ProjectContext)?.projects ?? NO_PROJECTS
@@ -36,31 +60,9 @@ export function useDisplayName(): (slug: string | null | undefined, path: string
 
 export function ProjectProvider({ children }: { children: ReactNode }) {
   const projects = useResource("Projects", projectsResource) ?? NO_PROJECTS
-  const refreshProjects = useCallback(() => refresh(projectsResource), [])
-
-  const thenRefresh = useCallback(async <T,>(call: Promise<T>) => {
-    const result = await call
-    await refreshProjects()
-    return result
-  }, [refreshProjects])
-
-  const createProject = useCallback(async (name: string) => (await thenRefresh(apiCreateProject(name))).slug, [thenRefresh])
-  const deleteProject = useCallback(async (slug: string) => {
-    await apiDeleteProject(slug)
-    forgetProjectDocuments(slug)
-    await refreshProjects()
-  }, [refreshProjects])
-  const setProjectArchived = useCallback((slug: string, archived: boolean) => thenRefresh(apiSetProjectArchived(slug, archived)), [thenRefresh])
-  const renameProject = useCallback(async (slug: string, name: string) => {
-    const renamed = (await apiRenameProject(slug, name)).slug
-    if (renamed !== slug) forgetProjectDocuments(slug)
-    await refreshProjects()
-    return renamed
-  }, [refreshProjects])
-
   const value = useMemo<ProjectContextState>(
-    () => ({ projects, refreshProjects, createProject, deleteProject, setProjectArchived, renameProject }),
-    [projects, refreshProjects, createProject, deleteProject, setProjectArchived, renameProject],
+    () => ({ projects, createProject, deleteProject, setProjectArchived, renameProject }),
+    [projects],
   )
 
   return (

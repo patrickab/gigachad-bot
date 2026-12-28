@@ -4,7 +4,8 @@
 import { useMemo } from "react"
 import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { useOpenAsks } from "@/hooks/useOpenAsks"
-import type { Brainstorm, BrainstormRef } from "@/lib/domain/brainstorm"
+import type { WorkGraph } from "agent-factory/answers"
+import type { Brainstorm, BrainstormGraphNode, BrainstormRef } from "@/lib/domain/brainstorm"
 import { brainstormOverview } from "./brainstormOverview"
 import { decisionItems } from "./decideInbox"
 import { useDecisionsByNodeId } from "./decisionsByNodeId"
@@ -15,6 +16,10 @@ import { useBrainstorm } from "./useBrainstorm"
 /** The options of whose plans show. */
 export const PLAN_SCOPES = [["local", "Local"], ["global", "Global"]] as const
 
+/** Until the brainstorm is read. */
+const NO_WORK: WorkGraph = { nodes: [] }
+const NO_GRAPH_NODES: BrainstormGraphNode[] = []
+
 export function usePlanPages(brainstormRef: BrainstormRef, origin: string | null, isShown: boolean) {
   const brainstorm = useBrainstorm(brainstormRef, origin, isShown)
   const { asks, markAnswered } = useOpenAsks({ isShown })
@@ -23,12 +28,12 @@ export function usePlanPages(brainstormRef: BrainstormRef, origin: string | null
   const cards = useMemo(() => sections.flatMap((section) => section.cards), [sections])
   const decisions = useMemo(() => decisionItems(cards, asks), [cards, asks])
   // The plan graph lays out anew for each new object it is given
-  const work = useUnchangedValue(answer?.work)
-  const graphNodes = useUnchangedValue(answer?.graph.nodes)
+  const work = useUnchangedValue(answer?.work ?? NO_WORK)
+  const graphNodes = useUnchangedValue(answer?.graph.nodes ?? NO_GRAPH_NODES)
   const settledPlans = useUnchangedValue(answer?.settledPlans)
   const decisionsByNodeId = useDecisionsByNodeId(decisions, cards, work)
   const factsById = useMemo(
-    () => (work && graphNodes ? nodeFacts(work, graphNodes, decisionsByNodeId, settledPlans) : null),
+    () => nodeFacts(work, graphNodes, decisionsByNodeId, settledPlans),
     [work, graphNodes, decisionsByNodeId, settledPlans],
   )
   const unloadedPlans = useMemo<UnloadedPlans | null>(

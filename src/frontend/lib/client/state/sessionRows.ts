@@ -5,7 +5,7 @@ import {
 import { clientPlatform, onForeground, onStorageChange } from "../setup"
 import { isThreadSocketOpen, observeThreadSocket } from "../streams/threadSocket"
 import { liveThread } from "./liveThread"
-import { backendConfigResource } from "./resources"
+import { backendConfigResource, KEEP_EQUAL } from "./resources"
 import { createResource, onResourcesReset } from "./resource"
 import { loadThreadState } from "./transcript"
 import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadTypes"
@@ -189,8 +189,6 @@ export function subscribeReadMarks(listener: () => void): () => void {
   }
 }
 
-const sameRows = (current: SessionRow[], next: SessionRow[]) => JSON.stringify(current) === JSON.stringify(next)
-
 /** More announced threads than this are read as the whole list: their ids would fill the URL. */
 const MAX_THREADS_READ_BY_ID = 20
 
@@ -229,7 +227,7 @@ async function readRows(signal: AbortSignal): Promise<SessionRow[]> {
 }
 
 /** The rows of every session, newest first. A change re-reads the changed threads only. */
-export const sessionRowsResource = createResource(readRows, { same: sameRows })
+export const sessionRowsResource = createResource(readRows, KEEP_EQUAL)
 
 /** Have the next read read the whole list. */
 function outdateList() {

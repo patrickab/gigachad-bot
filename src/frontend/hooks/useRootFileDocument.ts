@@ -30,7 +30,6 @@ interface RootFileDocumentOptions<T> {
   followsRename?: boolean
   /** Re-read the stored text after each save, for stores that normalize what they keep. */
   readBackAfterSave?: boolean
-  onSaved?: (text: string) => void
   /** Called with a text the file got from elsewhere and the last loaded or saved value it replaces, also while an unsaved edit keeps it from being shown. */
   onFollowed?: (incoming: T, path: string, replaced: T | null) => void
 }
@@ -136,7 +135,7 @@ function shownFile<T>(path: string, earlier: FileSession<T>[]): ShownFile<T> {
  * - While `loadError` is set, and before the first read, every save rejects and writes nothing. `reload` and the next change of the file try again
  * - Another `path` loads that file. An unsaved edit stays with its own file and is back when its path is
  */
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>) {
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onFollowed }: RootFileDocumentOptions<T>) {
   const [shown, setShown] = useState<ShownFile<T>>(() => shownFile(path, []))
   if (shown.path !== path) setShown(followsRename ? { ...shown, path } : shownFile(path, shown.sessions))
   const { session } = shown
@@ -247,8 +246,7 @@ export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, f
       else session.showLoaded(parsed, stored)
     }
     show()
-    onSaved?.(text)
-  }, [session, write, path, codec, readBackAfterSave, onSaved, show, rebaseOnStored])
+  }, [session, write, path, codec, readBackAfterSave, show, rebaseOnStored])
 
   /** The value as last loaded or saved, null before the first load. */
   const saved = useCallback(() => session.saved.value, [session])

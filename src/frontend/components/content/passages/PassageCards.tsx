@@ -60,7 +60,7 @@ export function AskCard({ answer: { answer, isStreaming, error, ask, stop }, onC
   const [question, setQuestion] = useState("")
   const [asked, setAsked] = useState("")
   const end = useRef<HTMLDivElement>(null)
-  useEffect(() => { end.current?.scrollIntoView?.({ block: "nearest" }) }, [answer])
+  useEffect(() => { end.current?.scrollIntoView({ block: "nearest" }) }, [answer])
   const send = async () => {
     const text = question.trim()
     if (!text || isStreaming) return

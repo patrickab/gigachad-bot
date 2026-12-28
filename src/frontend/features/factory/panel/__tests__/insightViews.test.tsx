@@ -378,12 +378,10 @@ describe("StandstillViews", () => {
     expect(planWeeks).toEqual(["2025-01-06 b", "2025-01-06 a", "2024-12-30 a"])
   })
 
-  it("reads an answer without the section, or one covering no wave, as not recorded", () => {
-    const olderAnswer = { ...(CAPTURED_INSIGHTS_ALL as object), standstills: undefined }
-    render(<StandstillViews standstills={standstillsOf(olderAnswer)} />)
+  it("reads an answer covering no wave as not recorded", () => {
     render(<StandstillViews standstills={{ coveredWaves: 0, uncoveredWaves: 3, figures: [] }} />)
 
-    expect(screen.getAllByText(NOT_RECORDED)).toHaveLength(2)
+    expect(screen.getByText(NOT_RECORDED)).toBeTruthy()
     expect(screen.queryByRole("table")).toBeNull()
   })
 

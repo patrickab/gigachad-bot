@@ -8,7 +8,7 @@ const USAGE = { input: 10, output: 5, cacheRead: 0, cacheWrite: 0, cost: 0.25 }
 const ENTRIES = [
   { at: "", kind: "round", data: { round: 1, trigger: "start" } },
   { at: "", kind: "state", data: { state: "running", round: 1, reason: "start" } },
-  { at: "", kind: "gate", data: { round: 1, phase: "hooks", argv: ["ruff", "format"], exitCode: 0, killed: false, durationMs: 400, outputTail: "" } },
+  { at: "", kind: "gate", data: { round: 1, phase: "gates", argv: ["ruff", "format"], exitCode: 0, killed: false, durationMs: 400, outputTail: "" } },
   { at: "", kind: "gate", data: { round: 1, phase: "gates", argv: ["factory/gates.sh"], exitCode: 2, killed: false, durationMs: 12000, outputTail: "1 failed" } },
   { at: "", kind: "round", data: { round: 2, trigger: "gates" } },
   { at: "", kind: "state", data: { state: "running", round: 2, reason: "gates" } },
@@ -105,18 +105,6 @@ describe("TaskTimeline", () => {
     expect(second.getByText("src/a.ts:12")).toBeTruthy()
     expect(second.getByText("critical")).toBeTruthy()
     expect(second.getByText("Leaks the handle").closest("details")!.open).toBe(true)
-  })
-
-  it("shows the findings of an older factory release under today's severities", () => {
-    const findings = ["blocker", "major", "minor"].map((severity) => ({ file: "src/a.ts", line: 1, severity, text: `was ${severity}` }))
-    const entries = [
-      { at: "", kind: "round", data: { round: 1, trigger: "start" } },
-      { at: "", kind: "review", data: { round: 1, status: "ok", approved: false, findings, model: null, usage: USAGE, wallMs: 1000 } },
-    ] as unknown as FactoryTimelineEntry[]
-    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
-
-    for (const severity of ["critical", "high", "medium"]) expect(round.getByText(severity)).toBeTruthy()
-    for (const severity of ["blocker", "major", "minor"]) expect(round.queryByText(severity)).toBeNull()
   })
 
   it("shows the merge result in the newest round", () => {

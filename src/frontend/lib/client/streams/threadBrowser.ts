@@ -2,7 +2,8 @@
 // keyboard input. Watching starts no browser.
 import { isHidden, onForeground } from "../setup"
 import { threadBrowserUrl } from "../urls"
-import { openWebSocket } from "./transports"
+import { retryDelayMs } from "./connection"
+import { openWebSocket, parseMessage } from "./transports"
 
 export type BrowserHolder = "agent" | "human"
 
@@ -88,24 +89,13 @@ const WATCHING_MAX_FPS = 15
 /** agent-browser's `maxFps` for no limit. */
 const UNLIMITED_FPS = 0
 const READ_PAGE_LIMIT_MS = 5_000
-const INITIAL_BACKOFF_MS = 1_000
-const MAX_BACKOFF_MS = 30_000
+const BACKOFF = { initialMs: 1_000, maxMs: 30_000 }
 const POLICY_VIOLATION_CODE = 1008
 const THREAD_NOT_FOUND_CODE = 4404
 const FINAL_CLOSE_CODES = new Set([POLICY_VIOLATION_CODE, THREAD_NOT_FOUND_CODE])
 
 function isRecord(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null
-}
-
-function parseMessage(data: unknown): Record<string, unknown> | null {
-  if (typeof data !== "string") return null
-  try {
-    const message: unknown = JSON.parse(data)
-    return isRecord(message) ? message : null
-  } catch {
-    return null
-  }
 }
 
 function parseFrame(message: Record<string, unknown>): BrowserFrame | null {
@@ -194,7 +184,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   }
 
   function receive(current: WebSocket, data: unknown): void {
-    const message = parseMessage(data)
+    const message = parseMessage<Record<string, unknown>>(data)
     if (message?.type === "frame") {
       const frame = parseFrame(message)
       if (!frame) return
@@ -235,11 +225,10 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       listener.onConnection({ state: "refused", closeReason })
       return
     }
-    // Not on `connection.ts`: a browser that fails to start must not mark the whole app offline
+    // Not a stream of `connection.ts`: a browser that fails to start must not mark the whole app offline
     failedAttempts += 1
     listener.onConnection({ state: "reconnecting", closeReason })
-    const delayMs = Math.min(INITIAL_BACKOFF_MS * 2 ** (failedAttempts - 1), MAX_BACKOFF_MS)
-    reconnectTimer = setTimeout(connect, delayMs)
+    reconnectTimer = setTimeout(connect, retryDelayMs(failedAttempts, BACKOFF))
   }
 
   function connect(): void {

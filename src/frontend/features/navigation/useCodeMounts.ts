@@ -43,7 +43,7 @@ export async function changeMounts(change: () => Promise<unknown>) {
 interface CodeMountsOptions {
   /** Paths of the open folders, the only ones whose entries are read. */
   expandedFolders: ReadonlySet<string>
-  onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
+  onItemOpen: (item: WorkspaceItem, inNewTab?: boolean) => void
 }
 
 export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions) {
@@ -66,7 +66,7 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
       onClick: async () => {
         reportError("")
         try {
-          onItemOpen?.(factoryItem(await openFactoryRepo(directory)))
+          onItemOpen(factoryItem(await openFactoryRepo(directory)))
         } catch (cause) {
           reportError(errorMessage(cause, "Could not open the factory"))
         }
@@ -104,7 +104,7 @@ export function useCodeMounts({ expandedFolders, onItemOpen }: CodeMountsOptions
 
   const removeMount = (mount: string, name: string) => schedule(`root:${mount}`, name, () => changeMounts(() => removeFileRoot(mount)))
 
-  const gitOf = useGitStatus(shownRoots, true)
+  const gitOf = useGitStatus(shownRoots)
 
   const unmounted = sessions.unmountedWorkspaces(mounts)
   const unused = repositories.filter(({ path }) => {

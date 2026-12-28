@@ -12,31 +12,28 @@ import { useSendComments } from "@/components/content/passages/useSendComments"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import { PictureHost } from "@/components/diagram/PictureHost"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
 import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
-import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
-import { baseName, dirName } from "@/lib/paths"
+import { dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { InsertIntoDocument } from "./InsertIntoDocument"
 import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
+import { EditorNote } from "./WorkbenchFrame"
 
 interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "status" | "project" | "notices" | "onSaved" | "quoteLanguage"> {
   /** The project the file belongs to, which may give it a display name. */
   projectSlug: string | null
   /** A clicked `#file:<path>` link in the preview. */
   onNavigate: (path: string) => void
-  onModeLabel: (label: string) => void
 }
 
 const linesIn = (place: SourcePlace | null): LineRange | null => place && { start: place.start, end: place.end }
 
 // Lets the last lines scroll clear of the comments' bar
 const TRAY_ROOM_PX = 56
-const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
 /** The rendered Markdown, lined up with the editor. */
 function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice, showPassage, saveUnsaved, comments }: WorkbenchPane & {
@@ -73,7 +70,7 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
     const place = range && placeOf(range)
     showPassage(place && shownText !== null ? { first: rowAndColumn(shownText, place.from), last: rowAndColumn(shownText, place.to) } : null)
   }
-  if (loadError) return <div className={CENTERED_NOTE}>{loadError}</div>
+  if (loadError) return <EditorNote className="h-full">{loadError}</EditorNote>
   if (shownText === null) return <LoadingPlaceholder size="fill" />
   const artifact = isToolArtifact(path, shownText)
   return (
@@ -108,9 +105,7 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
   )
 }
 
-export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps) {
-  const shownName = useDisplayName()(projectSlug, props.path) ?? baseName(props.path)
-  useModeLabel(shownName, true, onModeLabel)
+export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps) {
   const notices = useWorkbenchNotice()
   return (
     <Workbench

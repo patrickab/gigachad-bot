@@ -39,7 +39,7 @@ function useHeldValue<T>(resource: Resource<T>): T | undefined {
 /** `resource`'s value, undefined until loaded, and why its startup read failed. Loads while `enabled` and still unloaded. */
 export function useResourceState<T>(label: string, resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null } {
   const value = useHeldValue(resource)
-  const { error } = useStartupRead(label, resource.load, ignore, enabled && value === undefined)
+  const error = useStartupRead(label, resource.load, ignore, enabled && value === undefined)
   return { value, error: value === undefined ? error : null }
 }
 
@@ -129,10 +129,10 @@ function useFamilyValues<T>(family: ResourceFamily<T>, keys: readonly string[]) 
   return { store, values, isIncomplete: keys.some((key) => !(key in values)) }
 }
 
-/** Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while `enabled` and one is unloaded. */
-export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>> {
+/** Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while one is unloaded. */
+export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[]): Readonly<Record<string, T>> {
   const { store, values, isIncomplete } = useFamilyValues(family, keys)
-  useStartupRead(label, store.load, ignore, enabled && isIncomplete)
+  useStartupRead(label, store.load, ignore, isIncomplete)
   return values
 }
 

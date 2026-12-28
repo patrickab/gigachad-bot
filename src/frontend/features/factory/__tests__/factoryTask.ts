@@ -1,12 +1,12 @@
 // Factory tasks, waves and scouts as the factory answers them, for the tests.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { ListedTask } from "agent-factory/answers"
-import type { FactoryBoardWave, FactoryScout, FactoryWave, FactoryWaveTask } from "@/lib/domain/factory"
+import type { FactoryScout, FactoryWave, FactoryWaveRow, FactoryWaveTask } from "@/lib/domain/factory"
 
 const [SAMPLE_WAVE] = ANSWER_SAMPLES["waves.list"].waves
 const [SAMPLE_WAVE_TASK] = SAMPLE_WAVE.tasks
 
-/** A running task in `/git/repo` as an older factory lists it: whole, not only its row. */
+/** A running task in `/git/repo`, whole and its row in one. */
 export function factoryTask(id: string, fields: Partial<ListedTask> = {}): ListedTask {
   return {
     id, contextHandles: { coder: `coder:${id}`, reviewer: `reviewer:${id}` }, repo: "/git/repo", branch: `factory/${id}`, title: id, tag: "me", plan: null, wave: null, question: null, createdAt: "2026-01-01T00:00:00Z",
@@ -35,7 +35,7 @@ export function factoryScout(fields: Partial<FactoryScout> = {}): FactoryScout {
 }
 
 /** A building wave in `/git/repo` without tasks, whole and its row in one. */
-export function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave & FactoryBoardWave {
+export function factoryWave(id: string, fields: Partial<FactoryWave> = {}): FactoryWave & FactoryWaveRow {
   return {
     ...SAMPLE_WAVE, id, repo: "/git/repo", tag: `p/${id}`, plan: null, title: id, request: "", origin: null, createdAt: "2026-01-01T00:00:00Z",
     stages: [], tasks: [], counts: { total: 0, done: 0 }, usage: null, actions: [], endedAt: null, ...fields,

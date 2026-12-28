@@ -17,7 +17,6 @@ import { groupTimeline, type TimelineMessage, type TimelineRound, type TimelineS
 
 const TRIGGER_LABELS: Record<FactoryRoundTrigger, string> = {
   start: "start",
-  hooks: "after failed hooks",
   gates: "after failed gates",
   review: "after review findings",
   protected: "after a protected file changed",
@@ -28,7 +27,7 @@ const TRIGGER_LABELS: Record<FactoryRoundTrigger, string> = {
   map: "after gaps in the repository map",
 }
 
-const PHASE_LABELS: Record<FactoryTimelineData["gate"]["phase"], string> = { hooks: "hook", gates: "gate", merge_gates: "merge gate", after_merge: "after merge" }
+const PHASE_LABELS: Record<FactoryTimelineData["gate"]["phase"], string> = { gates: "gate", merge_gates: "merge gate", after_merge: "after merge" }
 
 const SAID_CLASS = "min-w-0 break-words text-ink-muted"
 

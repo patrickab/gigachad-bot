@@ -1,4 +1,5 @@
 // Floating editor of prompt files: edit, reorder, create and delete, with `{{block}}` insertion.
+// Shows why a read or a change failed: a refused save keeps the text, a refused order is taken back.
 "use client"
 
 import { useState, useEffect, useCallback, useRef } from "react"
@@ -16,18 +17,16 @@ import {
 } from "@/lib/client"
 import type { PromptMeta } from "@/lib/domain/types"
 
-interface PromptEditorProps {
-  open: boolean
-  onClose: () => void
-}
-
 const MAX_SLUG_LENGTH = 64
 
 function slugify(s: string): string {
   return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, MAX_SLUG_LENGTH) || "prompt"
 }
 
-export function PromptEditor({ open, onClose }: PromptEditorProps) {
+const perform: (action: () => Promise<unknown>, failure: string) => Promise<unknown> = (action) => action()
+const failureText = (_action: () => Promise<unknown>, failure: string) => failure
+
+export function PromptEditor({ onClose }: { onClose: () => void }) {
   const { schedule, pending } = useUndoDelete()
   const [prompts, setPrompts] = useState<PromptMeta[]>([])
   const [blocks, setBlocks] = useState<Record<string, string>>({})
@@ -38,6 +37,13 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
   const [newName, setNewName] = useState("")
   useEscapeLayer(() => setCreating(false), creating)
   const draggedSlug = useRef<string | null>(null)
+  /** The list as the backend holds it, which a refused order goes back to. */
+  const storedPrompts = useRef<PromptMeta[]>([])
+  const [isSaving, setIsSaving] = useState(false)
+  /** Resolves false when the running save is refused, null while none runs. */
+  const runningSave = useRef<Promise<boolean> | null>(null)
+  /** Runs a read or a change. All share one error text, which the next run replaces. */
+  const { run: attempt, error, setError } = useAsyncAction(perform, failureText)
 
   const moveDraggedTo = (overSlug: string) => {
     const slug = draggedSlug.current
@@ -52,12 +58,8 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     })
   }
 
-  const saveOrder = () => {
-    draggedSlug.current = null
-    void savePromptOrder(prompts.map(p => p.slug))
-  }
-
   const reloadLists = useCallback(() => Promise.all([fetchPromptList(), fetchPromptBlocks()]).then(([list, blockTexts]) => {
+    storedPrompts.current = list
     setPrompts(list)
     setBlocks(blockTexts)
   }), [])
@@ -68,24 +70,50 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     promptsResource.set(resolved)
   }, [reloadLists])
 
-  useEffect(() => {
-    if (open) void reloadLists()
-  }, [open, reloadLists])
+  const refresh = useCallback(() => attempt(reloadLists, "Could not load the prompts"), [attempt, reloadLists])
 
-  const load = useCallback(async (slug: string) => {
-    const { content: raw } = await fetchPromptRaw(slug)
-    setSelected(slug)
-    setContent(raw)
-    setDirty(false)
-    setCreating(false)
-  }, [])
+  useEffect(() => { void refresh() }, [refresh])
 
-  const handleSave = useCallback(async () => {
+  const saveOrder = async () => {
+    draggedSlug.current = null
+    const isStored = await attempt(() => savePromptOrder(prompts.map(p => p.slug)), "Could not store the new order")
+    if (isStored) storedPrompts.current = prompts
+    else setPrompts(storedPrompts.current)
+  }
+
+  /** Waits for a running save. False when it was refused: the text stays, for the user to read why. */
+  const mayLeaveText = async () => await runningSave.current !== false
+
+  const close = async () => {
+    if (await mayLeaveText()) onClose()
+  }
+
+  const openPrompt = async (slug: string) => {
+    if (!await mayLeaveText()) return
+    await attempt(async () => {
+      const { content: raw } = await fetchPromptRaw(slug)
+      setSelected(slug)
+      setContent(raw)
+      setDirty(false)
+      setCreating(false)
+    }, "Could not open the prompt")
+  }
+
+  const handleSave = async () => {
     if (!selected) return
-    await savePrompt(selected, content)
-    setDirty(false)
-    await reloadAfterChange()
-  }, [selected, content, reloadAfterChange])
+    const save = attempt(async () => {
+      await savePrompt(selected, content)
+      setDirty(false)
+    }, "Could not save the prompt")
+    runningSave.current = save
+    setIsSaving(true)
+    const isSaved = await save
+    if (runningSave.current === save) {
+      runningSave.current = null
+      setIsSaving(false)
+    }
+    if (isSaved) await attempt(reloadAfterChange, "Could not load the prompts")
+  }
 
   const handleDelete = useCallback(() => {
     if (!selected) return
@@ -97,20 +125,22 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     setSelected(null)
     setContent("")
     setDirty(false)
-  }, [selected, prompts, schedule, reloadAfterChange])
+    setError("")
+  }, [selected, prompts, schedule, reloadAfterChange, setError])
 
-  const { run: create, pending: savingNew, error: createError, setError: setCreateError } = useAsyncAction(async () => {
-    const slug = slugify(newName)
+  const { run: create, pending: savingNew, error: createError, setError: setCreateError } = useAsyncAction(async (slug: string) => {
     const initial = `---\nname: ${newName.trim()}\nincludes:\n---\n\n`
     await createPrompt(slug, initial)
     setCreating(false)
     setNewName("")
-    await reloadAfterChange()
-    await load(slug)
   }, "Could not create the prompt")
 
-  const handleCreate = () => {
-    if (newName.trim() && !savingNew) void create()
+  const handleCreate = async () => {
+    if (!newName.trim() || savingNew) return
+    const slug = slugify(newName)
+    if (!await create(slug)) return
+    const isListCurrent = await attempt(reloadAfterChange, "Could not load the prompts")
+    if (isListCurrent) await openPrompt(slug)
   }
 
   const startCreating = () => {
@@ -124,18 +154,18 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     setDirty(true)
   }, [])
 
-  if (!open) return null
-
   const selectedName = selected ? prompts.find(p => p.slug === selected)?.name ?? selected : undefined
+  // Tells why the window stays when it is closed during a save, which takes long while the backend is out of reach
+  const saveState = isSaving ? "saving" : "unsaved"
   return (
     <FloatingWindow
-      onClose={onClose}
+      onClose={close}
       title="Prompts"
       icon={BookOpen}
-      page={selectedName && dirty ? `${selectedName} (unsaved)` : selectedName}
+      page={selectedName && dirty ? `${selectedName} (${saveState})` : selectedName}
       actions={<>
         <IconButton icon={Plus} label="Create prompt" onClick={startCreating} />
-        <IconButton icon={RefreshCw} label="Refresh prompts" onClick={() => void reloadLists()} />
+        <IconButton icon={RefreshCw} label="Refresh prompts" onClick={refresh} />
         {selected && (
           <>
             <button
@@ -167,7 +197,6 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
               <button aria-label="Save new prompt" onClick={handleCreate} className="p-1 rounded hover:bg-hover text-ink-muted hover:text-ink">
                 <Save className="h-3.5 w-3.5" />
               </button>
-              <ErrorText className="w-full">{createError}</ErrorText>
             </div>
           )}
 
@@ -180,7 +209,7 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
                 onDragEnter={() => moveDraggedTo(p.slug)}
                 onDragOver={e => e.preventDefault()}
                 onDragEnd={saveOrder}
-                onClick={() => load(p.slug)}
+                onClick={() => openPrompt(p.slug)}
                 className={cn(
                   "w-full text-left px-3 py-2 text-xs transition-colors truncate cursor-grab active:cursor-grabbing",
                   selected === p.slug ? "bg-surface text-ink" : "text-ink-muted hover:bg-hover hover:text-ink"
@@ -228,6 +257,8 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
           )}
         </div>
       </div>
+      {/* Below the content, so its appearing moves neither the list nor the text */}
+      <ErrorText className="shrink-0 border-t border-divider/50 px-4 py-2">{(creating && createError) || error}</ErrorText>
     </FloatingWindow>
   )
 }

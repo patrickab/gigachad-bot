@@ -67,18 +67,42 @@ if (unmount) {
   afterEach(unmount)
 }
 
-// jsdom has no `CSS`. jest-dom's copy of this function adds itself as it loads, in a worker's first file only
+// jsdom has no `CSS`. jest-dom's copy of `escape` adds itself as it loads, in a worker's first file only
 if (typeof document !== "undefined") {
   const { default: escape } = await import("css.escape")
   globalThis.CSS ??= { escape } as typeof CSS
+  CSS.supports ??= () => false
 }
 
 // The polyfills below only fill what is missing. A test's stub of one is undone after its file, not after the test.
 
-// jsdom has no layout: CodeMirror measures text ranges, which then have no boxes
-if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
+// jsdom has no layout: nothing is observed or scrolled into view, everything counts as visible, and text ranges have no boxes.
+// `Element.prototype.animate` stays missing: framer-motion takes it as the sign that the browser runs animations
+if (typeof document !== "undefined") {
+  globalThis.ResizeObserver ??= class { observe() {} unobserve() {} disconnect() {} }
+  // As for framer-motion above: only reduced motion matches
+  globalThis.matchMedia ??= (query) => ({
+    media: query,
+    matches: query === "(prefers-reduced-motion: reduce)",
+    addEventListener() {},
+    removeEventListener() {},
+  }) as unknown as MediaQueryList
+  Element.prototype.scrollIntoView ??= () => {}
+  Element.prototype.scrollTo ??= function scrollAtOnce(this: Element, position?: ScrollToOptions | number) {
+    if (typeof position !== "object") return
+    this.scrollTop = position.top ?? this.scrollTop
+    this.scrollLeft = position.left ?? this.scrollLeft
+  }
+  Element.prototype.checkVisibility ??= () => true
+  if (!("innerText" in HTMLElement.prototype)) {
+    Object.defineProperty(HTMLElement.prototype, "innerText", {
+      configurable: true,
+      get(this: HTMLElement) { return this.textContent },
+    })
+  }
   // SAFETY: an empty array with `item` answers every read of a DOMRectList (length, index, iteration, item)
-  Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getClientRects ??= () => Object.assign([], { item: () => null }) as unknown as DOMRectList
+  Range.prototype.getBoundingClientRect ??= () => new DOMRect()
 }
 
 /**
@@ -144,16 +168,4 @@ if (!URL.createObjectURL) {
   let objectUrlCount = 0
   URL.createObjectURL = () => `blob:test/${objectUrlCount++}`
   URL.revokeObjectURL = () => {}
-}
-
-if (!Promise.withResolvers) {
-  Promise.withResolvers = <T>() => {
-    let resolve!: (value: T | PromiseLike<T>) => void
-    let reject!: (reason?: unknown) => void
-    const promise = new Promise<T>((resolvePromise, rejectPromise) => {
-      resolve = resolvePromise
-      reject = rejectPromise
-    })
-    return { promise, resolve, reject }
-  }
 }

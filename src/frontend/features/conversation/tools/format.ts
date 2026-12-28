@@ -1,6 +1,6 @@
 // Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
 // What a tool row reads from a call: its name, category, preview text and target, and its figures' labels.
-import { isRecord } from "@/lib/utils"
+import { formatCount, isRecord } from "@/lib/utils"
 import type { ToolCall } from "./types"
 
 export type ToolCategory = "read" | "search" | "edit" | "terminal" | "todo" | "task" | "code" | "web" | "other"
@@ -172,10 +172,8 @@ export function formatDuration(durationMs: number): string {
 const CHARS_PER_TOKEN = 4
 
 // Harnesses report no token count per call
-/** Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. */
+/** Rough size of `chars` characters in the model's context (`~850`, `~1.23k`), empty for none. */
 export function formatTokenEstimate(chars: number): string {
   const tokens = Math.ceil(chars / CHARS_PER_TOKEN)
-  if (tokens === 0) return ""
-  if (tokens < 1000) return `~${tokens}`
-  return `~${(tokens / 1000).toFixed(tokens < 9950 ? 1 : 0)}k`
+  return tokens === 0 ? "" : `~${formatCount(tokens)}`
 }

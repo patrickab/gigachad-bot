@@ -147,14 +147,6 @@ describe("StoreWindow", () => {
     expect(screen.getByText("Detail of c: available")).toBeInTheDocument()
   })
 
-  it("shows no tab bar for a single tab but says what it lists", async () => {
-    openStore(fakeTab("Fruit", async () => page(["apple"])))
-
-    await screen.findByRole("option", { name: "apple" })
-    expect(screen.queryByRole("tablist")).toBeNull()
-    expect(screen.getByRole("dialog", { name: "Store: Fruit" })).toBeInTheDocument()
-  })
-
   it("moves the selection with the arrow keys, entered from the search field", async () => {
     openStore(fakeTab("Fruit", async () => page(["a", "b"])))
     await screen.findByText("Detail of a: available")

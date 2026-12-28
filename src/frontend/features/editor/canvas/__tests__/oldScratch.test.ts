@@ -31,6 +31,14 @@ it("keeps the drawing when the server does not store it", async () => {
   expect(localStorage.getItem(KEY)).toBe(drawn)
 })
 
+it("keeps a drawing of the earliest shape and does not store it", async () => {
+  const oldShape = JSON.stringify({ version: 1, pages: [{ id: "p", x: 0, y: 0 }], imageEmbeds: [], pdfEmbeds: [], strokes: [], texts: [] })
+  localStorage.setItem(KEY, oldShape)
+  await storeOldScratch()
+  expect(createDocument).not.toHaveBeenCalled()
+  expect(localStorage.getItem(KEY)).toBe(oldShape)
+})
+
 it("keeps a text it cannot read and stores nothing for an empty canvas", async () => {
   localStorage.setItem(KEY, "{broken")
   await storeOldScratch()

@@ -138,18 +138,13 @@ describe("useNeovimTerminal frames", () => {
     expect(socket.frames.at(-1)).toEqual({ type: "renamed", from: "/p/main.tex", path: "/p/other.tex" })
   })
 
-  it("sends the line and column open_file is given, and none without one", async () => {
+  it("sends the line and column open_file is given", async () => {
     const { result, socket } = await connect()
     socket.open()
 
-    expect(result.current.send({ type: "open_file", path: "/p/main.tex", line: 42 })).toBe(true)
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42 })
-    result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })
+    expect(result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })).toBe(true)
+
     expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42, column: 17 })
-    result.current.send({ type: "open_file", path: "/p/main.tex", line: 42, column: 0 })
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/main.tex", line: 42 })
-    result.current.send({ type: "open_file", path: "/p/chapter.tex" })
-    expect(socket.frames.at(-1)).toEqual({ type: "open_file", path: "/p/chapter.tex" })
   })
 
   it("saves with the content, path and base the save frame names", async () => {

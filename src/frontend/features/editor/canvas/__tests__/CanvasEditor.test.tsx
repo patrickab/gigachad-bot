@@ -16,7 +16,6 @@ function TabActiveProvider({ value, children }: { value: boolean; children: Reac
   const tab: TabContextValue = {
     tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
     isActive: value,
-    setModeLabel: noop,
     updateConfig: noop,
     hideItem: noop, dropItem: noop,
     setWorkspaceItem: noop,

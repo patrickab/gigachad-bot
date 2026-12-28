@@ -308,6 +308,7 @@ describe("ConversationColumn turn rail", () => {
 
   it("stops the glide when the reader scrolls", () => {
     vi.useFakeTimers()
+    vi.stubGlobal("matchMedia", () => ({ matches: false }))
     const { container } = render(<Column turns={turnsOf(45)} />)
     const strip = container.querySelector<HTMLElement>("[data-turn-rail] > div")!
     const scroller = container.querySelector<HTMLElement>("[data-chat-column]")!.parentElement!
@@ -399,10 +400,10 @@ describe("ConversationColumn under the find bar", () => {
   })
 
   it("shows the hit of a turn it opens at once, though opened cards ease in", () => {
-    // The browser's own, which jsdom lacks: text inside of anything transparent is not shown
-    Element.prototype.checkVisibility = function (this: Element) {
+    // As the browser's own: text inside of anything transparent is not shown
+    vi.spyOn(Element.prototype, "checkVisibility").mockImplementation(function (this: Element) {
       return getComputedStyle(this).opacity !== "0" && (this.parentElement?.checkVisibility() ?? true)
-    }
+    })
     motionState.isOn = true
     MotionGlobalConfig.skipAnimations = false
     try {
@@ -419,7 +420,6 @@ describe("ConversationColumn under the find bar", () => {
     } finally {
       motionState.isOn = false
       MotionGlobalConfig.skipAnimations = true
-      Reflect.deleteProperty(Element.prototype, "checkVisibility")
     }
   })
 

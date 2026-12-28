@@ -8,8 +8,7 @@ import { CANVASES_HREF } from "@/features/mobile/routes"
 import { canvasName } from "@/features/mobile/canvas/CanvasList"
 import { CanvasViewer } from "@/features/mobile/canvas/CanvasViewer"
 import { useCanvasDocument } from "@/features/mobile/canvas/useCanvasDocument"
-import { useFilePainted, useShownSurface } from "@/features/mobile/ui"
-import { ErrorText } from "@/components/ui/ErrorText"
+import { AlertNote, useFilePainted, useShownSurface } from "@/features/mobile/ui"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 
 export default function MobileCanvasPage() {
@@ -26,7 +25,7 @@ function CanvasScreen() {
     <MobileScreen title={canvasKey ? canvasName(canvasKey) : "Canvas"} back={CANVASES_HREF}>
       {canvasKey
         ? <LoadedCanvas key={canvasKey} canvasKey={canvasKey} />
-        : <ErrorText className="p-4">No canvas given: the link names none.</ErrorText>}
+        : <AlertNote>No canvas given</AlertNote>}
     </MobileScreen>
   )
 }

@@ -5,6 +5,7 @@ import { useCallback, useEffect, useMemo, useState } from "react"
 import { FileText, FileType, Image as ImageIcon, Folder, ChevronRight } from "lucide-react"
 import { loadFileViewerText } from "@/lib/client"
 import { RawFileView } from "./RawFileView"
+import { LOAD_MESSAGES } from "./FilePanel"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { PlotElement } from "@/components/content/PlotElement"
 import { FloatingPicker, useReportPreview, type PickerRowState } from "@/components/ui/CommandPicker"
@@ -14,6 +15,7 @@ import { baseName, dirName, extOf, kindOf, type FileKind } from "@/lib/paths"
 import { buildPathTree, relativeName, type PathTreeNode } from "@/lib/pathTree"
 import { cn } from "@/lib/utils"
 import { useLoaded } from "@/hooks/useLoaded"
+import { loadFailureOf } from "@/hooks/useRootFileDocument"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
 const MAX_SEARCH_RESULTS = 300
@@ -57,13 +59,14 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
   const loadCached = useCallback((textFile: string) => {
     const cached = cache.get(textFile)
     if (cached !== undefined) return Promise.resolve(cached)
-    return loadFileViewerText(textFile).then((content) => { cache.set(textFile, content); return content }, () => "")
+    return loadFileViewerText(textFile).then((content) => { cache.set(textFile, content); return content })
   }, [cache])
-  const text = useLoaded(textPath, loadCached).value ?? null
+  const { value, error } = useLoaded(textPath, loadCached)
+  const text = value ?? null
   const content = useMemo(() => textPath === null || text === null ? null : fileContentOf(textPath, text), [textPath, text])
   const isRendered = content?.kind === "markdown" || content?.kind === "diagram"
   const [shownRawPath, setShownRawPath] = useState<string | null>(null)
-  useReportPreview(text !== null || shownRawPath !== null)
+  useReportPreview(text !== null || error !== null || shownRawPath !== null)
 
   return <div className="flex h-full min-h-0 flex-col">
     <div className="truncate border-b border-divider/30 px-4 py-2 text-[11px] text-ink-subtle">{path}</div>
@@ -71,7 +74,8 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
       <RawFileView key={shownPath} path={shownPath} kind={kind} onShown={() => setShownRawPath(shownPath)} />
     ) : (
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
-        {text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
+        {error ? <div className="text-xs text-ink-faint">{LOAD_MESSAGES[loadFailureOf(error)]}</div>
+          : text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
           : content?.kind === "plot" ? <PlotElement figure={content.figure} />
           : isRendered ? <LaTeXMarkdown content={text} />
           : <pre className="whitespace-pre-wrap break-words font-mono text-[11px] text-ink-muted">{text}</pre>}

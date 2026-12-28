@@ -14,6 +14,14 @@ describe("sourceBlocks", () => {
     const toggle = "<details>\n<summary>S</summary>\n\nbody\n\n- x\n\n</details>"
     expect(texts(`a\n\n${toggle}\n\nb`)).toEqual(["a", toggle, "b"])
   })
+  it.each(["area", "base", "embed", "link", "meta", "track"])("ends no block at the void tag <%s>, which shows as text", (tag) => {
+    const html = `<div><${tag} title="x"></div>`
+    expect(texts(`a\n\n${html}\n\nb`)).toEqual(["a", html, "b"])
+    expect(texts(`a\n\n<${tag} title="x">\n\nb\n\nc`)).toEqual(["a", "b", "c"])
+  })
+  it("leaves out a comment, which renders no element", () => {
+    expect(texts("a\n\n<!-- note -->\n\nb")).toEqual(["a", "b"])
+  })
   it("keeps the blocks of an unchanged source and parses a changed one", () => {
     const kept = sourceBlocks("a\n\nb")
     expect(sourceBlocks("a\n\nb")).toBe(kept)

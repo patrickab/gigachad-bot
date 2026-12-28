@@ -1,34 +1,26 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { A4_WIDTH, diffEntities, historyChanges, emptyCanvasDoc, parseCanvasDoc, restoreHistory, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
+import { diffEntities, historyChanges, emptyCanvasDoc, parseCanvasDoc, restoreHistory, serializeCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
 
 const item = (id: string, value = 0) => ({ id, value })
 
 describe("parseCanvasDoc", () => {
-  it.each([
-    ["current", { frames: [] }],
-    ["legacy", { pages: [], imageEmbeds: [], pdfEmbeds: [] }],
-  ])("keeps unknown top-level fields of a %s canvas through a save, without the legacy collections", (_shape, collections) => {
-    const stored = JSON.stringify({ version: 1, ...collections, background: { grid: "dots" } })
+  it("keeps unknown top-level fields through a save", () => {
+    const stored = JSON.stringify({ version: 1, frames: [], background: { grid: "dots" } })
     const saved = JSON.parse(serializeCanvasDoc(parseCanvasDoc(stored)))
     expect(saved).toEqual({ ...emptyCanvasDoc(), background: { grid: "dots" } })
   })
 
-  it("keeps the pages, images and PDFs of a legacy canvas as frames and attachments", () => {
-    const stored = JSON.stringify({
-      version: 1,
-      pages: [{ id: "page", x: 1, y: 2 }],
-      imageEmbeds: [{ id: "image", path: "images/a.png", x: 10, y: 20, width: 320 }],
-      pdfEmbeds: [{ id: "pdf", path: "files/a.pdf", x: 30, y: 40, width: 500 }],
-    })
-    expect(parseCanvasDoc(stored)).toEqual({
+  it("gives strokes without an id one each and notes without a size the default one", () => {
+    const stroke = { points: [[1, 2, 0.5]], color: "#000", width: 2 }
+    const note = { id: "note", x: 1, y: 2, text: "old", color: "#000", size: 16 }
+    const parsed = parseCanvasDoc(JSON.stringify({ version: 1, strokes: [stroke, stroke], texts: [note] }))
+    expect(parsed).toEqual({
       ...emptyCanvasDoc(),
-      frames: [
-        { id: "page", kind: "page", x: 1, y: 2, width: A4_WIDTH },
-        { id: "image", kind: "image", path: "images/a.png", x: 10, y: 20, width: 320 },
-      ],
-      attachments: [{ id: "pdf", kind: "pdf", path: "files/a.pdf", x: 30, y: 40, width: 500 }],
+      strokes: [{ ...stroke, id: expect.any(String) }, { ...stroke, id: expect.any(String) }],
+      texts: [{ ...note, width: 240, height: 80 }],
     })
+    expect(parsed.strokes[0].id).not.toBe(parsed.strokes[1].id)
   })
 })
 
@@ -45,7 +37,10 @@ describe("parseCanvasDoc on text that is no canvas", () => {
     ["a list", "[]"],
     ["frames that are no list", '{"version":1,"frames":{"a":{}}}'],
     ["strokes that are no objects", '{"version":1,"frames":[],"strokes":[1]}'],
-    ["legacy pages that are no list", '{"version":1,"pages":"none"}'],
+    ["old pages", '{"version":1,"pages":[{"id":"p","x":0,"y":0}]}'],
+    ["old images beside frames", '{"version":1,"frames":[],"imageEmbeds":[{"id":"i","path":"a.png"}]}'],
+    ["old PDFs beside attachments", '{"version":1,"attachments":[],"pdfEmbeds":[{"id":"d","path":"a.pdf"}]}'],
+    ["a nested canvas with old pages", '{"version":1,"attachments":[{"id":"n","kind":"canvas","canvas":{"version":1,"pages":[{"id":"p"}]}}]}'],
     ["a nested canvas with broken frames", '{"version":1,"frames":[],"attachments":[{"id":"n","kind":"canvas","canvas":{"version":1,"frames":"none"}}]}'],
   ])("refuses %s", (_case, text) => {
     expect(() => parseCanvasDoc(text)).toThrow(/canvas/)
