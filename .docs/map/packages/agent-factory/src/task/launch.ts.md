@@ -2,16 +2,16 @@
 
 Starts factory tasks in the background, sends messages to their agents, and stops or deletes them.
 
-A task is one coding agent working on its own branch, driven by a detached runner process. Actions and the wave scheduler start tasks here: branch first, then runner, then record, with everything undone when a step fails. The factory's own later words reach the agent through its live runner, or through a new runner when the task is at rest; what people and agents say goes through the coder's message pool instead.
+A task is one coding agent working on its own branch, driven by a detached runner process. Actions and the wave scheduler start tasks here: branch first, then record, then runner, with the earlier steps undone when one fails. The factory's own later words reach the agent through its live runner, or through a new runner when the task is at rest; what people and agents say goes through the coder's message pool instead.
 
 Consumes:
 - Repository settings and the target branch's committed `factory.yaml`, without which no task starts
-- The task lock, which passes to the runner process and marks it as alive
+- The task lock, which the launching process holds with its launch mark and then passes to the runner process, and which marks it as alive
 - The session file's state entries, which show whether a runner really started
 - The factory root of the task's release: the live runner's of its wave, else the current release's
 
 Provides:
-- A started task whose runner wrote its first state, waits for a pi-slot or is still alive after 15 s, or an undone launch with the reason
+- A started task whose runner wrote its first state, waits for a pi-slot or is still alive after 15 s, or an undone launch whose error gives the reason and names what could not be removed
 - Message delivery at most once: a line put in the inbox goes out with this runner or the next, unless the task ended for good meanwhile, when it is taken back and refused; a line the task refuses as it goes out is lost
 - The first message of a task's coder or documenter: file map, contracts and request, composed for the task's role (coder when none is stored)
 - A stack commit: passed but unmerged changes put on a branch's tip without touching a worktree or ref
@@ -20,7 +20,8 @@ Provides:
 - A task that merges a conflicting commit: the start payload carries that commit, the branch starts on the merge with its markers
 
 Invariants:
-- The task record is written only once its runner holds the lock, else it would read as interrupted
+- The record of a new task is written under the launch's lock and mark, before the runner starts: without a state, a runner or a launch it reads interrupted
+- The runner reads the record first thing, so the record is written before it is spawned
 - Deleting a task removes only its own branch, never another; its session file stays
 - A task outside a wave always runs in the fast lane
 - Every start of a task's or wave's runner heads its output in the appended log with a line of its own: the error of a failed start is looked for only below the latest one
@@ -29,7 +30,8 @@ State:
 - `<id>.inbox` in the tasks directory: one JSON line per message for the live runner, with `<inbox>.read` as how far it was sent
 
 Facts:
-- The record is written after the runner is spawned, and the runner reads it first thing: nothing but the runner's boot time orders the two
+- Deleting a task throws and keeps its record only when the branch is still there afterwards; other leftovers are logged and the removal goes on
+- A failed launch whose task files cannot be removed leaves the task listed as interrupted
 - A runner that is still alive after 15 s, or waits for a pi-slot, counts as started although it wrote no state
 - During a merge the runner sends nothing: a new message is refused, one already in the inbox waits there
 - A done task outside a wave runs again on a message; one in a wave refuses it

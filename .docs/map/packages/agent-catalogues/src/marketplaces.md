@@ -10,10 +10,10 @@
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`download.ts`](marketplaces/download.ts.md)               | Puts what a marketplace offers into a folder of its own below the system's temp folder, ready for the library. |
-| [`git.ts`](marketplaces/git.ts.md)                         | Runs git for the marketplace catalogues and reads what it answers. |
-| [`marketplace.ts`](marketplaces/marketplace.ts.md)         | Reads `.claude-plugin/marketplace.json` of one repository copy: which plugins and skills it offers, and where each lies. |
-| [`repositoryCache.ts`](marketplaces/repositoryCache.ts.md) | Keeps a local copy of a GitHub repository's present state, shared by all processes that use one cache directory. |
+| [`download.ts`](marketplaces/download.ts.md)               | Puts an offered agent or skill into a temp folder for the library, refusing what is incomplete or unsafe. |
+| [`git.ts`](marketplaces/git.ts.md)                         | Runs git on repositories of strangers, cut off from the user's and machine's settings and limited to https. |
+| [`marketplace.ts`](marketplaces/marketplace.ts.md)         | Reads a marketplace repository's plugin list into the agents and skills it offers, refusing unusable ones. |
+| [`repositoryCache.ts`](marketplaces/repositoryCache.ts.md) | Keeps a local copy of a GitHub repository's present state, shared by all processes using one cache folder. |
 
 ## Imports from
 

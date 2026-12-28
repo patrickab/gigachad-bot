@@ -1,6 +1,17 @@
 # `src/frontend/features/factory/panel/planTree.ts`
 
-A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
+Builds the tree of a plan card from the brainstorm graph: branches, tasks, agents and their figures
+
+Consumes:
+- The brainstorm graph's nodes with their `from`, spans, states and agent figures
+- A plan's specifications and points, or the settled figures of an ended plan that is not loaded
+
+Provides:
+- One tree per plan with a branch per specification and per wave serving none, with status, times, tokens and cost
+
+Invariants:
+- Rows are linked only by the graph nodes' `from`, never by matching titles or times
+- Figures of a loaded plan sum the agents' own values, each agent once, because wave and plan node figures count a shared agent under every wave; an unloaded plan shows its settled figures
 
 ## Directory
 
@@ -25,8 +36,8 @@ A plan card's tree: the model between the brainstorm graph and the plan card's v
 | [`TreeStatus`](#interface-TreeStatus) | type | ×2 | ×5 | running: started, not ended; landing: reviewed or merged right now; waiting: not started; done: ended (merged, done,… | `src/frontend/features/factory/panel/planTree.ts:20` |
 | [`tierOf`](#interface-tierOf) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/planTree.ts:112` |
 | [`PlanTreeAgent`](#interface-PlanTreeAgent) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:26-40` |
-| [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×4 |  | `src/frontend/features/factory/panel/planTree.ts:60-74` |
-| [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×3 | The figures of a plan or branch row; tokens and cost sum the agents below, each once. | `src/frontend/features/factory/panel/planTree.ts:51-59` |
+| [`PlanTreeBranch`](#interface-PlanTreeBranch) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/planTree.ts:60-74` |
+| [`PlanTreeSummary`](#interface-PlanTreeSummary) | interface | ×1 | ×4 | The figures of a plan or branch row; tokens and cost sum the agents below, each once. | `src/frontend/features/factory/panel/planTree.ts:51-59` |
 | [`PlanTreeTask`](#interface-PlanTreeTask) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/planTree.ts:41-49` |
 | [`TreeSpan`](#interface-TreeSpan) | interface | ×1 | ×2 | Epoch milliseconds of a graph `span`; endedMs null while running (the view draws it to now). | `src/frontend/features/factory/panel/planTree.ts:22` |
 | [`TreeTokens`](#interface-TreeTokens) | interface | ×1 | ×2 | input = uncached input; cacheRead/cacheWrite null when the factory did not report them (older answer). | `src/frontend/features/factory/panel/planTree.ts:24` |
@@ -72,7 +83,7 @@ export interface PlanTreeAgent
 
 <a id="interface-PlanTreeBranch"></a>
 
-**`PlanTreeBranch`** · `src/frontend/features/factory/panel/planTree.ts:60-74` · interface · ×1 files · ×4 uses
+**`PlanTreeBranch`** · `src/frontend/features/factory/panel/planTree.ts:60-74` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface PlanTreeBranch
@@ -80,7 +91,7 @@ export interface PlanTreeBranch
 
 <a id="interface-PlanTreeSummary"></a>
 
-**`PlanTreeSummary`** · `src/frontend/features/factory/panel/planTree.ts:51-59` · interface · ×1 files · ×3 uses
+**`PlanTreeSummary`** · `src/frontend/features/factory/panel/planTree.ts:51-59` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface PlanTreeSummary

@@ -2,7 +2,7 @@
 
 Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share.
 
-An agent thread is a conversation with a coding agent run by a harness (an agent program) such as Pi. This file defines what the thread routes answer, what the live socket sends, and the harness-neutral transcript item that the desktop and the phone both render. It also holds the pure rules both must agree on: which agent name a thread shows, which model and thinking level a choice resolves to, when a turn counts as in progress, and how loosely typed content in a transcript is read.
+An agent thread is a conversation with a coding agent run by a harness (an agent program) such as Pi. This file defines what the thread routes answer, what the live socket sends, and the harness-neutral transcript item that the desktop and the phone both render. It also holds the pure rules both must agree on: which agent name a thread shows, which model and thinking level a choice resolves to, where a turn starts and when it counts as in progress, and how loosely typed content in a transcript is read.
 
 Consumes:
 - The generated API schema for route answers and bodies
@@ -12,6 +12,7 @@ Provides:
 - The socket protocol between browser and backend, including when a thread is read and which list to read again after each change frame
 - The transcript item every agent view renders
 - The agent name of a thread (`Coding` without an agent, none for a role or imported thread) and whether a place set the model so that the user's last model must not override it
+- The key of a turn: a turn starts at each user item, or at the transcript's first item
 - The rule that a thread waiting for an answer still has its turn in progress
 - Safe readers for shell runs, widgets, previews, process ends and codemode scripts: content without the required fields gives null
 

@@ -1,6 +1,18 @@
 # `src/frontend/features/factory/AgentPage.tsx`
 
-A factory agent's page, opened by its handle `<role>:<id>` (contract agent-window): first the agent's overview, then on…
+The page of one factory agent: its overview, and on request the transcript of one of its sessions
+
+Consumes:
+- The agent's handle `<role>:<id>`
+- The factory's answers about waves, plans, scouts and tasks, depending on the role
+
+Provides:
+- An overview per role and a switch to each of the agent's sessions
+
+Facts:
+- A handle names no repository: for a coder or documenter the task read by id does, and only then can the repository's list keep the row current
+- No notice tells that an agent was killed: only the slow fallback read of an orchestrator or reviewer page finds it, which also ends the repeated reads of its open session
+- A scout's page has no notice topics and relies on the fallback read
 
 ## Directory
 

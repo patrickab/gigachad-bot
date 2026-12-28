@@ -8,7 +8,7 @@ Provides:
 - Hover actions beside the row, outside the toggle, whose space is always reserved
 
 State:
-- Whether it is open, local; `defaultOpen` sets only the start, `onOpenChange` tells the owner of a user's toggle
+- Whether it is open: local, starting at `defaultOpen`, unless the owner passes `open` and follows `onOpenChange`
 
 Facts:
 - Only omitted (undefined) children make the row static: null children still give it a toggle
