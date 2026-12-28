@@ -123,45 +123,26 @@ flowchart LR
 
 - **`factory/gates.sh`** is the one pipeline: local runs, the factory's gates and the check before a redeploy
   (`AGENTS.md`, "Testing"). Call the same script from any CI added later, so both judge the same thing.
-  - A run books its cores once, before its first step: it starts its steps through `factory slot --use suite|probe -- bash factory/gates.sh ...`,
-    and every test runner gets the booked cores as workers, in a large run a share of them
-    - `suite` when it executes more than half of the test files of the Python tests, the frontend or `packages/agent-factory`, else `probe`
-    - Steps that take longer than 30 minutes, without the wait for cores, are ended as a broken environment (exit 75): a hung one
-      would hold the cores for good
-    - No booking: lint, types and openapi alone, `--dry-run`, a `factory` command without `slot`, or `FACTORY_SLOT_HELD` set
-      (the factory's own gate runs already hold their cores)
-    - The steps run in parallel, agent-factory's suite beside the other packages, desktop last. In a `suite` run the Python tests
-      and the packages start after the frontend: all suites at once compete for the cores (figures: the header of `factory/gates.sh`)
-  - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages. `--dry-run` prints each step's commands without running them; `tests/test_gates_selection.py` checks the selection through it
-  - `--changed`: steps, TypeScript projects, eslint files and vitest tests by the paths changed since the merge base
-    with the target, type checks also in the packages that depend on a changed one. Docs alone run nothing, Python files alone no TypeScript type check. A path outside the known projects runs everything.
-  - `--affected`: the tests come from repo-map's import graph, joined by those that load code by path or by package name.
-    A path the graph cannot judge (configuration, SQL, fixtures, shell scripts, `conftest.py`, a deleted file) runs its
-    steps in full, and in doubt a test runs: a change in `packages/agent-factory` still runs nearly its whole suite.
-  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it:
+  - Its header comment is the reference: options, what `--changed` and `--affected` select, cores, reuse of passes, reruns, output,
+    exit codes, clean-up and what each step checks. Here stands only what it does not say
+  - What the factory does with a result:
+    - Exit 0: a pass, `flaky` when the trailer (the output's last line, `gate-reruns: ...`) names tests that passed on a rerun
+    - Exit 75: the task or wave blocks as `infra`, nothing runs again
+    - Any other exit: with a trailer the run counts as it is, without one the factory runs the gate once more, and a pass then
+      counts as `flaky`. A gate that was killed or timed out fails without a second run
+    - A coder gets back the last 4000 characters of the output: that is why the `failed:` and `rerun:` lines and the trailer stand at its end
+  - A reviewer or other reading role runs a test with `factory borrow -- <command>`, as its own folder has no packages
+  - `tests/test_gates_selection.py` checks through `--dry-run` which steps and tests a change selects
+  - A wave task's merge also checks what would else fail only when the wave lands, each only for the paths that can break it
+    (`add_checks_of_generated_files_and_manifests`):
 
     | Check | Paths |
     |---|---|
     | API types against the backend's schema | the app's Python sources, the generated types, the frontend's `package.json` and lockfile |
-    | Copies of the factory's answers | TypeScript sources of `packages/`, `bun.lock`, the copies and their script |
+    | Copies of the factory's answers and the generated models | TypeScript sources of `packages/` and `genai-host/src/`, `agents/`, `bun.lock`, the copies, the generated Python models and the script that writes them |
     | `tests/test_package_manifests.py` | the app's Python sources, the root's and each Python package's `pyproject.toml` |
 
-  - `--reuse`: a step is skipped when it passed in the last 7 days on the same inputs: the files whose change reaches it,
-    submodule files, the machine's programs and the installed Python packages. A run narrowed to some tests never counts
-    as a pass of the whole step, nor does one whose tests skipped for a missing database or missing C4 packages.
-  - Hermetic (`env -i`), at low priority. Without booked cores a suite runs on every core but one, at most 10. Each pytest worker has
-    a database of its own. A failed test, in the frontend and the bun suites (`packages`, `genai-host`) a failed test file, is rerun once, alone:
-    passing then, the step passes and says `flaky`. A vitest or bun run that broke off, or whose failure names no test file, stays failed.
-  - A run that reran its failures itself ends with the trailer `gate-reruns: {"flaky": [...], "reran": [...]}`; lint, types and openapi count
-    as settled without a rerun. After any other failure (c4, desktop, a run that broke off) there is no trailer, and the factory repeats the gate whole.
-  - Output: a passed step is one line, a failed one a summary (at most 50 lines) and the path of its full log
-    (`<git common dir>/check-logs/`, last 20 runs and the last 20 with test times). A failed run ends, above a trailer, with one `rerun:` command per failed step that
-    repeats only what failed. That is all the coder gets back.
-  - Skipped tests: a `skipped:` line below the step names them, with the reason where the runner knows it, also when
-    `--reuse` repeats an earlier pass.
-  - Test times: every suite but `c4` that runs in full leaves the time of each test, its duration, CPU time and load average with
-    its logs. `factory/gates.sh --times [RUN]` prints them slowest first (default: the newest run that has them) and runs
-    no test. The CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
+  - Comparing the test times of two states (`factory/gates.sh --times [RUN]`): the CPU time of an unchanged suite also differs between runs, by a quarter and under load by up to 40 %: compare several runs of
     both states, taken in turn under `factory slot --use measurement`. Leave out the first run in a fresh checkout: the
     Python suite's costs about a fifth more. After it, the number of user instructions (`perf_event_open`) differs by a few
     percent at most and settles a close case.
@@ -175,17 +156,11 @@ flowchart LR
     - `packages/agent-factory`: a test of the notices calls the factory in the test process (`callInProcess` in `actions/actions-test-kit.ts`), not in a CLI child per look
     - `packages/harness-bridge`: share one Pi service per file, started by `test/support/quietService.ts`: it skips the search through the machine's processes and switches off Bun's garbage collection timer, which keeps idle processes busy
     - `packages/memory-store`: call a command's function in the test process instead of starting the command, and play the commands it starts with `playCommand` (`repo_map/module-map/test-support.ts`)
-    - `packages/memory-store`: the test files share three processes with their loaded modules (`--no-isolate`), so a test undoes what it changes: environment, working directory, spies, module state. A file that fails in the suite but passes when named alone (`factory/gates.sh FILE`) was hit by another file's leftovers
+    - `packages/memory-store`: the test files share at most three processes with their loaded modules (`--no-isolate`), so a test undoes what it changes: environment, working directory, spies, module state. A file that fails in the suite but passes when named alone (`factory/gates.sh FILE`) was hit by another file's leftovers
     - Python: building a FastAPI app per test; use `route_client` (`tests/support/routes.py`). A test that sends hundreds of requests uses `httpx.ASGITransport`, as `TestClient` starts a thread and an event loop per request. Every worker imports every test file, so import a heavy library in the fixture that needs it, not at the top
     - Shell scripts under test (`tests/test_redeploy.py`): replace the `sleep` of a polling loop, and the command it asks, by exported bash functions (`BASH_FUNC_sleep%%` in the environment)
     - Frontend: a file costs more before its first test than in its tests. Keep the tests of one component or hook in one file, run pure logic with `// @vitest-environment node`, import the narrow module instead of a whole tab, and add nothing to `vitest.setup.ts` that only some tests need
     - Frontend: the test files share workers, and `src/frontend/vitest.runner.ts` undoes what a file changed. A test that fails only after another file: await what it starts, and compare with `node_modules/.bin/vitest run --isolate`
-  - A run owns what it creates: one temp folder (the `TMPDIR` of its steps), the processes started with it and one
-    PostgreSQL container with its data in RAM. An owner process in a session of its own removes them however the run
-    ends, also when the factory kills its process group. A daemon a step starts for longer needs a `TMPDIR` of its own.
-  - Without Docker or the `postgres` image of `compose.yaml` the Postgres-backed tests skip; nothing is downloaded.
-  - Exit 75: missing packages or tools, an empty submodule, a refused machine file, a PostgreSQL container that does not come up. Before failing it waits for `node_modules` still being
-    copied and refills an empty submodule from the main checkout; `src/c4` takes its packages from the root's `node_modules`.
 - **`factory.yaml` is read from the target's commit**, never from the tree the coder edits. It and `.factory/**` are
   protected: a coder that changes them gets a round to restore them. An invalid file, or an unknown key in it, blocks
   as `infra`; a wave running on an older release [sets unknown keys aside](../packages/agent-factory/README.md#factoryyaml).
