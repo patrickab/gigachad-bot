@@ -2,6 +2,20 @@
 
 # 2026-12-28
 
+## chore(factory): previews follow agent contracts, uv sync takes the lock
+
+*Interactive session*
+
+- An app that an agent claims for testing now restarts its agent host when only the agents' contracts changed, so it no longer runs old code
+
+<details><summary>What changed</summary>
+
+- `factory.yaml`: `agents/contracts/*` is in `restart_on` of the preview service `genai_host`
+- `factory.yaml`: `after_merge` runs `uv sync` under `.git/packages.lock`, like its other two installs
+- Comments in `factory.yaml` and `redeploy.sh` name the current paths and the current reason for the wait
+
+</details>
+
 ## fix: resolve the conflict of master merged into typed-agent-contracts
 
 *Brainstorm plan typed-agent-contracts*
