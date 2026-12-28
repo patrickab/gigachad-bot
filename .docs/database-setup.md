@@ -96,8 +96,9 @@ UNION ALL SELECT 'vault_roots', count(*) FROM vault_roots;
 "
 ```
 
-- New containers have no application tables until backend startup applies `db/schema/` through `src/lib/storage/db_schema.py`.
-- Add new migration files rather than changing applied steps. Startup rejects changed migration checksums.
+- New containers have no application tables until backend startup applies `db/schema/` through `src/lib/storage/db_schema.py`: first the base `0057_schema.sql`, then the steps after it.
+- Add a new numbered file rather than changing the base or an applied step. Startup rejects changed checksums.
+- Startup also refuses a database that misses steps from before the base, and leaves it unchanged: [bring it up to the base](#a-backup-from-before-the-base) first.
 - Compare row counts with the intended source or backup, not historical machine-specific counts.
 
 ## 4. Back up or seed an empty database
@@ -134,3 +135,16 @@ compose exec -T postgres pg_restore -U "$POSTGRES_USER" -d gigachad \
 - The restore preserves database records, including users and mounted paths. Verify that identity and filesystem references match the destination.
 - Repeat connectivity, table, and row-count checks before resuming application writers.
 - Retain the original database and dump until the destination is verified.
+
+### A backup from before the base
+
+A backup whose `applied_schema_steps` holds neither `0057_schema.sql` nor `0057_workspace_review_rulings.sql` misses steps that this version no longer ships. After restoring it, run the schema upgrade of commit `85e6c5d183`, the last one that ships them, once before the backend starts:
+
+```bash
+OLD_SCHEMA="$(mktemp -d)"
+git -C "$REPO" archive 85e6c5d183 db/schema src/lib/storage/db_schema.py | tar -x -C "$OLD_SCHEMA"
+PGPASSWORD="$POSTGRES_PASSWORD" "$REPO/.venv/bin/python" "$OLD_SCHEMA/src/lib/storage/db_schema.py" upgrade \
+    --database-url "postgresql://$POSTGRES_USER@$POSTGRES_HOST:$POSTGRES_PORT/gigachad"
+```
+
+- It applies all missing steps or none and keeps the data. The backend then goes on from the base when it starts.

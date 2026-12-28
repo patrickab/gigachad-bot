@@ -12,6 +12,7 @@ import json
 import logging
 from typing import TYPE_CHECKING, AsyncIterator, override
 
+from lib.foundation import background
 from lib.storage.changes import CHANNEL
 from lib.storage.postgres_pool import listen
 
@@ -28,6 +29,7 @@ QUEUE_MAXSIZE = 256
 RETRY_SECONDS = 1
 
 logger = logging.getLogger(__name__)
+_failures = background.FailureLog(logger, "Listening for %s failed; retrying: %s")
 
 # None ends the subscriber's stream.
 _Queue = asyncio.Queue["dict | None"]
@@ -88,14 +90,15 @@ class ChangeListener[Payload](BackgroundWatch):
         while True:
             try:
                 async with self._changes(pool) as payloads:
+                    _failures.succeeded(self._subject)
                     if has_missed_changes:
                         # Postgres repeats nothing. Only now: who resumed before the LISTEN could miss a change again
                         self._disconnect_consumers()
                     is_ready.set()
                     async for payload in payloads:
                         await self._handle(pool, payload)
-            except Exception:
-                logger.exception("Listening for %s failed; retrying", self._subject)
+            except Exception as error:
+                _failures.failed(self._subject, f"{type(error).__name__}: {error}")
             has_missed_changes = True
             is_ready.set()
             await asyncio.sleep(RETRY_SECONDS)

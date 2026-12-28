@@ -26,7 +26,6 @@ from lib.content.canvas_store import (
 )
 from lib.content.references import canvas_refs
 from lib.storage.changes import UserScope
-from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.listeners import wait_until_listening
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -305,23 +304,17 @@ async def test_old_log_rows_go_with_the_next_batch_and_a_follower_below_them_is_
     _canvas(postgres_pool, user_id, idle, EMPTY)
     scope = UserScope(postgres_pool, user_id)
     store = CanvasMutationStore(scope)
-    store.apply(key, [_text("from before the change")])
-    # Take the schema back to before the retention, then run its step over the row that exists.
-    with postgres_pool.connection() as connection:
-        connection.execute("ALTER TABLE canvas_mutations DROP COLUMN is_prunable")
-        connection.execute((SCHEMA_DIRECTORY / "0041_canvas_mutation_retention.sql").read_text())
     store.apply(key, [_text("old")])
     store.apply(idle, [_text("newest of an idle canvas")])
     _age_log(postgres_pool)
 
     store.apply(key, [_text("recent")])
 
-    assert _logged_revisions(postgres_pool, key) == [1, 3]
+    assert _logged_revisions(postgres_pool, key) == [2]
     assert _logged_revisions(postgres_pool, idle) == [1]
     assert store.replay(key, 0) is None
-    assert store.replay(key, 1) is None
-    assert [batch.revision for batch in store.replay(key, 2)] == [3]
-    events = stream_batches(await follow_canvas(scope, key, 1)).body_iterator
+    assert [batch.revision for batch in store.replay(key, 1)] == [2]
+    events = stream_batches(await follow_canvas(scope, key, 0)).body_iterator
     assert [event["event"] async for event in events] == ["resync"]
 
 

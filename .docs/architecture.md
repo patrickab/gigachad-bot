@@ -170,7 +170,8 @@ Four folders in the home directory hold state, and all but the zettelkasten are 
 - A moved chat carries its version on (`continued`). Started again at 1, it would reach the revision an open tab read before the move, and that tab's stale save would pass.
 - `documents.meta` caches chat tree metadata, outgoing references and the uploads a chat shows, so listings and delete cleanup never read bodies. Missing or stale meta is rebuilt from the body, except `hosts` of an annotation canvas (the files opened with it): losing it lets cleanup delete annotations still in use.
 - Development and production have separate databases but share the document mirror, the workbench folder, user memory, plugins, the Pi engine, genai-host's Pi agent directory and threads store, and the factory.
-- `db/schema/` holds numbered steps with recorded checksums. An applied step is frozen: a change is always a new file.
+- `db/schema/` holds the base (`0057_schema.sql`), which creates the whole schema of a new database, and the numbered steps after it, all with recorded checksums. An applied file is frozen, the base included: a change is always a new file.
+- A database from before the base goes on from it when it has every step the base replaced. Any other is refused at startup and stays unchanged.
 - Setup, credentials and recovery: [database setup](database-setup.md).
 
 ### Change delivery
