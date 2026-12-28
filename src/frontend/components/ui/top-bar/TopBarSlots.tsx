@@ -1,18 +1,14 @@
-/**
- * Named slots in a top bar: the bar registers its elements, the surface under it portals its controls into them.
- * - A nested `TopBarSlotProvider` (file panel, canvas window) hides the outer slots
- */
+// Named slots in a top bar, into which the surface under it renders its controls.
 import { createContext, useCallback, useContext, useMemo, useState, type ReactNode, type RefCallback } from "react"
 import { createPortal } from "react-dom"
 
-/** Named places in a tab's top bar that the surface underneath renders controls into. `reasoning`, `model` and `usage` hold a Pi tab's controls where a chat has its own. */
 export type TopBarSlotName = "wideToggle" | "pdf" | "drawing" | "view" | "reasoning" | "model" | "usage" | "workbenchStatus" | "center" | "title" | "sessions"
 
 type Slots = Record<TopBarSlotName, HTMLElement | null>
 
 interface TopBarSlotRegistry {
   slots: Slots
-  /** Make `element` the `name` slot; the returned cleanup clears it again unless another element took over. */
+  /** Makes `element` the `name` slot; the returned function clears it unless another element took over. */
   register: (name: TopBarSlotName, element: HTMLElement) => () => void
 }
 
@@ -20,7 +16,7 @@ const NO_SLOTS: Slots = { wideToggle: null, pdf: null, drawing: null, view: null
 
 const TopBarSlotContext = createContext<TopBarSlotRegistry>({ slots: NO_SLOTS, register: () => () => {} })
 
-/** A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer ones. */
+/** A scope of slots: what lies inside sees only the slots registered inside. */
 export function TopBarSlotProvider({ children }: { children: ReactNode }) {
   const [slots, setSlots] = useState<Slots>(NO_SLOTS)
   const register = useCallback((name: TopBarSlotName, element: HTMLElement) => {
@@ -43,7 +39,7 @@ export function useTopBarSlot(name: TopBarSlotName): HTMLElement | null {
   return useContext(TopBarSlotContext).slots[name]
 }
 
-/** Whether every one of `names` has a mounted slot, for layouts that differ when their controls live in the top bar. */
+/** Whether every one of `names` has a mounted slot. */
 export function useHasTopBarSlot(...names: TopBarSlotName[]): boolean {
   const { slots } = useContext(TopBarSlotContext)
   return names.every((name) => slots[name] !== null)

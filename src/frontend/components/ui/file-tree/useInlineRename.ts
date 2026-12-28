@@ -1,8 +1,9 @@
+// Renaming a tree's row in place.
 "use client"
 
 import { useCallback, useState } from "react"
 
-/** A row's inline rename: `editing` swaps its label for an input, `submit` rejects with the reason to show under it. */
+/** A row's inline rename; `submit` rejects with the reason to show. */
 export interface InlineRename {
   editing: boolean
   start: () => void
@@ -12,11 +13,7 @@ export interface InlineRename {
   keepSuffix?: boolean
 }
 
-/**
- * Which row of a tree is being renamed: one at a time, by a `key` unique across the trees showing it.
- *
- * - `renameOf` gives a row's `FileTreeItem.rename`, `start` begins a rename from outside (F2, a menu)
- */
+/** Renames one row at a time: `renameOf` gives the row with a unique `key` its `rename`, `start` begins with the row of that key. */
 export function useInlineRename() {
   const [renamingKey, setRenamingKey] = useState<string | null>(null)
   const renameOf = useCallback((key: string, submit: (name: string) => Promise<void>, keepSuffix = false): InlineRename => ({
