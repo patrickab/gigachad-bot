@@ -1,14 +1,18 @@
 # `src/backend/routes/machines.py`
 
-HTTP API to list, replace and probe the machines whose compute agents may use, and to list switchable hosts.
+HTTP API of the user's machines and hosts: list and probe them for the UI, and answer what other hosts ask of this one.
+
+The settings edit the list of machines whose compute agents may use. The user's other hosts call the same routes to fetch newer logins and Claude API keys and to have the Claude accounts checked.
 
 Consumes:
 - The machine library, which owns the list and the probes
+- The login sync, Claude API key and Claude account libraries, for what another host asks
 
 Provides:
 - `/api/machines`, only for logins with host access
 - Replacing the whole list, refused with 409 when two entries are the same machine
 - An unparsable machines file answered as 409
+- To another host: the logins and Claude API keys this one has newer, answered as `no-store` since they hold secrets, and until when all Claude accounts are used up, null unless this host may switch them
 
 ## Directory
 

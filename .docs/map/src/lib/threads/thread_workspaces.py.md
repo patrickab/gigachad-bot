@@ -18,11 +18,12 @@ State:
 - One row per bound thread in `thread_workspaces`; a context file per workspace under the XDG state folder
 
 Facts:
-- Reading a bound workspace (`workspace_of`) also writes: it stores a renamed branch and, on the first sight of an ended one, tells the thread, forgets the preview and moves the idle session to the repository
+- Reading a bound workspace (`reconciled_workspace_of`) also writes: it stores a renamed branch; on the first sight of an ended one it tells the thread, ends its follow-up and forgets the preview; every read of an ended one moves an idle session still in it to the repository
 - A sync runs only when the workspace is behind its target or holds a conflict
 - Locks are taken in the order continuation, folder
 - Releasing for a delete or archive retries while the factory answers busy
 - A keyed message drops the planned turn only after the repeat check, so a repeat leaves that turn alone
+- A factory refusal escapes as `FactoryCallError`, and callers check who owns the thread
 
 ## Directory
 

@@ -1,15 +1,19 @@
 # `src/lib/foundation/file_lock.py`
 
-Named locks that hold across processes, for work the backend's several workers must not do at once.
+Locks that hold across processes, for work the backend's several workers must not do at once.
 
 Consumes:
-- `flock` on files under the app's state folder
+- `flock` on lock files, those of named locks under the app's state folder
 
 Provides:
-- A blocking lock and an async one that polls
+- Locks by name: a blocking one and an async one that polls
+- Locks on a lock file the caller chooses: a blocking one and one that only tries
 
 Invariants:
-- Not reentrant; lock files are never deleted
+- Not reentrant; lock files are never deleted, as two holders could then lock different files of one path
+
+Facts:
+- The async lock polls because a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone
 
 ## Directory
 
