@@ -9,6 +9,7 @@ Consumes:
 - The action table and the dispatcher that checks and runs an action
 - Each role's declared list of actions
 - The wave's declaration, for the session an orchestrator acts for
+- The decision log and the factory's record of tool failures
 
 Provides:
 - A schema in which parameters of the same name but different shapes are accepted as any of them; the dispatcher checks each call exactly
@@ -16,16 +17,16 @@ Provides:
 - The text of `graph.goal` is not scrubbed, so specifications and contracts reach the agent verbatim; `repos.*` text keeps its paths
 
 Invariants:
-- An orchestrator's task and wave actions act only on its own wave: whatever wave it passes is replaced; actions without a wave parameter, such as the graph ones, are not bound here
+- An orchestrator's task and wave actions other than `waves.get`, `tasks.get` and `tasks.diff` act only on its own wave: whatever wave it passes is replaced; actions without a wave parameter, such as the graph ones, are not bound here
 - An action outside the role's list is answered as unknown
 - A result that cannot be shown becomes a receipt, never an error, so the agent does not repeat what already happened
+- A failure to read a decision's cause or to store a decision does not fail the call
 - The plugin must not import this module; it reads the description and schema from the command line
 - An action whose text is not scrubbed scrubs in its view whatever the agent must not see
 
 Facts:
 - The cause of a decision is read before the action runs, since the run settles it
-- A cause that cannot be read still makes the call a decision, only without the notice it answers
-- A decision log that cannot be written is ignored silently
+- A cause that cannot be read, or a decision that cannot be stored, leaves no logged decision and is recorded as a tool failure of the factory; when even that fails it goes to stderr
 - Repair actions are hidden from the supervisor's schema yet still accepted when called
 - An orchestrator's decisions are logged under the session that declared its wave
 

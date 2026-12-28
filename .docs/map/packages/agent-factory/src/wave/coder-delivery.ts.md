@@ -2,7 +2,7 @@
 
 Puts what is said to a coder into its message pool and gets the coder's task to take it up.
 
-Messages from the owner, a supervisor or the orchestrator to a coder (an agent working one task) are stored in the pools, not handed to its process. The task actions and the tool server come here to store one, signal the live runner or start a runner for a task at rest, and hand the text to a runner of an older release, which fetches nothing.
+Messages from the owner, a supervisor or the orchestrator to a coder (an agent working one task) are stored in the pools, not handed to its process. The task actions and the tool server come here to store one and to signal the live runner or start a runner for a task at rest.
 
 Consumes:
 - The message pools through their client: posting, open questions, waiting messages
@@ -20,7 +20,6 @@ Facts:
 - `task/thread-task.ts` is imported only when a resting task is started for a message: it is large, and every read of the tasks reaches this file, so keep it out of the static imports
 - A task without a record gets nothing here: asking the pools for its waiting messages is what makes them return those of a dropped or deleted task
 - When another process holds the task lock, sayToTask polls every 50 ms up to the runner start wait and then returns without error: the message stays in the pool for the tool server's look
-- The handover to an older runner runs after the call returns in deliverToCoderPost; a per-process set keeps a second one from starting
 - A message already in the task's handled list starts no further run
 
 ## Directory

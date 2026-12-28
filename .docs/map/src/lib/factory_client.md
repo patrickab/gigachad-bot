@@ -4,7 +4,7 @@ The backend's client of the agent factory: calls its actions, watches its state 
 
 The agent factory, which has coding agents build changes in the background, is a package of its own; these modules are how the backend reaches it, used by the factory routes, previews and agent threads. They also register the repositories the user mounts with it and regularly have it start due work that was missed.
 
-Actions run through its command line tool (`factory_cli.py`), and answers the backend reads field by field, such as those on workspaces and due plans, are read into models that these modules define. Its state files are watched and read directly, so that the interface need not poll, and a task's code is read from the repository with git.
+Actions run through its command line tool (`factory_cli.py`), and answers the backend reads field by field, such as those on workspaces and due plans, are read into models generated from the factory's own schemas (`generated_models.py`), some of which these modules extend. Its state files are watched and read directly, so that the interface need not poll, and a task's code is read from the repository with git.
 
 ## Boundaries
 

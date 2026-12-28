@@ -9,7 +9,7 @@ Consumes:
 - The worktree pool, for a review folder with the wave's cross-repository dependencies
 
 Provides:
-- The stage change with which the runner's build, review and merge steps end, which also saves the kept record at a final stage; a queued wave's start and the automatic retry append their stage events themselves
+- The stage change with which the runner's build, review and merge steps end, which also saves the kept record at a final stage, or logs that it waits while a thread's transcript is out of reach; a queued wave's start and the automatic retry append their stage events themselves
 - The review folder: leased when a step needs it, the held one reused until it is released
 - Background jobs that poke the wave when they changed something
 - A clean stop: running commands and agents are cancelled, and jobs can be awaited before the process ends

@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - One card per idea or plan, and one per fast-lane task
 - Record rows, text editors and question answering used by the documents and the Decide inbox
+- An answer field, optionally with its own label and a Send button, which "Decided for you" uses for corrections
 - An in-place editor does not overwrite a text written while it was open: the save is refused
 
 Invariants:

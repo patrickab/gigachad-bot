@@ -19,13 +19,14 @@ Provides:
 - One lock per brainstorm across processes that keeps a plan's start apart from writes of approvals and names
 - A new plan name takes the plan's specifications with it, whichever role's edit writes it, unless a started plan has the old name too
 - The target branch of a plan, stored by the same write that approves it, when the brainstorm was opened for approving
+- The plan stores a plan record names, and whether it has started
 - Refusal of a write that sets a specification's `after` or `plan_name`, or renames a plan, when the links would be faulty in the state the whole write ends in
 - Every brainstorm opened on this machine, for a caller that knows a session but no repository
 
 Invariants:
 - `from` is the only link of origin between records; whether a question is answered is derived from it and not stored
 - No role schema shows or writes `sessions`
-- No role can write `factory_plans`, `target` or a plan's `after`: the start writes the first, the approval the second, or the start when the approval stored none; the third only empties (`plan-links.ts`)
+- No role can write `factory_plans`, `target` or a plan's `after`: the start writes the first, the approval the second, or the start when the approval stored none; the third is held by old records only and links nothing
 - A plan record is never both parked (set aside by the owner) and approved, and a started plan is not parked
 - The name of a plan that names a store never changes again, nor is its approval withdrawn: its stores and waves are found by its name
 - No edit renames a plan to the name of a started plan, whose specifications it would join
