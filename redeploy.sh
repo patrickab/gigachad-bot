@@ -130,7 +130,7 @@ require_main_lockfiles() {
     done
 }
 
-# `after_merge` in factory.yaml holds packages.lock for only two of its three installs, so its own lock file counts too.
+# `after_merge` in factory.yaml frees packages.lock between its installs, so its own lock file counts too.
 is_after_merge_running() {
     local git_dir=$1 pid="" started=""
     read -r pid started 2>/dev/null <"$git_dir/factory-after-merge.pid" || true
