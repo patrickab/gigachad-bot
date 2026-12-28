@@ -1,6 +1,15 @@
 # `src/frontend/app/m/task/page.tsx`
 
-The phone's factory task `/m/task?repo=<path>&id=<task id>` (contract mobile-ui): one task in `TaskScreen`.
+The phone page that shows one factory task
+
+Consumes:
+- The `repo` and `id` address parameters
+
+Provides:
+- The task's screen, or a notice with a way back to the factory page
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

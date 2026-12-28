@@ -1,6 +1,15 @@
 # `packages/harness-bridge/src/pi/wire/serviceLaunch.ts`
 
-How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths…
+The settings a client passes to start a Pi service.
+
+Provides:
+- The JSON argument of the service process
+
+Invariants:
+- Paths are resolved by the client: the service takes them as they are
+
+Facts:
+- `processDirectory`, `protocolVersion` and `extraModules` exist for tests; `turnStopLimitMs` bounds how long a stopped turn may go on
 
 ## Directory
 

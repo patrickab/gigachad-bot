@@ -3,7 +3,7 @@
 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
 
 Consumes:
-- The backend's thread workspace: review rounds, landing, follow-up, gate progress and full run
+- The backend's thread workspace: review rounds, landing, follow-up with its attempt limit, gate progress and full run
 - Whether the session's agent works, which tells a fix under way
 
 Provides:
@@ -13,7 +13,6 @@ Provides:
 Facts:
 - No steps before the first review or merge
 - Findings without a severity count as other findings
-- The fix attempt limit of 2 is repeated here by hand
 
 ## Directory
 

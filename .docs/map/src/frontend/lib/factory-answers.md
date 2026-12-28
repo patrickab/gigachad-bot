@@ -43,8 +43,8 @@ The agent factory runs coding agents in the background and lives in a package of
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AgentType`](factory-answers/answers.ts.md#interface-AgentType) | type | ×10 | ×24 |  | `src/frontend/lib/factory-answers/answers.ts:715` |
-| [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×10 | ×16 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
-| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×7 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
+| [`WorkGraph`](factory-answers/answers.ts.md#interface-WorkGraph) | type | ×10 | ×17 |  | `src/frontend/lib/factory-answers/answers.ts:711` |
+| [`WorkNode`](factory-answers/answers.ts.md#interface-WorkNode) | type | ×6 | ×48 |  | `src/frontend/lib/factory-answers/answers.ts:690-710` |
 | [`BrainstormSettledPlan`](factory-answers/answers.ts.md#interface-BrainstormSettledPlan) | type | ×5 | ×6 | An ended plan as its closed row shows it. | `src/frontend/lib/factory-answers/answers.ts:1312-1323` |
 | [`Tier`](factory-answers/answers.ts.md#interface-Tier) | type | ×4 | ×5 |  | `src/frontend/lib/factory-answers/answers.ts:196` |
 | [`AgentRow`](factory-answers/answers.ts.md#interface-AgentRow) | interface | ×3 | ×7 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `src/frontend/lib/factory-answers/answers.ts:1270-1286` |
@@ -162,13 +162,13 @@ The agent factory runs coding agents in the background and lives in a package of
 export type AgentType
 ```
 
-**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:711` · type · ×10 files · ×16 uses
+**`WorkGraph`** · `src/frontend/lib/factory-answers/answers.ts:711` · type · ×10 files · ×17 uses
 
 ```ts
 export type WorkGraph
 ```
 
-**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×7 files · ×48 uses
+**`WorkNode`** · `src/frontend/lib/factory-answers/answers.ts:690-710` · type · ×6 files · ×48 uses
 
 ```ts
 export type WorkNode

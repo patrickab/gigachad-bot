@@ -9,14 +9,14 @@ Consumes:
 - Whether the file was too large to show, which only the branch diff tells; otherwise null lines read as no text diff
 
 Provides:
-- Data attributes on every code cell (path, line index, side, column) from which a text selection is turned into a note anchor
+- Data attributes on every code cell (path, line index, side, column), from which `diffSelection.ts` turns a text selection into a review comment's anchor
 - Registration of its DOM element by path, which file jumps and scroll tracking use
 - A unified section without notes or draft is skipped by the browser off screen with its height reserved, while all its lines stay in the page
 
 Invariants:
 - Props must be primitives or stable references: file and line list are memoized; a new callback renders the file's section again whenever the viewer renders, a new notes or line array or actions object also its large line list
 - `data-index` is the index into the patch's `lines` array, not a line number
-- The reserved height is the header with its border, the line list's padding and a fixed height per unwrapped line: a change to those classes must change the constants too
+- The reserved off-screen height is computed from the constants that also style the header, the line list's padding and the line height: a height set by a class instead would not reach it
 
 Facts:
 - In side-by-side view a context line shows in both columns but its notes are rendered once

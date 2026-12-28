@@ -6,12 +6,14 @@ Taking an element out of a saved view leaves it in the project's architecture. T
 
 Consumes:
 - The window's function for running architecture operations
+- The key scope around the window, which says whose a key press is
+- The shared Escape layers
 
 Provides:
 - The elements the question is about, and the answer that settles it
 
 Invariants:
-- While the question is open, Enter anywhere in the window deletes, whatever holds focus, and Escape keeps, unless a terminal holds focus or the tab is not in front
+- While the question is open, Enter in the window's key scope deletes and Escape keeps, whatever holds focus there
 - A change of view drops the open question
 
 State:
@@ -20,6 +22,7 @@ State:
 Facts:
 - The removal from the view is sent before the question is answered; only the deletion depends on the answer
 - The keys follow the offered ids while the dialog follows the elements still in the model, so Enter stays captured if those elements vanish meanwhile
+- Escape goes through the Escape layers, which skip a hidden tab and leave a terminal's keys alone; the Enter listener itself checks neither
 
 ## Directory
 

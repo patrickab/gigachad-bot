@@ -23,17 +23,18 @@ Invariants:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../FactoryGraphPage.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../FactoryItemPage.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyPlanGraph`](#interface-LazyPlanGraph) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` |
+| [`LazyPlanGraph`](#interface-LazyPlanGraph) | constant | ×2 | ×2 |  | `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` |
 
 <a id="interface-LazyPlanGraph"></a>
 
-**`LazyPlanGraph`** · `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` · constant · ×1 files · ×1 uses
+**`LazyPlanGraph`** · `src/frontend/features/factory/panel/planGraph/LazyPlanGraph.ts:7-10` · constant · ×2 files · ×2 uses
 
 ```ts
 export const LazyPlanGraph

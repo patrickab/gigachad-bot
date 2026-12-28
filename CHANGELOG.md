@@ -2,6 +2,24 @@
 
 # 2026-12-28
 
+## feat(factory): plan tree in the sidebar, plan pages at the right
+
+*Interactive session*
+
+- The factory in the left sidebar shows your plans as the familiar tree, without token columns and without sideways scrolling
+- Click a plan's title to open it at the right as Tree, Graph or Details. The token figures are in that Tree
+- The plan graph is calmer: neutral frames, and a plain "! Needs you" where "Building" was. Zooming out still reduces the detail
+- A progress dot shows how much of a running plan or specification is done. Merge progress uses the same dot
+- A plan's graph also shows the plans it is linked to. In "Graph of all plans", the first click on a card highlights its links, the second opens it
+
+<details><summary>What changed</summary>
+
+- `StatusDot` draws dot and arc without a gap, in one colour, pulsing together
+- `PlanTree` has a slim form for the docked sidebar
+- `FactoryGraphPage` is the page of all plans, and `withLinkedPlans` picks the linked ones for a single plan
+
+</details>
+
 ## fix(factory): start long-lived processes with the user's own agent folder
 
 *Factory task*

@@ -33,6 +33,7 @@ Invariants:
 - The connectors' layer kind and login kind come from one `connectorKinds` call, so they share what was learned about servers that need no login
 - The store's routes, the connector logins and the agents a thread can choose use the one library instance of `engine/agents.ts`
 - The tool server is handed to the engine bridge with nothing awaited after the tool host started: stored messages between sessions can start turns at once, and those need the bridge's thread setup
+- Shutdown marks zettelkasten note writes as interrupted before it closes the tool server and the engine, so the next start finishes them
 - The perf recording starts before its event-loop watch, which does nothing while recording is off, and only at the process entry
 
 State:

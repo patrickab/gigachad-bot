@@ -17,8 +17,7 @@ Invariants:
 - Only http and https addresses become links
 
 Facts:
-- Drawn as a manual popover in the body: the model picker's panel lies in the browser's top layer, above every z-index
-- Mouse presses inside are stopped, since popovers around the caller close on a press outside them; clicks are not stopped, the desktop app opens external links from a click listener on the document
+- Shown in the browser's top layer: the model picker's panel lies there, above every z-index
 - A `text` question may be answered empty, a secret or pasted address not
 
 ## Directory

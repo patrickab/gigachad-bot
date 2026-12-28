@@ -10,7 +10,7 @@
 
 | Name                           | Description |
 | ------------------------------ | --- |
-| [`page.tsx`](task/page.tsx.md) | The phone's factory task `/m/task?repo=&lt;path>&id=&lt;task id>` (contract mobile-ui): one task in `TaskScreen`. |
+| [`page.tsx`](task/page.tsx.md) | The phone page that shows one factory task |
 
 ## Imports from
 

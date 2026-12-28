@@ -21,22 +21,34 @@ The `path` of a factory entry's page: which record or node, of which repository,
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`itemPath`](#interface-itemPath) | constant | ×3 | ×4 |  | `src/frontend/features/pi/factory/factoryPaths.ts:14-15` |
-| [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:20-23` |
-| [`FactoryItem`](#interface-FactoryItem) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-12` |
-| [`itemKey`](#interface-itemKey) | constant | ×1 | ×1 | What stays the same while the page of an entry shows another part of its document. | `src/frontend/features/pi/factory/factoryPaths.ts:18` |
+| [`itemPath`](#interface-itemPath) | constant | ×3 | ×5 |  | `src/frontend/features/pi/factory/factoryPaths.ts:19-20` |
+| [`ALL_PLANS`](#interface-ALL_PLANS) | constant | ×2 | ×2 | The `itemId` of the graph of all plans. | `src/frontend/features/pi/factory/factoryPaths.ts:17` |
+| [`parseItemPath`](#interface-parseItemPath) | function | ×2 | ×2 |  | `src/frontend/features/pi/factory/factoryPaths.ts:25-28` |
+| [`FactoryItem`](#interface-FactoryItem) | interface | ×1 | ×1 |  | `src/frontend/features/pi/factory/factoryPaths.ts:6-14` |
+| [`itemKey`](#interface-itemKey) | constant | ×1 | ×1 | What stays the same while the page of an entry shows another part of it. | `src/frontend/features/pi/factory/factoryPaths.ts:23` |
+| [`shownItemId`](#interface-shownItemId) | constant | ×1 | ×1 | The record or node a page is about: the part of a plan it shows, else the entry itself. | `src/frontend/features/pi/factory/factoryPaths.ts:31` |
 
 <a id="interface-itemPath"></a>
 
-**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:14-15` · constant · ×3 files · ×4 uses
+**`itemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:19-20` · constant · ×3 files · ×5 uses
 
 ```ts
 export const itemPath
 ```
 
+<a id="interface-ALL_PLANS"></a>
+
+**`ALL_PLANS`** · `src/frontend/features/pi/factory/factoryPaths.ts:17` · constant · ×2 files · ×2 uses
+
+```ts
+export const ALL_PLANS
+```
+
+The `itemId` of the graph of all plans.
+
 <a id="interface-parseItemPath"></a>
 
-**`parseItemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:20-23` · function · ×2 files · ×2 uses
+**`parseItemPath`** · `src/frontend/features/pi/factory/factoryPaths.ts:25-28` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseItemPath(path: string): FactoryItem
@@ -44,7 +56,7 @@ export function parseItemPath(path: string): FactoryItem
 
 <a id="interface-FactoryItem"></a>
 
-**`FactoryItem`** · `src/frontend/features/pi/factory/factoryPaths.ts:6-12` · interface · ×1 files · ×1 uses
+**`FactoryItem`** · `src/frontend/features/pi/factory/factoryPaths.ts:6-14` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface FactoryItem
@@ -52,10 +64,20 @@ export interface FactoryItem
 
 <a id="interface-itemKey"></a>
 
-**`itemKey`** · `src/frontend/features/pi/factory/factoryPaths.ts:18` · constant · ×1 files · ×1 uses
+**`itemKey`** · `src/frontend/features/pi/factory/factoryPaths.ts:23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const itemKey
 ```
 
-What stays the same while the page of an entry shows another part of its document.
+What stays the same while the page of an entry shows another part of it.
+
+<a id="interface-shownItemId"></a>
+
+**`shownItemId`** · `src/frontend/features/pi/factory/factoryPaths.ts:31` · constant · ×1 files · ×1 uses
+
+```ts
+export const shownItemId
+```
+
+The record or node a page is about: the part of a plan it shows, else the entry itself.

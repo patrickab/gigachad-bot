@@ -12,8 +12,8 @@ Source of the machine settings reader and its command, plus the temp-folder prel
 
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
-| [`command.ts`](src/command.ts.md)                 | The command behind `scripts/machine-settings.sh`: prints this machine's effective settings. |
-| [`entries.ts`](src/entries.ts.md)                 | The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out. |
+| [`command.ts`](src/command.ts.md)                 | The command shell and Python callers use to read this machine's settings and whether it is scarce. |
+| [`entries.ts`](src/entries.ts.md)                 | Declares every setting of the machine file: what it accepts and its value when the file leaves it out. |
 | [`index.ts`](src/index.ts.md)                     | What TypeScript callers get of this machine's settings: the values, their sources and the error of a refused file.… |
 | [`reader.ts`](src/reader.ts.md)                   | Reads the machine file and answers every entry's effective value and source. |
-| [`test-run-folder.ts`](src/test-run-folder.ts.md) | Preload of every `bun test` run (the `bunfig.toml` of each folder with bun tests, and the root's): the run gets a… |
+| [`test-run-folder.ts`](src/test-run-folder.ts.md) | Preload of `bun test` that gives each run its own temp folder and removes it with the processes left behind. |

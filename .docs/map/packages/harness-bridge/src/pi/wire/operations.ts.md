@@ -1,6 +1,21 @@
 # `packages/harness-bridge/src/pi/wire/operations.ts`
 
-The operations a Pi service answers, declared once for both sides: per operation group its service methods, each with…
+Declares every method the Pi service answers, with its input, output and the abilities it gives.
+
+Consumes:
+- The engine contract's types
+
+Provides:
+- One declaration per operation group, from which the client call, the service handler and the capabilities are typed
+
+Invariants:
+- Loaded into every connecting program: imports nothing of the service
+- No method name is removed or renamed: a connected client replaces a service lacking one, so an older client would stop a newer service
+- Changing the shape of a method raises `PROTOCOL_VERSION`
+
+Facts:
+- A method of its own exists for what an older service would ignore as an unknown field, so it rejects `outdated` instead
+- Some methods exist twice or serve only tests; they stay for the same reason
 
 ## Directory
 
