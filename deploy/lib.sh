@@ -279,8 +279,12 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        # agents/ is a workspace dependency of the factory: its release holds the agent definitions.
-        if [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
+        # agents/ is a workspace dependency of the factory: its release holds the agent definitions. genai-host loads
+        # their contracts too.
+        if [[ $path == agents/*.ts || $path == agents/package.json ]]; then
+            genai_host=true
+            factory=true
+        elif [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* ]]; then
             genai_host=true
