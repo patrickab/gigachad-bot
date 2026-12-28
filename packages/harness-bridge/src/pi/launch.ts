@@ -20,6 +20,7 @@ import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
 import { readFileUnlessMissing } from "./files";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 import type { ToolGate } from "./wire/operations";
+import { errorText } from "../values";
 
 const execFileAsync = promisify(execFile);
 
@@ -173,19 +174,22 @@ async function requireStartable({ command, args, env, cwd }: PiLaunch): Promise<
   try {
     await execFileAsync(command, args, { env, cwd });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new EngineError("unavailable", `A read-only session needs a working bubblewrap (bwrap) on this machine: ${reason}`);
+    throw new EngineError("unavailable", `A read-only session needs a working bubblewrap (bwrap) on this machine: ${errorText(error)}`);
   }
 }
 
 function modelArguments({ model, thinking }: PiLaunchInput): string[] {
   const thinkingArguments = thinking === undefined || thinking === null ? [] : ["--thinking", thinking];
   if (model === undefined) return thinkingArguments;
+  const { provider, modelId } = providerAndModelId(model);
+  return ["--provider", provider, "--model", modelId, ...thinkingArguments];
+}
+
+/** The two parts of a `<provider>/<id>` model id; rejects `invalid_input` without a provider. */
+export function providerAndModelId(model: ModelId): { provider: string; modelId: string } {
   const separatorIndex = model.indexOf("/");
   if (separatorIndex <= 0) throw new EngineError("invalid_input", `A Pi model id is <provider>/<id>, got ${model}`);
-  const provider = model.slice(0, separatorIndex);
-  const modelId = model.slice(separatorIndex + 1);
-  return ["--provider", provider, "--model", modelId, ...thinkingArguments];
+  return { provider: model.slice(0, separatorIndex), modelId: model.slice(separatorIndex + 1) };
 }
 
 /** Builds the session's launch files and answers what of `setup` the launch passes on. */

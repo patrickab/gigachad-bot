@@ -70,10 +70,8 @@ class PiProcessLifecycle {
 
   async closeIdleProcess(id: SessionId): Promise<void> {
     await this.sessions.getSession(id);
-    if (this.sessions.runningTurnOf(id) !== undefined) {
-      throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
-    }
-    await closeProcessUnlessRunning(this.sessions, id);
+    this.sessions.requireIdle(id);
+    await closeProcessUnlessRunning({ service: this.api, sessions: this.sessions }, id);
   }
 
   /** Ends the turns a stopped service left running, as their files read; call it before clients are answered. */
@@ -116,7 +114,7 @@ class PiProcessLifecycle {
     clearTimeout(this.idleTimers.get(id));
     const timer = setTimeout(() => {
       this.idleTimers.delete(id);
-      closeProcessUnlessRunning(this.sessions, id).catch((error: unknown) =>
+      closeProcessUnlessRunning({ service: this.api, sessions: this.sessions }, id).catch((error: unknown) =>
         console.error(`Pi session ${id}: idle close failed:`, error),
       );
     }, IDLE_PROCESS_CLOSE_MS);
@@ -126,8 +124,11 @@ class PiProcessLifecycle {
 }
 
 /** Takes the session's writer lock; the next turn starts a new process. */
-export function closeProcessUnlessRunning(sessions: Sessions, id: SessionId): Promise<void> {
-  return sessions.withWriter(id, async () => {
+export function closeProcessUnlessRunning(
+  { service, sessions }: { service: ServiceApi; sessions: Sessions },
+  id: SessionId,
+): Promise<void> {
+  return service.withSessionWriter(id, async () => {
     if (sessions.runningTurnOf(id) !== undefined) return;
     await sessions.liveSessionOf(id)?.close();
   });

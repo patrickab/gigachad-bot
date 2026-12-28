@@ -5,9 +5,11 @@ import { isDeepStrictEqual } from "node:util";
 import type { AgentDefinition, Json } from "harness-bridge";
 
 import { resolvePiDefinition } from "../definition";
+import { isLaunchedSystemPrompt } from "../launch";
 import { OPERATIONS, SET_AGENT_METHODS, type SetAgentInput } from "../wire/operations";
 import { closeProcessUnlessRunning } from "./lifecycle";
 import type { OperationGroup } from "./sessionMethods";
+import type { ServiceApi } from "./server";
 import type { Sessions } from "./sessions";
 
 function withoutCopiedFiles(agent: AgentDefinition): AgentDefinition {
@@ -21,22 +23,22 @@ function differsBeyondCopiedFiles(stored: AgentDefinition | undefined, agent: Ag
 }
 
 /** Rejects what `createSession` rejects and then keeps the old setup; a running turn keeps it too. */
-async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void> {
+async function replaceSetup(service: ServiceApi, sessions: Sessions, { id, agent }: SetAgentInput): Promise<void> {
   await sessions.getSession(id);
   const { systemPrompt } = await resolvePiDefinition(agent);
   // The process holds the context files' texts of its launch, which an equal definition may no longer match
   const isProcessOutdated =
     differsBeyondCopiedFiles(await sessions.setupOf(id), agent) ||
-    !(await sessions.isLaunchedSystemPrompt(id, systemPrompt));
+    !(await isLaunchedSystemPrompt(service.stateDir, id, systemPrompt));
   await sessions.storeSetup(id, agent);
   const isProcessIdle = sessions.liveSessionOf(id) !== undefined && sessions.runningTurnOf(id) === undefined;
-  if (isProcessOutdated && isProcessIdle) await closeProcessUnlessRunning(sessions, id);
+  if (isProcessOutdated && isProcessIdle) await closeProcessUnlessRunning({ service, sessions }, id);
 }
 
 const setAgent: OperationGroup = {
   ...OPERATIONS.setAgent,
   register: ({ service, sessions }) => {
-    service.registerMethod(SET_AGENT_METHODS.setAgent, (input) => replaceSetup(sessions, input));
+    service.registerMethod(SET_AGENT_METHODS.setAgent, (input) => replaceSetup(service, sessions, input));
   },
 };
 

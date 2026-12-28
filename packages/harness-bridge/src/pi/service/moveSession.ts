@@ -2,7 +2,7 @@
 // Rejects `conflict` while a turn runs or a Pi outside the service holds the session.
 import { readFile } from "node:fs/promises";
 
-import { EngineError, type SessionId, type SessionSummary } from "harness-bridge";
+import type { SessionId, SessionSummary } from "harness-bridge";
 
 import { writeFileByRename } from "../files";
 import type { PiSessionHeader } from "../sessionFile";
@@ -30,20 +30,15 @@ type SessionPlace = Pick<PiSessionHeader, "cwd" | "readOnly">;
 async function move(service: ServiceApi, sessions: Sessions, id: SessionId, place: SessionPlace): Promise<SessionSummary> {
   const session = await sessions.sessionOnDisk(id);
   await requireWorkspace(place.cwd);
-  refuseWhileRunning(sessions, id);
+  sessions.requireIdle(id);
   await service.withSessionWriter(session, async () => {
     // A turn may have been recorded while this waited for the lock; it waits for the lock in turn.
-    refuseWhileRunning(sessions, id);
+    sessions.requireIdle(id);
     await sessions.liveSessionOf(id)?.close();
     await rewritePlace(session.file, place);
     sessions.sessionFiles.forget(session.file);
   });
   return sessions.sessionFileAdded(session.file);
-}
-
-function refuseWhileRunning(sessions: Sessions, id: SessionId): void {
-  if (sessions.runningTurnOf(id) === undefined) return;
-  throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
 }
 
 async function rewritePlace(file: string, { cwd, readOnly }: SessionPlace): Promise<void> {

@@ -22,24 +22,24 @@ import { piConnectorLogins } from "../connectorLogins";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
 import { readFileUnlessMissing, writeFileByRename } from "../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
-import { isLaunchedSystemPrompt, sessionLaunchPaths } from "../launch";
+import { providerAndModelId, sessionLaunchPaths } from "../launch";
 import { markNewSession, readMarks } from "../marks";
 import type { PiRecord } from "../piProcess";
 import { activeBranch, type PiEntry } from "../sessionFile";
-import { readConversation, transcriptPage, type Conversation } from "../transcriptItems";
+import { readConversation, type Conversation } from "../transcriptItems";
 import { TURN_LEFT_WITHOUT_END, type CreateSessionInput, type ListOptions } from "../wire/operations";
 import { ConnectorRelay, type ConnectorSession } from "./connectorRelay";
 import { isEntryAppend, LiveSession, type TurnListener, type TurnPrompt } from "./liveSession";
-import type { ModelList } from "./models";
+import { requireThinkingLevel, type ModelList } from "./models";
+import { newEntryId } from "./recordedChange";
 import type { ServiceApi } from "./server";
 import { SessionFileCache } from "./sessionFiles";
 import { writeStepHook } from "./stepHooks";
 import { writeToolGate } from "./toolHooks";
-import { pageOf } from "../../values";
+import { errorText, pageOf } from "../../values";
 
 /** The `version` Pi writes in a session file's header. */
 export const SESSION_FORMAT_VERSION = 3;
-const ENTRY_ID_LENGTH = 8;
 /** The model in the summary of a session whose file records none. */
 const NO_RECORDED_MODEL = "" as ModelId;
 /** How long a Pi may take to tell of outside writes; one that hangs must not keep its session from being deleted. */
@@ -108,9 +108,7 @@ export class Sessions {
     await requireWorkspace(input.workspace);
     await validatePiDefinition(input.agent);
     const model = await this.models.find(input.model);
-    if (input.thinking !== undefined && !model.thinkingLevels.includes(input.thinking)) {
-      throw new EngineError("invalid_input", `Model ${model.id} has no thinking level ${input.thinking}`);
-    }
+    if (input.thinking !== undefined) requireThinkingLevel(model, input.thinking);
 
     const id = crypto.randomUUID() as SessionId;
     const createdAt = new Date().toISOString();
@@ -138,10 +136,6 @@ export class Sessions {
     return this.summaryOf(entry, await readMarks(this.api.stateDir));
   }
 
-  sessionFileRemoved(file: string): Promise<void> {
-    return this.catalogue.fileRemoved(file);
-  }
-
   async list(options: ListOptions = {}): Promise<Page<SessionSummary>> {
     const entries = await this.catalogue.list();
     // After the look: a hidden session is marked before its file exists, so every one the look found is marked by now.
@@ -155,7 +149,7 @@ export class Sessions {
   async transcript(id: SessionId, options: { cursor?: Cursor; limit?: number }): Promise<Page<TranscriptItem>> {
     const conversation = await this.conversationOf(id);
     const providedItems = this.transcriptItemProviders.flatMap((provider) => provider(id));
-    return transcriptPage([...conversation.items, ...providedItems], options);
+    return pageOf([...conversation.items, ...providedItems], options);
   }
 
   /** Starts a turn on an idle session; resolves once Pi accepted the prompt. */
@@ -175,15 +169,11 @@ export class Sessions {
     isStillWanted: () => Promise<boolean> = async () => true,
   ): Promise<TurnId> {
     // No await between this check and the record: two sends at once would both pass.
-    if (this.runningTurns.has(id)) {
-      const refusal = new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
-      return Promise.reject(refusal);
-    }
+    if (this.runningTurns.has(id)) return Promise.reject(runningTurnRefusal(id));
     const turn = this.recordRunningTurn(id, key);
     const accepted = Promise.withResolvers<void>();
     this.runTurnInPi(id, turn, prompt, accepted, isStillWanted).catch(async (error: unknown) => {
-      const message = error instanceof Error ? error.message : String(error);
-      await turn.end({ status: "failed", reason: "error", message });
+      await turn.end({ status: "failed", reason: "error", message: errorText(error) });
       accepted.reject(error);
     });
     return accepted.promise.then(
@@ -196,8 +186,7 @@ export class Sessions {
         const isRefused = error instanceof EngineError && error.code !== "unavailable";
         turn.recordPromptSent(isRefused ? "refused" : "error");
         if (error instanceof EngineError) throw error;
-        const reason = error instanceof Error ? error.message : String(error);
-        throw new EngineError("unavailable", `The turn of session ${id} could not start: ${reason}`);
+        throw new EngineError("unavailable", `The turn of session ${id} could not start: ${errorText(error)}`);
       },
     );
   }
@@ -360,6 +349,11 @@ export class Sessions {
     return this.runningTurns.get(id);
   }
 
+  /** Rejects `conflict` / `running` while a turn runs. */
+  requireIdle(id: SessionId): void {
+    if (this.runningTurns.has(id)) throw runningTurnRefusal(id);
+  }
+
   /** `undefined` while no Pi process of the session runs. */
   liveSessionOf(id: SessionId): LiveSession | undefined {
     const live = this.liveSessions.get(id);
@@ -381,11 +375,6 @@ export class Sessions {
       // The turn is ending, or its process is gone already: only the turn's end changes anything
       await turn.result;
     }
-  }
-
-  /** Runs `write` holding the session's writer lock, without a check for a Pi outside the service. */
-  withWriter<Result>(id: SessionId, write: () => Result | Promise<Result>): Promise<Result> {
-    return this.api.withSessionWriter(id, write);
   }
 
   /**
@@ -474,11 +463,6 @@ export class Sessions {
     return writeSetup(this.api.stateDir, id, agent);
   }
 
-  /** Whether the session's Pi process was last launched with `systemPrompt`. */
-  isLaunchedSystemPrompt(id: SessionId, systemPrompt: string): Promise<boolean> {
-    return isLaunchedSystemPrompt(this.api.stateDir, id, systemPrompt);
-  }
-
   /** Rejects `not_found` for an unknown session. */
   sessionOnDisk(id: SessionId): Promise<CatalogueEntry> {
     return this.catalogue.get(id);
@@ -520,7 +504,7 @@ export class Sessions {
     // The file goes first: a crash midway then leaves unused state, never a session without its setup.
     await rm(session.file, { force: true });
     this.sessionFiles.forget(session.file);
-    await this.sessionFileRemoved(session.file);
+    await this.catalogue.fileRemoved(session.file);
     await this.removeSetup(session.id);
     this.noticesBySession.delete(session.id);
     for (const listener of this.sessionDeletedListeners) listener(session.id);
@@ -643,9 +627,8 @@ export function sessionFileName(createdAt: string, id: SessionId): string {
 
 /** The header and the entries Pi itself writes when it starts a session. */
 function newSessionFileContent(id: SessionId, createdAt: string, input: CreateSessionInput): string {
-  const separatorIndex = input.model.indexOf("/");
   const payloads: Record<string, unknown>[] = [
-    { type: "model_change", provider: input.model.slice(0, separatorIndex), modelId: input.model.slice(separatorIndex + 1) },
+    { type: "model_change", ...providerAndModelId(input.model) },
     ...(input.thinking === undefined ? [] : [{ type: "thinking_level_change", thinkingLevel: input.thinking }]),
     ...(input.title === undefined ? [] : [{ type: "session_info", name: input.title }]),
   ];
@@ -660,8 +643,8 @@ function newSessionFileContent(id: SessionId, createdAt: string, input: CreateSe
   return `${lines.join("\n")}\n`;
 }
 
-function newEntryId(): string {
-  return crypto.randomUUID().replaceAll("-", "").slice(0, ENTRY_ID_LENGTH);
+function runningTurnRefusal(id: SessionId): EngineError {
+  return new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
 }
 
 function setupFile(stateDir: string, id: SessionId): string {

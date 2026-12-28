@@ -46,7 +46,7 @@ async function removeTurn(sessions: Sessions, input: RemoveTurnInput): Promise<T
   const { session, key } = decodeTurnId(turn);
   const unknownTurn = new EngineError("not_found", `Session ${id} has no turn ${turn} on its active branch`);
   if (session !== id) throw unknownTurn;
-  requireIdle(sessions, id);
+  sessions.requireIdle(id);
 
   const turns = readConversation(id, await activeBranchOf(sessions, id)).turns();
   const position = turns.findIndex((candidate) => candidate.key === key);
@@ -68,17 +68,12 @@ function requireConversationOnly(restoreFiles: boolean | undefined): void {
   throw new EngineError("unsupported", message, "fileRestore");
 }
 
-function requireIdle(sessions: Sessions, id: SessionId): void {
-  if (sessions.runningTurnOf(id) === undefined) return;
-  throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
-}
-
 async function rewindBranch(sessions: Sessions, id: SessionId, keptLengthOf: KeptLengthOf): Promise<void> {
-  requireIdle(sessions, id);
+  sessions.requireIdle(id);
   // Rejects a bad target before a Pi process starts; the file is read again under the writer lock
   keptLengthOf(await activeBranchOf(sessions, id));
   await sessions.writeThroughPi(id, async (live) => {
-    requireIdle(sessions, id);
+    sessions.requireIdle(id);
     const branch = await activeBranchOf(sessions, id);
     const keptLength = keptLengthOf(branch);
     if (keptLength === branch.length) return;
