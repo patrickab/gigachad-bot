@@ -29,6 +29,7 @@ Facts:
 
 ## Imported by
 
+- [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`src/backend/routes/factory.py`](../../backend/routes/factory.py.md)
 - [`src/backend/routes/tool_server.py`](../../backend/routes/tool_server.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](factory_workspaces.py.md)
@@ -44,10 +45,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](#interface-FactoryCallError) | class | ×6 | ×9 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
-| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×5 | ×5 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
-| [`factory_actions`](#interface-factory_actions) | function | ×1 | ×1 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
-| [`factory_call`](#interface-factory_call) | function | ×1 | ×2 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
+| [`FactoryCallError`](#interface-FactoryCallError) | class | ×7 | ×10 | The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`), the message one sentence, `detail`… | `src/lib/factory_client/factory_cli.py:53-61` |
+| [`FactoryPluginMissing`](#interface-FactoryPluginMissing) | class | ×6 | ×6 | No factory CLI could be started: the message names the command and where the factory comes from. | `src/lib/factory_client/factory_cli.py:49-50` |
+| [`factory_actions`](#interface-factory_actions) | function | ×2 | ×2 | The factory core's `ACTIONS`: each action's summary, JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:113-118` |
+| [`factory_call`](#interface-factory_call) | function | ×2 | ×3 | Run the factory core's *action* with *params*, as the Pi session *origin* when given; its result, None without one. | `src/lib/factory_client/factory_cli.py:64-72` |
 | [`FACTORY_CALL_TIMEOUT_SECONDS`](#interface-FACTORY_CALL_TIMEOUT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:43` |
 | [`FACTORY_ERROR_CODES`](#interface-FACTORY_ERROR_CODES) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:41` |
 | [`FACTORY_PLUGIN_SOURCE`](#interface-FACTORY_PLUGIN_SOURCE) | constant | ×0 | ×0 |  | `src/lib/factory_client/factory_cli.py:38` |
@@ -58,7 +59,7 @@ Facts:
 
 <a id="interface-FactoryCallError"></a>
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×6 files · ×9 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:53-61` · class · ×7 files · ×10 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -69,7 +70,7 @@ The factory core refused an action: `code` is the core's (`FACTORY_ERROR_CODES`)
 
 <a id="interface-FactoryPluginMissing"></a>
 
-**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×5 files · ×5 uses
+**`FactoryPluginMissing`** · `src/lib/factory_client/factory_cli.py:49-50` · class · ×6 files · ×6 uses
 
 ```python
 class FactoryPluginMissing(RuntimeError)
@@ -79,7 +80,7 @@ No factory CLI could be started: the message names the command and where the fac
 
 <a id="interface-factory_actions"></a>
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×1 files · ×1 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:113-118` · function · ×2 files · ×2 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -89,7 +90,7 @@ The factory core's `ACTIONS`: each action's summary, JSON schema of its params a
 
 <a id="interface-factory_call"></a>
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×1 files · ×2 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:64-72` · function · ×2 files · ×3 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any

@@ -10,8 +10,9 @@ Consumes:
 
 Provides:
 - Text wins over a picture; an empty result when the clipboard holds neither
+- Takes over PNG pastes inside a given element, ahead of the element's own handlers, and stores each beside the document
 - Every stored or changed file is announced to the app's file followers
-- Failures reject with a message fit to show the user
+- Failures reject, or are reported, with a message fit to show the user
 
 Invariants:
 - Images are stored only for absolute `.tex` or `.md` paths
