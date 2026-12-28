@@ -7,6 +7,8 @@
  * - A review that has its tip starts the wave's map update beside it (`wave-map-update.ts`); a failure is only logged
  * - Each look, whatever the stage, first completes the cancels asked for its tasks whose caller died (`completeRequestedCancels`)
  * - Never rests while a background job (an orchestrator turn, a task review, the start of the map update) runs, and awaits them before it ends
+ * - A final review's rejection with a disputed finding is recorded before its stage change: the next look, also of a new
+ *   runner, has the orchestrator rule on it, and the one after acts on what is left (`pendingRejection`)
  * - A ruling that only the unreachable message pools hold back is noted to the supervisor once per block, whose notice
  *   waits for that ruling; the stage's detail cannot say it, as a new stage event would start the block anew
  * - A started wave not yet final reports a move of its repository's target or of its own central branch through
@@ -29,7 +31,8 @@ import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
-import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFold } from "./wave-record.ts";
+import { findingsToRuleOn, pendingRejection, standingFindings } from "./finding-rulings.ts";
+import { awaitsWaveRuling, waveRests, waveFinal, type WaveFile, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { PoolsUnreachableError } from "./orchestrator.ts";
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave, waveChangedPath } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
@@ -37,8 +40,8 @@ import type { WaveStage } from "../answers.ts";
 import { findingText } from "../task/findings.ts";
 import { targetMoved } from "../central-worktree/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, runInBackground, settleJobs } from "./wave-process.ts";
-import { build, recordChangelog, rule } from "./wave-build.ts";
-import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
+import { build, recordChangelog, rule, ruleOnReview } from "./wave-build.ts";
+import { followWaveLanding, rejectedFit, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
@@ -146,10 +149,13 @@ async function step(id: string, reported: Reported): Promise<Next> {
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) await reportMovedTarget(fold, reported);
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
-    const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingText);
+    const lastReview = fold.reviews.at(-1);
+    const findings = lastReview === undefined ? [] : standingFindings(lastReview).map(findingText);
     const detail = fold.reason === "rejected" ? [fold.detail ?? "", ...findings].join("\n") : await suiteRulingDetail(fold);
-    return ruleOncePoolsAnswer(wave, detail);
+    return ruleOncePoolsAnswer(wave, () => rule(fold, null, detail));
   }
+  const rejection = pendingRejection(wave);
+  if (rejection !== null) return settleRejection(wave, rejection);
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
     return isLandingWaiting ? "wait" : "rest";
@@ -180,16 +186,25 @@ function startMapUpdate(fold: WaveFold, upstreams: readonly WaveUpstream[]): voi
 
 const RULING_WAITS_NOTE = "the orchestrator's ruling on this wave waits for the message pools, which cannot be reached";
 
-/** Has the orchestrator rule on the wave, or waits while only the message pools cannot be reached. */
-async function ruleOncePoolsAnswer({ fold, events }: WaveFile, detail: string): Promise<Next> {
+/** Has the orchestrator rule on the disputed findings of the wave's `rejection`, else acts on what its ruling left open. */
+async function settleRejection(wave: WaveFile, rejection: WaveFinalReview): Promise<Next> {
+  const { fold } = wave;
+  const isRulingDue = findingsToRuleOn(fold, rejection).length > 0;
+  if (isRulingDue) return ruleOncePoolsAnswer(wave, () => whileAt(fold.id, "reviewing", () => ruleOnReview(fold, rejection)));
+  await moveStage(fold, "reviewing", (now) => rejectedFit(now, rejection, []));
+  return "again";
+}
+
+/** Runs `ruling`, a turn of the wave's orchestrator, or waits while only the message pools cannot be reached. */
+async function ruleOncePoolsAnswer({ fold, events }: WaveFile, ruling: () => Promise<void>): Promise<Next> {
   try {
-    await rule(fold, null, detail);
+    await ruling();
     return "again";
   } catch (error) {
     if (!(error instanceof PoolsUnreachableError)) throw error;
     log(fold.id, error.message);
-    const sinceBlock = events.slice(events.findLastIndex((event) => event.kind === "stage"));
-    const isNoted = sinceBlock.some((event) => event.kind === "note" && event.text === RULING_WAITS_NOTE);
+    const sinceStage = events.slice(events.findLastIndex((event) => event.kind === "stage"));
+    const isNoted = sinceStage.some((event) => event.kind === "note" && event.text === RULING_WAITS_NOTE);
     if (!isNoted) await noteToSupervisor(fold.id, RULING_WAITS_NOTE, null);
     return "wait";
   }

@@ -3,7 +3,7 @@
  * `scripts/sync-factory-answers.sh` generates the backend's Python models and the published types in
  * `generated-answers.ts` from the two lists at the end (contract generated-models); rerun it after a change.
  */
-import { earlierFinding, finding, severity } from "agent-definitions/contracts";
+import { earlierFinding, finding, findingRuling, severity } from "agent-definitions/contracts";
 import { arr, bool, int, lit, nullable, num, obj, oneOf, opt, type Schema, str, union } from "harness-bridge/schema";
 import { WORKSPACE_ACTIONS } from "./answers.ts";
 
@@ -319,6 +319,7 @@ export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema } = {
   Severity: severity,
   Finding: finding,
   EarlierFinding: earlierFinding,
+  FindingRuling: findingRuling,
   WorkspaceState: workspaceStateSchema,
   WorkspaceActionName: workspaceActionNameSchema,
   WorkspaceConflict: workspaceConflictSchema,

@@ -89,6 +89,7 @@ Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and th
 |---|---|
 | **task** | Driven by a detached runner; role `coder` (default) or `documenter`; outside a wave it merges when its agent ends, unreviewed |
 | **round** | A coder turn; in a wave, then gates and, with `review: true`, the reviewer; a failed round returns to the coder, up to `maxRounds` (`conflict` rounds have their own limit); a changed code file without a header comment returns it once per task (the `map` round, not counted), stale notes and overviews never do; `outputStopTokens` blocks it |
+| **disputed finding** | A rejecting finding whoever fixes rejected and the reviewer keeps open: the wave's orchestrator rules on it once, before the verdict takes effect. Waived it is closed for good, and a review left without a rejecting finding counts as an approval, its recorded verdict unchanged; upheld it goes back with the ruling's reason. Without an orchestrator or a ruling the rejection stands |
 | **gates** | The `factory.yaml` commands a landing must pass |
 | **wave** | Tasks on the central branch `<target>-<tag with / as ->`, started once its upstreams are built, reviewed and landed by the runner as one merge commit; after an approval its review judges only what changed since; a `goal` wave gets an orchestrator (`huge` if goal has no path) |
 | **plan, specification** | A plan is approved in the brainstorm; each specification is one wave's goal, built on the plan's central branch. A multi-repository plan lands once every specification is merged |

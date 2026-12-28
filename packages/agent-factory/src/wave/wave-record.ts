@@ -9,7 +9,7 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
-import type { EarlierFinding, Finding, FindingAnswer } from "agent-definitions/contracts";
+import type { EarlierFinding, Finding, FindingAnswer, FindingRuling } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
@@ -78,7 +78,7 @@ export function activeStages(facts: StageFacts): string[] {
 export const waveFinal = (stage: WaveStage): boolean => WAVE_STAGES[stage].final === true;
 export const waveAttention = (stage: WaveStage): boolean => WAVE_STAGES[stage].attention === true;
 export const waveClosed = (stage: WaveStage): boolean => WAVE_STAGES[stage].closed === true;
-/** A wave past building: its tasks are all merged into its central branch and its orchestrator takes no turn. */
+/** A wave past building: its tasks are all merged into its central branch and no message or handoff wakes its orchestrator. */
 export const waveTasksMerged = (stage: WaveStage): boolean => WAVE_STAGES[stage].tasksMerged === true;
 
 /** A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". */
@@ -99,10 +99,11 @@ export const DEFAULT_THINKING: ThinkingLevel = "medium";
  * A review as the fold holds it. `findings`: all open after it, those carried over from the review before included.
  * `answers`: how whoever fixes answered the earlier findings it was given; `earlier`: what the reviewer said of them.
  * Both absent when it was given none and in an event of an older release.
+ * `ruled`: the wave's orchestrator had its turn on the review's disputed findings (`finding_ruling`), `at` its end.
  */
-export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[]; answers?: FindingAnswer[]; earlier?: EarlierFinding[] };
+export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[]; answers?: FindingAnswer[]; earlier?: EarlierFinding[]; ruled?: { at: string; rulings: FindingRuling[] } };
 /** A `Review` as its event holds it: its findings in the form of the release that wrote it. */
-type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings"> & { findings: readonly RecordedFinding[] };
+type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings" | "ruled"> & { findings: readonly RecordedFinding[] };
 /**
  * One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
  * judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
@@ -162,6 +163,11 @@ export type WaveEvent =
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
   | ({ kind: "review" } & RecordedJudgement<WaveFinalReview>)
   | ({ kind: "task_review" } & RecordedJudgement<WaveTaskReview>)
+  /**
+   * The orchestrator's turn on the disputed findings of the review of `round` ended: of the task `key`, null: of the wave.
+   * `rulings` empty: it gave none, so the rejection stands.
+   */
+  | { at: string; kind: "finding_ruling"; key: string | null; round: number; rulings: FindingRuling[] }
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
   /** The counts of the wave's points, written with its merge once they are on the plan's list. */
@@ -551,6 +557,13 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     case "task_review": {
       const { kind: _kind, ...review } = event;
       fold.taskReviews.push({ ...review, findings: readFindings(review.round, review.findings) });
+      break;
+    }
+    case "finding_ruling": {
+      const { at, key, round, rulings } = event;
+      const reviews: JudgedReview[] = key === null ? fold.reviews : fold.taskReviews.filter((review) => review.key === key);
+      const ruledReview = reviews.findLast((review) => review.round === round);
+      if (ruledReview !== undefined) ruledReview.ruled = { at, rulings };
       break;
     }
     case "task_pass": {

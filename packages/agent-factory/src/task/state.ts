@@ -9,7 +9,7 @@
  * - Feedback texts are as short as what the coder must act on (thread coders pay per token): the recorded entries
  *   keep the full detail, and a shortened text names where to find it
  */
-import { isRejecting, type CoderDone, type EarlierFinding, type Finding } from "agent-definitions/contracts";
+import { isRejecting, type CoderDone, type EarlierFinding, type Finding, type FindingRuling } from "agent-definitions/contracts";
 import type { CommitMessage } from "./commitmsg.ts";
 import type { HandOverId } from "../agents/hand-over.ts";
 import type { DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
@@ -444,10 +444,10 @@ export const ANSWER_FINDINGS_ORDER = "check each finding, then answer it in the 
 
 /**
  * The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. A finding
- * the reviewer kept open (`earlier`) says why.
+ * the reviewer kept open (`earlier`) or its wave's orchestrator upheld (`rulings`) says why.
  */
-export function reviewFeedback(round: number, findings: readonly Finding[], earlier: readonly EarlierFinding[] = []): string {
-  return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${rejectingText(findings, earlier)}`;
+export function reviewFeedback(round: number, findings: readonly Finding[], earlier: readonly EarlierFinding[] = [], rulings: readonly FindingRuling[] = []): string {
+  return `Round ${round}: ${ANSWER_FINDINGS_ORDER}; then stop.\n${rejectingText(findings, earlier, rulings)}`;
 }
 
 /** The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. */

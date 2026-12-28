@@ -2,22 +2,23 @@
  * The orchestrator's turns (`orchestrator.ts`): the messages they are given and the brief. The agent is played in the test
  * process (`in-process-agents-test-kit.ts`), but for the last test, whose turns run on harness-bridge's fake native Pi.
  */
-import { beforeEach, expect, spyOn } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { beforeEach, describe, expect, spyOn } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation, type WaveTexts } from "./orchestrator.ts";
-import { caseTests, commitSettings, git, noted, playQuota } from "../base/base-test-kit.ts";
+import { caseTests, commitSettings, git, noted, playQuota, prompts } from "../base/base-test-kit.ts";
 import { caseDir, handOverEntry, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
-import type { WaveChangelog } from "agent-definitions/contracts";
+import { RULE_ON_FINDINGS, type Finding, type WaveChangelog } from "agent-definitions/contracts";
+import { openHandOver, takeHandOver } from "../agents/hand-over.ts";
 import { readThreadRecord, threadRecordPath } from "../agents/tool-server.ts";
 import * as threadTranscript from "../agents/thread-transcript.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
-import { messageText } from "../task/state.ts";
-import { isRecord } from "../base/util.ts";
+import { messageText, reviewFeedback, type RecordedReview } from "../task/state.ts";
+import { isRecord, NO_USAGE } from "../base/util.ts";
 import { lockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { ACTIONS } from "../core.ts";
@@ -33,7 +34,8 @@ import { runWave } from "./wave-runner.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { surroundingsText } from "../views/plan-answer.ts";
-import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, goalWave, REVIEWER, setBuilt } from "./wave-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract } from "./contracts.ts";
 import * as orchestrationClosing from "./orchestration-closing.ts";
@@ -42,6 +44,7 @@ import { relayReason } from "./wave-build.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
+useInProcessRunners();
 useCoreFixture();
 beforeEach(() => {
   Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated" });
@@ -624,7 +627,7 @@ async function waveOfOlderRelease(...closings: (object | null)[]) {
   await orchestrate(wave.id, wave.repo);
   const [thread] = await orchestratorThreads(wave.id);
   const { contracts, ...olderRecord } = (await readThreadRecord(thread!))!;
-  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "wave_changelog"]);
+  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "rule_on_findings", "wave_changelog"]);
   writeFileSync(threadRecordPath(thread!), JSON.stringify(olderRecord));
   await appendWaveEvent(wave.id, { kind: "stage", stage: "building", reason: null });
   return { ...wave, thread };
@@ -833,6 +836,89 @@ test("an orchestrating turn on a changed goal and each ruling record what woke t
   await ruleOn({ ...planned, reason: "gates" }, null, "failed", deps);
   expect((await turnFacts(id)).map(({ reason }) => reason)).toEqual(["goal_changed", "task_blocked", "wave_rejected", "suites_failed"]);
 }, 30_000);
+
+describe("a finding of a task's review its coder rejected and its reviewer keeps open", () => {
+  const OPEN: Finding = { id: "f1", file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" };
+  const ANSWER = { finding: OPEN.id, answer: "rejected" as const, reason: "CODER-REASON" };
+
+  /** A building wave whose task `a` was rejected in round 1 for `OPEN`, rests `reviewing` in round 2 and has a reviewer that settles nothing. */
+  async function disputedWave() {
+    const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "stage", stage: "building", reason: null }]);
+    git(repo, "checkout", "--quiet", "-b", "task-a", "main-plan-w1");
+    writeFileSync(join(repo, "a-task.txt"), "a\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "a");
+    git(repo, "checkout", "--quiet", "main");
+    const taskId = crypto.randomUUID();
+    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null, start: "" };
+    await writeTask(record);
+    const resting = (round: number) => ({ type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: "reviewing", round, reason: null } });
+    const session = writeSession(record, [TASK_ENTRY, handOverEntry({ findings: [ANSWER] }), resting(2)]);
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "a", title: record.title, request: "r", after: [], review: true, id: taskId }] });
+    await appendWaveEvent(id, { kind: "task", key: "a", taskId, sessionId: record.sessionId });
+    await appendWaveEvent(id, { kind: "task_review", key: "a", taskId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN], usage: NO_USAGE, wallMs: 0 });
+    process.env.FAKE_VERDICT_a = "keep";
+    return { id, restAgain: (round: number) => appendFileSync(session, `${JSON.stringify(resting(round))}\n`) };
+  }
+
+  const disputePrompts = () => noted<{ prompt: string; role: string }>("reviewed").filter(({ prompt, role }) => role === "orchestrator" && prompt.includes("is in dispute")).map(({ prompt }) => prompt);
+  const handedReviews = () => prompts().filter((prompt) => prompt.startsWith("/factory reviewed ")).map((prompt) => (JSON.parse(prompt.slice("/factory reviewed ".length)) as { review: RecordedReview }).review);
+  const lastTaskReview = async (id: string) => (await readWave(id)).fold.taskReviews.at(-1);
+
+  test("waived in the orchestrator's one turn: the task goes on as approved, the recorded verdict stays", async () => {
+    const { id } = await disputedWave();
+    process.env.FAKE_RULING = "waive";
+
+    await runWave(id);
+
+    const [prompt, ...further] = disputePrompts();
+    expect(further).toEqual([]);
+    for (const text of [OPEN.claim, OPEN.failing_scenario!, OPEN.fix!, ANSWER.reason, "x is still wrong"]) expect(prompt).toContain(text);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: true, findings: [] }]);
+    expect(await lastTaskReview(id)).toMatchObject({ verdict: "rejected", findings: [OPEN] });
+    expect((await turnFacts(id)).filter(({ reason }) => reason === "finding_disputed")).toMatchObject([{ outcome: "settled" }]);
+  }, 30_000);
+
+  test("upheld: its coder gets the finding with the ruling, and kept open again it is no second dispute", async () => {
+    const { id, restAgain } = await disputedWave();
+    process.env.FAKE_RULING = "uphold";
+    await runWave(id);
+    restAgain(3);
+
+    await runWave(id);
+
+    expect(disputePrompts()).toHaveLength(1);
+    expect(handedReviews()).toMatchObject([2, 3].map((round) => ({ round, approved: false, findings: [OPEN] })));
+    for (const { round, findings, earlier, rulings } of handedReviews()) expect(reviewFeedback(round, findings as Finding[], earlier, rulings)).toContain("RULING-REASON");
+    const reviewerPrompt = noted<{ prompt: string; key: string }>("reviewed").findLast(({ key }) => key === "a")!.prompt;
+    expect(reviewerPrompt).toContain("RULING-REASON");
+  }, 30_000);
+
+  test("a ruling accepted before its runner died is taken without asking again", async () => {
+    const { id } = await disputedWave();
+    const taskId = (await readWave(id)).fold.tasks[0]!.id;
+    await appendWaveEvent(id, { kind: "task_review", key: "a", taskId, round: 2, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN], answers: [ANSWER], earlier: [{ finding: OPEN.id, is_settled: false, reason: "x is still wrong" }], usage: NO_USAGE, wallMs: 0 });
+    await appendWaveEvent(id, { kind: "orchestrator_launch", agent: REVIEWER, turn: "ruling" });
+    const { dir, sessionId } = orchestratorHome(id);
+    const session = { dir, id: sessionId };
+    await openHandOver(session, { contract: RULE_ON_FINDINGS, expect: "required", given: { findings: [OPEN.id] } });
+    await takeHandOver(session, RULE_ON_FINDINGS, { rulings: [{ finding: OPEN.id, must_fix: false, reason: "it is meant so" }] }, () => {});
+
+    await runWave(id);
+
+    expect(disputePrompts()).toEqual([]);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: true, findings: [] }]);
+  }, 30_000);
+
+  test("a turn without a ruling leaves the rejection standing and is not repeated for that review", async () => {
+    const { id } = await disputedWave();
+
+    await runWave(id);
+
+    expect(disputePrompts()).toHaveLength(1);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: false, findings: [OPEN] }]);
+  }, 30_000);
+});
 
 test("the factory actions that count as acting are the changing ones among those the orchestrator may call", () => {
   const { actions } = ROLES.orchestrator.tools;

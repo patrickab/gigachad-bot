@@ -16,6 +16,7 @@
  * - The home of where that session lies (`orchestratorHome`) and of what one wake-up did and cost (`turnsSince`,
  *   `usageOutsideSince`, `isActingCall`), which `orchestrator.ts` records as a run fact
  */
+import { RULE_ON_FINDINGS } from "agent-definitions/contracts";
 import type { AgentLaunch, OrchestratorView, TaskView, Usage, WaveDeclaration } from "../answers.ts";
 import { join } from "node:path";
 import { cachedSummary, summarize, type SessionSummary } from "../task/task-views.ts";
@@ -53,7 +54,7 @@ export function isActingCall({ name, arguments: { action }, isRefused }: Orchest
   if (isRefused === true) return false;
   if (name === "factory") return CHANGING_ACTIONS.includes(action);
   if (name === MESSAGE_TOOL_NAME) return TELLING_ACTIONS.includes(action);
-  return name === "contract_write";
+  return name === "contract_write" || name === RULE_ON_FINDINGS.name;
 }
 
 /** A pool question as a prompt quotes it. `isPausing`: asked without a default, its coder waits for the answer. */

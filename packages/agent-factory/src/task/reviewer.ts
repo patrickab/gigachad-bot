@@ -22,7 +22,7 @@ import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { diffPage, sections } from "./diff-pages.ts";
-import { acceptedFindingId, findingsToSettle, KEPT_SEVERITY } from "./findings.ts";
+import { acceptedFindingId, findingIdFaults, findingsToSettle, KEPT_SEVERITY } from "./findings.ts";
 
 const PATHS_MAX = 500;
 
@@ -84,19 +84,6 @@ const textOrNull = (text: string | undefined): string | null => (isBlank(text) ?
 /** What a review gives its check: the ids of the earlier findings it has to settle. */
 export type SubmitVerdictGiven = { earlier: string[] };
 
-/** What is wrong with the `named` ids, where each of `due` has to be named exactly once. */
-function settlementFaults(named: readonly string[], due: readonly string[]): string[] {
-  const validIds = due.length === 0 ? "you were given none: leave earlier out" : `the valid ids, each due once, are ${due.join(", ")}`;
-  const missing = due.filter((id) => !named.includes(id));
-  const unknown = named.filter((id) => !due.includes(id));
-  const repeated = due.filter((id) => named.indexOf(id) !== named.lastIndexOf(id));
-  return [
-    ...missing.map((id) => `earlier: ${id} is missing; ${validIds}`),
-    ...unknown.map((id) => `earlier: ${id} was not given; ${validIds}`),
-    ...repeated.map((id) => `earlier: ${id} is named more than once; ${validIds}`),
-  ];
-}
-
 /**
  * Each finding names its fix, a rejecting one also its failing scenario, each failed UI check its screenshot, and each
  * given earlier finding is named once.
@@ -104,7 +91,7 @@ function settlementFaults(named: readonly string[], due: readonly string[]): str
 export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, earlier = [], ui_checks = [] }, { given }) => {
   // A review launched by a release before the earlier findings gives nothing.
   const { earlier: dueIds } = (given as SubmitVerdictGiven | null) ?? { earlier: [] };
-  const earlierFaults = settlementFaults(earlier.map(({ finding }) => finding), dueIds);
+  const earlierFaults = findingIdFaults("earlier", earlier.map(({ finding }) => finding), dueIds);
   const findingFaults = findings.flatMap(({ severity, failing_scenario, fix }, index) => {
     const isScenarioMissing = isRejecting(severity) && isBlank(failing_scenario);
     return [

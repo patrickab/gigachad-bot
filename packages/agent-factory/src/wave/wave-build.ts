@@ -4,7 +4,7 @@
  * the orchestrator turn due when none runs and the review of each task due whose review does not run (`reviewJob`):
  * reviews of different tasks run at the same time, a turn or a review never holds up a start or a hand-over, and each
  * pokes the wave when it ends.
- * - The turn picked: a ruling on a blocked task, the orchestrating turn (stage `orchestrating`, not while it awaits the
+ * - The turn picked: a ruling on the disputed findings of a task's review, whose verdict waits for it, a ruling on a blocked task, the orchestrating turn (stage `orchestrating`, not while it awaits the
  *   supervisor's answer or a conflict is open), a relay turn once a pool message wakes it (also during those two waits:
  *   its supervisor may ask back, the conflict's coder may ask) or what is untold needs a decision
  *   (`relayReason`; coders' handoffs: contract coder-hand-over, branch syncs: contract sync-notices); none when
@@ -32,7 +32,7 @@
  */
 import type { PendingMessage } from "../agents/message-host.ts";
 import { parsePost } from "../agents/messages.ts";
-import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
+import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, ruleOnFindings, runOrchestrator, waitingPoolMessages, writeChangelog, untoldItems, type UntoldItems, type OrchestratingSituation, type TurnDeps, type WakeUp, type WaveTexts } from "./orchestrator.ts";
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { wavesLinkedTo, type WaveUpstream } from "./wave-links.ts";
@@ -45,7 +45,8 @@ import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
-import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
+import { findingsToRuleOn, standingFindings } from "./finding-rulings.ts";
 import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-store.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
@@ -310,7 +311,7 @@ async function blockedOnRepeat(fold: WaveFold, turn: TurnJob): Promise<boolean> 
 
 const turnDeps = (id: string): TurnDeps => ({ cancelled: () => stopping || runner.cancelled, signal: stopped.signal, log: (text: string) => log(id, text) });
 
-// DECISION GATE: Which orchestrator turn runs next (ruling, orchestrating, relay): factory, from the wave's fold and log
+// DECISION GATE: Which orchestrator turn runs next (dispute, ruling, orchestrating, relay): factory, from the wave's fold and log
 /** The orchestrator turn due on an orchestrated wave, null when none is; `inbox`: the pool messages waiting for it. */
 async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: ReadonlyMap<string, TaskView>, inbox: readonly PendingMessage[], surroundingsOf: SurroundingsOf): Promise<TurnJob | null> {
   const { fold: now, events } = await readWave(fold.id);
@@ -318,7 +319,18 @@ async function dueOrchestratorTurn(fold: WaveFold, states: TaskStates, views: Re
   if (now.stage !== fold.stage) return null;
   const deps = turnDeps(fold.id);
   const isPlannable = openConflict(now, states) === null;
-  return rulingTurn(now, views, events) ?? (isPlannable ? orchestratingTurn(now, events, surroundingsOf, deps) : null) ?? (await relayTurn(now, states, views, events, inbox, deps));
+  return disputeTurn(now, views) ?? rulingTurn(now, views, events) ?? (isPlannable ? orchestratingTurn(now, events, surroundingsOf, deps) : null) ?? (await relayTurn(now, states, views, events, inbox, deps));
+}
+
+/** The turn on the disputed findings of the first review that waits for it, its task still at rest for the verdict. */
+function disputeTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>): TurnJob | null {
+  const isHeldAtRest = ({ taskId, round }: WaveTaskReview) => [...views.values()].some((task) => task.id === taskId && task.round === round && task.state === "reviewing");
+  const review = fold.taskReviews.find((each) => isHeldAtRest(each) && findingsToRuleOn(fold, each).length > 0);
+  if (review === undefined) return null;
+  return async () => {
+    await ruleOnReview(fold, review);
+    return true;
+  };
 }
 
 /** The wave's first task blocked after its rounds that its orchestrator has not ruled on: one ruling turn. */
@@ -327,7 +339,7 @@ function rulingTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events
   if (blocked === undefined) return null;
   const [key, task] = blocked;
   const lastReview = fold.taskReviews.findLast((review) => review.taskId === task.id);
-  const findings = (lastReview?.findings ?? []).map(findingText);
+  const findings = lastReview === undefined ? [] : standingFindings(lastReview).map(findingText);
   const handoff = task.reason === OUTPUT_LIMIT_REASON ? (task.lastMessage ?? "") : "";
   const detail = [task.reason ?? "", task.failure ?? "", handoff, ...findings].filter((line) => line !== "").join("\n");
   return async () => {
@@ -556,6 +568,14 @@ export async function rule(fold: WaveFold, task: { id: string; key: string } | n
   if (run === null) return;
   const orchestrated: NewWaveEvent[] = run.closing === null ? [] : [{ kind: "orchestrated", ...run.closing, goal: fold.goal as string }];
   await appendWaveEvents(fold.id, [...orchestrated, { kind: "ruling", key: task?.key ?? null }]);
+}
+
+/** The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut short runs again. */
+export async function ruleOnReview(fold: WaveFold, review: WaveTaskReview | WaveFinalReview): Promise<void> {
+  const rulings = await ruleOnFindings({ ...fold, plan: fold.plan as string }, review, turnDeps(fold.id));
+  if (rulings === null) return;
+  const key = "key" in review ? review.key : null;
+  await appendWaveEvents(fold.id, [{ kind: "finding_ruling", key, round: review.round, rulings }]);
 }
 
 /** Whether a task of the wave merged into its branch after `at`. */

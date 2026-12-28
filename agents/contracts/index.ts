@@ -13,6 +13,7 @@ import { findingTranslation, translatedFinding } from "./finding-translation.ts"
 import { ORCHESTRATION_DONE } from "./orchestration-done.ts";
 import { PAGE_VERDICTS } from "./page-verdicts.ts";
 import { PLANNER_DONE } from "./planner-done.ts";
+import { RULE_ON_FINDINGS } from "./rule-on-findings.ts";
 import { earlierFinding, finding, findingAnswer, findingRuling, findingToSettle, ruling, severity } from "./shapes.ts";
 import { SUBMIT_REPORT } from "./submit-report.ts";
 import { SUBMIT_VERDICT } from "./submit-verdict.ts";
@@ -29,6 +30,7 @@ export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translat
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { ERROR_KINDS, PAGE_VERDICT_CHOICES, PAGE_VERDICTS, type PageVerdicts } from "./page-verdicts.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
+export { RULE_ON_FINDINGS, type RuleOnFindings } from "./rule-on-findings.ts";
 export {
   EXPLORATION_CATEGORIES,
   IMPACTS,
@@ -66,6 +68,7 @@ export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> 
   [CODER_DONE.name]: CODER_DONE,
   [COMMIT_MESSAGE.name]: COMMIT_MESSAGE,
   [ORCHESTRATION_DONE.name]: ORCHESTRATION_DONE,
+  [RULE_ON_FINDINGS.name]: RULE_ON_FINDINGS,
   [SUBMIT_REPORT.name]: SUBMIT_REPORT,
   [SUBMIT_VERDICT.name]: SUBMIT_VERDICT,
   [WAVE_CHANGELOG.name]: WAVE_CHANGELOG,

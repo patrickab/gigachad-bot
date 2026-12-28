@@ -32,6 +32,15 @@ export type EarlierFinding = {
   reason: string;
 };
 
+export type FindingRuling = {
+  /** The id of the disputed finding, exactly as you were given it */
+  finding: string;
+  /** true: the finding stays open and has to be fixed. false: it is closed, do not report it anew */
+  must_fix: boolean;
+  /** Why you decide so; whoever fixes and the next reviewer read it */
+  reason: string;
+};
+
 export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
 
 export type WorkspaceActionName = "workspaces.sync" | "workspaces.land" | "workspaces.review" | "workspaces.commitMessage" | "workspaces.changelog" | "workspaces.rename" | "workspaces.release";

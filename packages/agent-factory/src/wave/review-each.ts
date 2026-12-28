@@ -17,6 +17,8 @@
  * - A review is given the rejecting findings of the last verdict on the same subject with the answers of whoever fixed
  *   them, a final one the answers of all the wave's done tasks, and settles each by its id. What it was told and what
  *   it said is recorded with it (`settlementRecord`), and whoever fixes reads why a finding stays open
+ * - A rejection with a disputed finding is held until the wave's orchestrator had its turn on it (`finding-rulings.ts`).
+ *   A finding it waived is closed: every later review is told so, the final one also of those of the tasks' reviews
  * - A review the runner's stop cut short records nothing
  * - A review that failed is recorded but judged nothing (`judgedReviews`): the next one reads the change since the last
  *   verdict, the whole change without one, and no later prompt names the failed one
@@ -53,7 +55,7 @@ import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { isRejecting, type EarlierFinding, type Finding, type FindingAnswer, type FindingToSettle } from "agent-definitions/contracts";
+import { isRejecting, type EarlierFinding, type Finding, type FindingAnswer, type FindingRuling, type FindingToSettle } from "agent-definitions/contracts";
 import type { ReviewScope, UiCheck } from "../answers.ts";
 import { ANSWER_FINDINGS_ORDER, approvedFrom, type RecordedReview, type Task, followUpMessages } from "../task/state.ts";
 import type { GateData, ReviewStatus, StateData } from "../answers.ts";
@@ -62,7 +64,8 @@ import { sessionSummary } from "../task/task-views.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import type { NewWaveEvent, WaveFinalReview, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
+import { findingsToRuleOn, isApproved, rulingsOnStanding, standingFindings, waivedFindings } from "./finding-rulings.ts";
+import type { JudgedReview, NewWaveEvent, WaveFinalReview, WaveFold, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 import { waveReviewsDir, appendWaveEvents, readWave, waveSlotDependencies } from "./wave-store.ts";
 import { stackOf, type TaskStates } from "./wave-tasks.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
@@ -140,14 +143,17 @@ function earlierReviewLines(reviews: readonly EarlierVerdict[], toSettle: readon
 }
 
 /** The rejecting findings the last judged review left open; none after an approval or without a review. */
-function openFindings(lastJudged: { findings: readonly Finding[] } | undefined): Finding[] {
-  return (lastJudged?.findings ?? []).filter(({ severity }) => isRejecting(severity));
+function openFindings(lastJudged: JudgedReview | undefined): Finding[] {
+  return lastJudged === undefined ? [] : standingFindings(lastJudged).filter(({ severity }) => isRejecting(severity));
 }
 
-function withAnswers(findings: readonly Finding[], answers: readonly FindingAnswer[]): FindingToSettle[] {
+/** The open `findings` with their answers and the `rulings` that upheld them. */
+function withAnswers(findings: readonly Finding[], answers: readonly FindingAnswer[], rulings: readonly FindingRuling[]): FindingToSettle[] {
   return findings.map((finding) => {
     const given = answers.find((answer) => answer.finding === finding.id);
-    return { finding, answer: given?.answer ?? null, reason: given?.reason ?? null, ruling: null };
+    const ruled = rulings.find((ruling) => ruling.finding === finding.id);
+    const ruling = ruled === undefined ? null : { must_fix: ruled.must_fix, reason: ruled.reason };
+    return { finding, answer: given?.answer ?? null, reason: given?.reason ?? null, ruling };
   });
 }
 
@@ -252,15 +258,15 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   if (!spec.review) return { kind: "task_pass", key, taskId: record.id, round, tree, base };
   const change = await changeId(exec, fold.repo, base, tree);
   const reviews = judgedReviews(fold.taskReviews).filter((review) => review.taskId === record.id && review.round < round);
-  const approved = reviews.find((review) => review.verdict === "approved" && review.change === change);
+  const approved = reviews.find((review) => isApproved(review) && review.change === change);
   if (approved !== undefined) {
     deps.log(`task ${key} round ${round}: its change is the one approved in round ${approved.round}`);
-    const { contracts, sessionId, agent, status, findings } = approved;
-    return { kind: "task_review", key, taskId: record.id, round, scope: "unchanged", tree, base, change, contracts, sessionId, agent, verdict: "approved", status, findings, usage: NO_USAGE, wallMs: 0 };
+    const { contracts, sessionId, agent, status } = approved;
+    return { kind: "task_review", key, taskId: record.id, round, scope: "unchanged", tree, base, change, contracts, sessionId, agent, verdict: "approved", status, findings: standingFindings(approved), usage: NO_USAGE, wallMs: 0 };
   }
   const previous = reviews.at(-1);
   const since = previous !== undefined && previous.base === base ? previous : null;
-  const scope: ReviewScope = since === null ? "whole" : since.verdict === "approved" ? "since_approval" : "since_rejection";
+  const scope: ReviewScope = since === null ? "whole" : isApproved(since) ? "since_approval" : "since_rejection";
   const diff = await treeDiff(exec, fold.repo, since?.tree ?? base, tree);
   // A finding's `unchanged` claim is checked against the task's whole change, not the incremental diff.
   const changed = since === null ? diff.paths : (await git(exec, fold.repo, ["diff", "--name-only", base, tree])).split("\n").filter((path) => path !== "");
@@ -271,7 +277,8 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
   const gates = entries.filter((entry) => entry.customType === "factory-gate").map((entry) => entry.data!);
   const lastGates = gates.filter((gate) => gate.round === gates.at(-1)?.round);
   const text = (lines: string[]): string => lines.join("\n").trim();
-  const toSettle = withAnswers(openFindings(previous), findingAnswers);
+  const rulings = previous === undefined ? [] : rulingsOnStanding(fold, previous);
+  const toSettle = [...withAnswers(openFindings(previous), findingAnswers, rulings), ...waivedFindings(reviews)];
   const history = reviews.map((review) => ({ label: `Round ${review.round}`, ...review }));
   const prompt = async (folder: string) => reviewerPrompt("reviewer", fold, folder, changed, {
     contracts: text(contracts.lines),
@@ -385,8 +392,12 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   const isEveryTaskReviewed = done.every((task) => task.review);
   const scope = fitScopeLines(fold, since, isEveryTaskReviewed);
   const records = await tasksWithIds(done.map((task) => task.id));
-  const open = openFindings(judgedReviews(fold.reviews).at(-1));
-  const toSettle = withAnswers(open, await waveAnswers(open, done, records));
+  const previous = judgedReviews(fold.reviews).at(-1);
+  const open = openFindings(previous);
+  const rulings = previous === undefined ? [] : rulingsOnStanding(fold, previous);
+  const doneTaskReviews = fold.taskReviews.filter(({ key }) => states.get(key) === "done");
+  const waived = waivedFindings([...doneTaskReviews, ...fold.reviews]);
+  const toSettle = [...withAnswers(open, await waveAnswers(open, done, records), rulings), ...waived];
   const history = earlierReviewLines(fitHistory(fold), toSettle);
   const earlier = history.length === 0 ? [] : ["The last verdicts on the tasks that had a review of their own and the earlier wave review rounds follow.", ...history];
   const taskSection = async (task: WaveFold["tasks"][number]): Promise<string> => {
@@ -426,23 +437,26 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }
 
-/** The `fix:` task of a fit pass's rejecting findings, each whole and, when carried over, with why it is still open. */
-export function fitFix({ round, findings, earlier }: Pick<WaveFinalReview, "round" | "findings" | "earlier">): { title: string; request: string } {
+/** The `fix:` task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why. */
+export function fitFix(review: Pick<WaveFinalReview, "round" | "findings" | "earlier" | "ruled">, rulings: readonly FindingRuling[]): { title: string; request: string } {
+  const { round, earlier } = review;
   return {
     title: `fix: findings of the wave's review round ${round}`,
-    request: ["The wave's final review found:", "", rejectingText(findings, earlier), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
+    request: ["The wave's final review found:", "", rejectingText(standingFindings(review), earlier, rulings), "", `On the wave's central branch, ${ANSWER_FINDINGS_ORDER}. The wave is reviewed again afterwards.`].join("\n"),
   };
 }
 
-/** The `/factory reviewed` command of a recorded review, or of a pass without one. */
-export function reviewedCommand(review: WaveTaskReview | WaveTaskPass): string {
+/** The `/factory reviewed` command of a recorded review, as the orchestrator's rulings leave it, or of a pass without one. */
+export function reviewedCommand(fold: Pick<WaveFold, "reviews" | "taskReviews">, review: WaveTaskReview | WaveTaskPass): string {
   if (!("verdict" in review)) return `/factory reviewed ${JSON.stringify({ round: review.round, review: null })}`;
+  const rulings = rulingsOnStanding(fold, review);
   const data: RecordedReview = {
     round: review.round,
     status: review.status as ReviewStatus,
-    approved: review.verdict === "approved",
-    findings: review.findings,
+    approved: isApproved(review),
+    findings: standingFindings(review),
     earlier: review.earlier,
+    ...(rulings.length === 0 ? {} : { rulings }),
     uiChecks: review.uiChecks,
     error: review.error,
     model: review.agent.model,
@@ -504,14 +518,15 @@ async function runDueReview(fold: WaveFold, due: RestingTask, deps: ReviewEachDe
 
 /**
  * Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval
- * once every task it is stacked on merged. True when it handed one over (or found its task's lock busy: look again),
+ * once every task it is stacked on merged; one with a disputed finding only after the orchestrator's turn on it. True when it handed one over (or found its task's lock busy: look again),
  * else the detail that blocks the wave: a verdict whose hand-overs ran out of tries.
  */
 export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean | string> {
   let isHandedOver = false;
   for (const task of await restingTasks(fold, states)) {
     const review = recordedReview(fold, task);
-    if (review === undefined) continue;
+    const isHeldForRuling = review !== undefined && "verdict" in review && findingsToRuleOn(fold, review).length > 0;
+    if (review === undefined || isHeldForRuling) continue;
     const blocked = await handOver(fold, states, task, review, deps);
     if (typeof blocked === "string") return blocked;
     isHandedOver ||= blocked;
@@ -521,7 +536,8 @@ export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps:
 
 /** One hand-over of `review` to its task, unless held for its stack: whether it tried, or the detail that blocks the wave. */
 async function handOver(fold: WaveFold, states: TaskStates, { key, record, round }: RestingTask, review: WaveTaskReview | WaveTaskPass, deps: ReviewEachDeps): Promise<boolean | string> {
-  const verdict = "verdict" in review ? review.verdict : "passed";
+  const givenVerdict = "verdict" in review ? review.verdict : "passed";
+  const verdict = "verdict" in review && isApproved(review) ? "approved" : givenVerdict;
   const stack = verdict === "approved" || verdict === "passed" ? stackOf(fold, key, states) : [];
   if (stack.length > 0) {
     deps.log(`task ${key} round ${round}: ${verdict}, held until ${stack.join(", ")} merged`);
@@ -537,7 +553,7 @@ async function handOver(fold: WaveFold, states: TaskStates, { key, record, round
   // with the task still reviewing is one, found at the next look.
   let why: string | null = null;
   let busy = false;
-  await messageTask(record, reviewedCommand(review), deps.env).catch((error: unknown) => {
+  await messageTask(record, reviewedCommand(fold, review), deps.env).catch((error: unknown) => {
     busy = isBusy(error);
     why = oneLine(errorText(error));
     deps.log(`handing task ${key} its verdict: ${why}`);

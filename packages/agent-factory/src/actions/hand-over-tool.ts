@@ -10,6 +10,7 @@ import {
   COMMIT_MESSAGE,
   ORCHESTRATION_DONE,
   PLANNER_DONE,
+  RULE_ON_FINDINGS,
   SUBMIT_REPORT,
   SUBMIT_VERDICT,
   type AgentContract,
@@ -23,6 +24,7 @@ import { checkPlannerDone } from "../plan/planner.ts";
 import { checkCoderDone } from "../task/coder-hand-over.ts";
 import { requireCommitMessage } from "../task/commitmsg.ts";
 import { checkSubmitVerdict } from "../task/reviewer.ts";
+import { checkRuleOnFindings } from "../wave/finding-rulings.ts";
 import { checkOrchestrationDone } from "../wave/orchestration-closing.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
@@ -33,6 +35,7 @@ export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new
   [COMMIT_MESSAGE.name, checkOf(COMMIT_MESSAGE, requireCommitMessage)],
   [ORCHESTRATION_DONE.name, checkOrchestrationDone],
   [PLANNER_DONE.name, checkPlannerDone],
+  [RULE_ON_FINDINGS.name, checkRuleOnFindings],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],
 ]);

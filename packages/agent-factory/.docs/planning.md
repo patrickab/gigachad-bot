@@ -125,7 +125,8 @@ Stages: `queued` → `orchestrating` → `building` → `reviewing` → `merging
 - **Review**: one look at the wave as a whole
   - It covers the wave's own change, not what the plan or an upstream brought in, but how the wave resolved conflicts with that
   - Findings `critical` and `high` reject. The factory turns them into one fix task by itself, up to 3 per wave (`REVIEWER_FIX_CAP`); the wave builds and is reviewed again
-  - After that the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
+  - A finding that was rejected with a reason and that the reviewer keeps open is ruled on by the orchestrator first, once: waived it is closed, and with no rejecting finding left the review counts as an approval; upheld it goes into the fix task with the ruling. A task's own review works the same
+  - Once the fix tasks are used up the wave is `blocked`, reason `rejected`. Its orchestrator rules first, at most twice per wave, counted together with failed suites; then, or without an orchestrator, the supervisor adds a task or cancels
   - When a wave needs no final review, what else it checks and who fixes medium findings: [runbook, "Review"](../../../.docs/agent-factory.md#review)
 - **Full suite** (`merge_gates`): after the approval, never before a review. At the merge it runs again only if the plan's branch moved. If it fails, the wave is `blocked`, reason `gates`: its orchestrator rules, or it is tried again once the target passes
 - **Merge**: a merge commit that keeps the wave's commits, also when the wave changed nothing, since dependents wait for it. The commits are never rewritten, because dependents hold them: when they arrive a second time through the target, git knows them and nothing conflicts
