@@ -10,7 +10,7 @@ scenario(
   (() => {
     let fits = 0;
     return (call) => {
-      if (call.role === "reviewer") return call.prompt.includes(FIT) && ++fits === 1 ? verdict({ file: "b.txt", severity: "major", text: "FIT-MAJOR WRITE e.txt" }) : verdict();
+      if (call.role === "reviewer") return call.prompt.includes(FIT) && ++fits === 1 ? verdict({ file: "b.txt", severity: "high", claim: "FIT-MAJOR WRITE e.txt" }) : verdict();
       return writesNamed(call);
     };
   })(),
@@ -31,7 +31,7 @@ scenario(
   "S5 with its fix tasks used up a rejecting fit review blocks the wave to the supervisor, once",
   (call) => {
     if (call.role === "coder") return writesNamed(call);
-    return call.prompt.includes(FIT) ? verdict({ file: "b.txt", severity: "major", text: "FIT-MAJOR WRITE e.txt" }) : verdict();
+    return call.prompt.includes(FIT) ? verdict({ file: "b.txt", severity: "high", claim: "FIT-MAJOR WRITE e.txt" }) : verdict();
   },
   async (c) => {
     await c.act("repos.add");

@@ -4,8 +4,9 @@
  * - `decisions.record` declares no `decides`: it settles no notice, so the factory tool does not log it a second time
  * - The blurb carries the escalation rule; only the supervisor's tool text shows it (its role offers these actions)
  */
-import { opt, str } from "harness-bridge/schema";
+import { opt, type Static, str } from "harness-bridge/schema";
 import { action, namespace, type ActionContext } from "./action.ts";
+import type { listedDecisionsSchema } from "../answer-schemas.ts";
 import { card } from "../base/card.ts";
 import { appendDecision, readDecisions, type OnBehalf } from "../notify/decisions.ts";
 import { FactoryError, nonEmpty, plural, short } from "../base/util.ts";
@@ -45,7 +46,8 @@ export const DECISIONS = namespace({
       ].join("\n"),
       params: { origin: opt(str({ description: "The session whose decisions to list. Default: the calling session" })) },
       mutates: false,
-      run: async (params, context) => ({ decisions: await readDecisions(sessionOf("decisions.list", params.origin, context)) }),
+      run: async (params, context) =>
+        ({ decisions: await readDecisions(sessionOf("decisions.list", params.origin, context)) }) satisfies Static<typeof listedDecisionsSchema>,
       view: (result) =>
         card("action", "quiet", result.decisions.length === 0 ? "no decisions" : plural(result.decisions.length, "decision"), {
           rows: result.decisions.map((entry, index) => ({ label: String(index + 1), text: `${entry.card.title}${entry.card.answers === undefined ? "" : `  answers ${answered(entry.card.answers)}`}` })),

@@ -12,9 +12,10 @@
  * - `tasks.wait`'s text names a refused landing of a watched workspace; its `attention` does not, as that would end a
  *   wait whose tasks still run
  */
-import { arr, bool, int, oneOf, opt, str } from "harness-bridge/schema";
+import { arr, bool, int, oneOf, opt, type Static, str } from "harness-bridge/schema";
 import { action, ID, namespace, primaryOf, REPO, TAG, TAG_FILTER, tagParam, TASK_REVIEW, WAIT_TIMEOUT_MS } from "./action.ts";
 import { TASK_ROLES, THINKING_LEVELS, TIERS, type ListedTask, type TaskListRow, type TaskView } from "../answers.ts";
+import type { listedTasksSchema, removedTaskSchema, taskDiffBaseSchema, taskLocationSchema } from "../answer-schemas.ts";
 import { decision, proofCard, taskCard, taskState, waveCard, waveState, workspaceCard } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -170,7 +171,7 @@ export const TASKS = namespace({
           return listedTasks(await currentTasks(records, listedWaveIds), waves);
         };
         const tasks = await listed();
-        return { tasks: params.rows ? tasks.map(taskRow) : tasks };
+        return { tasks: params.rows ? tasks.map(taskRow) : tasks } satisfies Static<typeof listedTasksSchema>;
       },
       // The finished ones as a count: a long history must not fill an agent's context.
       view: (result) => {
@@ -196,7 +197,8 @@ export const TASKS = namespace({
       mutates: false,
       run: async (params): Promise<TaskView | TaskPartText> => {
         const id = await namedTaskId(params, "tasks.get");
-        return params.part === undefined ? taskView(await findTask(id)) : taskPart(id, params.part, params);
+        if (params.part !== undefined) return taskPart(id, params.part, params);
+        return (await taskView(await findTask(id))) satisfies Static<typeof taskLocationSchema>;
       },
       view: (result) => {
         if ("part" in result) return card("action", "quiet", `${result.part} of task ${short(result.id)}`, { text: result.text });
@@ -225,7 +227,8 @@ export const TASKS = namespace({
       mutates: false,
       run: async (params) => {
         const { paths, part } = params;
-        const diff = await taskDiff(await findTask(await namedTaskId(params, "tasks.diff")), params.since);
+        const task = await findTask(await namedTaskId(params, "tasks.diff"));
+        const diff = (await taskDiff(task, params.since)) satisfies Static<typeof taskDiffBaseSchema>;
         const page = paths === undefined && part === undefined ? undefined : diffPage({ paths: diff.paths, patch: diff.diff }, { paths, part });
         return page === undefined ? diff : { ...diff, page };
       },
@@ -336,7 +339,7 @@ export const TASKS = namespace({
       ].join("\n"),
       params: { id: ID, force: opt(bool({ description: "Also drop commits its target branch lacks and uncommitted changes" })) },
       mutates: true,
-      run: async (params) => removeTask(await findTask(params.id), params.force === true),
+      run: async (params) => (await removeTask(await findTask(params.id), params.force === true)) satisfies Static<typeof removedTaskSchema>,
       view: (result) => card("action", "quiet", `removed task ${short(result.removed)}`, { id: short(result.removed), rows: result.dropped ? [{ label: "dropped", text: result.dropped }] : [] }),
     }),
     "tasks.message": action({

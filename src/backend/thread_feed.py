@@ -17,8 +17,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from starlette import status
 
-from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
-from lib.model_access.genai_host import ContractModel
+from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, thread_sends
 from lib.threads.decision_asks import decision_changes
 from lib.threads.thread_imports import ThreadImports

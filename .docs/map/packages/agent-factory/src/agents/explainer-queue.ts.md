@@ -4,11 +4,11 @@ Decides which findings the next explainer run gets and records what its answer d
 
 Consumes:
 - The findings logs of `memory-store/exploration`, which also words the request and reads the answer
-- An agent and a clock handed in by its caller
+- An agent and a clock handed in by its caller; the agent answers its report together with its typed answer
 
 Provides:
 - One run at a time per repository, resumable after its process died
-- A run whose answer does not parse counts as a failure on each of its findings; no correction is asked of the agent
+- A run whose answer cannot be read counts as a failure on each of its findings; the queue asks the agent for no correction
 
 State:
 - `queue.json` in the explainer's folder: the run in progress, batching with cooldown, findings a clean-up run left unchecked

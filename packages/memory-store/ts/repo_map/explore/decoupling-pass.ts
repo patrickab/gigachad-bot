@@ -4,11 +4,12 @@
  */
 import { mkdir } from "node:fs/promises";
 import { join, posix } from "node:path";
+import { CODE_FINDINGS } from "agent-definitions/contracts";
 import { addFindings } from "memory-store/exploration";
+import { readAnswer } from "../../plugin-kit.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { writeParts } from "../scouting/pack.ts";
-import { lastJsonBlock, objectAt, REPORT_SHAPE_RULES } from "../scouting/report-block.ts";
 import {
   effortLines,
   findingCountLine,
@@ -22,7 +23,7 @@ import { splitIntoGroups } from "../scouting/split.ts";
 import type { SizedFile } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import { readCouplingFacts, type CoChange, type CouplingFacts, type FolderImports, type InternalImport } from "./coupling.ts";
-import { FINDING_RULES, FINDINGS_FORM, findingsAt, knownFindingsRules, MAP_RULES } from "./findings.ts";
+import { FINDING_EXAMPLES, FINDING_RULES, findingProposals, knownFindingsRules, MAP_RULES } from "./findings.ts";
 import { acceptIfReadable, collectOpenJobs, runRecordedJobs } from "./recorded-jobs.ts";
 import { readScoutLog } from "./records.ts";
 import type {
@@ -133,9 +134,9 @@ function recordedPass(
       return prepareRequest(facts, folders, exploration, deliveryDirectory, reasons, await knownRules);
     },
     jobOf: (folders) => ({ kind: "decoupling", folders: [...folders] }),
-    accept: (_job, report, scoutId) =>
+    accept: (_job, given, scoutId) =>
       acceptIfReadable(
-        () => findingsAt(objectAt(lastJsonBlock(report), "the block").findings, "findings"),
+        () => findingProposals(readAnswer(CODE_FINDINGS, given).findings),
         async (proposals) => {
           const added = await addFindings(exploration, proposals, `scout:${scoutId}`, { root: store.root });
           countAdded(added.length);
@@ -203,10 +204,9 @@ async function prepareRequest(
     ...MAP_RULES,
     ...FINDING_RULES,
     ...knownRules,
-    ...REPORT_SHAPE_RULES,
-    ...FINDINGS_FORM,
+    ...FINDING_EXAMPLES,
   ].join("\n");
-  return { task, length: "full" };
+  return { task, answer: CODE_FINDINGS };
 }
 
 async function deliveredFactLines(factsText: string, deliveryDirectory: string): Promise<string[]> {

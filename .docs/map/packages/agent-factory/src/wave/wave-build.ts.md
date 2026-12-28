@@ -14,6 +14,7 @@ Consumes:
 Provides:
 - One look at an orchestrating or building wave, answering whether to look again, wait for a poke or rest
 - The ruling turn of the orchestrator on a blocked task, or with no task on the wave's own rejection or failed suites
+- The orchestrator's turn on the disputed findings of a task's review or of the wave's, recorded as a `finding_ruling` event
 - The decision when queued handoffs, syncs, messages and contract changes are worth waking the orchestrator for: with a complete plan a handoff that leaves nothing open is not, nor is a sync without a predicted conflict
 - For a building wave that stands still: one relay turn of its orchestrator told why, then a logged `standstill` cause and a resting runner
 - The changelog entry and the user summary of a reviewed wave that has an orchestrator, recorded in its log before the merge; asked for again when a task was done after they were recorded
@@ -23,7 +24,7 @@ Provides:
 Invariants:
 - A building wave goes to review only when no background job runs or ended during the look, nothing was handed over or started in the look, and every wave it comes after has merged; a retry of a blocked wave can send it there directly; it blocks, `conflict`, instead when a conflict task was cancelled and the branch lacks its commit, once per conflict
 - A building wave whose tasks were all cancelled is cancelled and looked at again, not rested: the look at the final wave runs the plan stage
-- Orchestrator turns are picked in a fixed order: a ruling, the orchestrating turn, a relay turn
+- Orchestrator turns are picked in a fixed order: the disputed findings of a task's review, a ruling on a blocked task, the orchestrating turn, a relay turn
 - No turn is picked when the recorded stage differs from the look's stage: a turn that ended meanwhile may have moved the wave
 - An orchestrating wave never blocks on a failed proof, a failed launch or a source's conflict in a protected file; that is left to its building stage
 - A ruling's closing is logged before the ruling event, so the plan report reads the closing as it stands after the ruling
@@ -36,6 +37,8 @@ Invariants:
 - A wave with an orchestrator does not rest on a standstill before that orchestrator was told of it, by a relay turn or a ruling on a task it names
 
 Facts:
+- A turn on a task review's disputed findings is picked only while that task rests `reviewing` in the reviewed round; its ruling event is written also without rulings, a turn cut short records none and runs again
+- The ruling on a blocked task gets the findings of that task's last review that no ruling waived, each whole
 - The standstill cause is logged once per standstill as a `building` stage event, and a further stage event without it is written once the wave goes on
 - The wording of the wait for the gate proof is read back from past logs by the standstill figure, so it comes from `gateProofWaitDetail`
 - A building wave blocks `infra` once a task rests blocked on a lost engine, naming the tasks lost at that look, so `waves.retry` can continue them; other coders go on, and no ruling turn follows
@@ -63,10 +66,12 @@ Facts:
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/task/output-limits.ts`](../task/output-limits.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
+- [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
@@ -91,15 +96,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:70-124` |
-| [`findingLine`](#interface-findingLine) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-build.ts:519` |
-| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone… | `packages/agent-factory/src/wave/wave-build.ts:574-591` |
-| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:554-559` |
-| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:442-461` |
+| [`build`](#interface-build) | function | ×1 | ×1 | One look at a wave `orchestrating` or `building`. A failed launch blocks a building wave (an orchestrating one leaves… | `packages/agent-factory/src/wave/wave-build.ts:72-126` |
+| [`recordChangelog`](#interface-recordChangelog) | function | ×1 | ×1 | Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone… | `packages/agent-factory/src/wave/wave-build.ts:594-611` |
+| [`rule`](#interface-rule) | function | ×1 | ×1 | One ruling turn of the plan's orchestrator on the block of `task` (null: the wave's rejection or failed suites),… | `packages/agent-factory/src/wave/wave-build.ts:566-571` |
+| [`ruleOnReview`](#interface-ruleOnReview) | function | ×1 | ×1 | The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut… | `packages/agent-factory/src/wave/wave-build.ts:574-579` |
+| [`relayReason`](#interface-relayReason) | function | ×0 | ×0 | Why the orchestrator of a building wave is woken for its `untold` items, null while they stay queued: a turn costs the… | `packages/agent-factory/src/wave/wave-build.ts:456-475` |
 
 <a id="interface-build"></a>
 
-**`build`** · `packages/agent-factory/src/wave/wave-build.ts:70-124` · function · ×1 files · ×1 uses
+**`build`** · `packages/agent-factory/src/wave/wave-build.ts:72-126` · function · ×1 files · ×1 uses
 
 ```ts
 export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], surroundingsOf: SurroundingsOf): Promise<Next>
@@ -109,17 +114,9 @@ One look at a wave `orchestrating` or `building`. A failed launch blocks a build
 it to `building`); a standstill its orchestrator, if any, was told of makes the runner rest; an orchestrating wave that awaits the supervisor's answer rests until it comes.
 `upstreams`: the wave's (`waveUpstreams`), read for this look.
 
-<a id="interface-findingLine"></a>
-
-**`findingLine`** · `packages/agent-factory/src/wave/wave-build.ts:519` · constant · ×1 files · ×1 uses
-
-```ts
-export const findingLine
-```
-
 <a id="interface-recordChangelog"></a>
 
-**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:574-591` · function · ×1 files · ×1 uses
+**`recordChangelog`** · `packages/agent-factory/src/wave/wave-build.ts:594-611` · function · ×1 files · ×1 uses
 
 ```ts
 export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent[]): Promise<void>
@@ -133,7 +130,7 @@ Has the orchestrator write the changelog entry of its reviewed wave and its summ
 
 <a id="interface-rule"></a>
 
-**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:554-559` · function · ×1 files · ×1 uses
+**`rule`** · `packages/agent-factory/src/wave/wave-build.ts:566-571` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rule(fold: WaveFold, task: { id: string; key: string } | null, detail: string): Promise<void>
@@ -144,9 +141,19 @@ once it ended: what it left unruled then reaches the supervisor (`notify.ts`). A
 - Its `orchestration_done` closing goes in an `orchestrated` event before the `ruling`, so the plan report reads the closing
   as it stands after the ruling; a ruling without one leaves the earlier closing standing
 
+<a id="interface-ruleOnReview"></a>
+
+**`ruleOnReview`** · `packages/agent-factory/src/wave/wave-build.ts:574-579` · function · ×1 files · ×1 uses
+
+```ts
+export async function ruleOnReview(fold: WaveFold, review: WaveTaskReview | WaveFinalReview): Promise<void>
+```
+
+The orchestrator's turn on the disputed findings of `review`, recorded once it ended, also without a ruling. A turn cut short runs again.
+
 <a id="interface-relayReason"></a>
 
-**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:442-461` · function · ×0 files · ×0 uses
+**`relayReason`** · `packages/agent-factory/src/wave/wave-build.ts:456-475` · function · ×0 files · ×0 uses
 
 ```ts
 export function relayReason(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[], untold: UntoldItems, now = Date.now()): WakeUp | null

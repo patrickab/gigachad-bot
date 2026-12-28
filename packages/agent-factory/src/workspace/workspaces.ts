@@ -21,16 +21,19 @@
  * - Only a landing or `workspaces.release` ends a workspace, never the factory by its age: its host decides when it is idle
  * - A released workspace is gone on with by a new one opened `from` it, on the same branch
  */
+import type { FindingToSettle } from "agent-definitions/contracts";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
+import type { Static } from "harness-bridge/schema";
+import type { workspaceTargetsSchema } from "../answer-schemas.ts";
 import { WORKSPACE_ACTIONS, type WorkspaceActionName, type WorkspaceState, type WorkspaceView } from "../answers.ts";
 import { git } from "../base/git.ts";
 import { lockHeld, withLock } from "../base/lock.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { type Exec, runCommand } from "../base/run.ts";
 import { factoryHome, registeredRepos, repoDirName } from "../base/home.ts";
-import { byId, FactoryError, ifMissing, type NoWorktree, short, writeAtomic } from "../base/util.ts";
+import { byId, FactoryError, ifMissing, short, writeAtomic } from "../base/util.ts";
 import { cleanUpCentral, forkCentral, isHeldByTarget, RULES, type CentralBranch } from "../central-worktree/central.ts";
 import { ENTRY_MAX_CHARS, entryText } from "memory-store/changelog";
 import { agreedCommitMessage, commitText } from "../task/commitmsg.ts";
@@ -55,6 +58,8 @@ export interface WorkspaceRecord {
   review: WorkspaceView["review"];
   /** What `review` judges: the worktree's tree, open work included, the target's commit and their merge base; absent in a record of an older release. */
   reviewed?: { tree: string; target: string; base: string };
+  /** The earlier findings the running review is given, kept for its resume; absent without any and once it ended. */
+  earlierFindings?: FindingToSettle[];
   commitMessage?: WorkspaceView["commitMessage"];
   /** The changelog entry the workspace's agent wrote for its landing (`workspaces.changelog`). */
   changelog?: string;
@@ -198,7 +203,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
-  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, ...fields } = record;
+  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, earlierFindings: _____, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
   const actions = WORKSPACE_ACTIONS.filter((action) => workspaceRefusal(record, action) === null);
   // `lastActiveAt` after `fields`: a record of an older release still holds a stamp of its own.
@@ -228,13 +233,7 @@ async function branchPosition({ repo, branch, target }: WorkspaceRecord): Promis
   return { base, behind };
 }
 
-/** The branches a workspace can fork from and land on; `current` is the one it takes when none is named. */
-export interface WorkspaceTargets {
-  current: string | null;
-  branches: string[];
-  /** Why a session gets no worktree here, null when it gets one; `branches` is empty for "off". */
-  noWorktree: NoWorktree | null;
-}
+export type WorkspaceTargets = Static<typeof workspaceTargetsSchema>;
 
 /** The folder name of a pi-slot's worktree (`pi-slots.ts`). */
 const SLOT_FOLDER = /\/slot-\d+$/;

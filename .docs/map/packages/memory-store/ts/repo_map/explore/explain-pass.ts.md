@@ -5,7 +5,8 @@ The exploring pass that has explainer agents judge each due finding against the 
 An exploration is a recorded search for problems in a repository; other passes record findings, this one has a second kind of agent, the explainer, check those whose judgement is due.
 
 Consumes:
-- The exploration plugin, which decides what is due, words an explainer's request and applies its answer
+- The exploration plugin, which decides what is due, words an explainer's request, reads its answer and applies it
+- The agents' answer contract `finding_outcomes`, by which each explainer's answer is asked
 - The recorded scout runs, which survive an abort and retry once
 
 Provides:
@@ -14,7 +15,7 @@ Provides:
 
 Invariants:
 - Rounds repeat until no finding in the scope is due; a finding its explainers missed or may still hold gets no further round, so the run ends
-- A fault in an explainer's answer refuses the report; an error while applying its outcomes ends the run
+- An explainer's answer that cannot be read is refused; an error thrown while applying its outcomes ends the run
 
 Facts:
 - At most 10 findings per explainer; findings are grouped by area, then by boundary
@@ -43,11 +44,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`explainPass`](#interface-explainPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/explain-pass.ts:37-44` |
+| [`explainPass`](#interface-explainPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/explain-pass.ts:38-45` |
 
 <a id="interface-explainPass"></a>
 
-**`explainPass`** · `packages/memory-store/ts/repo_map/explore/explain-pass.ts:37-44` · constant · ×1 files · ×1 uses
+**`explainPass`** · `packages/memory-store/ts/repo_map/explore/explain-pass.ts:38-45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const explainPass: ExploringPass<ExplainPlan, ExplainOutcome>

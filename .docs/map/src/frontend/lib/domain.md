@@ -53,6 +53,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`pairs.ts`](domain/pairs.ts.md)                         | Groups chat messages into question and answer pairs and gives each pair a key that stays stable across edits |
 | [`projects.ts`](domain/projects.ts.md)                   | Types of projects, their files and kanban cards, and the lookup of a file's display name within a project |
 | [`schedules.ts`](domain/schedules.ts.md)                 | Converts between the choices of the scheduled task form ("Weekdays at 08:00") and the backend's `Schedule`. Times are… |
+| [`severities.ts`](domain/severities.ts.md)               | The severities of review findings: their names, their rank, which of them reject, and reading a recorded or received… |
 | [`threads.ts`](domain/threads.ts.md)                     | Types of agent threads and their live events, plus the agent, model, turn and transcript rules thread views share. |
 | [`types.ts`](domain/types.ts.md)                         | Shared types of the chat (messages, attachments, tool calls), the model catalogue and what an agent tab shows |
 | [`usageReport.ts`](domain/usageReport.ts.md)             | Types of the usage dashboard's report: cost and tokens by provider, model, day and project |
@@ -162,7 +163,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`architectureSource`](domain/architecturePaths.ts.md#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
 | [`attachmentTraits`](domain/canvasAttachments.ts.md#interface-attachmentTraits) | constant | ×6 | ×6 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
 | [`fileContentOf`](domain/fileContent.ts.md#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
-| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:915-920` |
+| [`parseFactoryAnswer`](domain/factoryAnswers.ts.md#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:933-938` |
 | [`parseHistoryFile`](domain/historyFile.ts.md#interface-parseHistoryFile) | function | ×6 | ×8 | A bare filename has no slug. | `src/frontend/lib/domain/historyFile.ts:4-10` |
 | [`ArchitectureOperation`](domain/architecture.ts.md#interface-ArchitectureOperation) | type | ×5 | ×7 |  | `src/frontend/lib/domain/architecture.ts:100-121` |
 | [`ArchitectureWorkspace`](domain/architecture.ts.md#interface-ArchitectureWorkspace) | type | ×5 | ×13 | `created`: per operation, the element id or new file path it created. | `src/frontend/lib/domain/architecture.ts:95-98` |
@@ -189,7 +190,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`Checkpoint`](domain/threads.ts.md#interface-Checkpoint) | type | ×4 | ×8 | The state captured when `turn` completed: rewinding to it keeps that turn and drops every later one. | `src/frontend/lib/domain/threads.ts:71` |
 | [`DiffStatus`](domain/files.ts.md#interface-DiffStatus) | type | ×4 | ×8 |  | `src/frontend/lib/domain/files.ts:49` |
 | [`FALLBACK_ASPECT`](domain/canvasDocument.ts.md#interface-FALLBACK_ASPECT) | constant | ×4 | ×5 | Height / width of an image or PDF until its real aspect is measured. | `src/frontend/lib/domain/canvasDocument.ts:9` |
-| [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×8 |  | `src/frontend/lib/domain/factory.ts:144-146` |
+| [`FactoryTimelineEntry`](domain/factory.ts.md#interface-FactoryTimelineEntry) | type | ×4 | ×10 |  | `src/frontend/lib/domain/factory.ts:144-146` |
 | [`FactoryUsage`](domain/factory.ts.md#interface-FactoryUsage) | type | ×4 | ×8 | `input` is uncached input tokens; `cost` is dollars rounded to cents. | `src/frontend/lib/domain/factory.ts:96` |
 | [`FactoryWaveDetail`](domain/factory.ts.md#interface-FactoryWaveDetail) | interface | ×4 | ×6 | `waves.get` answers `{ wave: FactoryWaveDetail }`. | `src/frontend/lib/domain/factory.ts:191-196` |
 | [`FactoryWaveRow`](domain/factory.ts.md#interface-FactoryWaveRow) | type | ×4 | ×9 | A row of part `waveRows` of `waves.list`. | `src/frontend/lib/domain/factory.ts:182` |
@@ -232,8 +233,10 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`PiView`](domain/types.ts.md#interface-PiView) | type | ×3 | ×4 | What a Pi tab shows: an agent thread in `repo` (an absolute folder, or a checkout name under `~/git`), `threadId` null… | `src/frontend/lib/domain/types.ts:181-184` |
 | [`ProviderUsageReport`](domain/types.ts.md#interface-ProviderUsageReport) | type | ×3 | ×7 |  | `src/frontend/lib/domain/types.ts:173` |
 | [`RIGHTWARD_ROUTING`](domain/edgeRouting.ts.md#interface-RIGHTWARD_ROUTING) | constant | ×3 | ×3 | For a left-to-right diagram with narrow gaps between its columns. | `src/frontend/lib/domain/edgeRouting.ts:42` |
+| [`SEVERITIES`](domain/severities.ts.md#interface-SEVERITIES) | constant | ×3 | ×4 | Most severe first. | `src/frontend/lib/domain/severities.ts:4` |
 | [`SKILL_CALL`](domain/threads.ts.md#interface-SKILL_CALL) | constant | ×3 | ×3 | Matches a text that opens with `$&lt;name>`, whether or not a skill has that name. | `src/frontend/lib/domain/threads.ts:243` |
 | [`ScheduledTask`](domain/schedules.ts.md#interface-ScheduledTask) | type | ×3 | ×22 |  | `src/frontend/lib/domain/schedules.ts:6` |
+| [`Severity`](domain/severities.ts.md#interface-Severity) | type | ×3 | ×3 |  | `src/frontend/lib/domain/severities.ts:6` |
 | [`ShortenedOutput`](domain/threads.ts.md#interface-ShortenedOutput) | interface | ×3 | ×3 | Where the whole of a shortened tool output is read (`fetchToolOutput`), and how long it is. | `src/frontend/lib/domain/threads.ts:129-133` |
 | [`SkillSummary`](domain/threads.ts.md#interface-SkillSummary) | type | ×3 | ×2 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:252` |
 | [`StoredImage`](domain/latex.ts.md#interface-StoredImage) | type | ×3 | ×10 | A picture stored next to a document. | `src/frontend/lib/domain/latex.ts:36` |
@@ -250,6 +253,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`mountOf`](domain/files.ts.md#interface-mountOf) | constant | ×3 | ×8 |  | `src/frontend/lib/domain/files.ts:15` |
 | [`pairMessages`](domain/pairs.ts.md#interface-pairMessages) | function | ×3 | ×4 | A missing assistant reply is padded with an empty one. | `src/frontend/lib/domain/pairs.ts:15-22` |
 | [`piCustomText`](domain/threads.ts.md#interface-piCustomText) | function | ×3 | ×3 | The text of a Pi custom message's `content`: a string, or the text blocks of a block list. | `src/frontend/lib/domain/threads.ts:537-541` |
+| [`withReadSeverities`](domain/severities.ts.md#interface-withReadSeverities) | function | ×3 | ×3 | The findings of an answer, which an older factory release may have sent, under today's names; an unknown name stays as… | `src/frontend/lib/domain/severities.ts:21-23` |
 | [`A4_WIDTH`](domain/canvasDocument.ts.md#interface-A4_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/canvasDocument.ts:6` |
 | [`AgentIssue`](domain/threads.ts.md#interface-AgentIssue) | type | ×2 | ×2 | Why an agent does not work as described; `text` is ready to show. It never blocks a start. | `src/frontend/lib/domain/threads.ts:89` |
 | [`ArchitectureElement`](domain/architecture.ts.md#interface-ArchitectureElement) | interface | ×2 | ×3 |  | `src/frontend/lib/domain/architecture.ts:6-15` |
@@ -268,6 +272,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`DirectoryListing`](domain/files.ts.md#interface-DirectoryListing) | type | ×2 | ×2 | Subdirectories of `path` on the backend host; `parent` is null at the filesystem root. | `src/frontend/lib/domain/files.ts:42` |
 | [`EdgeAttachment`](domain/edgeRouting.ts.md#interface-EdgeAttachment) | interface | ×2 | ×4 |  | `src/frontend/lib/domain/edgeRouting.ts:213-216` |
 | [`EditableRecordKind`](domain/brainstorm.ts.md#interface-EditableRecordKind) | type | ×2 | ×4 | The records a card edits; plan notes are only shown. | `src/frontend/lib/domain/brainstorm.ts:13` |
+| [`FactoryInsights`](domain/factoryAnswers.ts.md#interface-FactoryInsights) | type | ×2 | ×6 | The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. | `src/frontend/lib/domain/factoryAnswers.ts:18` |
 | [`FactoryNotice`](domain/factoryNotices.ts.md#interface-FactoryNotice) | interface | ×2 | ×6 |  | `src/frontend/lib/domain/factoryNotices.ts:12-23` |
 | [`FactoryPreview`](domain/factory.ts.md#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:127` |
 | [`FactoryRoundTrigger`](domain/factory.ts.md#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round; `hooks` only in rounds an older factory stored. | `src/frontend/lib/domain/factory.ts:130` |
@@ -275,6 +280,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryTier`](domain/factory.ts.md#interface-FactoryTier) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:37` |
 | [`FactoryTimelineData`](domain/factory.ts.md#interface-FactoryTimelineData) | type | ×2 | ×5 |  | `src/frontend/lib/domain/factory.ts:136-140` |
 | [`FactoryWave`](domain/factory.ts.md#interface-FactoryWave) | type | ×2 | ×2 | Tasks on one branch, reviewed and merged as a whole. | `src/frontend/lib/domain/factory.ts:161` |
+| [`FactoryWaveReview`](domain/factory.ts.md#interface-FactoryWaveReview) | type | ×2 | ×4 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:159` |
 | [`FormChange`](factory-answers/answers.ts.md#interface-FormChange) | re-export | ×2 | ×2 | from src/frontend/lib/factory-answers/answers.ts | `src/frontend/lib/domain/factory.ts:63` |
 | [`INHERITED_MODEL`](domain/threads.ts.md#interface-INHERITED_MODEL) | constant | ×2 | ×2 | The model id a harness lists for its own pick, which names no model. | `src/frontend/lib/domain/threads.ts:317` |
 | [`ImageRef`](domain/threads.ts.md#interface-ImageRef) | type | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:30` |
@@ -323,6 +329,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`injectedContextLabel`](domain/threads.ts.md#interface-injectedContextLabel) | function | ×2 | ×2 | The one line an injected context shows. | `src/frontend/lib/domain/threads.ts:498-501` |
 | [`isFolderNode`](domain/files.ts.md#interface-isFolderNode) | constant | ×2 | ×7 | Whether a tree node can hold others; a folder that was not listed yet has no `children`. | `src/frontend/lib/domain/files.ts:23` |
 | [`isModelSetByPlace`](domain/threads.ts.md#interface-isModelSetByPlace) | function | ×2 | ×2 | Whether the model is set by a place the user's most recently used model does not override: project, agent or thread. | `src/frontend/lib/domain/threads.ts:110-112` |
+| [`isRejecting`](domain/severities.ts.md#interface-isRejecting) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/severities.ts:10` |
 | [`nestedCallDepths`](domain/threads.ts.md#interface-nestedCallDepths) | function | ×2 | ×2 | Each nested call's depth below the row's own call: 0 for a call the row's tool made itself. | `src/frontend/lib/domain/threads.ts:520-524` |
 | [`nestedCallState`](domain/threads.ts.md#interface-nestedCallState) | function | ×2 | ×2 |  | `src/frontend/lib/domain/threads.ts:514-517` |
 | [`newestWidgets`](domain/threads.ts.md#interface-newestWidgets) | function | ×2 | ×2 | The newest version of every widget, by id. | `src/frontend/lib/domain/threads.ts:438-441` |
@@ -358,7 +365,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FACTORY_TIERS`](domain/factory.ts.md#interface-FACTORY_TIERS) | constant | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:41` |
 | [`FactoryActionName`](factory-answers/action-names.ts.md#interface-FactoryActionName) | re-export | ×1 | ×2 | from src/frontend/lib/factory-answers/action-names.ts | `src/frontend/lib/domain/factory.ts:13` |
 | [`FactoryConfig`](domain/factory.ts.md#interface-FactoryConfig) | interface | ×1 | ×2 | `config.get`: whether the repo has a `factory.yaml`. | `src/frontend/lib/domain/factory.ts:66-68` |
-| [`FactoryInsights`](domain/factoryAnswers.ts.md#interface-FactoryInsights) | type | ×1 | ×5 | The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. | `src/frontend/lib/domain/factoryAnswers.ts:18` |
 | [`FactoryModelList`](domain/factory.ts.md#interface-FactoryModelList) | interface | ×1 | ×2 | `models.get` and `models.set`: the `provider/model` ids, the only ones a task may use. | `src/frontend/lib/domain/factory.ts:30-32` |
 | [`FactoryOrchestrator`](domain/factory.ts.md#interface-FactoryOrchestrator) | type | ×1 | ×1 | A wave's orchestrator; `wave`, its wave's id, is its key. | `src/frontend/lib/domain/factory.ts:176` |
 | [`FactoryPlan`](domain/factory.ts.md#interface-FactoryPlan) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:198` |
@@ -382,7 +388,6 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryWaveList`](domain/factory.ts.md#interface-FactoryWaveList) | type | ×1 | ×2 | `waves.list`; `brainstorm` is null outside a factory session. | `src/frontend/lib/domain/factory.ts:180` |
 | [`FactoryWaveListParts`](domain/factory.ts.md#interface-FactoryWaveListParts) | type | ×1 | ×4 | `waves.list` read with `parts`: only the parts asked for are there. | `src/frontend/lib/domain/factory.ts:186` |
 | [`FactoryWaveMessage`](domain/factory.ts.md#interface-FactoryWaveMessage) | interface | ×1 | ×1 | `waves.message`; `question` is the orchestrator's question the message answered, null when none was open. | `src/frontend/lib/domain/factory.ts:205-208` |
-| [`FactoryWaveReview`](domain/factory.ts.md#interface-FactoryWaveReview) | type | ×1 | ×3 | A review of a wave's whole diff. | `src/frontend/lib/domain/factory.ts:159` |
 | [`FactoryWaveStage`](domain/factory.ts.md#interface-FactoryWaveStage) | type | ×1 | ×1 | A rejected wave is `blocked` with reason `rejected`. | `src/frontend/lib/domain/factory.ts:155` |
 | [`FactoryWaveTask`](domain/factory.ts.md#interface-FactoryWaveTask) | type | ×1 | ×1 | A declared task of a wave; `taskId` is set once it started, its state is `pending` before. | `src/frontend/lib/domain/factory.ts:157` |
 | [`Frequency`](domain/schedules.ts.md#interface-Frequency) | type | ×1 | ×2 |  | `src/frontend/lib/domain/schedules.ts:11` |
@@ -402,6 +407,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`RouteInput`](domain/edgeRouting.ts.md#interface-RouteInput) | interface | ×1 | ×2 |  | `src/frontend/lib/domain/edgeRouting.ts:44-48` |
 | [`RouterName`](domain/edgeRouting.ts.md#interface-RouterName) | type | ×1 | ×2 | "settled" routes whole diagrams, "quick" the few connections a drag moves, which must not wait behind a whole diagram. | `src/frontend/lib/domain/edgeRouting.ts:54` |
 | [`RunningKernel`](domain/jupyter.ts.md#interface-RunningKernel) | type | ×1 | ×1 | The kernel running for one notebook path. | `src/frontend/lib/domain/jupyter.ts:13` |
+| [`SEVERITY_NAMES`](domain/severities.ts.md#interface-SEVERITY_NAMES) | constant | ×1 | ×2 |  | `src/frontend/lib/domain/severities.ts:8` |
 | [`SandboxOutputRecord`](domain/types.ts.md#interface-SandboxOutputRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:129-134` |
 | [`SandboxToolResultRecord`](domain/types.ts.md#interface-SandboxToolResultRecord) | interface | ×1 | ×1 |  | `src/frontend/lib/domain/types.ts:136-141` |
 | [`ScheduleDraft`](domain/schedules.ts.md#interface-ScheduleDraft) | interface | ×1 | ×4 | What the form holds; only the fields of its `frequency` count. | `src/frontend/lib/domain/schedules.ts:14-28` |
@@ -454,6 +460,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`orthogonalRoute`](domain/edgeRouting.ts.md#interface-orthogonalRoute) | function | ×1 | ×1 | The unrouted elbow between two attach points: a Z between facing sides, whose middle lane `bend` shifts, else an L.… | `src/frontend/lib/domain/edgeRouting.ts:324-344` |
 | [`pdfFileNameOf`](domain/latex.ts.md#interface-pdfFileNameOf) | function | ×1 | ×1 | The file name the PDF of the LaTeX `root` is saved under: the root's name with `.pdf` for `.tex`. | `src/frontend/lib/domain/latex.ts:48-50` |
 | [`processExitOf`](domain/threads.ts.md#interface-processExitOf) | function | ×1 | ×2 | The end a `processExit` part's content holds; null for any other content. | `src/frontend/lib/domain/threads.ts:462-466` |
+| [`readSeverity`](domain/severities.ts.md#interface-readSeverity) | function | ×1 | ×1 | The severity a name stands for, an older one included; null for a name that is none. | `src/frontend/lib/domain/severities.ts:16-18` |
 | [`reframeCamera`](domain/viewport.ts.md#interface-reframeCamera) | function | ×1 | ×1 | Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. | `src/frontend/lib/domain/viewport.ts:61-65` |
 | [`relocatedProjectPath`](domain/workbench.ts.md#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:40-45` |
 | [`relocatedWorkbenchPath`](domain/workbench.ts.md#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:26-37` |
@@ -463,6 +470,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`scheduleOf`](domain/schedules.ts.md#interface-scheduleOf) | function | ×1 | ×1 | The schedule a draft stands for, null while a field it needs is empty. | `src/frontend/lib/domain/schedules.ts:76-89` |
 | [`serializeCanvasDoc`](domain/canvasDocument.ts.md#interface-serializeCanvasDoc) | function | ×1 | ×1 |  | `src/frontend/lib/domain/canvasDocument.ts:238-240` |
 | [`sessionSkillText`](domain/threads.ts.md#interface-sessionSkillText) | function | ×1 | ×1 | `text` with a `$&lt;name>` call of a skill only the session itself offers as `/skill:&lt;name>`, how the harness expands it. | `src/frontend/lib/domain/threads.ts:246-249` |
+| [`severityCountLabel`](domain/severities.ts.md#interface-severityCountLabel) | constant | ×1 | ×1 | How many findings of a severity, e.g. "2 critical". | `src/frontend/lib/domain/severities.ts:26` |
 | [`steppedRoute`](domain/edgeRouting.ts.md#interface-steppedRoute) | function | ×1 | ×1 | A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between. | `src/frontend/lib/domain/edgeRouting.ts:188-204` |
 | [`stretchedRoute`](domain/edgeRouting.ts.md#interface-stretchedRoute) | function | ×1 | ×1 | A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. | `src/frontend/lib/domain/edgeRouting.ts:119-142` |
 | [`withoutToolHeading`](domain/fileContent.ts.md#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:43-45` |
@@ -768,7 +776,7 @@ export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
 export function fileContentOf(path: string, text: string): FileContent
 ```
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:915-920` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:933-938` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -976,7 +984,7 @@ export const FALLBACK_ASPECT
 
 Height / width of an image or PDF until its real aspect is measured.
 
-**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:144-146` · type · ×4 files · ×8 uses
+**`FactoryTimelineEntry`** · `src/frontend/lib/domain/factory.ts:144-146` · type · ×4 files · ×10 uses
 
 ```ts
 export type FactoryTimelineEntry
@@ -1274,6 +1282,14 @@ export const RIGHTWARD_ROUTING: RoutingStyle
 
 For a left-to-right diagram with narrow gaps between its columns.
 
+**`SEVERITIES`** · `src/frontend/lib/domain/severities.ts:4` · constant · ×3 files · ×4 uses
+
+```ts
+export const SEVERITIES
+```
+
+Most severe first.
+
 **`SKILL_CALL`** · `src/frontend/lib/domain/threads.ts:243` · constant · ×3 files · ×3 uses
 
 ```ts
@@ -1286,6 +1302,12 @@ Matches a text that opens with `$<name>`, whether or not a skill has that name.
 
 ```ts
 export type ScheduledTask
+```
+
+**`Severity`** · `src/frontend/lib/domain/severities.ts:6` · type · ×3 files · ×3 uses
+
+```ts
+export type Severity
 ```
 
 **`ShortenedOutput`** · `src/frontend/lib/domain/threads.ts:129-133` · interface · ×3 files · ×3 uses
@@ -1412,6 +1434,14 @@ export function piCustomText(content: unknown): string
 ```
 
 The text of a Pi custom message's `content`: a string, or the text blocks of a block list.
+
+**`withReadSeverities`** · `src/frontend/lib/domain/severities.ts:21-23` · function · ×3 files · ×3 uses
+
+```ts
+export function withReadSeverities<Finding extends { severity: Severity }>(findings: readonly Finding[]): Finding[]
+```
+
+The findings of an answer, which an older factory release may have sent, under today's names; an unknown name stays as it is.
 
 **`A4_WIDTH`** · `src/frontend/lib/domain/canvasDocument.ts:6` · constant · ×2 files · ×2 uses
 
@@ -1543,6 +1573,14 @@ export type EditableRecordKind
 
 The records a card edits; plan notes are only shown.
 
+**`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:18` · type · ×2 files · ×6 uses
+
+```ts
+export type FactoryInsights
+```
+
+The `insights` answer; `standstills` is absent from an older factory, which the published type does not say.
+
 **`FactoryNotice`** · `src/frontend/lib/domain/factoryNotices.ts:12-23` · interface · ×2 files · ×6 uses
 
 ```ts
@@ -1588,6 +1626,14 @@ export type FactoryWave
 ```
 
 Tasks on one branch, reviewed and merged as a whole.
+
+**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:159` · type · ×2 files · ×4 uses
+
+```ts
+export type FactoryWaveReview
+```
+
+A review of a wave's whole diff.
 
 **`FormChange`** · `src/frontend/lib/domain/factory.ts:63` · re-export · ×2 files · ×2 uses
 
@@ -1925,6 +1971,12 @@ export function isModelSetByPlace({ modelPlace }: ThreadDefaults): boolean
 
 Whether the model is set by a place the user's most recently used model does not override: project, agent or thread.
 
+**`isRejecting`** · `src/frontend/lib/domain/severities.ts:10` · constant · ×2 files · ×2 uses
+
+```ts
+export const isRejecting
+```
+
 **`nestedCallDepths`** · `src/frontend/lib/domain/threads.ts:520-524` · function · ×2 files · ×2 uses
 
 ```ts
@@ -2174,14 +2226,6 @@ export interface FactoryConfig
 
 `config.get`: whether the repo has a `factory.yaml`.
 
-**`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:18` · type · ×1 files · ×5 uses
-
-```ts
-export type FactoryInsights
-```
-
-The `insights` answer; `standstills` is absent from an older factory, which the published type does not say.
-
 **`FactoryModelList`** · `src/frontend/lib/domain/factory.ts:30-32` · interface · ×1 files · ×2 uses
 
 ```ts
@@ -2354,14 +2398,6 @@ export interface FactoryWaveMessage
 
 `waves.message`; `question` is the orchestrator's question the message answered, null when none was open.
 
-**`FactoryWaveReview`** · `src/frontend/lib/domain/factory.ts:159` · type · ×1 files · ×3 uses
-
-```ts
-export type FactoryWaveReview
-```
-
-A review of a wave's whole diff.
-
 **`FactoryWaveStage`** · `src/frontend/lib/domain/factory.ts:155` · type · ×1 files · ×1 uses
 
 ```ts
@@ -2501,6 +2537,12 @@ export type RunningKernel
 ```
 
 The kernel running for one notebook path.
+
+**`SEVERITY_NAMES`** · `src/frontend/lib/domain/severities.ts:8` · constant · ×1 files · ×2 uses
+
+```ts
+export const SEVERITY_NAMES: Record<Severity, string>
+```
 
 **`SandboxOutputRecord`** · `src/frontend/lib/domain/types.ts:129-134` · interface · ×1 files · ×1 uses
 
@@ -2879,6 +2921,14 @@ export function processExitOf(content: unknown): ProcessExit | null
 
 The end a `processExit` part's content holds; null for any other content.
 
+**`readSeverity`** · `src/frontend/lib/domain/severities.ts:16-18` · function · ×1 files · ×1 uses
+
+```ts
+export function readSeverity(name: unknown): Severity | null
+```
+
+The severity a name stands for, an older one included; null for a name that is none.
+
 **`reframeCamera`** · `src/frontend/lib/domain/viewport.ts:61-65` · function · ×1 files · ×1 uses
 
 ```ts
@@ -2950,6 +3000,14 @@ export function sessionSkillText(text: string, commands: readonly Pick<ThreadCom
 ```
 
 `text` with a `$<name>` call of a skill only the session itself offers as `/skill:<name>`, how the harness expands it.
+
+**`severityCountLabel`** · `src/frontend/lib/domain/severities.ts:26` · constant · ×1 files · ×1 uses
+
+```ts
+export const severityCountLabel
+```
+
+How many findings of a severity, e.g. "2 critical".
 
 **`steppedRoute`** · `src/frontend/lib/domain/edgeRouting.ts:188-204` · function · ×1 files · ×1 uses
 

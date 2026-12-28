@@ -2,32 +2,13 @@
 
 import logging
 
-from pydantic import BaseModel
-
 from lib.factory_client import factory_cli
+from lib.factory_client.generated_models import DuePlans, RegisteredRepositories
 from lib.foundation import background
 
 log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 300
-
-
-class RegisteredRepositories(BaseModel):
-    """The factory's `repos.list` answer: the paths of the main checkouts."""
-
-    repos: list[str]
-
-
-class DuePlan(BaseModel):
-    plan: str
-    declared: list[str]
-    error: str | None  # None when it started
-
-
-class DuePlans(BaseModel):
-    """The factory's `plans.start` answer when no plan is named."""
-
-    due: list[DuePlan]
 
 
 # By repository, or by action when the call names none.
@@ -36,7 +17,7 @@ _last_failures: dict[str, str] = {}
 
 async def sweep() -> None:
     """Have the factory start the due plans of every registered repository."""
-    answer = RegisteredRepositories.model_validate(await factory_cli.factory_call("repos.list", {}))
+    answer = factory_cli.validated(RegisteredRepositories, await factory_cli.factory_call("repos.list", {}))
     for repository in answer.repos:
         try:
             await _start_due_plans(repository)
@@ -56,7 +37,7 @@ def _report_failure(call: str, summary: str, exc: Exception) -> None:
 
 
 async def _start_due_plans(repository: str) -> None:
-    answer = DuePlans.model_validate(await factory_cli.factory_call("plans.start", {"repo": repository}))
+    answer = factory_cli.validated(DuePlans, await factory_cli.factory_call("plans.start", {"repo": repository}))
     for plan in answer.due:
         if plan.error is None:
             log.info("Started the due plan %s of %s, declared: %s", plan.plan, repository, plan.declared)

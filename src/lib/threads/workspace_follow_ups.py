@@ -1,6 +1,7 @@
 """Carries on by itself what a review, merge or worktree request started, until it is done or left to the user.
 
 - Hands a review's result, a failed merge or a conflict to the thread's agent
+- A rejection the reviewer did not accept is put to the user before the next review
 - Starts a scheduled merge once the worktree is idle, and wakes the agent after it
 - Keeps the open workspaces up with their target branches and parks unused ones
 """
@@ -12,7 +13,6 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 import logging
 from pathlib import Path
-import re
 import time
 from typing import TYPE_CHECKING, Literal
 
@@ -20,7 +20,7 @@ import psycopg
 
 from lib.factory_client import factory_workspaces
 from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
-from lib.factory_client.factory_workspaces import LANDABLE_STATES, FactoryBusy, UnknownToFactory
+from lib.factory_client.factory_workspaces import LANDABLE_STATES, SEVERITIES, FactoryBusy, UnknownToFactory
 from lib.foundation import background
 from lib.foundation.git import git_ok, git_text
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed
@@ -33,7 +33,8 @@ from lib.threads.workspace_follow_up_store import PendingMerge, PendingReview, P
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
-    from lib.factory_client.factory_workspaces import RecordedConflict, WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.factory_client.factory_workspaces import WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.factory_client.generated_models import RecordedConflict
     from lib.threads.thread_workspaces import TurnPlace
     from lib.threads.workspace_follow_up_store import PendingFollowUp, RestingWorkspace, WakeColumn
 
@@ -69,7 +70,6 @@ NOTED_TURN = (
     "notes ask for, call `request_worktree` with the task last. Your notes for after the merge:"
 )
 REQUESTED_TURN = "The user did not write: this is the worktree you asked for. Go on with your task now:"
-_FINDING_SEVERITY = re.compile(r" (blocker|major|minor): ")
 _ENGINE_CONFLICT = "conflict"
 FIX_REQUEST = (
     "Merging this workspace failed. Fix the cause and commit the fix; the merge starts again by itself once you are done. "
@@ -232,6 +232,8 @@ async def _act_on_review_end(pool: ConnectionPool, thread_id: str, pending: Pend
 async def _hand_over_review(
     pool: ConnectionPool, thread_id: str, pending: PendingReview, place: TurnPlace, review: WorkspaceReview
 ) -> None:
+    # Read before the step `telling`, in which a failed read would lose the result.
+    disputed_ids = await asyncio.to_thread(workspace_reviews.disputed_ids, pool, place.workspace.id)
     # Before the step `telling`, which a restart never repeats: the sync can take long and tells the agent nothing yet.
     conflict = await _merge_target_in(pool, thread_id, place)
     if not await workspace_follow_up_store.move_follow_up(pool, thread_id, "reviewing", "telling"):
@@ -246,7 +248,10 @@ async def _hand_over_review(
     try:
         is_approved = review.verdict == "approve"
         outcome: engine.InjectionOutcome = "success" if is_approved else "warning"
-        text = _review_result(review, number, is_merge_called_off=pending.is_merge_called_off)
+        if review.failure is None:
+            text = _review_result(review, number, disputed_ids, is_merge_called_off=pending.is_merge_called_off)
+        else:
+            text = _review_failure(review.failure, number, is_merge_called_off=pending.is_merge_called_off)
         if conflict is not None:
             text = f"{thread_workspaces.conflict_message(conflict)}\n\n{text}"
         text = _with_way_back(place, text)
@@ -265,14 +270,21 @@ async def _hand_over_review(
 
 
 def _review_summary(review: WorkspaceReview, number: int) -> str:
-    severities = [match[1] for finding in review.findings if (match := _FINDING_SEVERITY.search(finding))]
-    counts = [f"{severities.count(severity)} {severity}" for severity in ("blocker", "major", "minor") if severity in severities]
+    """The user's line: the verdict and how many findings of each severity, or that the review failed."""
+    if review.failure is not None:
+        return f"Review {number} of {MAX_REVIEWS} failed"
+    severities = [finding.severity for finding in review.findings]
+    counts = [f"{severities.count(severity)} {severity}" for severity in SEVERITIES if severity in severities]
     verdict = "approved" if review.verdict == "approve" else "changes requested"
     return ", ".join([f"Review {number} of {MAX_REVIEWS}: {verdict}", *counts])
 
 
-def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off: bool) -> str:
-    findings = "\n".join(f"{index}. {finding}" for index, finding in enumerate(review.findings, 1)) or "No findings."
+def _review_result(review: WorkspaceReview, number: int, disputed_ids: list[str], *, is_merge_called_off: bool) -> str:
+    """The agent's text: the verdict, every finding whole with its id, and what to do next.
+
+    The user decides on those of *disputed_ids*, whose rejection the reviewer did not accept.
+    """
+    findings = _listed_findings(review)
     is_approved = review.verdict == "approve"
     verdict = "approved." if is_approved else "changes requested."
     if is_approved and is_merge_called_off:
@@ -292,16 +304,62 @@ def _review_result(review: WorkspaceReview, number: int, *, is_merge_called_off:
             "You held the merge for the user during the review, and it stays on hold. Tell them the result, and call "
             "`review_fix_merge` again only if they still want the merge."
         )
+    elif number < MAX_REVIEWS and disputed_ids:
+        way_on = (
+            "Check each other finding against the code, fix the valid ones, run the checks and commit. Then ask the user and end "
+            "your turn. Once they decided, fix what they want fixed, commit, report as above, and call `review_fix_merge` again."
+        )
     elif number < MAX_REVIEWS:
         way_on = (
-            "Check each finding against the code. Fix the valid ones, run the checks, commit, call `report_fixes`, "
-            "and call `review_fix_merge` again with a brief that names what you fixed and which findings you reject and why. "
+            "Check each finding against the code. Fix the valid ones, run the checks, commit, answer every finding by its id with "
+            "`report_fixes`, and call `review_fix_merge` again: the reviewer is given your answers with their reasons. "
             "Ask the user instead when a finding "
             "needs their decision or their last message objects to going on."
         )
     else:
         way_on = "Change nothing and do not merge: tell the user what stays open and what you recommend, and let them decide."
+    if disputed_ids:
+        way_on = f"{_dispute_request(disputed_ids)}\n\n{way_on}"
     return f"Review {number} of {MAX_REVIEWS} ended: {verdict}\n\n{findings}\n\n{way_on}"
+
+
+def _listed_findings(review: WorkspaceReview) -> str:
+    if not review.findings:
+        return "No findings."
+    reasons_kept_open = {earlier.finding: earlier.reason for earlier in review.earlier if not earlier.is_settled}
+    entries = []
+    for finding in review.findings:
+        reason = reasons_kept_open.get(finding.id)
+        kept_open = f"\nStill open from an earlier review, because: {reason}" if reason else ""
+        entries.append(f"- [{finding.id}] {finding.text}{kept_open}")
+    return "\n".join(["Findings, each with its id in brackets:", *entries])
+
+
+def _dispute_request(disputed_ids: list[str]) -> str:
+    """What the agent has to do before a further review can start."""
+    listed = ", ".join(f"[{finding_id}]" for finding_id in disputed_ids)
+    return (
+        f"The reviewer did not accept that you rejected {listed}: the user decides. Ask them for each whether it has to be fixed, "
+        "with your reason and the reviewer's in short. Start no further review until you reported their decision in "
+        "`user_rulings` of `report_fixes`, together with your answer to every finding: until then it is refused."
+    )
+
+
+def _review_failure(failure: str, number: int, *, is_merge_called_off: bool) -> str:
+    """The agent's text after a review that judged nothing: why, and who starts it again."""
+    if is_merge_called_off:
+        way_on = (
+            "You held the merge for the user during the review, and it stays on hold. Tell them that the review failed and why, "
+            "and call `review_fix_merge` again only if they still want the merge."
+        )
+    elif number < MAX_REVIEWS:
+        way_on = (
+            "There is nothing to fix or to report. Call `review_fix_merge` again with the same brief, unless the user's last "
+            "message objects to going on: then ask them."
+        )
+    else:
+        way_on = "Change nothing and do not merge: tell the user that the review failed and why, and let them decide."
+    return f"Review {number} of {MAX_REVIEWS} failed, so nothing was judged. Why:\n\n{failure}\n\n{way_on}"
 
 
 async def _leave_review_to_user(pool: ConnectionPool, thread_id: str, why: str) -> None:

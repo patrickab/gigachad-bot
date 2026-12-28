@@ -8,11 +8,10 @@
  */
 import { getMarkdownTheme, type ExtensionContext, type Theme } from "@earendil-works/pi-coding-agent";
 import { Markdown, matchesKey, truncateToWidth, visibleWidth } from "@earendil-works/pi-tui";
-import type { TaskView, TreeRow, WaveView } from "../answers.ts";
+import type { TaskView, TreeRow, WaveReview, WaveView } from "../answers.ts";
 import { factoryCall } from "../actions/factory-call.ts";
 import { readArchitectLog } from "../plan/architect.ts";
 import { architectDetail, orchestratorDetail, reviewerDetail, taskDetail } from "../views/task-detail.ts";
-import type { WaveTaskReview } from "../wave/wave-record.ts";
 
 /** The part of the terminal's height the window takes. */
 const HEIGHT = 0.85;
@@ -26,7 +25,7 @@ export type DetailTarget = NonNullable<TreeRow["detail"]> & { name?: string };
 
 type Shown = { title: string; text: string };
 
-type WaveDetail = Pick<WaveView, "id" | "tag" | "reviews"> & { taskReviews: WaveTaskReview[] };
+type WaveDetail = Pick<WaveView, "id" | "tag" | "reviews"> & { taskReviews: (WaveReview & { key: string })[] };
 
 /** The target `/factory show <text>` names: `<task id>`, `orchestrator [wave id]`, `reviewer <wave id>`, `architect <plan store>`. */
 export function detailTarget(text: string): DetailTarget {

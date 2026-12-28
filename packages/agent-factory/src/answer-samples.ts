@@ -363,11 +363,65 @@ export const ANSWER_SAMPLES: {
           "total": 2,
           "done": 0
         },
-        "reviews": [],
+        "reviews": [
+          {
+            "round": 2,
+            "at": "2025-01-02T11:00:00.000Z",
+            "sessionId": "0197c0de-5555-7666-8777-888899990000",
+            "agent": {
+              "tier": "big",
+              "model": "openai/gpt",
+              "thinking": null
+            },
+            "verdict": "rejected",
+            "status": "ok",
+            "findings": [
+              {
+                "id": "5e0f7a21",
+                "severity": "high",
+                "file": "src/wave/wave-runner.ts",
+                "line": 309,
+                "claim": "A wave whose tasks can never start\nstays building forever.",
+                "failing_scenario": "Its only task waits for a cancelled one.",
+                "fix": "Block the wave.",
+                "text": "A wave whose tasks can never start\nstays building forever.\n\nFailing scenario: Its only task waits for a cancelled one.\n\nFix: Block the wave."
+              },
+              {
+                "id": "c41b9d08",
+                "severity": "medium",
+                "file": "src/task/tasks.ts",
+                "line": null,
+                "claim": "tasks.start can put a task onto a wave's central branch.",
+                "failing_scenario": null,
+                "fix": "Refuse that branch.",
+                "text": "tasks.start can put a task onto a wave's central branch.\n\nFix: Refuse that branch."
+              }
+            ],
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "cost": 0.9
+            },
+            "wallMs": 360000
+          }
+        ],
         "gates": [],
         "merge": null,
         "points": null,
-        "minors": [],
+        "minors": [
+          {
+            "round": 2,
+            "id": "c41b9d08",
+            "file": "src/task/tasks.ts",
+            "line": null,
+            "claim": "tasks.start can put a task onto a wave's central branch.",
+            "failing_scenario": null,
+            "fix": "Refuse that branch.",
+            "text": "tasks.start can put a task onto a wave's central branch.\n\nFix: Refuse that branch."
+          }
+        ],
         "notes": [],
         "updates": [],
         "usage": {
@@ -2134,6 +2188,8 @@ export const ANSWER_SAMPLES: {
             "title": "waves",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": {
               "done": 0,
               "total": 1
@@ -2148,6 +2204,10 @@ export const ANSWER_SAMPLES: {
             "title": "wave-graph",
             "state": "waiting",
             "why": "it waits for wave factory/w1 of plan waves",
+            "cause": "dependency",
+            "waitsFor": [
+              "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
+            ],
             "progress": {
               "done": 0,
               "total": 1
@@ -2170,6 +2230,8 @@ export const ANSWER_SAMPLES: {
             "title": "factory/w1: the wave mechanism",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": {
               "done": 1,
               "total": 3
@@ -2184,6 +2246,8 @@ export const ANSWER_SAMPLES: {
             "title": "the record",
             "state": "done",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [],
@@ -2195,6 +2259,8 @@ export const ANSWER_SAMPLES: {
             "title": "the actions",
             "state": "running",
             "why": null,
+            "cause": null,
+            "waitsFor": [],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [
@@ -2212,6 +2278,10 @@ export const ANSWER_SAMPLES: {
             "title": "the docs",
             "state": "waiting",
             "why": "it waits for the task \"the actions\"",
+            "cause": "dependency",
+            "waitsFor": [
+              "actions0-1111-4222-8333-944445555666"
+            ],
             "progress": null,
             "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
             "after": [
@@ -2248,9 +2318,34 @@ export const ANSWER_SAMPLES: {
           "state": "done",
           "verdict": "changes",
           "findings": [
-            "src/login.ts:12 major: the password is logged"
+            "src/login.ts:12 high: the password is logged"
           ],
-          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
+          "typedFindings": [
+            {
+              "id": "f3a91c07",
+              "file": "src/login.ts",
+              "line": 12,
+              "severity": "high",
+              "claim": "the password is logged",
+              "failing_scenario": "A failed login writes the password into the server log.",
+              "fix": "Log the user name only."
+            }
+          ],
+          "earlier": [
+            {
+              "finding": "f3a91c07",
+              "is_settled": false,
+              "reason": "The failed login still logs the password."
+            },
+            {
+              "finding": "0b62d8e4",
+              "is_settled": true,
+              "reason": "The form keeps the typed name now."
+            }
+          ],
+          "failure": null,
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate.",
+          "reviewedTree": "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102"
         },
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
@@ -2892,6 +2987,8 @@ export const ANSWER_SAMPLES: {
           "title": "waves",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -2906,6 +3003,10 @@ export const ANSWER_SAMPLES: {
           "title": "wave-graph",
           "state": "waiting",
           "why": "it waits for wave factory/w1 of plan waves",
+          "cause": "dependency",
+          "waitsFor": [
+            "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
+          ],
           "progress": {
             "done": 0,
             "total": 1
@@ -2928,6 +3029,8 @@ export const ANSWER_SAMPLES: {
           "title": "factory/w1: the wave mechanism",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 1,
             "total": 3
@@ -2942,6 +3045,8 @@ export const ANSWER_SAMPLES: {
           "title": "the record",
           "state": "done",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [],
@@ -2953,6 +3058,8 @@ export const ANSWER_SAMPLES: {
           "title": "the actions",
           "state": "running",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [
@@ -2970,6 +3077,10 @@ export const ANSWER_SAMPLES: {
           "title": "the docs",
           "state": "waiting",
           "why": "it waits for the task \"the actions\"",
+          "cause": "dependency",
+          "waitsFor": [
+            "actions0-1111-4222-8333-944445555666"
+          ],
           "progress": null,
           "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
           "after": [
@@ -3277,6 +3388,8 @@ export const ANSWER_SAMPLES: {
           "title": "waves",
           "state": "done",
           "why": null,
+          "cause": null,
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -3291,6 +3404,8 @@ export const ANSWER_SAMPLES: {
           "title": "wave-graph",
           "state": "waiting",
           "why": "it waits for wave factory/w1 of plan waves",
+          "cause": "dependency",
+          "waitsFor": [],
           "progress": {
             "done": 0,
             "total": 1
@@ -3311,7 +3426,7 @@ export const ANSWER_SAMPLES: {
     },
     "settledPlans": {
       "plan-1": {
-        "key": "6zZhNL_Mkw7R1AmyKaMypnLqGh1dDlCGfPPsLgs6LzM",
+        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
         "span": {
           "start": "2025-01-02T09:50:00.000Z",
           "end": "2025-01-02T10:40:00.000Z"
@@ -3333,7 +3448,7 @@ export const ANSWER_SAMPLES: {
     "version": 2,
     "plans": {
       "plan-1": {
-        "key": "6zZhNL_Mkw7R1AmyKaMypnLqGh1dDlCGfPPsLgs6LzM",
+        "key": "jTdfU46GHOdYUcQ3GeUcUyOQsPk3tpbVkbJ-y7Auibs",
         "part": {
           "graphNodes": [
             {
@@ -3665,6 +3780,8 @@ export const ANSWER_SAMPLES: {
               "title": "factory/w1: the wave mechanism",
               "state": "running",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": {
                 "done": 1,
                 "total": 3
@@ -3679,6 +3796,8 @@ export const ANSWER_SAMPLES: {
               "title": "the record",
               "state": "done",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [],
@@ -3690,6 +3809,8 @@ export const ANSWER_SAMPLES: {
               "title": "the actions",
               "state": "running",
               "why": null,
+              "cause": null,
+              "waitsFor": [],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [
@@ -3707,6 +3828,10 @@ export const ANSWER_SAMPLES: {
               "title": "the docs",
               "state": "waiting",
               "why": "it waits for the task \"the actions\"",
+              "cause": "dependency",
+              "waitsFor": [
+                "actions0-1111-4222-8333-944445555666"
+              ],
               "progress": null,
               "parent": "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd",
               "after": [
@@ -5436,6 +5561,30 @@ export const ANSWER_SAMPLES: {
           "ms": 1200000
         }
       ]
+    },
+    "handOvers": {
+      "orchestrator": {
+        "text": null,
+        "tool": {
+          "expected": 1,
+          "accepted": 1,
+          "missing": 1,
+          "malformed": 0,
+          "refused": 1,
+          "failed": 0
+        }
+      },
+      "planner": {
+        "text": {
+          "expected": 1,
+          "accepted": 1,
+          "missing": 0,
+          "malformed": 1,
+          "refused": 0,
+          "failed": 0
+        },
+        "tool": null
+      }
     }
   },
   "workspaces.get": {
@@ -5464,9 +5613,34 @@ export const ANSWER_SAMPLES: {
       "state": "done",
       "verdict": "changes",
       "findings": [
-        "src/login.ts:12 major: the password is logged"
+        "src/login.ts:12 high: the password is logged"
       ],
-      "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
+      "typedFindings": [
+        {
+          "id": "f3a91c07",
+          "file": "src/login.ts",
+          "line": 12,
+          "severity": "high",
+          "claim": "the password is logged",
+          "failing_scenario": "A failed login writes the password into the server log.",
+          "fix": "Log the user name only."
+        }
+      ],
+      "earlier": [
+        {
+          "finding": "f3a91c07",
+          "is_settled": false,
+          "reason": "The failed login still logs the password."
+        },
+        {
+          "finding": "0b62d8e4",
+          "is_settled": true,
+          "reason": "The form keeps the typed name now."
+        }
+      ],
+      "failure": null,
+      "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate.",
+      "reviewedTree": "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102"
     },
     "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
     "fullRun": {
@@ -5515,9 +5689,34 @@ export const ANSWER_SAMPLES: {
           "state": "done",
           "verdict": "changes",
           "findings": [
-            "src/login.ts:12 major: the password is logged"
+            "src/login.ts:12 high: the password is logged"
           ],
-          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
+          "typedFindings": [
+            {
+              "id": "f3a91c07",
+              "file": "src/login.ts",
+              "line": 12,
+              "severity": "high",
+              "claim": "the password is logged",
+              "failing_scenario": "A failed login writes the password into the server log.",
+              "fix": "Log the user name only."
+            }
+          ],
+          "earlier": [
+            {
+              "finding": "f3a91c07",
+              "is_settled": false,
+              "reason": "The failed login still logs the password."
+            },
+            {
+              "finding": "0b62d8e4",
+              "is_settled": true,
+              "reason": "The form keeps the typed name now."
+            }
+          ],
+          "failure": null,
+          "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate.",
+          "reviewedTree": "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102"
         },
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
         "fullRun": null,
@@ -5942,11 +6141,11 @@ export const ANSWER_SAMPLES: {
         "reviewer": {
           "findings": [
             {
-              "severity": "major",
+              "severity": "high",
               "count": 1
             },
             {
-              "severity": "minor",
+              "severity": "medium",
               "count": 2
             }
           ],
@@ -6125,7 +6324,7 @@ export const ANSWER_SAMPLES: {
         "thinking": "high",
         "findings": [
           {
-            "severity": "major",
+            "severity": "high",
             "count": 1
           }
         ],

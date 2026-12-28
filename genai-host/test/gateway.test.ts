@@ -1,6 +1,6 @@
 import { beforeEach, describe, expect, test } from "bun:test";
-import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
-import { type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
+import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider, fauxToolCall } from "@earendil-works/pi-ai";
+import { type Completer, type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
 import { createPiBridge } from "completion-bridge/pi";
 import { handleCheapAnswer } from "../src/gateway/cheapModel.ts";
 import { createGateway, type GatewayHandler } from "../src/gateway/index.ts";
@@ -251,12 +251,46 @@ describe("GET /usage", () => {
   });
 });
 
-test("the cheap answer route refuses a request without text and leaves other paths alone", async () => {
+describe("POST /cheap/answers", () => {
+  // The faux provider answers, whichever model the cheap tier names.
+  const cheapBridge = (): Pick<Completer, "complete"> => {
+    const models = createModels();
+    models.setProvider(faux.provider);
+    const bridge = createPiBridge({ models: async () => models });
+    return { complete: (request, signal) => bridge.complete({ ...request, model: "anthropic/plain" }, signal) };
+  };
   const ask = (path: string, init?: RequestInit) => {
     const url = new URL(path, "http://host");
-    return handleCheapAnswer(new Request(url, init), url);
+    return handleCheapAnswer(new Request(url, init), url, cheapBridge());
   };
-  expect(await ask("/v1/models")).toBeUndefined();
-  expect((await ask("/cheap/answers"))?.status).toBe(405);
-  expect((await ask("/cheap/answers", { method: "POST", body: JSON.stringify({ request: " " }) }))?.status).toBe(400);
+  const post = (body: unknown) => ask("/cheap/answers", { method: "POST", body: JSON.stringify(body) });
+  const question = { request: "translate", contract: "finding_translation" };
+
+  test("gives the arguments of the model's call as given, with model and cost", async () => {
+    const handedOver = { summary: "fine", unexpected: 1 };
+    faux.setResponses([fauxAssistantMessage([fauxToolCall("finding_translation", handedOver)], { stopReason: "toolUse" })]);
+
+    const response = await post(question);
+
+    expect(response?.status).toBe(200);
+    expect(await response?.json()).toEqual({ text: JSON.stringify(handedOver), model: "anthropic/plain", usd: 0 });
+  });
+
+  test("is an error status when the model answers in prose", async () => {
+    faux.setResponses([fauxAssistantMessage("here are your findings")]);
+    expect((await post(question))?.status).toBe(502);
+  });
+
+  test.each([
+    ["a blank request", { ...question, request: " " }],
+    ["a missing contract", { request: "translate" }],
+    ["an unknown contract", { ...question, contract: "submit_verdict" }],
+  ])("refuses %s", async (_case, body) => {
+    expect((await post(body))?.status).toBe(400);
+  });
+
+  test("takes POST alone and leaves other paths alone", async () => {
+    expect(await ask("/v1/models")).toBeUndefined();
+    expect((await ask("/cheap/answers"))?.status).toBe(405);
+  });
 });

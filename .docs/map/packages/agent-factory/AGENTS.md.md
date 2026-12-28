@@ -13,7 +13,8 @@ Consumes:
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
-- Which top-level modules every tier may import: src/answers.ts, which imports nothing, and src/detail-text.ts, which imports only that
+- Which published top-level modules every tier may import: answers.ts, generated-answers.ts, answer-schemas.ts and detail-text.ts, which import no area
+- That a published type or enumeration with a schema is defined in answer-schemas.ts, generated into generated-answers.ts by `scripts/sync-factory-answers.sh` and never hand-written in answers.ts
 - How a new action or namespace of actions is registered, and that a large module only one action needs is imported inside that action's run, so reads in a new process stay light
 - The rule for shared code of central branches: it knows no kind, code outside src/central-worktree imports its operations from central.ts alone, and a rule all kinds share is tested in kinds.test.ts only
 - The separation of the pure link rules in src/wave-graph from src/central-worktree: neither imports the other, and wave-graph imports nothing else of the package but base/util.ts and answers.ts

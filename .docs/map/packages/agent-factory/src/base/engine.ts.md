@@ -44,6 +44,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/agent-call.ts`](../agent-call.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
@@ -64,14 +65,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`closeEngine`](#interface-closeEngine) | function | ×6 | ×7 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:73-78` |
-| [`agentEngine`](#interface-agentEngine) | function | ×4 | ×6 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
+| [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:73-78` |
+| [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
 | [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:67-70` |
 
 <a id="interface-closeEngine"></a>
 
-**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:73-78` · function · ×6 files · ×7 uses
+**`closeEngine`** · `packages/agent-factory/src/base/engine.ts:73-78` · function · ×7 files · ×8 uses
 
 ```ts
 export async function closeEngine(): Promise<void>
@@ -81,7 +82,7 @@ Ends this process's connection, if it made one; the engine service and its threa
 
 <a id="interface-agentEngine"></a>
 
-**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:38-48` · function · ×4 files · ×6 uses
+**`agentEngine`** · `packages/agent-factory/src/base/engine.ts:38-48` · function · ×5 files · ×7 uses
 
 ```ts
 export async function agentEngine(log: (line: string) => void): Promise<Engine>

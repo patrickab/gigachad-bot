@@ -11,7 +11,7 @@
  *   later wave of the plan is open
  * - The plan's dependency checkouts are removed only once every store has landed (`isPlanLanded`), never from what
  *   a store's landing answers: a landing may pause between repositories
- * - The plan's open minor findings are fixed inside its waves (contract minors-carry, `plan-points.ts`): the landing
+ * - The plan's open medium findings are fixed inside its waves (contract minors-carry, `plan-points.ts`): the landing
  *   declares and waits for no minors wave; what stays open lands open on the plan's list
  * - A fix wave of a conflict with the target that ends while other waves are open starts a sync: one conflict is worked on
  *   at a time, and the target may have moved to the next one meanwhile

@@ -1,5 +1,7 @@
 // A workspace's way into its target as a list of steps, one line each, opened for more; a failed merge can be tried again.
 // A review and its fix open together, and pointing at a finding or its fix fades all others.
+// A finding shows the cheap model's problem and implication, before there are any the first lines of its claim.
+// A finding says why the reviewer kept it open, that it waits for the user's decision, and what the user decided.
 "use client"
 
 import { Check, ChevronRight, RotateCcw } from "lucide-react"
@@ -7,18 +9,16 @@ import { useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useNowMs } from "@/hooks/useNowMs"
+import { isRejecting, SEVERITIES, SEVERITY_NAMES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
-import { SEVERITIES, workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
+import { workspaceSteps, type ReviewFinding, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
 import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
 import { useSupervisedWork } from "./useSupervisedWork"
 
 type FixTask = NonNullable<NonNullable<ThreadWorkspace["full_run"]>["fix_task"]>
 type WorkingSession = NonNullable<ThreadWorkspace["follow_up"]>["waits_for"][number]
-
-/** The finding pointed at, by its review and its number in it. */
-interface Pointed { round: number; finding: number }
 
 interface WorkspaceStepsProps {
   threadId: string
@@ -31,19 +31,18 @@ interface WorkspaceStepsProps {
 }
 
 const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-danger" }
-const SEVERITY_NAMES = { blocker: "Blocker", major: "Major", minor: "Minor" }
 const CLOCK_MS = 1_000
 const TEXT_STYLE = { fontSize: 12, color: "var(--ink)" }
 const OUTPUT_CLASS = "max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink"
 
 export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, isRetrying, onOpenFixTask }: WorkspaceStepsProps) {
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
-  const [pointed, setPointed] = useState<Pointed | null>(null)
+  const [pointedId, setPointedId] = useState<string | null>(null)
   const steps = workspaceSteps(workspace, isAgentWorking)
   const bodyOf = (step: WorkspaceStep): ReactNode => {
     switch (step.kind) {
-      case "review": return step.round.findings.length > 0 ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
-      case "fix": return step.round.fix ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
+      case "review": return step.round.findings.length > 0 || step.round.failure ? <RoundBody step={step} pointedId={pointedId} onPoint={setPointedId} /> : null
+      case "fix": return step.round.fix ? <RoundBody step={step} pointedId={pointedId} onPoint={setPointedId} /> : null
       case "next-review": return null
       case "merge": return mergeBody(workspace, threadId)
       case "full-run": return fullRunBody(workspace, onOpenFixTask)
@@ -122,31 +121,34 @@ function StepNode({ threadId, step, workspace, onRetry, isRetrying }: { threadId
 
 interface RoundBodyProps {
   step: RoundStep
-  pointed: Pointed | null
-  onPoint: (pointed: Pointed | null) => void
+  /** The finding pointed at, in whichever round. */
+  pointedId: string | null
+  onPoint: (findingId: string | null) => void
 }
 
-function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) {
+/** A review's findings or their fixes: the summary, then the entries by severity; of a failed review its reason. */
+function RoundBody({ step: { kind, round, undecidedIds }, pointedId, onPoint }: RoundBodyProps) {
   const summary = kind === "review" ? round.summary : round.fix?.summary
+  if (round.failure) return <pre className={OUTPUT_CLASS}>{round.failure}</pre>
   const numbered = round.findings.map((finding, index) => ({ finding, number: index + 1 }))
   return <>
     {summary && <Text content={summary} />}
     {kind === "review" && !summary && round.is_summarizing && <p className="animate-pulse">Summarizing…</p>}
-    {[...SEVERITIES, null].map((severity) => {
-      const members = numbered.filter(({ finding, number }) => finding.severity === severity && (kind === "review" || outcomeOf(round, number)))
+    {SEVERITIES.map((severity) => {
+      const members = numbered.filter(({ finding }) => finding.severity === severity && (kind === "review" || finding.answer !== null))
       if (members.length === 0) return null
-      return <section key={severity} aria-label={severity ? SEVERITY_NAMES[severity] : "Other"}>
-        {severity && <h3 className={cn("mb-1", severity === "minor" ? "text-ink-subtle" : "text-danger")}>{SEVERITY_NAMES[severity]}</h3>}
+      return <section key={severity} aria-label={SEVERITY_NAMES[severity]}>
+        <h3 className={cn("mb-1", isRejecting(severity) ? "text-danger" : "text-ink-subtle")}>{SEVERITY_NAMES[severity]}</h3>
         <div className="space-y-1.5">
           {members.map(({ finding, number }) => {
-            const own = { round: round.number, finding: number }
-            const isFaint = pointed !== null && (pointed.round !== own.round || pointed.finding !== own.finding)
+            const { id } = finding
+            const isFaint = pointedId !== null && pointedId !== id
             return <div
-              key={number} data-finding={number} data-faint={isFaint || undefined}
-              onMouseEnter={() => onPoint(own)} onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(own)} onBlur={() => onPoint(null)}
+              key={id} data-finding={id} data-faint={isFaint || undefined}
+              onMouseEnter={() => onPoint(id)} onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(id)} onBlur={() => onPoint(null)}
               className={cn("transition-opacity motion-reduce:transition-none", isFaint && "opacity-40")}
             >
-              {kind === "review" ? <Finding finding={finding} number={number} /> : <Outcome round={round} number={number} />}
+              {kind === "review" ? <Finding finding={finding} number={number} needsDecision={undecidedIds.includes(id)} /> : <Outcome finding={finding} number={number} />}
             </div>
           })}
         </div>
@@ -155,14 +157,12 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
   </>
 }
 
-function outcomeOf(round: ReviewRound, number: number) {
-  return round.fix?.outcomes.find((outcome) => outcome.finding === number)
-}
-
-function Finding({ finding: { problem, implications, text, place }, number }: { finding: ReviewFinding; number: number }) {
+function Finding({ finding, number, needsDecision }: { finding: ReviewFinding; number: number; needsDecision: boolean }) {
+  const { problem, implications, claim, file, line } = finding
   const [isOpen, setOpen] = useState(false)
-  const short = problem ? [`**Problem:** ${problem}`, implicationText(implications)] : [text]
-  const details = isOpen ? [problem ? text : "", place ? `\`${place}\`` : ""] : []
+  const short = problem ? [`**Problem:** ${problem}`, implicationText(implications)] : [claim]
+  const place = line ? `${file}:${line}` : file
+  const details = isOpen ? [problem ? claim : "", place ? `\`${place}\`` : ""] : []
   const toggle = () => {
     // Marking text to copy it ends in a click too
     if (window.getSelection()?.isCollapsed !== false) setOpen(!isOpen)
@@ -170,7 +170,10 @@ function Finding({ finding: { problem, implications, text, place }, number }: { 
   // The whole entry takes the click, its button serves the keyboard: Markdown holds lists and paragraphs, which a button must not
   return (
     <div onClick={toggle} className="flex cursor-pointer gap-1.5">
-      <div className={cn("min-w-0 flex-1", !problem && !isOpen && "line-clamp-2")}><Text content={listItem(number, [...short, ...details])} /></div>
+      <div className="min-w-0 flex-1">
+        <div className={cn(!problem && !isOpen && "line-clamp-2")}><Text content={listItem(number, [...short, ...details])} /></div>
+        <FindingStanding finding={finding} needsDecision={needsDecision} />
+      </div>
       <button
         type="button" aria-expanded={isOpen} aria-label={`Details of finding ${number}`}
         onClick={(event) => { event.stopPropagation(); setOpen(!isOpen) }}
@@ -182,16 +185,30 @@ function Finding({ finding: { problem, implications, text, place }, number }: { 
   )
 }
 
+/** Why a finding is still open and the user's part in it; nothing for a new one nobody ruled on. */
+function FindingStanding({ finding: { kept_open_because: keptOpenBecause, ruling }, needsDecision }: { finding: ReviewFinding; needsDecision: boolean }) {
+  if (!keptOpenBecause && !needsDecision && !ruling) return null
+  return (
+    // Indented like the text of the list entry above
+    <div className="mt-1 space-y-1 pl-[1.25em]">
+      {keptOpenBecause && <Text content={`**Still open for the reviewer:** ${keptOpenBecause}`} />}
+      {needsDecision && <p className="text-warning">Needs your decision: tell the agent in the chat whether to fix it</p>}
+      {ruling && <Text content={`**You decided ${ruling.must_fix ? "to fix it" : "not to fix it"}:** ${ruling.reason}`} />}
+    </div>
+  )
+}
+
 function implicationText(implications: string[]): string {
   if (implications.length < 2) return implications.length === 0 ? "" : `**Implication:** ${implications[0]}`
   return ["**Implications:**", ...implications.map((implication) => `- ${implication}`)].join("\n")
 }
 
-function Outcome({ round, number }: { round: ReviewRound; number: number }) {
-  const outcome = outcomeOf(round, number)
-  if (!outcome) return null
+const OUTCOME_LABELS = { fixed: "", rejected: "**Rejected:** ", left_open: "**Left open:** " }
+
+function Outcome({ finding: { answer, note }, number }: { finding: ReviewFinding; number: number }) {
+  const label = answer ? OUTCOME_LABELS[answer] : ""
   // Focusable, so the keyboard links it to its finding too
-  return <div tabIndex={0} className="rounded"><Text content={listItem(number, [outcome.is_fixed ? outcome.note : `**Rejected:** ${outcome.note}`])} /></div>
+  return <div tabIndex={0} className="rounded"><Text content={listItem(number, [`${label}${note ?? ""}`])} /></div>
 }
 
 /** Entry `number` of a Markdown list, with the non-empty `blocks` as its paragraphs. */

@@ -56,14 +56,21 @@ describe("reviewerDetail", () => {
       tasks: SAMPLE_WAVE.tasks.map((task) => ({ ...task, request: "" })),
       contracts: [],
       taskReviews: [{ ...review({ round: 2, verdict: "rejected", usage: usage(1.25), findings: [
-        { severity: "major", file: "src/a.ts", line: 12, text: "off by one" },
-        { severity: "minor", file: "src/b.ts", line: null, text: "naming" },
+        { severity: "high", file: "src/a.ts", line: 12, text: "off by one" },
+        { severity: "medium", file: "src/b.ts", line: null, text: "naming" },
       ] }), key: "types", taskId: "t1" }],
       reviews: [review({ usage: usage(0.5) })],
     }
     const text = reviewerDetail(wave)
     expect(text.startsWith("2 reviews · $1.75")).toBe(true)
-    expect(isAscending(indexesOf(text, ["## Task reviews", "**types · round 2 · rejected** · 10:05", "- major `src/a.ts:12` off by one", "- minor `src/b.ts` naming", "## Wave reviews", "**round 1 · approved** · 10:05"]))).toBe(true)
+    expect(isAscending(indexesOf(text, ["## Task reviews", "**types · round 2 · rejected** · 10:05", "- high `src/a.ts:12` off by one", "- medium `src/b.ts` naming", "## Wave reviews", "**round 1 · approved** · 10:05"]))).toBe(true)
+  })
+
+  it("names today's severities for the reviews of an older factory release", () => {
+    const older = review({ findings: ["blocker", "major", "minor"].map((severity) => ({ severity, file: "a.ts", line: 1, text: "x" })) as unknown as FactoryWaveReview["findings"] })
+    const wave: FactoryWaveDetail = { ...SAMPLE_WAVE, tasks: [], contracts: [], taskReviews: [{ ...older, key: "types", taskId: "t1" }], reviews: [older] }
+    const listed = "- critical `a.ts:1` x\n- high `a.ts:1` x\n- medium `a.ts:1` x"
+    expect(reviewerDetail(wave).split(listed)).toHaveLength(3)
   })
 
   it("shows each interface check, a failed one with its screenshot and detail, and nothing for a review without checks", () => {

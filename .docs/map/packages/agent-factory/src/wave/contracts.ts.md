@@ -96,7 +96,6 @@ Facts:
 | [`contractNames`](#interface-contractNames) | function | ×3 | ×3 | The names of every contract of `store`. | `packages/agent-factory/src/wave/contracts.ts:113-116` |
 | [`contractsByStability`](#interface-contractsByStability) | function | ×3 | ×3 | The plan's contracts by name, then the wave contracts by name: a wave's own contract changes during the wave, and name… | `packages/agent-factory/src/wave/contracts.ts:190-196` |
 | [`CONTRACT_DIR`](#interface-CONTRACT_DIR) | constant | ×2 | ×2 |  | `packages/agent-factory/src/wave/contracts.ts:38` |
-| [`WaveDecision`](#interface-WaveDecision) | type | ×2 | ×4 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:49` |
 | [`contractCheck`](#interface-contractCheck) | function | ×2 | ×2 | The task runner's look before a coder turn of the task `taskId`: the follow-ups left on its record and one per contract… | `packages/agent-factory/src/wave/contracts.ts:400-431` |
 | [`contractKind`](#interface-contractKind) | function | ×2 | ×2 | Whether the contract `name` is a directory of facts, one document, or does not exist (null). | `packages/agent-factory/src/wave/contracts.ts:119-122` |
 | [`readWaveDecisions`](#interface-readWaveDecisions) | function | ×2 | ×2 | The `decisions` facts of the wave's own contract and the decisions in force they hold. | `packages/agent-factory/src/wave/contracts.ts:91-98` |
@@ -106,6 +105,7 @@ Facts:
 | [`ContractFacts`](#interface-ContractFacts) | type | ×1 | ×2 | A contract's facts: path in the store -> text. | `packages/agent-factory/src/wave/contracts.ts:46` |
 | [`DECISION_KEY`](#interface-DECISION_KEY) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/contracts.ts:55` |
 | [`KeyedDecision`](#interface-KeyedDecision) | type | ×1 | ×3 | A decision as the wave's own contract stores it, under the key its orchestrator keeps for it. | `packages/agent-factory/src/wave/contracts.ts:52` |
+| [`WaveDecision`](#interface-WaveDecision) | type | ×1 | ×3 | One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it. | `packages/agent-factory/src/wave/contracts.ts:49` |
 | [`applyContract`](#interface-applyContract) | function | ×1 | ×1 | `contracts.apply`: one memory-store op on one fact of the contract `name` of the store `plan`, under the contracts… | `packages/agent-factory/src/wave/contracts.ts:528-546` |
 | [`changesNote`](#interface-changesNote) | function | ×1 | ×1 | The changed parts, each with its old and new text, under `firstLine`. | `packages/agent-factory/src/wave/contracts.ts:253-260` |
 | [`contractChanges`](#interface-contractChanges) | function | ×1 | ×1 | The parts that differ between `before` and `after`: whole facts added or gone, else runs of a line diff. | `packages/agent-factory/src/wave/contracts.ts:269-278` |
@@ -180,16 +180,6 @@ name order renders the same bytes for the same contracts (the prompt cache).
 ```ts
 export const CONTRACT_DIR
 ```
-
-<a id="interface-WaveDecision"></a>
-
-**`WaveDecision`** · `packages/agent-factory/src/wave/contracts.ts:49` · type · ×2 files · ×4 uses
-
-```ts
-export type WaveDecision
-```
-
-One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
 
 <a id="interface-contractCheck"></a>
 
@@ -280,6 +270,16 @@ export type KeyedDecision
 ```
 
 A decision as the wave's own contract stores it, under the key its orchestrator keeps for it.
+
+<a id="interface-WaveDecision"></a>
+
+**`WaveDecision`** · `packages/agent-factory/src/wave/contracts.ts:49` · type · ×1 files · ×3 uses
+
+```ts
+export type WaveDecision
+```
+
+One decision of a wave's contract fact `decisions`, with the reason a later reader needs not to undo it.
 
 <a id="interface-applyContract"></a>
 

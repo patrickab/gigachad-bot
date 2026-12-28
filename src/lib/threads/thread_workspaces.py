@@ -29,15 +29,13 @@ from lib.factory_client.factory_workspaces import (
     SYNCABLE_STATES,
     WORKING_STATES,
     FactoryBusy,
-    GateProgress,
     NoWorktreeHere,
-    RecordedConflict,
     UnknownToFactory,
-    Workspace,
-    WorkspaceBase,
     WorkspaceConflict,
-    WorkspaceTargets,
+    WorkspaceLanding,
+    WorkspaceReview,
 )
+from lib.factory_client.generated_models import GateProgress, RecordedConflict, Workspace, WorkspaceBase, WorkspaceTargets
 from lib.foundation.git import GitError, git_text, remembered_main_checkout
 from lib.foundation.git_worktree import branches_with_unmerged_work
 from lib.foundation.upstream import UpstreamContractError
@@ -56,7 +54,7 @@ if TYPE_CHECKING:
     from lib.previews.workspace_preview import WorkspacePreview
     from lib.threads.thread_configs import Deviations
     from lib.threads.workspace_follow_up_store import PendingFollowUp, RestingWorkspace
-    from lib.threads.workspace_reviews import ReviewFix
+    from lib.threads.workspace_reviews import FixReport
 
 log = logging.getLogger(__name__)
 
@@ -193,6 +191,8 @@ class ThreadWorkspace(WorkspaceBase):
     """
 
     conflict: WorkspaceConflict | None
+    last_land: WorkspaceLanding | None
+    review: WorkspaceReview | None
     follow_up: FollowUp | None
     has_uncommitted_changes: bool = False
     has_unmerged_work: bool = False
@@ -726,15 +726,17 @@ async def start_review(
     """Start a review whose result the agent gets, and which merges once it approved; its number.
 
     After the landing the agent is woken with its notes *after_merge*: to go on in a fresh worktree with *new_worktree*, else
-    to report from the main checkout. `ReviewLimitReached` after `MAX_REVIEWS` since the user last had a say.
+    to report from the main checkout. `ReviewLimitReached` after `MAX_REVIEWS` since the user last had a say,
+    `DisputeUndecided` while the user has to decide on a finding of the last one.
     """
     binding = await _require_binding(pool, thread_id)
     number = await asyncio.to_thread(workspace_follow_up_store.review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
+    earlier = await asyncio.to_thread(workspace_reviews.findings_to_settle, pool, binding.workspace_id)
     follow_up = PendingReview(review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
-        workspace = await factory_workspaces.start_review(binding.workspace_id, brief)
+        workspace = await factory_workspaces.start_review(binding.workspace_id, brief, earlier)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
             await asyncio.to_thread(workspace_reviews.record_start, pool, binding.workspace_id, thread_id)
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, number)
@@ -742,10 +744,10 @@ async def start_review(
     return number
 
 
-async def report_fixes(pool: ConnectionPool, thread_id: str, fix: ReviewFix) -> None:
-    """Store what the agent made of its latest review's findings; `NoReviewToAnswer` unless it names each of them once."""
+async def report_fixes(pool: ConnectionPool, thread_id: str, report: FixReport) -> None:
+    """Store what became of the latest review's findings; `NoReviewToAnswer` when they are not the ones *report* names."""
     binding = await _require_binding(pool, thread_id)
-    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, fix)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, report)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:
@@ -908,7 +910,7 @@ def _works_in_folder(thread: engine.ThreadSummary) -> bool:
 async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWorkspace:
     """*workspace* for the UI, with the fields filled that `reconciled_workspace_of` leaves at their defaults."""
     progress = await asyncio.to_thread(factory_workspaces.gate_progress, workspace)
-    rounds = await workspace_reviews.shown_rounds(pool, workspace.id, workspace.review)
+    rounds = await workspace_reviews.shown_rounds(pool, workspace.id, Path(workspace.repo), workspace.review)
     workspace = workspace.model_copy(update={"gate_progress": progress, "review_rounds": rounds})
     if workspace.is_ended:
         return workspace.model_copy(update={"has_unmerged_work": await asyncio.to_thread(_has_unmerged_work, workspace)})
@@ -1131,7 +1133,12 @@ def _way_on(workspace: ThreadWorkspace) -> str:
 
 
 def _thread_workspace(workspace: Workspace) -> ThreadWorkspace:
-    return ThreadWorkspace.model_validate(workspace.model_dump() | {"follow_up": None})
+    """The factory's *workspace* as a thread's, without follow-up."""
+    reshaped = {
+        "last_land": None if workspace.last_land is None else WorkspaceLanding.of(workspace.last_land),
+        "review": None if workspace.review is None else WorkspaceReview.of(workspace.review),
+    }
+    return ThreadWorkspace.model_validate(workspace.model_dump() | reshaped | {"follow_up": None})
 
 
 def _context_file_of(workspace_id: str) -> Path:
@@ -1302,7 +1309,7 @@ def _mark_told(pool: ConnectionPool, thread_id: str, conflict: RecordedConflict)
         if row is None:
             return False
         before = None if row[0] is None else RecordedConflict.model_validate(row[0])
-        known = set(conflict.told_files)
+        known = set(conflict.told_files or [])
         if before is not None and (before.target, before.since) == (conflict.target, conflict.since):
             known.update(before.files)
         told = conflict.model_copy(update={"files": sorted(known.union(conflict.files))})

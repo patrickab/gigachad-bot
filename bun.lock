@@ -11,6 +11,9 @@
     "agents": {
       "name": "agent-definitions",
       "version": "0.1.0",
+      "dependencies": {
+        "harness-bridge": "workspace:*",
+      },
     },
     "genai-host": {
       "name": "genai-host",
@@ -20,6 +23,7 @@
         "@mozilla/readability": "^0.6.0",
         "@silvia-odwyer/photon-node": "0.3.4",
         "agent-catalogues": "workspace:*",
+        "agent-definitions": "workspace:*",
         "completion-bridge": "workspace:*",
         "harness-bridge": "workspace:*",
         "linkedom": "^0.16.0",
@@ -109,6 +113,7 @@
       },
       "dependencies": {
         "@vscode/tree-sitter-wasm": "0.3.1",
+        "agent-definitions": "workspace:*",
         "web-tree-sitter": "0.25.10",
       },
       "devDependencies": {

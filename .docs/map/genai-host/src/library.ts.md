@@ -25,6 +25,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/answer-schemas.ts`](answer-schemas.ts.md)
 - [`genai-host/src/json.ts`](json.ts.md)
 
 ## Imported by
@@ -35,16 +36,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LibraryRoutes`](#interface-LibraryRoutes) | type | ×1 | ×1 |  | `genai-host/src/library.ts:59-62` |
-| [`createLibraryRoutes`](#interface-createLibraryRoutes) | function | ×1 | ×1 |  | `genai-host/src/library.ts:73-266` |
-| [`LibraryRoutesOptions`](#interface-LibraryRoutesOptions) | type | ×0 | ×0 |  | `genai-host/src/library.ts:53-57` |
-| [`StoreItem`](#interface-StoreItem) | type | ×0 | ×0 |  | `genai-host/src/library.ts:32-43` |
-| [`StoreItemDetail`](#interface-StoreItemDetail) | type | ×0 | ×0 |  | `genai-host/src/library.ts:45-49` |
-| [`StoreItemPage`](#interface-StoreItemPage) | type | ×0 | ×0 |  | `genai-host/src/library.ts:51` |
+| [`LibraryRoutes`](#interface-LibraryRoutes) | type | ×1 | ×1 |  | `genai-host/src/library.ts:43-46` |
+| [`createLibraryRoutes`](#interface-createLibraryRoutes) | function | ×1 | ×1 |  | `genai-host/src/library.ts:57-250` |
+| [`LibraryRoutesOptions`](#interface-LibraryRoutesOptions) | type | ×0 | ×0 |  | `genai-host/src/library.ts:37-41` |
+| [`StoreItem`](#interface-StoreItem) | type | ×0 | ×0 |  | `genai-host/src/library.ts:33` |
+| [`StoreItemDetail`](#interface-StoreItemDetail) | type | ×0 | ×0 |  | `genai-host/src/library.ts:34` |
+| [`StoreItemPage`](#interface-StoreItemPage) | type | ×0 | ×0 |  | `genai-host/src/library.ts:35` |
 
 <a id="interface-LibraryRoutes"></a>
 
-**`LibraryRoutes`** · `genai-host/src/library.ts:59-62` · type · ×1 files · ×1 uses
+**`LibraryRoutes`** · `genai-host/src/library.ts:43-46` · type · ×1 files · ×1 uses
 
 ```ts
 export type LibraryRoutes
@@ -52,7 +53,7 @@ export type LibraryRoutes
 
 <a id="interface-createLibraryRoutes"></a>
 
-**`createLibraryRoutes`** · `genai-host/src/library.ts:73-266` · function · ×1 files · ×1 uses
+**`createLibraryRoutes`** · `genai-host/src/library.ts:57-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryRoutesOptions): LibraryRoutes
@@ -60,7 +61,7 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
 
 <a id="interface-LibraryRoutesOptions"></a>
 
-**`LibraryRoutesOptions`** · `genai-host/src/library.ts:53-57` · type · ×0 files · ×0 uses
+**`LibraryRoutesOptions`** · `genai-host/src/library.ts:37-41` · type · ×0 files · ×0 uses
 
 ```ts
 export type LibraryRoutesOptions
@@ -68,7 +69,7 @@ export type LibraryRoutesOptions
 
 <a id="interface-StoreItem"></a>
 
-**`StoreItem`** · `genai-host/src/library.ts:32-43` · type · ×0 files · ×0 uses
+**`StoreItem`** · `genai-host/src/library.ts:33` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItem
@@ -76,7 +77,7 @@ export type StoreItem
 
 <a id="interface-StoreItemDetail"></a>
 
-**`StoreItemDetail`** · `genai-host/src/library.ts:45-49` · type · ×0 files · ×0 uses
+**`StoreItemDetail`** · `genai-host/src/library.ts:34` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItemDetail
@@ -84,7 +85,7 @@ export type StoreItemDetail
 
 <a id="interface-StoreItemPage"></a>
 
-**`StoreItemPage`** · `genai-host/src/library.ts:51` · type · ×0 files · ×0 uses
+**`StoreItemPage`** · `genai-host/src/library.ts:35` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoreItemPage

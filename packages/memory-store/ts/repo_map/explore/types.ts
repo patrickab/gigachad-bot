@@ -2,6 +2,7 @@
  * Shapes of the exploring passes: their recorded scout jobs, options, plans and outcomes. `exploration` is everywhere
  * the memory_store path of an exploration.
  */
+import type { AgentAnswer } from "../../plugin-kit.ts";
 import type { ScoutRequest } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import type { ResolvedStore } from "../store.ts";
@@ -48,8 +49,8 @@ export interface RecordedPass {
   /** refusedBefore: path -> why an earlier scout's result did not count. */
   prepare(paths: readonly string[], deliveryDirectory: string, refusedBefore: ReadonlyMap<string, string>): Promise<ScoutRequest>;
   jobOf(paths: readonly string[]): ExplorationJob;
-  /** Stores what the report holds, or refuses it; throws only when storing fails. Must bear a second call with the same report. */
-  accept(job: ExplorationJob, report: string, scoutId: string): Promise<ReportVerdict>;
+  /** Stores what the answer holds, or refuses it; throws only when storing fails. Must bear a second call with the same answer. */
+  accept(job: ExplorationJob, given: AgentAnswer, scoutId: string): Promise<ReportVerdict>;
 }
 
 export interface AcceptedReport {

@@ -25,7 +25,7 @@ What one launch of an agent is made of and records.
 | --- | --- | --- | --- | --- | --- |
 | [`Assignment`](#interface-Assignment) | interface | ×3 | ×4 |  | `packages/agent-factory/src/pool/launch-record.ts:14-23` |
 | [`SlotWait`](#interface-SlotWait) | interface | ×3 | ×4 | When a launch asked for its folder and when it got it, ISO; `folders` only for a reading role. | `packages/agent-factory/src/pool/launch-record.ts:39-43` |
-| [`RunEnd`](#interface-RunEnd) | interface | ×1 | ×3 |  | `packages/agent-factory/src/pool/launch-record.ts:25-28` |
+| [`RunEnd`](#interface-RunEnd) | interface | ×1 | ×5 |  | `packages/agent-factory/src/pool/launch-record.ts:25-28` |
 | [`recordLaunch`](#interface-recordLaunch) | function | ×1 | ×1 | Records the `launch` fact of `assignment` (awaited: call it before the agent's first turn) and the slot wait before it;… | `packages/agent-factory/src/pool/launch-record.ts:97-132` |
 | [`LaunchRecord`](#interface-LaunchRecord) | interface | ×0 | ×0 | A recorded launch: give it every event of the agent, then its exit. | `packages/agent-factory/src/pool/launch-record.ts:46-49` |
 | [`LaunchSubject`](#interface-LaunchSubject) | interface | ×0 | ×0 | Whom a launch works for, as its run facts name it; `agent` is its `&lt;type>:&lt;id>` handle. | `packages/agent-factory/src/pool/launch-record.ts:31-36` |
@@ -50,7 +50,7 @@ When a launch asked for its folder and when it got it, ISO; `folders` only for a
 
 <a id="interface-RunEnd"></a>
 
-**`RunEnd`** · `packages/agent-factory/src/pool/launch-record.ts:25-28` · interface · ×1 files · ×3 uses
+**`RunEnd`** · `packages/agent-factory/src/pool/launch-record.ts:25-28` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface RunEnd

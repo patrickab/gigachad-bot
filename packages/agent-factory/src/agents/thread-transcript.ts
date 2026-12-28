@@ -18,8 +18,8 @@
  *   and its turn would wait without end
  * - A follower reads only what is new (`ThreadReader`). It relies on the conversation only growing while followed: the
  *   factory never rewinds such a thread
- * - `askThread` asks a session's thread outside its conversation (harness-bridge `btw`: the thread's whole context on
- *   cached input). No transcript holds what that cost, so it goes to `<session id>.btw.jsonl` in the session's dir as
+ * - `askThreadFor` asks a session's thread outside its conversation for a contract's value
+ *   (harness-bridge `btw` and `handoff`: the thread's whole context on cached input). No transcript holds what that cost, so it goes to `<session id>.btw.jsonl` in the session's dir as
  *   Pi `usage` entries, which `agentSessionEntries` merges in
  * - A thread whose engine session runs has its last turn open: its result is not awaited, so a view never blocks
  * - The activity marker (`threadActivityPath`, contract thread-activity) tells readers in other processes that a session
@@ -30,7 +30,8 @@
  */
 import { appendFile, mkdir, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
-import { EngineError, type Engine, type EngineEvent, type Json, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
+import type { AgentContract } from "agent-definitions/contracts";
+import { EngineError, type Engine, type EngineEvent, type Json, type JsonSchema, type ModelRequest, type SessionId, type TranscriptItem, type TurnId, type TurnResult, type TurnUsage } from "harness-bridge";
 import type { PiEvent } from "../base/pi-events.ts";
 import { viewEngine } from "../base/engine.ts";
 import { factoryHome } from "../base/home.ts";
@@ -373,18 +374,15 @@ class NewsMarker {
 
 const askedUsagePath = ({ dir, id }: AgentSession): string => join(dir, `${id}.btw.jsonl`);
 
-/**
- * The text the session's last thread answers `question` with, outside its conversation; null, logged, when it has no
- * thread or gives no answer: the caller then asks in a turn.
- */
-export async function askThread(engine: Engine, session: AgentSession, question: string, log: (line: string) => void): Promise<string | null> {
+/** What the session's last thread answers `question` with outside its conversation, as a value of `contract`; null, logged, when it has no thread or gives no value that fits. */
+export async function askThreadFor<T>(engine: Engine, session: AgentSession, contract: AgentContract<T>, question: string, log: (line: string) => void): Promise<T | null> {
   const thread = await sessionThread(session);
   if (thread === null) return null;
   try {
     const { model } = await engine.getSession(thread);
-    const result = await engine.btw(thread, { message: [{ type: "text", text: question }] });
+    const result = await engine.handoff(thread, { schema: contract.schema as JsonSchema, message: [{ type: "text", text: question }] });
     if (result.usage !== null) await recordAskedUsage(session, model, result.usage);
-    if (result.status === "completed") return result.text;
+    if (result.status === "completed") return result.output as T;
     log(`the thread ${thread} gave no answer outside its conversation: ${result.message}`);
   } catch (error) {
     log(`the thread ${thread} could not be asked outside its conversation: ${errorText(error)}`);

@@ -14,6 +14,7 @@ import {
   type LibraryItem,
   type LibraryItemKind,
 } from "harness-bridge";
+import type { Answer } from "./answer-schemas.ts";
 import { asRecord } from "./json.ts";
 
 const ITEMS_PATH = "/library/items";
@@ -29,26 +30,9 @@ const DOWNLOAD_LIMIT_MS = 90_000;
 const UPDATE_CHECK_LIMIT_MS = 5_000;
 const CLIENT_CLOSED_REQUEST = 499;
 
-export type StoreItem = {
-  kind: LibraryItemKind;
-  catalogue: string;
-  entry: string;
-  name: string;
-  description: string;
-  source: string;
-  group: string | null;
-  url: string | null;
-  state: "available" | "installed" | "update_available";
-  installedId: string | null;
-};
-
-export type StoreItemDetail = StoreItem &
-  Pick<LibraryItem, "contains" | "unapplied"> & {
-    connection: string | null;
-    logins: string[];
-  };
-
-export type StoreItemPage = { items: StoreItem[]; nextCursor: string | null; notice: string | null };
+export type StoreItem = Answer<"StoreItem">;
+export type StoreItemDetail = Answer<"StoreItemDetail">;
+export type StoreItemPage = Answer<"StoreItemPage">;
 
 export type LibraryRoutesOptions = {
   library: Library;

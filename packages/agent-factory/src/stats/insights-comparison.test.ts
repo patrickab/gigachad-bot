@@ -11,7 +11,7 @@ const NOW = at(100);
 const usage = (cost: number) => ({ input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost });
 
 function facts(parts: Partial<RunFacts> = {}): RunFacts {
-  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [], ...parts };
+  return { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [], ...parts };
 }
 
 function row(role: AgentType, cost: number | null, model: string | null = null): WaveTableRow {

@@ -14,10 +14,14 @@ import { afterAll, afterEach, describe, expect, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import type { EarlierFinding, Finding } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { contractsSection, dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
+import { findingText } from "../task/findings.ts";
+import { reviewFeedback, type RecordedReview } from "../task/state.ts";
+import { taskMarkdown } from "../task/task-shape.ts";
 import * as launches from "../task/launch.ts";
 import * as reviewers from "../task/reviewer.ts";
 import { listTasks, lockTask, readTask, taskLockPath, taskLogPath } from "../task/tasks.ts";
@@ -33,6 +37,7 @@ import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState,
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { readRunFacts } from "../base/run-facts.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
 import { agentSessionIds, readAgentRecords, sessionThread } from "../agents/agent-runs.ts";
 import { fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -53,9 +58,9 @@ type Call = { key: string; prompt: string; diff: string | null; base: string; st
 
 /**
  * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
- * `rejected` with a major finding of `finding` and a minor one, and approves all else.
+ * `rejected` with a high finding of `finding` and a medium one, and approves all else.
  */
-function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void {
+function standInReviewer(rejected: string[] = [], finding = "x is wrong", earlier: EarlierFinding[] = []): void {
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
   const review = async ({ prompt, diff, base, sessionId, agent }: reviewers.ReviewerLaunch): Promise<reviewers.ReviewerRun> => {
     const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
@@ -65,8 +70,11 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
     const now = Date.now();
     const call: Call = { key, prompt, diff: JSON.stringify(diff), base, start: now, end: now };
     note("reviewed", call);
-    const findings = rejected.includes(key) ? [{ file: "x.txt", line: 1, severity: "major" as const, text: finding }, { file: "x.txt", line: null, severity: "minor" as const, text: "style" }] : [];
-    return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    const findings = rejected.includes(key) ? [
+      { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
+      { id: "kept", file: "x.txt", line: null, severity: "medium" as const, claim: "style", failing_scenario: null, fix: null },
+    ] : [];
+    return { status: "ok", findings, earlier, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }
@@ -84,7 +92,7 @@ const taskCalls = () => noted<Call>("reviewed").filter((call) => call.key !== "w
 const handed = () => prompts().map((prompt) => JSON.parse(prompt.slice("/factory reviewed ".length)) as { round: number; review: ReviewData });
 /** The verdicts task `a`'s thread coder took, from its session. */
 const taken = () =>
-  readFileSync(sessionPath("a"), "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((entry) => entry.customType === "factory-review").map((entry) => entry.data as ReviewData);
+  readFileSync(sessionPath("a"), "utf8").trim().split("\n").map((line) => JSON.parse(line)).filter((entry) => entry.customType === "factory-review").map((entry) => entry.data as RecordedReview);
 const taskReviews = async () => (await readWave(WAVE())).fold.taskReviews;
 /** Runs the first due review to its end, as the runner's background job does; whether it recorded a verdict. */
 const reviewNext = async (fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean> => {
@@ -98,6 +106,8 @@ const reviewTaskA = async (): Promise<boolean> =>
 /** Lets the coder of task `key` end a turn with `text`. */
 const coderSays = (key: string, text: string): void =>
   appendFileSync(sessionPath(key), `${JSON.stringify({ type: "message", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } })}\n`);
+
+const coderHandsOver = (key: string, done: string): void => appendFileSync(sessionPath(key), `${JSON.stringify(handOverEntry({ done }, new Date().toISOString()))}\n`);
 
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
@@ -171,10 +181,10 @@ describe("review per task", () => {
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
   });
 
-  test("a task's review gets its coder's last handoff, not a later message without one", async () => {
+  test("a task's review gets its coder's last hand-over, not a later message", async () => {
     standInReviewer();
     await eachWave(["a"]);
-    coderSays("a", "Handoff\nopening took 900 ms, now 200 ms, 40 lines added\nOpen points: none");
+    coderHandsOver("a", "opening took 900 ms, now 200 ms, 40 lines added");
     coderSays("a", "thanks, all done");
     expect(await reviewTaskA()).toBe(true);
     const { prompt } = taskCalls()[0]!;
@@ -204,7 +214,7 @@ describe("review per task", () => {
     expect((await taskReviews()).map((review) => review.scope)).toEqual(["whole", "since_rejection", "since_approval", "unchanged", "whole"]);
   });
 
-  test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
+  test("a high finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
     installStandInRunners(["wave"]);
     runThreadCoder(await eachWave(["a"]));
     // The coder's next turn plays the finding it is handed: the fix.
@@ -222,16 +232,42 @@ describe("review per task", () => {
     expect(await handOver()).toBe(true);
     await until(() => lastState("a") === "done", 60_000);
     const [first, second] = taken();
-    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["major", "minor"], true]);
+    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["high", "medium"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
     expect([two.includes("fix.txt"), two.includes("+a one")]).toEqual([true, false]);
+    expect(first!.findings).toEqual((await taskReviews())[0]!.findings);
     // The second review is told the earlier findings; both rounds are of one reviewer session, named by the task.
-    expect(taskCalls()[1]!.prompt).toContain("[major] x.txt:1");
+    expect(taskCalls()[1]!.prompt).toContain("[high] x.txt:1");
     expect((await taskReviews()).map((review) => [review.round, review.verdict, review.sessionId])).toEqual([
       [1, "rejected", id],
       [2, "approved", id],
     ]);
   }, 120_000);
+
+  test("a task's next review settles the rejecting finding by its id: left open it rejects again and the coder reads why, settled it approves", async () => {
+    await eachWave(["a"]);
+    process.env.FAKE_VERDICT_a = "reject keep approve";
+    const lastReview = async () => (await taskReviews()).at(-1)!;
+    expect(await reviewTaskA()).toBe(true);
+    const [rejecting] = (await lastReview()).findings;
+    const answer = { finding: rejecting!.id, answer: "fixed" as const, reason: "x is read again" };
+    appendFileSync(sessionPath("a"), `${JSON.stringify(handOverEntry({ findings: [answer] }, new Date().toISOString()))}\n`);
+
+    setState("a", "reviewing", 2);
+    expect(await reviewTaskA()).toBe(true);
+    const { prompt } = taskCalls().at(-1)!;
+    expect(prompt).toContain("fixed: x is read again");
+    expect(prompt.split(rejecting!.claim)).toHaveLength(2);
+    const keptOpen = await lastReview();
+    expect(keptOpen).toMatchObject({ verdict: "rejected", findings: [rejecting], answers: [answer], earlier: [{ finding: rejecting!.id, is_settled: false }] });
+    await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => {} });
+    const { round, findings, earlier } = handed().at(-1)!.review;
+    expect(reviewFeedback(round, findings as Finding[], earlier)).toContain(`Still open: ${keptOpen.earlier![0]!.reason}`);
+
+    setState("a", "reviewing", 3);
+    expect(await reviewTaskA()).toBe(true);
+    expect(await lastReview()).toMatchObject({ verdict: "approved", findings: [], earlier: [{ finding: rejecting!.id, is_settled: true }] });
+  });
 
   test("every review is a fresh thread and gets the contracts in full, a task's second one too", async () => {
     // Rejected: a's second round is reviewed again, not approved over unreviewed.
@@ -359,7 +395,7 @@ describe("the UI check is the final review's", () => {
 
   /**
    * The final review of a wave whose tasks a and b are done (b.txt user-visible), each with a `ui` test and a's
-   * earlier verdict with a minor finding; `startTail` ends the preview's start.
+   * earlier verdict with a medium finding; `startTail` ends the preview's start.
    */
   async function finalReview(startTail: string, isACancelled = false) {
     standInReviewer();
@@ -367,7 +403,7 @@ describe("the UI check is the final review's", () => {
     if (isACancelled) setState("a", "cancelled");
     fakeAgentBrowser();
     const a = await readTask(taskId(1));
-    const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
+    const nit = { file: "a.txt", line: 1, severity: "medium" as const, text: "EARLIER-NIT" };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
     const { fold } = await readWave(WAVE());
     const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
@@ -436,14 +472,30 @@ describe("the final review after an approved one", () => {
 test("the final review gets the handoff of a task without a review of its own, not of a reviewed one", async () => {
   standInReviewer();
   const repo = await waveRepo();
-  coderSays("a", "Handoff\nfigures of a\nOpen points: none");
-  coderSays("b", "Handoff\nfigures of b\nOpen points: none");
+  coderHandsOver("a", "figures of a");
+  coderHandsOver("b", "figures of b");
   const { fold } = await readWave(WAVE());
   const mixed: WaveFold = { ...fold, tasks: fold.tasks.map(({ review: _review, ...task }) => (task.key === "a" ? { ...task, review: true as const } : task)) };
   const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
   await reviewFit(mixed, { commit: git(repo, "rev-parse", BRANCH), round: 1, diff, contracts: await contractsSection(mixed), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
   const { prompt } = noted<Call>("reviewed").at(-1)!;
   expect([prompt.includes("figures of a"), prompt.includes("figures of b")]).toEqual([false, true]);
+});
+
+test("the final review is told of a finding its task's last review only kept open, and that a ruling approved it", async () => {
+  const repo = await waveRepo();
+  standInReviewer();
+  const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+  const nit = { id: "nit", file: "a.txt", line: 1, severity: "medium" as const, claim: "KEPT-NIT", failing_scenario: null, fix: null };
+  const bug = { ...nit, id: "bug", severity: "high" as const, claim: "WAIVED-BUG" };
+  const earlier = [{ finding: "nit", is_settled: false, reason: "unchanged" }];
+  await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: taskId(1), round: 2, tree: "t", base: "b", change: "c", contracts: null, sessionId: taskId(1), agent, verdict: "rejected", status: "ok", findings: [bug, nit], earlier, usage: NO_USAGE, wallMs: 1 });
+  await appendWaveEvent(WAVE(), { kind: "finding_ruling", key: "a", round: 2, rulings: [{ finding: "bug", must_fix: false, reason: "wrong" }] });
+  const { fold } = await readWave(WAVE());
+  const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
+  await reviewFit(fold, { commit: git(repo, "rev-parse", BRANCH), round: 1, diff, contracts: await contractsSection(fold), since: null }, { ...reviewEachDeps, env: process.env, log: () => undefined });
+  const { prompt } = noted<Call>("reviewed").at(-1)!;
+  expect([prompt.includes("Task a, round 2: rejected, approved by the orchestrator's ruling"), prompt.includes("KEPT-NIT")]).toEqual([true, true]);
 });
 
 test("the final review is told the last verdict on a task and of no review that failed", async () => {
@@ -460,6 +512,27 @@ test("the final review is told the last verdict on a task and of no review that 
   const { prompt } = noted<Call>("reviewed").find((call) => call.key === "wave")!;
   expect([prompt.includes("Task a, round 1: rejected"), prompt.includes(": failed")]).toEqual([true, false]);
 });
+
+test("the fix task of a rejected final review holds its rejecting findings whole, with the ids the wave's record holds", async () => {
+  await waveRepo();
+  standInReviewer(["wave"], "x is wrong", [{ finding: "rejecting", is_settled: false, reason: "x is still empty" }]);
+  installStandInRunners(["task"]);
+  // The reviewer keeps a finding open only after a round that found it.
+  const agent = { tier: "small" as const, model: "test/reviewer", thinking: null };
+  const found = { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: "x is wrong", failing_scenario: null, fix: null };
+  await appendWaveEvent(WAVE(), { kind: "review", round: 1, contracts: null, sessionId: WAVE(), agent, verdict: "rejected", status: "ok", findings: [found], usage: NO_USAGE, wallMs: 1 });
+  const running = runWave(WAVE());
+  const fixTask = async () => (await readWave(WAVE())).fold.tasks.find((task) => task.key === "fix-1");
+  await until(async () => (await fixTask()) !== undefined);
+  await callAction("waves.cancel", { id: WAVE() });
+  // The runner is this process, which the cancel cannot stop: the poke lets it see the end at once.
+  await pokeWave(WAVE());
+  await running;
+  const { fold } = await readWave(WAVE());
+  const [rejecting, kept] = fold.reviews.at(-1)!.findings;
+  const request = taskMarkdown((await fixTask())!);
+  expect([request.includes(findingText(rejecting!)), request.includes("Still open: x is still empty"), request.includes(kept!.id)]).toEqual([true, true, false]);
+}, 30_000);
 
 describe("the final review's report", () => {
   test("the wave's review event keeps it", async () => {

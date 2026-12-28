@@ -4,7 +4,7 @@ Stores agents' memory as plain files; repository map, user memory, changelog and
 
 Agents and commands share these files without a server, so the library itself has to keep concurrent writes apart and refuse unsafe paths. It has a general core and four plugins: the repository map, which describes what each file and directory of a repository is for; the user memory, which holds lasting facts about the user; the changelog, which records what each landing on a repository's default branch changed; and the exploration, which collects the problems agents find in a repository and what became of them.
 
-In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps histories that edits append to and from which the current state is replayed. Edits to both run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. `slot-pool.ts` builds on the same locks a queue for a limited number of slots, which the agent factory imports for its work folders and merge queues. The plugins reach the core through `plugin-kit.ts` and all four keep their records in logs. The command in `cli/` works on the store and hands calls of `exploration` over to that plugin. `render/` prints path trees for the repository map and the user memory, and keeps a folder of generated pages in line with their source.
+In the core, `store/` keeps memories as files that are changed in place, while `log/` keeps histories that edits append to and from which the current state is replayed. Edits to both run under the file locks of `lock.ts`, which take over a lock left by a crashed process; reading a store takes no lock. `slot-pool.ts` builds on the same locks a queue for a limited number of slots, which the agent factory imports for its work folders and the package `merge-queue` for its merge queues. The plugins reach the core through `plugin-kit.ts` and all four keep their records in logs. Through the same door the repository map and the exploration read what an agent answered by a shared contract (`agent-answers.ts`): the typed value the factory passes on, else a JSON block of its report. The command in `cli/` works on the store and hands calls of `exploration` over to that plugin. `render/` prints path trees for the repository map and the user memory, and keeps a folder of generated pages in line with their source.
 
 ## Boundaries
 
@@ -26,21 +26,22 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 
 ## Contents
 
-| Name                                   | Description |
-| -------------------------------------- | --- |
-| [`changelog/`](ts/changelog.md)        | Changelog library: records what landed on a repository's default branch, as a log and as a markdown file. |
-| [`cli/`](ts/cli.md)                    | The `memory-store` command line tool, with which agents create, list, read and change their file-based memory. |
-| [`exploration/`](ts/exploration.md)    | Lets many agents record, check and explain problems they find in a repository, and shows them as a report or a panel. |
-| [`log/`](ts/log.md)                    | Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state. |
-| [`render/`](ts/render.md)              | Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync. |
-| [`repo_map/`](ts/repo_map.md)          | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |
-| [`store/`](ts/store.md)                | Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely. |
-| [`user_memory/`](ts/user_memory.md)    | Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools. |
-| [`index.ts`](ts/index.ts.md)           | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
-| [`lock.ts`](ts/lock.ts.md)             | File locks that let only one process at a time write to a memory store or log. |
-| [`plugin-kit.ts`](ts/plugin-kit.ts.md) | The only door through which the repository map, user memory, changelog and exploration may use the memory-store core. |
-| [`slot-pool.ts`](ts/slot-pool.ts.md)   | A queue through which processes share a limited number of slots, coordinated by files in one folder. |
-| [`util.ts`](ts/util.ts.md)             | Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes. |
+| Name                                         | Description |
+| -------------------------------------------- | --- |
+| [`changelog/`](ts/changelog.md)              | Changelog library: records what landed on a repository's default branch, as a log and as a markdown file. |
+| [`cli/`](ts/cli.md)                          | The `memory-store` command line tool, with which agents create, list, read and change their file-based memory. |
+| [`exploration/`](ts/exploration.md)          | Lets many agents record, check and explain problems they find in a repository, and shows them as a report or a panel. |
+| [`log/`](ts/log.md)                          | Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state. |
+| [`render/`](ts/render.md)                    | Shared helpers for generated documentation: print a tree of paths as text and keep a folder of pages in sync. |
+| [`repo_map/`](ts/repo_map.md)                | The repository map: describes what each file and directory of a repository is for, as a library, command and viewer. |
+| [`store/`](ts/store.md)                      | Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely. |
+| [`user_memory/`](ts/user_memory.md)          | Long-term memory about the user: a tree of topics with lasting facts that agents read and edit through tools. |
+| [`agent-answers.ts`](ts/agent-answers.ts.md) | Reads what an agent answered by its contract: the typed value of the factory, else the last fenced `json` block of the… |
+| [`index.ts`](ts/index.ts.md)                 | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
+| [`lock.ts`](ts/lock.ts.md)                   | File locks that let only one process at a time write to a memory store or log. |
+| [`plugin-kit.ts`](ts/plugin-kit.ts.md)       | The only door through which the repository map, user memory, changelog and exploration may use the memory-store core. |
+| [`slot-pool.ts`](ts/slot-pool.ts.md)         | A queue through which processes share a limited number of slots, coordinated by files in one folder. |
+| [`util.ts`](ts/util.ts.md)                   | Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes. |
 
 ## Entry points
 
@@ -55,16 +56,16 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Evidence`](ts/exploration/report-tool.ts.md#interface-Evidence) | re-export | ×1 | ×3 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`Evidence`](ts/exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:15` |
+| [`Evidence`](ts/exploration/report-tool.ts.md#interface-Evidence) | type | ×1 | ×3 |  | `packages/memory-store/ts/exploration/report-tool.ts:18` |
 | [`Explanation`](ts/exploration/records.ts.md#interface-Explanation) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/records.ts | `packages/memory-store/ts/exploration/index.ts:26` |
-| [`Explanation`](ts/exploration/records.ts.md#interface-Explanation) | interface | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:39-49` |
-| [`FindingOutcome`](ts/exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 |  | `packages/memory-store/ts/exploration/explainer.ts:45` |
+| [`Explanation`](ts/exploration/records.ts.md#interface-Explanation) | type | ×1 | ×2 | A finding in plain words, for a person who does not know the code. | `packages/memory-store/ts/exploration/records.ts:31` |
+| [`FindingOutcome`](ts/exploration/explainer.ts.md#interface-FindingOutcome) | type | ×1 | ×2 | An optional field that is null is the same as one left out. | `packages/memory-store/ts/exploration/explainer.ts:34` |
 | [`FindingOutcome`](ts/exploration/explainer.ts.md#interface-FindingOutcome) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/explainer.ts | `packages/memory-store/ts/exploration/index.ts:30` |
 | [`FindingReport`](ts/exploration/report-tool.ts.md#interface-FindingReport) | re-export | ×1 | ×5 | from packages/memory-store/ts/exploration/report-tool.ts | `packages/memory-store/ts/exploration/index.ts:32` |
-| [`FindingReport`](ts/exploration/report-tool.ts.md#interface-FindingReport) | interface | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:17-23` |
-| [`REPORTED_EXPLORATION`](ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`FindingReport`](ts/exploration/report-tool.ts.md#interface-FindingReport) | type | ×1 | ×5 |  | `packages/memory-store/ts/exploration/report-tool.ts:20` |
+| [`REPORTED_EXPLORATION`](ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`REPORTED_EXPLORATION`](ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION) | constant | ×1 | ×2 | The name of the exploration that holds a repository's reported findings. | `packages/memory-store/ts/exploration/reported.ts:11` |
-| [`ReportSource`](ts/exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:34` |
+| [`ReportSource`](ts/exploration/reported.ts.md#interface-ReportSource) | re-export | ×1 | ×2 | from packages/memory-store/ts/exploration/reported.ts | `packages/memory-store/ts/exploration/index.ts:35` |
 | [`ReportSource`](ts/exploration/reported.ts.md#interface-ReportSource) | interface | ×1 | ×2 | Where a report comes from, set by the program that takes it, never by the agent. | `packages/memory-store/ts/exploration/reported.ts:14-23` |
 | [`addFindings`](ts/exploration/index.ts.md#interface-addFindings) | function | ×1 | ×1 | Adds `proposals`, all or none, and answers those added. One whose title, category and places of evidence a held finding… | `packages/memory-store/ts/exploration/index.ts:230-250` |
 | [`applyExplainerReport`](ts/exploration/index.ts.md#interface-applyExplainerReport) | function | ×1 | ×1 | Applies every usable outcome of `report`, an `ExplainerReport`; throws `invalid` for one of another shape. `by` names… | `packages/memory-store/ts/exploration/index.ts:367-381` |
@@ -77,7 +78,7 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](ts/exploration/report-tool.ts.md#interface-Evidence)
 
-**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:15` · type · ×1 files · ×3 uses
+**`Evidence`** · `packages/memory-store/ts/exploration/report-tool.ts:18` · type · ×1 files · ×3 uses
 
 ```ts
 export type Evidence
@@ -87,19 +88,21 @@ export type Evidence
 
 Defined in [`packages/memory-store/ts/exploration/records.ts`](ts/exploration/records.ts.md#interface-Explanation)
 
-**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:39-49` · interface · ×1 files · ×2 uses
+**`Explanation`** · `packages/memory-store/ts/exploration/records.ts:31` · type · ×1 files · ×2 uses
 
 ```ts
-export interface Explanation
+export type Explanation
 ```
 
 A finding in plain words, for a person who does not know the code.
 
-**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:45` · type · ×1 files · ×2 uses
+**`FindingOutcome`** · `packages/memory-store/ts/exploration/explainer.ts:34` · type · ×1 files · ×2 uses
 
 ```ts
 export type FindingOutcome
 ```
+
+An optional field that is null is the same as one left out.
 
 **`FindingOutcome`** · `packages/memory-store/ts/exploration/index.ts:30` · re-export · ×1 files · ×2 uses
 
@@ -109,13 +112,13 @@ Defined in [`packages/memory-store/ts/exploration/explainer.ts`](ts/exploration/
 
 Defined in [`packages/memory-store/ts/exploration/report-tool.ts`](ts/exploration/report-tool.ts.md#interface-FindingReport)
 
-**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:17-23` · interface · ×1 files · ×5 uses
+**`FindingReport`** · `packages/memory-store/ts/exploration/report-tool.ts:20` · type · ×1 files · ×5 uses
 
 ```ts
-export interface FindingReport
+export type FindingReport
 ```
 
-**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`REPORTED_EXPLORATION`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](ts/exploration/reported.ts.md#interface-REPORTED_EXPLORATION)
 
@@ -127,7 +130,7 @@ export const REPORTED_EXPLORATION
 
 The name of the exploration that holds a repository's reported findings.
 
-**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:34` · re-export · ×1 files · ×2 uses
+**`ReportSource`** · `packages/memory-store/ts/exploration/index.ts:35` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/exploration/reported.ts`](ts/exploration/reported.ts.md#interface-ReportSource)
 

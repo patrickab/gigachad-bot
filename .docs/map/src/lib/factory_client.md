@@ -31,6 +31,7 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 | [`factory_supervisors.py`](factory_client/factory_supervisors.py.md)       | Finds which sessions started a factory wave or have a factory scout or explainer working for them |
 | [`factory_task_code.py`](factory_client/factory_task_code.py.md)           | Finds a factory task's current code and computes its diff or exports it, without touching the task's worktree. |
 | [`factory_workspaces.py`](factory_client/factory_workspaces.py.md)         | The backend's typed calls for the factory's workspaces: open, read, sync, review, land and release |
+| [`generated_models.py`](factory_client/generated_models.py.md)             | What the agent factory answers and its agents hand over. |
 | [`mounted_repositories.py`](factory_client/mounted_repositories.py.md)     | Registers the git repositories the user mounted with the factory, so that their setup form and board work at once. |
 | [`plan_starts.py`](factory_client/plan_starts.py.md)                       | Background sweep that lets the factory resume missed work: due plans and finding explainers. |
 | [`pyproject.toml`](factory_client/pyproject.toml.md)                       | ? |
@@ -52,40 +53,56 @@ Actions run through its command line tool (`factory_cli.py`), and answers the ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:29-39` |
-| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×5 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:25-26` |
+| [`FactoryCallError`](factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×5 | ×5 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
+| [`FactoryCliMissing`](factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×5 | ×5 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
 | [`FactoryTaskRef`](factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×3 | ×9 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`TaskCodeUnavailable`](factory_client/factory_task_code.py.md#interface-TaskCodeUnavailable) | class | ×3 | ×4 | The task's code or its base cannot be found any more (or yet). | `src/lib/factory_client/factory_task_code.py:32-33` |
-| [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch. | `src/lib/factory_client/factory_workspaces.py:49-53` |
+| [`WorkspaceConflict`](factory_client/factory_workspaces.py.md#interface-WorkspaceConflict) | class | ×3 | ×7 | The files that conflict with the workspace's target branch, as the browser gets them. | `src/lib/factory_client/factory_workspaces.py:87-91` |
+| [`WorkspaceReview`](factory_client/factory_workspaces.py.md#interface-WorkspaceReview) | class | ×3 | ×9 | The workspace's review: running, or done with its verdict and findings. | `src/lib/factory_client/factory_workspaces.py:137-169` |
 | [`DiffStart`](factory_client/factory_task_code.py.md#interface-DiffStart) | unknown | ×2 | ×3 |  | `src/lib/factory_client/factory_task_code.py` |
-| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:45-46` |
-| [`LANDABLE_STATES`](factory_client/factory_workspaces.py.md#interface-LANDABLE_STATES) | constant | ×2 | ×2 |  | `src/lib/factory_client/factory_workspaces.py:24` |
-| [`RecordedConflict`](factory_client/factory_workspaces.py.md#interface-RecordedConflict) | class | ×2 | ×4 | A conflict as the factory records it. | `src/lib/factory_client/factory_workspaces.py:56-62` |
+| [`FactoryBusy`](factory_client/factory_workspaces.py.md#interface-FactoryBusy) | class | ×2 | ×3 | No free slot, or a session's turn still holds the workspace. | `src/lib/factory_client/factory_workspaces.py:83-84` |
+| [`FindingAnswer`](factory_client/generated_models.py.md#interface-FindingAnswer) | class | ×2 | ×5 |  | `src/lib/factory_client/generated_models.py:284-290` |
+| [`FindingRuling`](factory_client/generated_models.py.md#interface-FindingRuling) | class | ×2 | ×2 |  | `src/lib/factory_client/generated_models.py:300-306` |
+| [`FindingTranslation`](factory_client/generated_models.py.md#interface-FindingTranslation) | class | ×2 | ×6 |  | `src/lib/factory_client/generated_models.py:331-335` |
+| [`LANDABLE_STATES`](factory_client/factory_workspaces.py.md#interface-LANDABLE_STATES) | constant | ×2 | ×2 |  | `src/lib/factory_client/factory_workspaces.py:42` |
+| [`RecordedConflict`](factory_client/generated_models.py.md#interface-RecordedConflict) | class | ×2 | ×4 |  | `src/lib/factory_client/generated_models.py:28-34` |
 | [`TaskDiff`](factory_client/factory_task_code.py.md#interface-TaskDiff) | class | ×2 | ×2 | *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit. | `src/lib/factory_client/factory_task_code.py:56-64` |
-| [`UnknownToFactory`](factory_client/factory_workspaces.py.md#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace. | `src/lib/factory_client/factory_workspaces.py:37-38` |
-| [`WorkspaceReview`](factory_client/factory_workspaces.py.md#interface-WorkspaceReview) | class | ×2 | ×6 | The workspace's review; `has_brief` when it was given the agent's brief. | `src/lib/factory_client/factory_workspaces.py:78-84` |
-| [`WorkspaceTargets`](factory_client/factory_workspaces.py.md#interface-WorkspaceTargets) | class | ×2 | ×3 | The branches a workspace can fork from and land on; `current` is the checkout's own, preselected. | `src/lib/factory_client/factory_workspaces.py:161-171` |
+| [`UnknownToFactory`](factory_client/factory_workspaces.py.md#interface-UnknownToFactory) | class | ×2 | ×5 | The factory knows no such repository, target branch or workspace. | `src/lib/factory_client/factory_workspaces.py:75-76` |
+| [`WorkspaceFinding`](factory_client/factory_workspaces.py.md#interface-WorkspaceFinding) | class | ×2 | ×14 | A finding of a workspace's review; `file` is empty when an older factory's line named none. | `src/lib/factory_client/factory_workspaces.py:113-134` |
+| [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×2 | ×3 | The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed on the… | `src/lib/factory_client/factory_workspaces.py:94-110` |
+| [`WorkspaceTargets`](factory_client/generated_models.py.md#interface-WorkspaceTargets) | class | ×2 | ×3 | The branches a workspace can fork from and land on; `current` is the one it takes when none is named. | `src/lib/factory_client/generated_models.py:16-22` |
 | [`factory_home`](factory_client/factory_changes.py.md#interface-factory_home) | function | ×2 | ×3 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`task_diff`](factory_client/factory_task_code.py.md#interface-task_diff) | function | ×2 | ×2 | The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files. | `src/lib/factory_client/factory_task_code.py:183-199` |
-| [`ENDED_STATES`](factory_client/factory_workspaces.py.md#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:20` |
+| [`ENDED_STATES`](factory_client/factory_workspaces.py.md#interface-ENDED_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:38` |
 | [`FactoryChanges`](factory_client/factory_changes.py.md#interface-FactoryChanges) | class | ×1 | ×3 | One watch of the factory's state for all listeners, running while there is one. | `src/lib/factory_client/factory_changes.py:265-386` |
-| [`GateProgress`](factory_client/factory_workspaces.py.md#interface-GateProgress) | class | ×1 | ×1 | How far the gates of a landing or full run are. | `src/lib/factory_client/factory_workspaces.py:116-134` |
-| [`NoWorktreeHere`](factory_client/factory_workspaces.py.md#interface-NoWorktreeHere) | class | ×1 | ×2 | The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`. | `src/lib/factory_client/factory_workspaces.py:41-42` |
-| [`SYNCABLE_STATES`](factory_client/factory_workspaces.py.md#interface-SYNCABLE_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:23` |
+| [`FindingToSettle`](factory_client/generated_models.py.md#interface-FindingToSettle) | class | ×1 | ×3 | One earlier finding as a review is given it. | `src/lib/factory_client/generated_models.py:309-319` |
+| [`GateProgress`](factory_client/generated_models.py.md#interface-GateProgress) | class | ×1 | ×1 | How far the gates of a landing or full run are. | `src/lib/factory_client/generated_models.py:191-206` |
+| [`ListedDecision`](factory_client/generated_models.py.md#interface-ListedDecision) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:274-277` |
+| [`ListedDecisions`](factory_client/generated_models.py.md#interface-ListedDecisions) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:280-281` |
+| [`ListedTasks`](factory_client/generated_models.py.md#interface-ListedTasks) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:231-232` |
+| [`NoWorktreeHere`](factory_client/factory_workspaces.py.md#interface-NoWorktreeHere) | class | ×1 | ×2 | The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`. | `src/lib/factory_client/factory_workspaces.py:79-80` |
+| [`RemovedTask`](factory_client/generated_models.py.md#interface-RemovedTask) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:258-260` |
+| [`Ruling`](factory_client/generated_models.py.md#interface-Ruling) | class | ×1 | ×3 |  | `src/lib/factory_client/generated_models.py:293-297` |
+| [`SEVERITIES`](factory_client/factory_workspaces.py.md#interface-SEVERITIES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:53` |
+| [`SYNCABLE_STATES`](factory_client/factory_workspaces.py.md#interface-SYNCABLE_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:41` |
+| [`TaskDiffBase`](factory_client/generated_models.py.md#interface-TaskDiffBase) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:253-255` |
+| [`TaskLocation`](factory_client/generated_models.py.md#interface-TaskLocation) | class | ×1 | ×2 | Where a task's code is, of the answer of `tasks.get`. | `src/lib/factory_client/generated_models.py:240-250` |
 | [`Topics`](factory_client/factory_changes.py.md#interface-Topics) | unknown | ×1 | ×1 |  | `src/lib/factory_client/factory_changes.py` |
-| [`WORKING_STATES`](factory_client/factory_workspaces.py.md#interface-WORKING_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:21` |
-| [`Workspace`](factory_client/factory_workspaces.py.md#interface-Workspace) | class | ×1 | ×2 | A workspace as the factory reports it. | `src/lib/factory_client/factory_workspaces.py:155-158` |
-| [`WorkspaceBase`](factory_client/factory_workspaces.py.md#interface-WorkspaceBase) | class | ×1 | ×1 | What every model of a workspace shares; `path` is None once it is released. | `src/lib/factory_client/factory_workspaces.py:137-152` |
-| [`WorkspaceLanding`](factory_client/factory_workspaces.py.md#interface-WorkspaceLanding) | class | ×1 | ×1 | The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch. | `src/lib/factory_client/factory_workspaces.py:65-75` |
+| [`TranslatedFinding`](factory_client/generated_models.py.md#interface-TranslatedFinding) | class | ×1 | ×1 |  | `src/lib/factory_client/generated_models.py:322-328` |
+| [`WORKING_STATES`](factory_client/factory_workspaces.py.md#interface-WORKING_STATES) | constant | ×1 | ×1 |  | `src/lib/factory_client/factory_workspaces.py:39` |
+| [`Workspace`](factory_client/generated_models.py.md#interface-Workspace) | class | ×1 | ×2 | A workspace as the factory reports it, without what only its other clients read. | `src/lib/factory_client/generated_models.py:148-171` |
+| [`WorkspaceBase`](factory_client/generated_models.py.md#interface-WorkspaceBase) | class | ×1 | ×1 | What a workspace of the factory and one shown in the browser have in common. | `src/lib/factory_client/generated_models.py:126-145` |
+| [`WorkspaceTargets`](factory_client/generated_models.py.md#interface-WorkspaceTargets) | re-export | ×1 | ×1 | from src/lib/factory_client/generated_models.py | `src/lib/factory_client/factory_workspaces.py:34` |
 | [`export_task_code`](factory_client/factory_task_code.py.md#interface-export_task_code) | function | ×1 | ×1 | Write the files of the task's head into *destination*, which must not exist yet. | `src/lib/factory_client/factory_task_code.py:202-212` |
-| [`factory_actions`](factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:88-93` |
-| [`factory_call`](factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:42-50` |
+| [`factory_actions`](factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
+| [`factory_call`](factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
+| [`is_rejecting`](factory_client/factory_workspaces.py.md#interface-is_rejecting) | function | ×1 | ×1 | Whether a finding of *severity* rejects the work; only the lowest does not. | `src/lib/factory_client/factory_workspaces.py:70-72` |
 | [`require_diffable`](factory_client/factory_task_code.py.md#interface-require_diffable) | function | ×1 | ×1 | Raise `TaskCodeUnavailable` unless the task is merged, or has a target and a branch with a commit. | `src/lib/factory_client/factory_task_code.py:109-118` |
 | [`sessions_with_subagents`](factory_client/factory_supervisors.py.md#interface-sessions_with_subagents) | function | ×1 | ×1 | The sessions a scout or explainer works for now, not counting those that work for waves, tasks and plans. | `src/lib/factory_client/factory_supervisors.py:21-24` |
 | [`supervisor_session_ids`](factory_client/factory_supervisors.py.md#interface-supervisor_session_ids) | function | ×1 | ×1 |  | `src/lib/factory_client/factory_supervisors.py:15-18` |
 | [`task_folder`](factory_client/factory_task_code.py.md#interface-task_folder) | function | ×1 | ×1 | The folder that holds the task's code now: its worktree, or the repository's checkout once it merged. | `src/lib/factory_client/factory_task_code.py:77-84` |
 
-**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:29-39` · class · ×5 files · ×5 uses
+**`FactoryCallError`** · `src/lib/factory_client/factory_cli.py:31-41` · class · ×5 files · ×5 uses
 
 ```python
 class FactoryCallError(RuntimeError)
@@ -95,7 +112,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:25-26` · class · ×5 files · ×5 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×5 files · ×5 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -119,17 +136,28 @@ class TaskCodeUnavailable(LookupError)
 
 The task's code or its base cannot be found any more (or yet).
 
-**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:49-53` · class · ×3 files · ×7 uses
+**`WorkspaceConflict`** · `src/lib/factory_client/factory_workspaces.py:87-91` · class · ×3 files · ×7 uses
 
 ```python
 class WorkspaceConflict(BaseModel)
 ```
 
-The files that conflict with the workspace's target branch.
+The files that conflict with the workspace's target branch, as the browser gets them.
+
+**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:137-169` · class · ×3 files · ×9 uses
+
+```python
+class WorkspaceReview(BaseModel)
+```
+
+The workspace's review: running, or done with its verdict and findings.
+
+- `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
+- `has_brief`: the agent's brief went with it
 
 **`DiffStart`** · `src/lib/factory_client/factory_task_code.py` · unknown · ×2 files · ×3 uses
 
-**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:45-46` · class · ×2 files · ×3 uses
+**`FactoryBusy`** · `src/lib/factory_client/factory_workspaces.py:83-84` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryBusy(FactoryCallError)
@@ -137,19 +165,35 @@ class FactoryBusy(FactoryCallError)
 
 No free slot, or a session's turn still holds the workspace.
 
-**`LANDABLE_STATES`** · `src/lib/factory_client/factory_workspaces.py:24` · constant · ×2 files · ×2 uses
+**`FindingAnswer`** · `src/lib/factory_client/generated_models.py:284-290` · class · ×2 files · ×5 uses
+
+```python
+class FindingAnswer(AnswerModel)
+```
+
+**`FindingRuling`** · `src/lib/factory_client/generated_models.py:300-306` · class · ×2 files · ×2 uses
+
+```python
+class FindingRuling(AnswerModel)
+```
+
+**`FindingTranslation`** · `src/lib/factory_client/generated_models.py:331-335` · class · ×2 files · ×6 uses
+
+```python
+class FindingTranslation(AnswerModel)
+```
+
+**`LANDABLE_STATES`** · `src/lib/factory_client/factory_workspaces.py:42` · constant · ×2 files · ×2 uses
 
 ```python
 LANDABLE_STATES: frozenset[WorkspaceState]
 ```
 
-**`RecordedConflict`** · `src/lib/factory_client/factory_workspaces.py:56-62` · class · ×2 files · ×4 uses
+**`RecordedConflict`** · `src/lib/factory_client/generated_models.py:28-34` · class · ×2 files · ×4 uses
 
 ```python
-class RecordedConflict(WorkspaceConflict)
+class RecordedConflict(AnswerModel)
 ```
-
-A conflict as the factory records it.
 
 **`TaskDiff`** · `src/lib/factory_client/factory_task_code.py:56-64` · class · ×2 files · ×2 uses
 
@@ -159,7 +203,7 @@ class TaskDiff(BaseModel)
 
 *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit.
 
-**`UnknownToFactory`** · `src/lib/factory_client/factory_workspaces.py:37-38` · class · ×2 files · ×5 uses
+**`UnknownToFactory`** · `src/lib/factory_client/factory_workspaces.py:75-76` · class · ×2 files · ×5 uses
 
 ```python
 class UnknownToFactory(FactoryCallError)
@@ -167,23 +211,30 @@ class UnknownToFactory(FactoryCallError)
 
 The factory knows no such repository, target branch or workspace.
 
-**`WorkspaceReview`** · `src/lib/factory_client/factory_workspaces.py:78-84` · class · ×2 files · ×6 uses
+**`WorkspaceFinding`** · `src/lib/factory_client/factory_workspaces.py:113-134` · class · ×2 files · ×14 uses
 
 ```python
-class WorkspaceReview(BaseModel)
+class WorkspaceFinding(Finding)
 ```
 
-The workspace's review; `has_brief` when it was given the agent's brief.
+A finding of a workspace's review; `file` is empty when an older factory's line named none.
 
-**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:161-171` · class · ×2 files · ×3 uses
+**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:94-110` · class · ×2 files · ×3 uses
 
 ```python
-class WorkspaceTargets(BaseModel)
+class WorkspaceLanding(BaseModel)
 ```
 
-The branches a workspace can fork from and land on; `current` is the checkout's own, preselected.
+The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+on the branch.
 
-`no_worktree` says why a session gets none: no committed `factory.yaml`, or one with `worktree: false`.
+**`WorkspaceTargets`** · `src/lib/factory_client/generated_models.py:16-22` · class · ×2 files · ×3 uses
+
+```python
+class WorkspaceTargets(AnswerModel)
+```
+
+The branches a workspace can fork from and land on; `current` is the one it takes when none is named.
 
 **`factory_home`** · `src/lib/factory_client/factory_changes.py:110-112` · function · ×2 files · ×3 uses
 
@@ -205,7 +256,7 @@ factory_base : str | None
     str -> the commit the factory diffs an unmerged task against; a merged task ignores it
     None -> where the task's branch left its target
 
-**`ENDED_STATES`** · `src/lib/factory_client/factory_workspaces.py:20` · constant · ×1 files · ×1 uses
+**`ENDED_STATES`** · `src/lib/factory_client/factory_workspaces.py:38` · constant · ×1 files · ×1 uses
 
 ```python
 ENDED_STATES: frozenset[WorkspaceState]
@@ -221,21 +272,41 @@ One watch of the factory's state for all listeners, running while there is one.
 
 Changes within `window_seconds` are one notice. Without given roots it watches the machine's factory and memory store.
 
-**`GateProgress`** · `src/lib/factory_client/factory_workspaces.py:116-134` · class · ×1 files · ×1 uses
+**`FindingToSettle`** · `src/lib/factory_client/generated_models.py:309-319` · class · ×1 files · ×3 uses
 
 ```python
-class GateProgress(BaseModel)
+class FindingToSettle(AnswerModel)
+```
+
+One earlier finding as a review is given it.
+
+**`GateProgress`** · `src/lib/factory_client/generated_models.py:191-206` · class · ×1 files · ×1 uses
+
+```python
+class GateProgress(AnswerModel)
 ```
 
 How far the gates of a landing or full run are.
 
-- `gates`: all of them as command lines, in the order they run; the first `finished` ones are done
-- `started_at`: when the next one started, None while it waits
-- `usual_ms`: how long each usually takes, None when unknown
-- `took_ms`: how long each finished one took, None when unknown
-- `status`: what the landing does while no gate runs
+**`ListedDecision`** · `src/lib/factory_client/generated_models.py:274-277` · class · ×1 files · ×1 uses
 
-**`NoWorktreeHere`** · `src/lib/factory_client/factory_workspaces.py:41-42` · class · ×1 files · ×2 uses
+```python
+class ListedDecision(AnswerModel)
+```
+
+**`ListedDecisions`** · `src/lib/factory_client/generated_models.py:280-281` · class · ×1 files · ×1 uses
+
+```python
+class ListedDecisions(AnswerModel)
+```
+
+**`ListedTasks`** · `src/lib/factory_client/generated_models.py:231-232` · class · ×1 files · ×1 uses
+
+```python
+class ListedTasks(AnswerModel)
+```
+
+**`NoWorktreeHere`** · `src/lib/factory_client/factory_workspaces.py:79-80` · class · ×1 files · ×2 uses
 
 ```python
 class NoWorktreeHere(FactoryCallError)
@@ -243,43 +314,77 @@ class NoWorktreeHere(FactoryCallError)
 
 The repository's sessions work in its main checkout: no committed `factory.yaml`, or one with `worktree: false`.
 
-**`SYNCABLE_STATES`** · `src/lib/factory_client/factory_workspaces.py:23` · constant · ×1 files · ×1 uses
+**`RemovedTask`** · `src/lib/factory_client/generated_models.py:258-260` · class · ×1 files · ×1 uses
+
+```python
+class RemovedTask(AnswerModel)
+```
+
+**`Ruling`** · `src/lib/factory_client/generated_models.py:293-297` · class · ×1 files · ×3 uses
+
+```python
+class Ruling(AnswerModel)
+```
+
+**`SEVERITIES`** · `src/lib/factory_client/factory_workspaces.py:53` · constant · ×1 files · ×1 uses
+
+```python
+SEVERITIES: tuple[Severity, ...]
+```
+
+**`SYNCABLE_STATES`** · `src/lib/factory_client/factory_workspaces.py:41` · constant · ×1 files · ×1 uses
 
 ```python
 SYNCABLE_STATES: frozenset[WorkspaceState]
 ```
 
+**`TaskDiffBase`** · `src/lib/factory_client/generated_models.py:253-255` · class · ×1 files · ×1 uses
+
+```python
+class TaskDiffBase(AnswerModel)
+```
+
+**`TaskLocation`** · `src/lib/factory_client/generated_models.py:240-250` · class · ×1 files · ×2 uses
+
+```python
+class TaskLocation(AnswerModel)
+```
+
+Where a task's code is, of the answer of `tasks.get`.
+
 **`Topics`** · `src/lib/factory_client/factory_changes.py` · unknown · ×1 files · ×1 uses
 
-**`WORKING_STATES`** · `src/lib/factory_client/factory_workspaces.py:21` · constant · ×1 files · ×1 uses
+**`TranslatedFinding`** · `src/lib/factory_client/generated_models.py:322-328` · class · ×1 files · ×1 uses
+
+```python
+class TranslatedFinding(AnswerModel)
+```
+
+**`WORKING_STATES`** · `src/lib/factory_client/factory_workspaces.py:39` · constant · ×1 files · ×1 uses
 
 ```python
 WORKING_STATES: frozenset[WorkspaceState]
 ```
 
-**`Workspace`** · `src/lib/factory_client/factory_workspaces.py:155-158` · class · ×1 files · ×2 uses
+**`Workspace`** · `src/lib/factory_client/generated_models.py:148-171` · class · ×1 files · ×2 uses
 
 ```python
-class Workspace(WorkspaceBase)
+class Workspace(AnswerModel)
 ```
 
-A workspace as the factory reports it.
+A workspace as the factory reports it, without what only its other clients read.
 
-**`WorkspaceBase`** · `src/lib/factory_client/factory_workspaces.py:137-152` · class · ×1 files · ×1 uses
+**`WorkspaceBase`** · `src/lib/factory_client/generated_models.py:126-145` · class · ×1 files · ×1 uses
 
 ```python
-class WorkspaceBase(BaseModel)
+class WorkspaceBase(AnswerModel)
 ```
 
-What every model of a workspace shares; `path` is None once it is released.
+What a workspace of the factory and one shown in the browser have in common.
 
-**`WorkspaceLanding`** · `src/lib/factory_client/factory_workspaces.py:65-75` · class · ×1 files · ×1 uses
+**`WorkspaceTargets`** · `src/lib/factory_client/factory_workspaces.py:34` · re-export · ×1 files · ×1 uses
 
-```python
-class WorkspaceLanding(BaseModel)
-```
-
-The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch.
+Defined in [`src/lib/factory_client/generated_models.py`](factory_client/generated_models.py.md#interface-WorkspaceTargets)
 
 **`export_task_code`** · `src/lib/factory_client/factory_task_code.py:202-212` · function · ×1 files · ×1 uses
 
@@ -289,7 +394,7 @@ def export_task_code(task: FactoryTaskRef, destination: Path) -> None
 
 Write the files of the task's head into *destination*, which must not exist yet.
 
-**`factory_actions`** · `src/lib/factory_client/factory_cli.py:88-93` · function · ×1 files · ×1 uses
+**`factory_actions`** · `src/lib/factory_client/factory_cli.py:98-103` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_actions() -> dict[str, Any]
@@ -297,13 +402,21 @@ async def factory_actions() -> dict[str, Any]
 
 Each action by name: its summary, the JSON schema of its params and whether it changes anything.
 
-**`factory_call`** · `src/lib/factory_client/factory_cli.py:42-50` · function · ×1 files · ×1 uses
+**`factory_call`** · `src/lib/factory_client/factory_cli.py:44-52` · function · ×1 files · ×1 uses
 
 ```python
 async def factory_call(action: str, params: dict[str, Any], origin: str | None = None) -> Any
 ```
 
 The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
+
+**`is_rejecting`** · `src/lib/factory_client/factory_workspaces.py:70-72` · function · ×1 files · ×1 uses
+
+```python
+def is_rejecting(severity: Severity) -> bool
+```
+
+Whether a finding of *severity* rejects the work; only the lowest does not.
 
 **`require_diffable`** · `src/lib/factory_client/factory_task_code.py:109-118` · function · ×1 files · ×1 uses
 

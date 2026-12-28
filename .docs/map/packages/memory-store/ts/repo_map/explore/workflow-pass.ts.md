@@ -7,6 +7,7 @@ Following a workflow from trigger to result shows duplication and slow paths tha
 Consumes:
 - The scout log, its only memory of lists and explored workflows
 - The recorded scout runs, which survive an abort and retry a refused job once
+- The agents' answer contracts `workflow_list` for the list and `code_findings` for a followed workflow
 - An exploration the caller has started, which takes the findings
 - The rules on findings; those on findings already known go to the scouts that follow a workflow, not to the one that lists them
 
@@ -26,7 +27,7 @@ State:
 Facts:
 - The last usable list of the same scope is kept and reused, also an empty one, so a later run of the exploration makes no new list
 - A workflow counts as explored once a scout of it was settled without a failure, whatever scope it was started for; the report lists those explored before in any scope
-- A list is refused as a whole when it has more than 20 entries, a repeated name, an untracked file or an entry with no file in the scope
+- A list is refused as a whole when it does not fit its contract (which caps it at 20 entries) or, checked here, has a repeated name, an untracked file or an entry with no file in the scope
 
 ## Directory
 
@@ -34,13 +35,13 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/records.ts`](records.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/git.ts`](../git.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
-- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/types.ts`](../scouting/types.ts.md)

@@ -2,5 +2,12 @@
   "name": "agent-definitions",
   "version": "0.1.0",
   "private": true,
-  "description": "The agent definitions, a package so that the factory can depend on it: a factory release holds the workspace members, and commits to the factory's workspace dependencies wait for a promotion."
+  "type": "module",
+  "exports": {
+    "./contracts": "./contracts/index.ts"
+  },
+  "dependencies": {
+    "harness-bridge": "workspace:*"
+  },
+  "description": "The agent definitions and the contracts of their hand-overs, a package so that the factory can depend on it: a factory release holds the workspace members, and commits to the factory's workspace dependencies wait for a promotion."
 }

@@ -25,7 +25,7 @@ A request arrives at the routes in `index.ts`, which hand its body to the shared
 
 | Name                                                    | Description |
 | ------------------------------------------------------- | --- |
-| [`cheapModel.ts`](gateway/cheapModel.ts.md)             | Asks a cheap language model one question, for small chores such as choosing a folder for a note. |
+| [`cheapModel.ts`](gateway/cheapModel.ts.md)             | Asks a cheap language model one question, for small chores that need no agent. |
 | [`completionBridge.ts`](gateway/completionBridge.ts.md) | Builds the one completion backend of this genai-host, which runs model calls through Pi. |
 | [`extension.ts`](gateway/extension.ts.md)               | Locates the Pi extension that offers a Pi child process this genai-host's models for providers it has no login for. |
 | [`index.ts`](gateway/index.ts.md)                       | Serves genai-host's OpenAI-style HTTP routes for chat completions and the model list, plus provider quota. |
@@ -48,9 +48,9 @@ A request arrives at the routes in `index.ts`, which hand its body to the shared
 | --- | --- | --- | --- | --- | --- |
 | [`PreviewPin`](gateway/previewModel.ts.md#interface-PreviewPin) | type | ×2 | ×3 |  | `genai-host/src/gateway/previewModel.ts:29-35` |
 | [`PREVIEW_PIN`](gateway/previewModel.ts.md#interface-PREVIEW_PIN) | constant | ×1 | ×1 |  | `genai-host/src/gateway/previewModel.ts:64-65` |
-| [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 |  | `genai-host/src/gateway/cheapModel.ts:18-24` |
+| [`askCheapModel`](gateway/cheapModel.ts.md#interface-askCheapModel) | function | ×1 | ×1 |  | `genai-host/src/gateway/cheapModel.ts:23-28` |
 | [`completionBridge`](gateway/completionBridge.ts.md#interface-completionBridge) | constant | ×1 | ×1 | Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up. | `genai-host/src/gateway/completionBridge.ts:31-33` |
-| [`handleCheapAnswer`](gateway/cheapModel.ts.md#interface-handleCheapAnswer) | function | ×1 | ×1 | `POST /cheap/answers {request}` -> `{text}`; `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:27-33` |
+| [`handleCheapAnswer`](gateway/cheapModel.ts.md#interface-handleCheapAnswer) | function | ×1 | ×1 | `POST /cheap/answers {request, contract}` -> `CheapAnswer`; `undefined` for any other path. | `genai-host/src/gateway/cheapModel.ts:31-53` |
 | [`handleGateway`](gateway/index.ts.md#interface-handleGateway) | constant | ×1 | ×1 |  | `genai-host/src/gateway/index.ts:148` |
 
 **`PreviewPin`** · `genai-host/src/gateway/previewModel.ts:29-35` · type · ×2 files · ×3 uses
@@ -65,7 +65,7 @@ export type PreviewPin
 export const PREVIEW_PIN: PreviewPin | undefined
 ```
 
-**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:18-24` · function · ×1 files · ×1 uses
+**`askCheapModel`** · `genai-host/src/gateway/cheapModel.ts:23-28` · function · ×1 files · ×1 uses
 
 ```ts
 export async function askCheapModel(request: string): Promise<string>
@@ -79,13 +79,17 @@ export const completionBridge: CompletionBridge
 
 Bills a completion to the account Pi is switched to, or to an API key once all accounts are used up.
 
-**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:27-33` · function · ×1 files · ×1 uses
+**`handleCheapAnswer`** · `genai-host/src/gateway/cheapModel.ts:31-53` · function · ×1 files · ×1 uses
 
 ```ts
-export async function handleCheapAnswer(request: Request, url: URL): Promise<Response | undefined>
+export async function handleCheapAnswer(
+  request: Request,
+  url: URL,
+  bridge: Pick<Completer, "complete"> = completionBridge,
+): Promise<Response | undefined>
 ```
 
-`POST /cheap/answers {request}` -> `{text}`; `undefined` for any other path.
+`POST /cheap/answers {request, contract}` -> `CheapAnswer`; `undefined` for any other path.
 
 **`handleGateway`** · `genai-host/src/gateway/index.ts:148` · constant · ×1 files · ×1 uses
 

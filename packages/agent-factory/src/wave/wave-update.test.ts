@@ -4,10 +4,10 @@ import { rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { callAction } from "../core.ts";
 import { callFactoryTool } from "../actions/factory-tool.ts";
-import { launchSpec } from "./wave-update.ts";
+import { launchSpec, taskRunWave } from "./wave-update.ts";
 import { expectError, RUN, until } from "../base/base-test-kit.ts";
 import { approvedPlanStore, caseDir, fakeRecord, makeRepo, messagesTaken, runnerHolding, TASK_ENTRY, useCoreFixture, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
-import { writeTask, type TaskRecord } from "../task/tasks.ts";
+import { readTask, writeTask, type TaskRecord } from "../task/tasks.ts";
 import type { FactoryErrorCode } from "../base/util.ts";
 import type { WaveTaskEntry } from "./wave-record.ts";
 import { liveWaveRunners, waveLockPath, appendWaveEvent, createWave, readWave, RECENT_WAVES_MS } from "./wave-store.ts";
@@ -51,6 +51,31 @@ async function fakeRunner(id: string): Promise<() => Promise<void>> {
     await child.exited;
   };
 }
+
+test("a minors task's run gets the ids of its points, another task's none", async () => {
+  const { id, ids } = await writtenWave(1, [spec("a")], ["a"]);
+  const minors = spec("minors-1");
+  await appendWaveEvent(id, { kind: "tasks", tasks: [minors], by: "plan", points: ["p1", "p2"] });
+  const given = await readTask(ids.get("a")!);
+  const pointIdsOf = async (record: TaskRecord) => (await taskRunWave(record))?.pointIds;
+  expect([await pointIdsOf(given), await pointIdsOf({ ...given, id: minors.id })]).toEqual([[], ["p1", "p2"]]);
+});
+
+test("a task running after a rejecting final review is given that review's rejecting ids, one of an approved wave none", async () => {
+  const { id, ids } = await writtenWave(2, [spec("a")], ["a"]);
+  const record = await readTask(ids.get("a")!);
+  const finding = (findingId: string, severity: "high" | "medium") => ({ id: findingId, file: "a.ts", line: 1, severity, claim: "x", failing_scenario: null, fix: null });
+  const review = async (verdict: "approved" | "rejected" | "failed", findings: ReturnType<typeof finding>[]) => {
+    const agent = { tier: "big" as const, model: "test/reviewer", thinking: null };
+    const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
+    await appendWaveEvent(id, { kind: "review", round: 1, scope: "whole", commit: "abc", sessionId: "s", agent, verdict, status: verdict === "failed" ? "malformed" : "ok", findings, usage, wallMs: 0 });
+    return (await taskRunWave(record))?.rejectedFindingIds;
+  };
+  expect(await review("rejected", [finding("r1", "high"), finding("m1", "medium")])).toEqual(["r1"]);
+  // A failed review judged nothing.
+  expect(await review("failed", [])).toEqual(["r1"]);
+  expect(await review("approved", [finding("m1", "medium")])).toEqual([]);
+});
 
 describe("tasks.update", () => {
   test("a pending task changes; a started, launching or recorded one and a task of an ended wave are refused", async () => {

@@ -15,6 +15,7 @@ function tokenUsage(usage: Usage): TokenUsage {
     total_tokens: prompt + usage.output,
     prompt_tokens_details: { cached_tokens: usage.cacheRead, cache_creation_tokens: usage.cacheWrite },
     completion_tokens_details: usage.reasoning === undefined ? undefined : { reasoning_tokens: usage.reasoning },
+    cost_usd: usage.cost.total,
   };
 }
 

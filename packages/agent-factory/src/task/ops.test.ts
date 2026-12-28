@@ -182,7 +182,7 @@ describe("the merge step", () => {
     let asked = 0;
     pi.deps.wave = async () => {
       asked += 1;
-      return { id: "w", mergeRefusal: "its wave is reviewing", testFiles: [], key: null, plan: null };
+      return { id: "w", mergeRefusal: "its wave is reviewing", testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] };
     };
     const main = gitIn(repo, "rev-parse", "main");
     const files = await loadTaskFiles(new CommandRunner().run, worktree, main);
@@ -210,7 +210,7 @@ describe("the merge step", () => {
     const main = gitIn(repo, "rev-parse", "main");
     const pi = fake(worktree);
     pi.holdTask("running");
-    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null });
+    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] });
     writeFileSync(join(worktree, "task.txt"), "work\n");
     const files = await loadTaskFiles(new CommandRunner().run, worktree, main);
     const steps = pipelineSteps(pi.deps, pi.deps.session.snapshot!.task, files, false);
@@ -252,7 +252,7 @@ describe("hooks.after_land at a task's merge", () => {
     const pi = fake(worktree);
     pi.holdTask("merging");
     if (taskRecord) pi.deps.taskRecord = taskRecord;
-    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null });
+    pi.deps.wave = async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan: null, pointIds: [], rejectedFindingIds: [] });
     pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
     writeFileSync(join(worktree, "task.txt"), "work\n");
     await finishMerge(pi.deps, pi.deps.session.snapshot!);
@@ -424,7 +424,7 @@ describe("an unexpected error blocks the task with its text", () => {
     const pi = fake(dir);
     pi.holdTask("running");
 
-    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, answer: "feat: add task file" }, asked);
+    const { result, commitAsk } = await endRound(pi.deps, pi.deps.session.snapshot!, { stopReason: null, commitMessage: { title: "feat: add task file", body: "" } }, asked);
 
     expect(result.entries).toEqual([expect.objectContaining({ customType: "factory-state", data: { state: "blocked", round: 1, reason: expect.stringMatching(/^pipeline_error: .*not a git repository/s) } })]);
     expect([result.continue, commitAsk]).toEqual([false, undefined]);
@@ -497,7 +497,7 @@ describe("the task's signal in a Pi process", () => {
         },
       },
       modelRegistry: { find: (provider: string, id: string) => ({ provider, id }), hasConfiguredAuth: () => true },
-      sessionManager: { getSessionId: () => `session-${TASK_ID}`, getSessionFile: () => sessionPath, getBranch: () => branch },
+      sessionManager: { getSessionId: () => `session-${TASK_ID}`, getSessionFile: () => sessionPath, getBranch: () => branch, getEntries: () => branch },
     };
     return {
       session: createTaskSession(pi as never, () => undefined),
@@ -555,11 +555,12 @@ describe("the task's signal in a Pi process", () => {
 
       await message();
       writeFileSync(join(worktree, "task.txt"), "work\n");
+      await call("coder_done", { done: "task.txt is there", open_points: [] });
       await endTurn();
       session.agentStart(ctx);
       expect(isSignalled()).toBe(true);
 
-      answer("feat: add the task file");
+      await call("commit_message", { title: "feat: add the task file", body: "" });
       await endTurn();
       expect(lastState()).toBe("merging");
       await session.settled({ aborted: false } as never, ctx);
@@ -614,19 +615,19 @@ describe("cancelTask", () => {
 });
 
 describe("applyReviewed", () => {
-  const review = (severities: ("blocker" | "major" | "minor")[]) => {
+  const review = (severities: ("critical" | "high" | "medium")[]) => {
     const findings = severities.map((severity) => ({ file: "task.txt", line: 1, severity, text: `${severity} problem` }));
-    return { round: 1, status: "ok", approved: severities.every((severity) => severity === "minor"), findings, model: null, sessionFile: null, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, wallMs: 1 };
+    return { round: 1, status: "ok", approved: severities.every((severity) => severity === "medium"), findings, model: null, sessionFile: null, usage: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0, cost: 0.1 }, wallMs: 1 };
   };
-  const command = (severities: ("blocker" | "major" | "minor")[], round = 1) => JSON.stringify({ round, review: review(severities) });
+  const command = (severities: ("critical" | "high" | "medium")[], round = 1) => JSON.stringify({ round, review: review(severities) });
 
   test("a verdict for another round, or a task not reviewing, changes nothing: delivered twice is applied once", async () => {
     const pi = fake(dir);
     pi.holdTask("reviewing");
     record(pi.deps, "factory-round", { round: 1, trigger: "start" });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"], 2))).toEqual({ ok: false, error: "the task is not reviewing round 2" });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"]))).toEqual({ ok: true });
-    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["major"]))).toEqual({ ok: false, error: "the task is not reviewing round 1" });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"], 2))).toEqual({ ok: false, error: "the task is not reviewing round 2" });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"]))).toEqual({ ok: true });
+    expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, command(["high"]))).toEqual({ ok: false, error: "the task is not reviewing round 1" });
     expect(pi.states()).toEqual(["reviewing/test", "running/review"]);
     expect(await applyReviewed(pi.deps, pi.deps.session.snapshot!, "{bad")).toMatchObject({ ok: false });
   });

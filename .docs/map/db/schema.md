@@ -85,3 +85,6 @@ Later steps change, replace or drop what earlier ones made, so a single file doe
 | [`0052_claude_api_keys.sql`](schema/0052_claude_api_keys.sql.md)                                     | API keys of the owner's Claude accounts, whose credits pay once every subscription is used up, and what they paid for.… |
 | [`0053_claude_limit_finding.sql`](schema/0053_claude_limit_finding.sql.md)                           | ? |
 | [`0054_claude_switching_host.sql`](schema/0054_claude_switching_host.sql.md)                         | Whether this host may switch the Claude accounts, as its last look found: if not, a refused call asks the other hosts. |
+| [`0055_workspace_review_failure.sql`](schema/0055_workspace_review_failure.sql.md)                   | Why a review failed, so that nothing was judged (contract review-findings): such a round has no verdict and no… |
+| [`0056_workspace_review_translation.sql`](schema/0056_workspace_review_translation.sql.md)           | A review in plain language for the user (contract finding-translation). |
+| [`0057_workspace_review_rulings.sql`](schema/0057_workspace_review_rulings.sql.md)                   | What became of a review's findings, by their ids (contract finding-answers). `findings` holds all that are open after… |

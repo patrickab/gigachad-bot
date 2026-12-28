@@ -8,7 +8,7 @@
 
 - `factory/gates.sh [lint|types|python|frontend|genai-host|packages|openapi|c4]` is the one pipeline: local runs, factory gates (`factory.yaml`) and before a redeploy. Exit 75 means a broken environment, not a failed test.
 - A backend change that alters the API schema needs `npm --prefix src/frontend run openapi:generate`: the `openapi` step fails while `src/frontend/lib/client/generated/openapi.ts` lags behind. The pre-commit hook `.githooks/pre-commit` refuses such a commit; `run.sh` activates it, by hand: `git config core.hooksPath .githooks`.
-- A change of what `packages/agent-factory` publishes (answer types, sample answers, actions) needs `scripts/sync-factory-answers.sh`: the `openapi` step fails while a copy in `src/frontend/lib/factory-answers/` lags behind.
+- A change of what `packages/agent-factory` publishes (answer types, sample answers, actions) or of an `answer-schemas.ts` needs `scripts/sync-factory-answers.sh`: the `openapi` step fails while a copy in `src/frontend/lib/factory-answers/`, a `src/lib/<name>/generated_models.py` or the factory's `generated-answers.ts` lags behind. Never edit these or write a second model of a schema by hand.
 - Python tests lie in `tests/` and in `src/lib/<name>/tests/` (where which: "Packages").
 - A test that reaches the agent engine (`lib.threads.engine` or `repository_index`, also through the backend or a helper) imports both automatic stubs: `from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401`.
 - One test: `factory/gates.sh tests/test_x.py::test_name` (a pytest node id, or a test file under `tests/`, `src/lib/<name>/tests/`, `src/frontend/`, `genai-host/`, `packages/` or `src/c4/`), same hermetic run and throwaway database.

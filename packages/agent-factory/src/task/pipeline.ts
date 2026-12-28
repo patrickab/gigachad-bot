@@ -11,15 +11,16 @@
  * - A round without a change ends `done`, unless the repository's main checkout changed during the task: the coder's
  *   work may sit there, so the task ends `blocked`, naming the changed paths
  */
-import { COMMIT_MESSAGE_PROMPT, commitAnswerMessage, isConventionalTitle } from "./commitmsg.ts";
+import { COMMIT_MESSAGE_PROMPT, commitMessageFallback, isConventionalTitle, type CommitMessage } from "./commitmsg.ts";
 import { protectedPaths, type FactoryConfig } from "../base/config.ts";
 import { runGates, type GateRecord, type GateTree } from "./gates.ts";
 import type { TaskDiff } from "../base/git.ts";
 import type { MapGaps } from "./map-gaps.ts";
 import type { MergeOutcome } from "./merge.ts";
 import type { State } from "../answers.ts";
-import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type Snapshot, type Trigger } from "./state.ts";
-import type { GateData, ReviewData } from "../answers.ts";
+import { commandFeedback, conflictFeedback, conflictMarkersFeedback, CONFLICT_TASKS, customDraft, feedbackDraft, missingHeadersFeedback, missingTestsFeedback, protectedFeedback, reviewFeedback, roundsUsed, stateDraft, COMMIT_ASK_TYPE, type CommitAskDraft, type Draft, type RecordedReview, type Snapshot, type Trigger } from "./state.ts";
+import type { GateData } from "../answers.ts";
+import { readFindings } from "./findings.ts";
 import { errorText, oneLine } from "../base/util.ts";
 
 export interface PipelineSteps {
@@ -67,12 +68,12 @@ export function commitAskDraft(round: number): CommitAskDraft {
 }
 
 /**
- * The entries after the coder answered the commit message ask of a round that passed into `passedInto`: the message
- * (the task title when the answer is not a valid one, or when the task was given a conventional one) and that state, or a message round when a user message is queued.
+ * The entries after the coder was asked for the commit message of a round that passed into `passedInto`: the message
+ * `given` (null: none was accepted, the task title is it; a conventional task title stays its title) and that state, or a message round when a user message is queued.
  */
-export function commitAnswerDrafts(snapshot: Snapshot, answer: string, passedInto: State, pendingMessages: boolean): RoundResult {
+export function commitAnswerDrafts(snapshot: Snapshot, given: CommitMessage | null, passedInto: State, pendingMessages: boolean): RoundResult {
   const { title } = snapshot.task;
-  const answered = commitAnswerMessage(answer, title);
+  const answered = given ?? commitMessageFallback(title);
   // A follow-up run on a merged task is a commit of its own: the task title named the first one.
   const keepsTitle = isConventionalTitle(title) && snapshot.mergedCommit === null;
   const message = keepsTitle ? { ...answered, title } : answered;
@@ -220,20 +221,21 @@ export async function runRound(snapshot: Snapshot, steps: PipelineSteps): Promis
 
 /**
  * The entries of the wave reviewer's verdict on a task resting `reviewing` in the snapshot's round (`/factory
- * reviewed`): the `factory-review` entry, then `merging` when it approves; with a blocker or major finding the next
+ * reviewed`): the `factory-review` entry, then `merging` when it approves; with a rejecting finding the next
  * round and its feedback (only those findings), or `blocked`, `max_rounds: review`, when the run's rounds are used up;
  * `blocked`, `review_<status>` and why the run failed, when the reviewer gave no verdict. `review` null: a task without a review of its own,
  * its turn to merge.
  */
-export function reviewedDrafts(snapshot: Snapshot, review: ReviewData | null): RoundResult {
+export function reviewedDrafts(snapshot: Snapshot, review: RecordedReview | null): RoundResult {
   const { round } = snapshot;
   if (review === null) return { entries: [stateDraft("merging", round, "passed")], continue: false };
-  const entries: Draft[] = [customDraft("factory-review", review)];
+  const findings = readFindings(review.round, review.findings);
+  const entries: Draft[] = [customDraft("factory-review", { ...review, findings })];
   if (review.status !== "ok") {
     const why = review.error === undefined ? "" : `: ${oneLine(review.error)}`;
     return { entries: [...entries, stateDraft("blocked", round, `review_${review.status}${why}`)], continue: false };
   }
   if (review.approved) return { entries: [...entries, stateDraft("merging", round, "approved")], continue: false };
-  const next = nextRound(snapshot, "review", reviewFeedback(round, review.findings.filter((finding) => finding.severity !== "minor")));
+  const next = nextRound(snapshot, "review", reviewFeedback(round, findings, review.earlier, review.rulings));
   return { entries: [...entries, ...next.entries], continue: next.continue };
 }

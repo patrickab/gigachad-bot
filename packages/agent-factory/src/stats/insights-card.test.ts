@@ -38,6 +38,13 @@ test("the card names plan, week, cause, count and time of the standstills, or th
   expect(textOf({ coveredWaves: 0, uncoveredWaves: 3, figures: [] })).toContain("Standstills: unknown (0 waves, unknown for 3 that predate the run facts)\n");
 });
 
+test("an unknown hand-over count reads as unknown, not as 0", () => {
+  const unknown = { expected: 2, accepted: 2, missing: null, malformed: null, refused: null, failed: 0 };
+  const text = insightsCard({ ...ANSWER_SAMPLES.insights, handOvers: { planner: { text: unknown, tool: null } } }).text!;
+  expect(text).toContain("planner text: expected 2, accepted 2, missing unknown, malformed unknown, refused unknown, failed 0\n");
+  expect(text).not.toContain("planner tool");
+});
+
 test("over all waves the text does not grow with the measures; a split puts the comparison first, an empty side unknown", () => {
   const sample = ANSWER_SAMPLES.insights;
   const textOf = (count: number) => insightsCard({ ...sample, comparison: null, measures: Array.from({ length: count }, () => UNKNOWN_MEASURES) }).text;

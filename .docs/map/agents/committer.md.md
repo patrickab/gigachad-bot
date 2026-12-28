@@ -6,7 +6,7 @@ Consumes:
 - harness-bridge's agent file format
 
 Provides:
-- The agent's description, tools and general prompt; the message's format is named by the task
+- The agent's description, tools and general prompt; how the message is handed over is not said here
 
 ## Directory
 

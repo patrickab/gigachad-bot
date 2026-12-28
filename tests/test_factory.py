@@ -496,6 +496,17 @@ def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_pa
     assert client.get(f"/api/factory/tasks/{TASK_ID}/diff").status_code == 409
 
 
+@pytest.mark.parametrize(
+    ("answered", "status"),
+    [({"settings": {"maxRounds": 3}}, 502), ({"state": None, "settings": None}, 409)],
+    ids=["unknown shape", "not started"],
+)
+def test_the_diff_route_tells_an_unknown_task_answer_from_a_task_without_settings(client, host, answered, status):
+    host.tasks[TASK_ID] = _view() | answered
+
+    assert client.get(f"/api/factory/tasks/{TASK_ID}/diff").status_code == status
+
+
 class FakeThreads:
     """Records what a question does with the engine and the thread owners."""
 

@@ -9,10 +9,10 @@
  * - `brainstorm.open` marks the calling session as a factory session of the repository's brainstorm (creating the store);
  *   it has a view, so the supervisor's `factory` tool offers it
  */
-import { arr, bool, map, num, opt, str, unknown } from "harness-bridge/schema";
+import { arr, bool, num, oneOf, opt, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
-import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormAnswer, type BrainstormDetails, type BrainstormRecordName, type BrainstormSlimAnswer, type PlanView } from "../answers.ts";
-import { lookBrainstorm, markBrainstormSession, requireBrainstorm, type Brainstorm } from "../plan/brainstorm.ts";
+import { ANSWER_VERSIONS, BRAINSTORM_RECORDS, type BrainstormAnswer, type BrainstormDetails, type BrainstormSlimAnswer, type PlanView } from "../answers.ts";
+import { lookBrainstorm, markBrainstormSession, recordDataSchema, requireBrainstorm, USER_OPS, type Brainstorm } from "../plan/brainstorm.ts";
 import { lineNotice, notice } from "../views/cards.ts";
 import { card } from "../base/card.ts";
 import type { Notice } from "../notify/notify.ts";
@@ -139,20 +139,18 @@ export const BRAINSTORM = namespace({
       ].join("\n"),
       params: {
         repo: REPO,
-        record: str({ description: "idea, question, decision, plan or specification" }),
-        op: str({ description: "add, edit or purge" }),
+        record: oneOf(BRAINSTORM_RECORDS),
+        op: oneOf(USER_OPS),
         id: opt(str({ description: "The brainstorm item id `<record>-<n>` (edit, purge)" })),
         based_on_seq: opt(num({ description: "The item's seq you last saw (edit)" })),
-        data: opt(map(unknown(), { description: "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings" })),
+        data: opt(recordDataSchema("The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings")),
         reason: opt(str({ description: "Why the change is made, stored on the log line" })),
       },
       mutates: true,
       run: async (params, { cwd, origin, env }) => {
-        const record = params.record as BrainstormRecordName;
-        if (!BRAINSTORM_RECORDS.includes(record)) throw new FactoryError("invalid", `brainstorm.call: ${record} is no brainstorm record`);
         if (!origin) throw new FactoryError("invalid", "brainstorm.call needs the calling session (origin): every record belongs to the brainstorm session it is written from");
         const { repo } = await brainstormOf(params.repo, cwd);
-        const { op, id, based_on_seq, data, reason } = params;
+        const { record, op, id, based_on_seq, data, reason } = params;
         const { sessionBrainstorm } = await import("./brainstorm-session.ts");
         const { withLinksChanged } = await import("../plan/link-changes.ts");
         const { performUserCall } = await import("../plan/plan-approval.ts");

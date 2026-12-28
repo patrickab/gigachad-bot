@@ -4,7 +4,7 @@ The app's web frontend: the desktop workspace, the phone UI and shared-link page
 
 It is the part of the system the user sees and works in: chats, coding agents, editors and the screens of the agent factory (background coding tasks). A build produces plain files without a Node server, and both the browser deployment and the native app for Linux, Windows and Android show those same files; the user's data and live updates come from the Python backend.
 
-A page in `app/` gives an address its screen; before the first request the page itself or, on the phone, the frame of the screen (`features/mobile/MobileScreen.tsx`) sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the notebook editor, Neovim and the terminal open their own connections at addresses from it, and the script that loads the colour scheme before the first paint runs ahead of it. Most TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here; the types of agent events in `lib/domain/threads.ts` are derived from harness-bridge's contract, and those of most factory answers are copied by a script into `lib/factory-answers`.
+A page in `app/` gives an address its screen; before the first request the page itself or, on the phone, the layout of its pages (through `features/mobile/MobileClient.tsx`) sets up access to the backend. It then mounts views from `features/`, which hold the actual behaviour and are put together from the shared `components/`, `hooks/` and `contexts/`. Screens read, change and follow backend data through the data layer in `lib/client`, which keeps shared copies so that all views agree; the notebook editor, Neovim and the terminal open their own connections at addresses from it, and the script that loads the colour scheme before the first paint runs ahead of it. Most TypeScript types of that data are generated from the backend's API schema, so a schema change there has to be regenerated here; the types of agent events in `lib/domain/threads.ts` are derived from harness-bridge's contract, and those of most factory answers are copied by a script into `lib/factory-answers`.
 
 ## Boundaries
 
@@ -22,7 +22,7 @@ A page in `app/` gives an address its screen; before the first request the page 
 - Add an import alias (type check and, for runtime code, tests each need it): `src/frontend/tsconfig.json`, `src/frontend/vitest.config.ts`
 - Follow a changed backend API: regenerate the types, then adapt the calls: `src/frontend/lib/client`, `src/frontend/package.json`
 - Supply a browser function tests lack, or reset more state between tests: `src/frontend/vitest.setup.ts`
-- Change theme colours or what happens before the first paint: `src/frontend/app`, `src/frontend/lib/clientSetup.ts`, `src/frontend/lib/theme/startupTheme.ts`
+- Change theme colours or what happens before the first paint: `src/frontend/app`, `src/frontend/lib/clientSetup.ts`, `src/frontend/lib/theme/customTheme.ts`, `src/frontend/lib/theme/startupTheme.ts`
 
 ## Parent
 

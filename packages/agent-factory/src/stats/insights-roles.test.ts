@@ -79,6 +79,7 @@ const FACTS: RunFacts = {
   waves: [],
   contextChanges: [],
   orchestratorTurns: [],
+  handOvers: [],
   commands: [],
   agentReadings: [],
   machineSamples: [],

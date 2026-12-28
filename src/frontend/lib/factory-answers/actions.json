@@ -1471,12 +1471,22 @@
           "description": "A path inside the git repository. Default: the current directory"
         },
         "record": {
-          "type": "string",
-          "description": "idea, question, decision, plan or specification"
+          "enum": [
+            "idea",
+            "question",
+            "decision",
+            "plan",
+            "specification",
+            "point",
+            "feedback"
+          ]
         },
         "op": {
-          "type": "string",
-          "description": "add, edit or purge"
+          "enum": [
+            "add",
+            "edit",
+            "purge"
+          ]
         },
         "id": {
           "type": "string",
@@ -1488,8 +1498,28 @@
         },
         "data": {
           "type": "object",
-          "additionalProperties": {},
-          "description": "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings"
+          "properties": {
+            "architect": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "approved": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "parked": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          "description": "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings",
+          "additionalProperties": true
         },
         "reason": {
           "type": "string",
@@ -1893,8 +1923,8 @@
     "mutates": false
   },
   "insights": {
-    "summary": "Show the waves' figures aggregated: over all waves what stands out in the last 7 days against the 28 before, totals, per role, per task, outliers, context cost, runtime breakdown, tool input, orchestration overhead, parallelism, failed calls, waiting, waits for a folder, provider errors, per machine the CPU, core wait, memory and processes of commands and agents, where each task's time went with its discarded work and, over all waves, the trend per landed plan and the specifications' inputs against their outcome; with split how long waves took and what they cost before and after a time or a release",
-    "help": "- Without wave: every ended wave with a kept table; with wave: that wave, a live one computed now, with its agents' lanes\n- Text: over all waves first what stands out (`Stands out since ...`, a line per finding, none when nothing does); how often and how long waves stood still, per plan, week and cause; the totals, one line per role (agents, cost, median wall time, output tokens, turns, failed calls), per role and metric, the count of outliers (wall time or output above Q3 + 1.5 × IQR of their role) and the 3 largest, and, over all waves, one line per landed plan; then context per role, runtime parts with gates and slowest steps, tool input per role, orchestration overhead, parallelism, failed tool calls, waiting per role, waits for a folder per role (for a reading role also whether the cap on reading folders was reached), provider errors and, over all waves, each specification's inputs against its outcome; last, per machine of the window, the commands with the most CPU time (runs, runs per hour, CPU, cores used and core wait as median / 95th percentile, peak memory and processes), usage per role, the shares of time stalled for a core (machine, heavy commands, agents) or memory, the lowest available memory and the sampler's own CPU, and the tasks whose discarded rounds cost most with their time split\n- Text with wave also: the wave's time from start to merge, its waits for earlier waves, its release, and its wake-ups and reviews with their cost; with split first the comparison, before -> after, for all waves and per set of coder models\n- Run-facts figures are null or unknown for a wave that predates the run facts (`facts.uncovered`)\n- An orchestrator's call reads its own wave whatever it passes\n- Answers the Insights `{version, scope, at, waves, estimated, totals, tasks, roles, taskBox, lanes, trend, facts, context, runtime, toolInput, overhead, parallelism, failures, probes, waiting, folderWaits, standstills, errors, specifications, machine, taskTimes, summary, measures, comparison}`; costs in dollars and times in ms, unrounded, null when unknown\n- `standstills`: `{coveredWaves, uncoveredWaves, figures}`, each figure `{plan, week, cause, count, ms}`, longest first; `week` is the Monday (UTC) it began in; `uncoveredWaves` predate the run facts, their standstills are unknown\n- from and to bound the `machine` section alone; every other section follows the scope\n- `machine` is `{from, to, machines}`, each machine `{machine, commands, roles, tasks, waves, stalled, pressure, samples, recorderCpuMs}`; `pressure` holds the stalled shares, available memory, running agents and heavy commands over time\n- `taskTimes`: per task `{wave, key, queuedMs, modelMs, toolsMs, testsMs, reviewMs, rounds, discarded}`; a round is discarded when gates, tests, a review or a protected file rejected it, or its task ended without a merge\n- `summary`: `{from, baselineFrom, recentTasks, baselineTasks, isTooSmall, isBaselineTooSmall, findings, days, costliest}`, null with wave; `isTooSmall`: too little ran for any finding, `isBaselineTooSmall`: too little ran before to call anything better or worse\n- `measures`: per wave `{wave, tag, plan, release, releases, coderModels, startedAt, mergedAt, startToMergeMs, queuedMs, mergeHoldMs, workMs, cost, orchestratorCost, reviewCost, wakeUps, reviews}`; `workMs` is the time from start to merge without `mergeHoldMs`, the wait for earlier waves with its work done; `wakeUps` by reason, null for a wave that predates their record; `reviews` by scope\n- `comparison`: `{split, before, after, leftOut}`, null without split; each side holds the group of all its waves (`coderModels` null), then one per set of coder models\n- split compares merged waves alone. A time: merged before it against started at or after it. A release: every release of the wave first launched before the asked one against none did; a wave on both sides or without a known release is in `leftOut`\n- An unknown figure is null, in the text unknown, never 0; machines and usage are recorded only since the factory measures them\n- Refused (not_found): no wave matches wave\n- Refused (invalid): from or to is no time, or from is after to; split together with wave, neither a time nor a release that launched an agent, or a prefix of several releases",
+    "summary": "Show the waves' figures aggregated: over all waves what stands out in the last 7 days against the 28 before, totals, per role, per task, outliers, context cost, runtime breakdown, tool input, orchestration overhead, parallelism, failed calls, waiting, waits for a folder, provider errors, hand-overs per role, per machine the CPU, core wait, memory and processes of commands and agents, where each task's time went with its discarded work and, over all waves, the trend per landed plan and the specifications' inputs against their outcome; with split how long waves took and what they cost before and after a time or a release",
+    "help": "- Without wave: every ended wave with a kept table; with wave: that wave, a live one computed now, with its agents' lanes\n- Text: over all waves first what stands out (`Stands out since ...`, a line per finding, none when nothing does); how often and how long waves stood still, per plan, week and cause; the totals, one line per role (agents, cost, median wall time, output tokens, turns, failed calls), one line per role and path of the recorded hand-overs, per role and metric, the count of outliers (wall time or output above Q3 + 1.5 × IQR of their role) and the 3 largest, and, over all waves, one line per landed plan; then context per role, runtime parts with gates and slowest steps, tool input per role, orchestration overhead, parallelism, failed tool calls, waiting per role, waits for a folder per role (for a reading role also whether the cap on reading folders was reached), provider errors and, over all waves, each specification's inputs against its outcome; last, per machine of the window, the commands with the most CPU time (runs, runs per hour, CPU, cores used and core wait as median / 95th percentile, peak memory and processes), usage per role, the shares of time stalled for a core (machine, heavy commands, agents) or memory, the lowest available memory and the sampler's own CPU, and the tasks whose discarded rounds cost most with their time split\n- Text with wave also: the wave's time from start to merge, its waits for earlier waves, its release, and its wake-ups and reviews with their cost; with split first the comparison, before -> after, for all waves and per set of coder models\n- `handOvers`: per role `{text, tool}`, the path of a JSON text and that of a tool call, each `{expected, accepted, missing, malformed, refused, failed}` or null without a turn of that path; a role without a recorded hand-over is absent. Over all waves it counts the agents of no wave too\n- Run-facts figures are null or unknown for a wave that predates the run facts (`facts.uncovered`)\n- An orchestrator's call reads its own wave whatever it passes\n- Answers the Insights `{version, scope, at, waves, estimated, totals, tasks, roles, taskBox, lanes, trend, facts, context, runtime, toolInput, overhead, parallelism, failures, probes, waiting, folderWaits, standstills, errors, specifications, machine, taskTimes, summary, measures, comparison, handOvers}`; costs in dollars and times in ms, unrounded, null when unknown\n- `standstills`: `{coveredWaves, uncoveredWaves, figures}`, each figure `{plan, week, cause, count, ms}`, longest first; `week` is the Monday (UTC) it began in; `uncoveredWaves` predate the run facts, their standstills are unknown\n- from and to bound the `machine` section alone; every other section follows the scope\n- `machine` is `{from, to, machines}`, each machine `{machine, commands, roles, tasks, waves, stalled, pressure, samples, recorderCpuMs}`; `pressure` holds the stalled shares, available memory, running agents and heavy commands over time\n- `taskTimes`: per task `{wave, key, queuedMs, modelMs, toolsMs, testsMs, reviewMs, rounds, discarded}`; a round is discarded when gates, tests, a review or a protected file rejected it, or its task ended without a merge\n- `summary`: `{from, baselineFrom, recentTasks, baselineTasks, isTooSmall, isBaselineTooSmall, findings, days, costliest}`, null with wave; `isTooSmall`: too little ran for any finding, `isBaselineTooSmall`: too little ran before to call anything better or worse\n- `measures`: per wave `{wave, tag, plan, release, releases, coderModels, startedAt, mergedAt, startToMergeMs, queuedMs, mergeHoldMs, workMs, cost, orchestratorCost, reviewCost, wakeUps, reviews}`; `workMs` is the time from start to merge without `mergeHoldMs`, the wait for earlier waves with its work done; `wakeUps` by reason, null for a wave that predates their record; `reviews` by scope\n- `comparison`: `{split, before, after, leftOut}`, null without split; each side holds the group of all its waves (`coderModels` null), then one per set of coder models\n- split compares merged waves alone. A time: merged before it against started at or after it. A release: every release of the wave first launched before the asked one against none did; a wave on both sides or without a known release is in `leftOut`\n- An unknown figure is null, in the text unknown, never 0; machines and usage are recorded only since the factory measures them\n- Refused (not_found): no wave matches wave\n- Refused (invalid): from or to is no time, or from is after to; split together with wave, neither a time nor a release that launched an agent, or a prefix of several releases",
     "params": {
       "type": "object",
       "properties": {
@@ -2214,7 +2244,7 @@
   },
   "points.close": {
     "summary": "Close or drop points of a plan's open-points list",
-    "help": "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a minor finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges\n- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them\n- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back\n- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`\n- Refused (`not_found`) when an id is not on the list (dropped ones count as absent); nothing is written then",
+    "help": "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a medium finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges\n- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them\n- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back\n- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`\n- Refused (`not_found`) when an id is not on the list (dropped ones count as absent); nothing is written then",
     "params": {
       "type": "object",
       "properties": {
@@ -2280,7 +2310,7 @@
   },
   "scouts.start": {
     "summary": "Send a read-only agent (a scout or an explainer) that does one task and returns one report",
-    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n- explainer: Checks in the code, read-only, what its brief asks about and answers in the form the brief asks for. Use it when the answer needs a form of its own. It writes no map; its task, the whole brief, says the report's form.\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full, only scout): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- writes (string[], only scout): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
+    "help": "Types:\n- scout: Explores code read-only and reports the answer to one concern of its caller. Use it to find out how something works or where it is before deciding. It answers from the map, explores where that is not current, writes notes of the files it reads and reports RESULT / ANSWERS (one per question), MISSING / DECISIONS / KEY FACTS / FILES / MEMORY (map entries it wrote or confirmed).\n- explainer: Checks in the code, read-only, what its brief asks about and answers in the form the brief asks for. Use it when the answer needs a form of its own. It writes no map; its task, the whole brief, says the report's form.\n`params`, all optional:\n- questions (string[]): Questions the report answers\n- length (brief | normal | full, only scout): How long the report may be: brief, normal (default) or full (complete, untruncated)\n- writes (string[], only scout): Directories whose overview the scout may write (repository-relative, \".\" the root); default none\n- wait (boolean): true: answer with the report (15 minutes at the latest); default: answer at once\n- repo (string): The directory it explores. Default: the current directory\nRules:\n- It runs in the caller's working directory (or `params.repo`) on the tier of its type's role: scout small, explainer big by default\n- The supervisor's notice of a scout carries RESULT and ANSWERS, the report file the rest\n- At most four scouts of one caller run at once; more queue\n- A task an agent of the same repository and type is already working on is joined, whoever started it: the answer is that agent, and your `params.questions` are not asked\n- `params.wait: true`: answers once the scout reported, after 15 minutes at the latest with what it wrote so far; else answers at once and the scout reports back when done\n- `answer`: the agent also hands over a value of that contract, answered as `scout.answer`; a running agent is joined only when it was asked for the same\n- Answers `{scout, timedOut, joined}`: `scout` with id, state, report and answer (once done), the map entries it wrote (directories and files) and `contextHandle`\n- Refused: invalid for an unknown type or answer, an empty task, a parameter the type does not take or a wrong value of one; refused when a factory agent or an explainer is given `tier`, when a scout starts a scout, or when the directory has no commit",
     "params": {
       "type": "object",
       "properties": {
@@ -2306,6 +2336,10 @@
           "type": "object",
           "additionalProperties": {},
           "description": "Parameters of the type"
+        },
+        "answer": {
+          "type": "string",
+          "description": "The name of a contract in AGENT_CONTRACTS: the agent hands over a value of its schema beside the report"
         }
       },
       "required": [
@@ -2318,7 +2352,7 @@
   },
   "scouts.get": {
     "summary": "One scout with its state and report",
-    "help": "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), the map entries it wrote (directories and files), `contextHandle` for contexts.get\n- `wait: true`: answers once the scout ended or was interrupted, after 15 minutes at the latest with what it wrote so far; else answers at once",
+    "help": "- Answers `{scout}`: caller, concern, questions, state, usage, report (once done), `answer` (the value of the contract named as `answer` at the start, else null), the map entries it wrote (directories and files), `contextHandle` for contexts.get\n- `wait: true`: answers once the scout ended or was interrupted, after 15 minutes at the latest with what it wrote so far; else answers at once",
     "params": {
       "type": "object",
       "properties": {
@@ -2493,7 +2527,7 @@
   },
   "workspaces.review": {
     "summary": "Have the factory reviewer judge the workspace's diff against its base",
-    "help": "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})\n- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none\n- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval\n- Judges correctness and robustness, no UI: it opens no preview, the user checks that\n- Read-only: the reviewer never edits the worktree",
+    "help": "- Answers the WorkspaceView with review.state running at once; the verdict and findings appear in `review` (tasks.wait {workspaces})\n- `brief`: what the user wanted and which choices were deliberate; the reviewer reads it as intent, never as proof that the code is right, and `review.brief` keeps it. Absent or blank: the reviewer is told there is none\n- `earlier`: the reviewer says of each one without a ruling that closed it whether it is settled (`review.earlier`); one that is not stays among the review's findings under its id and counts for the verdict. The factory keeps no findings of earlier reviews: pass them each time\n- While the worktree and the target are as the last review approved them, no new one runs: the answer is the open workspace with that approval\n- Judges correctness and robustness, no UI: it opens no preview, the user checks that\n- Read-only: the reviewer never edits the worktree",
     "params": {
       "type": "object",
       "properties": {
@@ -2504,6 +2538,150 @@
         "brief": {
           "type": "string",
           "description": "What the user wanted and which choices were deliberate, for the reviewer"
+        },
+        "earlier": {
+          "type": "array",
+          "items": {
+            "type": "object",
+            "properties": {
+              "finding": {
+                "type": "object",
+                "properties": {
+                  "id": {
+                    "type": "string",
+                    "description": "Given by the factory: short, opaque, unique among the findings of one task, wave or workspace"
+                  },
+                  "file": {
+                    "type": "string",
+                    "description": "Path relative to the repository root"
+                  },
+                  "line": {
+                    "anyOf": [
+                      {
+                        "type": "integer"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "Line in the new version of the file, null when no single line applies"
+                  },
+                  "severity": {
+                    "enum": [
+                      "critical",
+                      "high",
+                      "medium"
+                    ],
+                    "description": "critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects"
+                  },
+                  "claim": {
+                    "type": "string",
+                    "description": "What is wrong, precise and technical"
+                  },
+                  "failing_scenario": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "How it fails; null when none is due, or in an older record"
+                  },
+                  "fix": {
+                    "anyOf": [
+                      {
+                        "type": "string"
+                      },
+                      {
+                        "type": "null"
+                      }
+                    ],
+                    "description": "The smallest fix; null in an older record"
+                  },
+                  "unchanged": {
+                    "const": true,
+                    "description": "The finding is that the file is missing from the change or unchanged"
+                  }
+                },
+                "required": [
+                  "id",
+                  "file",
+                  "line",
+                  "severity",
+                  "claim",
+                  "failing_scenario",
+                  "fix"
+                ],
+                "additionalProperties": false,
+                "description": "A review finding as the factory holds it."
+              },
+              "answer": {
+                "anyOf": [
+                  {
+                    "enum": [
+                      "fixed",
+                      "rejected",
+                      "left_open"
+                    ],
+                    "description": "fixed: done, the next review checks it. rejected: you hold that it is wrong or needs no change. left_open: valid but not done, it stays shown as open"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "What whoever fixes answered, for you to check; null: it was not answered"
+              },
+              "reason": {
+                "anyOf": [
+                  {
+                    "type": "string"
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The reason of that answer, for you to weigh; null without one"
+              },
+              "ruling": {
+                "anyOf": [
+                  {
+                    "type": "object",
+                    "properties": {
+                      "must_fix": {
+                        "type": "boolean",
+                        "description": "true: the finding stays open, has to be fixed and is not disputed again. false: it is closed for good, do not report it anew"
+                      },
+                      "reason": {
+                        "type": "string",
+                        "minLength": 1,
+                        "description": "What decided it, for true also what counts as fixed; whoever fixes and the next reviewer read it"
+                      }
+                    },
+                    "required": [
+                      "must_fix",
+                      "reason"
+                    ],
+                    "additionalProperties": false
+                  },
+                  {
+                    "type": "null"
+                  }
+                ],
+                "description": "The decision on the dispute, which you follow; null when there is none"
+              }
+            },
+            "required": [
+              "finding",
+              "answer",
+              "reason",
+              "ruling"
+            ],
+            "additionalProperties": false,
+            "description": "One earlier finding as a review is given it."
+          },
+          "description": "The findings of the latest judged review with their answers, and every finding a ruling ever closed, each once"
         }
       },
       "required": [

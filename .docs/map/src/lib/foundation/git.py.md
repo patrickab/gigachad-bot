@@ -70,6 +70,7 @@ Facts:
 - [`src/lib/previews/app_slots.py`](../previews/app_slots.py.md)
 - [`src/lib/previews/factory_preview.py`](../previews/factory_preview.py.md)
 - [`src/lib/previews/preview_plans.py`](../previews/preview_plans.py.md)
+- [`src/lib/threads/review_translations.py`](../threads/review_translations.py.md)
 - [`src/lib/threads/spare_threads.py`](../threads/spare_threads.py.md)
 - [`src/lib/threads/thread_workspaces.py`](../threads/thread_workspaces.py.md)
 - [`src/lib/threads/workspace_follow_ups.py`](../threads/workspace_follow_ups.py.md)
@@ -78,8 +79,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GitError`](#interface-GitError) | class | ×12 | ×26 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
-| [`git_text`](#interface-git_text) | function | ×9 | ×22 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
+| [`GitError`](#interface-GitError) | class | ×13 | ×27 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`git_text`](#interface-git_text) | function | ×10 | ×23 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`run_git`](#interface-run_git) | function | ×6 | ×9 | Run git in *directory*, with *env* added to the inherited environment. | `src/lib/foundation/git.py:39-59` |
 | [`main_checkout`](#interface-main_checkout) | function | ×4 | ×6 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`remembered_main_checkout`](#interface-remembered_main_checkout) | function | ×4 | ×4 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
@@ -90,7 +91,7 @@ Facts:
 
 <a id="interface-GitError"></a>
 
-**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×12 files · ×26 uses
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×13 files · ×27 uses
 
 ```python
 class GitError(RuntimeError)
@@ -100,7 +101,7 @@ A git command failed, with git's own message (or the timeout/OS error).
 
 <a id="interface-git_text"></a>
 
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×9 files · ×22 uses
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×10 files · ×23 uses
 
 ```python
 def git_text(

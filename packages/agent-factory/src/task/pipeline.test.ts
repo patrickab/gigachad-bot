@@ -4,8 +4,8 @@ import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeli
 import type { FailedGateRun, MergeOutcome } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
-import { CONFLICT_TASKS, type Draft, type Snapshot } from "./state.ts";
-import type { ReviewData, ReviewStatus } from "../answers.ts";
+import { CONFLICT_TASKS, type Draft, type RecordedReview, type Snapshot } from "./state.ts";
+import type { ReviewStatus } from "../answers.ts";
 
 const config: FactoryConfig = {
   worktree: true, hooks: { after_create: [], after_merge: [], after_land: [] },
@@ -52,9 +52,17 @@ function commandResult(exitCode: number | null, output = ""): CommandResult {
   return { exitCode, killed: exitCode === null, timedOut: false, durationMs: 5, stdout: output, stdoutTruncated: false, output };
 }
 
-function reviewOf(status: ReviewStatus, severities: ("blocker" | "major" | "minor")[] = []): ReviewData {
-  const findings = severities.map((severity) => ({ file: "a.ts", line: 1, severity, text: `${severity} problem` }));
-  const approved = status === "ok" && severities.every((severity) => severity === "minor");
+function reviewOf(status: ReviewStatus, severities: ("critical" | "high" | "medium")[] = []): RecordedReview {
+  const findings = severities.map((severity) => ({
+    id: `id-${severity}`,
+    file: "a.ts",
+    line: 1,
+    severity,
+    claim: `${severity} problem\nits second line`,
+    failing_scenario: `${severity} scenario`,
+    fix: `${severity} fix`,
+  }));
+  const approved = status === "ok" && severities.every((severity) => severity === "medium");
   return { round: 1, status, approved, findings, model: "m", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 1 };
 }
 
@@ -358,27 +366,29 @@ describe("runMerge", () => {
 });
 
 describe("review per task", () => {
-  test("approved: the review is recorded and the task merges; minor findings start no round", () => {
+  test("approved: the review is recorded and the task merges; medium findings start no round", () => {
     const snapshot = { ...snapshotOf(), state: "reviewing" as const };
-    const result = reviewedDrafts(snapshot, reviewOf("ok", ["minor"]));
+    const result = reviewedDrafts(snapshot, reviewOf("ok", ["medium"]));
     expect(kinds(result.entries)).toEqual(["factory-review", "factory-state"]);
     expect(lastState(result.entries)).toEqual({ state: "merging", round: 1, reason: "approved" });
   });
 
-  test("a major finding: the next round with only the blocker and major findings, within the run's rounds", () => {
+  test("a high finding: the next round with only the critical and high findings, within the run's rounds", () => {
     const snapshot = { ...snapshotOf(), state: "reviewing" as const };
-    const result = reviewedDrafts(snapshot, reviewOf("ok", ["major", "minor"]));
+    const result = reviewedDrafts(snapshot, reviewOf("ok", ["high", "medium"]));
     expect(result.continue).toBe(true);
     expect(kinds(result.entries)).toEqual(["factory-review", "factory-round", "custom_message", "factory-state"]);
     expect(lastState(result.entries)).toEqual({ state: "running", round: 2, reason: "review" });
     const feedback = result.entries.find((entry) => entry.type === "custom_message");
-    expect(feedback?.type === "custom_message" && feedback.content).toContain("[major] a.ts:1: major problem");
-    expect(feedback?.type === "custom_message" && feedback.content).not.toContain("minor problem");
+    const text = feedback?.type === "custom_message" ? feedback.content : "";
+    const parts = ["id-high", "[high]", "a.ts:1", "high problem", "its second line", "high scenario", "high fix"];
+    expect(parts.filter((part) => !text.includes(part))).toEqual([]);
+    expect([text.includes("medium problem"), text.includes("id-medium")]).toEqual([false, false]);
   });
 
   test("out of rounds: blocked, max_rounds: review", () => {
     const snapshot = { ...snapshotOf({ maxRounds: 2 }, 2, 1), state: "reviewing" as const };
-    const result = reviewedDrafts(snapshot, reviewOf("ok", ["blocker"]));
+    const result = reviewedDrafts(snapshot, reviewOf("ok", ["critical"]));
     expect(result.continue).toBe(false);
     expect(lastState(result.entries)).toEqual({ state: "blocked", round: 2, reason: "max_rounds: review" });
   });

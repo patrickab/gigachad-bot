@@ -7,14 +7,17 @@
  * - Open minor points are fixed by minors tasks inside the plan's waves (contract minors-carry): a merged wave's carry
  *   into the next wave of the store, and the closing task of the plan's last wave (`closingMinorsTask`, handed to the
  *   wave's review by the runner); a merged wave settles exactly the points its done minors tasks were given
- * - A minors task names a point it left in a `left <point id>: <why>` line of its closing message, read from the task's
- *   session (`task/task-views.ts`); `left` notes of older tasks count too
+ * - A minors task answers each point in `findings` of its `coder_done` (contract finding-answers), read from the task's
+ *   session (`task/task-views.ts`): only `fixed` closes one. A point it does not name stays open without a why, so the
+ *   closing task takes it up once more. `left` notes of older tasks give a why too
  */
 import { createHash } from "node:crypto";
+import type { FindingAnswer } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
 import type { Brainstorm, PointKind } from "./brainstorm.ts";
 import { storePlanRecord } from "./feedback.ts";
 import { errorText, FactoryError } from "../base/util.ts";
+import { indentedInItem } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksWithIds } from "../task/tasks.ts";
@@ -33,7 +36,7 @@ export interface Point {
   kind: PointKind;
   state: "open" | "closed";
   text: string;
-  /** Its place in the code: a minor finding's file and line; null for a note, and for a finding that cites none. */
+  /** Its place in the code: a medium finding's file and line; null for a note, and for a finding that cites none. */
   file: string | null;
   line: number | null;
   /** The wave it came from. */
@@ -132,7 +135,7 @@ export async function planPoints(store: string): Promise<Point[]> {
 
 const countOpen = (points: readonly Point[]) => points.filter((point) => point.state === "open").length;
 
-/** A minor point no minors task left: one a minors task is still to be given. */
+/** A minor point no minors task gave a reason for leaving open: one a minors task is still to be given. */
 const isOpenMinorWithoutWhy = (point: Point): boolean => point.kind === "minor" && point.state === "open" && point.why === null;
 
 /** The stages of a wave that still takes a carried minors task: it has not begun its review. */
@@ -150,7 +153,7 @@ function doneMinorsTasks(view: WaveView, events: readonly WaveEvent[]): { key: s
   return given.filter((task) => isDone(task.key));
 }
 
-const pointLine = (point: Point) => `- [${point.id}] ${point.file ?? ""}${point.line === null ? "" : `:${point.line}`}: ${point.text} (wave ${point.wave})`;
+const pointLine = (point: Point) => `- [${point.id}] ${point.file ?? ""}${point.line === null ? "" : `:${point.line}`}: ${indentedInItem(point.text)} (wave ${point.wave})`;
 
 /** The key of the minors task made for the wave `madeFor`. */
 const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
@@ -162,56 +165,49 @@ const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
 function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
   const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
-  const request = `The plan's reviews kept these minor findings. Fix the valid ones. For each one you do not fix, write a line \`left <point id>: <why>\` (its id without the brackets) in your closing message, and again in every later one.\n\n${points.map(pointLine).join("\n")}`;
+  const request = `The plan's reviews kept these medium findings. Fix the valid ones, and answer every point when you hand over; its id stands in the brackets.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
   const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
   return { key, events: [event] };
 }
 
-/** A `left <point id>: <why>` line, also as a list item, with line or id in bold or backticks. The why is group 3. */
-const LEFT_LINE = /^\s*(?:[-*]\s+)?([*`]*)left [[*`]*([0-9a-f]{8})[\]*`]*:[ \t]*(.*?\S)(?:\1)?\s*$/gm;
-
-/** The coder's last report with a handoff and its last message, which are not the commit message it was asked for. */
-async function closingMessages(taskId: string): Promise<string[]> {
+/** What a task's coder answered to the points and findings it was given (`SessionSummary.findingAnswers`). */
+async function coderAnswers(taskId: string): Promise<FindingAnswer[]> {
   const record = (await tasksWithIds([taskId])).get(taskId);
   if (record === undefined) return [];
-  const { handoff, lastMessage } = await sessionSummary({ dir: record.sessionDir, id: record.sessionId });
-  return [handoff, lastMessage].filter((message) => message !== null);
+  return (await sessionSummary({ dir: record.sessionDir, id: record.sessionId })).findingAnswers;
 }
 
-/** Why the minors task `key` left points, by point id. */
-async function leftReasons(view: WaveView, key: string): Promise<Map<string, string>> {
-  const notes = view.notes.flatMap((note) => (note.kind === "left" && note.task === key && note.point !== undefined ? [[note.point, note.text] as const] : []));
+/** What the minors task `key` made of its points, by point id; an older task's `left` note counts as `left_open`. */
+async function pointAnswers(view: WaveView, key: string): Promise<Map<string, FindingAnswer>> {
+  const noted = view.notes.flatMap((note): FindingAnswer[] =>
+    note.kind === "left" && note.task === key && note.point !== undefined ? [{ finding: note.point, answer: "left_open", reason: note.text }] : [],
+  );
   const taskId = view.tasks.find((task) => task.key === key)?.taskId ?? null;
-  const messages = taskId === null ? [] : await closingMessages(taskId);
-  const lines = messages.flatMap((message) => [...message.matchAll(LEFT_LINE)].map(([, , id, why]) => [id, why] as const));
-  return new Map([...notes, ...lines]);
+  const answers = taskId === null ? [] : await coderAnswers(taskId);
+  return new Map([...noted, ...answers].map((answer) => [answer.finding, answer]));
 }
 
 /**
- * Each done minors task of the wave settles the points it was given that are still open: one it left (`leftReasons`)
- * keeps open with its why, every other closes. Points no minors task of the wave was given stay as they are.
+ * Settles each still open point a done minors task of the wave was given, by the last answer such a task gave to it:
+ * `fixed` closes it, any other stays open with the answer's reason as its why. Points none was given stay as they are.
  */
 async function settleMinorPoints(store: string, view: WaveView, events: readonly WaveEvent[]): Promise<Pick<PointsSummary, "fixed" | "left">> {
   const settled = { fixed: 0, left: 0 };
   const done = doneMinorsTasks(view, events);
   const storeItems = done.length === 0 ? null : await storePointItems(store);
   if (storeItems === null) return settled;
-  const openItems = new Map(storeItems.items.filter((item) => item.state === "open").map((item) => [item.key, item]));
-  for (const task of done) {
-    const leftWhy = await leftReasons(view, task.key);
-    for (const id of task.points) {
-      const item = openItems.get(id);
-      if (item === undefined) continue;
-      // A point given to two done tasks settles once: its record's seq moves with the edit.
-      openItems.delete(id);
-      const why = leftWhy.get(id);
-      const change = why === undefined ? { state: "closed" as const } : { why };
-      await storeItems.brainstorm.logs.point.edit(item.id, change, "factory", item.seq);
-      if (why === undefined) settled.fixed++;
-      else settled.left++;
-    }
+  const givenIds = new Set(done.flatMap((task) => task.points));
+  const givenOpenItems = storeItems.items.filter((item) => item.state === "open" && givenIds.has(item.key));
+  const answersByTask = await Promise.all(done.map((task) => pointAnswers(view, task.key)));
+  const lastAnswers = new Map(answersByTask.flatMap((answers) => [...answers]));
+  for (const item of givenOpenItems) {
+    const answer = lastAnswers.get(item.key);
+    const isFixed = answer?.answer === "fixed";
+    if (answer !== undefined) await storeItems.brainstorm.logs.point.edit(item.id, isFixed ? { state: "closed" } : { why: answer.reason }, "factory", item.seq);
+    if (isFixed) settled.fixed++;
+    else settled.left++;
   }
   return settled;
 }
@@ -230,7 +226,7 @@ async function carryMinorPoints(store: string, view: WaveView): Promise<void> {
   if (others.some((wave) => wave.fold.tasks.some((task) => task.key === minorsKey(view.id)))) return;
   const next = others.find((wave) => isTarget(wave.fold.stage));
   if (next === undefined) return;
-  const title = `fix: the minor findings of wave ${view.tag}`;
+  const title = `fix: the medium findings of wave ${view.tag}`;
   const target = next.declaration.id;
   const appended = await appendWaveEvents(target, (fold) => (isTarget(fold.stage) ? (minorsTask(fold, view.id, title, own, false)?.events ?? null) : null));
   if (appended === null) return;
@@ -261,9 +257,9 @@ export async function recordWavePoints(view: WaveView, events: readonly WaveEven
 
 /**
  * The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor
- * point of the store without a why and the wave's own minor findings so far, but those given to a done minors task of
- * the wave. Null without a plan record, with `fixMinors` off, while another wave of the store is not final, or with no
- * point left. `pending`: the events the stage choice will append, not yet in the log; the minor findings of a `review`
+ * point of the store without a why and the wave's own medium findings so far, but those a done minors task of the wave
+ * answered. Null without a plan record, with `fixMinors` off, while another wave of the store is not final, or with no
+ * point left. `pending`: the events the stage choice will append, not yet in the log; the medium findings of a `review`
  * among them count as the wave's own. The caller checks that the wave has no closing task yet (`hasClosingMinorsTask`).
  */
 export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWaveEvent[]): Promise<{ key: string; events: NewWaveEvent[] } | null> {
@@ -272,14 +268,15 @@ export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWav
   const others = (await listWaves({ plan: store })).filter((wave) => wave.declaration.id !== fold.id);
   if (!others.every((wave) => waveFinal(wave.fold.stage))) return null;
   const { view, events } = await lookWave(fold.id);
-  const fixedHere = new Set(doneMinorsTasks(view, events).flatMap((task) => task.points));
+  const answersHere = await Promise.all(doneMinorsTasks(view, events).map((task) => pointAnswers(view, task.key)));
+  const answeredHere = new Set(answersHere.flatMap((answers) => [...answers.keys()]));
   const listed = (await planPoints(store)).filter(isOpenMinorWithoutWhy);
   const pendingMinors = pending.flatMap((event) => (event.kind === "review" ? minorFindings(event.round, event.findings) : []));
   const own = wavePoints({ ...view, minors: [...view.minors, ...pendingMinors] }, events).filter((point) => point.kind === "minor");
   const byId = new Map([...listed, ...own].map((point) => [point.id, point]));
-  const points = [...byId.values()].filter((point) => !fixedHere.has(point.id));
+  const points = [...byId.values()].filter((point) => !answeredHere.has(point.id));
   if (points.length === 0) return null;
-  return minorsTask(fold, fold.id, `fix: the open minor findings of plan ${planNameOf(store)}`, points, true);
+  return minorsTask(fold, fold.id, `fix: the open medium findings of plan ${planNameOf(store)}`, points, true);
 }
 
 /** What `points.close` answers: the points as they were before, and the list's open count after. */

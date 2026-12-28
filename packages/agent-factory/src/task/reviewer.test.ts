@@ -1,63 +1,28 @@
-/** A review (`reviewer.ts`): parsing its verdict, the patch it reads, and its run as a thread in a reading folder. */
+/** A review (`reviewer.ts`): the verdict it hands over, the patch it reads, and its run as a thread in a reading folder. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { join } from "node:path";
 import { git, noted } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "./core-test-kit.ts";
 import type { PiSlot, SlotOwner } from "../pool/pi-slots.ts";
 import { acquireReadingFolder } from "../pool/reading-folders.ts";
+import { handOverRefusals } from "../agents/hand-over.ts";
 import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
-import { parseFindings, parseVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
+import { checkSubmitVerdict, reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
-import type { Finding, UiCheck } from "../answers.ts";
+import type { FindingToSettle, SubmitVerdict } from "agent-definitions/contracts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
-import { fakePiPrompt, outsideReply, reply } from "../../../harness-bridge/test/support/fakePi.ts";
+import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 
 const agents = useInProcessAgents();
 useCoreFixture();
 
-describe("parseFindings", () => {
-  test("accepts findings, a missing line becomes null", () => {
-    expect(parseFindings([{ file: "a.ts", severity: "minor", text: "typo" }, { file: "b.ts", line: 3, severity: "blocker", text: "crash" }])).toEqual([
-      { file: "a.ts", line: null, severity: "minor", text: "typo" },
-      { file: "b.ts", line: 3, severity: "blocker", text: "crash" },
-    ]);
-  });
-
-  test.each([
-    [{ findings: [] }],
-    [["x"]],
-    [[{ file: "", line: 1, severity: "minor", text: "t" }]],
-    [[{ file: "a", line: 1.5, severity: "minor", text: "t" }]],
-    [[{ file: "a", line: 1, severity: "critical", text: "t" }]],
-    [[{ file: "a", line: 1, severity: "minor" }]],
-  ])("rejects %j", (value) => {
-    expect(typeof parseFindings(value)).toBe("string");
-  });
-});
-
-describe("a verdict's UI checks", () => {
-  const passed: UiCheck = { check: "the cart shows the total", result: "passed", detail: "12.50 shown" };
-  const failed: UiCheck = { check: "checkout opens", result: "failed", screenshot: "/reviews/screenshots/t1-round-1/1.jpg" };
-  const notChecked: UiCheck = { check: "login", result: "not_checked" };
-  const failedWithoutScreenshot = { check: "checkout opens", result: "failed", screenshot: " " };
-
-  test("are parsed with the verdict's findings", () => {
-    const uiChecks = [passed, failed, notChecked];
-    expect(parseVerdict({ findings: [], ui_checks: uiChecks })).toEqual({ findings: [], uiChecks });
-  });
-
-  test("a failed check without a screenshot makes the verdict malformed", () => {
-    const malformed = { findings: [], ui_checks: [failedWithoutScreenshot] };
-    expect(typeof parseVerdict(malformed)).toBe("string");
-  });
-});
-
 const THREAD_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 /** The model the fake Pi engine of `agents.isolated()` offers. */
 const FAKE_PI_REVIEWER = { ...REVIEWER, model: "fake/echo" } as const;
-const FINDING: Finding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
+const FINDING: SubmitVerdict["findings"][number] = { file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" };
+const submitVerdict = (verdict: SubmitVerdict): string => callServerTool("factory", "submit_verdict", verdict);
 
 describe("role children in reading folders, as threads", () => {
   let repo: string;
@@ -81,6 +46,7 @@ describe("role children in reading folders, as threads", () => {
     base: head(),
     diff: { paths: ["a.txt"], patch: "diff --git a/a.txt b/a.txt\n" },
     changed: ["a.txt"],
+    earlier: [],
     diffName: "round-1",
     log: () => {},
     cancelled: () => false,
@@ -88,16 +54,99 @@ describe("role children in reading folders, as threads", () => {
   });
 
   test(
-    "a verdict the factory refuses goes back to the thread, whose corrected one is the review's",
+    "a verdict with a failed UI check without a screenshot is refused by the tool, the corrected call is the review's verdict",
     async () => {
       agents.isolated();
-      const refused = { findings: [], ui_checks: [{ check: "checkout opens", result: "failed" }] };
-      // The correction turn has no directive: its echo is no verdict, so the thread is asked outside the conversation.
-      const prompt = fakePiPrompt(outsideReply(JSON.stringify({ findings: [FINDING] })), reply(JSON.stringify(refused)));
-      const logged: string[] = [];
-      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, log: (text) => logged.push(text) })));
-      expect(run).toMatchObject({ status: "ok", findings: [FINDING] });
-      expect(logged.some((line) => line.includes("answer was refused"))).toBe(true);
+      const failed = { check: "checkout opens", result: "failed" } as const;
+      const prompt = fakePiPrompt(
+        submitVerdict({ findings: [], ui_checks: [{ ...failed, screenshot: " " }] }),
+        submitVerdict({ findings: [FINDING], ui_checks: [{ ...failed, screenshot: "/shots/1.jpg" }] }),
+      );
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
+      expect(run).toMatchObject({ status: "ok", findings: [FINDING], uiChecks: [{ ...failed, screenshot: "/shots/1.jpg" }] });
+      expect(await handOverRefusals({ dir: join(caseDir, "reviews"), id: "wave-session" })).toEqual({ malformed: 0, refused: 1 });
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test.each([
+    { fault: "a rejecting finding without a failing scenario", finding: { ...FINDING, failing_scenario: " " }, place: "findings.0.failing_scenario" },
+    { fault: "a finding with a blank fix", finding: { ...FINDING, severity: "medium" as const, fix: " " }, place: "findings.0.fix" },
+  ])("$fault is refused with its place", async ({ finding, place }) => {
+    const check = async () => await checkSubmitVerdict({ findings: [finding] }, { values: {}, given: null });
+    await expect(check()).rejects.toThrow(place);
+  });
+
+  const settles = (...ids: string[]): SubmitVerdict["earlier"] => ids.map((finding) => ({ finding, is_settled: true, reason: "fixed" }));
+
+  test.each([
+    { fault: "leaves out", earlier: settles("first-id") },
+    { fault: "leaves out all of", earlier: undefined },
+    { fault: "repeats", earlier: settles("first-id", "second-id", "second-id") },
+    { fault: "invents", earlier: settles("first-id", "second-id", "third-id") },
+  ])("a verdict that $fault the given earlier ids is refused with the valid ones", async ({ earlier }) => {
+    const verdictOn = (named: SubmitVerdict["earlier"]) => async () => await checkSubmitVerdict({ findings: [], earlier: named }, { values: {}, given: { earlier: ["first-id", "second-id"] } });
+    await expect(verdictOn(earlier)()).rejects.toThrow("first-id, second-id");
+    await verdictOn(settles("second-id", "first-id"))();
+  });
+
+  test(
+    "an unsettled earlier finding stays among the findings with its old id, a settled one and one closed by a ruling do not",
+    async () => {
+      agents.isolated();
+      const earlierFinding = (id: string) => ({ id, file: "x.txt", line: 1, severity: FINDING.severity, claim: `the claim of ${id}`, failing_scenario: "reading x fails", fix: "correct x" });
+      const earlier: FindingToSettle[] = [
+        { finding: earlierFinding("open-id"), answer: "fixed", reason: "x reads now", ruling: null },
+        { finding: earlierFinding("settled-id"), answer: null, reason: null, ruling: null },
+        { finding: earlierFinding("waived-id"), answer: "rejected", reason: "wanted", ruling: { must_fix: false, reason: "wanted" } },
+      ];
+      const said = [
+        { finding: "open-id", is_settled: false, reason: "x still fails" },
+        { finding: "settled-id", is_settled: true, reason: "x is gone" },
+      ];
+      const prompt = fakePiPrompt(submitVerdict({ findings: [FINDING], earlier: said }));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, earlier })));
+      expect(run).toMatchObject({ status: "ok", earlier: said });
+      expect(run?.findings).toMatchObject([FINDING, earlierFinding("open-id")]);
+      expect(run?.findings).toHaveLength(2);
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "claim, scenario and fix arrive in the finding, and a medium one needs no scenario",
+    async () => {
+      agents.isolated();
+      const medium = { file: "x.txt", line: null, severity: "medium", claim: "style", fix: "restyle x" } as const;
+      const prompt = fakePiPrompt(submitVerdict({ findings: [FINDING, medium] }));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
+      expect(run?.findings).toMatchObject([FINDING, { ...medium, failing_scenario: null }]);
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a review whose settled run hands over nothing, also when asked again, is malformed",
+    async () => {
+      agents.isolated();
+      // The turn that asks again has no directive: the fake only echoes it.
+      const prompt = fakePiPrompt(reply("no verdict"));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
+      expect(run).toMatchObject({ status: "malformed", findings: [], uiChecks: [] });
+    },
+    THREAD_TEST_TIMEOUT_MS,
+  );
+
+  test(
+    "a review keeps a screenshot only for a failed check, no blank detail and no blank report",
+    async () => {
+      agents.isolated();
+      const passed = { check: "the cart shows the total", result: "passed" } as const;
+      const notChecked = { check: "login", result: "not_checked", detail: "no account" } as const;
+      const prompt = fakePiPrompt(submitVerdict({ findings: [], report: " ", ui_checks: [{ ...passed, screenshot: "/shots/1.jpg", detail: " " }, notChecked] }));
+      const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
+      expect(run?.uiChecks).toStrictEqual([passed, notChecked]);
+      expect(run).not.toHaveProperty("report");
     },
     THREAD_TEST_TIMEOUT_MS,
   );
@@ -157,17 +206,17 @@ describe("role children in reading folders, as threads", () => {
     "a finding that claims a file unchanged is checked against the changed paths",
     async () => {
       agents.isolated();
-      const claim = { file: "x.txt", line: null, severity: "major", text: "x.txt is unchanged", unchanged: true };
-      const prompt = fakePiPrompt(reply(JSON.stringify({ findings: [claim] })));
+      const prompt = fakePiPrompt(submitVerdict({ findings: [{ ...FINDING, line: null, claim: "x.txt is unchanged", unchanged: true }] }));
       const cases = [
-        { changed: ["a.txt", "x.txt"], severity: "minor", checked: true },
-        { changed: ["a.txt"], severity: "major", checked: false },
+        { changed: ["a.txt", "x.txt"], severity: "medium", checked: true },
+        { changed: ["a.txt"], severity: "high", checked: false },
       ];
       for (const { changed, severity, checked } of cases) {
         const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, changed })));
         expect(run?.findings).toHaveLength(1);
         expect(run?.findings[0]).toMatchObject({ file: "x.txt", severity, unchanged: true });
-        expect(run?.findings[0].text.includes("checked:")).toBe(checked);
+        expect(run?.findings[0].id).toMatch(/\S/);
+        expect(run?.findings[0].claim.includes("checked:")).toBe(checked);
       }
     },
     THREAD_TEST_TIMEOUT_MS,

@@ -99,10 +99,10 @@ async function judgeRun(pass: RecordedPass, job: ExplorationJob, paths: readonly
   return verdict.kind === "accepted" ? { paths, missed: verdict.missed, scoutRun } : allMissed(verdict.reason);
 }
 
-async function verdictOn(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report }: ScoutRun): Promise<ReportVerdict> {
+async function verdictOn(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report, answer }: ScoutRun): Promise<ReportVerdict> {
   if (failure !== null) return { kind: "refused", reason: failure };
   if (scoutId === null || report === null) return { kind: "refused", reason: "its scout gave no report" };
-  return pass.accept(job, report, scoutId);
+  return pass.accept(job, { report, answer }, scoutId);
 }
 
 // Another exploration's scout stays open there, also when the factory joined a start of this one to it

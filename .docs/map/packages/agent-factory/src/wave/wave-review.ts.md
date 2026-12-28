@@ -9,10 +9,12 @@ Consumes:
 - The merge step's rule for bringing the target into the branch: always a merge, as other branches hold its commits
 - The gates and review preview settings of the repository's factory configuration
 - The shared landing, its follow-up, the recorded gate state of a commit and the clean-up of central branches (`central-worktree/central.ts`), under a wave's rules
-- The plan's steps, handed down by the runner entry: a closing task for minor findings, and recording a merged wave's points
+- The plan's steps, handed down by the runner entry: a closing task for medium findings, and recording a merged wave's points
+- The rules of finding-rulings.ts for which findings are disputed, which stand after a ruling and what counts as an approval
 
 Provides:
 - The stage change that follows a review or a merge, for the runner to record
+- The stage that follows a rejecting final review, which the runner also applies after the orchestrator ruled on it
 - The landing commit's message and the git ref that keeps the wave's last commit once its branch is deleted
 - What follows a recorded landing: the branches below the target are told, and on the default branch the push and the after-landing commands run
 - The changelog entry of a wave without a plan; a plan's waves are entered when the plan lands
@@ -35,13 +37,15 @@ State:
 - The output of the last failed suite, in suite-output.log in the wave's folder
 
 Facts:
+- A rejection with a disputed finding is recorded without a stage change, so a runner that dies in the orchestrator's turn does not review again
+- A rejection whose rejecting findings were all waived counts as an approval of its commit
 - A wave without a gated commit whose tree equals that of a target tip known green lands without merge gates; a tip that only a plan's landing made green is not recognised here and still runs them
 - The suite runs after the approval, so a rejected round costs no suite; the merge runs it again when the commit to land is another one
 - The approval is recorded before the review folder is taken again: a runner that stops while queued for it does not review again
 - A retry on a commit already approved skips the review and goes on to the suite
 - The final review's report is kept in its `review` event, approved or rejected
 - The final review is skipped for a wave given one already reviewed task without a UI check due; the factory's own repair tasks do not add to that number, but one that passed without a review brings the final review back
-- After its closing task for minor findings a wave is reviewed again only if a task no reviewer judged passed since the last approval
+- After its closing task for medium findings a wave is reviewed again only if a task no reviewer judged passed since the last approval
 - A reviewer that edited its worktree voids its own verdict and the wave blocks
 - Changing the commit message format breaks recognising an earlier landing of a wave without commits of its own, which compares the message exactly; the squashed landing of an earlier release is not recognised either, the wave then lands again without a file change
 - The review folder must be released before the branch is deleted: git refuses a checked-out branch; a failed deletion is only logged
@@ -53,7 +57,7 @@ Facts:
 - A source's conflict met on the way to review or merge becomes a task that no cap counts, also when an earlier task for the same commit was cancelled
 - The look before a review brings in the target together with the sources, so that a sync run at work does not move the branch while its folder is made
 - A final review after an approved one judges only the wave's own change since that commit; it is whole again after a rejection, a changed contract or a conflict resolution no diff shows
-- When that change is empty, the approval is recorded again for the new tip as `unchanged`, without a reviewer or report and with the approval's findings
+- When that change is empty, the approval is recorded again for the new tip as `unchanged`, without a reviewer or report and with the findings the approval left standing
 
 ## Directory
 
@@ -74,6 +78,7 @@ Facts:
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
 - [`packages/agent-factory/src/task/task-shape.ts`](../task/task-shape.ts.md)
 - [`packages/agent-factory/src/wave-graph/upstreams.ts`](../wave-graph/upstreams.ts.md)
+- [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](review-each.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](review-preview.ts.md)
 - [`packages/agent-factory/src/wave/wave-fixes.ts`](wave-fixes.ts.md)
@@ -96,17 +101,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`followWaveLanding`](#interface-followWaveLanding) | function | ×1 | ×1 | What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit… | `packages/agent-factory/src/wave/wave-review.ts:517-531` |
-| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: held back by `upstreamHold`, else the merge queue, merge gates and the move of the target to the wave's… | `packages/agent-factory/src/wave/wave-review.ts:418-500` |
-| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: held back by `upstreamHold`, else the target brought in, reviewer (the fit pass with the wave's UI check,… | `packages/agent-factory/src/wave/wave-review.ts:199-276` |
-| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:105-111` |
-| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:365-367` |
-| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:156` |
-| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:412` |
+| [`followWaveLanding`](#interface-followWaveLanding) | function | ×1 | ×1 | What follows the wave's landing (`followLanding`), once its `merge` event is recorded: that makes the landed commit… | `packages/agent-factory/src/wave/wave-review.ts:525-539` |
+| [`merge`](#interface-merge) | function | ×1 | ×1 | `merging`: held back by `upstreamHold`, else the merge queue, merge gates and the move of the target to the wave's… | `packages/agent-factory/src/wave/wave-review.ts:426-508` |
+| [`rejectedFit`](#interface-rejectedFit) | function | ×1 | ×1 | The stage after the rejecting fit pass `review`, chosen from `now`, the wave's fold under its log lock; `events`: those… | `packages/agent-factory/src/wave/wave-review.ts:340-345` |
+| [`review`](#interface-review) | function | ×1 | ×1 | `reviewing`: held back by `upstreamHold`, else the target brought in, reviewer (the fit pass with the wave's UI check,… | `packages/agent-factory/src/wave/wave-review.ts:204-287` |
+| [`suiteRulingDetail`](#interface-suiteRulingDetail) | function | ×1 | ×1 | The ruling detail on failed suites: how it failed, the failing tests' names, the file with the whole output. | `packages/agent-factory/src/wave/wave-review.ts:109-115` |
+| [`waveCommitsRef`](#interface-waveCommitsRef) | function | ×1 | ×1 | `refs/factory/waves/&lt;tag with "/" as "-">-&lt;first 8 of the id>`: where a wave keeps its task commits. | `packages/agent-factory/src/wave/wave-review.ts:373-375` |
+| [`ClosingMinorsTask`](#interface-ClosingMinorsTask) | type | ×0 | ×0 | The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it; null… | `packages/agent-factory/src/wave/wave-review.ts:161` |
+| [`RecordPoints`](#interface-RecordPoints) | type | ×0 | ×0 | A merged wave's points appended to its plan's list (`recordWavePoints`), answering their counts. | `packages/agent-factory/src/wave/wave-review.ts:420` |
 
 <a id="interface-followWaveLanding"></a>
 
-**`followWaveLanding`** · `packages/agent-factory/src/wave/wave-review.ts:517-531` · function · ×1 files · ×1 uses
+**`followWaveLanding`** · `packages/agent-factory/src/wave/wave-review.ts:525-539` · function · ×1 files · ×1 uses
 
 ```ts
 export async function followWaveLanding(id: string): Promise<void>
@@ -118,7 +124,7 @@ The landing stands whatever fails here: the supervisor is told.
 
 <a id="interface-merge"></a>
 
-**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:418-500` · function · ×1 files · ×1 uses
+**`merge`** · `packages/agent-factory/src/wave/wave-review.ts:426-508` · function · ×1 files · ×1 uses
 
 ```ts
 export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], recordPoints: RecordPoints): Promise<Chooser | null>
@@ -127,9 +133,22 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
 `merging`: held back by `upstreamHold`, else the merge queue, merge gates and the move of the target to the wave's merge commit. The merge gates
 are skipped on the commit they passed on after the review (`gatedCommit`): they run again only when the target moved since.
 
+<a id="interface-rejectedFit"></a>
+
+**`rejectedFit`** · `packages/agent-factory/src/wave/wave-review.ts:340-345` · function · ×1 files · ×1 uses
+
+```ts
+export function rejectedFit(now: WaveFold, review: Omit<WaveFinalReview, "at">, events: NewWaveEvent[]): StageChoice
+```
+
+The stage after the rejecting fit pass `review`, chosen from `now`, the wave's fold under its log lock; `events`: those
+not recorded yet. The critical and high findings it leaves open become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
+with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
+`building` itself, so no choice is recorded then (`moveStage`).
+
 <a id="interface-review"></a>
 
-**`review`** · `packages/agent-factory/src/wave/wave-review.ts:199-276` · function · ×1 files · ×1 uses
+**`review`** · `packages/agent-factory/src/wave/wave-review.ts:204-287` · function · ×1 files · ×1 uses
 
 ```ts
 export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[], closingMinorsTask: ClosingMinorsTask, onTipFixed: () => void): Promise<Chooser | null>
@@ -146,7 +165,7 @@ another one.
 
 <a id="interface-suiteRulingDetail"></a>
 
-**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:105-111` · function · ×1 files · ×1 uses
+**`suiteRulingDetail`** · `packages/agent-factory/src/wave/wave-review.ts:109-115` · function · ×1 files · ×1 uses
 
 ```ts
 export async function suiteRulingDetail(fold: WaveFold): Promise<string>
@@ -156,7 +175,7 @@ The ruling detail on failed suites: how it failed, the failing tests' names, the
 
 <a id="interface-waveCommitsRef"></a>
 
-**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:365-367` · function · ×1 files · ×1 uses
+**`waveCommitsRef`** · `packages/agent-factory/src/wave/wave-review.ts:373-375` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">): string
@@ -166,7 +185,7 @@ export function waveCommitsRef(declaration: Pick<WaveDeclaration, "id" | "tag">)
 
 <a id="interface-ClosingMinorsTask"></a>
 
-**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:156` · type · ×0 files · ×0 uses
+**`ClosingMinorsTask`** · `packages/agent-factory/src/wave/wave-review.ts:161` · type · ×0 files · ×0 uses
 
 ```ts
 export type ClosingMinorsTask
@@ -174,11 +193,11 @@ export type ClosingMinorsTask
 
 The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it;
 null when its plan wants none. Built from the wave as it stands, without its log lock; `pending`: the events the
-stage choice appends with it (the approving `review`), whose minor findings the task includes.
+stage choice appends with it (the approving `review`), whose medium findings the task includes.
 
 <a id="interface-RecordPoints"></a>
 
-**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:412` · type · ×0 files · ×0 uses
+**`RecordPoints`** · `packages/agent-factory/src/wave/wave-review.ts:420` · type · ×0 files · ×0 uses
 
 ```ts
 export type RecordPoints

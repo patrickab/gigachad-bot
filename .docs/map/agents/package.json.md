@@ -1,9 +1,13 @@
 # `agents/package.json`
 
-Makes the folder of agent definitions a workspace package, so that a factory release holds them.
+Makes the agent definitions and their hand-over contracts a workspace package that the factory depends on.
+
+Consumes:
+- harness-bridge as a workspace dependency, whose schema kit the contracts are written and checked with
 
 Provides:
-- The package `agent-definitions`, on which the factory can depend
+- The package `agent-definitions`, on which the factory depends, so that a factory release holds it
+- The export `agent-definitions/contracts`, the contracts agents hand over their results with
 
 ## Directory
 

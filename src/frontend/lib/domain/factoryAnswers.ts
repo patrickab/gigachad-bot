@@ -4,7 +4,7 @@
 
 import {
   CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type ScoutAnswer, type AgentRow,
-  type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
+  type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type HandOverCounts, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
   type TreeRow, type TypeTotal, type Unknown, type Usage, type WaveComparison, type WaveMeasures, type WaveView, type WorkGraph, type WorkNode,
@@ -77,7 +77,11 @@ const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "s
 const STRINGS = { array: "string" } as const
 // Absent counts as version 1
 const VERSION = { optional: "number" } as const
-const FINDING_FIELDS = { file: "string", line: { nullable: "number" }, text: "string" } as const
+const FINDING_FIELDS = {
+  file: "string", line: { nullable: "number" }, text: "string",
+  id: { optional: "string" }, claim: { optional: "string" },
+  failing_scenario: { optional: { nullable: "string" } }, fix: { optional: { nullable: "string" } },
+} as const
 
 const AGENT_ROW: Spec<AgentRow> = {
   fields: {
@@ -273,7 +277,8 @@ const GRAPH_NODE: Spec<BrainstormGraphNode> = {
 const WORK_LINKS = { array: { fields: { id: "string", reason: { nullable: "string" }, fulfilled: "boolean" } } } as const
 const WORK_NODE: Spec<WorkNode> = {
   fields: {
-    kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" }, waitingFor: { optional: "string" },
+    kind: "string", id: "string", title: "string", state: "string", why: { nullable: "string" },
+    cause: { optional: { nullable: "string" } }, waitsFor: { optional: STRINGS }, waitingFor: { optional: "string" },
     progress: { nullable: { fields: { done: "number", total: "number" } } }, parent: { nullable: "string" },
     after: WORK_LINKS, actions: STRINGS,
   },
@@ -623,6 +628,14 @@ const WAVE_COMPARISON: Spec<WaveComparison> = {
   },
 }
 
+const HAND_OVER_COUNTS: Spec<HandOverCounts> = {
+  fields: {
+    expected: NULLABLE_NUMBER, accepted: NULLABLE_NUMBER, missing: NULLABLE_NUMBER, malformed: NULLABLE_NUMBER,
+    refused: NULLABLE_NUMBER, failed: NULLABLE_NUMBER,
+  },
+}
+const NULLABLE_HAND_OVER_COUNTS = { nullable: HAND_OVER_COUNTS } as const
+
 const INSIGHTS: Spec<FactoryInsights> = {
   fields: {
     version: "number",
@@ -745,6 +758,11 @@ const INSIGHTS: Spec<FactoryInsights> = {
       },
     },
     specifications: { nullable: { array: SPECIFICATION_OUTCOME } },
+    handOvers: {
+      optional: {
+        fields: keyedFields(AGENT_TYPES, { optional: { fields: { text: NULLABLE_HAND_OVER_COUNTS, tool: NULLABLE_HAND_OVER_COUNTS } } } as const),
+      },
+    },
   },
 }
 

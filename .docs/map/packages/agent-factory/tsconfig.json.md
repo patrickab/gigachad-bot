@@ -1,12 +1,12 @@
 # `packages/agent-factory/tsconfig.json`
 
-TypeScript settings for type-checking the agent factory's source and scripts.
+TypeScript settings for type-checking the agent factory's source, its scripts and the code in the root's `agents/`.
 
 Consumes:
 - The Bun type definitions, the only ambient types loaded
 
 Provides:
-- Strict type checking of `src/` and `scripts/` for the package's types script
+- Strict type checking of `src/`, `scripts/` and the TypeScript files under the repository root's `agents/` for the package's types script
 
 State:
 - The last check's result in the root's `node_modules/.cache/agent-factory.tsbuildinfo`, from which the next check starts

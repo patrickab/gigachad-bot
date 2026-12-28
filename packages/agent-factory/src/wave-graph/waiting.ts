@@ -1,62 +1,84 @@
 /**
  * The pure rules of what waits and what is stuck (contracts work-graph and wave-links): how both follow along what a node
- * of the work graph, a wave or a started plan waits for, and the sentences that say why.
+ * of the work graph, a wave or a started plan waits for, with the cause as code and the sentences that say why.
  * - Behind something that does not go on by itself a dependent reads stuck, else waiting
  * - The caller says which upstreams hold a node back, and judges a node by itself first: only one without such a
  *   judgement is judged by what it waits for
  */
-import type { WorkNode } from "../answers.ts";
+import type { WorkCause, WorkNode } from "../answers.ts";
 import { short } from "../base/util.ts";
 import { distinctUpstreams, isLost, servesGoals, standsStill, upstreamText, type Upstream, type UpstreamWave } from "./upstreams.ts";
 
-export type Judgement = Pick<WorkNode, "state" | "why" | "waitingFor">;
-/** Something that holds a node back, as `why` names it; `isStandstill`: it does not go on by itself. */
-export type Obstacle = { text: string; isStandstill: boolean };
+export type PlanJudgement = Pick<WorkNode, "state" | "why"> & Required<Pick<WorkNode, "cause" | "waitsFor">>;
+export type Judgement = PlanJudgement & Pick<WorkNode, "waitingFor">;
+/** The causes by which a node waits for others, the one that needs somebody most first. */
+const DEPENDENCY_CAUSES = ["dependency_lost", "dependency_stuck", "dependency"] as const satisfies readonly WorkCause[];
+type DependencyCause = (typeof DEPENDENCY_CAUSES)[number];
+/** Something that holds a node back, as `why` names it; `nodeId` null: it is no node of the graph. */
+export type Obstacle = { text: string; cause: DependencyCause; nodeId: string | null };
 /** An obstacle that is a node itself, whose own judgement tells whether it goes on. */
-export type AwaitedNode = { key: string; name: string };
+export type AwaitedNode = { id: string; name: string };
 /** A wave or task. `own`: its judgement by itself; null while what it waits for decides. */
-export type Dependent = { key: string; own: Judgement | null; awaited: (AwaitedNode | Obstacle)[] };
+export type Dependent = { id: string; own: Judgement | null; awaited: (AwaitedNode | Obstacle)[] };
+
+/** The judgement of a node that nothing holds back. */
+export const unheld = (state: Exclude<WorkNode["state"], "waiting" | "stuck">): PlanJudgement => ({ state, why: null, cause: null, waitsFor: [] });
+
+export const stuckBy = (cause: WorkCause, why: string | null, waitsFor: string[] = []): PlanJudgement => ({ state: "stuck", why, cause, waitsFor });
+
+/** The judgement of a node held back by others, at least one: `causes` and `nodeIds` of all of them, `names` as `why` says them. */
+function judgeHeld(causes: readonly DependencyCause[], names: readonly string[], nodeIds: readonly (string | null)[]): PlanJudgement {
+  const cause = DEPENDENCY_CAUSES.find((candidate) => causes.includes(candidate))!;
+  // Two goals of one wave may need the same upstream.
+  const waitsFor = [...new Set(nodeIds.filter((id) => id !== null))];
+  return { state: cause === "dependency" ? "waiting" : "stuck", why: `it waits for ${names.join("; ")}`, cause, waitsFor };
+}
 
 /** The judgement of a node held back by `obstacles`, all of them named. */
 function judgeWaiting(obstacles: readonly Obstacle[]): Judgement {
-  if (obstacles.length === 0) return { state: "waiting", why: null };
-  const isStuck = obstacles.some(({ isStandstill }) => isStandstill);
-  // Two goals of one wave may need the same upstream.
+  if (obstacles.length === 0) return { state: "waiting", why: null, cause: "start_pending", waitsFor: [] };
   const names = [...new Set(obstacles.map(({ text }) => text))];
-  return { state: isStuck ? "stuck" : "waiting", why: `it waits for ${names.join("; ")}` };
+  return judgeHeld(obstacles.map(({ cause }) => cause), names, obstacles.map(({ nodeId }) => nodeId));
 }
 
-/** The judgement of each dependent by key, those without one of their own along what they wait for. */
+/** The judgement of each dependent by id, those without one of their own along what they wait for. */
 export function judgeDependents(dependents: readonly Dependent[]): Map<string, Judgement> {
-  const byKey = new Map(dependents.map((dependent) => [dependent.key, dependent]));
+  const byId = new Map(dependents.map((dependent) => [dependent.id, dependent]));
   const judgements = new Map<string, Judgement>();
-  const obstacleOf = ({ key, name }: AwaitedNode): Obstacle => {
-    const { state } = judge(byKey.get(key)!);
-    const isStandstill = state === "cancelled" || state === "stuck";
-    return { text: isStandstill ? `${name}, which is ${state}` : name, isStandstill };
+  const obstacleOf = ({ id, name }: AwaitedNode): Obstacle => {
+    const { state } = judge(byId.get(id)!);
+    if (state === "cancelled") return { text: `${name}, which is cancelled`, cause: "dependency_lost", nodeId: id };
+    if (state === "stuck") return { text: `${name}, which is stuck`, cause: "dependency_stuck", nodeId: id };
+    return { text: name, cause: "dependency", nodeId: id };
   };
   const judge = (dependent: Dependent): Judgement => {
-    const known = judgements.get(dependent.key);
+    const known = judgements.get(dependent.id);
     if (known !== undefined) return known;
     // Ends the walk on a cycle, which only a hand-edited log holds.
-    judgements.set(dependent.key, { state: "waiting", why: null });
-    const obstacles = dependent.awaited.map((awaited) => ("key" in awaited ? obstacleOf(awaited) : awaited));
+    judgements.set(dependent.id, judgeWaiting([]));
+    const obstacles = dependent.awaited.map((awaited) => ("name" in awaited ? obstacleOf(awaited) : awaited));
     const judgement = dependent.own ?? judgeWaiting(obstacles);
-    judgements.set(dependent.key, judgement);
+    judgements.set(dependent.id, judgement);
     return judgement;
   };
   dependents.forEach(judge);
   return judgements;
 }
 
+function dependencyCause(upstream: Upstream): DependencyCause {
+  if (isLost(upstream)) return "dependency_lost";
+  return standsStill(upstream) ? "dependency_stuck" : "dependency";
+}
+
 /** What the upstream holds back with; `nodeIds`: the waves that are nodes. */
 export function awaitedUpstream(upstream: Upstream, nodeIds: ReadonlySet<string>): AwaitedNode | Obstacle {
   const { wave } = upstream;
   const text = upstreamText(upstream);
-  if (isLost(upstream)) return { text, isStandstill: true };
-  if (wave === null) return { text, isStandstill: false };
-  if (nodeIds.has(wave.id)) return { key: wave.id, name: text };
-  return wave.stage === "blocked" ? { text: `${text}, which is stuck`, isStandstill: true } : { text, isStandstill: false };
+  const cause = dependencyCause(upstream);
+  const nodeId = wave !== null && nodeIds.has(wave.id) ? wave.id : null;
+  if (cause === "dependency_lost") return { text, cause, nodeId };
+  if (nodeId !== null) return { id: nodeId, name: text };
+  return { text: cause === "dependency_stuck" ? `${text}, which is stuck` : text, cause, nodeId };
 }
 
 /**
@@ -70,12 +92,14 @@ export function rootUpstreams<Wave extends UpstreamWave>(planName: string, holdi
   return roots.length > 0 ? roots : upstreams;
 }
 
-/** The judgement of a started plan that the upstreams `holding`, at least one, alone hold back; those standing still are named alone. */
-export function judgeHeldPlan(holding: readonly Upstream[]): Pick<Judgement, "state" | "why"> {
+/**
+ * The judgement of a started plan that the upstreams `holding`, at least one, alone hold back. `why` names those standing
+ * still alone, `waitsFor` the waves of all, also ones that are no node of the graph.
+ */
+export function judgeHeldPlan(holding: readonly Upstream[]): PlanJudgement {
   const standing = holding.filter(standsStill);
-  const isStuck = standing.length > 0;
-  const named = isStuck ? standing : holding;
-  return { state: isStuck ? "stuck" : "waiting", why: `it waits for ${named.map(upstreamText).join("; ")}` };
+  const named = standing.length > 0 ? standing : holding;
+  return judgeHeld(holding.map(dependencyCause), named.map(upstreamText), holding.map(({ wave }) => wave?.id ?? null));
 }
 
 /** Why a wave waits whose next step, its start or its merge, the upstreams `holding` hold back, as a sentence; null without any. */

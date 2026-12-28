@@ -22,6 +22,7 @@ Facts:
 ## Imports
 
 - [`src/lib/factory_client/factory_cli.py`](factory_cli.py.md)
+- [`src/lib/factory_client/generated_models.py`](generated_models.py.md)
 - [`src/lib/foundation/background.py`](../foundation/background.py.md)
 
 ## Imported by
@@ -32,46 +33,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DuePlan`](#interface-DuePlan) | class | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:21-24` |
-| [`DuePlans`](#interface-DuePlans) | class | ×0 | ×0 | The factory's `plans.start` answer when no plan is named. | `src/lib/factory_client/plan_starts.py:27-30` |
-| [`RegisteredRepositories`](#interface-RegisteredRepositories) | class | ×0 | ×0 | The factory's `repos.list` answer: the paths of the main checkouts. | `src/lib/factory_client/plan_starts.py:15-18` |
-| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:12` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:10` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Have the factory start the due plans of every registered repository. | `src/lib/factory_client/plan_starts.py:37-46` |
-| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:93-94` |
-| [`sweep_round`](#interface-sweep_round) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:88-90` |
-
-<a id="interface-DuePlan"></a>
-
-**`DuePlan`** · `src/lib/factory_client/plan_starts.py:21-24` · class · ×0 files · ×0 uses
-
-```python
-class DuePlan(BaseModel)
-```
-
-<a id="interface-DuePlans"></a>
-
-**`DuePlans`** · `src/lib/factory_client/plan_starts.py:27-30` · class · ×0 files · ×0 uses
-
-```python
-class DuePlans(BaseModel)
-```
-
-The factory's `plans.start` answer when no plan is named.
-
-<a id="interface-RegisteredRepositories"></a>
-
-**`RegisteredRepositories`** · `src/lib/factory_client/plan_starts.py:15-18` · class · ×0 files · ×0 uses
-
-```python
-class RegisteredRepositories(BaseModel)
-```
-
-The factory's `repos.list` answer: the paths of the main checkouts.
+| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:11` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:9` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Have the factory start the due plans of every registered repository. | `src/lib/factory_client/plan_starts.py:18-27` |
+| [`sweep_forever`](#interface-sweep_forever) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:74-75` |
+| [`sweep_round`](#interface-sweep_round) | function | ×0 | ×0 |  | `src/lib/factory_client/plan_starts.py:69-71` |
 
 <a id="interface-SWEEP_SECONDS"></a>
 
-**`SWEEP_SECONDS`** · `src/lib/factory_client/plan_starts.py:12` · constant · ×0 files · ×0 uses
+**`SWEEP_SECONDS`** · `src/lib/factory_client/plan_starts.py:11` · constant · ×0 files · ×0 uses
 
 ```python
 SWEEP_SECONDS
@@ -79,7 +49,7 @@ SWEEP_SECONDS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/factory_client/plan_starts.py:10` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/factory_client/plan_starts.py:9` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -87,7 +57,7 @@ log
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/factory_client/plan_starts.py:37-46` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/factory_client/plan_starts.py:18-27` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep() -> None
@@ -97,7 +67,7 @@ Have the factory start the due plans of every registered repository.
 
 <a id="interface-sweep_forever"></a>
 
-**`sweep_forever`** · `src/lib/factory_client/plan_starts.py:93-94` · function · ×0 files · ×0 uses
+**`sweep_forever`** · `src/lib/factory_client/plan_starts.py:74-75` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep_forever() -> None
@@ -105,7 +75,7 @@ async def sweep_forever() -> None
 
 <a id="interface-sweep_round"></a>
 
-**`sweep_round`** · `src/lib/factory_client/plan_starts.py:88-90` · function · ×0 files · ×0 uses
+**`sweep_round`** · `src/lib/factory_client/plan_starts.py:69-71` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep_round() -> None

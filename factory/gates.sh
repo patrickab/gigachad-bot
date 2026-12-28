@@ -141,6 +141,8 @@
 #     A backend change reaches it through the every-step rule
 #   - the copies of the factory's answers (src/frontend/lib/factory-answers/) with packages/agent-factory and the agent
 #     definitions in agents/, whose descriptions the actions' help holds (scripts/sync-factory-answers.sh --check)
+#   - the Python models (src/lib/NAME/generated_models.py) and the factory's published types with the answer schemas of
+#     packages/agent-factory and genai-host/src, by the same command
 #   - Of src/frontend/ only these files and the packages (the generator's version) reach it
 #   - A wave task's merge compares only the one its paths can change: the API types cost seconds, as they load the backend.
 #     Such a pass never counts for the whole step (`step_scope`)
@@ -293,13 +295,16 @@ MANIFESTS_TEST=tests/test_package_manifests.py
 add_checks_of_generated_files_and_manifests() {
     case "$1" in
         src/lib/*/tests/*) ;;
+        src/lib/*/generated_models.py)
+            compares_api_types=1 compares_factory_answers=1
+            own_tests+=("$MANIFESTS_TEST") ;;
         src/config.py|src/backend/*.py|src/lib/*.py)
             compares_api_types=1
             own_tests+=("$MANIFESTS_TEST") ;;
         pyproject.toml|src/lib/*/pyproject.toml) own_tests+=("$MANIFESTS_TEST") ;;
         src/frontend/lib/client/generated/*|src/frontend/package.json|src/frontend/package-lock.json) compares_api_types=1 ;;
-        packages/*.test.ts) ;;
-        agents/*|packages/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
+        packages/*.test.ts|genai-host/*.test.ts) ;;
+        agents/*|packages/*.ts|genai-host/src/*.ts|bun.lock|scripts/sync-factory-answers.sh|src/frontend/lib/factory-answers/*)
             compares_factory_answers=1 ;;
     esac
 }
@@ -453,9 +458,11 @@ set_reached_steps() {
         src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
-        genai-host/src/tools/chatTools.ts) reached_steps="types genai-host python" ;;
+        genai-host/src/tools/chatTools.ts) reached_steps="types genai-host openapi python" ;;
         # The cases of note links, which a frontend test reads too.
         genai-host/test/noteLinkCases.json) reached_steps="types frontend genai-host" ;;
+        # The source of Python models, which openapi compares: the schemas and the modules whose constants they import.
+        genai-host/src/*.ts) reached_steps="types genai-host openapi" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
@@ -468,6 +475,8 @@ set_reached_steps() {
         # The frontend's reasoning selector is tested against these cases too.
         packages/completion-bridge/test/reasoningLevelCases.json) reached_steps="packages types genai-host frontend" ;;
         packages/*) reached_steps="packages types genai-host" ;;
+        # The contracts of the agents' hand-overs: packages that depend on agents/ compile them, genai-host loads them.
+        agents/*.ts|agents/package.json) reached_steps="types genai-host packages openapi" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
         # The frontend's diagramGraph.test.ts compares its frame sizes with the service's.
@@ -495,7 +504,7 @@ select_steps() {
 }
 
 # The packages the changed paths on stdin reach, all of them for a path outside the parts `select_steps` knows. perf/'s
-# TypeScript reaches the packages that depend on it, agents/ the factory's package.
+# TypeScript and the agents' contracts reach the packages that depend on them, the rest of agents/ the factory's package.
 reached_package_dirs() {
     local paths dir
     paths="$(cat)"
@@ -509,6 +518,8 @@ reached_package_dirs() {
         grep -oE '^packages/[^/]+' <<<"$paths" || true
         ! grep -q '^agents/' <<<"$paths" || echo packages/agent-factory
         ! grep -qE '^perf/.*\.(ts|json)$' <<<"$paths" || grep -l '"perf": "workspace:' packages/*/package.json | sed 's|/package.json$||'
+        ! grep -qE '^agents/(.*\.ts|package\.json)$' <<<"$paths" ||
+            grep -l '"agent-definitions": "workspace:' packages/*/package.json | sed 's|/package.json$||'
     } | sort -u)
 }
 
@@ -584,7 +595,7 @@ if [[ $changed_mode -eq 1 ]]; then
             # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
             grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
             # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
-            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" &&
+            grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" &&
                 type_projects+=(genai-host pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then

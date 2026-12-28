@@ -64,10 +64,10 @@ Facts:
 | [`runner`](#interface-runner) | constant | ×3 | ×25 |  | `packages/agent-factory/src/wave/wave-process.ts:27` |
 | [`stopping`](#interface-stopping) | constant | ×3 | ×8 |  | `packages/agent-factory/src/wave/wave-process.ts:29` |
 | [`Chooser`](#interface-Chooser) | type | ×2 | ×8 | Chooses a stage change from the wave's fold read under its log lock. | `packages/agent-factory/src/wave/wave-process.ts:45` |
-| [`Next`](#interface-Next) | type | ×2 | ×6 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:25` |
+| [`Next`](#interface-Next) | type | ×2 | ×7 | What one look at the wave asks for next: another look now, a wait for a poke, or the end (the wave rests). | `packages/agent-factory/src/wave/wave-process.ts:25` |
 | [`choice`](#interface-choice) | function | ×2 | ×35 |  | `packages/agent-factory/src/wave/wave-process.ts:47-49` |
 | [`isJobRunning`](#interface-isJobRunning) | function | ×2 | ×5 | Whether the background job `kind` runs; without `kind`, whether any does. | `packages/agent-factory/src/wave/wave-process.ts:144-146` |
-| [`moveStage`](#interface-moveStage) | function | ×2 | ×7 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:62-82` |
+| [`moveStage`](#interface-moveStage) | function | ×2 | ×8 | The one stage change of the runner: a compare-and-append on `from` (`appendWaveEvents`), the change chosen under the… | `packages/agent-factory/src/wave/wave-process.ts:62-82` |
 | [`releaseReviewSlot`](#interface-releaseReviewSlot) | function | ×2 | ×4 | Releases the held review folder, its HEAD detached so the central branch is free; idempotent. | `packages/agent-factory/src/wave/wave-process.ts:122-126` |
 | [`reviewEachDeps`](#interface-reviewEachDeps) | constant | ×2 | ×2 | The review queue's process-wide part (`review-each.ts`). | `packages/agent-factory/src/wave/wave-process.ts:175-180` |
 | [`runInBackground`](#interface-runInBackground) | function | ×2 | ×3 | Runs `job` in the background unless the job `kind` runs or the runner stops. A job that answers true changed what the… | `packages/agent-factory/src/wave/wave-process.ts:153-167` |
@@ -117,7 +117,7 @@ Chooses a stage change from the wave's fold read under its log lock.
 
 <a id="interface-Next"></a>
 
-**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:25` · type · ×2 files · ×6 uses
+**`Next`** · `packages/agent-factory/src/wave/wave-process.ts:25` · type · ×2 files · ×7 uses
 
 ```ts
 export type Next
@@ -145,7 +145,7 @@ Whether the background job `kind` runs; without `kind`, whether any does.
 
 <a id="interface-moveStage"></a>
 
-**`moveStage`** · `packages/agent-factory/src/wave/wave-process.ts:62-82` · function · ×2 files · ×7 uses
+**`moveStage`** · `packages/agent-factory/src/wave/wave-process.ts:62-82` · function · ×2 files · ×8 uses
 
 ```ts
 export async function moveStage(fold: WaveFold, from: WaveStage, choose: Chooser | null): Promise<StageChoice | null>

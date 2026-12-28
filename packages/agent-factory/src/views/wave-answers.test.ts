@@ -472,4 +472,22 @@ describe("waves", () => {
     const bare = (await callAction("waves.get", { id: await declare(2) })) as { wave: { contracts: string[] } };
     expect(bare.wave.contracts).toEqual([]);
   });
+
+  test("waves.get answers a finding with its text derived and the new fields beside it", async () => {
+    const id = waveId(8, 1);
+    await createWave({ id, repo: await registeredRepo(), tag: "g/w1", plan: null, title: "feat: w", request: "r", branch: "main-g1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
+    const finding = { id: "f1", file: "a.ts", line: 1, severity: "medium" as const, claim: "the claim", failing_scenario: "the scenario", fix: "the fix" };
+    const review = { round: 1, sessionId: null, agent: { tier: "small" as const, model: "a/b", thinking: null }, verdict: "approved" as const, status: "ok", findings: [finding], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 };
+    await appendWaveEvent(id, { kind: "task_review", key: "a", taskId: taskId(1), tree: "t", base: "b", change: "c", contracts: null, ...review });
+    await appendWaveEvent(id, { kind: "review", ...review });
+    const { wave } = (await callAction("waves.get", { id })) as { wave: Pick<WaveView, "reviews" | "minors"> & { taskReviews: WaveView["reviews"] } };
+    const answered = [...wave.reviews, ...wave.taskReviews].flatMap((each) => each.findings);
+    expect(answered).toHaveLength(2);
+    for (const each of answered) {
+      expect(each).toMatchObject(finding);
+      expect([finding.claim, finding.failing_scenario, finding.fix].filter((part) => !each.text.includes(part))).toEqual([]);
+    }
+    const { severity: _severity, ...minor } = finding;
+    expect(wave.minors).toEqual([{ round: 1, ...minor, text: answered[0]!.text }]);
+  });
 });

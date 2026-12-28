@@ -1,14 +1,14 @@
 /**
- * What every scout of an exploring run is told about findings, how its findings are read, where they are kept and which
+ * What every scout of an exploring run is told about findings, how its findings are checked, where they are kept and which
  * are known already.
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
+import type { CodeFindings } from "agent-definitions/contracts";
 import {
   EXPLORATION_CATEGORIES, findingProposal, IMPACTS, placesLine, readFindings, startExploration, type Finding, type FindingProposal,
 } from "memory-store/exploration";
 import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
-import { listAt } from "../scouting/report-block.ts";
 import type { ResolvedStore } from "../store.ts";
 
 const EXPLORATIONS_DIRECTORY = "explorations";
@@ -126,47 +126,27 @@ const EXAMPLE_DECOUPLING_FINDING: FindingProposal = {
   boundary: ["src/routes", "src/projects"],
 };
 
-export const FINDINGS_FORM: readonly string[] = [
-  "The `json` block of your report holds the list `findings` at its top level, beside the other lists it asks for, if any:",
+export const FINDING_EXAMPLES: readonly string[] = [
+  "Two findings worth recording, as examples:",
   "",
   "```json",
   ...JSON.stringify({ findings: [EXAMPLE_FINDING, EXAMPLE_DECOUPLING_FINDING] }, null, 2).split("\n"),
   "```",
   "",
-  "- `findings` is always there, `[]` when there is nothing to record",
-  "- Every entry has all fields of the first example, none blank; one fault refuses the whole block",
-  "- `boundary` is the only optional field: a list of at least two different folders relative to the repository's root, only on a decoupling finding. No other field is allowed",
-  `- \`category\`: one of ${EXPLORATION_CATEGORIES.join(", ")}; \`impact\`: one of ${IMPACTS.join(", ")}`,
-  "- `problem`: what happens, when and for whom, with the lines quoted that prove it; it may be Markdown, with quotes and line breaks escaped as JSON asks",
-  "- `evidence`: at least one entry, each of one of these two forms:",
-  "  - `file` and `line`: one path relative to the repository's root, and a whole number from 1, the line of that file itself (look it up with `grep -n`)",
-  "  - `command` with `input`, `output` or both: a command you ran and what it was given or printed, cut to what matters",
-  "- `title` and `area` are one line each",
+  "- Always give the list `findings`, empty when there is nothing to record",
+  "- One finding that breaks a rule refuses your whole answer",
   "",
 ];
 
-/** The `findings` list of a report's block; throws an Error naming the entry that breaks a rule. */
-export function findingsAt(value: unknown, place: string): FindingProposal[] {
-  return listAt(value, place, findingAt);
-}
-
-function findingAt(entry: unknown, place: string): FindingProposal {
-  const finding = proposalAt(entry, place);
-  // The plugin's record takes any category and no area
-  const categories: readonly string[] = EXPLORATION_CATEGORIES;
-  if (!categories.includes(finding.category)) {
-    throw new Error(`${place}: field category must be one of ${categories.join(", ")}, got ${JSON.stringify(finding.category)}`);
-  }
-  if (finding.area.trim() === "") throw new Error(`${place}: field area must not be blank`);
-  return finding;
-}
-
-function proposalAt(entry: unknown, place: string): FindingProposal {
-  try {
-    return findingProposal(entry);
-  } catch (error) {
-    throw new Error(`${place}: ${(error as Error).message}`);
-  }
+/** The findings of a scout's answer as proposals; throws an Error naming the one that breaks a rule beyond the contract. */
+export function findingProposals(findings: CodeFindings["findings"]): FindingProposal[] {
+  return findings.map((finding, index) => {
+    try {
+      return findingProposal(finding);
+    } catch (error) {
+      throw new Error(`findings[${index}]: ${(error as Error).message}`);
+    }
+  });
 }
 
 /**

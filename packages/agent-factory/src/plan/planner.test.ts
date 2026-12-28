@@ -6,6 +6,7 @@ import { afterEach, expect } from "bun:test";
 import { randomUUID } from "node:crypto";
 import { mkdirSync, readFileSync } from "node:fs";
 import { join } from "node:path";
+import type { PlannerDone } from "agent-definitions/contracts";
 import type { Engine, SessionId } from "harness-bridge";
 import type { PostAddress } from "harness-bridge/message-pools";
 import { recordSessionThread } from "../agents/agent-runs.ts";
@@ -22,7 +23,7 @@ import { addGoal } from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { MESSAGE_KINDS } from "./message-kinds.ts";
-import { appendPlannerEvent, plannersDir, type PlannerDone, type PlannerRun } from "./planner.ts";
+import { appendPlannerEvent, plannersDir, type PlannerRun } from "./planner.ts";
 
 useInProcessAgents();
 const runners = useInProcessRunners();
@@ -94,6 +95,23 @@ test("a done run was briefed with the open graph, the asked goals and the waitin
   expect(brief).not.toContain(`## ${goals.beta}: `);
   expect(await waitingTexts(repo)).toEqual([]);
 });
+
+test("a run's summary, proposals and conflicts are those its agent handed over", async () => {
+  const { goals, runToEnd } = await plannableRepo();
+  const done: PlannerDone = { summary: "nothing to do", proposals: ["split alpha"], goal_conflicts: [{ goals: [goals.alpha, goals.beta], conflict: "both own the parser" }] };
+  process.env.FAKE_PLANNER = JSON.stringify({ done });
+  expect(await runToEnd()).toMatchObject({ state: "done", result: done });
+});
+
+for (const { fault, played, reason } of [
+  { fault: "hands over nothing", played: {}, reason: "without planner_done" },
+  { fault: "names an unknown goal in a conflict", played: { done: { ...DONE, goal_conflicts: [{ goals: ["no-such-goal"], conflict: "c" }] } }, reason: "no-such-goal is no specification" },
+])
+  test(`a run whose agent ${fault} is recorded failed with the reason`, async () => {
+    const { runToEnd } = await plannableRepo();
+    process.env.FAKE_PLANNER = JSON.stringify(played);
+    expect(await runToEnd()).toMatchObject({ state: "failed", result: null, error: expect.stringContaining(reason) });
+  });
 
 test("the messages of a failed run come again with the next one, those of a done run do not", async () => {
   const { repo, runToEnd } = await plannableRepo();

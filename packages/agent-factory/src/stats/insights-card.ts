@@ -85,6 +85,7 @@ export function insightsCard(answer: Insights): FactoryCard {
     ...standstillLines(answer.standstills),
     "By role:",
     ...roleLines,
+    ...handOverLines(answer.handOvers ?? {}),
     ...(outliers.length === 0 ? [] : ["Outliers:", ...outliers]),
     ...(trendLines.length === 0 ? [] : ["Trend per landed plan:", ...trendLines]),
     ...contextLines(answer.context),
@@ -107,6 +108,18 @@ export function insightsCard(answer: Insights): FactoryCard {
     rows: [...row("at", answer.at), ...row("estimated", answer.estimated)],
     text: sections.join("\n"),
   });
+}
+
+/** A line per role and path with a recorded hand-over. */
+function handOverLines(handOvers: NonNullable<Insights["handOvers"]>): string[] {
+  const lines = Object.entries(handOvers).flatMap(([role, paths]) =>
+    Object.entries(paths).flatMap(([path, counts]) => {
+      if (counts === null) return [];
+      const figures = Object.entries(counts).map(([name, count]) => `${name} ${orUnknown(count, String)}`);
+      return [`${role} ${path}: ${figures.join(", ")}`];
+    }),
+  );
+  return lines.length === 0 ? [] : ["Hand-overs by role and path:", ...lines];
 }
 
 /** What stands out in the recent waves, a line per finding. */

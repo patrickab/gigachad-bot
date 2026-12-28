@@ -4,11 +4,16 @@
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
  * `figures.export` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
- * - A closed set: it imports nothing, so a client type-checks it without Bun, node or Pi types (`answers.test.ts`)
+ * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
+ *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
  * - Sample answers: `agent-factory/answer-samples`
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
+import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+
+export type * from "./generated-answers.ts";
+
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
 export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1, "figures.export": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
@@ -22,7 +27,6 @@ export type BrainstormItem = { id: string; seq: number; at: string; by: string }
  * verdict comes as `/factory reviewed`.
  */
 export type State = "running" | "waiting_answer" | "blocked" | "merging" | "done" | "cancelled" | "reviewing";
-export type Severity = "blocker" | "major" | "minor";
 export interface Settings {
   /** The branch the task's worktree starts from, is rebased onto and merges into. */
   branch: string;
@@ -42,7 +46,10 @@ export interface AgentLaunch {
   /** null: no `--thinking` passed, Pi's default. */
   thinking: ThinkingLevel | null;
 }
-export interface Finding {
+/** What a published finding may carry beside its `text`; absent in an answer of an older release. */
+type FindingDetail = Partial<Pick<Finding, "id" | "claim" | "failing_scenario" | "fix">>;
+/** A finding of a task's or wave's review as published. */
+export interface AnsweredFinding extends FindingDetail {
   file: string;
   line: number | null;
   severity: Severity;
@@ -62,8 +69,8 @@ export interface UiCheck {
   /** What was seen, or why it was not checked. */
   detail?: string;
 }
-/** A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
-export interface MinorFinding {
+/** A medium finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
+export interface MinorFinding extends FindingDetail {
   round: number;
   file: string;
   line: number | null;
@@ -139,7 +146,11 @@ export interface ReviewData {
   /** Why a failed run failed, when it told. */
   error?: string;
   approved: boolean;
-  findings: Finding[];
+  findings: AnsweredFinding[];
+  /** What the reviewer said of the earlier findings; absent when it was asked for none. */
+  earlier?: EarlierFinding[];
+  /** What the wave's orchestrator ruled on `findings`; absent without a ruling. */
+  rulings?: FindingRuling[];
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;
@@ -217,6 +228,7 @@ export const WAKE_REASONS = [
   "task_blocked",
   "wave_rejected",
   "suites_failed",
+  "finding_disputed", // a reviewer did not accept that a finding was rejected
   // relay turn
   "pool_message", // a message came for it
   "coder_message", // a coder's message waits and no coder is at work
@@ -346,7 +358,7 @@ export interface TaskView {
   rounds: TaskViewRound[];
   /** Its whole usage (`taskUsage`): its coder's calls, its scouts' and its review records; cost in dollars, unrounded. Null: unknown. */
   usage: Usage | null;
-  /** The coder's last message (its text), null before one. The answer to the commit message ask does not count. */
+  /** The latest of the coder's last message and its last hand-over (`coder_done`) as text, null before one. The answer to the commit message ask does not count. */
   lastMessage: string | null;
   /** The tokens its coder's session holds now (`SessionSummary.context`), null before a model request. */
   context: number | null;
@@ -356,8 +368,8 @@ export interface TaskView {
    */
   failure: string | null;
   /** The task's last review (`factory-review`), null before one. */
-  review: { round: number; status: string; approved: boolean; findings: Finding[] } | null;
-  /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
+  review: { round: number; status: string; approved: boolean; findings: AnsweredFinding[] } | null;
+  /** The medium findings of every review (`factory-review`), oldest first: stored, they never start a round. */
   minors: MinorFinding[];
   /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
   notes: NoteData[];
@@ -489,7 +501,7 @@ export type WaveReview = {
   agent: AgentLaunch;
   verdict: "approved" | "rejected" | "failed";
   status: string;
-  findings: Finding[];
+  findings: AnsweredFinding[];
   /** The UI checks of the review; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   /** What the wave's final review reports to the user; absent when it gave none and for a task's review. */
@@ -567,7 +579,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   counts: { total: number; done: number };
   reviews: WaveReview[];
   /**
-   * The minor findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
+   * The medium findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
    * they never reject.
    */
   minors: MinorFinding[];
@@ -596,9 +608,9 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 export type WaveTime = { coding: number; gates: number; review: number; merge: number; waiting: number; total: number };
 /** The counts of a merged wave's points (`points` event, `WaveFold.points`). */
 export interface PointsSummary {
-  /** The plan's minor points the wave's minors task did not leave: closed; 0 for a wave without one. */
+  /** The plan's minor points the wave's minors tasks answered as fixed: closed; 0 for a wave without one. */
   fixed: number;
-  /** The plan's minor points the wave's minors task left (open, with `why`). */
+  /** The other points those tasks were given: open, with `why` where the task gave a reason. */
   left: number;
   /** Every open point of the wave, the left ones included. */
   open: number;
@@ -696,7 +708,7 @@ export type GraphSpan = { start: string; end: string | null };
 /** A merged task's commit: git's short hash and its subject line. */
 export type GraphCommit = { hash: string; title: string };
 /** An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. */
-export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: string | null; thinking: string | null; cacheShare: number | null; handle: string; sessionIds: string[] };
+export type GraphAgent = { role: AgentRow["type"]; tier: Tier | null; model: string | null; thinking: ThinkingLevel | null; cacheShare: number | null; handle: string; sessionIds: string[] };
 /**
  * `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record.
  * `cost` (dollars, unrounded) and `tokens`: an agent's own; a plan's, wave's and task's those of the agents below it; null: unknown.
@@ -709,46 +721,6 @@ export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: s
  */
 export type GraphNode = { kind: GraphNodeKind; id: string; title: string; state: string | null; status: GraphStatus; cost: number | null; tokens: GraphTokens | null; from: string[]; missing: string[]; needsOwner: boolean; needsOwnerCount?: number; agent?: GraphAgent; span?: GraphSpan | null; commit?: GraphCommit };
 export type BrainstormGraph = { nodes: GraphNode[]; roots: string[] };
-export type WorkKind = "plan" | "wave" | "task";
-/**
- * draft: a plan the owner has not approved. parked: such a plan set aside by the owner.
- * waiting: starts by itself once every `after` link is fulfilled, or once what `waitingFor` names is there. Also a started
- * wave whose tasks are done and which only its links keep from its review and merge.
- * ready: nothing left to wait for, not started yet (short-lived). running: started, not final.
- * done: a landed plan, a merged wave, a merged task. cancelled: final without result.
- * stuck: does not go on by itself (a failed landing, a refused start, a blocked wave, a blocked task, or waiting
- * behind a dependency that is cancelled, deleted or stuck).
- */
-export type WorkState = "draft" | "parked" | "waiting" | "ready" | "running" | "done" | "cancelled" | "stuck";
-/**
- * `fulfilled`: the dependency no longer holds the node back; for a wave, no longer its next step (its start, then its merge).
- * `reason`: the text stored with the link between the goals; null without one and for tasks.
- */
-export type WorkLink = { id: string; reason: string | null; fulfilled: boolean };
-/** What the owner may do to the node now through `brainstorm.call`. `edit_links`: only in answers of older releases, no node offers it. */
-export type WorkAction = "approve" | "withdraw" | "edit_links" | "park" | "unpark";
-export type WorkNode = {
-  kind: WorkKind;
-  id: string;
-  title: string;
-  state: WorkState;
-  /** One sentence for the owner on what a `stuck` node needs or a `waiting` node waits for; null when the state says it all. */
-  why: string | null;
-  /** Only on a `waiting` wave or task that waits for no `after` link: a gate proof, cores or a work folder. Absent otherwise. */
-  waitingFor?: "proof" | SlotWait;
-  /** Parts finished of parts known; null while none is known. */
-  progress: { done: number; total: number } | null;
-  /** The id of the node that holds it: null for a plan, a plan for a wave, a wave for a task. */
-  parent: string | null;
-  /**
-   * What it waits for, in stored order. A plan names plans, a task tasks of its wave, a wave its upstream waves: also of
-   * other plans, and ones that are no node of this graph. An upstream without a wave stands in `why` alone.
-   */
-  after: WorkLink[];
-  /** Empty for waves and tasks. */
-  actions: WorkAction[];
-};
-export type WorkGraph = { nodes: WorkNode[] };
 
 // Views
 
@@ -828,7 +800,7 @@ export interface ReviewerFigures {
   reviews: { approved: number; rejected: number; failed: number };
   /** Mean tokens (input of every kind plus output) of its reviews' `usage`; null without a review. */
   tokensPerReview: number | null;
-  /** Blocker and major findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
+  /** Critical and high findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
   changeFindings: { total: number; ledToChange: number | null };
 }
 export interface ScoutFigures {
@@ -932,6 +904,20 @@ export interface RoleInsight {
   box: { cost: FiveNumbers | null; wallMs: FiveNumbers | null; output: FiveNumbers | null };
   outliers: InsightOutlier[];
 }
+/** The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. */
+export type HandOverCounts = {
+  /** Turns that required or allowed one. */
+  expected: number | null;
+  accepted: number | null;
+  /** Turns whose required hand-over was missing at their end, before it was asked for again. */
+  missing: number | null;
+  /** Calls or answers that did not fit the schema. */
+  malformed: number | null;
+  /** Those that fitted it and failed a check or could not be applied. */
+  refused: number | null;
+  /** Turns that ended without a usable hand-over although one was required. */
+  failed: number | null;
+};
 /** Every kind of part in an agent's first context. */
 export const CONTEXT_PART_KINDS = ["systemPrompt", "brief", "map", "contracts", "other"] as const;
 export type ContextPartKind = (typeof CONTEXT_PART_KINDS)[number];
@@ -1299,6 +1285,8 @@ export interface Insights {
   /** null without `split`; absent in the answer of a release before it. */
   comparison?: WaveComparison | null;
   standstills: StandstillInsight;
+  /** A role without a recorded hand-over is absent, a path without one null; absent in the answer of a release before it. */
+  handOvers?: Partial<Record<AgentType, { text: HandOverCounts | null; tool: HandOverCounts | null }>>;
 }
 /** Data a derivation could not know; `why`: one line. */
 export interface Unknown {
@@ -1486,15 +1474,6 @@ export interface PerTask {
   throughput: number | null;
 }
 
-export interface WorkspaceConflict {
-  files: string[];
-  target: string;
-  /** The proven target commit it was found with, the same until it is resolved or grows; absent for markers alone. */
-  since?: string;
-  /** The files the factory told a running agent itself, resolved ones included; absent when none. */
-  toldFiles?: string[];
-}
-
 // Figures export (contract `factory-figures-answer`): one row per finished wave, task, agent, review and gate run, for
 // programs. Dollars and ms, unrounded; null or an absent optional field is unknown, never 0. No free text, and a map
 // keyed by data or an enum goes out as a list.
@@ -1593,70 +1572,8 @@ export type FiguresGateRow = {
 
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.
 
-export type WorkspaceState = "open" | "conflict" | "landing" | "reviewing" | "landed" | "released";
 /** The actions whose acceptance depends on the workspace's state. */
 export const WORKSPACE_ACTIONS = ["workspaces.sync", "workspaces.land", "workspaces.review", "workspaces.commitMessage", "workspaces.changelog", "workspaces.rename", "workspaces.release"] as const;
-export type WorkspaceActionName = (typeof WORKSPACE_ACTIONS)[number];
-/** The answer of `workspaces.get`, versioned as `workspaces.get` in `ANSWER_VERSIONS` though it carries no `version`. */
-export type WorkspaceView = {
-  /** Opaque, stable, unique per machine. */
-  id: string;
-  /** The repository's name as `repos.list` knows it. */
-  repo: string;
-  title: string;
-  /** The opaque caller handle given at open (e.g. a thread id); the factory never interprets it. */
-  owner: string | null;
-  branch: string;
-  /** The branch it forked from and lands on: the repository's default branch. */
-  target: string;
-  /** The absolute worktree path the outside agent works in; null once released. */
-  path: string | null;
-  state: WorkspaceState;
-  /** The commit of `target` last merged in. */
-  base: string;
-  /** The commit its branch started on, kept when a released workspace is gone on with; absent in one opened by an older release. */
-  startCommit?: string;
-  /** Commits on `target` not yet merged in. */
-  behind: number;
-  /** Set while the worktree holds conflict markers from a sync, or the branch's commits conflict with `target`. */
-  conflict: WorkspaceConflict | null;
-  /**
-   * `failed`: any other refusal (a git operation in progress, uncommitted protected paths, the primary checkout's files
-   * collide); `detail` says what and the way out. After a landing `detail` is set only when `branch` stays with work that did not land.
-   */
-  lastLand: { ok: true; commit: string; detail?: string } | { ok: false; reason: "conflict" | "gates" | "empty" | "moved" | "failed"; detail: string } | null;
-  /** `brief`: the user's intent as the outside agent wrote it for this review; absent when it gave none. */
-  review: { state: "running"; brief?: string } | { state: "done"; verdict: "approve" | "changes"; findings: string[]; brief?: string } | null;
-  /** The message the user agreed to, committed as it is by the landing; absent while none is stored. */
-  commitMessage?: string;
-  /**
-   * The full gates on the landed commit; null before the landing and when the repository has no `merge_gates`, absent
-   * in an answer of an older release. It moves on after `state` is `landed`.
-   */
-  fullRun: {
-    /** The proof's id. */
-    proof: string;
-    /** `failed`: a gate failed. `error`: the run itself broke (environment, worktree, interrupted runner): no fix task. A flaky pass is `passed`. */
-    state: "running" | "passed" | "failed" | "error";
-    /** The command of the failed gate, or what broke; null while running or passed. */
-    failing: string | null;
-    /** The task that repairs the target; null unless `failed`, and when its start failed. */
-    fixTask: { id: string; title: string } | null;
-  } | null;
-  createdAt: string;
-  /** Always `createdAt`; nobody reads it. Kept for the same reason as `releasesAt`: both go with the next break of `waves.list`. */
-  lastActiveAt: string;
-  /** Always null: a workspace never ends by its age. Kept because removing a path raises the answer's version, which an older client refuses. */
-  releasesAt: string | null;
-  /** The actions its state accepts now; `workspaces.land` and `workspaces.release` still answer `busy` while an agent's turn runs. */
-  actions: WorkspaceActionName[];
-  /** Dollars of the agents the workspace caused (commit-message writer, reviewer). */
-  cost: number;
-};
-/** The answer of `workspaces.list`: released workspaces excluded; `version` is `workspaces.get`'s. */
-export type WorkspacesListAnswer = { version: number; workspaces: WorkspaceView[] };
-/** The answer of `workspaces.sync`; `reinstalled`: the package directories reinstalled. */
-export type WorkspaceSync = { merged: number; base: string; conflict: WorkspaceView["conflict"]; reinstalled: string[] };
 
 /** What the explainer of one repository's findings does (`explainers.wake`, `explainers.cleanUp`, `explainers.get`). */
 export interface ExplainerState {

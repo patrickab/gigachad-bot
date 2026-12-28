@@ -54,7 +54,7 @@ const FACTS: RunFacts = {
     gate("plan", null, "p1", [300, 301, 303], [["build", 2]]),
     gate("plan", null, "other", [300, 301, 303], [["build", 2]]),
   ],
-  providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], commands: [], agentReadings: [], machineSamples: [],
+  providerEvents: [], specInputs: [], merges: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [],
 };
 const AT = at(260);
 

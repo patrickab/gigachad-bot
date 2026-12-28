@@ -9,13 +9,16 @@
  * - A thread's finding categories are resolved once, as it starts (`findingCategories` of `memory-store/report-finding`):
  *   from the default branch's `factory.yaml` and the role's row of `ROLES`. A later write of its record keeps them, so the agent is
  *   never refused a category it was shown. A name declared in both fails the start
+ * - Its record also keeps the factory session and the contracts of its hand-over tools as they were at its start: a later
+ *   release lists and checks those. A launch that hands over with its own version of a contract records that one
  * - Every new thread is created `hidden`, which keeps it out of the owner's session lists
  * - An engine service too old for that rejects `outdated` until it is replaced, once it runs no turn: the start waits for
  *   it without a time limit. Listing the thread instead would show it to the owner, failing would lose the run
  * - Before a later run is sent to a thread, `endLeftRun` ends what a dead launcher left on it and `attachAsCreated`
  *   attaches its hooks
  */
-import { EngineError, runRole, type Engine, type Role, type RoleRun, type RoleRunInput, type RunHooks, type SessionId } from "harness-bridge";
+import { AGENT_CONTRACTS, type AgentContract } from "agent-definitions/contracts";
+import { EngineError, runRole, type Engine, type Role, type RoleRun, type RunHooks, type SessionId } from "harness-bridge";
 import type { ToolGrant, ToolServer } from "harness-bridge/tools";
 import { findingCategories, type FindingCategories } from "memory-store/report-finding";
 import type { AgentLaunch } from "../answers.ts";
@@ -98,8 +101,9 @@ export interface ThreadStart {
   session: AgentSession;
   /** What the tool server knows the thread by; names its workspace. */
   record: ThreadRecord;
+  /** The launch's version of the contract it hands over with, recorded in place of the general one of that name. */
+  handOverContract?: AgentContract<unknown>;
   hooks: RunHooks;
-  onHandoffUsage?: RoleRunInput["onHandoffUsage"];
   /** Told once that the start waits for a newer engine service. */
   onEngineWait: (reason: string) => void;
   /** Ends that wait. */
@@ -111,7 +115,15 @@ export interface ThreadStart {
  * it; null: cancelled during that wait.
  */
 export async function startThread(engine: Engine, start: ThreadStart): Promise<RoleRun<unknown> | null> {
-  const record: ThreadRecord = { ...start.record, findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole) };
+  const grantedTools = start.roleFile.serverTools[TOOL_SERVER_NAME] ?? [];
+  const record: ThreadRecord = {
+    ...start.record,
+    findingCategories: await launchFindingCategories(start.record.workspace, start.agentRole),
+    session: start.session,
+    contracts: Object.values(AGENT_CONTRACTS)
+      .filter(({ name }) => grantedTools.includes(name))
+      .map((contract) => (contract.name === start.handOverContract?.name ? start.handOverContract : contract)),
+  };
   let isWaitTold = false;
   while (true) {
     try {
@@ -141,7 +153,6 @@ async function tryStartThread(engine: Engine, start: ThreadStart, record: Thread
       toolServers: [tools.server],
       adaptAgent: await threadAgent(start.agentRole, start.systemPrompt),
       hooks: start.hooks,
-      onHandoffUsage: start.onHandoffUsage,
     });
   } catch (error) {
     await tools.revokeUnsettled();
@@ -195,10 +206,11 @@ export async function launchFindingCategories(workspace: string, role: AgentRole
   }
 }
 
-/** Writes the thread's record; finding categories the thread already has stay when `record` names none. */
+/** Writes the thread's record; what its start alone knows (finding categories, session, contracts) stays when `record` does not name it. */
 export async function writeThreadRecord(thread: SessionId, record: ThreadRecord): Promise<void> {
-  const categories = record.findingCategories ?? (await readThreadRecord(thread))?.findingCategories;
-  await writeAtomic(threadRecordPath(thread), JSON.stringify({ ...record, findingCategories: categories }));
+  const earlier = await readThreadRecord(thread);
+  const kept = { findingCategories: earlier?.findingCategories, session: earlier?.session, contracts: earlier?.contracts };
+  await writeAtomic(threadRecordPath(thread), JSON.stringify({ ...kept, ...record }));
 }
 
 /** Takes the thread's pending messages back, so none of them starts a turn, and ends its running turn; answers their texts. */

@@ -5,8 +5,9 @@ Runs a wave's code reviews, per task and of the whole wave at the end, and hands
 A task that asks for its own review waits after its checks until the wave's reviewer has judged it; tasks without one are passed on and judged by the final review instead. The wave's runner looks here for reviews that are due and for verdicts to hand over. The final review also judges how all tasks fit together, and its serious findings become a fix task of the wave, until the wave's three fix tasks are used up and it blocks instead.
 
 Consumes:
-- Task sessions, for a task's state, base, follow-up messages, last check results and the coder's handoff (else its last message)
-- The wave's record with earlier reviews and passes, and its contracts from the plan's memory store
+- Task sessions, for a task's state, base, follow-up messages, last check results, the coder's hand-over as text (else its last message) and its answers to findings
+- The wave's record with earlier reviews, rulings and passes, and its contracts from the plan's memory store
+- The rules of finding-rulings.ts for what a ruling closed, which findings are disputed and what counts as an approval
 - The gate proof of the wave's base, whose flaky tests are named so they are no finding against the wave
 - The reviewer role prompt at the wave's base commit, and the reviewer tier and model from the settings stored with the wave when it was declared
 - The preview declaration of the reviewed commit's factory settings, for the final review
@@ -16,8 +17,9 @@ Consumes:
 
 Provides:
 - The due task reviews, each runnable on its own so reviews of different tasks can run at the same time
-- The hand-over of recorded verdicts, or the reason that blocks the wave when a hand-over keeps failing
+- The hand-over of recorded verdicts as the rulings leave them, or the reason that blocks the wave when a hand-over keeps failing
 - The final review with its recorded UI checks and the reviewer's report, and the text of the fix task made from its findings
+- What each review was told of earlier findings and said about them, for its event
 - The wave's contracts as prompt text, with a second hash that ignores the wave's own decisions, so a closing alone does not count as a changed contract
 - The recorded time each reviewed task waited for its review to start
 - Each task review's record says what diff the reviewer got: the whole change, only what changed since an approval or a rejection, or none as an approved change was unchanged
@@ -25,8 +27,8 @@ Provides:
 Invariants:
 - A verdict is recorded in the wave's log before it is handed over, so a runner that died in between hands it over again
 - A second hand-over is harmless: the task applies a verdict only while it rests in review in that round
-- An approval or pass is held until every task it is stacked on has merged; a rejected or failed review goes out at once
-- Only blocker and major findings reject
+- An approval or pass is held until every task it is stacked on has merged; a rejected or failed review goes out at once, except one with a disputed finding, which waits for the orchestrator's turn
+- Only critical and high findings reject
 - A review cut short by the runner's stop records nothing
 - The role prompt is always read at the wave's base commit
 
@@ -36,6 +38,10 @@ State:
 
 Facts:
 - Every review is a fresh thread that gets the earlier verdicts as text and the contracts in full
+- A review must settle the rejecting findings the last judged review of the same subject left open, given with the fixer's answers; the final review takes the answers of all done tasks
+- A finding a ruling waived is told to later reviews as closed, the final review also those of done tasks' reviews
+- A finding several tasks answered gets the answer of the one added last, `left_open` only when none answered otherwise
+- A rejection whose rejecting findings were all waived is handed over as approved; the recorded verdict stays rejected
 - The coder's handoff reaches whoever judges the task's change in full: its own review, else the final one, which is told to check its claims against the diff
 - Only the final review is asked for a report (what was fixed since its first round and what stays open); without a story format file it is asked without naming a format
 - A task whose change equals an earlier approved one, for example after a rebase only, is approved without running a reviewer
@@ -67,6 +73,7 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/central-worktree/central.ts`](../central-worktree/central.ts.md)
 - [`packages/agent-factory/src/pool/pi-slots.ts`](../pool/pi-slots.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/task/launch.ts`](../task/launch.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](../task/reviewer.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](../task/state.ts.md)
@@ -74,6 +81,7 @@ Facts:
 - [`packages/agent-factory/src/task/task-views.ts`](../task/task-views.ts.md)
 - [`packages/agent-factory/src/task/tasks.ts`](../task/tasks.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
+- [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](review-preview.ts.md)
 - [`packages/agent-factory/src/wave/wave-record.ts`](wave-record.ts.md)
 - [`packages/agent-factory/src/wave/wave-store.ts`](wave-store.ts.md)
@@ -90,23 +98,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewEachDeps`](#interface-ReviewEachDeps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:70-80` |
-| [`SinceApproval`](#interface-SinceApproval) | type | ×1 | ×2 | The wave's last final review, which approved `commit`, and the wave's own change since that commit. | `packages/agent-factory/src/wave/review-each.ts:284` |
-| [`contractsSection`](#interface-contractsSection) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:95-113` |
-| [`dueReviews`](#interface-dueReviews) | function | ×1 | ×1 | The reviews of the tasks resting `reviewing` whose round has no recorded verdict, in declaration order. | `packages/agent-factory/src/wave/review-each.ts:428-431` |
-| [`fitFix`](#interface-fitFix) | function | ×1 | ×1 | The `fix:` task of a fit pass's blocker and major findings. | `packages/agent-factory/src/wave/review-each.ts:374-379` |
-| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:453-463` |
-| [`judgedReviews`](#interface-judgedReviews) | function | ×1 | ×1 | The reviews that ended with a verdict: a later review builds on these only. | `packages/agent-factory/src/wave/review-each.ts:116-118` |
-| [`reviewFit`](#interface-reviewFit) | function | ×1 | ×1 | The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and on… | `packages/agent-factory/src/wave/review-each.ts:323-371` |
-| [`DueReview`](#interface-DueReview) | type | ×0 | ×0 | A task's review waiting to run: `run` records its verdict and answers true, false when cut short. | `packages/agent-factory/src/wave/review-each.ts:425` |
-| [`FinalReviewInput`](#interface-FinalReviewInput) | type | ×0 | ×0 | What a final review judges: `diff` is the wave's whole own change at `commit`; `since`: only what an approval left open. | `packages/agent-factory/src/wave/review-each.ts:287` |
-| [`FinalReviewRun`](#interface-FinalReviewRun) | type | ×0 | ×0 | A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). | `packages/agent-factory/src/wave/review-each.ts:281` |
-| [`WaveReviewerRun`](#interface-WaveReviewerRun) | type | ×0 | ×0 | A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects. | `packages/agent-factory/src/wave/review-each.ts:146` |
-| [`reviewedCommand`](#interface-reviewedCommand) | function | ×0 | ×0 | The `/factory reviewed` command of a recorded review, or of a pass without one. | `packages/agent-factory/src/wave/review-each.ts:382-396` |
+| [`ReviewEachDeps`](#interface-ReviewEachDeps) | interface | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:78-88` |
+| [`SinceApproval`](#interface-SinceApproval) | type | ×1 | ×2 | The wave's last final review, which approved `commit`, and the wave's own change since that commit. | `packages/agent-factory/src/wave/review-each.ts:351` |
+| [`contractsSection`](#interface-contractsSection) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/review-each.ts:103-121` |
+| [`dueReviews`](#interface-dueReviews) | function | ×1 | ×1 | The reviews of the tasks resting `reviewing` whose round has no recorded verdict, in declaration order. | `packages/agent-factory/src/wave/review-each.ts:505-508` |
+| [`fitFix`](#interface-fitFix) | function | ×1 | ×1 | The `fix:` task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of… | `packages/agent-factory/src/wave/review-each.ts:447-453` |
+| [`handOverVerdicts`](#interface-handOverVerdicts) | function | ×1 | ×1 | Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval once… | `packages/agent-factory/src/wave/review-each.ts:530-541` |
+| [`judgedReviews`](#interface-judgedReviews) | function | ×1 | ×1 | The reviews that ended with a verdict: a later review builds on these only. | `packages/agent-factory/src/wave/review-each.ts:124-126` |
+| [`reviewFit`](#interface-reviewFit) | function | ×1 | ×1 | The wave's final review: one pass of the wave's reviewer on the tasks that had no review of their own, in full, and on… | `packages/agent-factory/src/wave/review-each.ts:390-444` |
+| [`settlementRecord`](#interface-settlementRecord) | function | ×1 | ×1 | What a review's event records of the earlier findings it was given (`JudgedReview`). | `packages/agent-factory/src/wave/review-each.ts:167-169` |
+| [`DueReview`](#interface-DueReview) | type | ×0 | ×0 | A task's review waiting to run: `run` records its verdict and answers true, false when cut short. | `packages/agent-factory/src/wave/review-each.ts:502` |
+| [`FinalReviewInput`](#interface-FinalReviewInput) | type | ×0 | ×0 | What a final review judges: `diff` is the wave's whole own change at `commit`; `since`: only what an approval left open. | `packages/agent-factory/src/wave/review-each.ts:354` |
+| [`FinalReviewRun`](#interface-FinalReviewRun) | type | ×0 | ×0 | A final review's run: `uiChecks` are the ones its `review` event records (absent: no UI review ran). | `packages/agent-factory/src/wave/review-each.ts:326` |
+| [`WaveReviewerRun`](#interface-WaveReviewerRun) | type | ×0 | ×0 | A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`). | `packages/agent-factory/src/wave/review-each.ts:182-186` |
+| [`reviewedCommand`](#interface-reviewedCommand) | function | ×0 | ×0 | The `/factory reviewed` command of a recorded review, as the orchestrator's rulings leave it, or of a pass without one. | `packages/agent-factory/src/wave/review-each.ts:456-473` |
 
 <a id="interface-ReviewEachDeps"></a>
 
-**`ReviewEachDeps`** · `packages/agent-factory/src/wave/review-each.ts:70-80` · interface · ×1 files · ×1 uses
+**`ReviewEachDeps`** · `packages/agent-factory/src/wave/review-each.ts:78-88` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ReviewEachDeps
@@ -114,7 +123,7 @@ export interface ReviewEachDeps
 
 <a id="interface-SinceApproval"></a>
 
-**`SinceApproval`** · `packages/agent-factory/src/wave/review-each.ts:284` · type · ×1 files · ×2 uses
+**`SinceApproval`** · `packages/agent-factory/src/wave/review-each.ts:351` · type · ×1 files · ×2 uses
 
 ```ts
 export type SinceApproval
@@ -124,7 +133,7 @@ The wave's last final review, which approved `commit`, and the wave's own change
 
 <a id="interface-contractsSection"></a>
 
-**`contractsSection`** · `packages/agent-factory/src/wave/review-each.ts:95-113` · function · ×1 files · ×1 uses
+**`contractsSection`** · `packages/agent-factory/src/wave/review-each.ts:103-121` · function · ×1 files · ×1 uses
 
 ```ts
 export async function contractsSection(fold: WaveFold): Promise<ContractsSection>
@@ -132,7 +141,7 @@ export async function contractsSection(fold: WaveFold): Promise<ContractsSection
 
 <a id="interface-dueReviews"></a>
 
-**`dueReviews`** · `packages/agent-factory/src/wave/review-each.ts:428-431` · function · ×1 files · ×1 uses
+**`dueReviews`** · `packages/agent-factory/src/wave/review-each.ts:505-508` · function · ×1 files · ×1 uses
 
 ```ts
 export async function dueReviews(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<DueReview[]>
@@ -142,29 +151,29 @@ The reviews of the tasks resting `reviewing` whose round has no recorded verdict
 
 <a id="interface-fitFix"></a>
 
-**`fitFix`** · `packages/agent-factory/src/wave/review-each.ts:374-379` · function · ×1 files · ×1 uses
+**`fitFix`** · `packages/agent-factory/src/wave/review-each.ts:447-453` · function · ×1 files · ×1 uses
 
 ```ts
-export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string }
+export function fitFix(review: Pick<WaveFinalReview, "round" | "findings" | "earlier" | "ruled">, rulings: readonly FindingRuling[]): { title: string; request: string }
 ```
 
-The `fix:` task of a fit pass's blocker and major findings.
+The `fix:` task of the rejecting findings a fit pass leaves open, each whole and, when carried over or upheld by one of `rulings`, with why.
 
 <a id="interface-handOverVerdicts"></a>
 
-**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:453-463` · function · ×1 files · ×1 uses
+**`handOverVerdicts`** · `packages/agent-factory/src/wave/review-each.ts:530-541` · function · ×1 files · ×1 uses
 
 ```ts
 export async function handOverVerdicts(fold: WaveFold, states: TaskStates, deps: ReviewEachDeps): Promise<boolean | string>
 ```
 
 Hands each task resting `reviewing` its recorded verdict when it may receive it: a rejection at once, an approval
-once every task it is stacked on merged. True when it handed one over (or found its task's lock busy: look again),
+once every task it is stacked on merged; one with a disputed finding only after the orchestrator's turn on it. True when it handed one over (or found its task's lock busy: look again),
 else the detail that blocks the wave: a verdict whose hand-overs ran out of tries.
 
 <a id="interface-judgedReviews"></a>
 
-**`judgedReviews`** · `packages/agent-factory/src/wave/review-each.ts:116-118` · function · ×1 files · ×1 uses
+**`judgedReviews`** · `packages/agent-factory/src/wave/review-each.ts:124-126` · function · ×1 files · ×1 uses
 
 ```ts
 export function judgedReviews<Review extends { verdict: string }>(reviews: readonly Review[]): Review[]
@@ -174,7 +183,7 @@ The reviews that ended with a verdict: a later review builds on these only.
 
 <a id="interface-reviewFit"></a>
 
-**`reviewFit`** · `packages/agent-factory/src/wave/review-each.ts:323-371` · function · ×1 files · ×1 uses
+**`reviewFit`** · `packages/agent-factory/src/wave/review-each.ts:390-444` · function · ×1 files · ×1 uses
 
 ```ts
 export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: ReviewEachDeps): Promise<FinalReviewRun | null>
@@ -185,9 +194,19 @@ on how all tasks fit together, the wave's whole change at `commit` (without what
 after brought) behind `read_diff`, or its change `since` an approval; with the preview of the wave's central branch and
 the wave's UI checks when that change is user-visible. It is asked for a `report`. Null when cut short.
 
+<a id="interface-settlementRecord"></a>
+
+**`settlementRecord`** · `packages/agent-factory/src/wave/review-each.ts:167-169` · function · ×1 files · ×1 uses
+
+```ts
+export function settlementRecord({ answers, earlier }: Pick<WaveReviewerRun, "answers" | "earlier">): Pick<WaveFinalReview, "answers" | "earlier">
+```
+
+What a review's event records of the earlier findings it was given (`JudgedReview`).
+
 <a id="interface-DueReview"></a>
 
-**`DueReview`** · `packages/agent-factory/src/wave/review-each.ts:425` · type · ×0 files · ×0 uses
+**`DueReview`** · `packages/agent-factory/src/wave/review-each.ts:502` · type · ×0 files · ×0 uses
 
 ```ts
 export type DueReview
@@ -197,7 +216,7 @@ A task's review waiting to run: `run` records its verdict and answers true, fals
 
 <a id="interface-FinalReviewInput"></a>
 
-**`FinalReviewInput`** · `packages/agent-factory/src/wave/review-each.ts:287` · type · ×0 files · ×0 uses
+**`FinalReviewInput`** · `packages/agent-factory/src/wave/review-each.ts:354` · type · ×0 files · ×0 uses
 
 ```ts
 export type FinalReviewInput
@@ -207,7 +226,7 @@ What a final review judges: `diff` is the wave's whole own change at `commit`; `
 
 <a id="interface-FinalReviewRun"></a>
 
-**`FinalReviewRun`** · `packages/agent-factory/src/wave/review-each.ts:281` · type · ×0 files · ×0 uses
+**`FinalReviewRun`** · `packages/agent-factory/src/wave/review-each.ts:326` · type · ×0 files · ×0 uses
 
 ```ts
 export type FinalReviewRun
@@ -217,20 +236,20 @@ A final review's run: `uiChecks` are the ones its `review` event records (absent
 
 <a id="interface-WaveReviewerRun"></a>
 
-**`WaveReviewerRun`** · `packages/agent-factory/src/wave/review-each.ts:146` · type · ×0 files · ×0 uses
+**`WaveReviewerRun`** · `packages/agent-factory/src/wave/review-each.ts:182-186` · type · ×0 files · ×0 uses
 
 ```ts
 export type WaveReviewerRun
 ```
 
-A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects.
+A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`).
 
 <a id="interface-reviewedCommand"></a>
 
-**`reviewedCommand`** · `packages/agent-factory/src/wave/review-each.ts:382-396` · function · ×0 files · ×0 uses
+**`reviewedCommand`** · `packages/agent-factory/src/wave/review-each.ts:456-473` · function · ×0 files · ×0 uses
 
 ```ts
-export function reviewedCommand(review: WaveTaskReview | WaveTaskPass): string
+export function reviewedCommand(fold: Pick<WaveFold, "reviews" | "taskReviews">, review: WaveTaskReview | WaveTaskPass): string
 ```
 
-The `/factory reviewed` command of a recorded review, or of a pass without one.
+The `/factory reviewed` command of a recorded review, as the orchestrator's rulings leave it, or of a pass without one.

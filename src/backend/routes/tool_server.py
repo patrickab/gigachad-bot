@@ -24,7 +24,9 @@ from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
 from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
 from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
+from lib.factory_client.generated_models import FindingAnswer, FindingRuling
 from lib.foundation.git import main_checkout, repository_top
+from lib.foundation.upstream import ContractModel
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
 from lib.machine_sync import claude_accounts, claude_api_keys
@@ -32,7 +34,6 @@ from lib.machine_sync.claude_accounts import AccountRefused
 from lib.machine_sync.login_sync import LoginsUnreadable
 from lib.machine_sync.machines import MachinesFileInvalid, NoRunner, Runner, RunnerRequest, request_runner
 from lib.model_access import genai_host
-from lib.model_access.genai_host import ContractModel
 from lib.previews import workspace_preview
 from lib.storage.postgres_pool import get_postgres_pool
 from lib.threads import engine, secret_allow_list, thread_owners, thread_workspaces
@@ -66,13 +67,14 @@ from lib.threads.thread_workspaces import (
     WorkspaceEnded,
 )
 from lib.threads.workspace_follow_up_store import FollowUpPending
-from lib.threads.workspace_reviews import FindingOutcome, NoReviewToAnswer, ReviewFix
+from lib.threads.workspace_reviews import DisputeUndecided, FixReport, NoReviewToAnswer
 
 DEFAULT_REQUEST_TIMEOUT_SECONDS = 600
 UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
     ((FollowUpPending, NoHeldMerge, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
+    (DisputeUndecided, 409, None),
     (FactoryCliMissing, 503, None),
 )
 NO_WORKTREE_NEEDED = "This session has no worktree of its own: make the change in the folder it works in, no other one opens."
@@ -227,12 +229,18 @@ class WorkspaceReviewBody(WorkspaceMergeBody):
     new_worktree: bool = False
 
 
-class FixedFinding(ContractModel):
-    """What became of the finding with this number: `note` says how it was fixed or why it was rejected."""
+class AnsweredFinding(FindingAnswer):
+    """What the agent made of the finding of this id, and what holds now or why not."""
 
-    finding: int
-    is_fixed: bool
-    note: str = Field(min_length=1)
+    reason: str = Field(min_length=1)
+
+
+class UserRuling(ContractModel):
+    """What the user decided on the finding of this id: whether it has to be fixed, and why."""
+
+    finding: str
+    must_fix: bool
+    reason: str = Field(min_length=1)
 
 
 class StartedReview(ContractModel):
@@ -254,16 +262,20 @@ async def post_workspace_review(thread_id: str, body: WorkspaceReviewBody) -> St
 
 
 class FixReportBody(ContractModel):
+    """What the agent made of its latest review's findings, and what the user decided on them."""
+
     summary: str = Field(min_length=1)
-    fixes: list[FixedFinding] = Field(min_length=1)
+    findings: list[AnsweredFinding]
+    user_rulings: list[UserRuling] = Field(default=[])
 
 
 @router.post("/threads/{thread_id}/workspace/fixes", status_code=204)
 async def post_workspace_fixes(thread_id: str, body: FixReportBody) -> None:
-    """Store, for the user, which findings of the latest review the agent fixed or rejected."""
-    outcomes = [FindingOutcome(finding=fix.finding, is_fixed=fix.is_fixed, note=fix.note) for fix in body.fixes]
+    """Store the answers and rulings, for the user's view of the review and for the next reviewer."""
+    rulings = [FindingRuling(finding=each.finding, must_fix=each.must_fix, reason=each.reason) for each in body.user_rulings]
+    report = FixReport(summary=body.summary, findings=list(body.findings), user_rulings=rulings)
     with http_errors(*WORKSPACE_REFUSALS, (NoReviewToAnswer, 409, None)):
-        await thread_workspaces.report_fixes(get_postgres_pool(), thread_id, ReviewFix(summary=body.summary, outcomes=outcomes))
+        await thread_workspaces.report_fixes(get_postgres_pool(), thread_id, report)
 
 
 @router.post("/threads/{thread_id}/workspace/merge", status_code=204)

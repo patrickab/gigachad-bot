@@ -3,7 +3,7 @@
 Package manifest of genai-host: its dependencies and its start, test and type-check commands.
 
 Consumes:
-- The workspace packages agent-catalogues, completion-bridge, harness-bridge, machine-settings and memory-store from packages/, and perf from the repository root
+- The workspace packages agent-catalogues, completion-bridge, harness-bridge, machine-settings and memory-store from packages/, agent-definitions from agents/ and perf from the repository root
 - The root bun workspace, which holds the lockfile and installs the packages
 
 Provides:

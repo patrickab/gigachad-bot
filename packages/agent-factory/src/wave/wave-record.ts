@@ -9,9 +9,11 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
+import type { EarlierFinding, Finding, FindingAnswer, FindingRuling } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
+import { readFindings, readSeverityCounts, type RecordedFinding } from "../task/findings.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -76,7 +78,7 @@ export function activeStages(facts: StageFacts): string[] {
 export const waveFinal = (stage: WaveStage): boolean => WAVE_STAGES[stage].final === true;
 export const waveAttention = (stage: WaveStage): boolean => WAVE_STAGES[stage].attention === true;
 export const waveClosed = (stage: WaveStage): boolean => WAVE_STAGES[stage].closed === true;
-/** A wave past building: its tasks are all merged into its central branch and its orchestrator takes no turn. */
+/** A wave past building: its tasks are all merged into its central branch and no message or handoff wakes its orchestrator. */
 export const waveTasksMerged = (stage: WaveStage): boolean => WAVE_STAGES[stage].tasksMerged === true;
 
 /** A milestone's tag prefix: the tag up to and including its last `/`; a one-segment tag: "". */
@@ -94,17 +96,26 @@ export function milestoneEnded(stages: readonly WaveStage[]): boolean {
 export const DEFAULT_THINKING: ThinkingLevel = "medium";
 
 /**
+ * A review as the fold holds it. `findings`: all open after it, those carried over from the review before included.
+ * `answers`: how whoever fixes answered the earlier findings it was given; `earlier`: what the reviewer said of them.
+ * Both absent when it was given none and in an event of an older release.
+ * `ruled`: the wave's orchestrator had its turn on the review's disputed findings (`finding_ruling`), `at` its end.
+ */
+export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[]; answers?: FindingAnswer[]; earlier?: EarlierFinding[]; ruled?: { at: string; rulings: FindingRuling[] } };
+/** A `Review` as its event holds it: its findings in the form of the release that wrote it. */
+type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings" | "ruled"> & { findings: readonly RecordedFinding[] };
+/**
  * One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
  * judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
  * `contracts` the hash of the contracts' text in its prompt (null: none), `change` the patch id of `tree` against
  * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
-export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
+export type WaveTaskReview = JudgedReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
 /**
  * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
  * `decisions` (null: none; absent: recorded by an earlier release, unknown).
  */
-export type WaveFinalReview = WaveReview & { contracts?: string | null };
+export type WaveFinalReview = JudgedReview & { contracts?: string | null };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
@@ -150,8 +161,13 @@ export type WaveEvent =
   | { at: string; kind: "changelog"; text: string; summary?: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
-  | ({ kind: "review" } & WaveFinalReview)
-  | ({ kind: "task_review" } & WaveTaskReview)
+  | ({ kind: "review" } & RecordedJudgement<WaveFinalReview>)
+  | ({ kind: "task_review" } & RecordedJudgement<WaveTaskReview>)
+  /**
+   * The orchestrator's turn on the disputed findings of the review of `round` ended: of the task `key`, null: of the wave.
+   * `rulings` empty: it gave none, so the rejection stands.
+   */
+  | { at: string; kind: "finding_ruling"; key: string | null; round: number; rulings: FindingRuling[] }
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
   /** The counts of the wave's points, written with its merge once they are on the plan's list. */
@@ -391,6 +407,18 @@ function firstStage(declaration: WaveDeclaration): WaveStage {
   return declaration.goal === undefined ? "building" : "orchestrating";
 }
 
+/** The kept record with its reviewer's counts under today's severities; one from before tables were kept has none. */
+function withReadSeverities(kept: Omit<Kept, "table"> & Partial<Pick<Kept, "table">>): Kept {
+  const { table } = kept;
+  // SAFETY: every reader of `Kept` already meets the record of such an early wave without its table.
+  if (table === undefined) return kept as Kept;
+  const rows = table.rows.map((row) => {
+    if (row.reviewer === undefined) return row;
+    return { ...row, reviewer: { ...row.reviewer, findings: readSeverityCounts(row.reviewer.findings) } };
+  });
+  return { ...kept, table: { ...table, rows } };
+}
+
 /** A `gate` event as the wave shows it: passed when every step passed, the output tail of the last step run. */
 function waveGate(event: Extract<WaveEvent, { kind: "gate" }>): WaveGate {
   const { at, phase, steps } = event;
@@ -491,7 +519,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "review": {
       const { kind: _kind, ...review } = event;
-      fold.reviews.push({ ...review, findings: review.findings.map((finding) => ({ ...finding })) });
+      fold.reviews.push({ ...review, findings: readFindings(review.round, review.findings) });
       break;
     }
     case "merge": {
@@ -528,7 +556,14 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "task_review": {
       const { kind: _kind, ...review } = event;
-      fold.taskReviews.push({ ...review, findings: review.findings.map((finding) => ({ ...finding })) });
+      fold.taskReviews.push({ ...review, findings: readFindings(review.round, review.findings) });
+      break;
+    }
+    case "finding_ruling": {
+      const { at, key, round, rulings } = event;
+      const reviews: JudgedReview[] = key === null ? fold.reviews : fold.taskReviews.filter((review) => review.key === key);
+      const ruledReview = reviews.findLast((review) => review.round === round);
+      if (ruledReview !== undefined) ruledReview.ruled = { at, rulings };
       break;
     }
     case "task_pass": {
@@ -538,7 +573,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "kept": {
       const { kind: _kind, at: _at, ...kept } = event;
-      fold.kept = kept;
+      fold.kept = withReadSeverities(kept);
       break;
     }
     default:
@@ -622,8 +657,8 @@ export function untoldSyncMessages(events: readonly WaveEvent[], syncs: readonly
 }
 
 /**
- * A wave task's handoff (contract coder-handoffs): null when its report holds none and it is not `done`, or it is cancelled or not started.
- * `hasOpenPoints`: it leaves something open (contract handoff-open-points).
+ * A wave task's handoff (contract coder-hand-over): null when its coder handed over nothing and it is not `done`, or it is cancelled or not started.
+ * `hasOpenPoints`: it leaves something open, as one without a hand-over does.
  */
 export type TaskHandoff = { key: string; title: string; handoff: string | null; hasOpenPoints: boolean; at: string };
 

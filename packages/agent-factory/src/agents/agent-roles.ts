@@ -5,7 +5,7 @@
  * - A row's key order is `AGENT_ROLES`' order
  * - A row's `findingCategories` are its role's own, beside the repository's: the factory owns how its agents report
  * - A row's `system` is what follows the role's definition (`agents/<role>.md`, `agent-definitions.ts`), which `compose`
- *   puts before it: the role's protocol, then the read-only shell rules. An engine thread gets the whole composed
+ *   puts before it: the role's protocol, then the shared fragments it gets. An engine thread gets the whole composed
  *   prompt and these rows' tools (`thread-agent.ts`): a row is the one list of a role's tools, on Pi and on a thread
  * - A read-only role's built-in tools are its definition's. Its `otherTools` is a getter: a definition is read when
  *   its role's tools are asked for, never while a module loads, so no code of module scope may read `otherTools`
@@ -21,17 +21,24 @@ import {
   CODER_REQUEST_LINE,
   MAP_READ_LINE,
   PROMPT_ARCHITECT,
+  PROMPT_ASKING,
   PROMPT_CODER,
   PROMPT_COMMITTER,
-  PROMPT_DOCUMENTER,
+  PROMPT_CONTRACTS,
+  PROMPT_EFFORT,
+  PROMPT_EVERY_TASK,
   PROMPT_EXPLAINER,
   PROMPT_FAST_LANE,
   PROMPT_GOAL_LINKS,
+  PROMPT_HAND_OVER,
+  PROMPT_MAP,
+  PROMPT_NO_FULL_SUITES,
   PROMPT_ORCHESTRATOR,
   PROMPT_PLANNER,
   PROMPT_READ_ONLY_SHELL,
   PROMPT_REVIEWER,
   PROMPT_SCOUT,
+  PROMPT_TASK_AGENT,
   SCOUT_BRIEF_INSTRUCTION,
 } from "./prompts.ts";
 import { agentDefinition } from "./agent-definitions.ts";
@@ -74,7 +81,9 @@ const ROLE_PROMPT: ContextPart = { input: "rolePrompt" };
 const WRITER_INSTRUCTIONS: ContextPart = { input: "writerInstructions", heading: "## The repository's instructions for file notes" };
 
 const TASK_FIRST: readonly ContextPart[] = [MAP_INDEX, TASK_MAP_VIEWS, MAP_READ_LINE, { input: "contracts" }, { input: "request", heading: "## Your task" }, CODER_REQUEST_LINE];
-const REVIEWER_SYSTEM: readonly ContextPart[] = [PROMPT_REVIEWER, PROMPT_READ_ONLY_SHELL, ROLE_PROMPT, REPOSITORY_RULES];
+const READ_ONLY_SHELL: readonly ContextPart[] = [PROMPT_READ_ONLY_SHELL, PROMPT_NO_FULL_SUITES];
+const TASK_SYSTEM: readonly ContextPart[] = [PROMPT_TASK_AGENT, PROMPT_ASKING, PROMPT_MAP, PROMPT_NO_FULL_SUITES, PROMPT_EVERY_TASK, PROMPT_HAND_OVER, REPOSITORY_RULES];
+const FAST_SYSTEM: readonly ContextPart[] = [PROMPT_FAST_LANE, PROMPT_MAP, PROMPT_NO_FULL_SUITES, PROMPT_EVERY_TASK, PROMPT_HAND_OVER, REPOSITORY_RULES];
 
 // pi-context-prune's tools: only the long-lived orchestrator prunes its context; the other roles' sessions are short
 export const PRUNING_TOOLS = ["context_prune", "context_fold", "context_tree_query"];
@@ -83,12 +92,12 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser", "coder_done", "commit_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
   actions: [],
-  factoryTools: ["git", "map_read", "map_write", "report_finding"],
+  factoryTools: ["git", "map_read", "map_write", "report_finding", "submit_report"],
   get otherTools(): string[] {
     return agentDefinition("scout").layers.tools;
   },
@@ -96,7 +105,7 @@ const SCOUT_TOOLS = {
 // No report_finding and no map_write: what it finds is its report
 const EXPLAINER_TOOLS = {
   actions: [],
-  factoryTools: ["git", "map_read"],
+  factoryTools: ["git", "map_read", "submit_report"],
   get otherTools(): string[] {
     return agentDefinition("explainer").layers.tools;
   },
@@ -104,7 +113,7 @@ const EXPLAINER_TOOLS = {
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
+  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
   },
@@ -112,7 +121,7 @@ const ORCHESTRATOR_TOOLS = {
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = {
   actions: [],
-  factoryTools: [],
+  factoryTools: ["commit_message"],
   get otherTools(): string[] {
     return agentDefinition("committer").layers.tools;
   },
@@ -142,19 +151,19 @@ const REVIEWER_TOOLS = {
 
 export const ROLES = {
   coder: {
-    system: [PROMPT_CODER, REPOSITORY_RULES],
-    fastSystem: [PROMPT_FAST_LANE, REPOSITORY_RULES],
+    system: [PROMPT_CODER, PROMPT_EFFORT, ...TASK_SYSTEM],
+    fastSystem: FAST_SYSTEM,
     firstMessages: { coder: TASK_FIRST },
     tools: EDITING_TOOLS,
   },
   documenter: {
-    system: [PROMPT_DOCUMENTER, REPOSITORY_RULES],
-    fastSystem: [PROMPT_FAST_LANE, REPOSITORY_RULES],
+    system: TASK_SYSTEM,
+    fastSystem: FAST_SYSTEM,
     firstMessages: { documenter: TASK_FIRST },
     tools: EDITING_TOOLS,
   },
   reviewer: {
-    system: REVIEWER_SYSTEM,
+    system: [PROMPT_REVIEWER, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES],
     firstMessages: {
       reviewer: [
         MAP_INDEX,
@@ -183,7 +192,7 @@ export const ROLES = {
     planValue: AGENT_VALUE.reviewPlan,
   },
   scout: {
-    system: [PROMPT_SCOUT, PROMPT_READ_ONLY_SHELL, REPOSITORY_RULES],
+    system: [PROMPT_SCOUT, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, REPOSITORY_RULES],
     firstMessages: {
       scout: [
         MAP_INDEX,
@@ -201,7 +210,7 @@ export const ROLES = {
     planValue: AGENT_VALUE.scoutPlan,
   },
   explainer: {
-    system: [PROMPT_EXPLAINER, PROMPT_READ_ONLY_SHELL, REPOSITORY_RULES],
+    system: [PROMPT_EXPLAINER, PROMPT_MAP, ...READ_ONLY_SHELL, PROMPT_HAND_OVER, REPOSITORY_RULES],
     firstMessages: {
       explainer: [
         MAP_INDEX,
@@ -215,7 +224,20 @@ export const ROLES = {
     planValue: AGENT_VALUE.scoutPlan,
   },
   orchestrator: {
-    system: [PROMPT_ORCHESTRATOR, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, ROLE_PROMPT, REPOSITORY_RULES, MAP_INDEX, MAP_READ_LINE],
+    system: [
+      PROMPT_ORCHESTRATOR,
+      PROMPT_CONTRACTS,
+      PROMPT_EFFORT,
+      PROMPT_ASKING,
+      ...READ_ONLY_SHELL,
+      PROMPT_GOAL_LINKS,
+      PROMPT_HAND_OVER,
+      ROLE_PROMPT,
+      REPOSITORY_RULES,
+      PROMPT_MAP,
+      MAP_INDEX,
+      MAP_READ_LINE,
+    ],
     firstMessages: {
       orchestrator: [
         { input: "surroundings", heading: "## The waves around yours" },
@@ -236,7 +258,7 @@ export const ROLES = {
     planValue: AGENT_VALUE.orchestratorPlan,
   },
   architect: {
-    system: [PROMPT_ARCHITECT, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, ROLE_PROMPT, REPOSITORY_RULES],
+    system: [PROMPT_ARCHITECT, PROMPT_CONTRACTS, PROMPT_EFFORT, ...READ_ONLY_SHELL, PROMPT_GOAL_LINKS, PROMPT_HAND_OVER, ROLE_PROMPT, REPOSITORY_RULES],
     firstMessages: {
       architect: [
         MAP_INDEX,
@@ -253,7 +275,7 @@ export const ROLES = {
     planValue: AGENT_VALUE.architectPlan,
   },
   planner: {
-    system: [PROMPT_PLANNER, PROMPT_READ_ONLY_SHELL, PROMPT_GOAL_LINKS, REPOSITORY_RULES],
+    system: [PROMPT_PLANNER, ...READ_ONLY_SHELL, PROMPT_GOAL_LINKS, PROMPT_HAND_OVER, REPOSITORY_RULES],
     firstMessages: {
       planner: [
         MAP_INDEX,
@@ -269,7 +291,7 @@ export const ROLES = {
     tools: PLANNER_TOOLS,
   },
   committer: {
-    system: [PROMPT_COMMITTER],
+    system: [PROMPT_COMMITTER, PROMPT_HAND_OVER],
     firstMessages: { committer: [{ input: "diff", heading: "## The change" }, { input: "instruction" }] },
     tools: COMMITTER_TOOLS,
   },
@@ -350,12 +372,9 @@ export const SUPERVISOR_UNLISTED: ReadonlySet<string> = new Set([
   ...["open", "sync", "land", "review", "commitMessage", "changelog", "rename", "release"].map((name) => `workspaces.${name}`),
 ]);
 
-/** The names under which a role answers its turn: a thread hands it off by its output schema, so no tool serves them. */
-const ANSWER_TOOLS: readonly string[] = ["submit_verdict", "orchestration_done", "architect_done", "planner_done"];
-
 /** The factory tools a thread of `role` is granted from the tool server. */
 export function threadServerTools(role: AgentRole): string[] {
-  return ROLES[role].tools.factoryTools.filter((tool) => !ANSWER_TOOLS.includes(tool));
+  return ROLES[role].tools.factoryTools;
 }
 
 /** The tools and `factory` actions a role may use. */

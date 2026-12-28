@@ -65,7 +65,7 @@ Facts:
 | [`text`](#interface-text) | constant | ×5 | ×13 |  | `packages/memory-store/ts/log/records.ts:56` |
 | [`json`](#interface-json) | function | ×4 | ×9 | Any JSON value; `T` is not checked. A missing value is refused unless the field is nullable. | `packages/memory-store/ts/log/records.ts:69` |
 | [`Change`](#interface-Change) | type | ×3 | ×4 |  | `packages/memory-store/ts/log/records.ts:640-645` |
-| [`Field`](#interface-Field) | type | ×3 | ×7 |  | `packages/memory-store/ts/log/records.ts:19-30` |
+| [`Field`](#interface-Field) | type | ×3 | ×8 |  | `packages/memory-store/ts/log/records.ts:19-30` |
 | [`lines`](#interface-lines) | constant | ×2 | ×6 | A list of one-line strings. | `packages/memory-store/ts/log/records.ts:59-60` |
 | [`LogView`](#interface-LogView) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:647-653` |
 | [`RecordTool`](#interface-RecordTool) | type | ×1 | ×1 |  | `packages/memory-store/ts/log/records.ts:270-276` |
@@ -154,7 +154,7 @@ export type Change<F extends Fields = Fields>
 
 <a id="interface-Field"></a>
 
-**`Field`** · `packages/memory-store/ts/log/records.ts:19-30` · type · ×3 files · ×7 uses
+**`Field`** · `packages/memory-store/ts/log/records.ts:19-30` · type · ×3 files · ×8 uses
 
 ```ts
 export type Field<Value = unknown>

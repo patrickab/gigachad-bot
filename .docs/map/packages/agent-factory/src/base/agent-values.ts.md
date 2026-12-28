@@ -31,6 +31,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 - [`packages/agent-factory/src/pi/register-factory-tool.ts`](../pi/register-factory-tool.ts.md)
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
@@ -41,6 +42,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
 - [`packages/agent-factory/src/task/thread-task.ts`](../task/thread-task.ts.md)
 - [`packages/agent-factory/src/wave/in-process-agents-test-kit.ts`](../wave/in-process-agents-test-kit.ts.md)
+- [`packages/agent-factory/src/wave/orchestration-closing.ts`](../wave/orchestration-closing.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](../wave/orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/wave/review-preview.ts`](../wave/review-preview.ts.md)
@@ -50,7 +52,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×30 | ×117 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
+| [`AGENT_VALUE`](#interface-AGENT_VALUE) | constant | ×32 | ×121 |  | `packages/agent-factory/src/base/agent-values.ts:13-56` |
 | [`AgentValueName`](#interface-AgentValueName) | type | ×4 | ×6 |  | `packages/agent-factory/src/base/agent-values.ts:58` |
 | [`agentChildEnv`](#interface-agentChildEnv) | function | ×4 | ×6 | The environment of a child process an extension starts: the pi's own, its agent values from the assignment. | `packages/agent-factory/src/base/agent-values.ts:104-108` |
 | [`agentValue`](#interface-agentValue) | function | ×4 | ×26 |  | `packages/agent-factory/src/base/agent-values.ts:85-89` |
@@ -60,7 +62,7 @@ The names of the values the factory hands to an agent's tools, hooks and shell, 
 
 <a id="interface-AGENT_VALUE"></a>
 
-**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×30 files · ×117 uses
+**`AGENT_VALUE`** · `packages/agent-factory/src/base/agent-values.ts:13-56` · constant · ×32 files · ×121 uses
 
 ```ts
 export const AGENT_VALUE
