@@ -38,7 +38,9 @@ CREATE TABLE documents (
     version bigint NOT NULL DEFAULT 1 CHECK (version > 0),
     updated_at timestamptz NOT NULL DEFAULT now(),
     -- Data derived from the content, so that hot reads skip parsing it. Written together with the content and stamped with
-    -- the row version it describes; a missing or stale value is derived again on the next read and stored back.
+    -- the row version it describes; a missing or stale value is derived again on the next read and stored back. The one
+    -- exception is `hosts` of a PDF annotation canvas, the host files opened with it: it cannot be rebuilt, and without it
+    -- the cleanup deletes annotations still in use.
     meta jsonb,
     -- PDF annotation canvases are keyed by it, so no request hashes a whole file.
     sha256 bytea GENERATED ALWAYS AS (sha256(content)) STORED,
@@ -389,7 +391,8 @@ CREATE TABLE thread_workspaces (
     -- none is pending. Beside `follow_up`, which a merge still under way occupies.
     worktree_request jsonb,
     -- What the thread's agent was last told of reading the main checkout: the workspace and how its merge stood, so that
-    -- it is told once and not with every message. NULL when it was told nothing since it last left its worktree.
+    -- it is told once and not with every message. NULL when it was told nothing since it last left its worktree, `outdated`
+    -- once its conversation may have lost the note, so that it is told again.
     told_reading text
 );
 -- One follow-up per workspace, whichever of its threads it was asked in.
