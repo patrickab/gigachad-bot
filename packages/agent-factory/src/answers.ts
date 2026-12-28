@@ -310,7 +310,7 @@ export interface TaskView {
   rounds: TaskViewRound[];
   /** Its whole usage (`taskUsage`): its coder's calls, its scouts' and its review records; cost in dollars, unrounded. Null: unknown. */
   usage: Usage | null;
-  /** The coder's last message (its text), null before one. The answer to the commit message ask does not count. */
+  /** The latest of the coder's last message and its last hand-over (`coder_done`) as text, null before one. The answer to the commit message ask does not count. */
   lastMessage: string | null;
   /** The tokens its coder's session holds now (`SessionSummary.context`), null before a model request. */
   context: number | null;
@@ -560,9 +560,9 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 export type WaveTime = { coding: number; gates: number; review: number; merge: number; waiting: number; total: number };
 /** The counts of a merged wave's points (`points` event, `WaveFold.points`). */
 export interface PointsSummary {
-  /** The plan's minor points the wave's minors task did not leave: closed; 0 for a wave without one. */
+  /** The plan's minor points the wave's minors tasks answered as fixed: closed; 0 for a wave without one. */
   fixed: number;
-  /** The plan's minor points the wave's minors task left (open, with `why`). */
+  /** The other points those tasks were given: open, with `why` where the task gave a reason. */
   left: number;
   /** Every open point of the wave, the left ones included. */
   open: number;

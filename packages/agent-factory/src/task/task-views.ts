@@ -17,6 +17,8 @@
 import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
+import type { FindingAnswer } from "agent-definitions/contracts";
+import { handOverText, leavesSomethingOpen, storedHandOver } from "./hand-over-text.ts";
 import { DONE_REFUSAL, liveRunners, MERGING_REFUSAL, refusesDone } from "./launch.ts";
 import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionThreads, type AgentCaller } from "../agents/agent-runs.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -48,6 +50,7 @@ export interface SessionSummary {
   started: string | null;
   /** The timestamp of the last entry in which a thread worked or got work to start on (`isThreadActivity`), null without one. */
   threadActivityAt: string | null;
+  /** The latest of the coder's last message and its last hand-over as text; the answer to the commit message ask does not count. */
   lastMessage: string | null;
   /** The tokens the session holds now: the input side of its last model request (input + cache read + cache write). */
   context: number | null;
@@ -56,42 +59,16 @@ export interface SessionSummary {
   /** When the coder's turn ended (its last message is a finished assistant message; compaction and custom entries after it do not reopen the turn), null while it is open. */
   turnEnded: string | null;
   /**
-   * The coder's last report with a handoff in it (`labelledHandoff`), whole. Null without one, when a later report's is
-   * empty, and from a question to the supervisor until the coder reports again after the answer.
+   * The coder's hand-over in force as text (contract coder-hand-over), with the answers of earlier ones to findings it
+   * does not name. Null without one, and from a question to its partner until the coder hands over again.
    */
   handoff: string | null;
-  /** When the coder first reported a handoff; a later round's rewrite keeps it. Null without a handoff. */
+  /** The first hand-over since the last question; a later round's keeps it. Null without one in force. */
   handoffAt: string | null;
-  /** Whether `handoff` leaves something open (`leavesPointsOpen`); true without a handoff. */
+  /** Whether `handoff` leaves something open (`leavesSomethingOpen`); true without one. */
   hasOpenPoints: boolean;
-}
-
-/** A line that opens a handoff: `Handoff` first, after heading and emphasis marks; the label with its `:` and closing marks. */
-const HANDOFF_LABEL = /^[\s#*_]*handoff(?=[\s:*_]|$)[*_]*:?[*_]*/i;
-
-/**
- * The handoff a report holds (contract coder-handoffs): from its last line labelled `Handoff` to its end, the
- * label left out. Null without such a line; "" when only whitespace follows the label.
- */
-function labelledHandoff(text: string): string | null {
-  const lines = text.split("\n");
-  const labelIndex = lines.findLastIndex((line) => HANDOFF_LABEL.test(line));
-  if (labelIndex === -1) return null;
-  const afterLabel = lines[labelIndex].replace(HANDOFF_LABEL, "");
-  return [afterLabel, ...lines.slice(labelIndex + 1)].join("\n").trim();
-}
-
-/** A line that says what a handoff leaves open: `Open points:` first, after heading, list, emphasis and code marks. */
-const OPEN_POINTS_LABEL = /^[\s#*_`+-]*(?:\d+[.)]\s+)?[\s*_`]*open points[\s*_`]*:/i;
-
-/** What stands after that label when nothing is open: `none` alone, in marks or with a full stop. */
-const NOTHING_OPEN = /^[\s#*_`+-]*none[\s*_`]*\.?[\s*_`#]*$/i;
-
-/** Whether a labelled handoff leaves something open (contract handoff-open-points): it does unless it has `Open points:` lines that all say `none`. */
-function leavesPointsOpen(handoff: string): boolean {
-  const answers = handoff.split("\n").filter((line) => OPEN_POINTS_LABEL.test(line)).map((line) => line.replace(OPEN_POINTS_LABEL, ""));
-  const isNothingOpen = answers.length > 0 && answers.every((answer) => NOTHING_OPEN.test(answer));
-  return !isNothingOpen;
+  /** Per finding the answer the coder gave last, over all its hand-overs. */
+  findingAnswers: FindingAnswer[];
 }
 
 /**
@@ -105,8 +82,8 @@ function isThreadActivity(entry: Record<string, unknown>, openTurn: unknown): bo
 }
 
 /**
- * The plugin's reducer (`rebuild`), and what no custom entry holds: usage, the coder's last message and its last report
- * with a `Handoff` label (neither counts its answer to the commit message ask).
+ * The plugin's reducer (`rebuild`), and what it leaves out: usage, the coder's last message (its answer to the commit
+ * message ask does not count) and its hand-overs. Prose is never searched for a hand-over.
  */
 export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let ownUsage: Usage | null = null;
@@ -114,9 +91,10 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   let lastMessage: string | null = null;
   let handoff: string | null = null;
   let handoffAt: string | null = null;
+  let hasOpenPoints = true;
+  const findingAnswers = new Map<string, FindingAnswer>();
   let context: number | null = null;
   let answeringCommitAsk = false;
-  let isQuestionOpen = false;
   let threadActivityAt: string | null = null;
   let openTurn: unknown;
   const rounds: SessionSummary["rounds"] = [];
@@ -127,11 +105,20 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     if (entry.type === "custom_message" && entry.customType === COMMIT_ASK_TYPE) answeringCommitAsk = true;
     if (entry.type === "custom" && entry.customType === "factory-round") answeringCommitAsk = false;
     if (entry.type === "custom" && entry.customType === "factory-question") {
-      isQuestionOpen = true;
       handoff = null;
       handoffAt = null;
+      hasOpenPoints = true;
     }
-    if (entry.type === "custom" && entry.customType === "factory-state" && (entry.data as StateData).state === "running") isQuestionOpen = false;
+    const handOver = storedHandOver(entry);
+    if (handOver !== null) {
+      for (const answer of handOver.findings ?? []) findingAnswers.set(answer.finding, answer);
+      const inForce = { ...handOver, findings: [...findingAnswers.values()] };
+      handoff = handOverText(inForce);
+      handoffAt ??= String(entry.timestamp);
+      hasOpenPoints = leavesSomethingOpen(inForce);
+      // It is logged once the run ended, so it takes the place of the short reply that followed the call.
+      lastMessage = handoff;
+    }
     const requestUsage = callUsage(entry);
     ownUsage = addUsage(ownUsage, requestUsage);
     if (entry.type !== "message" || !isRecord(entry.message)) continue;
@@ -139,15 +126,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
     const text = messageText(message).trim();
     if (message.role === "user" && !isFactoryPrompt(text)) answeringCommitAsk = false;
     if (message.role !== "assistant") continue;
-    if (text !== "" && !answeringCommitAsk) {
-      lastMessage = text;
-      const labelled = labelledHandoff(text);
-      // What the coder writes while it waits for an answer is no report of its work.
-      if (labelled !== null && !isQuestionOpen) {
-        handoff = labelled === "" ? null : text;
-        handoffAt = handoff === null ? null : (handoffAt ?? String(entry.timestamp));
-      }
-    }
+    if (text !== "" && !answeringCommitAsk) lastMessage = text;
     firstTurnUsage ??= requestUsage;
     if (requestUsage !== null) context = requestUsage.input + requestUsage.cacheRead + requestUsage.cacheWrite;
   }
@@ -155,9 +134,7 @@ export function summarize(entries: Record<string, unknown>[]): SessionSummary {
   const lastMessageRecord = lastMessageEntry?.message as Record<string, unknown> | undefined;
   const isTurnEnded = lastMessageRecord?.role === "assistant" && lastMessageRecord.stopReason !== "toolUse";
   const started = entries.length === 0 ? null : String(entries[0].timestamp);
-  const handoffInForce = handoff === null ? null : labelledHandoff(handoff);
-  const hasOpenPoints = handoffInForce === null || leavesPointsOpen(handoffInForce);
-  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, threadActivityAt, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt, hasOpenPoints };
+  return { snapshot: rebuild(entries), ownUsage, firstTurnUsage, started, threadActivityAt, lastMessage, context, rounds, turnEnded: isTurnEnded ? String(lastMessageEntry?.timestamp) : null, handoff, handoffAt, hasOpenPoints, findingAnswers: [...findingAnswers.values()] };
 }
 
 /** How long a session's file must be unchanged before its summary is stored: one still being written is not stored on every read. */
@@ -442,6 +419,8 @@ function stateText(view: Omit<TaskView, "actions">): string {
 }
 
 function timelineKind(entry: Record<string, unknown>): { kind: TimelineKind; data: object } | undefined {
+  const handOver = storedHandOver(entry);
+  if (handOver !== null) return { kind: "coder", data: { text: handOverText(handOver) } };
   if (entry.type === "custom" && typeof entry.customType === "string" && isRecord(entry.data)) {
     const kind = CUSTOM_KINDS[entry.customType];
     return kind === undefined ? undefined : { kind, data: entry.data };

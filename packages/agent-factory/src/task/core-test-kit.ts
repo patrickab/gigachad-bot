@@ -20,6 +20,7 @@ import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from 
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { HarnessId, ModelId } from "harness-bridge";
+import type { CoderDone } from "agent-definitions/contracts";
 import type { MachineSettings } from "machine-settings";
 import type { TaskView } from "../answers.ts";
 import { liveRunners, stopRunners } from "./launch.ts";
@@ -180,6 +181,14 @@ export async function recordOf(view: TaskView): Promise<TaskRecord> {
 
 /** The state entry of a written session: `gates` is why a started task is left `blocked`. */
 export const stateEntry = (state: State) => ({ type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:01.000Z", data: { state, round: 1, reason: state === "blocked" ? "gates" : "start" } });
+
+/** The log entry of a hand-over of the coder; `value` over one with nothing done and nothing open. */
+export const handOverEntry = (value: Partial<CoderDone>, timestamp = "2026-01-01T00:00:30.000Z") => ({
+  type: "custom",
+  customType: "factory-hand-over",
+  timestamp,
+  data: { id: crypto.randomUUID(), round: 1, value: { done: "", open_points: [], ...value } },
+});
 
 /**
  * Writes a task as an ended runner left it, no process started: its branch at `main`, its session in `state`

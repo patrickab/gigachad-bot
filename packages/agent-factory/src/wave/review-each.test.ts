@@ -33,6 +33,7 @@ import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState,
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { readRunFacts } from "../base/run-facts.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
 import { agentSessionIds, readAgentRecords, sessionThread } from "../agents/agent-runs.ts";
 import { fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -98,6 +99,8 @@ const reviewTaskA = async (): Promise<boolean> =>
 /** Lets the coder of task `key` end a turn with `text`. */
 const coderSays = (key: string, text: string): void =>
   appendFileSync(sessionPath(key), `${JSON.stringify({ type: "message", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } })}\n`);
+
+const coderHandsOver = (key: string, done: string): void => appendFileSync(sessionPath(key), `${JSON.stringify(handOverEntry({ done }, new Date().toISOString()))}\n`);
 
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
@@ -171,10 +174,10 @@ describe("review per task", () => {
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
   });
 
-  test("a task's review gets its coder's last handoff, not a later message without one", async () => {
+  test("a task's review gets its coder's last hand-over, not a later message", async () => {
     standInReviewer();
     await eachWave(["a"]);
-    coderSays("a", "Handoff\nopening took 900 ms, now 200 ms, 40 lines added\nOpen points: none");
+    coderHandsOver("a", "opening took 900 ms, now 200 ms, 40 lines added");
     coderSays("a", "thanks, all done");
     expect(await reviewTaskA()).toBe(true);
     const { prompt } = taskCalls()[0]!;
@@ -436,8 +439,8 @@ describe("the final review after an approved one", () => {
 test("the final review gets the handoff of a task without a review of its own, not of a reviewed one", async () => {
   standInReviewer();
   const repo = await waveRepo();
-  coderSays("a", "Handoff\nfigures of a\nOpen points: none");
-  coderSays("b", "Handoff\nfigures of b\nOpen points: none");
+  coderHandsOver("a", "figures of a");
+  coderHandsOver("b", "figures of b");
   const { fold } = await readWave(WAVE());
   const mixed: WaveFold = { ...fold, tasks: fold.tasks.map(({ review: _review, ...task }) => (task.key === "a" ? { ...task, review: true as const } : task)) };
   const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));
