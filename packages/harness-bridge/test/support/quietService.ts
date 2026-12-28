@@ -1,21 +1,76 @@
-// Starts a test's Pi service without the CPU costs of searching `/proc` for a Pi outside it and of Bun's GC timer.
-// It finds only the processes a test shows it (`showProcess`), so a test of that search must not use it.
-import { execFile } from "node:child_process";
+// Gives the Pi engine's tests their Pi service and the engine connected to it, and ends or replaces it. A quiet service
+// has no CPU costs of searching `/proc` for a Pi outside it and of Bun's GC timer: it finds only the processes a test
+// shows it (`showProcess`), so a test of that search must use the plain one.
+import { afterAll, beforeAll } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readFile, symlink } from "node:fs/promises";
+import { mkdir, mkdtemp, symlink } from "node:fs/promises";
+import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import type { Engine } from "harness-bridge";
+import type { Engine, SessionId } from "harness-bridge";
 
-import { connectService } from "../../src/pi/client";
+import { connectService, stopService } from "../../src/pi/client";
+import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
 import { fakePiNativeCommand } from "./fakePi";
-import { connectFakePi, waitFor } from "./piSessions";
-
-const execFileAsync = promisify(execFile);
-const STAND_IN_CODE = "setInterval(() => {}, 1000)";
+import { commandLineOf, connectFakePi, startStandInPi, waitFor } from "./piSessions";
 
 type Directories = { agentDir: string; stateDir: string };
+type ServiceKind = "quiet" | "plain";
+
+/** What `usePi` fills in before the first test. `engine` is replaced when the service is. */
+export type PiHome = Directories & { root: string; workspace: string; service: ServiceKind; engine: Engine };
+
+/**
+ * Gives a test file throwaway folders, a Pi service on the fake Pi and an engine connected to it; ends both after the
+ * file's last test. Called once at the top level of the file, before the file's own `beforeAll`.
+ * `quiet` (default) -> `startQuietService`; `plain` -> the service searches the real `/proc`
+ */
+export function usePi({ service = "quiet" }: { service?: ServiceKind } = {}): PiHome {
+  const home = { service } as PiHome;
+  beforeAll(async () => {
+    home.root = await mkdtemp(join(tmpdir(), "pi-home-"));
+    home.agentDir = join(home.root, "agent");
+    home.stateDir = join(home.root, "state");
+    home.workspace = join(home.root, "workspace");
+    await Promise.all([mkdir(home.agentDir), mkdir(home.workspace)]);
+    home.engine = await connectHome(home);
+  });
+  afterAll(async () => {
+    await home.engine.close();
+    await stopService(home.stateDir);
+  });
+  return home;
+}
+
+function connectHome({ service, agentDir, stateDir }: PiHome): Promise<Engine> {
+  const connect = service === "quiet" ? connectQuietPi : connectFakePi;
+  return connect({ agentDir, stateDir });
+}
+
+/** Kills the service, waits for its end and connects `home.engine` anew. */
+export async function replaceKilledService(home: PiHome): Promise<void> {
+  const connection = await connectRunningService(home);
+  const servicePid = connection.service.pid;
+  await connection.close();
+  process.kill(servicePid, "SIGKILL");
+  await waitFor(async () => (await commandLineOf(servicePid)) === "", "the service ended");
+  await home.engine.close();
+  home.engine = await connectHome(home);
+}
+
+/** Ends the idle Pi process of `session` over a service connection of its own. */
+export async function closeIdleProcess(directories: Directories, session: SessionId): Promise<void> {
+  const connection = await connectRunningService(directories);
+  try {
+    await connection.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
+  } finally {
+    await connection.close();
+  }
+}
+
+function connectRunningService({ agentDir, stateDir }: Directories) {
+  return connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+}
 
 export async function startQuietService({ agentDir, stateDir, piCommand = fakePiNativeCommand() }: Directories & { piCommand?: string[] }): Promise<void> {
   const processDirectory = processDirectoryOf(stateDir);
@@ -49,28 +104,14 @@ export async function whileTerminalPiRuns(
   { piArguments = [], workspace, stateDir }: { piArguments?: string[]; workspace: string; stateDir: string },
   action: () => Promise<void>,
 ): Promise<void> {
-  const piProgram = join(await mkdtemp(`${stateDir}-stand-in-`), "pi");
-  await symlink(process.execPath, piProgram);
-  // Started through a shell that exits at once: the stand-in is no descendant of the test or the service.
-  const { stdout } = await execFileAsync(
-    "sh",
-    ["-c", '"$@" </dev/null >/dev/null 2>&1 & echo $!', "sh", piProgram, "-e", STAND_IN_CODE, ...piArguments],
-    { cwd: workspace },
-  );
-  const standInPid = Number(stdout.trim());
+  const standInPid = await startStandInPi({ piArguments, workspace });
   try {
-    // Until then the process is still the shell's copy.
-    await waitFor(async () => (await commandLineOf(standInPid)).startsWith(piProgram));
     await showProcess(stateDir, standInPid);
     await action();
   } finally {
     process.kill(standInPid, "SIGKILL");
   }
   await waitFor(async () => (await commandLineOf(standInPid)) === "");
-}
-
-async function commandLineOf(pid: number): Promise<string> {
-  return readFile(`/proc/${pid}/cmdline`, "utf8").catch(() => "");
 }
 
 function processDirectoryOf(stateDir: string): string {
