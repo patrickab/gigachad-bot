@@ -14,7 +14,7 @@
  * - The timeline of a thread's session merges its task log with its threads' messages. A later read can bring an entry
  *   older than one already read, so the cursor counts both sources apart (`THREAD_CURSOR_UNIT`)
  */
-import { TASK_ACTIONS, type GraphSpan, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
+import { TASK_ACTIONS, type GraphSpan, type ReviewData, type RoundData, type State, type StateData, type TaskActionName, type TaskAgents, type TaskView, type TimelineEntry, type TimelineKind, type Usage, type WaveStage } from "../answers.ts";
 import { readFile, stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import type { FindingAnswer } from "agent-definitions/contracts";
@@ -25,7 +25,8 @@ import { agentSessionIds, agentSessions, readAgentRecords, sessionFile, sessionT
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { agentSessionEntries, readSessionEntries, threadActivityPath } from "../agents/thread-transcript.ts";
 import { factoryHome } from "../base/home.ts";
-import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type Snapshot, type Spent } from "./state.ts";
+import { answeredReview, readFindings } from "./findings.ts";
+import { COMMIT_ASK_TYPE, isFactoryTurn, isFinal, isFactoryPrompt, messageText, rebuild, isResting, SNAPSHOT_VERSION, spentUntil, type RecordedReview, type Snapshot, type Spent } from "./state.ts";
 import { indexedTasks, listTasks, tagInGroup, tasksWithIds, type TaskRecord } from "./tasks.ts";
 import { addUsage, FactoryError, isRecord, jsonLines, NO_USAGE, readJsonl, short, writeAtomic } from "../base/util.ts";
 import { callUsage, taskUsage } from "../agents/metrics.ts";
@@ -336,7 +337,7 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
     lastMessage,
     context,
     failure: last?.state === "blocked" ? last.failure : null,
-    review: snapshot?.review ?? null,
+    review: snapshot?.review ? answeredReview(snapshot.review) : null,
     minors: snapshot?.minors ?? [],
     notes: snapshot?.notes ?? [],
     merged: snapshot?.mergedCommit ?? null,
@@ -423,12 +424,17 @@ function stateText(view: Omit<TaskView, "actions">): string {
   return `${view.state} (round ${view.round}, ${view.reason})`;
 }
 
+function answeredReviewData(review: RecordedReview): ReviewData {
+  return answeredReview({ ...review, findings: readFindings(review.round, review.findings) });
+}
+
 function timelineKind(entry: Record<string, unknown>): { kind: TimelineKind; data: object } | undefined {
   const handOver = storedHandOver(entry);
   if (handOver !== null) return { kind: "coder", data: { text: handOverText(handOver) } };
   if (entry.type === "custom" && typeof entry.customType === "string" && isRecord(entry.data)) {
     const kind = CUSTOM_KINDS[entry.customType];
-    return kind === undefined ? undefined : { kind, data: entry.data };
+    if (kind === undefined) return undefined;
+    return { kind, data: kind === "review" ? answeredReviewData(entry.data as unknown as RecordedReview) : entry.data };
   }
   if (entry.type !== "message" || !isRecord(entry.message)) return undefined;
   const text = messageText(entry.message);

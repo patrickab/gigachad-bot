@@ -8,18 +8,19 @@
  * - It has a shell but never edits: a worktree it changed is put back and its verdict is void (`failed`)
  * - It runs as a read-only role child (`agents/role-child.ts`): slot, rate-limit rerun and agent record are there
  */
-import { SUBMIT_VERDICT, type SubmitVerdict } from "agent-definitions/contracts";
+import { isRejecting, SUBMIT_VERDICT, type Finding, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { TaskDiff } from "../base/git.ts";
 import { isAssistantEnd } from "../base/pi-events.ts";
-import { checkOf } from "../agents/hand-over.ts";
+import { checkOf, type HandOverId } from "../agents/hand-over.ts";
 import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
-import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type UiCheck, type Usage } from "../answers.ts";
+import { UI_CHECK_RESULTS, type AgentLaunch, type UiCheck, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { diffPage, sections } from "./diff-pages.ts";
+import { acceptedFindingId, KEPT_SEVERITY } from "./findings.ts";
 
 const PATHS_MAX = 500;
 
@@ -76,18 +77,37 @@ type SubmittedUiCheck = NonNullable<SubmitVerdict["ui_checks"]>[number];
 UI_CHECK_RESULTS satisfies readonly SubmittedUiCheck["result"][];
 
 const isBlank = (text: string | undefined): boolean => text === undefined || text.trim() === "";
+const textOrNull = (text: string | undefined): string | null => (isBlank(text) ? null : text!);
 
-/** Each failed UI check names its screenshot. */
-export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ ui_checks = [] }) => {
-  const faults = ui_checks.flatMap(({ result, screenshot }, index) => {
+/** Each finding names its fix, a rejecting one also its failing scenario, and each failed UI check its screenshot. */
+export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ findings, ui_checks = [] }) => {
+  const findingFaults = findings.flatMap(({ severity, failing_scenario, fix }, index) => {
+    const isScenarioMissing = isRejecting(severity) && isBlank(failing_scenario);
+    return [
+      ...(isScenarioMissing ? [`findings.${index}.failing_scenario: a ${severity} finding needs its failing scenario`] : []),
+      ...(isBlank(fix) ? [`findings.${index}.fix: a finding needs its smallest fix`] : []),
+    ];
+  });
+  const uiCheckFaults = ui_checks.flatMap(({ result, screenshot }, index) => {
     const isScreenshotMissing = result === "failed" && isBlank(screenshot);
     return isScreenshotMissing ? [`ui_checks.${index}.screenshot: a failed check needs the path of its screenshot`] : [];
   });
+  const faults = [...findingFaults, ...uiCheckFaults];
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 });
 
-function findingOf({ unchanged, ...finding }: SubmittedFinding): Finding {
-  return unchanged === true ? { ...finding, unchanged } : finding;
+/** The findings of the verdict accepted as `handOver`, each with its id. */
+function acceptedFindings(handOver: HandOverId, submitted: readonly SubmittedFinding[]): Finding[] {
+  return submitted.map(({ file, line, severity, claim, failing_scenario, fix, unchanged }, position) => ({
+    id: acceptedFindingId(handOver, position),
+    file,
+    line,
+    severity,
+    claim,
+    failing_scenario: textOrNull(failing_scenario),
+    fix: textOrNull(fix),
+    ...(unchanged === true ? { unchanged } : {}),
+  }));
 }
 
 /** The check as it is recorded: its screenshot only when it failed, no blank detail. */
@@ -144,10 +164,12 @@ export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   if (run === null) return abortedRun(input.agent);
   const status = reviewStatus(run, input.cancelled());
   // Only an `ok` review yields its verdict.
-  const verdict = status === "ok" && run.handOver.kind === "accepted" ? (run.handOver.value as SubmitVerdict) : null;
+  const accepted = status === "ok" && run.handOver.kind === "accepted" ? run.handOver : null;
+  const verdict = accepted === null ? null : (accepted.value as SubmitVerdict);
+  const findings = accepted === null ? [] : acceptedFindings(accepted.id, (accepted.value as SubmitVerdict).findings);
   return {
     status,
-    findings: checkedClaims((verdict?.findings ?? []).map(findingOf), input.changed),
+    findings: checkedClaims(findings, input.changed),
     uiChecks: (verdict?.ui_checks ?? []).map(uiCheckOf),
     ...(isBlank(verdict?.report) ? {} : { report: verdict?.report }),
     sessionId: input.sessionId,
@@ -165,12 +187,12 @@ function reviewStatus({ end, edited, handOver }: RoleRun, isCancelled: boolean):
   return handOver.kind === "accepted" ? "ok" : "malformed";
 }
 
-/** Downgrade to minor each claim that a file is missing or unchanged whose file is in fact in the change. */
+/** Downgrade each claim that a file is missing or unchanged whose file is in fact in the change, so that it no longer rejects. */
 function checkedClaims(findings: readonly Finding[], changed: readonly string[]): Finding[] {
   return findings.map((finding) => {
     const isFalseClaim = finding.unchanged === true && changed.includes(finding.file);
     if (!isFalseClaim) return finding;
-    return { ...finding, severity: "minor", text: `${finding.text} (checked: ${finding.file} is in the change)` };
+    return { ...finding, severity: KEPT_SEVERITY, claim: `${finding.claim} (checked: ${finding.file} is in the change)` };
   });
 }
 

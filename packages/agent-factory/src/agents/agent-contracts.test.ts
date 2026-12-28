@@ -3,7 +3,7 @@ import { expect, test } from "bun:test";
 import { readdirSync, readFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { AGENT_CONTRACTS, checkWritten, PLANNER_DONE, readStored, type AgentContract } from "agent-definitions/contracts";
+import { AGENT_CONTRACTS, checkWritten, PLANNER_DONE, readStored, SUBMIT_VERDICT, type AgentContract } from "agent-definitions/contracts";
 import { nullable, obj, str, type Schema } from "harness-bridge/schema";
 
 const CONTRACTS_DIR = dirname(fileURLToPath(import.meta.resolve("agent-definitions/contracts")));
@@ -45,6 +45,13 @@ test("an unknown field of an object that may be null is dropped when stored", ()
   const schema: Schema<{ point: { text: string } | null }> = obj({ point: nullable(obj({ text: str() })) });
   const contract: AgentContract<{ point: { text: string } | null }> = { name: "sample", description: "A sample", schema };
   expect(readStored(contract, { point: { text: "t", extra: 1 } })).toEqual({ point: { text: "t" } });
+});
+
+test("a stored verdict of the older form is read with its text as claim and an empty fix, and refused from an agent", () => {
+  const place = { file: "a.ts", line: 3, severity: "major" };
+  const older = { findings: [{ ...place, text: "x is wrong" }] };
+  expect(readStored(SUBMIT_VERDICT, older)).toEqual({ findings: [{ ...place, severity: "major", claim: "x is wrong", fix: "" }] });
+  expect(checkWritten(SUBMIT_VERDICT, older)).toEqual({ ok: false, fault: expect.stringContaining("findings.0") });
 });
 
 test("a stored value that does not fit the contract throws", () => {

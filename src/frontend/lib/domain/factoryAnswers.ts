@@ -92,7 +92,11 @@ const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "s
 const STRINGS = { array: "string" } as const
 /** An answer's `version`: absent counts as 1 (contract answer-version); `answerVersionProblem` compares it first. */
 const VERSION = { optional: "number" } as const
-const FINDING_FIELDS = { file: "string", line: { nullable: "number" }, text: "string" } as const
+const FINDING_FIELDS = {
+  file: "string", line: { nullable: "number" }, text: "string",
+  id: { optional: "string" }, claim: { optional: "string" },
+  failing_scenario: { optional: { nullable: "string" } }, fix: { optional: { nullable: "string" } },
+} as const
 
 const AGENT_ROW: Spec<AgentRow> = {
   fields: {

@@ -45,13 +45,15 @@ import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
 import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
+import { findingText, rejectingText } from "../task/findings.ts";
 import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import type { Finding, ReviewScope, UiCheck } from "../answers.ts";
-import { approvedFrom, type Task, followUpMessages, rejectingLines } from "../task/state.ts";
-import type { GateData, ReviewData, ReviewStatus, StateData } from "../answers.ts";
+import type { Finding } from "agent-definitions/contracts";
+import type { ReviewScope, UiCheck } from "../answers.ts";
+import { approvedFrom, type RecordedReview, type Task, followUpMessages } from "../task/state.ts";
+import type { GateData, ReviewStatus, StateData } from "../answers.ts";
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { errorText, isBusy, NO_USAGE, oneLine } from "../base/util.ts";
@@ -127,7 +129,7 @@ function earlierVerdictLines(reviews: readonly EarlierVerdict[]): string[] {
   if (reviews.length === 0) return [];
   return ["", "## Your earlier verdicts", "", ...reviews.flatMap(({ label, verdict, findings }) => [
     `### ${label}: ${verdict}`,
-    ...findings.map((finding) => `- [${finding.severity}] ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`),
+    ...findings.map(findingText),
     "",
   ])];
 }
@@ -142,7 +144,7 @@ function fitHistory(fold: WaveFold): EarlierVerdict[] {
   return [...lastPerTask, ...fitRounds];
 }
 
-/** A run of one of the wave reviewer's sessions with its verdict: only a blocker or major finding rejects. */
+/** A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`). */
 export type WaveReviewerRun = ReviewerRun & { verdict: "approved" | "rejected" | "failed" };
 
 /** A final review's preview: the commit's declaration, the paths that make it due, this review's browser session and screenshot directory. */
@@ -370,18 +372,18 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
   return { ...run, uiChecks: recordedUiChecks(run.preview, uiChecks, run.uiChecks) };
 }
 
-/** The `fix:` task of a fit pass's blocker and major findings. */
+/** The `fix:` task of a fit pass's rejecting findings, each whole. */
 export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string } {
   return {
     title: `fix: findings of the wave's review round ${round}`,
-    request: ["The wave's final review found:", "", rejectingLines(findings), "", "Fix them on the wave's central branch; the wave is reviewed again afterwards."].join("\n"),
+    request: ["The wave's final review found:", "", rejectingText(findings), "", "Fix them on the wave's central branch; the wave is reviewed again afterwards."].join("\n"),
   };
 }
 
 /** The `/factory reviewed` command of a recorded review, or of a pass without one. */
 export function reviewedCommand(review: WaveTaskReview | WaveTaskPass): string {
   if (!("verdict" in review)) return `/factory reviewed ${JSON.stringify({ round: review.round, review: null })}`;
-  const data: ReviewData = {
+  const data: RecordedReview = {
     round: review.round,
     status: review.status as ReviewStatus,
     approved: review.verdict === "approved",

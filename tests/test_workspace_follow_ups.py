@@ -20,7 +20,7 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import thread_workspace, tool_server
 from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
-from lib.factory_client.factory_workspaces import WorkspaceReview
+from lib.factory_client.factory_workspaces import WorkspaceFinding, WorkspaceReview
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.git import run_git
 from lib.model_access import genai_host
@@ -50,6 +50,27 @@ TURN = "turn-1"
 BRIEF = "The user wanted a form; plain HTML was deliberate."
 GATE_FAILURE = "the gate pytest failed: fix the worktree, then land again\nE  assert {1} == {2}\n\nRerun only this: `pytest -k one`\n"
 FINDINGS = ["src/a.py:3 major: loses the note", "src/b.py minor: typo", "src/c.py minor: name"]
+TYPED_FINDINGS = [
+    {
+        "id": "f-one",
+        "file": "src/a.py",
+        "line": 3,
+        "severity": "major",
+        "claim": "loses the note\nwhen saved twice",
+        "failing_scenario": "Save, then save again",
+        "fix": "Keep the revision",
+    },
+    {
+        "id": "f-two",
+        "file": "src/b.py",
+        "line": None,
+        "severity": "minor",
+        "claim": "typo",
+        "failing_scenario": None,
+        "fix": "Write `the`",
+    },
+]
+FAILURE = "the reviewer ended without a valid verdict"
 FIXED = engine.TurnOutcome("completed")
 
 
@@ -131,6 +152,11 @@ class FakeFactory:
         view = self.view_of(f"ws-{thread_id}")
         assert view["state"] == "reviewing"
         view |= {"state": "open", "review": {"state": "done", "verdict": verdict, "findings": findings, "brief": BRIEF}}
+
+    def finish_typed_review(self, typed_findings: list[dict[str, Any]], failure: str | None = None) -> None:
+        """As a factory that answers typed findings and why a review failed."""
+        self.finish_review(findings=[failure] if failure else ["not read"])
+        self.view_of(f"ws-{THREAD}")["review"] |= {"typedFindings": typed_findings, "failure": failure}
 
     @property
     def landing_count(self) -> int:
@@ -353,6 +379,54 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
     assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
+def test_the_agent_gets_each_typed_finding_whole_with_its_number_and_id(client, pool, factory, fake_engine):
+    _start_review(pool)
+    factory.finish_typed_review(TYPED_FINDINGS)
+    _advance(pool)
+
+    [text] = fake_engine.texts
+    for number, finding in enumerate(TYPED_FINDINGS, 1):
+        assert f"{number}. [{finding['id']}]" in text
+        assert all(finding[part] in text for part in ("file", "severity", "claim", "failing_scenario", "fix") if finding[part])
+    assert "src/a.py:3 " in text
+    [shown] = workspace_reviews._rows(pool, f"ws-{THREAD}")
+    assert shown["findings"] == [finding | {"unchanged": None} for finding in TYPED_FINDINGS]
+
+
+@pytest.mark.parametrize("is_held", [False, True], ids=["to-merge", "merge-held"])
+def test_a_failed_review_is_no_request_for_changes(client, pool, factory, fake_engine, is_held):
+    fake_engine.outcome = FIXED
+    _start_review(pool)
+    if is_held:
+        asyncio.run(thread_workspaces.hold_merge(pool, THREAD))
+    factory.finish_typed_review([], FAILURE)
+    _advance(pool, rounds=3)
+
+    [text] = fake_engine.texts
+    assert FAILURE in text
+    assert "nothing was judged" in text
+    assert ("again with the same brief" in text) is not is_held
+    assert ("stays on hold" in text) is is_held
+    assert "report_fixes" not in text
+    [shown] = _workspace(client)["review_rounds"]
+    assert (shown["state"], shown["failure"], shown["verdict"], shown["findings"]) == ("failed", FAILURE, None, [])
+    assert (factory.landing_count, workspace_follow_up_store.pending_follow_ups(pool)) == (0, {})
+    fix = ReviewFix(summary="s", outcomes=[])
+    with pytest.raises(NoReviewToAnswer):
+        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, fix))
+
+
+def test_a_review_that_keeps_failing_returns_to_the_user(client, pool, factory, fake_engine):
+    for _ in range(3):
+        _start_review(pool)
+        factory.finish_typed_review([], FAILURE)
+        _advance(pool)
+    with pytest.raises(thread_workspaces.ReviewLimitReached):
+        _start_review(pool)
+
+    assert ["let them decide" in text for text in fake_engine.texts] == [False, False, True]
+
+
 def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(client, pool, factory, fake_engine, monkeypatch):
     async def answer(request: str) -> str:
         short = "Summary: {}\n1.\nProblem: The lock leaks\nImplication: Merges hang"
@@ -399,7 +473,7 @@ def test_a_review_from_before_rounds_were_recorded_gets_a_summary_too(pool, monk
         return "Summary: One bug.\n1.\nProblem: The lock leaks\nImplication: Merges hang"
 
     monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
-    latest = WorkspaceReview(state="done", verdict="changes", findings=FINDINGS[:1], has_brief=True)
+    latest = WorkspaceReview(state="done", verdict="changes", findings=[WorkspaceFinding.of_line(FINDINGS[0], 1, "")], has_brief=True)
 
     async def shown_twice() -> list[ReviewRound]:
         [first] = await workspace_reviews.shown_rounds(pool, "ws-before-rounds", latest)

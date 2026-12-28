@@ -12,7 +12,7 @@ import type { AgentSession } from "../src/agents/agent-contexts.ts";
 import { sessionFile, sessionRecords, sessionThreads, type AgentRecord } from "../src/agents/agent-runs.ts";
 import { cost, fiveNumbers, known, sumAll, sumKnown, unknownRuns } from "../src/agents/metrics.ts";
 import { transcriptItems } from "../src/agents/thread-transcript.ts";
-import { TASK_ROLES, type AgentType, type HandOverCounts, type WaveReview } from "../src/answers.ts";
+import { TASK_ROLES, type AgentType, type HandOverCounts } from "../src/answers.ts";
 import { agentEngine, closeEngine } from "../src/base/engine.ts";
 import { factoryHome } from "../src/base/home.ts";
 import { readRunFacts, type HandOverFact, type RunFacts, type TimeWindow } from "../src/base/run-facts.ts";
@@ -20,7 +20,7 @@ import { ifMissing, readJsonl } from "../src/base/util.ts";
 import { handOversOf } from "../src/stats/insights-hand-overs.ts";
 import { insightWaveOf, type InsightWave } from "../src/stats/insights.ts";
 import { roundsOf } from "../src/stats/insights-specs.ts";
-import { waveFinal, type WaveFile } from "../src/wave/wave-record.ts";
+import { waveFinal, type JudgedReview, type WaveFile } from "../src/wave/wave-record.ts";
 import { listWaves } from "../src/wave/wave-store.ts";
 
 /** How `agents/role-child.ts` opens the turn that sends a refused answer back, and how many such turns it allows. */
@@ -108,12 +108,12 @@ function releasesOf(launches: readonly AgentRecord[], facts: RunFacts, window: T
 
 // Reviews and tasks
 
-function reviewFigures(waves: readonly WaveFile[], reviews: readonly WaveReview[], sessions: readonly StoredSession[], window: TimeWindow): Pick<QualityBaseline, "firstReviews" | "malformedReviews"> {
+function reviewFigures(waves: readonly WaveFile[], reviews: readonly JudgedReview[], sessions: readonly StoredSession[], window: TimeWindow): Pick<QualityBaseline, "firstReviews" | "malformedReviews"> {
   const reviewsOfTasks = waves.flatMap(({ fold }) => [...Map.groupBy(fold.taskReviews, ({ taskId }) => taskId).values()]);
   const reviewsOfWaves = waves.map(({ fold }) => fold.reviews);
   const threadSessionIds = new Set(sessions.filter(({ threads }) => threads.length > 0).map(({ session }) => session.id));
   const malformed = reviews.filter(({ status, at }) => status === "malformed" && isIn(window, at));
-  const isOfEarlierProcess = ({ sessionId }: WaveReview) => sessionId === null || !threadSessionIds.has(sessionId);
+  const isOfEarlierProcess = ({ sessionId }: JudgedReview) => sessionId === null || !threadSessionIds.has(sessionId);
   return {
     firstReviews: { tasks: firstReviewsOf(reviewsOfTasks, window), waves: firstReviewsOf(reviewsOfWaves, window) },
     malformedReviews: { total: malformed.length, earlierProcesses: malformed.filter(isOfEarlierProcess).length },
@@ -121,7 +121,7 @@ function reviewFigures(waves: readonly WaveFile[], reviews: readonly WaveReview[
 }
 
 /** The first review of each task or wave that judged it, which a failed one did not. */
-function firstReviewsOf(reviewsOfEach: readonly (readonly WaveReview[])[], window: TimeWindow): FirstReviews {
+function firstReviewsOf(reviewsOfEach: readonly (readonly JudgedReview[])[], window: TimeWindow): FirstReviews {
   const firsts = reviewsOfEach.flatMap((reviews) => reviews.find(({ verdict }) => verdict !== "failed") ?? []);
   const inWindow = firsts.filter(({ at }) => isIn(window, at));
   return { rejected: inWindow.filter(({ verdict }) => verdict === "rejected").length, cases: inWindow.length };
@@ -180,7 +180,7 @@ function figureOf(values: readonly number[]): Figure {
 
 // Hand-overs
 
-type HandOverSources = { engine: Engine; window: TimeWindow; facts: RunFacts; sessions: readonly StoredSession[]; reviews: readonly WaveReview[] };
+type HandOverSources = { engine: Engine; window: TimeWindow; facts: RunFacts; sessions: readonly StoredSession[]; reviews: readonly JudgedReview[] };
 /** A hand-over as a transcript tells it; null is what it cannot tell. */
 type DerivedHandOver = Omit<HandOverFact, "outcome" | "refused"> & { outcome: HandOverFact["outcome"] | null; refused: number | null };
 /** A prompted turn with the further turns that sent its refused answer back; `endsBefore`: when the session's next one began. */
@@ -257,7 +257,7 @@ function isHandOverByText(results: readonly TurnResult[]): boolean {
 }
 
 /** How the turns' hand-over ended: a reviewer's as its stored review says, else as far as the turns themselves tell. */
-function endingOf(results: readonly TurnResult[], review: WaveReview | undefined): Pick<DerivedHandOver, "outcome" | "refused"> {
+function endingOf(results: readonly TurnResult[], review: JudgedReview | undefined): Pick<DerivedHandOver, "outcome" | "refused"> {
   const refusals = results.length - 1;
   const hasAnswer = results.at(-1)!.status === "completed";
   if (review?.status === "ok") return { outcome: "accepted", refused: refusals };

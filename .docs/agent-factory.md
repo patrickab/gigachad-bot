@@ -719,6 +719,8 @@ thread-workspaces).
     come back to it as injected context, never as a user message
     - Changes requested: it fixes the valid findings and has them reviewed again. After the third review without approval it
       stops and the user decides; the backend refuses a fourth until the user wrote or clicked again. A message before that leaves the count alone
+    - The review itself failed: nothing was judged, so no fix, report or merge follows. The agent is told why and asks again with
+      the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
     - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows

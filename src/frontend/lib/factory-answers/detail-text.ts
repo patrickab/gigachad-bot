@@ -6,7 +6,7 @@
  * - Published like `answers.ts` and copied into the frontend: it imports only that (`answers.test.ts`)
  * - Page titles, facts lines and cost formats are the caller's
  */
-import type { Finding, OrchestratorView, TaskRole, TimelineKind, UiCheck, WaveReview } from "./answers.ts";
+import type { AnsweredFinding, OrchestratorView, TaskRole, TimelineKind, UiCheck, WaveReview } from "./answers.ts";
 
 /** Lines of a failed gate's output shown. */
 const GATE_TAIL_LINES = 15;
@@ -21,8 +21,9 @@ export function section(title: string, items: readonly string[], separator = "\n
   return `## ${title}\n\n${items.length > 0 ? items.join(separator) : "_none_"}`;
 }
 
-function findingLine(finding: Finding): string {
-  return `- ${finding.severity} \`${finding.file}${finding.line === null ? "" : `:${finding.line}`}\` ${finding.text}`;
+/** A finding as a list item, the further lines of its text within it. */
+function findingLine(finding: AnsweredFinding): string {
+  return `- ${finding.severity} \`${finding.file}${finding.line === null ? "" : `:${finding.line}`}\` ${finding.text.replace(/\n(?=[^\n])/g, "\n  ")}`;
 }
 
 function uiCheckLine(check: UiCheck): string {
@@ -87,7 +88,7 @@ export function messageBlocks(entries: readonly ShownEntry[], role: TaskRole): M
       const tail = (field<string>(entry.data, "outputTail") ?? "").trimEnd().split("\n").slice(-GATE_TAIL_LINES).join("\n");
       block(entry, `→ gate failed: \`${(field<string[]>(entry.data, "argv") ?? []).join(" ")}\``, `\`\`\`\n${tail}\n\`\`\``);
     } else if (entry.kind === "review" && field<boolean>(entry.data, "approved") === false) {
-      const findings = field<Finding[]>(entry.data, "findings") ?? [];
+      const findings = field<AnsweredFinding[]>(entry.data, "findings") ?? [];
       block(entry, "→ review rejected", findings.map(findingLine).join("\n"));
     }
   });

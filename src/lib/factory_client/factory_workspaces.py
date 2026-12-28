@@ -18,6 +18,8 @@
   release without them answers no `fullRun`, read as None
 - `gate_progress` reads how far the gates of a landing or full run are from the file the factory rewrites every second
   (contract gate-progress), without a factory process
+- A review's findings are typed (contract review-findings). `WorkspaceFinding.of_line` is the one reader of the lines an older
+  release answers, and of those in rounds stored before
 - Knows no threads and no database: `lib.threads.thread_workspaces` ties a thread to its workspace
 """
 
@@ -25,18 +27,22 @@ from __future__ import annotations
 
 import asyncio
 from dataclasses import dataclass
+import hashlib
 import json
 from pathlib import Path
+import re
 import time
-from typing import Any, Literal, Self
+from typing import Any, Literal, Self, get_args
 
 from pydantic import BaseModel, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
 from lib.factory_client.generated_models import (
+    Finding,
     GateProgress,
     RecordedConflict,
+    Severity,
     Workspace,
     WorkspaceBase,
     WorkspaceLanded,
@@ -65,6 +71,17 @@ MAX_REMEMBERED_WORKSPACES = 256
 RECORDED_FIELDS = ("id", "title", "repo", "branch", "target", "path", "state", "conflict", "lastLand", "review")
 # What the factory records but leaves out of a `WorkspaceView`: a change of it alone changes no answer.
 UNANSWERED_FIELDS = ("announcesTurns",)
+SEVERITIES: tuple[Severity, ...] = get_args(Severity)  # most severe first
+_FINDING_LINE = re.compile(r"(?P<file>\S+?)(?::(?P<line>\d+))? (?P<severity>\w+): (?P<claim>.+)", re.DOTALL)
+_FINDING_ID_LENGTH = 12
+
+
+def read_severity(name: str) -> Severity:
+    """The severity of a stored or received *name*; `ValueError` for one that never was a severity."""
+    for severity in SEVERITIES:
+        if severity == name:
+            return severity
+    raise ValueError(f"Unknown severity {name!r}, expected one of {', '.join(SEVERITIES)}")
 
 
 class UnknownToFactory(FactoryCallError):
@@ -106,21 +123,70 @@ class WorkspaceLanding(BaseModel):
         return self.reason in FIXABLE_REASONS
 
 
-class WorkspaceReview(BaseModel):
-    """The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
+class WorkspaceFinding(Finding):
+    """A finding of a workspace's review; `file` is empty when an older factory's line named none."""
 
+    @classmethod
+    def of_line(cls, line: str, position: int, review_key: str) -> Self:
+        """Read `<file>:<line> <severity>: <text>`; any other *line* is the claim, with the lowest severity.
+
+        *position* and *review_key*, which tells the workspace's reviews apart, make its id unique and stable.
+        """
+        digest = hashlib.sha256(json.dumps([review_key, position, line]).encode()).hexdigest()
+        unknown_to_lines = {"id": digest[:_FINDING_ID_LENGTH], "failing_scenario": None, "fix": None}
+        return cls.model_validate(unknown_to_lines | _finding_line_parts(line))
+
+    @property
+    def text(self) -> str:
+        """The whole finding for an agent, without its id; one read from a line is that line."""
+        if not self.file:
+            return self.claim
+        place = self.file if self.line is None else f"{self.file}:{self.line}"
+        scenario = f"\nFailing scenario: {self.failing_scenario}" if self.failing_scenario else ""
+        fix = f"\nFix: {self.fix}" if self.fix else ""
+        return f"{place} {self.severity}: {self.claim}{scenario}{fix}"
+
+
+class WorkspaceReview(BaseModel):
+    """The workspace's review: running, or done with its verdict and findings.
+
+    - `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
+    - `has_brief`: the agent's brief went with it
     """
 
     state: Literal["running", "done"]
     verdict: Literal["approve", "changes"] | None
-    findings: list[str]
+    findings: list[WorkspaceFinding]
+    failure: str | None = None
     has_brief: bool
 
     @classmethod
     def of(cls, review: WorkspaceReviewRunning | WorkspaceReviewDone) -> Self:
-        """The factory's *review*, without a verdict and findings while it runs."""
-        unfinished = {"verdict": None, "findings": []}
-        return cls.model_validate(unfinished | review.model_dump() | {"has_brief": review.brief is not None})
+        """The factory's *review*; the lines of an older release are read into findings."""
+        has_brief = review.brief is not None
+        if review.state == "running":
+            return cls(state="running", verdict=None, findings=[], has_brief=has_brief)
+        if review.failure is not None:
+            return cls(state="done", verdict=None, findings=[], failure=review.failure, has_brief=has_brief)
+        if review.typed_findings is None:
+            # The agent writes a brief per review, so it tells them apart where the round's number is unknown.
+            review_key = review.brief or ""
+            findings = [WorkspaceFinding.of_line(line, position, review_key) for position, line in enumerate(review.findings, 1)]
+        else:
+            findings = [WorkspaceFinding.model_validate(finding.model_dump()) for finding in review.typed_findings]
+        return cls(state="done", verdict=review.verdict, findings=findings, has_brief=has_brief)
+
+
+def _finding_line_parts(line: str) -> dict[str, str | None]:
+    """The fields a finding's *line* holds; one of another form is the claim as a whole."""
+    unfit = {"file": "", "line": None, "severity": SEVERITIES[-1], "claim": line}
+    match = _FINDING_LINE.fullmatch(line)
+    if match is None:
+        return unfit
+    try:
+        return match.groupdict() | {"severity": read_severity(match["severity"])}
+    except ValueError:
+        return unfit
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:

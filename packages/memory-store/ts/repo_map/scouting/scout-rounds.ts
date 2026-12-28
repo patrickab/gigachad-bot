@@ -8,6 +8,7 @@
  *     a scout that still runs, so it is repeated until the scout ended or SCOUT_TIME_LIMIT_MS is over
  *   - `actions scouts.start --json` lists the params a start takes. It is asked once per `runScoutJobs`, and only when a
  *     request names a contract for its answer: without `answer` among them the request ends with the rules for a JSON block
+ *     and asks for a full report, which then carries the answer
  * - Provides `runScoutJobs` to the notes, overviews and check passes and to the exploring passes; the last two also use
  *   `awaitScout` for a scout started earlier, and `mapWithConcurrency` to keep the limit when they await several
  * - Invariants:
@@ -182,7 +183,7 @@ async function runScoutRound(
 }
 
 function askingForJsonBlock(request: ScoutRequest, contract: AgentContract<unknown>): ScoutRequest {
-  return { ...request, answer: undefined, concern: [request.concern, ...jsonBlockRules(contract)].join("\n") };
+  return { ...request, answer: undefined, length: "full", concern: [request.concern, ...jsonBlockRules(contract)].join("\n") };
 }
 
 async function runScout(pass: ScoutPass, paths: readonly string[], request: ScoutRequest): Promise<ScoutRun> {
