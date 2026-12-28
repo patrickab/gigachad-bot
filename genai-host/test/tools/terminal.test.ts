@@ -6,7 +6,7 @@ import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { createProcessTools, runningTerminal } from "../../src/tools/process";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
-import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
+import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, restartTerminal, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
 const BEYOND_LOST_GRACE_MS = 6_000;
 
@@ -17,14 +17,6 @@ afterEach(async () => {
 
 function passStartingGrace(): void {
   setSystemTime(new Date(Date.now() + BEYOND_LOST_GRACE_MS));
-}
-
-function restartTerminal(harness: TerminalHarness) {
-  harness.processTools.close();
-  const { stateDirectory, tmuxSocketPath } = harness;
-  const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
-  onCleanUp(async () => restarted.close());
-  return restarted;
 }
 
 async function runFiles(harness: TerminalHarness, ...suffixes: string[]): Promise<string[]> {
@@ -218,9 +210,7 @@ describe("terminal", () => {
     await Bun.write(join(harness.workspace, "release"), "");
     await logContaining(harness, "server", "ready two");
 
-    const { stateDirectory, tmuxSocketPath } = harness;
-    const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
-    onCleanUp(async () => restarted.close());
+    const restarted = restartTerminal(harness);
     await restarted.poll();
     await restarted.poll();
     expect(harness.deps.wakes).toHaveLength(2);

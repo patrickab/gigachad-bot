@@ -54,7 +54,7 @@ for (const { name, event, line } of recordCases) {
       record({ ...event, at: new Date(event.at) });
     `);
 
-    expect(writtenRecords()).toEqual([{ ...line, commit: expect.any(String) }]);
+    expect(writtenRecords()).toEqual([{ ...line, commit: expect.stringMatching(/^([0-9a-f]{12}|unknown)$/) }]);
   });
 }
 
@@ -83,38 +83,6 @@ test("takes the instance from the environment and removes it there", () => {
 
   expect(printed).toBe("false");
   expect(writtenRecords()[0]!.instance).toBe("preview");
-});
-
-test("a full record has the contract's fields", () => {
-  runScript(`
-    startRecording("pi-service", "dev");
-    record({
-      area: "search", name: "scan", ms: 12.5, bytes: 7, count: 2, outcome: "cancelled", trace: "trace-1234",
-      at: new Date("2026-01-02T03:04:05.678Z"), detail: { sessions: 3, cached: true },
-    });
-  `);
-
-  expect(writtenRecords()).toEqual([
-    {
-      at: "2026-01-02T03:04:05.678Z",
-      instance: "dev",
-      commit: expect.stringMatching(/^([0-9a-f]{12}|unknown)$/),
-      area: "search",
-      name: "scan",
-      ms: 12.5,
-      bytes: 7,
-      count: 2,
-      outcome: "cancelled",
-      trace: "trace-1234",
-      detail: { sessions: 3, cached: true },
-    },
-  ]);
-});
-
-test("a record leaves out what it does not have", () => {
-  runScript('startRecording("pi-service", "dev"); record({ area: "search", name: "scan", count: 1, trace: "bad trace", detail: {} });');
-
-  expect(Object.keys(writtenRecords()[0]!).sort()).toEqual(["area", "at", "commit", "instance", "name", "outcome"]);
 });
 
 test("writes while the process runs", () => {
