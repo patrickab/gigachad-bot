@@ -39,7 +39,9 @@ from pydantic import BaseModel, Field, ValidationError
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
 from lib.factory_client.generated_models import (
+    EarlierFinding,
     Finding,
+    FindingToSettle,
     GateProgress,
     RecordedConflict,
     Severity,
@@ -82,6 +84,11 @@ def read_severity(name: str) -> Severity:
         if severity == name:
             return severity
     raise ValueError(f"Unknown severity {name!r}, expected one of {', '.join(SEVERITIES)}")
+
+
+def is_rejecting(severity: Severity) -> bool:
+    """Whether a finding of *severity* rejects the work; only the lowest does not."""
+    return severity != SEVERITIES[-1]
 
 
 class UnknownToFactory(FactoryCallError):
@@ -161,6 +168,8 @@ class WorkspaceReview(BaseModel):
     has_brief: bool
     # The git tree a done review judged, None from an older factory. Not in the docstring: the browser gets that, not the field
     reviewed_tree: str | None = Field(default=None, exclude=True)
+    # What the reviewer said of the earlier findings. The browser gets it with the rounds
+    earlier: list[EarlierFinding] = Field(default=[], exclude=True)
 
     @classmethod
     def of(cls, review: WorkspaceReviewRunning | WorkspaceReviewDone) -> Self:
@@ -177,7 +186,7 @@ class WorkspaceReview(BaseModel):
             findings = [WorkspaceFinding.of_line(line, position, review_key) for position, line in enumerate(review.findings, 1)]
         else:
             findings = [WorkspaceFinding.model_validate(finding.model_dump()) for finding in review.typed_findings]
-        return cls.model_validate(done | {"verdict": review.verdict, "findings": findings})
+        return cls.model_validate(done | {"verdict": review.verdict, "findings": findings, "earlier": review.earlier or []})
 
 
 def _finding_line_parts(line: str) -> dict[str, str | None]:
@@ -223,12 +232,23 @@ async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
     return factory_cli.validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
 
 
-async def start_review(workspace_id: str, brief: str) -> Workspace:
-    """Have the factory's reviewer judge the workspace, told the agent's *brief*.
+async def start_review(workspace_id: str, brief: str, earlier: list[FindingToSettle]) -> Workspace:
+    """Have the factory's reviewer judge the workspace, told the agent's *brief* and the *earlier* findings.
 
     The answer is not `reviewing` when no review started because the last approval still holds.
     """
-    return factory_cli.validated(Workspace, await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
+    params: dict[str, Any] = {"id": workspace_id, "brief": brief}
+    if earlier:  # an older release refuses the parameter
+        params["earlier"] = [_finding_to_settle_param(each) for each in earlier]
+    return factory_cli.validated(Workspace, await _call("workspaces.review", params))
+
+
+def _finding_to_settle_param(to_settle: FindingToSettle) -> dict[str, Any]:
+    """*to_settle* in the factory's shape, where `unchanged` is the one field that is left out instead of null."""
+    param = to_settle.model_dump(mode="json")
+    if to_settle.finding.unchanged is None:
+        del param["finding"]["unchanged"]
+    return param
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:

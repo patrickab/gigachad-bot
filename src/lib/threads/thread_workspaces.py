@@ -41,7 +41,7 @@
 - A worktree request (`request_worktree`) is the change a reading agent asked a worktree for. `lib.threads.workspace_follow_ups`
   wakes the agent with it, or the next message that goes into a worktree takes it along
 - The agent may start `MAX_REVIEWS` reviews (`review_rounds`) before the user has a say again: a click, a held merge or a
-  message after the last one counts from zero
+  message after the last one counts from zero. It starts none while the user has to decide on a finding it rejected
 - A message only pauses a merge that did not start yet (`pause_merge`, step `answering`): it waits for the turn the message
   starts (`resume_merge`). The agent, told so with each message, holds it when the user objects (`hold_merge`). Whoever
   pauses a merge holds the continuation lock until it is resumed: a merge in `answering` without the lock is one whose
@@ -120,7 +120,7 @@ if TYPE_CHECKING:
     from lib.previews.workspace_preview import WorkspacePreview
     from lib.threads.thread_configs import Deviations
     from lib.threads.workspace_follow_up_store import RestingWorkspace
-    from lib.threads.workspace_reviews import ReviewFix
+    from lib.threads.workspace_reviews import FixReport
 
 log = logging.getLogger(__name__)
 
@@ -799,15 +799,17 @@ async def start_review(
     Once the merge that follows landed, the agent is woken with its notes *after_merge*: to go on in a fresh worktree with
     *new_worktree*, else to report from the repository's main checkout, which takes no slot.
 
-    `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way.
+    `ReviewLimitReached` once the agent used up its reviews, `FollowUpPending` while a review or merge is under way,
+    `DisputeUndecided` while the user has to decide on a finding of the last one.
     """
     binding = await _require_binding(pool, thread_id)
     number = await asyncio.to_thread(workspace_follow_up_store.review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
+    earlier = await asyncio.to_thread(workspace_reviews.findings_to_settle, pool, binding.workspace_id)
     follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge, new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
-        workspace = await factory_workspaces.start_review(binding.workspace_id, brief)
+        workspace = await factory_workspaces.start_review(binding.workspace_id, brief, earlier)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
             await asyncio.to_thread(workspace_reviews.record_start, pool, binding.workspace_id, thread_id)
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, number)
@@ -815,10 +817,10 @@ async def start_review(
     return number
 
 
-async def report_fixes(pool: ConnectionPool, thread_id: str, fix: ReviewFix) -> None:
-    """Store what the agent made of its latest review's findings; `NoReviewToAnswer` when they are not the ones it names."""
+async def report_fixes(pool: ConnectionPool, thread_id: str, report: FixReport) -> None:
+    """Store what became of the latest review's findings; `NoReviewToAnswer` when they are not the ones *report* names."""
     binding = await _require_binding(pool, thread_id)
-    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, fix)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, report)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:

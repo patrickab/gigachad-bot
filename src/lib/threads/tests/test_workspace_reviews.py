@@ -30,12 +30,14 @@ def test_a_finding_is_split_into_place_severity_and_text(finding, expected):
     assert (parsed.failing_scenario, parsed.fix, parsed.text) == (None, None, finding)
 
 
-def _stored_round(number: int, findings: list, digest: dict | None = None, answer: str | None = None) -> workspace_reviews.ReviewRound:
+def _stored_round(
+    number: int, findings: list, digest: dict | None = None, answer: str | None = None, fix: dict | None = None
+) -> workspace_reviews.ReviewRound:
     now = datetime.now(UTC)
     row = {"workspace_id": "w", "number": number, "verdict": "changes", "started_at": now, "ended_at": now, "failure": None}
-    row |= {"findings": findings, "fix": None, "fixed_at": None, "reviewed_tree": None}
+    row |= {"findings": findings, "fix": fix, "fixed_at": None, "reviewed_tree": None, "earlier": None, "rulings": None}
     row |= {"digest": digest or {"summary": "s", "findings": {}}, "translation": answer and {"answer": answer}}
-    return workspace_reviews._shown_round(None, row, REPOSITORY, is_last=True)  # ty: ignore[invalid-argument-type]
+    return workspace_reviews._shown_round(None, [row], REPOSITORY, is_last=True)  # ty: ignore[invalid-argument-type]
 
 
 @pytest.fixture(name="asked")
@@ -71,6 +73,23 @@ def test_the_lines_of_an_older_factory_are_stored_with_the_ids_they_were_read_wi
     shown = _stored_round(1, [finding.model_dump(mode="json") for finding in read.findings]).findings
     assert [finding.id for finding in shown] == [finding.id for finding in again.findings]
     assert [(finding.file, finding.claim) for finding in shown] == [("a.py", "x"), ("", "off")]
+
+
+def _shown_answers(shown: workspace_reviews.ReviewRound) -> list[tuple[str, str | None, str | None]]:
+    return [(finding.id, finding.answer, finding.note) for finding in shown.findings]
+
+
+def test_answers_stored_by_number_are_read_at_that_position():
+    outcomes = [{"finding": 2, "is_fixed": True, "note": "Renamed"}, {"finding": 1, "is_fixed": False, "note": "Meant so"}]
+    shown = _stored_round(1, [_finding("one"), _finding("two")], fix={"summary": "Done", "outcomes": outcomes})
+    assert _shown_answers(shown) == [("one", "rejected", "Meant so"), ("two", "fixed", "Renamed")]
+    assert shown.fix == workspace_reviews.ReviewFix(summary="Done")
+
+
+def test_a_finding_left_open_is_shown_as_left_open():
+    answers = [{"finding": "two", "answer": "left_open", "reason": "Needs a migration"}]
+    shown = _stored_round(1, [_finding("one"), _finding("two")], fix={"summary": "Done", "findings": answers})
+    assert _shown_answers(shown) == [("one", None, None), ("two", "left_open", "Needs a migration")]
 
 
 def test_a_translation_is_shown_at_the_finding_it_names(asked):

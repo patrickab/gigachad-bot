@@ -21,14 +21,16 @@ const OPEN: ThreadWorkspace = {
   state: "open", behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: null, has_uncommitted_changes: false, has_unmerged_work: false,
 }
 
+const UNDISPUTED = { kept_open_because: null, is_disputed: false, ruling: null }
+
 /** Two findings, the first fixed and the second rejected, then approved. */
 const FIXED: ThreadWorkspace["review_rounds"] = [{
   number: 1, state: "done", verdict: "changes", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:03:07Z", summary: "One dialog bug.", is_summarizing: false,
   findings: [
-    { id: "f1", severity: "major", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"] },
-    { id: "f2", severity: "minor", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [] },
+    { id: "f1", severity: "major", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"], answer: "fixed", note: "It waits for the save", ...UNDISPUTED },
+    { id: "f2", severity: "minor", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [], answer: "rejected", note: "The name is right", ...UNDISPUTED },
   ],
-  fix: { summary: "The dialog waits.", outcomes: [{ finding: 1, is_fixed: true, note: "It waits for the save" }, { finding: 2, is_fixed: false, note: "The name is right" }] },
+  fix: { summary: "The dialog waits." },
   fixed_at: "2026-01-01T10:05:07Z",
 }, { number: 2, state: "done", verdict: "approve", started_at: "2026-01-01T10:06:00Z", ended_at: "2026-01-01T10:07:20Z", is_summarizing: false, findings: [] }]
 const LANDED: ThreadWorkspace = {

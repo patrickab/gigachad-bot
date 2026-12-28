@@ -1,9 +1,13 @@
-"""Every review of a workspace and what its agent made of the findings (contract workspace-reviews).
+"""Every review of a workspace and what became of its findings, by their ids (contracts workspace-reviews, finding-answers).
 
 - Owns the table `workspace_reviews`: one round per started review, numbered per workspace. The factory keeps only the latest
   review, so a round is recorded as it starts and ends (`lib.threads.thread_workspaces`, `lib.threads.workspace_follow_ups`)
-- The agent reports per finding whether it fixed or rejected it (its tool `report_fixes`, `record_fix`). Findings are numbered
-  from 1 in the order the reviewer gave them, which is how the agent is told them
+- A round's findings are all that are open after it: the new ones and those the reviewer kept open, with their old ids
+- The agent answers each finding of the latest judged round (its tool `report_fixes`, `record_fix`): fixed, rejected or left
+  open. Older rounds hold answers by the finding's position
+- `findings_to_settle` gives the next review these findings with their answers, and all the user ever waived
+- A rejection the reviewer did not accept is the user's to decide, once per finding: until the agent reported the ruling,
+  `findings_to_settle` refuses
 - A review that failed judged nothing: its round keeps the reason, without a verdict and findings
 - A round's findings are stored as objects; those of older rounds are lines, read by `WorkspaceFinding.of_line`
 - `shown_rounds` answers them for the UI. It never waits for a translation: the first call for a round without one has it
@@ -27,8 +31,15 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
-from lib.factory_client.factory_workspaces import WorkspaceFinding
-from lib.factory_client.generated_models import FindingTranslation, TranslatedFinding
+from lib.factory_client.factory_workspaces import WorkspaceFinding, is_rejecting
+from lib.factory_client.generated_models import (
+    FindingAnswer,
+    FindingRuling,
+    FindingToSettle,
+    FindingTranslation,
+    Ruling,
+    TranslatedFinding,
+)
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import review_translations
 from lib.threads.review_translations import StoredTranslation
@@ -49,24 +60,46 @@ class NoReviewToAnswer(Exception):
     """The workspace has no ended review with findings, or not the ones the agent names."""
 
 
+class DisputeUndecided(Exception):
+    """The user has not decided yet on rejections the reviewer did not accept; the message names their findings."""
+
+    def __init__(self, finding_ids: list[str]) -> None:
+        super().__init__(
+            f"The reviewer did not accept that you rejected {', '.join(finding_ids)}, so the user decides. Ask them, report the "
+            "decision with `report_fixes` in `user_rulings`, then ask for the review again."
+        )
+
+
 class ReviewFinding(WorkspaceFinding):
-    """One finding; `problem` and `implications` are it in short, None and empty until the cheap model wrote them."""
+    """One finding and what became of it.
+
+    - `problem` and `implications`: it in short, None and empty until the cheap model wrote them
+    - `answer`: the agent's with its reason as `note`, None until it answered
+    - `kept_open_because`: the reviewer's reason for one carried over from an earlier round, None for a new one
+    - `is_disputed`: it waits for the user's decision, which is `ruling` then
+    """
 
     problem: str | None
     implications: list[str]
+    answer: Literal["fixed", "rejected", "left_open"] | None
+    note: str | None
+    kept_open_because: str | None
+    is_disputed: bool
+    ruling: Ruling | None
 
 
-class FindingOutcome(BaseModel):
-    """What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words."""
+class FixReport(BaseModel):
+    """The agent's answers to all findings of a round, and what the user decided on any of them."""
 
-    finding: int
-    is_fixed: bool
-    note: str
+    summary: str
+    findings: list[FindingAnswer]
+    user_rulings: list[FindingRuling] = []
 
 
 class ReviewFix(BaseModel):
+    """What the agent made of a round's findings as a whole; its answers stand with the findings."""
+
     summary: str
-    outcomes: list[FindingOutcome]
 
 
 class ReviewRound(BaseModel):
@@ -124,32 +157,84 @@ def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview 
     verdict, findings, failure = (None, [], None) if review is None else (review.verdict, review.findings, review.failure)
     stored_findings = Jsonb([finding.model_dump(mode="json") for finding in findings])
     reviewed_tree = None if review is None else review.reviewed_tree
+    earlier = [] if review is None else [each.model_dump(mode="json") for each in review.earlier]
     with pool.connection() as connection:
         connection.execute(
-            "UPDATE workspace_reviews SET ended_at = now(), verdict = %s, findings = %s, failure = %s, reviewed_tree = %s"
+            "UPDATE workspace_reviews SET ended_at = now(), verdict = %s, findings = %s, failure = %s, reviewed_tree = %s,"
+            " earlier = %s"
             " WHERE workspace_id = %s AND ended_at IS NULL"
             " AND number = (SELECT max(number) FROM workspace_reviews WHERE workspace_id = %s)",
-            (verdict, stored_findings, failure, reviewed_tree, workspace_id, workspace_id),
+            (verdict, stored_findings, failure, reviewed_tree, Jsonb(earlier), workspace_id, workspace_id),
         )
 
 
-def record_fix(pool: ConnectionPool, workspace_id: str, fix: ReviewFix) -> None:
-    """Store what the agent made of the latest round's findings; a second report replaces the first."""
-    with pool.connection() as connection:
-        row = connection.execute(
-            "SELECT number, jsonb_array_length(findings) FROM workspace_reviews"
-            " WHERE workspace_id = %s AND verdict IS NOT NULL ORDER BY number DESC LIMIT 1",
+def record_fix(pool: ConnectionPool, workspace_id: str, report: FixReport) -> None:
+    """Store the agent's answers to the latest judged round and the user's rulings on it.
+
+    A second report replaces the answers; an earlier ruling stays unless it rules on the same finding.
+    """
+    with pool.connection() as connection, connection.cursor(row_factory=dict_row) as cursor:
+        row = cursor.execute(
+            "SELECT * FROM workspace_reviews"
+            " WHERE workspace_id = %s AND verdict IS NOT NULL ORDER BY number DESC LIMIT 1 FOR UPDATE",
             (workspace_id,),
         ).fetchone()
-        if row is None or row[1] == 0:
+        finding_ids = [] if row is None else [finding.id for finding in _stored_findings(row)]
+        if row is None or not finding_ids:
             raise NoReviewToAnswer("No review with findings has ended in this workspace: there is nothing to report.")
-        number, count = row
-        if sorted(outcome.finding for outcome in fix.outcomes) != list(range(1, count + 1)):
-            raise NoReviewToAnswer(f"Name each of the review's findings once, by its number from 1 to {count}.")
-        connection.execute(
-            "UPDATE workspace_reviews SET fix = %s, fixed_at = now() WHERE workspace_id = %s AND number = %s",
-            (Jsonb(fix.model_dump(mode="json")), workspace_id, number),
+        _require_known_findings(report, finding_ids)
+        fix = report.model_dump(mode="json", include={"summary", "findings"})
+        new_rulings = [ruling.model_dump(mode="json") for ruling in report.user_rulings]
+        ruling_by_finding = {ruling["finding"]: ruling for ruling in [*(row["rulings"] or []), *new_rulings]}
+        rulings = Jsonb(list(ruling_by_finding.values())) if ruling_by_finding else None
+        cursor.execute(
+            "UPDATE workspace_reviews SET fix = %s, rulings = %s, fixed_at = now() WHERE workspace_id = %s AND number = %s",
+            (Jsonb(fix), rulings, workspace_id, row["number"]),
         )
+
+
+def _require_known_findings(report: FixReport, finding_ids: list[str]) -> None:
+    """`NoReviewToAnswer` unless *report* answers each of *finding_ids* once and rules on them at most once."""
+    known = ", ".join(finding_ids)
+    if sorted(answer.finding for answer in report.findings) != sorted(finding_ids):
+        raise NoReviewToAnswer(f"Answer each of the review's findings once, by its id: {known}.")
+    ruled_ids = [ruling.finding for ruling in report.user_rulings]
+    is_each_named_once = len(set(ruled_ids)) == len(ruled_ids)
+    if not is_each_named_once or not set(ruled_ids) <= set(finding_ids):
+        raise NoReviewToAnswer(f"`user_rulings` names a finding of the review at most once, by its id: {known}.")
+
+
+def findings_to_settle(pool: ConnectionPool, workspace_id: str) -> list[FindingToSettle]:
+    """What the workspace's next review is told: the latest judged round's findings, and every one the user waived.
+
+    `DisputeUndecided` while the user has to decide on one.
+    """
+    rows = _rows(pool, workspace_id)
+    if undecided_ids := _disputed_ids(rows):
+        raise DisputeUndecided(undecided_ids)
+    rulings = _rulings(rows)
+    waived_ids = {finding_id for finding_id, ruling in rulings.items() if not ruling.must_fix}
+    judged_rows = _judged(rows)
+    to_settle: dict[str, FindingToSettle] = {}
+    for row in judged_rows:
+        answers = _answers(row)
+        is_latest = row is judged_rows[-1]
+        for finding in _stored_findings(row):
+            if not is_latest and finding.id not in waived_ids:
+                continue
+            answer = answers.get(finding.id)
+            to_settle[finding.id] = FindingToSettle(
+                finding=finding,
+                answer=None if answer is None else answer.answer,
+                reason=None if answer is None else answer.reason,
+                ruling=rulings.get(finding.id),
+            )
+    return list(to_settle.values())
+
+
+def disputed_ids(pool: ConnectionPool, workspace_id: str) -> list[str]:
+    """The findings of the latest judged round the user has to decide on."""
+    return _disputed_ids(_rows(pool, workspace_id))
 
 
 async def shown_rounds(
@@ -162,7 +247,7 @@ async def shown_rounds(
     rows = await asyncio.to_thread(_rows, pool, workspace_id)
     if not rows:
         return [] if latest is None else [_unrecorded_round(pool, workspace_id, repository, latest)]
-    return [_shown_round(pool, row, repository, is_last=index == len(rows) - 1) for index, row in enumerate(rows)]
+    return [_shown_round(pool, rows[:count], repository, is_last=count == len(rows)) for count in range(1, len(rows) + 1)]
 
 
 def _rows(pool: ConnectionPool, workspace_id: str) -> list[dict]:
@@ -170,12 +255,15 @@ def _rows(pool: ConnectionPool, workspace_id: str) -> list[dict]:
         return cursor.execute("SELECT * FROM workspace_reviews WHERE workspace_id = %s ORDER BY number", (workspace_id,)).fetchall()
 
 
-def _shown_round(pool: ConnectionPool, row: dict, repository: Path, *, is_last: bool) -> ReviewRound:
+def _shown_round(pool: ConnectionPool, rows: list[dict], repository: Path, *, is_last: bool) -> ReviewRound:
+    """The round of the last of *rows*, the others are those before it."""
+    row = rows[-1]
     findings = _stored_findings(row)
     translation = _stored_translation(row, findings)
     key = (row["workspace_id"], row["number"])
     if translation is None and findings:
-        _translate_once(pool, key, findings, repository, row["reviewed_tree"])
+        carried_over_ids = frozenset(each["finding"] for each in row["earlier"] or [])
+        _translate_once(pool, key, findings, repository, row["reviewed_tree"], carried_over_ids)
     is_running = row["ended_at"] is None and is_last
     return ReviewRound(
         number=row["number"],
@@ -186,7 +274,7 @@ def _shown_round(pool: ConnectionPool, row: dict, repository: Path, *, is_last: 
         failure=row["failure"],
         summary=None if translation is None else translation.summary,
         is_summarizing=key in _translating,
-        findings=_shown_findings(findings, translation),
+        findings=_shown_findings(findings, translation, rows),
         fix=row["fix"] and ReviewFix.model_validate(row["fix"]),
         fixed_at=row["fixed_at"] and row["fixed_at"].isoformat(),
     )
@@ -199,6 +287,54 @@ def _stored_findings(row: dict) -> list[WorkspaceFinding]:
         else WorkspaceFinding.model_validate(stored)
         for position, stored in enumerate(row["findings"], 1)
     ]
+
+
+def _judged(rows: list[dict]) -> list[dict]:
+    return [row for row in rows if row["verdict"]]
+
+
+def _answers(row: dict) -> dict[str, FindingAnswer]:
+    """The agent's answers to the round's findings by their ids; empty until it reported."""
+    fix = row["fix"]
+    if not fix:
+        return {}
+    if "outcomes" in fix:  # an older round, answered by the finding's number from 1
+        finding_ids = [finding.id for finding in _stored_findings(row)]
+        answers = [
+            FindingAnswer(
+                finding=finding_ids[outcome["finding"] - 1],
+                answer="fixed" if outcome["is_fixed"] else "rejected",
+                reason=outcome["note"],
+            )
+            for outcome in fix["outcomes"]
+        ]
+    else:
+        answers = [FindingAnswer.model_validate(answer) for answer in fix["findings"]]
+    return {answer.finding: answer for answer in answers}
+
+
+def _reasons_kept_open(row: dict) -> dict[str, str]:
+    """Why the round's reviewer did not settle an earlier finding, by its id."""
+    return {each["finding"]: each["reason"] for each in row["earlier"] or [] if not each["is_settled"]}
+
+
+def _rulings(rows: list[dict]) -> dict[str, Ruling]:
+    """The user's latest decision on each finding ruled on in *rows*, by its id."""
+    return {ruling["finding"]: Ruling.model_validate(ruling) for row in rows for ruling in row["rulings"] or []}
+
+
+def _disputed_ids(rows: list[dict]) -> list[str]:
+    """The rejecting findings of the latest judged round whose rejection was not accepted and nobody ruled on."""
+    judged_rows = _judged(rows)
+    if len(judged_rows) < 2:
+        return []
+    answered_row, latest_row = judged_rows[-2:]
+    answers = _answers(answered_row)
+    rejected_ids = {finding_id for finding_id, answer in answers.items() if answer.answer == "rejected"}
+    unaccepted_ids = rejected_ids & _reasons_kept_open(latest_row).keys()
+    undecided_ids = unaccepted_ids - _rulings(rows).keys()
+    findings = _stored_findings(latest_row)
+    return [finding.id for finding in findings if finding.id in undecided_ids and is_rejecting(finding.severity)]
 
 
 def _stored_translation(row: dict, findings: list[WorkspaceFinding]) -> FindingTranslation | None:
@@ -238,38 +374,65 @@ def _unrecorded_round(pool: ConnectionPool, workspace_id: str, repository: Path,
         failure=review.failure,
         summary=None if translation is None else translation.summary,
         is_summarizing=key in _translating,
-        findings=_shown_findings(review.findings, translation),
+        findings=_shown_findings(review.findings, translation, []),
     )
 
 
-def _shown_findings(findings: list[WorkspaceFinding], translation: FindingTranslation | None) -> list[ReviewFinding]:
-    """The *findings* in the reviewer's order, translated as far as *translation* names them."""
+def _shown_findings(
+    findings: list[WorkspaceFinding], translation: FindingTranslation | None, rows: list[dict]
+) -> list[ReviewFinding]:
+    """The *findings* in the reviewer's order, translated as far as *translation* names them.
+
+    What became of them is read from *rows*, their round's last; without any nothing is known of it.
+    """
     translations = [] if translation is None else translation.translations
     translated_by_id = {translated.finding: translated for translated in translations}
-    return [_shown_finding(finding, translated_by_id.get(finding.id)) for finding in findings]
-
-
-def _shown_finding(finding: WorkspaceFinding, translated: TranslatedFinding | None) -> ReviewFinding:
-    display_texts = {"problem": None, "implications": []}
-    if translated is not None:
-        display_texts = {"problem": translated.problem, "implications": translated.implications}
-    return ReviewFinding.model_validate(finding.model_dump() | display_texts)
+    answers = _answers(rows[-1]) if rows else {}
+    reasons_kept_open = _reasons_kept_open(rows[-1]) if rows else {}
+    rulings = _rulings(rows)
+    disputed = _disputed_ids(rows)
+    shown_findings = []
+    for finding in findings:
+        translated = translated_by_id.get(finding.id)
+        answer = answers.get(finding.id)
+        shown = ReviewFinding(
+            **finding.model_dump(),
+            problem=None if translated is None else translated.problem,
+            implications=[] if translated is None else translated.implications,
+            answer=None if answer is None else answer.answer,
+            note=None if answer is None else answer.reason,
+            kept_open_because=reasons_kept_open.get(finding.id),
+            is_disputed=finding.id in disputed,
+            ruling=rulings.get(finding.id),
+        )
+        shown_findings.append(shown)
+    return shown_findings
 
 
 def _translate_once(
-    pool: ConnectionPool, key: tuple[str, int], findings: list[WorkspaceFinding], repository: Path, reviewed_tree: str | None
+    pool: ConnectionPool,
+    key: tuple[str, int],
+    findings: list[WorkspaceFinding],
+    repository: Path,
+    reviewed_tree: str | None,
+    carried_over_ids: frozenset[str] = frozenset(),
 ) -> None:
     """Start the round's translation unless one is under way or failed within `RETRY_SECONDS`."""
     if key in _translating or time.monotonic() - _failed_at.get(key, -RETRY_SECONDS) < RETRY_SECONDS:
         return
-    _translating[key] = asyncio.create_task(_translate(pool, key, findings, repository, reviewed_tree))
+    _translating[key] = asyncio.create_task(_translate(pool, key, findings, repository, reviewed_tree, carried_over_ids))
 
 
 async def _translate(
-    pool: ConnectionPool, key: tuple[str, int], findings: list[WorkspaceFinding], repository: Path, reviewed_tree: str | None
+    pool: ConnectionPool,
+    key: tuple[str, int],
+    findings: list[WorkspaceFinding],
+    repository: Path,
+    reviewed_tree: str | None,
+    carried_over_ids: frozenset[str],
 ) -> None:
     try:
-        translation = await review_translations.translate(findings, repository, reviewed_tree)
+        translation = await review_translations.translate(findings, repository, reviewed_tree, carried_over_ids)
         if key[1] == _UNRECORDED:
             _unrecorded_translations[key[0]] = (findings, translation)
         else:

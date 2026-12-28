@@ -15,7 +15,7 @@ import { isRejecting, SEVERITIES, SEVERITY_NAMES } from "@/lib/domain/severities
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
-import { workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
+import { workspaceSteps, type ReviewFinding, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
 import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
 import { useSupervisedWork } from "./useSupervisedWork"
 
@@ -141,7 +141,7 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
     {summary && <Text content={summary} />}
     {kind === "review" && !summary && round.is_summarizing && <p className="animate-pulse">Summarizing…</p>}
     {SEVERITIES.map((severity) => {
-      const members = numbered.filter(({ finding, number }) => finding.severity === severity && (kind === "review" || outcomeOf(round, number)))
+      const members = numbered.filter(({ finding }) => finding.severity === severity && (kind === "review" || isFixedOrRejected(finding)))
       if (members.length === 0) return null
       return <section key={severity} aria-label={SEVERITY_NAMES[severity]}>
         <h3 className={cn("mb-1", isRejecting(severity) ? "text-danger" : "text-ink-subtle")}>{SEVERITY_NAMES[severity]}</h3>
@@ -154,7 +154,7 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
               onMouseEnter={() => onPoint(own)} onMouseLeave={() => onPoint(null)} onFocus={() => onPoint(own)} onBlur={() => onPoint(null)}
               className={cn("transition-opacity motion-reduce:transition-none", isFaint && "opacity-40")}
             >
-              {kind === "review" ? <Finding finding={finding} number={number} /> : <Outcome round={round} number={number} />}
+              {kind === "review" ? <Finding finding={finding} number={number} /> : <Outcome finding={finding} number={number} />}
             </div>
           })}
         </div>
@@ -163,8 +163,8 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
   </>
 }
 
-function outcomeOf(round: ReviewRound, number: number) {
-  return round.fix?.outcomes.find((outcome) => outcome.finding === number)
+function isFixedOrRejected({ answer }: ReviewFinding): boolean {
+  return answer === "fixed" || answer === "rejected"
 }
 
 function Finding({ finding: { problem, implications, claim, file, line }, number }: { finding: ReviewFinding; number: number }) {
@@ -196,11 +196,9 @@ function implicationText(implications: string[]): string {
   return ["**Implications:**", ...implications.map((implication) => `- ${implication}`)].join("\n")
 }
 
-function Outcome({ round, number }: { round: ReviewRound; number: number }) {
-  const outcome = outcomeOf(round, number)
-  if (!outcome) return null
+function Outcome({ finding: { answer, note }, number }: { finding: ReviewFinding; number: number }) {
   // Focusable, so the keyboard links it to its finding too
-  return <div tabIndex={0} className="rounded"><Text content={listItem(number, [outcome.is_fixed ? outcome.note : `**Rejected:** ${outcome.note}`])} /></div>
+  return <div tabIndex={0} className="rounded"><Text content={listItem(number, [answer === "fixed" ? note ?? "" : `**Rejected:** ${note}`])} /></div>
 }
 
 /** Entry `number` of a Markdown list with `blocks` as its paragraphs, empty ones left out. */

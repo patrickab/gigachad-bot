@@ -44,10 +44,10 @@ function reviewNote({ state, verdict, findings }: ReviewRound): string {
   return counts.join(", ") || "Changes requested"
 }
 
-function fixNote({ fix }: ReviewRound): string {
+function fixNote({ fix, findings }: ReviewRound): string {
   if (!fix) return ""
-  const fixed = fix.outcomes.filter((outcome) => outcome.is_fixed).length
-  const rejected = fix.outcomes.length - fixed
+  const fixed = findings.filter(({ answer }) => answer === "fixed").length
+  const rejected = findings.filter(({ answer }) => answer === "rejected").length
   return [fixed > 0 && `${fixed} fixed`, rejected > 0 && `${rejected} rejected`].filter(Boolean).join(", ")
 }
 
