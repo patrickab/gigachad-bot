@@ -82,7 +82,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
   const { chat, chatInputRef, draftKey: chatDraftKey } = chatProps
   useTabRecording(mainArea, { isEmptyChat, isChatLoading: chatProps.historyLoading && chatProps.loadFailure === null })
   const { models } = chatConfig
-  const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }
+  const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults }
 
   const [lastModel] = useUserSetting("last_model")
   // A harness other than Pi needs a folder: the plain chat runs on the gateway only

@@ -1,8 +1,8 @@
 // The sidebar, the tabs and the tab picker together: deletions and moves here and elsewhere, reads retried on a tab switch, closing the front tab.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { createRef, type RefObject } from "react"
+import { createRef, type ComponentProps, type RefObject } from "react"
 import { act, cleanup, fireEvent, render, waitFor, within, type RenderResult } from "@testing-library/react"
-import { Sidebar } from "@/features/navigation/Sidebar"
+import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { nextTab } from "@/features/navigation/tabs"
@@ -72,6 +72,14 @@ const tabShowing = (item: WorkspaceItem) =>
   ({ ...nextTab(), ...showingItem(item) })
 
 /** The sidebar and tab manager with tabs of the paper project open, the note's in front. */
+const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
+  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
+  renderSettings: () => null, workbench: false, activeQaIndex: null,
+}
+
+/** The sidebar with idle props for those a test leaves out. */
+const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
+
 async function renderWorkspace(openTabs = true) {
   const manager = createRef<TabManagerHandle>()
   const view = render(

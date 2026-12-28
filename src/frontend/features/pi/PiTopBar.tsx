@@ -56,7 +56,7 @@ export interface PiPanelHeader {
 /** The model's thinking levels as a labelled pill; nothing for a model without reasoning (`["off"]`). */
 export function PiThinkingSelector({ controls }: { controls: PiModelControls }) {
   const levels = controls.thinkingLevel && controls.thinkingLevels.length > 1 ? controls.thinkingLevels : []
-  return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} placement="below" />
+  return <ReasoningSelector levels={levels} reasoningEffort={controls.thinkingLevel ?? ""} onReasoningChange={controls.onThinking} />
 }
 
 /** Pi bundles many providers under its id; any other harness (Claude, Codex) names only its own models. */

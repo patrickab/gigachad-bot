@@ -1,8 +1,8 @@
 // The sidebar tree against a stubbed backend, alone and with the tab manager and tab picker: renaming, creating, mounting, moving, sessions.
 import { afterEach, beforeEach, describe, it, expect, vi } from "vitest"
-import { createRef, type ReactElement } from "react"
+import { createRef, type ComponentProps, type ReactElement } from "react"
 import { act, cleanup, render as testingRender, fireEvent, waitFor, within, type RenderResult } from "@testing-library/react"
-import { Sidebar } from "@/features/navigation/Sidebar"
+import { Sidebar as SidebarFrame } from "@/features/navigation/Sidebar"
 import { TabManager, type TabManagerHandle } from "@/features/navigation/TabManager"
 import { TabPicker } from "@/features/navigation/TabPicker"
 import { nextTab } from "@/features/navigation/tabs"
@@ -20,6 +20,14 @@ const render = (element: ReactElement) => testingRender(
     {element}
   </TabContext.Provider>,
 )
+
+const IDLE_PROPS: ComponentProps<typeof SidebarFrame> = {
+  onProjectSelect: () => {}, onProjectRenamed: () => {}, onNewChat: () => {}, onItemOpen: () => {},
+  renderSettings: () => null, workbench: false, activeQaIndex: null,
+}
+
+/** The sidebar with idle props for those a test leaves out. */
+const Sidebar = (props: Partial<ComponentProps<typeof SidebarFrame>>) => <SidebarFrame {...IDLE_PROPS} {...props} />
 
 /** The entry `name` of row `row`'s "…" menu, opened in `scope`. */
 const rowMenuItem = (scope: Pick<RenderResult, "getByRole">, row: string, name: string) => {

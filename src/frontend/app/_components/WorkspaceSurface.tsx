@@ -256,7 +256,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           reasoning: <TopBarPill>
             {launchHarness?.controls
               ? <PiThinkingSelector controls={launchHarness.controls} />
-              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} placement="below" />}
+              : <ReasoningSelector levels={reasoningLevels} reasoningEffort={reasoningEffort} onReasoningChange={(v) => updateConfig({ reasoningEffort: v })} />}
           </TopBarPill>,
           model: <TopBarPill>
             {/* One dropdown for both, so switching the harness inside it keeps it open */}
