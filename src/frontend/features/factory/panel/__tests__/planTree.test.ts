@@ -3,7 +3,8 @@ import type { BrainstormRecordName, GraphNodeKind, GraphStatus } from "agent-fac
 import { SAMPLE_BRAINSTORM as SAMPLE } from "@/lib/domain/__tests__/brainstormSample"
 import { describe, expect, it } from "vitest"
 import { type Brainstorm, type BrainstormGraphNode, type BrainstormItem } from "@/lib/domain/brainstorm"
-import { brainstormOverview, type PlanCard } from "../brainstormOverview"
+import { brainstormOverview, type OverviewDot, type PlanCard } from "../brainstormOverview"
+import type { TreeStatus } from "../planTree"
 
 // The sample carries no span or commit of its own: every timed or committed node is built here.
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => {
@@ -130,18 +131,6 @@ describe("a plan card's tree", () => {
     expect([specificationBranch.status, minorsBranch.status, tree.status]).toEqual(["running", "done", "running"])
   })
 
-  it("takes a multi-wave specification's status from its latest-started wave and `landed` as done", () => {
-    const waves = [
-      graphNode("wave", "w-late", ["s1"], { state: "blocked", span: { start: "2025-01-02T00:00:00.000Z", end: null } }),
-      graphNode("wave", "w-early", ["s1"], { state: "merged", span: { start: START, end: "2025-01-01T11:00:00.000Z" } }),
-    ]
-    const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, waves)
-    expect(planCardOf(brainstorm).tree.branches[0].status).toBe("blocked")
-    const landed = { ...brainstorm, graph: { ...brainstorm.graph, nodes: brainstorm.graph.nodes.map((node) =>
-      node.id === "s1" ? { ...node, status: "landed" as GraphStatus } : node) } }
-    expect(planCardOf(landed).tree.branches[0].status).toBe("done")
-  })
-
   it("sums figures over the agents below: a running branch's span stays open, the plan spans every node below it", () => {
     const card = planCardOf(timedBrainstorm())
     const { tree } = card
@@ -216,5 +205,75 @@ describe("a plan card's tree", () => {
     expect(card.tree.agents.map((agent) => agent.handle)).toEqual(["handle-arch", "handle-plan-orch"])
     expect(card.tree.branches.map((branch) => [branch.id, branch.summary.cost])).toEqual([["s1", 4], ["s2", 1], ["wm", 0.5]])
     expect([card.tree.summary.cost, card.tree.summary.tokens]).toEqual([11.5, timesTokens(6)])
+  })
+})
+
+describe("a plan's document and its tree", () => {
+  const DOT_OF: Record<TreeStatus, OverviewDot> = {
+    done: "done", waiting: "notYet", cancelled: "notYet", running: "working", landing: "landing", blocked: "blocked",
+  }
+  const withStatus = (brainstorm: Brainstorm, id: string, status: GraphStatus): Brainstorm => ({
+    ...brainstorm,
+    graph: { ...brainstorm.graph, nodes: brainstorm.graph.nodes.map((node) => (node.id === id ? { ...node, status } : node)) },
+  })
+  /** The later a wave stands in the list, the later it started. */
+  const wavesOf = (parentId: string, states: readonly (string | null)[]) => states.map((state, index) =>
+    graphNode("wave", `${parentId}-w${index}`, [parentId], { state, span: { start: `2025-01-0${index + 1}T00:00:00.000Z`, end: null } }))
+
+  it.each<[name: string, waveStates: (string | null)[], expected: TreeStatus]>([
+    ["an earlier blocked and a later building wave", ["blocked", "building"], "blocked"],
+    ["a building and a reviewing wave", ["orchestrating", "reviewing"], "running"],
+    ["a merging and a queued wave", ["merging", "queued"], "landing"],
+    ["a merged and a queued wave", ["merged", "queued"], "waiting"],
+    ["a merged and a cancelled wave", ["merged", "cancelled"], "done"],
+    ["cancelled waves only", ["cancelled"], "cancelled"],
+    ["a wave without a state", [null], "waiting"],
+    ["no wave", [], "waiting"],
+  ])("agree on a specification with %s", (_name, waveStates, expected) => {
+    const card = planCardOf(brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, wavesOf("s1", waveStates)))
+    expect([card.tree.branches[0].status, card.specifications[0].dot]).toEqual([expected, DOT_OF[expected]])
+  })
+
+  it("agree on a landed specification whatever its waves", () => {
+    const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p")] }, wavesOf("s1", ["blocked"]))
+    const card = planCardOf(withStatus(brainstorm, "s1", "landed"))
+    expect([card.tree.branches[0].status, card.specifications[0].dot]).toEqual(["done", "done"])
+  })
+
+  it("agree on each specification a shared wave serves", () => {
+    const brainstorm = brainstormOf({ plan: [plan("p")], specification: [specification("s1", "p"), specification("s2", "p")] }, [
+      graphNode("wave", "shared", ["p", "s1", "s2"], { state: "building" }),
+    ])
+    const card = planCardOf(brainstorm)
+    expect(card.tree.branches.map((branch) => branch.status)).toEqual(["running", "running"])
+    expect(card.specifications.map((line) => line.dot)).toEqual(["working", "working"])
+  })
+
+  const doneSpan = { start: START, end: "2025-01-01T11:00:00.000Z" }
+  it.each<[name: string, specificationWave: string | null, extraNodes: BrainstormGraphNode[], planStatus: GraphStatus, expected: TreeStatus]>([
+    ["landed", "blocked", [], "landed", "done"],
+    ["cancelled", "merged", [], "cancelled", "cancelled"],
+    ["with a blocked specification beside a building wave without one", "blocked", wavesOf("p", ["building"]), "building", "blocked"],
+    ["with a blocked wave without a specification", "building", wavesOf("p", ["blocked"]), "building", "blocked"],
+    ["with a landing wave without a specification", "merged", wavesOf("p", ["merging"]), "building", "landing"],
+    ["with a landing specification beside a building wave without one", "reviewing", wavesOf("p", ["building"]), "building", "running"],
+    ["with only a wave without a specification building", "queued", wavesOf("p", ["building"]), "building", "running"],
+    ["with a merged specification and nothing else begun", "merged", [], "building", "running"],
+    ["landing while its own agent runs", "reviewing", [agentNode("arch", "architect", "p", { span: { start: START, end: null } })], "building", "landing"],
+    ["whose own agent is done and whose work waits", "queued", [agentNode("arch", "architect", "p", { span: doneSpan })], "building", "running"],
+    ["whose work waits", "queued", [], "building", "waiting"],
+  ])("agree on a plan %s", (_name, specificationWave, extraNodes, planStatus, expected) => {
+    const brainstorm = brainstormOf(
+      { plan: [plan("p")], specification: [specification("s1", "p")] }, [...wavesOf("s1", [specificationWave]), ...extraNodes], planStatus,
+    )
+    const card = planCardOf(brainstorm)
+    expect([card.tree.status, card.dot]).toEqual([expected, DOT_OF[expected]])
+  })
+
+  it("differ on a parked draft: its dot stays grey though its architect has run", () => {
+    const parkedPlan = { ...plan("p"), approved: "no" as const, parked: "yes" as const, factory_plans: [] }
+    const architect = agentNode("arch", "architect", "p", { span: doneSpan })
+    const card = planCardOf(brainstormOf({ plan: [parkedPlan], specification: [specification("s1", "p")] }, [architect], "parked"))
+    expect([card.tree.status, card.dot]).toEqual(["running", "notYet"])
   })
 })

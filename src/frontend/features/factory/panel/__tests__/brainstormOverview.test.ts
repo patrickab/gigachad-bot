@@ -78,7 +78,6 @@ describe("the published brainstorm.get sample", () => {
     expect(ideaOfSample.answeredQuestions.map((line) => [line.question.id, line.answers.map((answer) => answer.id)]))
       .toEqual([["question-1", ["decision-1"]]])
     expect(planOfSample.ideas.map((reference) => reference.id)).toEqual(["idea-1"])
-    expect(planOfSample.cost).toBe(9)
     const [line] = planOfSample.specifications
     expect({ id: line.specification.id, repo: line.repo, dot: line.dot, stage: line.stage, detailStore: line.detailStore })
       .toEqual({ id: "specification-1", repo: "app", dot: "working", stage: "building", detailStore: "agent-factory/waves" })
@@ -210,18 +209,12 @@ describe("relations", () => {
     expect(ideaCard("waitingIdea").openQuestions.map((line) => line.question.id)).toEqual(["openQuestion"])
   })
 
-  it("counts factory-authored decisions, points open first, feedback and cost on the plan", () => {
+  it("counts factory-authored decisions, points open first and feedback on the plan", () => {
     const building = planCard("building")
     expect(building.factoryDecisions.map((item) => item.id)).toEqual(["orchestratorDecision"])
     expect(building.points.map((item) => item.id)).toEqual(["openPoint", "closedPoint"])
     expect(building.feedback.map((item) => item.id)).toEqual(["note"])
     expect(building.isApproved && building.hasStarted).toBe(true)
-  })
-
-  it("takes a plan's cost from its own node", () => {
-    const withCost = brainstormOf({ plan: [plan("costly")] })
-    withCost.graph.nodes[0].cost = 1.5
-    expect(brainstormOverview(withCost).flatMap((section) => section.cards).map((item) => (item as PlanCard).cost)).toEqual([1.5])
   })
 
   it("lists fast-lane tasks on the idea only", () => {
@@ -243,7 +236,7 @@ describe("agent rows", () => {
   const withAgents = brainstormOf(
     {
       idea: [idea("i")],
-      plan: [plan("p", { factory_plans: ["repo/p"] }), plan("q")],
+      plan: [plan("p", { factory_plans: ["repo/p"] })],
       specification: [specification("s", "p", "")],
     },
     [
@@ -251,30 +244,20 @@ describe("agent rows", () => {
       graphNode("wave", "w", ["s"], { state: "building" }),
       graphNode("task", "t", ["w"], { state: "running" }),
       agentNode("coder:fast", "fast", "small", 1),
-      agentNode("architect:p", "p", "huge", 2),
-      agentNode("orchestrator:w", "w", "big", null),
       agentNode("coder:t", "t", "unknown-tier", 3),
-      agentNode("scout:t1", "t", null, 4),
-      agentNode("architect:q", "q", "mini", 5),
+      agentNode("scout:t1", "t", null, null),
     ],
   )
   const cardsWithAgents = brainstormOverview(withAgents).flatMap((section) => section.cards)
   const cardOf = (id: string) => cardsWithAgents.find((candidate) => candidate.id === id) as OverviewCard
 
-  it.each([
-    { id: "i", agents: [row("coder:fast", "small", 1)] },
-    {
-      id: "p",
-      agents: [row("architect:p", "huge", 2), row("orchestrator:w", "big", null), row("coder:t", null, 3), row("scout:t1", null, 4)],
-    },
-    { id: "q", agents: [row("architect:q", "mini", 5)] },
-  ])("gives card $id each agent below it with the graph's values, graph order", ({ id, agents }) => {
-    expect(cardOf(id).agents).toEqual(agents)
+  it("gives an idea the agents of its tasks", () => {
+    expect((cardOf("i") as IdeaCard).agents).toEqual([row("coder:fast", "small", 1)])
   })
 
-  it("gives a task line its own agents", () => {
+  it("gives a task line its own agents with the graph's values, in graph order", () => {
     const [line] = (cardOf("p") as PlanCard).specifications
-    expect(line.waves[0].tasks[0].agents).toEqual([row("coder:t", null, 3), row("scout:t1", null, 4)])
+    expect(line.waves[0].tasks[0].agents).toEqual([row("coder:t", null, 3), row("scout:t1", null, null)])
     expect((cardOf("i") as IdeaCard).tasks[0].agents).toEqual([row("coder:fast", "small", 1)])
   })
 })
@@ -392,7 +375,7 @@ describe("question ideaIds", () => {
   })
 
   it("carries them on a chain question", () => {
-    const chainLines = (reachingCard("chainPlan") as PlanCard).chain.flatMap((group) => group.questions)
+    const chainLines = (reachingCard("chainPlan") as PlanCard).chain.questions
     expect(chainLines.map((line) => [line.question.id, line.ideaIds])).toEqual([["chainQuestion", ["specIdea"]]])
   })
 })
@@ -415,35 +398,13 @@ describe("chain", () => {
     [graphNode("mystery", "unknownKind", ["childIdea"])],
   )
   const chainedPlan = brainstormOverview(chained).flatMap((section) => section.cards).find((item) => item.id === "chainedPlan") as PlanCard
-  const groups = chainedPlan.chain.map((group) => ({
-    idea: group.idea?.id ?? null,
-    questions: group.questions.map((line) => [line.question.id, line.answers.map((answer) => answer.id)]),
-    decisions: group.decisions.map((item) => item.id),
-    specifications: group.specifications.map((item) => item.id),
-  }))
+  const { questions, decisions, specifications } = chainedPlan.chain
 
-  it.each([
-    { idea: "parentIdea", questions: [], decisions: [], specifications: [] },
-    {
-      idea: "childIdea", questions: [["childQuestion", ["childAnswer", "laterAnswer"]]], decisions: ["specDecision"], specifications: ["otherSpec"],
-    },
-    { idea: null, questions: [["rootQuestion", []]], decisions: ["orphanDecision"], specifications: [] },
-  ])("files the records of $idea under it", (expected) => {
-    expect(groups.find((group) => group.idea === expected.idea)).toEqual(expected)
-  })
-
-  it("lists each chain record once, ideas in log order, null group last, factory decisions and own specifications absent", () => {
-    expect(groups.map((group) => group.idea)).toEqual(["parentIdea", "childIdea", null])
-    const filedIds = groups.flatMap((group) => [...group.questions.map(([id]) => id), ...group.decisions, ...group.specifications])
-    expect(new Set(filedIds).size).toBe(filedIds.length)
-    expect(filedIds).not.toContain("factoryDecision")
-    expect(filedIds).not.toContain("ownSpec")
-  })
-
-  it("leaves the null group out when every record reaches an idea", () => {
-    const simple = brainstormOf({ idea: [idea("i")], plan: [plan("p", { from: ["i"] })] })
-    const simplePlan = brainstormOverview(simple).flatMap((section) => section.cards).find((item) => item.id === "p") as PlanCard
-    expect(simplePlan.chain.map((group) => group.idea?.id ?? null)).toEqual(["i"])
+  it("lists each record once in log order, without the answers to its questions, factory decisions and own specifications", () => {
+    expect(questions.map((line) => [line.question.id, line.answers.map((answer) => answer.id)]))
+      .toEqual([["rootQuestion", []], ["childQuestion", ["childAnswer", "laterAnswer"]]])
+    expect(decisions.map((item) => item.id)).toEqual(["specDecision", "orphanDecision"])
+    expect(specifications.map((item) => item.id)).toEqual(["otherSpec"])
   })
 })
 
@@ -472,8 +433,8 @@ describe("an ended plan that is not loaded", () => {
   const shownOf = (brainstorm: Brainstorm) => {
     const overview = brainstormOverview(brainstorm)
     const section = overview.find(({ cards }) => cards.some(({ id }) => id === "p"))!
-    const { dot, landedCount, cost, isCancelled, tree, specifications } = section.cards.find(({ id }) => id === "p") as PlanCard
-    return { section: section.key, dot, landedCount, cost, isCancelled, status: tree.status, summary: tree.summary, specificationDots: specifications.map((line) => line.dot) }
+    const { dot, landedCount, isCancelled, tree, specifications } = section.cards.find(({ id }) => id === "p") as PlanCard
+    return { section: section.key, dot, landedCount, isCancelled, status: tree.status, summary: tree.summary, specificationDots: specifications.map((line) => line.dot) }
   }
 
   it.each(["landed", "cancelled"] as const)("has the section, dot, counts, cost and span of its loaded card when %s", (status) => {
