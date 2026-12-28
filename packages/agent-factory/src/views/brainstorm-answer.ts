@@ -54,7 +54,7 @@ type WaveInput = { wave: Pick<GraphWaveInput, "id" | "tag" | "title" | "stage" |
 /** `log`: the stamp of the wave's log. `removedTasks`: its started tasks without a record, whose removal no log tells. */
 type InputKey = { version: string; log: string | null; removedTasks: string[] };
 
-const WAVE_INPUT_VERSION = 4;
+const WAVE_INPUT_VERSION = 5;
 
 type CommitTitles = Map<string, { hash: string; title: string }>;
 
@@ -81,7 +81,7 @@ async function waveInputOf({ view, agents, taskLooks, lastFacts, began, ended }:
   const isProofRunning = startsTasks(stage) && (await proofGate(view)).state === "running";
   const workTasks = view.tasks.map((task): WorkTaskInput => ({
     key: task.key, id: task.id, title: task.title, after: task.after, state: task.state, interrupted: task.interrupted,
-    failure: taskLooks.get(task.key)?.view.failure ?? null, waitingForSlot: taskLooks.get(task.key)?.view.waitingForSlot,
+    reason: taskLooks.get(task.key)?.view.reason ?? null, failure: taskLooks.get(task.key)?.view.failure ?? null, waitingForSlot: taskLooks.get(task.key)?.view.waitingForSlot,
   }));
   return {
     wave: { id, tag, title, stage, span: began === null ? null : { start: began, end: ended } },
