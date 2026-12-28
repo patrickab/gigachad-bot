@@ -10,7 +10,7 @@ import { runRoleChild, withRoleSlot } from "../agents/role-child.ts";
 import { reviewPatch, runReviewer, type ReviewerLaunch } from "./reviewer.ts";
 import { lastSlotDir, sessionFolder } from "../base/session-move.ts";
 import type { SubmitVerdict } from "agent-definitions/contracts";
-import type { Finding } from "../answers.ts";
+import type { AnsweredFinding } from "../answers.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { callServerTool, fakePiPrompt, reply } from "../../../harness-bridge/test/support/fakePi.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
@@ -22,7 +22,7 @@ const THREAD_TEST_TIMEOUT_MS = 60_000;
 const REVIEWER = { tier: "small", model: "test/reviewer", thinking: null } as const;
 /** The model the fake Pi engine of `agents.isolated()` offers. */
 const FAKE_PI_REVIEWER = { ...REVIEWER, model: "fake/echo" } as const;
-const FINDING: Finding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
+const FINDING: AnsweredFinding = { file: "x.txt", line: 1, severity: "major", text: "x is wrong" };
 const submitVerdict = (verdict: SubmitVerdict): string => callServerTool("factory", "submit_verdict", verdict);
 
 describe("role children in reading folders, as threads", () => {

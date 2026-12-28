@@ -49,7 +49,7 @@ import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import type { Finding, ReviewScope, UiCheck } from "../answers.ts";
+import type { AnsweredFinding, ReviewScope, UiCheck } from "../answers.ts";
 import { approvedFrom, type Task, followUpMessages, rejectingLines } from "../task/state.ts";
 import type { GateData, ReviewData, ReviewStatus, StateData } from "../answers.ts";
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
@@ -117,7 +117,7 @@ export function judgedReviews<Review extends { verdict: string }>(reviews: reado
   return reviews.filter((review) => review.verdict !== "failed");
 }
 
-type EarlierVerdict = { label: string; verdict: string; findings: readonly Finding[] };
+type EarlierVerdict = { label: string; verdict: string; findings: readonly AnsweredFinding[] };
 
 /**
  * A fresh reviewer thread's view of earlier reviews, as text: each one's verdict and findings, never a diff (a
@@ -371,7 +371,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
 }
 
 /** The `fix:` task of a fit pass's blocker and major findings. */
-export function fitFix(round: number, findings: readonly Finding[]): { title: string; request: string } {
+export function fitFix(round: number, findings: readonly AnsweredFinding[]): { title: string; request: string } {
   return {
     title: `fix: findings of the wave's review round ${round}`,
     request: ["The wave's final review found:", "", rejectingLines(findings), "", "Fix them on the wave's central branch; the wave is reviewed again afterwards."].join("\n"),

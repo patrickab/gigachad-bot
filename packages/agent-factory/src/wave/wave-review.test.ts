@@ -26,7 +26,7 @@ import { create, memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
-import type { Finding, ReviewScope, UiCheck, WaveStage } from "../answers.ts";
+import type { AnsweredFinding, ReviewScope, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { readDiffText } from "../task/reviewer.ts";
@@ -535,7 +535,7 @@ describe("the closing minors task of a plan's last wave", () => {
 
   test("the closing task holds the minor finding of the final review that approved", async () => {
     process.env.FAKE_PI_START_END = "done";
-    const nit: Finding = { file: "x.txt", line: 2, severity: "minor", text: "a minor nit" };
+    const nit: AnsweredFinding = { file: "x.txt", line: 2, severity: "minor", text: "a minor nit" };
     standInFinalReview({ findings: [nit] });
     standInLanding();
     const store = await planWave("merged");

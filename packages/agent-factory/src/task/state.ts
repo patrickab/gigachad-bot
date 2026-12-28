@@ -10,7 +10,7 @@
  *   keep the full detail, and a shortened text names where to find it
  */
 import type { CommitMessage } from "./commitmsg.ts";
-import type { DecisionAsk, Finding, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
+import type { AnsweredFinding, DecisionAsk, GateData, MergeData, MinorFinding, NoteData, QuestionData, ReviewData, ReviewStatus, RoundData, RoundTrigger, State, StateData, TaskData, TestSelection, Timeout, WorkCause } from "../answers.ts";
 import type { CommandResult } from "../base/run.ts";
 import { shellWord } from "../base/util.ts";
 
@@ -77,7 +77,7 @@ export interface Task extends StartPayload, TaskData {
   baseSha: string;
 }
 
-export function minorFindings(round: number, findings: readonly Finding[]): MinorFinding[] {
+export function minorFindings(round: number, findings: readonly AnsweredFinding[]): MinorFinding[] {
   return findings.filter((finding) => finding.severity === "minor").map(({ file, line, text }) => ({ round, file, line, text }));
 }
 
@@ -372,7 +372,7 @@ export function passed(result: CommandResult): boolean {
 }
 
 /** `approved` is never the reviewer's own claim: it follows from the severities. Only a blocker or major finding rejects. */
-export function approvedFrom(status: ReviewStatus, findings: Finding[]): boolean {
+export function approvedFrom(status: ReviewStatus, findings: AnsweredFinding[]): boolean {
   return status === "ok" && findings.every((finding) => finding.severity === "minor");
 }
 
@@ -420,13 +420,13 @@ export function conflictMarkersFeedback(round: number, files: string[]): string 
  * The next round's feedback: the blocker and major findings only, minor ones never reach the coder as a round. Each
  * finding is cut to its first line; `tasks.get` answers them whole (`review.findings`).
  */
-export function reviewFeedback(round: number, findings: Finding[]): string {
+export function reviewFeedback(round: number, findings: AnsweredFinding[]): string {
   const firstLines = findings.map((finding) => ({ ...finding, text: finding.text.trim().split("\n")[0] ?? "" }));
   return `Round ${round}: fix every finding, then stop. In full: \`tasks.get\` of your task, review.findings.\n${rejectingLines(firstLines)}`;
 }
 
 /** The blocker and major findings, one line each. */
-export function rejectingLines(findings: readonly Finding[]): string {
+export function rejectingLines(findings: readonly AnsweredFinding[]): string {
   return findings
     .filter((finding) => finding.severity !== "minor")
     .map((finding) => `- [${finding.severity}] ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`)

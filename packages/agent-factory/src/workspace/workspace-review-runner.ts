@@ -14,7 +14,7 @@
  * - Its main runs through `runJob`
  */
 import { join } from "node:path";
-import type { Finding } from "../answers.ts";
+import type { AnsweredFinding } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { taskMap } from "../agents/context-map.ts";
 import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
@@ -32,7 +32,7 @@ import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } fr
 
 type ReviewOutcome = { verdict: "approve" | "changes"; findings: string[]; usd: number };
 
-const findingLine = ({ file, line, severity, text }: Finding): string => `${file}${line === null ? "" : `:${line}`} ${severity}: ${text}`;
+const findingLine = ({ file, line, severity, text }: AnsweredFinding): string => `${file}${line === null ? "" : `:${line}`} ${severity}: ${text}`;
 
 const failedOutcome = (reason: string, usd = 0): ReviewOutcome => ({ verdict: "changes", findings: [`the review failed: ${reason}; review again`], usd });
 

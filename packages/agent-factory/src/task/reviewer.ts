@@ -15,7 +15,7 @@ import type { TaskDiff } from "../base/git.ts";
 import { isAssistantEnd } from "../base/pi-events.ts";
 import { checkOf } from "../agents/hand-over.ts";
 import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
-import { UI_CHECK_RESULTS, type AgentLaunch, type Finding, type UiCheck, type Usage } from "../answers.ts";
+import { UI_CHECK_RESULTS, type AgentLaunch, type AnsweredFinding, type UiCheck, type Usage } from "../answers.ts";
 import type { GateData, ReviewStatus } from "../answers.ts";
 import { addUsage, FactoryError, NO_USAGE, piUsage } from "../base/util.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -86,7 +86,7 @@ export const checkSubmitVerdict = checkOf(SUBMIT_VERDICT, ({ ui_checks = [] }) =
   if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
 });
 
-function findingOf({ unchanged, ...finding }: SubmittedFinding): Finding {
+function findingOf({ unchanged, ...finding }: SubmittedFinding): AnsweredFinding {
   return unchanged === true ? { ...finding, unchanged } : finding;
 }
 
@@ -106,7 +106,7 @@ export const VERDICT_ENDING = `a call of \`${SUBMIT_VERDICT.name}\`, which hands
 export interface ReviewerRun {
   status: ReviewStatus;
   /** Empty unless `status` is `ok`. */
-  findings: Finding[];
+  findings: AnsweredFinding[];
   /** The verdict's UI checks; empty unless `status` is `ok`. */
   uiChecks: UiCheck[];
   /** The verdict's report; absent unless `status` is `ok` and it gave one. */
@@ -166,7 +166,7 @@ function reviewStatus({ end, edited, handOver }: RoleRun, isCancelled: boolean):
 }
 
 /** Downgrade to minor each claim that a file is missing or unchanged whose file is in fact in the change. */
-function checkedClaims(findings: readonly Finding[], changed: readonly string[]): Finding[] {
+function checkedClaims(findings: readonly AnsweredFinding[], changed: readonly string[]): AnsweredFinding[] {
   return findings.map((finding) => {
     const isFalseClaim = finding.unchanged === true && changed.includes(finding.file);
     if (!isFalseClaim) return finding;

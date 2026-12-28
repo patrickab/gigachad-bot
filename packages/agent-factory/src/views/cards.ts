@@ -18,7 +18,7 @@ import type { Notice } from "../notify/notify.ts";
 import type { Promotion, ReleaseStatus, TaskView } from "../answers.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import {
-  type Finding,
+  type AnsweredFinding,
   type MinorFinding,
   type SessionFigures,
   type SlotWait,
@@ -62,7 +62,7 @@ function tail(text: string): string {
 }
 
 /** The blocker and major `findings`, then every minor one stored with the review (and the wave's task) that found it. */
-function findingsOf(findings: readonly Finding[], minors: readonly MinorFinding[] = []): CardFinding[] {
+function findingsOf(findings: readonly AnsweredFinding[], minors: readonly MinorFinding[] = []): CardFinding[] {
   const minor = minors.map((found) => ({ ...found, severity: "minor" as const, text: `${found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
   return [...findings.filter((finding) => finding.severity !== "minor"), ...minor].map(({ severity, file, line, text }) => ({
     severity: severity as CardFinding["severity"],

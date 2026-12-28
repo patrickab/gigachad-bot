@@ -42,7 +42,7 @@ import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, ProtectedConflictError, undoConflictBranch } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
-import type { Finding, Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
+import type { AnsweredFinding, Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
 import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -516,7 +516,7 @@ async function openWavesLinkedTo(fold: WaveFold): Promise<Standstill["waiting"]>
   return linked.map(({ id, tag }) => ({ id, tag }));
 }
 
-export const findingLine = (finding: Finding) => `- ${finding.severity} ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`;
+export const findingLine = (finding: AnsweredFinding) => `- ${finding.severity} ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`;
 
 /**
  * The started tasks stacked on a cancelled task work on commits that never merge: each is cancelled as `tasks.cancel`

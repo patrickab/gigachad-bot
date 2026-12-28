@@ -1,5 +1,5 @@
 import { describe, expect, test } from "bun:test";
-import type { Finding } from "../answers.ts";
+import type { AnsweredFinding } from "../answers.ts";
 import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, roundsUsed, spentUntil, type Task } from "./state.ts";
 
 const task: Task = {
@@ -13,7 +13,7 @@ const task: Task = {
 };
 
 const custom = (customType: string, data: unknown, timestamp = "t") => ({ type: "custom", customType, data, timestamp });
-const finding = (severity: Finding["severity"]): Finding => ({ file: "a.ts", line: 1, severity, text: "x" });
+const finding = (severity: AnsweredFinding["severity"]): AnsweredFinding => ({ file: "a.ts", line: 1, severity, text: "x" });
 
 describe("rebuild", () => {
   test("a branch without a factory-task entry holds no task", () => {
