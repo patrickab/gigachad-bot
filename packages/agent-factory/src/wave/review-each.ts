@@ -25,6 +25,7 @@
  * - Whoever judges a task's change in full gets its coder's handoff, with the figures an improvement is judged by: the
  *   task's own review, else the final one
  * - Every review records its `scope`: what diff the reviewer got (`ReviewScope`)
+ * - The tree a reviewer judges is kept in git before it starts (`keepReviewedTree`) and recorded with the review
  * - A final review after an approved one gets the wave's own change since then alone (`SinceApproval`, decided by
  *   `wave-review.ts`), yet a finding's `unchanged` claim is checked against the wave's whole change
  * - Each run is in a reading folder at the reviewed commit (detached) with the wave's `.deps` links, released
@@ -51,7 +52,7 @@ import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
 import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
 import { earlierFindingsSection, findingText, newFindings, rejectingText } from "../task/findings.ts";
-import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
+import { gatesSection, keepReviewedTree, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
@@ -175,6 +176,8 @@ function fitHistory(fold: WaveFold): EarlierVerdict[] {
 /** A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`). */
 export type WaveReviewerRun = ReviewerRun & {
   verdict: "approved" | "rejected" | "failed";
+  /** The git tree it judged. */
+  tree: string;
   /** The answers to the earlier findings its reviewer was told; absent when it was given no finding. */
   answers?: FindingAnswer[];
 };
@@ -202,6 +205,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   const agent = { tier, model: settings.models[tier], thinking: null };
   const { diff, changed, earlier, diffName, base } = review;
   const reviewed = { repo: fold.repo, commit: review.commit, dependencies: waveSlotDependencies(fold) };
+  const tree = await keepReviewedTree(deps.exec, fold.repo, review.commit);
   const slotRequest = { ...reviewed, owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
   const reviewIn = async (slot: PiSlot, folder: string, previewState: PreviewState | null) => {
     const composed = await prompt(folder, previewState);
@@ -215,7 +219,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   if (run === null || run.status === "aborted") return null;
   const answers = earlier.flatMap(({ finding, answer, reason }) => (answer === null || reason === null ? [] : [{ finding: finding.id, answer, reason }]));
   const verdict = run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected";
-  return { ...run, verdict, ...(earlier.length === 0 ? {} : { answers }) };
+  return { ...run, tree, verdict, ...(earlier.length === 0 ? {} : { answers }) };
 }
 
 /**

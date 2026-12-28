@@ -113,9 +113,10 @@ type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings" | 
 export type WaveTaskReview = JudgedReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
 /**
  * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
- * `decisions` (null: none; absent: recorded by an earlier release, unknown).
+ * `decisions` (null: none; absent: recorded by an earlier release, unknown). `tree`: the git tree it judged; absent
+ * without a reviewer run and in an event of an older release.
  */
-export type WaveFinalReview = JudgedReview & { contracts?: string | null };
+export type WaveFinalReview = JudgedReview & { contracts?: string | null; tree?: string };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**

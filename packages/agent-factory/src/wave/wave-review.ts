@@ -258,9 +258,9 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
         const fit = await reviewFit(fold, { commit: tip, round, diff, contracts, since }, { ...reviewEachDeps, log: (text) => log(id, text) });
         // Cut short: the step runs again (or the stage moved on, or the runner stops).
         if (fit === null) return null;
-        const { sessionId, agent, verdict, status, findings, uiChecks, report, usage, wallMs } = fit;
+        const { sessionId, agent, verdict, status, findings, tree, uiChecks, report, usage, wallMs } = fit;
         const scope = since === null ? "whole" : "since_approval";
-        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...settlementRecord(fit), ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
+        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, tree, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...settlementRecord(fit), ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
         if (verdict === "failed") {
           const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
           return choice("blocked", "review_failed", why, [event]);

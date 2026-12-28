@@ -51,7 +51,7 @@ afterEach(() => {
 
 /** Each final review of the test runs `act` and ends with `outcome`, by default an approval, without a reviewer process. */
 function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: () => void = () => {}): void {
-  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], earlier: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [] };
+  const approval: reviews.FinalReviewRun = { status: "ok", verdict: "approved", findings: [], earlier: [], uiChecks: undefined, sessionId: null, agent: REVIEWER, usage: NO_USAGE, wallMs: 0, edited: [], tree: "0".repeat(40) };
   const standIn = async () => {
     act();
     return { ...approval, ...outcome };
@@ -299,6 +299,15 @@ describe("the wave runner", () => {
     expect(wave.reviews.map((review) => review.verdict)).toEqual(Array(REVIEWER_FIX_CAP + 1).fill("rejected"));
     expect(wave.tasks.map((task) => task.key)).toEqual(["a", "b", "fix-1", "fix-2", "fix-3"]);
     expect(git(repo, "log", "--format=%s", "main")).toBe("init");
+  }, 30_000);
+
+  test("the final review records the tree it judged, kept in git by its ref", async () => {
+    standInLanding();
+    const repo = await waveRepo();
+    await runWave(WAVE());
+    const review = (await readWave(WAVE())).events.find((event) => event.kind === "review")!;
+    const judged = git(repo, "rev-parse", `${review.commit}^{tree}`);
+    expect([review.tree, git(repo, "rev-parse", `refs/factory/reviewed/${judged}`)]).toEqual([judged, judged]);
   }, 30_000);
 
   test("the final review records, in its event and its folded review, that its diff was the whole change", async () => {
