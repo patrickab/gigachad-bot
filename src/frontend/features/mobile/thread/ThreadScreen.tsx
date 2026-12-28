@@ -15,7 +15,7 @@ import { useEffect, useState } from "react"
 import { Bot, Folder, MoreHorizontal, Plus } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
-import { SignInControl } from "@/features/sign-in/SignInControl"
+import { SignInButton } from "@/features/sign-in/SignInControl"
 import { sessionStatusMark, useSessionRows, useSessionStatuses } from "@/features/threads/threadSessions"
 import { useThreadWorkspaceState } from "@/features/threads/threadWorkspace"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
@@ -136,7 +136,7 @@ function SessionAgent({ threadId }: { threadId: string }) {
       <div className="min-w-0 flex-1">
         <p className="truncate text-sm text-ink"><span className="sr-only">Agent: </span>{name}</p>
         {configuration?.issues.map((issue) => <IssueLine key={issue.text} text={issue.text}
-          action={issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={readAgain} />} />)}
+          action={issue.kind === "sign_in" && <SignInButton login={issue.login} onChanged={readAgain} />} />)}
         {/* Without an agent a failed read says nothing about one: an older thread has no record to read */}
         <ErrorText>{hasOwnAgent && error ? describeError(error) : null}</ErrorText>
       </div>

@@ -6,7 +6,7 @@ import { Check } from "lucide-react"
 import { CommandPicker, type PickerGroup } from "@/components/ui/CommandPicker"
 import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { useHostAccess } from "@/contexts/SettingsContext"
-import { SignInControl } from "@/features/sign-in/SignInControl"
+import { SignInButton } from "@/features/sign-in/SignInControl"
 import { useThreadConfiguration, useThreadSelector } from "@/features/threads/useThread"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { agentsResource, type LiveThreadState } from "@/lib/client"
@@ -70,7 +70,7 @@ function AgentIssues({ issues, onSignInChanged, className }: { issues: AgentIssu
   return <span className={cn("block", className)}>
     {issues.map((issue, index) => <span key={index} className="flex items-center gap-1">
       <span className="min-w-0 break-words">{issue.text}</span>
-      {issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={onSignInChanged} />}
+      {issue.kind === "sign_in" && <SignInButton login={issue.login} onChanged={onSignInChanged} />}
     </span>)}
   </span>
 }

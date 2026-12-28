@@ -21,23 +21,12 @@ interface PromptEditorProps {
   onClose: () => void
 }
 
-/** Lowercase kebab-case slug, capped at 64 chars. */
+const MAX_SLUG_LENGTH = 64
+
 function slugify(s: string): string {
-  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, 64) || "prompt"
+  return s.toLowerCase().replace(/[^a-z0-9]+/g, "-").replace(/^-|-$/g, "").slice(0, MAX_SLUG_LENGTH) || "prompt"
 }
 
-interface PromptLists {
-  list: PromptMeta[]
-  blk: Record<string, string>
-}
-
-/** Fetch the prompt list together with the reusable `{{block}}` snippets. */
-async function fetchPromptLists(): Promise<PromptLists> {
-  const [list, blk] = await Promise.all([fetchPromptList(), fetchPromptBlocks()])
-  return { list, blk }
-}
-
-/** Floating window to edit, reorder, create and delete prompt files, with `{{block}}` insertion. */
 export function PromptEditor({ open, onClose }: PromptEditorProps) {
   const { schedule, pending } = useUndoDelete()
   const [prompts, setPrompts] = useState<PromptMeta[]>([])
@@ -48,49 +37,40 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
   const [creating, setCreating] = useState(false)
   const [newName, setNewName] = useState("")
   useEscapeLayer(() => setCreating(false), creating)
-  const dragSlug = useRef<string | null>(null)
-  // Mirror of `prompts` so a drop right after a reorder reads the newest order outside any state updater.
-  const order = useRef<PromptMeta[]>([])
+  const draggedSlug = useRef<string | null>(null)
 
-  const showPrompts = useCallback((next: PromptMeta[]) => {
-    order.current = next
-    setPrompts(next)
-  }, [])
+  const moveDraggedTo = (overSlug: string) => {
+    const slug = draggedSlug.current
+    if (!slug || slug === overSlug) return
+    setPrompts((current) => {
+      const from = current.findIndex(p => p.slug === slug)
+      const to = current.findIndex(p => p.slug === overSlug)
+      if (from < 0 || to < 0) return current
+      const next = [...current]
+      next.splice(to, 0, next.splice(from, 1)[0])
+      return next
+    })
+  }
 
-  // Live-reorder the list as the dragged item passes over others; persist once on drop.
-  const reorder = useCallback((overSlug: string) => {
-    const from = dragSlug.current
-    if (!from || from === overSlug) return
-    const fi = order.current.findIndex(p => p.slug === from)
-    const ti = order.current.findIndex(p => p.slug === overSlug)
-    if (fi < 0 || ti < 0) return
-    const next = [...order.current]
-    next.splice(ti, 0, next.splice(fi, 1)[0])
-    showPrompts(next)
-  }, [showPrompts])
+  const saveOrder = () => {
+    draggedSlug.current = null
+    void savePromptOrder(prompts.map(p => p.slug))
+  }
 
-  const persistOrder = useCallback(() => {
-    dragSlug.current = null
-    void savePromptOrder(order.current.map(p => p.slug))
-  }, [])
+  const reloadLists = useCallback(() => Promise.all([fetchPromptList(), fetchPromptBlocks()]).then(([list, blockTexts]) => {
+    setPrompts(list)
+    setBlocks(blockTexts)
+  }), [])
 
-  const applyLists = useCallback(({ list, blk }: PromptLists) => {
-    showPrompts(list)
-    setBlocks(blk)
-  }, [showPrompts])
-
-  /** Reload the lists and, with `notify`, the resolved prompts every tab uses. Both fetches run together, the lists apply as soon as they land. */
-  const reload = useCallback(async (notify: boolean) => {
-    const resolved = notify ? fetchPrompts() : null
-    // Awaited below, the no-op handler only keeps a rejection from going unhandled when the lists fail first.
-    resolved?.catch(() => {})
-    applyLists(await fetchPromptLists())
-    if (resolved) promptsResource.set(await resolved)
-  }, [applyLists])
+  /** Also hands the saved prompts to every tab. */
+  const reloadAfterChange = useCallback(async () => {
+    const [, resolved] = await Promise.all([reloadLists(), fetchPrompts()])
+    promptsResource.set(resolved)
+  }, [reloadLists])
 
   useEffect(() => {
-    if (open) fetchPromptLists().then(applyLists)
-  }, [open, applyLists])
+    if (open) void reloadLists()
+  }, [open, reloadLists])
 
   const load = useCallback(async (slug: string) => {
     const { content: raw } = await fetchPromptRaw(slug)
@@ -104,29 +84,28 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
     if (!selected) return
     await savePrompt(selected, content)
     setDirty(false)
-    await reload(true)
-  }, [selected, content, reload])
+    await reloadAfterChange()
+  }, [selected, content, reloadAfterChange])
 
   const handleDelete = useCallback(() => {
     if (!selected) return
     const slug = selected
     schedule(`prompt:${slug}`, prompts.find((prompt) => prompt.slug === slug)?.name ?? slug, async () => {
       await deletePrompt(slug)
-      await reload(true)
+      await reloadAfterChange()
     })
     setSelected(null)
     setContent("")
     setDirty(false)
-  }, [selected, prompts, schedule, reload])
+  }, [selected, prompts, schedule, reloadAfterChange])
 
   const { run: create, pending: savingNew, error: createError, setError: setCreateError } = useAsyncAction(async () => {
     const slug = slugify(newName)
-    // Starting frontmatter for a new prompt
     const initial = `---\nname: ${newName.trim()}\nincludes:\n---\n\n`
     await createPrompt(slug, initial)
     setCreating(false)
     setNewName("")
-    await reload(true)
+    await reloadAfterChange()
     await load(slug)
   }, "Could not create the prompt")
 
@@ -156,7 +135,7 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
       page={selectedName && dirty ? `${selectedName} (unsaved)` : selectedName}
       actions={<>
         <IconButton icon={Plus} label="Create prompt" onClick={startCreating} />
-        <IconButton icon={RefreshCw} label="Refresh prompts" onClick={() => void reload(false)} />
+        <IconButton icon={RefreshCw} label="Refresh prompts" onClick={() => void reloadLists()} />
         {selected && (
           <>
             <button
@@ -174,7 +153,6 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
       </>}
     >
       <div className="flex min-h-0 flex-1">
-        {/* Sidebar: prompt list */}
         <div className="w-56 shrink-0 border-r border-divider/50 flex flex-col">
           {creating && (
             <div className="p-2 border-b border-divider/50 flex flex-wrap gap-1">
@@ -194,15 +172,14 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
           )}
 
           <div className="flex-1 overflow-y-auto">
-            {/* Hide prompts with a pending undoable delete */}
             {prompts.filter((prompt) => !pending(`prompt:${prompt.slug}`)).map(p => (
               <button
                 key={p.slug}
                 draggable
-                onDragStart={() => { dragSlug.current = p.slug }}
-                onDragEnter={() => reorder(p.slug)}
+                onDragStart={() => { draggedSlug.current = p.slug }}
+                onDragEnter={() => moveDraggedTo(p.slug)}
                 onDragOver={e => e.preventDefault()}
-                onDragEnd={persistOrder}
+                onDragEnd={saveOrder}
                 onClick={() => load(p.slug)}
                 className={cn(
                   "w-full text-left px-3 py-2 text-xs transition-colors truncate cursor-grab active:cursor-grabbing",
@@ -215,7 +192,6 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
           </div>
         </div>
 
-        {/* Main editor area */}
         <div className="flex-1 flex flex-col min-w-0">
           {selected ? (
             <div className="flex-1 flex min-h-0">
@@ -228,7 +204,6 @@ export function PromptEditor({ open, onClose }: PromptEditorProps) {
                 placeholder="Write your prompt..."
               />
 
-              {/* Blocks sidebar */}
               <div className="w-44 shrink-0 border-l border-divider/50 flex flex-col">
                 <div className="p-2 border-b border-divider/50">
                   <span className="text-[10px] font-medium text-ink-subtle uppercase tracking-wide">Blocks</span>

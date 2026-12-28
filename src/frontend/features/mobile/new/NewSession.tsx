@@ -21,7 +21,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { withImages } from "@/features/factory/requestImages"
 import { startTask } from "@/features/factory/useFactoryTasks"
 import { piModelFor, piModelOf } from "@/features/pi/piModels"
-import { SignInControl } from "@/features/sign-in/SignInControl"
+import { SignInButton } from "@/features/sign-in/SignInControl"
 import { piSessionRepository, usePiRepositories } from "@/features/threads/sessionCheckouts"
 import { useHarnessCatalog } from "@/features/threads/threadLists"
 import { useSessionRows } from "@/features/threads/threadSessions"
@@ -172,7 +172,7 @@ const CODING_AGENT = ""
 function agentChoicesOf(agents: readonly AgentChoice[], onSignInChanged: () => void): Choice[] {
   const rowIssueOf = (issue: AgentIssue): RowIssue => ({
     text: issue.text,
-    action: issue.kind === "sign_in" && <SignInControl login={issue.login} compact onChanged={onSignInChanged} />,
+    action: issue.kind === "sign_in" && <SignInButton login={issue.login} onChanged={onSignInChanged} />,
   })
   const listed = agents.map(({ id, name, description, issues }) => ({
     value: id, label: name, detail: description, isProse: true, issues: issues.map(rowIssueOf),

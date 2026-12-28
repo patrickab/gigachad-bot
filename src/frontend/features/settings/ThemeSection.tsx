@@ -1,7 +1,5 @@
 // The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
-// - Edits a draft of the per-user `custom_theme`: each step is applied to the page at once (`lib/theme/customTheme.ts`) and
-//   stored once the control rests, or when the section goes away
-// - "Default" stores null, the app's own look. The surface levels belong to the active light or dark mode
+// A change is stored once the control rests or the section closes; surface levels belong to the active light or dark mode.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type CSSProperties, type KeyboardEvent, type ReactNode } from "react"
@@ -22,11 +20,9 @@ const isSameTheme = (one: CustomTheme | null, other: CustomTheme | null) => JSON
 const gradient = (colors: string[]) => `linear-gradient(to right, ${colors.join(", ")})`
 const steps = (count: number) => Array.from({ length: count }, (_, index) => index / (count - 1))
 
-/** Opened near the menu's lower edge, the section scrolls into view. */
-const showWhole = (section: HTMLElement | null) => section?.scrollIntoView?.({ block: "nearest" })
+const scrollIntoView = (section: HTMLElement | null) => section?.scrollIntoView?.({ block: "nearest" })
 
-/** The theme being edited, its setter, which shows a change at once and stores it when the changes pause, and a save without that wait. */
-function useThemeDraft(): [CustomTheme | null, (theme: CustomTheme | null) => void, () => void] {
+function useThemeDraft() {
   const [stored] = useUserSetting("custom_theme")
   const [draft, setDraft] = useState<{ theme: CustomTheme | null } | null>(null)
   const unsaved = useRef<{ theme: CustomTheme | null } | null>(null)
@@ -50,47 +46,45 @@ function useThemeDraft(): [CustomTheme | null, (theme: CustomTheme | null) => vo
     timer.current = setTimeout(save, SAVE_DELAY_MS)
   }, [save])
 
-  return [draft ? draft.theme : stored, change, save]
+  return { theme: draft ? draft.theme : stored, changeTheme: change, saveNow: save }
 }
 
 interface ColorSliderProps {
   label: string
   value: number
-  /** The value as shown, e.g. with its unit. */
-  shown: string
+  valueText: string
   min: number
   max: number
   step?: number
-  /** Colors along the track. */
-  track: string[]
+  trackColors: string[]
   thumb: string
   onChange: (value: number) => void
 }
 
-function ColorSlider({ label, value, shown, min, max, step = 1, track, thumb, onChange }: ColorSliderProps) {
+function ColorSlider({ label, value, valueText, min, max, step = 1, trackColors, thumb, onChange }: ColorSliderProps) {
   return (
     <label className="block">
       <span className="mb-1.5 flex justify-between text-[10px] text-ink-muted">
         {label}
-        <span className="tabular-nums text-ink-subtle">{shown}</span>
+        <span className="tabular-nums text-ink-subtle">{valueText}</span>
       </span>
       <input
         type="range"
         aria-label={label}
-        aria-valuetext={shown}
+        aria-valuetext={valueText}
         min={min}
         max={max}
         step={step}
         value={value}
         onChange={(event) => onChange(event.target.valueAsNumber)}
-        style={{ "--track": gradient(track), "--thumb": thumb } as CSSProperties}
+        style={{ "--track": gradient(trackColors), "--thumb": thumb } as CSSProperties}
         className={cn("color-slider w-full cursor-pointer", FOCUS_RING)}
       />
     </label>
   )
 }
 
-/** Shows the app's own look while pressed. `onHold` stores a pending change first: stored later, it would show the theme again. */
+/** Shows the app's own look while pressed. */
 function CompareButton({ theme, onHold }: { theme: CustomTheme | null; onHold: () => void }) {
   const isHeld = useRef(false)
   const latestTheme = useRef(theme)
@@ -99,6 +93,7 @@ function CompareButton({ theme, onHold }: { theme: CustomTheme | null; onHold: (
   useEffect(() => () => { if (isHeld.current) applyCustomTheme(latestTheme.current) }, [])
   const hold = () => {
     isHeld.current = true
+    // Saves a pending change first: saved during the hold, it would show the theme again
     onHold()
     applyCustomTheme(null)
   }
@@ -157,7 +152,7 @@ function Group({ title, children }: { title: string; children: ReactNode }) {
 }
 
 export function ThemeSection() {
-  const [custom, change, save] = useThemeDraft()
+  const { theme: custom, changeTheme: change, saveNow: save } = useThemeDraft()
   const mode = useThemeName()
   const theme = custom ?? DEFAULT_THEME
   const { hue, chroma, tint } = theme
@@ -167,12 +162,11 @@ export function ThemeSection() {
 
   const setLevels = (levels: { low: number; high: number }) => change({ ...theme, [mode]: levels })
   const setHue = (next: number) => change({ ...theme, hue: next, chroma: chroma || PASTEL_CHROMA })
-  /** The colors along a level slider, in the tint the surfaces have now. */
   const levelTrack = ([, levelChroma, levelHue]: typeof lowest) => steps(6).map((share) => toCss(inGamut(min + (max - min) * share, levelChroma, levelHue)))
   const tintAt = (share: number) => toCss(themeColors({ ...theme, tint: share * 100 }, mode).surfaces[2])
 
   return (
-    <div ref={showWhole} className="space-y-4 pb-2 pt-1.5">
+    <div ref={scrollIntoView} className="space-y-4 pb-2 pt-1.5">
       <div className="grid grid-cols-[1fr_1fr_auto] items-center gap-1.5">
         <button
           type="button"
@@ -209,21 +203,21 @@ export function ThemeSection() {
           ))}
         </div>
         <div className="space-y-3">
-          <ColorSlider label="Hue" value={hue} shown={`${hue}°`} min={0} max={359} onChange={setHue}
-            track={steps(13).map((share) => toCss(accentFill(mode, chroma || PASTEL_CHROMA, share * 360)))} thumb={toCss(accentFill(mode, chroma || PASTEL_CHROMA, hue))} />
-          <ColorSlider label="Pastel to vivid" value={chroma} shown={chroma ? String(chroma) : "Off"} min={0} max={100} onChange={(next) => change({ ...theme, chroma: next })}
-            track={steps(5).map((share) => toCss(accentFill(mode, share * 100, hue)))} thumb={toCss(accentFill(mode, chroma, hue))} />
+          <ColorSlider label="Hue" value={hue} valueText={`${hue}°`} min={0} max={359} onChange={setHue}
+            trackColors={steps(13).map((share) => toCss(accentFill(mode, chroma || PASTEL_CHROMA, share * 360)))} thumb={toCss(accentFill(mode, chroma || PASTEL_CHROMA, hue))} />
+          <ColorSlider label="Pastel to vivid" value={chroma} valueText={chroma ? String(chroma) : "Off"} min={0} max={100} onChange={(next) => change({ ...theme, chroma: next })}
+            trackColors={steps(5).map((share) => toCss(accentFill(mode, share * 100, hue)))} thumb={toCss(accentFill(mode, chroma, hue))} />
         </div>
       </Group>
 
       <Group title="Surfaces">
         <div className="space-y-3">
-          <ColorSlider label="Lowest" value={low} shown={String(low)} min={min} max={max} step={0.1} onChange={(next) => setLevels({ low: next, high: Math.max(next, high) })}
-            track={levelTrack(lowest)} thumb={toCss(lowest)} />
-          <ColorSlider label="Highest" value={high} shown={String(high)} min={min} max={max} step={0.1} onChange={(next) => setLevels({ low: Math.min(next, low), high: next })}
-            track={levelTrack(highest)} thumb={toCss(highest)} />
-          <ColorSlider label="Accent tint" value={tint} shown={tint ? String(tint) : "Off"} min={0} max={100} onChange={(next) => change({ ...theme, tint: next })}
-            track={steps(3).map(tintAt)} thumb={toCss(highest)} />
+          <ColorSlider label="Lowest" value={low} valueText={String(low)} min={min} max={max} step={0.1} onChange={(next) => setLevels({ low: next, high: Math.max(next, high) })}
+            trackColors={levelTrack(lowest)} thumb={toCss(lowest)} />
+          <ColorSlider label="Highest" value={high} valueText={String(high)} min={min} max={max} step={0.1} onChange={(next) => setLevels({ low: Math.min(next, low), high: next })}
+            trackColors={levelTrack(highest)} thumb={toCss(highest)} />
+          <ColorSlider label="Accent tint" value={tint} valueText={tint ? String(tint) : "Off"} min={0} max={100} onChange={(next) => change({ ...theme, tint: next })}
+            trackColors={steps(3).map(tintAt)} thumb={toCss(highest)} />
         </div>
       </Group>
     </div>

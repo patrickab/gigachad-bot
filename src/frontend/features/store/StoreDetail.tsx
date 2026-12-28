@@ -1,5 +1,5 @@
-// Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what they are made of.
-// Texts come from outside, long and uneven: everything here wraps, also a word without a break
+// Shared parts of a store tab's detail view, so all tabs look alike: the entry's header and the titled parts below it.
+// Texts come from outside, long and uneven: everything here wraps, also a word without a break.
 "use client"
 
 import type { ButtonHTMLAttributes, ReactNode } from "react"
@@ -11,25 +11,10 @@ import { copyText } from "@/lib/copyText"
 import { cn } from "@/lib/utils"
 import type { StoreEntry } from "./defineStoreTab"
 
-/** A count in short form, e.g. `12K`. */
 export function compactNumber(count: number): string {
   return Intl.NumberFormat("en", { notation: "compact", maximumFractionDigits: 1 }).format(count)
 }
 
-/**
- * The right side of the store window: header with the entry's name, state, source, description and links, then the body.
- *
- * Attributes
- * ----------
- * facts : readonly string[] | undefined
- *     Short facts after the source, e.g. version and date.
- * links : readonly { label: string; href: string }[] | undefined
- *     Pages about the entry, opened in the browser.
- * actions : ReactNode | undefined
- *     Buttons at the header's right, e.g. install and remove.
- * status : ReactNode | undefined
- *     What the actions have to say, e.g. a question or an error. Close below them, as a long description would push it out of sight.
- */
 export function StoreDetail({ entry, facts = [], links = [], actions, status, children }: {
   entry: StoreEntry
   facts?: readonly string[]
@@ -50,6 +35,7 @@ export function StoreDetail({ entry, facts = [], links = [], actions, status, ch
           {actions && <div className="flex shrink-0 items-center gap-2">{actions}</div>}
         </div>
         {subtitle && <p className="mt-1 break-words text-xs text-ink-muted">{subtitle}</p>}
+        {/* Above the description: a long one would push a question or error out of sight */}
         {status && <div className="mt-3 flex flex-col gap-2 empty:hidden">{status}</div>}
         {entry.description && <p className="mt-3 max-w-prose whitespace-pre-line break-words text-sm leading-relaxed text-ink-muted">{entry.description}</p>}
         {links.length > 0 && <div className="mt-3 flex flex-wrap gap-4 text-xs">
@@ -65,7 +51,6 @@ export function StoreDetail({ entry, facts = [], links = [], actions, status, ch
   )
 }
 
-/** A titled part of a detail's body. */
 export function StoreSection({ title, children }: { title: string; children: ReactNode }) {
   return (
     <section aria-label={title}>
@@ -75,7 +60,6 @@ export function StoreSection({ title, children }: { title: string; children: Rea
   )
 }
 
-/** Short names side by side, e.g. what a package brings. */
 export function StoreChips({ names }: { names: readonly string[] }) {
   return (
     <ul className="flex flex-wrap gap-1.5">
@@ -84,7 +68,6 @@ export function StoreChips({ names }: { names: readonly string[] }) {
   )
 }
 
-/** A button of the store; `primary` for the one that installs. */
 export function StoreButton({ primary = false, type = "button", ...props }: { primary?: boolean } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "className">) {
   return (
     <button
@@ -98,7 +81,6 @@ export function StoreButton({ primary = false, type = "button", ...props }: { pr
   )
 }
 
-/** A line of code to copy, with what it is before it; `copyLabel` names the copy button. */
 export function CopyRow({ label, text, copyLabel }: { label: string; text: string; copyLabel: string }) {
   const { outcome, run } = useActionFeedback()
   const hasFailed = outcome === "failed"
