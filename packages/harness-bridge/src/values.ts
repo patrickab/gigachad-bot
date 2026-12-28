@@ -13,6 +13,16 @@ export function isFilledString(value: unknown): value is string {
   return typeof value === "string" && value.trim() !== "";
 }
 
+export function isStringList(value: unknown): value is string[] {
+  return Array.isArray(value) && value.every((item) => typeof item === "string");
+}
+
+/** Whether `value` names something, optionally in one version. */
+export function isNamedReference(value: unknown): value is { name: string; version?: string } {
+  if (!isPlainObject(value)) return false;
+  return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
+}
+
 /** The message of a caught `error`; its string form when it is no `Error`. */
 export function errorText(error: unknown): string {
   return error instanceof Error ? error.message : String(error);

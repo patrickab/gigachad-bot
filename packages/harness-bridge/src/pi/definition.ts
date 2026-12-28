@@ -15,7 +15,7 @@ import {
   type McpServer,
 } from "harness-bridge";
 
-import { isPlainObject } from "../values";
+import { isPlainObject, isStringList } from "../values";
 import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
@@ -145,10 +145,6 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   return resolved;
 }
 
-function isStringList(value: Json | undefined): value is string[] {
-  return Array.isArray(value) && value.every((item) => typeof item === "string");
-}
-
 function validExtensions(extensions: Json | undefined): string[] {
   if (!isStringList(extensions)) {
     throw new EngineError("invalid_input", `extras.extensions must be a list of paths, got ${JSON.stringify(extensions)}`);
@@ -185,8 +181,7 @@ function validAgentDirEntries(entries: Json | undefined): string[] {
 
 function validAgentDirFiles(files: Json | undefined, agentDirEntries: string[]): { [relativePath: string]: string } {
   if (files === undefined) return {};
-  const isPathToContentMap =
-    isPlainObject(files) && Object.values(files).every((content) => typeof content === "string");
+  const isPathToContentMap = isPlainObject(files) && isStringList(Object.values(files));
   if (!isPathToContentMap) {
     throw new EngineError("invalid_input", `extras.agentDirFiles must map paths to string contents, got ${JSON.stringify(files)}`);
   }

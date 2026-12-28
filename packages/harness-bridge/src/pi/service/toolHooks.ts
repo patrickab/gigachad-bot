@@ -6,7 +6,7 @@ import { fileURLToPath } from "node:url";
 
 import type { Json, SessionId, ToolCallRequest, ToolDecision } from "harness-bridge";
 
-import { readFileUnlessMissing, writeFileByRename } from "../files";
+import { readFileUnlessMissing, writeFileByRename } from "../../files";
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
 import {

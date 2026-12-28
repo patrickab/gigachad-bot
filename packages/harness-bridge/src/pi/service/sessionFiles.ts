@@ -1,6 +1,6 @@
 // Cache of parsed session files for the service: a read answers the file as it is at the call and parses only what
 // changed since the last one.
-import { fileStats, hasGrown, isUnchanged, NEWLINE, readBytes, type FileStats } from "../files";
+import { fileStats, hasGrown, isUnchanged, NEWLINE, readBytes, type FileStats } from "../../files";
 import { parseEntries, parseSessionFile, type PiEntry, type PiSessionHeader } from "../sessionFile";
 
 /** Counted in file size; parsed, a file takes up to 2.4 times its size in memory. */

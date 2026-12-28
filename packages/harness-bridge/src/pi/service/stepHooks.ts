@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import type { RunStep, SessionId, StepDecision } from "harness-bridge";
 
-import { readFileUnlessMissing, writeFileByRename } from "../files";
+import { readFileUnlessMissing, writeFileByRename } from "../../files";
 import { encodeTurnId } from "../ids";
 import type { PiRecord } from "../piProcess";
 import type { StepCall } from "../piExtension";

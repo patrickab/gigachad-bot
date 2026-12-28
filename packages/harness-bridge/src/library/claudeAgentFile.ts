@@ -1,12 +1,13 @@
 // Reads Claude's agent file (`*.md` with frontmatter) as a general agent. Frontmatter is read as leniently as Claude
 // does, and whatever has no effect here becomes an `unapplied` entry for the owner.
-import { readFile, stat } from "node:fs/promises";
+import { readFile } from "node:fs/promises";
 import { basename } from "node:path";
 import type { AgentLayers } from "../agents/types";
 import { EngineError, type BuiltinTool } from "../contract";
+import { isFile } from "../files";
 import { parseFrontmatter, splitFrontmatter } from "../places/frontmatter";
 import { isThinkingLevel } from "../places/layerFile";
-import { isFilledString } from "../values";
+import { isFilledString, isStringList } from "../values";
 import type { AgentFormat, LibraryItem } from "./types";
 
 export type UnappliedField = LibraryItem["unapplied"][number];
@@ -104,10 +105,6 @@ export function isInheritedModel(model: unknown): boolean {
   return model === INHERITED_MODEL;
 }
 
-async function isFile(path: string): Promise<boolean> {
-  return stat(path).then((entry) => entry.isFile(), () => false);
-}
-
 function parseLeniently(yaml: string, path: string): Record<string, unknown> {
   try {
     return parseFrontmatter(yaml);
@@ -166,7 +163,7 @@ function claudeTools(
 
 function splitTools(value: unknown): string[] {
   const entries = Array.isArray(value) ? value : [value];
-  if (!entries.every((entry) => typeof entry === "string")) {
+  if (!isStringList(entries)) {
     throw new EngineError("invalid_input", "The tools of the agent file must be names, as a list or separated by commas");
   }
   const names = entries.flatMap((entry) => entry.split(TOOL_SEPARATOR));

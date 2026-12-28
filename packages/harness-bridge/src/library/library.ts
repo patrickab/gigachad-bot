@@ -8,6 +8,7 @@ import { agentProblems } from "../agents/layerKinds";
 import type { AgentId, AgentIssue, AgentLayers, GeneralAgent, LayerRef } from "../agents/types";
 import { isSameConnectorName, parseConnector, sameConnection, type Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
+import { unlessMissing } from "../files";
 import { PlaceError } from "../places/types";
 import { isFilledString } from "../values";
 import { parseClaudeFile } from "./claudeAgentFile";
@@ -379,11 +380,8 @@ async function readSkillContent(path: string): Promise<ReadContent> {
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await stat(path);
-    return true;
+    return (await unlessMissing(stat(path))) !== undefined;
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return false;
     throw new EngineError("unavailable", `${path} cannot be read: ${(error as Error).message}`);
   }
 }

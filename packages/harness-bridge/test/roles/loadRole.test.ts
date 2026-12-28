@@ -324,6 +324,13 @@ describe("broken role files reject RoleError", () => {
     expect([error.code, error.path]).toEqual(["not_found", path]);
   });
 
+  test("a path that runs through a file is not_found", async () => {
+    const file = await writeRole("no-folder.role.md", "");
+    const path = join(file, "coder.role.md");
+    const error = await loadError(path);
+    expect([error.code, error.path]).toEqual(["not_found", path]);
+  });
+
   test.each(invalidRoles)("$case is invalid", async ({ fileName, content }) => {
     const path = await writeRole(fileName, content);
     const error = await loadError(path);

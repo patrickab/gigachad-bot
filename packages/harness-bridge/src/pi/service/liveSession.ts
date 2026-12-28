@@ -20,7 +20,7 @@ import type {
 import { currentTrace, record, runWithTrace, type Outcome } from "perf";
 
 import type { CatalogueEntry } from "../catalogue";
-import { NEWLINE, readBytes } from "../files";
+import { NEWLINE, readBytes } from "../../files";
 import { encodeTurnId } from "../ids";
 import { buildPiLaunch, engineExtensionPaths } from "../launch";
 import {

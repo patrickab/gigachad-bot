@@ -1,20 +1,21 @@
 // Session catalogue: finds the Pi sessions below a sessions directory, also those a terminal Pi started, and answers
 // what each one's file tells of its active branch. Reads only what changed since its last look, also across restarts;
 // of several files with one session id the first in path order counts.
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { EngineError, type ModelId, type SessionId, type ThinkingLevel } from "../contract";
 import {
   fileStats,
   hasGrown,
-  isMissingPathError,
   isUnchanged,
   NEWLINE,
   readBytes,
+  readFileUnlessMissing,
+  unlessMissing,
   writeFileByRename,
   type FileStats,
-} from "./files";
+} from "../files";
 import { INJECTED_CONTEXT_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./piExtension";
 import { activeBranch } from "./sessionFile";
 import { splitOutputRequest } from "./structuredOutput";
@@ -382,15 +383,10 @@ function isAppendedTo(record: FileRecord, stats: FileStats): record is SessionRe
 }
 
 async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {
-  try {
-    const dirents = await readdir(sessionsDirectory, { recursive: true, withFileTypes: true });
-    return dirents
-      .filter((dirent) => dirent.isFile() && dirent.name.endsWith(SESSION_FILE_EXTENSION))
-      .map((dirent) => join(dirent.parentPath, dirent.name));
-  } catch (error) {
-    if (isMissingPathError(error)) return [];
-    throw error;
-  }
+  const dirents = await unlessMissing(readdir(sessionsDirectory, { recursive: true, withFileTypes: true }));
+  return (dirents ?? [])
+    .filter((dirent) => dirent.isFile() && dirent.name.endsWith(SESSION_FILE_EXTENSION))
+    .map((dirent) => join(dirent.parentPath, dirent.name));
 }
 
 async function inBatches<T, R>(items: T[], batchSize: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -402,13 +398,8 @@ async function inBatches<T, R>(items: T[], batchSize: number, work: (item: T) =>
 }
 
 async function loadIndex(indexPath: string, sessionsDirectory: string): Promise<FileRecord[]> {
-  let text: string;
-  try {
-    text = await readFile(indexPath, "utf8");
-  } catch (error) {
-    if (isMissingPathError(error)) return [];
-    throw error;
-  }
+  const text = await readFileUnlessMissing(indexPath);
+  if (text === undefined) return [];
   const index = parseObject(text) as Partial<PersistedIndex> | null;
   const isCurrentIndex =
     index?.version === INDEX_VERSION && index.sessionsDirectory === sessionsDirectory && Array.isArray(index.records);

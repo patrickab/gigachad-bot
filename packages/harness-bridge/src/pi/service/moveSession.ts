@@ -4,7 +4,7 @@ import { readFile } from "node:fs/promises";
 
 import type { SessionId, SessionSummary } from "harness-bridge";
 
-import { writeFileByRename } from "../files";
+import { writeFileByRename } from "../../files";
 import type { PiSessionHeader } from "../sessionFile";
 import { MOVE_SESSION_METHODS, OPERATIONS } from "../wire/operations";
 import type { OperationGroup } from "./sessionMethods";

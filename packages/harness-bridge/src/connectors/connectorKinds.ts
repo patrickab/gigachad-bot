@@ -4,7 +4,7 @@ import { setTimeout as delay } from "node:timers/promises";
 import type { AgentIssue, LayerKind, LayerRef } from "../agents/types";
 import { EngineError, type Json, type McpServer } from "../contract";
 import { loginId, SignInRefused, type Login, type LoginId, type LoginKind } from "../logins/logins";
-import { isFilledString, isPlainObject } from "../values";
+import { isNamedReference } from "../values";
 import { isSameConnectorName, sameConnection, type Connector, type ConnectorSource } from "./connector";
 import type { ConnectorLogins } from "./connectorLogins";
 import { needsSignIn } from "./serverSignIn";
@@ -95,22 +95,16 @@ export function connectorKinds(options: { source: ConnectorSource; logins: Conne
 }
 
 function parseConnectorRefs(value: Json, problems: string[]): LayerRef[] {
-  const isRefList = Array.isArray(value) && value.every(isConnectorRef);
+  const isRefList = Array.isArray(value) && value.every(isNamedReference);
   if (!isRefList) {
     problems.push(`${LAYER}: must be a list of connector names`);
     return [];
   }
-  const refs = value as LayerRef[];
-  refs.forEach(({ name }, index) => {
-    const earlier = refs.slice(0, index).find((ref) => isSameConnectorName(ref.name, name));
+  value.forEach(({ name }, index) => {
+    const earlier = value.slice(0, index).find((ref) => isSameConnectorName(ref.name, name));
     if (earlier !== undefined) problems.push(`${LAYER}: "${earlier.name}" and "${name}" are the same connector, name it once`);
   });
-  return refs;
-}
-
-function isConnectorRef(value: Json): boolean {
-  if (!isPlainObject(value)) return false;
-  return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
+  return value;
 }
 
 function hasLogin({ signIn }: Connector): boolean {

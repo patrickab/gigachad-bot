@@ -17,7 +17,7 @@ import {
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
-import { readFileUnlessMissing } from "./files";
+import { readFileUnlessMissing } from "../files";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 import type { ToolGate } from "./wire/operations";
 import { errorText } from "../values";

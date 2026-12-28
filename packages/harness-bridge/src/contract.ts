@@ -503,7 +503,6 @@ export type TranscriptItem = { id: string; turn: TurnId; at: string } & (
       /** As on the `tool_call`. */
       parentCallId?: string;
     }
-  | { type: "subagent"; session: SessionId; title: string }
   | { type: "native"; harness: HarnessId; kind: string; data: Json }
   | ({ type: "status" } & StatusLine)
   | ({ type: "notice" } & Notice)

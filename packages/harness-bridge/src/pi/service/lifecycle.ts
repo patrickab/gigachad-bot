@@ -5,7 +5,7 @@ import { join } from "node:path";
 
 import { EngineError, type SessionId, type TurnId, type TurnResult } from "harness-bridge";
 
-import { readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
+import { readFileUnlessMissingSync, writeFileByRenameSync } from "../../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
 import { signalProcessGroup } from "../piProcess";
 import { LIFECYCLE_METHODS, OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";

@@ -20,7 +20,7 @@ import { record, type Outcome } from "perf";
 import type { CatalogueEntry, SessionCatalogue } from "../catalogue";
 import { piConnectorLogins } from "../connectorLogins";
 import { PI_BARE_HARNESS, validatePiDefinition } from "../definition";
-import { readFileUnlessMissing, writeFileByRename } from "../files";
+import { readFileUnlessMissing, writeFileByRename } from "../../files";
 import { decodeTurnId, encodeTurnId, newTurnKey } from "../ids";
 import { providerAndModelId, sessionLaunchPaths } from "../launch";
 import { markNewSession, readMarks } from "../marks";
