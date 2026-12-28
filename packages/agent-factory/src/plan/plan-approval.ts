@@ -14,8 +14,9 @@
  * - The branch the plan lands on in the brainstorm's repository was stored with the approval; the claim stores the one
  *   checked out for a plan approved without it, so that a start cut off after the claim goes on with the same branch
  * - Run after each brainstorm write of a plan or specification (`brainstorm.call` through `performUserCall`, the
- *   brainstorm session), after an architect's done turn (`architect-runner.ts`), after a landing (`plan-landing.ts`) and
- *   after every final plan wave (the wave runner's plan stage, `landFinishedPlan` in `plan-stage.ts`)
+ *   brainstorm session), after an architect's done turn (`architect-runner.ts`), after a landing (`plan-landing.ts`),
+ *   after every final plan wave (the wave runner's plan stage, `landFinishedPlan` in `plan-stage.ts`), after a batch of
+ *   links and moves (`graph-apply.ts`), for each due plan (`plan-due.ts`) and by `plans.start`
  * - It runs whole in the current release, as `plans.start` there when this process runs another one (`startInRelease`,
  *   contract release-starts): the waves it declares keep the dependencies `waves.start` has no param for
  * - Each wave is recorded under that lock too, after a look that its goal is still in the plan with the links the start
@@ -53,31 +54,28 @@ import { currentFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
 import { loadTaskFiles } from "../base/config.ts";
 import { attemptUndo, errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
-import type { BrainstormRecordName, PlanState, SpecificationContracts, WaveDependency, WaveStage } from "../answers.ts";
+import type { BrainstormRecordName, PlanState, SpecificationContracts, WaveDependency } from "../answers.ts";
 import { removeLeftover, RULES } from "../central-worktree/central.ts";
 import { pushPlanCentral } from "../task/land-hook.ts";
 import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
-import { waveClosed, waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
+import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { appendWaveEvents, listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave } from "../wave/wave-store.ts";
 import { cancelWave } from "../wave/wave-cancel.ts";
 import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
 import type { WaveUpstream } from "../wave/wave-links.ts";
-import { updateWave } from "../wave/wave-update.ts";
-import { goalLinksOf } from "../wave-graph/goal-links.ts";
+import { takesGoal, updateWave } from "../wave/wave-update.ts";
+import { goalLinksOf, pathBetween } from "../wave-graph/goal-links.ts";
 import { upstreamText } from "../wave-graph/upstreams.ts";
 import { readSupervisorBinding } from "../agents/tool-server.ts";
 import { architectContracts, architectJob, architectPending, startArchitect } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, sessionsOf, stoppedStores, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, lookBrainstorm, sessionsOf, stoppedStores, storesOfPlan, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
 import { hasEverLanded, planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
-import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
+import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, repositoriesOf, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
 import { createPlanStore, landingLockPath, lastEndedWave, specificationMarkdown, specificationRepo, unfinishedLanding, wavePlanSteps, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const USER_ROLE = "user";
-
-/** Whether a wave in `stage` takes a new goal: the rule `waves.update` refuses a goal by. */
-const takesGoal = (stage: WaveStage) => !waveFinal(stage) && !waveClosed(stage) && stage !== "reviewing";
 
 /** Git modes of the tracked entries that are files, not symlinks or submodules. */
 const FILE_MODES = new Set(["100644", "100755"]);
@@ -143,9 +141,8 @@ function claimPlanStart(brainstorm: Brainstorm, planName: string): Promise<Appro
     if (approved === null) return null;
     await requireStartable(planName, approved);
     const { plan, specifications } = approved;
-    const claimedStores = plan.factory_plans as string[];
-    const repos = [...new Set(specifications.map((specification) => specification.repo))];
-    const unclaimedRepos = repos.filter((repo) => !claimedStores.includes(storeOf(repo, planName)));
+    const claimedStores = storesOfPlan(plan);
+    const unclaimedRepos = [...repositoriesOf(specifications)].filter((repo) => !claimedStores.includes(storeOf(repo, planName)));
     const resumedStores = stoppedStores(plan);
     for (const store of resumedStores) await releaseCancelledGoals(store);
     const newStores = new Set([...resumedStores, ...unclaimedRepos.map((repo) => storeOf(repo, planName))]);
@@ -178,7 +175,7 @@ async function lacksTarget({ brainstormRepo, plan, specifications }: ApprovedPla
 /** Creates the claimed plan stores that do not exist yet; a created store records its spec inputs. */
 async function createMissingStores(approved: ApprovedPlan, planName: string, origin: string | undefined): Promise<void> {
   const { brainstormRepo, specifications } = approved;
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  for (const repo of repositoriesOf(specifications)) {
     const store = storeOf(repo, planName);
     if ((await readPlanState(store)) !== null) continue;
     await createPlanStore(repo, planName, brainstormRepo, origin, await storeTarget(approved, repo));
@@ -201,7 +198,7 @@ async function storeWaves(repo: string, store: string): Promise<Map<string, Wave
 /** Each specification's wave: the wave of its store that serves it, in any stage. */
 async function specificationWaves(planName: string, specifications: ApprovedSpecification[]): Promise<Map<string, WaveFold>> {
   const waves = new Map<string, WaveFold>();
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  for (const repo of repositoriesOf(specifications)) {
     for (const [id, wave] of await storeWaves(repo, storeOf(repo, planName))) waves.set(id, wave);
   }
   return waves;
@@ -245,7 +242,7 @@ export async function requireSpecificationEditable(brainstorm: Brainstorm, id: s
 /** What each specification of the started plan waits for, by its id. */
 async function specificationUpstreams(planName: string, { specifications, goalLinks }: ApprovedPlan): Promise<Map<string, GoalUpstreams>> {
   const upstreams = new Map<string, GoalUpstreams>();
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  for (const repo of repositoriesOf(specifications)) {
     // The approval created every store of the plan before any wave.
     const store = (await readPlanState(storeOf(repo, planName)))!;
     const ownIds = specifications.filter((specification) => specification.repo === repo).map((specification) => specification.id);
@@ -312,7 +309,7 @@ async function waveGoal(
  */
 async function architectedStores(planName: string, specifications: ApprovedSpecification[], origin: string | undefined): Promise<Map<string, SpecificationContracts[]>> {
   const contracts = new Map<string, SpecificationContracts[]>();
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  for (const repo of repositoriesOf(specifications)) {
     const store = storeOf(repo, planName);
     if (await architectPending(store)) await startArchitect(store, origin ?? null);
     else contracts.set(store, await architectContracts(store));
@@ -324,18 +321,6 @@ async function architectedStores(planName: string, specifications: ApprovedSpeci
 function specificationContracts(architected: SpecificationContracts[], id: string): string[] {
   const entry = architected.find((candidate) => candidate.specification === id);
   return entry === undefined ? [] : [...new Set([...entry.provides, ...entry.consumes])];
-}
-
-/** Whether a builds-on path leads from the specification `fromId` to `toId`, directly or through others of the plan. */
-function buildsOnPath(byId: Map<string, ApprovedSpecification>, fromId: string, toId: string): boolean {
-  const visited = new Set<string>();
-  const reaches = (id: string): boolean => {
-    if (id === toId) return true;
-    if (visited.has(id)) return false;
-    visited.add(id);
-    return (byId.get(id)?.buildsOn ?? []).some(reaches);
-  };
-  return reaches(fromId);
 }
 
 /** Tells the supervisor on the new wave `waveId` which specifications with a wave of the same repository `specification` has no builds-on path to or from. */
@@ -367,7 +352,7 @@ async function removeWavelessBranch(store: string, tag: string): Promise<void> {
 
 /** Starts a runner for each wave of the plan that recorded nothing since its declaration and has none: its start was cut off. */
 async function pokeUntouchedWaves(planName: string, specifications: ApprovedSpecification[], env: RunnerEnv | undefined): Promise<void> {
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  for (const repo of repositoriesOf(specifications)) {
     for (const { declaration, events } of await listWaves({ plan: storeOf(repo, planName) })) {
       const isUntouched = events.length === 0 && (await liveWaveRunners(declaration.id)).length === 0;
       if (isUntouched) await pokeWave(declaration.id, env);
@@ -401,7 +386,8 @@ async function requireGoalUnchanged(brainstorm: Brainstorm, planName: string, sp
 async function declareWaves(brainstorm: Brainstorm, planName: string, approved: ApprovedPlan, upstreams: ReadonlyMap<string, GoalUpstreams>, architected: Map<string, SpecificationContracts[]>, context: { origin?: string; env?: RunnerEnv }): Promise<string[]> {
   const { specifications, goalTitles } = approved;
   const waves = await specificationWaves(planName, specifications);
-  const byId = new Map(specifications.map((specification) => [specification.id, specification]));
+  const buildsOn = new Map(specifications.map((specification) => [specification.id, specification.buildsOn]));
+  const isBuiltOn = (fromId: string, toId: string) => pathBetween(fromId, toId, buildsOn) !== null;
   const withWave = new Set(waves.keys());
   const declared: string[] = [];
   for (const specification of specifications) {
@@ -426,7 +412,7 @@ async function declareWaves(brainstorm: Brainstorm, planName: string, approved: 
     if (started === null) continue;
     declared.push(tag);
     const isUnlinked = (other: ApprovedSpecification) =>
-      other.repo === specification.repo && withWave.has(other.id) && !buildsOnPath(byId, specification.id, other.id) && !buildsOnPath(byId, other.id, specification.id);
+      other.repo === specification.repo && withWave.has(other.id) && !isBuiltOn(specification.id, other.id) && !isBuiltOn(other.id, specification.id);
     const unlinked = specifications.filter(isUnlinked);
     if (unlinked.length > 0) await noteUnlinkedSpecifications(planName, specification, unlinked, started.wave.id);
     withWave.add(specification.id);
@@ -509,7 +495,7 @@ async function settleOwner(brainstorm: Brainstorm, { plan }: ApprovedPlan, calle
 
 /** The session the plan's stores were started for, the only trace of one in a plan whose record names no session. */
 async function storedOrigin(plan: Item): Promise<string | undefined> {
-  const stores = await Promise.all((plan.factory_plans as string[]).map(readPlanState));
+  const stores = await Promise.all(storesOfPlan(plan).map(readPlanState));
   return stores.find((store) => store?.origin)?.origin ?? undefined;
 }
 
@@ -529,8 +515,7 @@ async function startPlanHere(brainstormRepo: string, planName: string, context: 
     const waves = await specificationWaves(planName, approved.specifications);
     const updated = await updateSpecificationGoals(approved, upstreams, waves, context);
     const waiting = approved.specifications.filter((specification) => !waves.has(specification.id));
-    const repos = new Set(approved.specifications.map((specification) => specification.repo));
-    const isEveryStoreArchitected = architected.size === repos.size;
+    const isEveryStoreArchitected = architected.size === repositoriesOf(approved.specifications).size;
     if (waiting.length > 0 && isEveryStoreArchitected) await noteStuckPlan(planName, approved.specifications, waiting, upstreams);
     return { declared, updated, waiting: waiting.map((specification) => specification.id) };
   });
@@ -551,7 +536,7 @@ async function noteStuckPlan(planName: string, specifications: ApprovedSpecifica
   const isBehindCancelledWave = waiting.some(({ id }) => holdingDeclaration(upstreams.get(id)!).some((upstream) => upstream.state === "cancelled"));
   if (!isBehindCancelledWave) return;
   const planWaves: WaveFile[] = [];
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) planWaves.push(...(await listWaves({ repo, plan: storeOf(repo, planName) })));
+  for (const repo of repositoriesOf(specifications)) planWaves.push(...(await listWaves({ repo, plan: storeOf(repo, planName) })));
   if (planWaves.some(({ fold }) => !waveFinal(fold.stage))) return;
   const lastEnded = lastEndedWave(planWaves);
   if (lastEnded === undefined) return;
@@ -644,7 +629,7 @@ export async function stopPlan(brainstorm: Brainstorm, planId: string, env: Runn
     if (standing === undefined) throw new FactoryError("not_found", `plans.stop: ${planId} is no plan of this brainstorm`);
     if (!standing.isStarted || standing.state === "done") throw new FactoryError("refused", `plans.stop: ${planId} is ${standing.state}: only a plan being built can be stopped`);
     const plan = (await brainstorm.logs.plan.get(planId))!;
-    const stores = plan.factory_plans as string[];
+    const stores = storesOfPlan(plan);
     const specifications = (await brainstorm.logs.specification.state()).filter((goal) => goal.plan_name === planName);
     const staysLanded = await hasEverLanded(brainstorm, plan, specifications);
     const failures: string[] = [];

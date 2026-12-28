@@ -127,9 +127,9 @@ describe("landFinishedPlan and the plan's medium findings", () => {
   test("landing the last dependency declares the waiting plan's wave with no session involved", async () => {
     const { repo, waveId } = await endedPlan("starts-waiting");
     const { logs } = await openBrainstorm(repo);
-    const [dependency] = await logs.plan.state();
-    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [] }, "user");
-    await logs.plan.add({ plan_name: "next", approved: "yes", after: [dependency.id] }, "user");
+    const [dependency] = await logs.specification.state();
+    await logs.specification.add({ plan_name: "next", title: "feat: next", today: [], requirements: ["REQ next"], constraints: [], after: [dependency.id] }, "user");
+    await logs.plan.add({ plan_name: "next", approved: "yes" }, "user");
     await land(waveId);
     const waves = await listWaves({ plan: `${basename(repo)}/next` });
     expect(waves.map((wave) => wave.declaration.origin)).toEqual([null]);

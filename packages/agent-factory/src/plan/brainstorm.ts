@@ -23,7 +23,7 @@
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
  * wrong format is refused naming the field and one valid call, before memory-store's own check, which names neither.
- * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`; consumes memory-store's log primitive.
+ * Provides `withPlanRecordsLock`, `openBrainstorm`, `approvingBrainstorm`, `findBrainstorm`, `lookBrainstorm`, `itemsByPriority`, `brainstormStore`, the user's ops `USER_OPS`, the schema of a write's data `recordDataSchema`, the session marks `markBrainstormSession`/`brainstormSession`, every brainstorm opened on this machine `openedBrainstorms`, the check of a task's `from` ids `fromParam`, a record's owners `sessionsOf`, a plan's stores `storesOfPlan`; consumes memory-store's log primitive.
  */
 import { existsSync, readFileSync } from "node:fs";
 import { mkdir, readdir, writeFile } from "node:fs/promises";
@@ -82,7 +82,7 @@ function formattedRecord<F extends Fields>(name: string, definition: { describe:
   return record(name, { ...definition, fields: describedFields });
 }
 
-/** Each record gets its own `from` field: `record()` names the field object it is given. */
+/** What a record comes from: its only link of origin. */
 const fromField = () => lines({ describe: "ids of the ideas, questions, decisions, plans or specifications this record comes from" });
 const sessionsField = () => lines({ describe: "origins of the factory sessions the record belongs to; only their turn diffs show it", editable: false });
 
@@ -124,8 +124,11 @@ const decisionRecord = formattedRecord("decision", {
   },
 });
 
+/** The plan stores the plan record names, one per repository; none before its start was claimed. */
+export const storesOfPlan = (plan: Record<string, unknown> | undefined): string[] => (plan?.factory_plans as string[] | undefined) ?? [];
+
 /** Whether the plan record names a plan store: its start was claimed. */
-export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
+export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => storesOfPlan(plan).length > 0;
 
 /** The stores a stopped plan (`plans.stop`) takes up again once approved. */
 export const stoppedStores = (plan: Record<string, unknown> | undefined): string[] => (plan?.stopped_plans as string[] | undefined) ?? [];

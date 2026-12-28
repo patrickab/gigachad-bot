@@ -20,12 +20,12 @@ import { ls } from "../base/store.ts";
 import { FactoryError } from "../base/util.ts";
 import { isConventionalTitle } from "../task/commitmsg.ts";
 import { localBranchExists, requireTarget } from "../task/launch.ts";
-import { buildsOnCycle, linksByGoal, type GoalLink } from "../wave-graph/goal-links.ts";
+import { firstLoop, linksByGoal, type GoalLink } from "../wave-graph/goal-links.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
 import { storeDependencies } from "../wave/wave-store.ts";
-import { lookBrainstorm, requireBrainstorm, stoppedStores, type Brainstorm } from "./brainstorm.ts";
+import { lookBrainstorm, requireBrainstorm, stoppedStores, storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
 import { readPlanState } from "./plan-state.ts";
 import { planSpecificationOf } from "./plan-store.ts";
@@ -156,6 +156,9 @@ export async function dependenciesByHand(store: string, goalIds: readonly string
   return waveDependencies(store, goals);
 }
 
+/** The repositories the specifications are built in, each once. */
+export const repositoriesOf = (specifications: readonly ApprovedSpecification[]): Set<string> => new Set(specifications.map((specification) => specification.repo));
+
 /** The name of the plan store of `planName` in `repo`. */
 export const storeOf = (repo: string, planName: string) => `${basename(repo)}/${planName}`;
 
@@ -188,10 +191,10 @@ export async function requireStartable(planName: string, approved: ApprovedPlan)
     const named = unconventional.map((specification) => `${specification.id} (${JSON.stringify(specification.title)})`).join(", ");
     throw new FactoryError("invalid", `the plan ${planName}: the titles of ${named} are no conventional commit titles like "feat: text"`);
   }
-  const cycle = buildsOnCycle(specifications);
+  const cycle = firstLoop(new Map(specifications.map(({ id, buildsOn }) => [id, buildsOn])));
   if (cycle !== null) throw refused(`has specifications building on each other in a cycle: ${cycle.join(" -> ")}`);
-  const ownStores = [...(approved.plan.factory_plans as string[]), ...stoppedStores(approved.plan)];
-  for (const repo of new Set(specifications.map((specification) => specification.repo))) {
+  const ownStores = [...storesOfPlan(approved.plan), ...stoppedStores(approved.plan)];
+  for (const repo of repositoriesOf(specifications)) {
     const store = storeOf(repo, planName);
     if (ownStores.includes(store)) continue;
     if ((await ls(store)) !== null) throw refused(`needs the store ${store}, which exists and is no store of this plan`);

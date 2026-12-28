@@ -18,7 +18,7 @@
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, isPlanSetAside, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
+import { isPlanBuilt, isPlanLanded, isPlanSetAside, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
@@ -76,12 +76,9 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   // A store the approval has not made yet has no wave for its specifications.
   if (storeStates.length < shares.length) return false;
   const waves = (await Promise.all(storeStates.map(wavesOfPlan))).flat();
-  const isEveryWaveFinal = waves.every((wave) => waveFinal(wave.fold.stage));
-  if (!isEveryWaveFinal && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
-  const mergedWaves = waves.filter((wave) => wave.fold.stage === "merged");
-  const merged = new Set(mergedWaves.flatMap((wave) => wave.fold.specifications ?? []));
-  const isEverySpecificationMerged = shares.every((share) => share.specifications.every((id) => merged.has(id)));
-  if (!isEveryWaveFinal || mergedWaves.length === 0 || !isEverySpecificationMerged) return false;
+  const isWaveOpen = waves.some((wave) => !waveFinal(wave.fold.stage));
+  if (isWaveOpen && planConflictOf(fold) !== null) await targetMoved(plan.repo, plan.target);
+  if (!isPlanBuilt(waves, shares.flatMap((share) => share.specifications))) return false;
 
   const unlanded: PlanState[] = [];
   for (const store of storeStates) if (!(await isPlanLanded(store.plan))) unlanded.push(store);

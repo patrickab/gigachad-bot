@@ -36,15 +36,15 @@ import { judgeHeldPlan, rootUpstreams, stuckBy, unheld, type PlanJudgement } fro
 import { waveUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { awaitsWaveRuling, waveFinal, type FoldedWave } from "../wave/wave-record.ts";
-import { listWaves, listWavesByStore, readWave } from "../wave/wave-store.ts";
+import { listWavesByStore, readWave } from "../wave/wave-store.ts";
 import { isOpenTask, standstillOf } from "../wave/wave-tasks.ts";
 import { lookWave, waveTaskViews } from "../wave/wave-views.ts";
 import { architectJob, architectPending, cutOffTurns, MAX_CUT_OFF_TURNS } from "./architect.ts";
-import type { Brainstorm } from "./brainstorm.ts";
+import { storesOfPlan, type Brainstorm } from "./brainstorm.ts";
 import type { PlanStatus } from "./brainstorm-graph.ts";
 import { approvedSpecifications, goalUpstreams, holdingDeclaration, requireStartable, storeOf, storeTarget, type GoalUpstreams } from "./plan-startable.ts";
 import { readPlanState } from "./plan-state.ts";
-import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, specificationRepo } from "./plan-store.ts";
+import { isConflictWaveOpen, isLandedWith, isPlanWorkCancelled, lastEndedWave, mergedGoals, specificationRepo } from "./plan-store.ts";
 
 /**
  * `why`: what a `stuck` plan needs or a `waiting` one waits for, else null. `after`: the live plans its goals link to.
@@ -58,12 +58,11 @@ type PlanParts = { planName: string; stores: readonly string[]; specifications: 
 /** A goal of a plan: the store it belongs to, whether a wave serves it, also a cancelled one, and what it waits for. */
 type PlanGoal = { id: string; store: string; hasWave: boolean; upstreams: GoalUpstreams };
 
-const storesOf = (plan: Item) => plan.factory_plans as string[];
-const planParts = (plan: Item, specifications: readonly Item[]): PlanParts => ({ planName: String(plan.plan_name), stores: storesOf(plan), specifications });
+const planParts = (plan: Item, specifications: readonly Item[]): PlanParts => ({ planName: String(plan.plan_name), stores: storesOfPlan(plan), specifications });
 
 /** The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not read. */
 export async function planStoreWaves(look: BrainstormLook): Promise<Map<string, FoldedWave[]>> {
-  return listWavesByStore(new Set(look.logs.plan.items.flatMap(storesOf)));
+  return listWavesByStore(new Set(look.logs.plan.items.flatMap(storesOfPlan)));
 }
 
 /** The stores the plan's specifications belong to; a repository that is gone counts by its recorded path. */
@@ -109,7 +108,7 @@ function isLandedAsWhole(stores: readonly string[], landed: ReadonlySet<string>,
 /** Whether the work of the plan `record` landed once, also when a later wave reopened it. */
 export async function hasEverLanded(brainstorm: Brainstorm, record: Item, specifications: readonly Item[]): Promise<boolean> {
   const plan = planParts(record, specifications);
-  const wavesOfStore = new Map(await Promise.all(plan.stores.map(async (store) => [store, await listWaves({ plan: store })] as const)));
+  const wavesOfStore = await listWavesByStore(new Set(plan.stores));
   const states = await Promise.all(plan.stores.map(readPlanState));
   const landed = new Set(plan.stores.filter((_, index) => states[index]?.landed != null));
   return isLandedAsWhole(plan.stores, landed, await leftoverStores(brainstorm, plan, wavesOfStore));
@@ -143,9 +142,9 @@ export function standingLandingFailure(states: readonly (PlanState | null)[], wa
 
 /** The specifications that have waves, none of them merged. */
 function unmergedSpecifications(waves: FoldedWave[], specificationIds: readonly string[]): string[] {
-  const servedBy = (served: FoldedWave[]) => new Set(served.flatMap((wave) => wave.fold.specifications ?? []));
-  const idsWithWave = servedBy(waves);
-  const mergedIds = servedBy(waves.filter((wave) => wave.fold.stage === "merged"));
+  const folds = waves.map((wave) => wave.fold);
+  const idsWithWave = new Set(folds.flatMap((fold) => fold.specifications ?? []));
+  const mergedIds = mergedGoals(folds);
   return specificationIds.filter((id) => idsWithWave.has(id) && !mergedIds.has(id));
 }
 

@@ -57,7 +57,7 @@ import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-st
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
-import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, mergedGoals, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
@@ -164,7 +164,7 @@ async function requireUpstreamsHeld(plan: PlanState): Promise<void> {
 /**
  * Finishes an interrupted landing and nothing else, whatever waves came since; a sandbox call only answers its commit.
  * `alreadyLanded` when the target holds the central tip: an earlier caller landed it, nothing runs again. Else the
- * target is synced into the central branch first (`syncPlanCentral`). `proof` (with the synced `commit`) while that
+ * target is synced into the central branch first (`syncCentral`). `proof` (with the synced `commit`) while that
  * tip's proof runs: its runner pokes the plan's last wave when it ends, whose runner lands the plan then.
  * - A conflict with the target answers its `fixWave` (`stopOnConflict`); any other stop (worktree changes that do not
  *   apply, a red proof or merge gate) declares one (`declareFixWave`), past `PLAN_FIX_WAVES` it fails the landing. A
@@ -463,8 +463,7 @@ function gateFailureFix(plan: PlanState, commit: string, failure: { step: string
 
 /** The ids of the plan's specifications of its repository that no merged wave of the plan serves. */
 async function unservedSpecifications(plan: PlanState, waves: WaveFile[]): Promise<string[]> {
-  const merged = waves.filter((wave) => wave.fold.stage === "merged");
-  const served = new Set(merged.flatMap((wave) => wave.fold.specifications ?? []));
+  const served = mergedGoals(waves.map((wave) => wave.fold));
   return (await planSpecifications(plan.plan)).map((specification) => specification.id).filter((id) => !served.has(id));
 }
 

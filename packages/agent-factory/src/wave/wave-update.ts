@@ -18,7 +18,7 @@ import { resolveAfter } from "./wave-queue.ts";
 import { refuseNamedUpstreams, specificationIds, type WavePlanSteps } from "./wave-declare.ts";
 import { lookWave, taskView, waveTaskViews } from "./wave-views.ts";
 import { requireModels } from "../base/models.ts";
-import type { Tier, WaveView } from "../answers.ts";
+import type { Tier, WaveStage, WaveView } from "../answers.ts";
 import { resolveSettings, roleModel } from "../base/settings.ts";
 import { readTask, writeTask } from "../task/tasks.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
@@ -244,6 +244,9 @@ async function changeStartedBody(record: TaskRecord, waveId: string, given: Body
   return { wave: (await lookWave(waveId)).view, key, changed: true, told: true, request };
 }
 
+/** Whether a wave in `stage` takes a new goal. */
+export const takesGoal = (stage: WaveStage): boolean => !waveClosed(stage) && stage !== "reviewing";
+
 /** A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. */
 export interface WaveUpdate {
   id: string;
@@ -272,7 +275,7 @@ export async function updateWave(update: WaveUpdate, env: RunnerEnv | undefined,
   const append = () => appendWaveEvents(id, async (fold) => {
     if (waveFinal(fold.stage)) throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, it cannot change`);
     if (goal !== undefined && fold.goal === undefined) throw new FactoryError("refused", `wave ${short(id)} was declared with tasks and has no orchestrator: add tasks with waves.add`);
-    if (goal !== undefined && (waveClosed(fold.stage) || fold.stage === "reviewing")) {
+    if (goal !== undefined && !takesGoal(fold.stage)) {
       throw new FactoryError("refused", `wave ${short(id)} is ${fold.stage}, its goal cannot change: declare a new wave for the requirement (waves.start with a goal)`);
     }
     if (after !== undefined) {

@@ -102,27 +102,6 @@ export function linkedOrder(planName: string, specifications: readonly Item[]): 
   return ordered;
 }
 
-/** The first cycle among the goals of one plan along `buildsOn`, as ids; null when there is none. */
-export function buildsOnCycle(goals: readonly { id: string; buildsOn: readonly string[] }[]): string[] | null {
-  const byId = new Map(goals.map((goal) => [goal.id, goal]));
-  const done = new Set<string>();
-  const visit = (id: string, path: string[]): string[] | null => {
-    if (path.includes(id)) return [...path.slice(path.indexOf(id)), id];
-    if (done.has(id)) return null;
-    for (const next of byId.get(id)?.buildsOn ?? []) {
-      const cycle = visit(next, [...path, id]);
-      if (cycle !== null) return cycle;
-    }
-    done.add(id);
-    return null;
-  };
-  for (const id of byId.keys()) {
-    const cycle = visit(id, []);
-    if (cycle !== null) return cycle;
-  }
-  return null;
-}
-
 /** The nodes reached from `starts` in one or more steps along `nextOf`. */
 function reachedFrom(starts: readonly string[], nextOf: ReadonlyMap<string, string[]>): Set<string> {
   const reached = new Set<string>();
@@ -157,7 +136,7 @@ export function chainsAlong(upstreamsOf: ReadonlyMap<string, string[]>, starts: 
 }
 
 /** The nodes from `start` to `end` along `nextOf`, both included; null when `end` is not reachable. */
-function pathBetween(start: string, end: string, nextOf: ReadonlyMap<string, string[]>): string[] | null {
+export function pathBetween(start: string, end: string, nextOf: ReadonlyMap<string, readonly string[]>): string[] | null {
   const visited = new Set<string>();
   const pathFrom = (node: string): string[] | null => {
     if (node === end) return [node];
@@ -170,6 +149,24 @@ function pathBetween(start: string, end: string, nextOf: ReadonlyMap<string, str
     return null;
   };
   return pathFrom(start);
+}
+
+/** The first loop along `nextOf` from `node` back to it, named at both ends; null when there is none. */
+function loopThrough(node: string, nextOf: ReadonlyMap<string, readonly string[]>): string[] | null {
+  for (const next of nextOf.get(node) ?? []) {
+    const pathBack = pathBetween(next, node, nextOf);
+    if (pathBack !== null) return [node, ...pathBack];
+  }
+  return null;
+}
+
+/** The loop through the first node of `nextOf` that is in one, as `loopThrough` names it; null without a loop. */
+export function firstLoop(nextOf: ReadonlyMap<string, readonly string[]>): string[] | null {
+  for (const node of nextOf.keys()) {
+    const loop = loopThrough(node, nextOf);
+    if (loop !== null) return loop;
+  }
+  return null;
 }
 
 /** The loops with distinct members, so that one loop found from two of its links is told once. */
@@ -192,14 +189,11 @@ function lineFaults(goalId: string, lines: readonly string[], liveIds: ReadonlyS
   ];
 }
 
-/** The loops of goals through a changed goal; a goal's link to itself is a fault of its lines, not a loop. */
+/** The loops of goals through a changed goal. */
 function goalLoopFaults(linkedIdsOf: ReadonlyMap<string, string[]>, changedIds: ReadonlySet<string>): string[] {
   const loops = [...changedIds].flatMap((goalId) => {
-    for (const linkedId of linkedIdsOf.get(goalId) ?? []) {
-      const pathBack = linkedId === goalId ? null : pathBetween(linkedId, goalId, linkedIdsOf);
-      if (pathBack !== null) return [{ members: pathBack, text: [goalId, ...pathBack].join(" -> ") }];
-    }
-    return [];
+    const loop = loopThrough(goalId, linkedIdsOf);
+    return loop === null ? [] : [{ members: loop.slice(1), text: loop.join(" -> ") }];
   });
   return distinctLoops(loops).map((loop) => `goals would wait for each other in a loop: ${loop.text}`);
 }
@@ -230,7 +224,8 @@ function planLoopFaults(specifications: readonly Item[], linkedIdsOf: ReadonlyMa
 export function linkFaults(specifications: readonly Item[], changedIds: ReadonlySet<string>): string[] {
   const linesOf = new Map(specifications.map((specification) => [specification.id, linkLinesOf(specification, specifications)]));
   const liveIds = new Set(linesOf.keys());
-  const linkedIdsOf = new Map([...linesOf].map(([id, lines]) => [id, lines.flatMap((line) => parseLink(line)?.id ?? [])]));
+  // A goal's link to itself is a fault of its lines, not a loop.
+  const linkedIdsOf = new Map([...linesOf].map(([id, lines]) => [id, lines.flatMap((line) => parseLink(line)?.id ?? []).filter((linkedId) => linkedId !== id)]));
   return [
     ...[...changedIds].flatMap((goalId) => lineFaults(goalId, linesOf.get(goalId) ?? [], liveIds)),
     ...goalLoopFaults(linkedIdsOf, changedIds),

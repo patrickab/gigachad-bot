@@ -15,7 +15,7 @@ import { createHash } from "node:crypto";
 import type { Finding, FindingAnswer } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
 import type { Brainstorm, PointKind } from "./brainstorm.ts";
-import { storePlanRecord } from "./feedback.ts";
+import { storePlanRecord } from "./plan-store.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { answeredFinding, indentedInItem } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";

@@ -23,8 +23,8 @@ import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { sessionsOf } from "./brainstorm.ts";
-import { storePlanRecord } from "./feedback.ts";
 import { readPlanState } from "./plan-state.ts";
+import { storePlanRecord } from "./plan-store.ts";
 
 /** The factory work an agent does; a missing or empty field: none. `plan`: the plan store's name. */
 export interface AgentWork {
