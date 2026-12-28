@@ -8,7 +8,6 @@ numbered file, never an edit to an old one.
 
 from __future__ import annotations
 
-import argparse
 from dataclasses import dataclass
 import hashlib
 import os
@@ -67,20 +66,6 @@ def _applied(connection: psycopg.Connection) -> dict[str, str]:
     return dict(connection.execute(f"SELECT name, checksum FROM {APPLIED_TABLE}").fetchall())
 
 
-def status(url: str) -> list[tuple[SchemaStep, bool]]:
-    """Every shipped step and whether the database has applied it. RuntimeError when an applied one was edited."""
-    with psycopg.connect(url) as connection, connection.transaction():
-        _prepare(connection)
-        applied = _applied(connection)
-        result: list[tuple[SchemaStep, bool]] = []
-        for step in steps():
-            checksum = applied.get(step.name)
-            if checksum is not None and checksum != step.checksum:
-                raise RuntimeError(f"Applied schema step checksum differs: {step.name}")
-            result.append((step, checksum is not None))
-        return result
-
-
 def upgrade(url: str) -> list[str]:
     """Apply all pending steps or none, return their names. RuntimeError when an applied one was edited."""
     with psycopg.connect(url) as connection, connection.transaction():
@@ -101,23 +86,3 @@ def upgrade(url: str) -> list[str]:
             applied_names.append(step.name)
 
         return applied_names
-
-
-def main() -> None:
-    parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("command", choices=("status", "upgrade"))
-    parser.add_argument("--database-url")
-    args = parser.parse_args()
-    url = database_url(args.database_url)
-
-    if args.command == "status":
-        for step, is_applied in status(url):
-            print(f"{'applied' if is_applied else 'pending'} {step.name}")
-        return
-
-    for name in upgrade(url):
-        print(f"applied {name}")
-
-
-if __name__ == "__main__":
-    main()

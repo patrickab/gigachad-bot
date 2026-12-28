@@ -23,12 +23,6 @@ class ChatCleanup:
         released = Released()
         result = await asyncio.to_thread(run, released)
         await asyncio.to_thread(self._references.release, released)
-        for chat_id, _ in released.chats:
-            try:
-                await self._sandbox.delete_chat_state(chat_id=chat_id)
-            except Exception:
-                log.exception("sandbox cleanup failed for chat %s after history deletion", chat_id)
-        # A merged branch's records are gone already, so only the messages of the deleted chats still name its files.
         if released.sandbox_assets:
             try:
                 await self._sandbox.delete_unused_assets(released.sandbox_assets)

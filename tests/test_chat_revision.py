@@ -11,6 +11,7 @@ from backend.routes.deps import get_chat_store, get_project_store
 from backend.server import app
 from lib.content.chat_store import ChatStore, ParentDiverged
 from lib.content.project_store import ProjectStore
+from lib.content.references import Released
 from lib.storage.data_store import StorageConflictError
 from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import project_json
@@ -105,7 +106,7 @@ def test_a_save_without_a_revision_overwrites(client, url) -> None:
 @both_saves
 def test_a_guarded_save_does_not_recreate_a_deleted_chat(client, data_store, url) -> None:
     read_revision = loaded(client)["revision"]
-    ChatStore(data_store=data_store).delete(HISTORY_FILE)
+    ChatStore(data_store=data_store).delete(HISTORY_FILE, released=Released())
     project_before = data_store.read_bytes(project_json(SLUG))
 
     response = client.put(url, json=chat("mine", expected_revision=read_revision))
@@ -197,7 +198,7 @@ def test_a_merge_takes_a_turn_saved_meanwhile_in_the_branch(chats, data_store, b
     child = chats.branch(ROOT, 1)["child_file"]
     before_next_write(lambda: add_turn(data_store, child))
 
-    chats.merge(child)
+    chats.merge(child, released=Released())
 
     assert questions(chats, ROOT) == ["a", "b", "theirs"]
     assert chats.load(child) is None
@@ -208,7 +209,7 @@ def test_a_merge_is_refused_when_its_parent_went_on_meanwhile(chats, data_store,
     before_next_write(lambda: add_turn(data_store, ROOT))
 
     with pytest.raises(ParentDiverged):
-        chats.merge(child)
+        chats.merge(child, released=Released())
 
     assert questions(chats, ROOT) == ["a", "b", "theirs"]
     assert questions(chats, child) == ["a", "b"]
@@ -219,7 +220,7 @@ def test_a_merge_keeps_a_turn_saved_meanwhile_in_a_branch_of_the_merged_one(chat
     grandchild = chats.branch(child, 1)["child_file"]
     before_next_write(lambda: add_turn(data_store, grandchild))
 
-    chats.merge(child)
+    chats.merge(child, released=Released())
 
     assert questions(chats, grandchild) == ["a", "b", "theirs"]
     assert chats.load(grandchild)["parent_id"] == "root"
@@ -278,7 +279,7 @@ def test_deleting_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, dat
     child = chats.branch(ROOT, 1)["child_file"]
     before_next_write(lambda: add_turn(data_store, ROOT))
 
-    chats.delete(child)
+    chats.delete(child, released=Released())
 
     assert questions(chats, ROOT) == ["a", "b", "theirs"]
     assert chats.load(ROOT)["children"] == []
@@ -287,7 +288,7 @@ def test_deleting_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, dat
 def test_a_deleted_chat_takes_a_branch_made_meanwhile_along(chats, data_store, before_next_write) -> None:
     before_next_write(lambda: ChatStore(data_store=data_store).branch(ROOT, 1))
 
-    chats.cascade_delete(ROOT)
+    chats.cascade_delete(ROOT, released=Released())
 
     assert chats.list_histories()["files"] == []
 
@@ -365,7 +366,7 @@ def test_a_merge_with_an_unreadable_sub_branch_is_refused(chats, data_store) -> 
     before = chat_documents(data_store)
 
     with pytest.raises(ValueError, match="cannot be read"):
-        chats.merge(child)
+        chats.merge(child, released=Released())
 
     assert chat_documents(data_store) == before
 
@@ -386,7 +387,7 @@ def before_next_read(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPa
 
 
 def delete_elsewhere(data_store: PostgresDataStore, filename: str) -> Callable[[], object]:
-    return lambda: ChatStore(data_store=data_store).delete(filename)
+    return lambda: ChatStore(data_store=data_store).delete(filename, released=Released())
 
 
 def test_a_merge_passes_over_a_sub_branch_deleted_meanwhile(chats, data_store, before_next_read) -> None:
@@ -394,7 +395,7 @@ def test_a_merge_passes_over_a_sub_branch_deleted_meanwhile(chats, data_store, b
     grandchild = chats.branch(child, 1)["child_file"]
     before_next_read(grandchild, delete_elsewhere(data_store, grandchild))
 
-    chats.merge(child)
+    chats.merge(child, released=Released())
 
     assert chats.list_histories()["files"] == [ROOT]
 
@@ -421,6 +422,6 @@ def test_a_move_goes_on_without_a_branch_deleted_meanwhile(chats, data_store, be
 def test_an_unreadable_chat_can_be_deleted(chats, data_store, delete) -> None:
     make_unreadable(data_store, ROOT)
 
-    delete(chats, ROOT)
+    delete(chats, ROOT, released=Released())
 
     assert not data_store.exists(f"chat/{ROOT}")

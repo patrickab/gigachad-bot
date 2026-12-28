@@ -209,8 +209,8 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Deletion
 
 - `lib/content/references.py` is the one model of what references what. A delete commits first and then releases derived data nobody else references, so a failed delete never loses shared data. It sees only references of the same user in the same database, while workbench folders are shared more widely.
-- A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise, and while a sandbox record names them.
-- Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox state, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
+- A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise.
+- Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox files, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
 - A workbench document's whole folder goes from disk. That is final once the deferred delete has fired.
 - Nothing purges orphans automatically: `python -m lib.content.references --dry-run` (from `src/`) lists them.
 - Deletions in the UI are deferred with one undo. Scheduling the next one or hiding the page commits the pending one.
@@ -253,7 +253,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Sandbox
 
 - The sandbox is the external package `agent-sandbox` (Docker). It runs the scripts of plots, without network, files or secrets.
-- A chat's figures, and the files and records older chats got from the removed workspace agent, are kept as long as a chat shows them (`lib/assistant/sandbox_files.py`).
+- A chat's figures, and the files older chats got from the removed workspace agent, are kept as long as a chat shows them (`lib/assistant/sandbox_files.py`).
 
 ## Agent threads
 
@@ -328,7 +328,6 @@ agent -> MCP tools -> /api/internal -/
 
 - Every thread is registered to its creator before its id reaches a browser.
 - Terminal Pi sessions become the owner's threads (`lib/threads/factory_sessions.py`): a sweep adopts what no user owns once it is a minute old, but never a session the engine calls hidden, as the factory creates its agents' sessions.
-  - Until both hosts ran it, `lib/threads/factory_agents_migration.py` hides the sessions of earlier factory releases, named in `<agent dir>/factory/agent-threads`, and removes that file.
 - Development and production share one engine, so each backend records the threads it creates in a shared file and adoption skips them. Without that record one instance would adopt the other's threads.
 - Side questions (`/btw`) are hidden forks: owned, but in no list.
 
@@ -377,7 +376,7 @@ A session with a workspace is either in its worktree or **reading**: in the repo
 
 - Harness commands and `!` commands also read the main checkout while the merge runs and after the landing. After a release both are refused (409): the work is on the branch, not in the checkout.
 - `place_for_turn` (`lib/threads/thread_workspaces.py`) decides this and holds the thread there until the turn started.
-- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`), not with every message.
+- **What the agent is told of its place** (reads the main checkout, new worktree, back in it, conflict, task it asked a worktree for) is injected context before the message (`engine.add_context`), one thin row in the chat. That it reads is told once per merge state (`thread_workspaces.told_reading`) and again after turns were removed, not with every message.
 - **One place for the fact**: the engine's session file holds the read-only mark beside `cwd`, both written at once, so a crash leaves neither without the other. The backend stores no copy and reads it from the summary (`is_read_only`, `isReadOnly` in JSON). Forks and side questions of a reading session read too.
 - **Every move into the main checkout is read-only** (`engine.move_thread(..., read_only=True)`), also after a release and for the report after a merge. A session found there writable is moved again.
 - **Enforced by a mount, not by the prompt**: the engine starts the session's Pi process through `bwrap` with the checkout, its `.git` included, mounted read-only. Tools, shell, extensions and subagents all get the system's read-only error; every other path stays as it is. `!` commands run with the same mount.

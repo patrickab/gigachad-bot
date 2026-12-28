@@ -14,7 +14,7 @@ from psycopg import OperationalError
 from psycopg.errors import UniqueViolation
 from psycopg.sql import SQL, Identifier
 from psycopg.types.json import Jsonb
-from pydantic import BaseModel, ConfigDict, Field, TypeAdapter
+from pydantic import BaseModel, Field, TypeAdapter
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
@@ -46,22 +46,7 @@ class FollowUpPending(Exception):
         super().__init__("This workspace is still busy with the last review or merge. Wait until that has finished.")
 
 
-_STORED_KEYS = {
-    "review_number": "attempt",
-    "fix_attempt": "attempt",
-    "used_tries": "attempt",
-    "wake_notes": "after_merge",
-    "wakes_in_new_worktree": "new_worktree",
-}
-
-
-class _StoredModel(BaseModel):
-    """Read and written under the `_STORED_KEYS`, created by field name."""
-
-    model_config = ConfigDict(alias_generator=lambda name: _STORED_KEYS.get(name, name), populate_by_name=True)
-
-
-class _FollowUp(_StoredModel):
+class _FollowUp(BaseModel):
     wake_notes: str | None = None  # None: the agent is not woken after the landing
     wakes_in_new_worktree: bool = False
 
@@ -106,13 +91,7 @@ PendingFollowUp = PendingReview | PendingMerge | PendingWake
 _FOLLOW_UP: TypeAdapter[PendingFollowUp] = TypeAdapter(Annotated[PendingFollowUp, Field(discriminator="kind")])
 
 
-def _stored_form(follow_up: PendingFollowUp) -> dict[str, str | int | None]:
-    """The follow-up with every stored key, also those only other kinds use."""
-    unused = {"turn": None, "skips_gates": False, "is_merge_called_off": False}
-    return unused | follow_up.model_dump(mode="json", by_alias=True)
-
-
-class WorktreeRequest(_StoredModel):
+class WorktreeRequest(BaseModel):
     """The change a reading agent asked a worktree for."""
 
     task: str
@@ -286,7 +265,7 @@ def insert_follow_up(pool: ConnectionPool, thread_id: str, follow_up: PendingFol
             cursor = connection.execute(
                 "UPDATE thread_workspaces SET follow_up = %s"
                 " WHERE thread_id = %s AND follow_up IS NULL",
-                (Jsonb(_stored_form(follow_up)), thread_id),
+                (Jsonb(follow_up.model_dump()), thread_id),
             )
     except UniqueViolation as exc:
         raise FollowUpPending from exc
@@ -311,7 +290,7 @@ async def move_follow_up(
     if turn is not None:
         changes["turn"] = turn
     if fix_attempt is not None:
-        changes["attempt"] = fix_attempt
+        changes["fix_attempt"] = fix_attempt
     return await asyncio.to_thread(_update_step, pool, "follow_up", thread_id, from_step, changes)
 
 
@@ -319,7 +298,7 @@ async def move_wake(
     pool: ConnectionPool, thread_id: str, column: WakeColumn, from_step: FollowUpStep, to_step: FollowUpStep, used_tries: int
 ) -> bool:
     """`move_follow_up` for a wake of the agent."""
-    changes: dict[str, str | int] = {"step": to_step, "attempt": used_tries}
+    changes: dict[str, str | int] = {"step": to_step, "used_tries": used_tries}
     return await asyncio.to_thread(_update_step, pool, column, thread_id, from_step, changes)
 
 
@@ -353,7 +332,7 @@ def replace_told_review(pool: ConnectionPool, thread_id: str, merge: PendingMerg
         cursor = connection.execute(
             "UPDATE thread_workspaces SET follow_up = %s WHERE thread_id = %s AND follow_up->>'kind' = 'review'"
             " AND follow_up->>'step' = 'telling' AND follow_up->>'is_merge_called_off' IS DISTINCT FROM 'true'",
-            (Jsonb(_stored_form(merge)), thread_id),
+            (Jsonb(merge.model_dump()), thread_id),
         )
     return cursor.rowcount == 1
 
@@ -399,7 +378,7 @@ def reinstate_merge(pool: ConnectionPool, thread_id: str) -> bool:
     """Whether a called-off merge follows its review again; not once the review's result is being told."""
     with pool.connection() as connection:
         cursor = connection.execute(
-            "UPDATE thread_workspaces SET follow_up = follow_up || %s, review_rounds = (follow_up->>'attempt')::int"
+            "UPDATE thread_workspaces SET follow_up = follow_up || %s, review_rounds = (follow_up->>'review_number')::int"
             " WHERE thread_id = %s AND follow_up->>'kind' = 'review' AND follow_up->>'step' IN ('starting', 'reviewing')"
             " AND follow_up->>'is_merge_called_off' = 'true'",
             (Jsonb({"is_merge_called_off": False}), thread_id),
@@ -432,12 +411,12 @@ def _delete_planned_turn(pool: ConnectionPool, thread_id: str) -> bool:
 def settle_with_ended_workspace(connection: Connection, workspace_id: str, *, is_landed: bool) -> None:
     """End the workspace's follow-up; a landed merge whose agent is to be woken becomes its `PendingWake`."""
     if is_landed:
-        merge_keys_kept = {"after_merge", "new_worktree"}
-        wake = {key: value for key, value in _stored_form(PendingWake()).items() if key not in merge_keys_kept}
+        merge_only_fields = list(PendingMerge.model_fields.keys() - PendingWake.model_fields.keys())
+        wake = PendingWake().model_dump(exclude=set(_FollowUp.model_fields))
         connection.execute(
-            "UPDATE thread_workspaces SET follow_up = follow_up || %s WHERE workspace_id = %s"
-            " AND follow_up->>'kind' = 'fix' AND follow_up->>'after_merge' IS NOT NULL",
-            (Jsonb(wake), workspace_id),
+            "UPDATE thread_workspaces SET follow_up = (follow_up - %s::text[]) || %s WHERE workspace_id = %s"
+            " AND follow_up->>'kind' = 'fix' AND follow_up->>'wake_notes' IS NOT NULL",
+            (merge_only_fields, Jsonb(wake), workspace_id),
         )
     connection.execute(
         "UPDATE thread_workspaces SET follow_up = NULL WHERE workspace_id = %s AND follow_up IS NOT NULL"
@@ -453,7 +432,7 @@ def worktree_request_of(pool: ConnectionPool, thread_id: str) -> WorktreeRequest
 
 
 def store_worktree_request(pool: ConnectionPool, thread_id: str, request: WorktreeRequest) -> None:
-    stored = Jsonb(request.model_dump(by_alias=True))
+    stored = Jsonb(request.model_dump())
     with pool.connection() as connection:
         connection.execute("UPDATE thread_workspaces SET worktree_request = %s WHERE thread_id = %s", (stored, thread_id))
 

@@ -382,19 +382,19 @@ def _require_stand_in_answers(state: PreviewState, thread_folder: Path) -> None:
 
 def _offer_in_folder_picker(state: PreviewState, thread_folder: Path) -> None:
     status, answer = _post(state, "/api/fileroots/roots", {"path": str(thread_folder)})
-    if status != 200:
+    if status >= 400:
         raise PreviewError(f"The preview does not offer {thread_folder} for a thread: {status} {answer}")
 
 
 def _post(state: PreviewState, path: str, body: dict) -> tuple[int, object]:
-    """Status and JSON answer of the preview's backend, the text of an error that is no JSON."""
+    """Status and JSON answer of the preview's backend: None without a body, the text of an error that is no JSON."""
     request = urllib.request.Request(
         f"http://{LOOPBACK}:{state.ports[BACKEND]}{path}", data=json.dumps(body).encode(),
         headers={"Content-Type": "application/json"},
     )
     try:
         with DIRECT_OPENER.open(request, timeout=BACKEND_TIMEOUT_SECONDS) as response:
-            return response.status, json.load(response)
+            return response.status, json.loads(response.read() or "null")
     except urllib.error.HTTPError as exc:
         text = exc.read().decode(errors="replace")
         try:

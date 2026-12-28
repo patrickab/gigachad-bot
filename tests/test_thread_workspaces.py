@@ -185,10 +185,6 @@ class FakeEngine:
         self.cwd_by_thread[fork_id] = self.cwd_by_thread[thread_id]
         return _summary(fork_id, self.cwd_by_thread[thread_id])
 
-    async def require_move(self, thread_id: str) -> None:
-        if self.is_outdated:
-            raise engine.EngineOutdated("no method")
-
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         return [_summary("busy", "/w", "running"), _summary("idle", "/w")]
 
@@ -197,7 +193,7 @@ class FakeEngine:
         if self.move_failure is not None:
             raise self.move_failure
         if self.is_outdated:
-            raise engine.EngineOutdated("no option readOnly")
+            raise engine.EngineOutdated("no method")
         self.on_move(thread_id)
         self.cwd_by_thread[thread_id] = str(folder)
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
@@ -314,7 +310,6 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "get_thread",
         "interrupt",
         "fork",
-        "require_move",
         "list_sessions",
         "move_thread",
         "checkpoints",
@@ -1056,7 +1051,7 @@ def test_a_repeat_during_the_first_attempt_waits_for_it_and_changes_nothing(clie
             with pool.connection() as connection:
                 connection.execute(
                     "UPDATE thread_workspaces SET follow_up = %s WHERE thread_id = %s",
-                    (Jsonb(planned_turn.model_dump(mode="json", by_alias=True)), thread_id),
+                    (Jsonb(planned_turn.model_dump()), thread_id),
                 )
             factory.view["behind"] = 1
             asked_before = len(fake_engine.asked_keys)
@@ -1489,22 +1484,16 @@ def test_a_failed_move_releases_the_fresh_workspace_and_the_next_message_tries_a
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
 
 
-@pytest.mark.parametrize(("ended_state", "reopened"), [("landed", 0), ("released", 1)])
-def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(
-    client, folders, fake_engine, factory, ended_state, reopened
-):
+def test_an_outdated_engine_refuses_the_message_and_keeps_no_fresh_workspace(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
-    factory.end(ended_state)
+    factory.end("released")
     fake_engine.is_outdated = True
 
     refused = _send(client, thread_id, "go on")
 
     message = "The engine must be updated before this session can go on, and 1 session is still running"
     assert (refused.status_code, refused.json()["detail"]) == (503, {"code": "engine_outdated", "message": message})
-    assert factory.actions().count("workspaces.open") == 1  # the start
-    fake_engine.is_outdated = False
-    assert _send(client, thread_id, "go on").status_code == 204
-    assert factory.reopened == reopened
+    assert factory.calls[-1] == ("workspaces.release", {"id": "ws-2"})
 
 
 def test_a_task_told_with_a_refused_send_is_not_told_again(client, folders, fake_engine, factory, pool):
@@ -1536,16 +1525,16 @@ def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(cli
     assert "You now read the main checkout" in reading and "You are back in your worktree" in back
 
 
-def test_a_rewound_session_is_told_again_that_it_reads(client, folders, fake_engine, factory, monkeypatch):
-    async def rewind(*_args: object) -> None:
-        pass
+def test_a_session_is_told_again_that_it_reads_after_a_turn_was_removed(client, folders, fake_engine, factory, monkeypatch):
+    async def remove_turn(_thread_id: str, turn: str, *_args: object) -> list[str]:
+        return [turn]
 
-    monkeypatch.setattr(engine, "rewind", rewind)
+    monkeypatch.setattr(engine, "remove_turn", remove_turn)
     thread_id = _start(client, folders)
     factory.end("landed")
     _send(client, thread_id, "what changed?")
-    body = {"checkpointId": "cp-1", "restoreFiles": False}
-    assert client.post(f"/api/threads/{thread_id}/rewind", json=body).status_code == 204
+    body = {"turn": "t1", "restoreFiles": False}
+    assert client.post(f"/api/threads/{thread_id}/remove-turn", json=body).status_code == 200
     _send(client, thread_id, "and why?")
 
     assert ["You now read the main checkout" in text for text in fake_engine.added] == [True, True]

@@ -281,7 +281,7 @@ def test_the_configuration_of_a_thread_without_record_answers_404(fake, client, 
 def test_the_defaults_route_answers_what_a_new_thread_resolves_to(fake, client, resolution, model_place):
     fake.resolution = resolution
 
-    response = client.get("/api/threads/defaults", params={"cwd": "/repo", "role": "review"})
+    response = client.get("/api/threads/defaults", params={"cwd": "/repo"})
 
     assert response.json() == {"harness": "pi", "model": "anthropic/opus", "thinking": None, "modelPlace": model_place}
-    assert fake.calls == [("resolve", ("/repo", "review", None))]
+    assert fake.calls == [("resolve", ("/repo", "coding", None))]

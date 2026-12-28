@@ -532,7 +532,6 @@ async def kept_in_place(pool: ConnectionPool, thread_id: str) -> AsyncIterator[N
 
 async def _continue_in_fresh_workspace(pool: ConnectionPool, thread_id: str, ended: ThreadWorkspace) -> ThreadWorkspace:
     """Open the idle thread a workspace that follows its *ended* one and move it there."""
-    await engine.require_move(thread_id)  # else each try on an outdated engine would open a worktree first
     owner = await asyncio.to_thread(thread_owners.owner_of, pool, thread_id)
     opened = await _open_next_workspace(ended, str(owner))
     if opened is None:

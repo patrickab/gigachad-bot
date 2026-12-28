@@ -2,7 +2,7 @@
 import { afterEach, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import { markThreadRead, resetResources, sessionRowList, threadWorkspaceResource } from "@/lib/client"
+import { markThreadRead, resetResources, sessionRowsResource, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
@@ -94,7 +94,7 @@ it("keeps an unread session past the hour until it is read", async () => {
   api.threads = [thread("finished", 300 * MINUTE), thread("seen", 300 * MINUTE)]
   await renderInbox([])
   api.threads = [thread("finished", 90 * MINUTE), api.threads[1]]
-  await act(async () => { sessionRowList().invalidate() })
+  await act(async () => { sessionRowsResource.invalidate() })
   await waitFor(() => expect(cards()).toEqual(["finished"]))
   act(() => markThreadRead("finished"))
   expect(cards()).toEqual([])
@@ -110,7 +110,7 @@ it("archives a card, closes the front tab's session, and shows the card again on
   expect(dropItem).toHaveBeenCalled()
 
   api.threads = api.threads.map((listed) => ({ ...listed, archived: false }))
-  await act(async () => { sessionRowList().invalidate() })
+  await act(async () => { sessionRowsResource.invalidate() })
   await waitFor(() => expect(cards()).toEqual(["front", "other"]))
 })
 
@@ -148,7 +148,7 @@ it("keeps the typed name while the session changes its group or grows too old", 
   fireEvent.change(field, { target: { value: "Roadmap" } })
 
   api.threads = [thread("other", 300 * MINUTE), { ...thread("still", MINUTE), status: "waiting" }]
-  await act(async () => { sessionRowList().invalidate() })
+  await act(async () => { sessionRowsResource.invalidate() })
   await waitFor(() => expect(screen.getByRole("region", { name: "Needs you" })).toBeInTheDocument())
   expect(screen.getByRole("textbox", { name: "Name of other" })).toBe(field)
   expect(field).toHaveValue("Roadmap")

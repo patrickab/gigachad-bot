@@ -6,7 +6,6 @@ from fastapi import APIRouter, Depends, File, HTTPException, Query, UploadFile
 
 from backend.http_plumbing import http_errors
 from backend.routes.deps import get_asset_store, get_references
-from backend.routes.schemas import StatusResponse
 from lib.content.attachments import AttachResult, ChatUploads
 from lib.content.references import References, Released
 from lib.storage.asset_store import AssetStore
@@ -45,14 +44,14 @@ async def parse_attachments(
         return await ChatUploads(assets, chat_id, slug).parse(filenames)
 
 
-@router.delete("/chat/{chat_id}/att/{filename:path}", response_model=StatusResponse)
+@router.delete("/chat/{chat_id}/att/{filename:path}", status_code=204)
 def delete_single_file(
     chat_id: str,
     filename: str,
     slug: str | None = Query(default=None),
     assets: AssetStore = Depends(get_asset_store),
     references: References = Depends(get_references),
-) -> dict[str, str]:
+) -> None:
     """Delete an upload, and its library PDF, extraction and annotations unless something else uses them."""
     uploads = ChatUploads(assets, chat_id, slug)
     with http_errors(_INVALID_FILENAME):
@@ -60,4 +59,3 @@ def delete_single_file(
     if key is None:
         raise HTTPException(status_code=404, detail="File not found")
     references.release(Released(owned={key}))
-    return {"status": "ok"}

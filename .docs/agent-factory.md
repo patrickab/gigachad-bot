@@ -239,8 +239,6 @@ Deeper behavior from here on.
   - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the factory
     creates them hidden in the engine, and the backend's sweep adopts no hidden session (`src/lib/threads/factory_sessions.py`).
     They are read in the factory's views. Threads the owner starts himself stay listed
-  - Agents of earlier releases are named in `<agent dir>/factory/agent-threads` instead: a one-time migration
-    (`src/lib/threads/factory_agents_migration.py`) hides them in the engine and then removes the file
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
     a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, or of the
     one that creates them hidden, deploy the backend first, else it adopts the agents' sessions
@@ -262,8 +260,8 @@ Deeper behavior from here on.
     (`lib/factory_client/factory_agent_sessions.py`); answers its threads' messages, oldest thread first, preceded by
     what its own file holds beside the factory's log entries. 404 with a sentence of its own while no thread file exists
   - Any other session (written before threads): its own file
-- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call` and `GET /api/factory/actions`
-  run the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
+- **Backend** (`routes/factory.py`, `lib/factory_client/factory_cli.py`): `POST /api/factory/call`
+  runs the `factory` CLI once per call (`factory <action> - --call`, params on stdin; an optional `origin` becomes that
   run's `PI_SESSION_ID`), in the release current at that call's start, so no factory update needs a restart; a pass
   through (a refusal keeps the core's `detail`). It stores no factory state and imports no factory module. The CLI
   and the runners it starts inherit the backend's environment (unit `PATH` as genai-host's) minus its database and
@@ -796,7 +794,7 @@ thread-workspaces).
   transcript notice of the landing or release
   - After a release, `!` commands and harness commands are refused until the next message opened a fresh one: the work is
     on the branch, not in the main checkout. After a landing they read the main checkout
-  - Not guarded: rewind, context reads and dialog answers
+  - Not guarded: removing turns, context reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload

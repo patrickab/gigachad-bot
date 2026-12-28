@@ -56,7 +56,6 @@ VALID_CHANGES = [
     ("POST", "/remove-turn", {"turn": "t1"}),
     ("POST", "/fork", {"checkpointId": "cp-1"}),
     ("POST", "/side-questions", None),
-    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("POST", "/workspace/review", None),
     ("POST", "/workspace/land", None),
     ("POST", "/workspace/retry", None),
@@ -97,7 +96,6 @@ def effects(monkeypatch, tmp_path: Path) -> list[str]:
     for name in (*changes, "require_deletable", "answer_dialog"):
         fake_engine(name)
     fake_engine("inject", "t1")
-    fake_engine("rewind")
     fake_engine("remove_turn", ["t1"])
     fake_engine("fork", _summary("forked", tmp_path))
     fake_engine("checkpoints", [engine.Checkpoint(id="cp-1", turn="t1", at="2026-11-19T10:06:00Z")])

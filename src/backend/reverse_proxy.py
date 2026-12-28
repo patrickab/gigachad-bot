@@ -1,7 +1,7 @@
 """Relays HTTP answers and WebSockets between the browser and a server behind the backend."""
 
 import asyncio
-from collections.abc import Callable
+from collections.abc import Callable, Coroutine
 import contextlib
 
 import httpx
@@ -40,20 +40,22 @@ async def _upstream_to_browser(websocket: WebSocket, upstream: ClientConnection)
             await websocket.send_text(message)
 
 
+async def relay_until_first_ends(*relays: Coroutine[None, None, None] | asyncio.Task[None]) -> None:
+    """Run *relays* until the first one ends or fails, then cancel the others and wait for all of them."""
+    tasks = [asyncio.ensure_future(relay) for relay in relays]
+    try:
+        await asyncio.wait(tasks, return_when=asyncio.FIRST_COMPLETED)
+    finally:
+        for task in tasks:
+            task.cancel()
+        await asyncio.gather(*tasks, return_exceptions=True)
+
+
 async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> None:
     """Accept *websocket* and relay both ways until either side closes, then close both."""
     try:
         await websocket.accept(subprotocol=upstream.subprotocol)
-        relays = [
-            asyncio.create_task(_browser_to_upstream(websocket, upstream)),
-            asyncio.create_task(_upstream_to_browser(websocket, upstream)),
-        ]
-        try:
-            await asyncio.wait(relays, return_when=asyncio.FIRST_COMPLETED)
-        finally:
-            for relay in relays:
-                relay.cancel()
-            await asyncio.gather(*relays, return_exceptions=True)
+        await relay_until_first_ends(_browser_to_upstream(websocket, upstream), _upstream_to_browser(websocket, upstream))
     except (WebSocketDisconnect, ConnectionClosed, RuntimeError):
         pass
     finally:

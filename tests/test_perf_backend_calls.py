@@ -1,3 +1,5 @@
+"""Tests of the performance records and traces of the backend's calls to programs and genai-host."""
+
 from collections.abc import Iterator
 import json
 from pathlib import Path
@@ -63,23 +65,15 @@ def gateway_traces(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
         traces.append(request.headers.get("x-trace-id"))
         if not request.url.path.endswith("/chat/completions"):
             return httpx.Response(200, json={})
-        if json.loads(request.content).get("stream"):
-            return httpx.Response(200, content=b"data: [DONE]\n\n")
-        message = {"role": "assistant", "content": "a"}
-        choices = [{"index": 0, "finish_reason": "stop", "message": message}]
-        return httpx.Response(200, json={"id": "c", "object": "chat.completion", "created": 0, "model": "m", "choices": choices})
+        return httpx.Response(200, content=b"data: [DONE]\n\n")
 
     transport = httpx.MockTransport(handle)
-
-    def client(base_url: str, api_key: str) -> openai.OpenAI:
-        return openai.OpenAI(base_url=base_url, api_key=api_key, http_client=httpx.Client(transport=transport))
 
     def async_client(base_url: str, api_key: str) -> openai.AsyncOpenAI:
         return openai.AsyncOpenAI(base_url=base_url, api_key=api_key, http_client=httpx.AsyncClient(transport=transport))
 
     monkeypatch.setattr(genai_host, "token", lambda: "gateway-token")
     monkeypatch.setattr(genai_host, "_transport", transport)
-    monkeypatch.setattr(completions, "_client", client)
     monkeypatch.setattr(completions, "_async_client", async_client)
     return traces
 
@@ -87,21 +81,17 @@ def gateway_traces(monkeypatch: pytest.MonkeyPatch) -> list[str | None]:
 async def test_every_request_to_genai_host_carries_the_trace(gateway_traces: list[str | None]) -> None:
     with perf.action("trace-of-browser"):
         await genai_host.send_request("GET", "/logins")
-        completions.text("anthropic/claude-haiku-5-5", [])
         [part async for part in completions.stream_text("anthropic/claude-haiku-5-5", [])]
 
-    assert gateway_traces == ["trace-of-browser"] * 3
+    assert gateway_traces == ["trace-of-browser"] * 2
 
 
 async def test_a_completions_time_counts_as_model_time_of_the_action(
     perf_dir: Path, gateway_traces: list[str | None]
 ) -> None:
-    with perf.action(None) as whole:
-        completions.text("anthropic/claude-haiku-5-5", [])
-    with perf.action(None) as streamed:
+    with perf.action(None) as action:
         [part async for part in completions.stream_text("anthropic/claude-haiku-5-5", [])]
 
-    records = written_records(perf_dir)
-    assert [(record["area"], record["name"]) for record in records] == [("model.completion", "anthropic/claude-haiku-5-5")] * 2
-    for action, record in zip((whole, streamed), records, strict=True):
-        assert action.model_ms >= record["ms"] > 0
+    (record,) = written_records(perf_dir)
+    assert (record["area"], record["name"]) == ("model.completion", "anthropic/claude-haiku-5-5")
+    assert action.model_ms >= record["ms"] > 0

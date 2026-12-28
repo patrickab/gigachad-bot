@@ -5,7 +5,7 @@ A socket closed with 1012 may have missed a change: the browser connects anew an
 
 import asyncio
 from collections.abc import AsyncIterator, Callable
-from contextlib import AbstractAsyncContextManager, suppress
+from contextlib import AbstractAsyncContextManager
 from datetime import datetime
 import logging
 from typing import Literal, cast
@@ -17,6 +17,7 @@ from psycopg_pool import ConnectionPool
 from pydantic import JsonValue, TypeAdapter, ValidationError
 from starlette import status
 
+from backend import sync
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, thread_sends
 from lib.threads.decision_asks import decision_changes
@@ -33,7 +34,6 @@ CURSOR_EXPIRED = "cursor_expired"
 INVALID_INPUT = "invalid_input"
 # Engine events after which the thread's summary differs. An open dialog makes a thread `waiting`.
 SUMMARY_EVENT_TYPES = frozenset({"session.updated", "session.deleted", "dialog.requested", "dialog.ended"})
-CHANGES_LISTEN_RETRY_SECONDS = 5
 
 Frame = dict[str, JsonValue]
 
@@ -149,7 +149,7 @@ ClientFrame = TypeAdapter[SubscribeFrame | UnsubscribeFrame](SubscribeFrame | Un
 _connections_by_user: dict[UUID, set[_ThreadConnection]] = {}
 
 
-class _ChangeRelay[Payload]:
+class _ChangeRelay[Payload](sync.ChangeListener[Payload]):
     """Tells this process's sockets of one kind of change, whichever backend process made it.
 
     - *frame_of* turns a change into `(thread id, frame)` for the sockets subscribed to that thread or `(None, frame)` for
@@ -165,61 +165,27 @@ class _ChangeRelay[Payload]:
         *,
         changes_summary: bool = False,
     ) -> None:
-        self._frame_type = frame_type
-        self._changes = changes
+        super().__init__(frame_type, changes)
         self._frame_of = frame_of
         self._changes_summary = changes_summary
-        self._task: asyncio.Task[None] | None = None
 
-    async def start(self, pool: ConnectionPool) -> None:
-        """Listen unless already listening; returns once it does or its first attempt failed."""
-        if self._task is not None:
-            return
-        has_tried = asyncio.Event()
-        self._task = asyncio.create_task(self._relay_forever(pool, has_tried))
-        await has_tried.wait()
+    async def _handle(self, pool: ConnectionPool, payload: Payload) -> None:
+        thread_id, frame = self._frame_of(payload)
+        if frame is not None:
+            self._announce(thread_id, frame)
+        if self._changes_summary and thread_id is not None:
+            await _announce_to_owner(pool, thread_id)
 
-    async def stop(self) -> None:
-        task, self._task = self._task, None
-        if task is None:
-            return
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
-
-    async def _relay_forever(self, pool: ConnectionPool, has_tried: asyncio.Event) -> None:
-        has_missed_changes = False
-        while True:
-            try:
-                async with self._changes(pool) as payloads:
-                    if has_missed_changes:
-                        # Postgres repeats nothing. Only now: a page that read before the LISTEN could miss a change again
-                        _reconnect_all_sockets()
-                        has_missed_changes = False
-                    has_tried.set()
-                    async for payload in payloads:
-                        thread_id, frame = self._frame_of(payload)
-                        if frame is not None:
-                            self._announce(thread_id, frame)
-                        if self._changes_summary and thread_id is not None:
-                            await _announce_to_owner(pool, thread_id)
-            except Exception:
-                log.exception("Listening for %s failed; retrying", self._frame_type)
-            has_missed_changes = True
-            has_tried.set()
-            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
+    def _disconnect_consumers(self) -> None:
+        for connections in _connections_by_user.values():
+            for connection in connections:
+                connection.request_reconnect()
 
     def _announce(self, thread_id: str | None, frame: Frame) -> None:
         for connections in _connections_by_user.values():
             for connection in connections:
                 if thread_id is None or thread_id in connection.subscriptions:
                     connection.post(frame)
-
-
-def _reconnect_all_sockets() -> None:
-    for connections in _connections_by_user.values():
-        for connection in connections:
-            connection.request_reconnect()
 
 
 def _changed_frame(frame_type: str) -> Callable[[str], tuple[str, Frame]]:
@@ -271,34 +237,24 @@ def _is_subscribed_by(user_id: UUID, thread_id: str) -> bool:
     return any(thread_id in connection.subscriptions for connection in _connections_by_user.get(user_id, ()))
 
 
-async def _announce_to_owner(pool: ConnectionPool, thread_id: str) -> None:
+async def _announce_to_owner(pool: ConnectionPool, thread_id: str, *, skip_subscribed: bool = False) -> None:
+    """Tell the owner's sockets that the thread's summary changed, unless *skip_subscribed* and one of them follows it."""
     for user_id in _users_with_sockets():
+        if skip_subscribed and _is_subscribed_by(user_id, thread_id):
+            continue
         if await asyncio.to_thread(ThreadOwners(pool, user_id).is_listed, thread_id):
             announce_changed(user_id, thread_id)
 
 
-class _SummaryWatch:
+class _SummaryWatch(sync.BackgroundWatch):
     """Sends `threads_changed` for engine events that change the summary of a listed thread.
 
     After a gap that the engine cannot replay it announces every listed thread of the users with a socket here.
     """
 
-    def __init__(self) -> None:
-        self._task: asyncio.Task[None] | None = None
-
-    def start(self, pool: ConnectionPool) -> None:
-        if self._task is None:
-            self._task = asyncio.create_task(self._watch_forever(pool))
-
-    async def stop(self) -> None:
-        task, self._task = self._task, None
-        if task is None:
-            return
-        task.cancel()
-        with suppress(asyncio.CancelledError):
-            await task
-
-    async def _watch_forever(self, pool: ConnectionPool) -> None:
+    async def _watch_forever(self, pool: ConnectionPool, is_ready: asyncio.Event) -> None:
+        # At once: a browser's socket is served without waiting for the engine
+        is_ready.set()
         cursor: engine.Cursor | None = None
         has_missed_events = False
         while True:
@@ -309,7 +265,8 @@ class _SummaryWatch:
                     has_missed_events = False
                 async for event in stream:
                     if event.get("type") in SUMMARY_EVENT_TYPES:
-                        await self._announce_to_owner(pool, str(event.get("session")))
+                        # A subscribed thread's own relay announces it
+                        await _announce_to_owner(pool, str(event.get("session")), skip_subscribed=True)
                     cursor = str(event["cursor"])
             except engine.EngineRejected as exc:
                 if _is_refused_resume(exc, cursor):
@@ -321,15 +278,7 @@ class _SummaryWatch:
                 log.exception("Watching all threads' events failed; retrying")
             # Without a cursor nothing replays what happens until the stream stands again.
             has_missed_events = has_missed_events or cursor is None
-            await asyncio.sleep(CHANGES_LISTEN_RETRY_SECONDS)
-
-    async def _announce_to_owner(self, pool: ConnectionPool, thread_id: str) -> None:
-        for user_id in _users_with_sockets():
-            # The subscription's relay announces it
-            if _is_subscribed_by(user_id, thread_id):
-                continue
-            if await asyncio.to_thread(ThreadOwners(pool, user_id).is_listed, thread_id):
-                announce_changed(user_id, thread_id)
+            await asyncio.sleep(sync.RETRY_SECONDS)
 
     async def _announce_all_listed(self, pool: ConnectionPool) -> None:
         for user_id in _users_with_sockets():
@@ -369,7 +318,7 @@ async def serve(websocket: WebSocket, pool: ConnectionPool, user_id: UUID) -> No
     try:
         for relay in _change_relays:
             await relay.start(pool)
-        _summary_watch.start(pool)
+        await _summary_watch.start(pool)
         async for text in websocket.iter_text():
             try:
                 frame = ClientFrame.validate_json(text)
