@@ -131,7 +131,7 @@ export function SidebarTakeoverContent({ claim, title, detail, children }: {
       <IconButton icon={ArrowLeft} label="Back to navigation" onClick={() => claim.show({ isCovering: false })} />
       <div className="min-w-0 flex-1">
         <div className="truncate text-sm font-medium leading-tight text-ink">{title}</div>
-        {detail && <div className="truncate text-[10px] leading-tight text-ink-faint" title={detail}>{detail}</div>}
+        {detail && <div className="truncate text-[10px] leading-tight text-ink-faint">{detail}</div>}
       </div>
       <PanelToggleButton side="left" open onClick={() => claim.show({ isOpen: false })} openLabel="Open sidebar" closeLabel="Close sidebar" />
     </div>

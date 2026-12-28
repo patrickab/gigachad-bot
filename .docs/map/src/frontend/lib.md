@@ -144,7 +144,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](lib/utils.ts.md#interface-cn) | function | ×155 | ×443 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](lib/utils.ts.md#interface-cn) | function | ×155 | ×440 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](lib/utils.ts.md#interface-errorMessage) | function | ×69 | ×93 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:31-33` |
 | [`describeError`](lib/utils.ts.md#interface-describeError) | function | ×55 | ×75 |  | `src/frontend/lib/utils.ts:26-28` |
 | [`baseName`](lib/paths.ts.md#interface-baseName) | function | ×48 | ×76 |  | `src/frontend/lib/paths.ts:3-6` |
@@ -170,7 +170,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`liveThread`](lib/client/state/liveThread.ts.md#interface-liveThread) | re-export | ×16 | ×20 | from src/frontend/lib/client/state/liveThread.ts | `src/frontend/lib/client/index.ts:24` |
 | [`liveThread`](lib/client/state/liveThread.ts.md#interface-liveThread) | function | ×16 | ×20 |  | `src/frontend/lib/client/state/liveThread.ts:85-92` |
 | [`CanvasDocument`](lib/domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:75-82` |
-| [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×32 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
+| [`formatDuration`](lib/domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
 | [`isInside`](lib/paths.ts.md#interface-isInside) | function | ×15 | ×24 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
 | [`isRecord`](lib/utils.ts.md#interface-isRecord) | function | ×14 | ×42 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:74-76` |
 | [`FactoryTask`](lib/domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`; an older factory lists whole tasks. | `src/frontend/lib/domain/factory.ts:99` |
@@ -793,7 +793,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`FactoryReadAction`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAction) | type | ×1 | ×1 |  | `src/frontend/lib/client/state/factoryReads.ts:16` |
 | [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | re-export | ×1 | ×2 | from src/frontend/lib/client/state/factoryReads.ts | `src/frontend/lib/client/index.ts:21` |
 | [`FactoryReadAnswers`](lib/client/state/factoryReads.ts.md#interface-FactoryReadAnswers) | type | ×1 | ×2 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:14` |
-| [`FactoryReleaseStatus`](lib/domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×5 |  | `src/frontend/lib/domain/factory.ts:21` |
+| [`FactoryReleaseStatus`](lib/domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×6 |  | `src/frontend/lib/domain/factory.ts:21` |
 | [`FactoryRepoAdd`](lib/domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:24-27` |
 | [`FactoryRepoSettings`](lib/domain/factory.ts.md#interface-FactoryRepoSettings) | interface | ×1 | ×6 | `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. | `src/frontend/lib/domain/factory.ts:55-60` |
 | [`FactoryResolvedSettings`](lib/domain/factory.ts.md#interface-FactoryResolvedSettings) | type | ×1 | ×2 | A repo's settings over the defaults. | `src/frontend/lib/domain/factory.ts:50` |
@@ -926,7 +926,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`SignInQuestion`](lib/client/api/logins.ts.md#interface-SignInQuestion) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/logins.ts:9` |
 | [`SignInQuestion`](lib/client/api/logins.ts.md#interface-SignInQuestion) | re-export | ×1 | ×1 | from src/frontend/lib/client/api/logins.ts | `src/frontend/lib/client/index.ts:9` |
 | [`SkillSummary`](lib/domain/threads.ts.md#interface-SkillSummary) | type | ×1 | ×1 | A skill of the user's library, called as `$&lt;name>`. | `src/frontend/lib/domain/threads.ts:252` |
-| [`SpecificationOutcome`](lib/factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×1 | ×7 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1000-1006` |
+| [`SpecificationOutcome`](lib/factory-answers/answers.ts.md#interface-SpecificationOutcome) | type | ×1 | ×6 | A specification's inputs against its outcome; `inputs` null: its plan has no spec inputs recorded, `durationMs` null… | `src/frontend/lib/factory-answers/answers.ts:1000-1006` |
 | [`StandstillFigure`](lib/factory-answers/answers.ts.md#interface-StandstillFigure) | type | ×1 | ×5 | The standstills of a plan ("" without one) by one cause that began in one week; `ms`: summed. | `src/frontend/lib/factory-answers/answers.ts:1228-1235` |
 | [`StandstillInsight`](lib/factory-answers/answers.ts.md#interface-StandstillInsight) | type | ×1 | ×1 | How often and how long waves stood still: stretches of at least 5 minutes in which nothing of a wave ran, nobody was… | `src/frontend/lib/factory-answers/answers.ts:1237-1243` |
 | [`StoreItemIdentity`](lib/client/api/library.ts.md#interface-StoreItemIdentity) | type | ×1 | ×2 | What tells an item from every other, installed or not. | `src/frontend/lib/client/api/library.ts:11` |
@@ -1513,7 +1513,7 @@ Every page that uses the data layer installs the adapter from `clientSetup.ts` b
 | [`zettelkastenNotes`](lib/client/api/zettelkasten.ts.md#interface-zettelkastenNotes) | re-export | ×1 | ×2 | from src/frontend/lib/client/api/zettelkasten.ts | `src/frontend/lib/client/index.ts:9` |
 | [`zoomCamera`](lib/domain/viewport.ts.md#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×443 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×440 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])
@@ -1676,7 +1676,7 @@ export function liveThread(threadId: string): LiveThread
 export interface CanvasDocument
 ```
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×32 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×30 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -5775,7 +5775,7 @@ export type FactoryReadAnswers
 
 The factory reads views share, by action, with the answer each gives.
 
-**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×1 files · ×5 uses
+**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×1 files · ×6 uses
 
 ```ts
 export type FactoryReleaseStatus
@@ -6641,7 +6641,7 @@ export type SkillSummary
 
 A skill of the user's library, called as `$<name>`.
 
-**`SpecificationOutcome`** · `src/frontend/lib/factory-answers/answers.ts:1000-1006` · type · ×1 files · ×7 uses
+**`SpecificationOutcome`** · `src/frontend/lib/factory-answers/answers.ts:1000-1006` · type · ×1 files · ×6 uses
 
 ```ts
 export type SpecificationOutcome

@@ -129,7 +129,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`ThreadItem`](domain/threads.ts.md#interface-ThreadItem) | type | ×17 | ×97 | One item of a transcript as every agent view shows it, whatever harness ran the thread. | `src/frontend/lib/domain/threads.ts:188-211` |
 | [`formatCost`](domain/factory.ts.md#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:239-241` |
 | [`CanvasDocument`](domain/canvasDocument.ts.md#interface-CanvasDocument) | interface | ×15 | ×51 |  | `src/frontend/lib/domain/canvasDocument.ts:75-82` |
-| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×32 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
+| [`formatDuration`](domain/factory.ts.md#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
 | [`Message`](domain/types.ts.md#interface-Message) | type | ×13 | ×82 |  | `src/frontend/lib/domain/types.ts:143-150` |
 | [`FactoryTask`](domain/factory.ts.md#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`; an older factory lists whole tasks. | `src/frontend/lib/domain/factory.ts:99` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | type | ×11 | ×21 | The model a thread runs; `thinking` is null for the harness's own level. | `src/frontend/lib/domain/threads.ts:80` |
@@ -371,7 +371,7 @@ Many shapes come from the generated API schema, sometimes narrowed by assertion 
 | [`FactoryPlanSpecification`](domain/factory.ts.md#interface-FactoryPlanSpecification) | type | ×1 | ×1 | `cost` is in dollars, `waves` are tags, oldest first. | `src/frontend/lib/domain/factory.ts:200` |
 | [`FactoryPlanWave`](domain/factory.ts.md#interface-FactoryPlanWave) | type | ×1 | ×3 | `cost` is in dollars. | `src/frontend/lib/domain/factory.ts:202` |
 | [`FactoryPromotion`](domain/factory.ts.md#interface-FactoryPromotion) | type | ×1 | ×1 |  | `src/frontend/lib/domain/factory.ts:20` |
-| [`FactoryReleaseStatus`](domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×5 |  | `src/frontend/lib/domain/factory.ts:21` |
+| [`FactoryReleaseStatus`](domain/factory.ts.md#interface-FactoryReleaseStatus) | type | ×1 | ×6 |  | `src/frontend/lib/domain/factory.ts:21` |
 | [`FactoryRepoAdd`](domain/factory.ts.md#interface-FactoryRepoAdd) | interface | ×1 | ×1 | `repos.add`: the repo it registered (the primary checkout of the path given) and every registered one. | `src/frontend/lib/domain/factory.ts:24-27` |
 | [`FactoryRepoSettings`](domain/factory.ts.md#interface-FactoryRepoSettings) | interface | ×1 | ×6 | `settings.get`; `source` is the commit the settings are read from, null when the default branch has no `factory.yaml`. | `src/frontend/lib/domain/factory.ts:55-60` |
 | [`FactoryResolvedSettings`](domain/factory.ts.md#interface-FactoryResolvedSettings) | type | ×1 | ×2 | A repo's settings over the defaults. | `src/frontend/lib/domain/factory.ts:50` |
@@ -527,7 +527,7 @@ export function formatCost(dollars: MaybeKnown): string
 export interface CanvasDocument
 ```
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×32 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×30 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -2270,7 +2270,7 @@ export type FactoryPlanWave
 export type FactoryPromotion
 ```
 
-**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×1 files · ×5 uses
+**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×1 files · ×6 uses
 
 ```ts
 export type FactoryReleaseStatus

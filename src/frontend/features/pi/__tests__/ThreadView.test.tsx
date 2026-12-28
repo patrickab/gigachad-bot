@@ -352,7 +352,7 @@ describe("ThreadView", () => {
       fake.statusLines = { "agent-proc": "2 running", build: "compiling" }
       render(<ThreadView threadId="t1" cwd="/work/pdf" />)
 
-      expect(screen.getByRole("button", { name: "2 running" }).title).toBe("Show the running agent processes")
+      expect(screen.getByRole("button", { name: "2 running" })).toBeTruthy()
       expect(screen.getByText("compiling")).toBeTruthy()
     })
 

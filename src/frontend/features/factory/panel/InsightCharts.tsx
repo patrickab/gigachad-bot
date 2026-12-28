@@ -97,9 +97,7 @@ export function TrendChart({ title, points, formatValue }: { title: string; poin
           />
         ))}
         {segments.flat().map(({ point, index, value }) => (
-          <circle key={point.key} cx={scale.x(index)} cy={scale.y(value)} r={2} fill="currentColor">
-            <title>{`${point.label}: ${formatValue(value)}`}</title>
-          </circle>
+          <circle key={point.key} cx={scale.x(index)} cy={scale.y(value)} r={2} fill="currentColor" />
         ))}
       </svg>
       {points.length > 0 && (
@@ -137,7 +135,8 @@ export function StackedBarChart({ title, rows, formatValue, note }: {
                 <div
                   key={segment.key}
                   data-chart="segment"
-                  title={`${segment.label}: ${formatValue(segment.value)}`}
+                  role="img"
+                  aria-label={`${segment.label}: ${formatValue(segment.value)}`}
                   className={cn("h-full", toneOf(segment.key))}
                   style={{ width: `${sum > 0 ? (segment.value / sum) * 100 : 0}%` }}
                 />
@@ -181,8 +180,8 @@ function ChartFrame({ title, action, children }: { title: string; action?: React
 
 function ChartLine({ label, figure, children }: { label: string; figure: string; children: ReactNode }) {
   return (
-    <div className="flex items-center gap-2">
-      <span className={LABEL_CLASS} title={label}>{label}</span>
+    <div role="group" aria-label={label} className="flex items-center gap-2">
+      <span className={LABEL_CLASS}>{label}</span>
       <div className={TRACK_CLASS}>{children}</div>
       <span className={cn(FIGURE_CLASS, figure === UNKNOWN || figure === NOT_RECORDED ? "font-sans text-ink-faint" : "text-ink")}>{figure}</span>
     </div>
@@ -254,12 +253,11 @@ function OutlierPoint({ point, leftPercent, formatValue }: { point: ChartPoint; 
   const description = `${point.label}: ${formatValue(point.value)}`
   const placement = { left: `${leftPercent}%` }
   const dotClass = "absolute top-1/2 size-1.5 -translate-x-1/2 -translate-y-1/2 rounded-full bg-ink-muted"
-  if (!point.onSelect) return <span role="img" aria-label={description} title={description} className={dotClass} style={placement} />
+  if (!point.onSelect) return <span role="img" aria-label={description} className={dotClass} style={placement} />
   return (
     <button
       type="button"
       aria-label={description}
-      title={description}
       onClick={point.onSelect}
       className={cn(dotClass, "cursor-pointer hover:bg-ink")}
       style={placement}

@@ -10,7 +10,7 @@ import { SnapControls } from "./SnapContent"
 
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean }) {
   return (
-    <button type="button" aria-label={label} title={label} aria-pressed={isPressed} onClick={onClick} className="cursor-pointer rounded p-1 text-ink-faint transition-colors hover:text-ink aria-pressed:text-ink">
+    <button type="button" aria-label={label} aria-pressed={isPressed} onClick={onClick} className="cursor-pointer rounded p-1 text-ink-faint transition-colors hover:text-ink aria-pressed:text-ink">
       <Icon className="size-3" strokeWidth={2.5} />
     </button>
   )
@@ -29,7 +29,7 @@ export function SnapBar({ view, kind, onPress, leading, children }: { view: Open
       {leading}
       {kind.hasControls && <SnapControls id={view.id} />}
       {/* 11.5rem: the room of the buttons on both sides */}
-      <span title={title} className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
+      <span className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
       <div className="ml-auto flex items-center">
         {children}
         <BarButton icon={X} label={`Close ${kind.noun}`} onClick={() => closeView(view.id)} />

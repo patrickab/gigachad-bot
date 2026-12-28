@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/WorktreeNote.tsx`
 
-The note in the composer row that a session works in the main checkout because its repository gives no worktrees, with…
+The note in the composer row that a session works in the main checkout because its repository gives no worktrees. It…
 
 ## Directory
 
@@ -21,11 +21,11 @@ The note in the composer row that a session works in the main checkout because i
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorktreeNote`](#interface-WorktreeNote) | function | ×1 | ×1 |  | `src/frontend/features/pi/WorktreeNote.tsx:17-35` |
+| [`WorktreeNote`](#interface-WorktreeNote) | function | ×1 | ×1 |  | `src/frontend/features/pi/WorktreeNote.tsx:12-28` |
 
 <a id="interface-WorktreeNote"></a>
 
-**`WorktreeNote`** · `src/frontend/features/pi/WorktreeNote.tsx:17-35` · function · ×1 files · ×1 uses
+**`WorktreeNote`** · `src/frontend/features/pi/WorktreeNote.tsx:12-28` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WorktreeNote({ threadId, cwd }: { threadId: string; cwd: string | null })

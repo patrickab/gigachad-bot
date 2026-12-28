@@ -449,7 +449,7 @@ export function useProjectFilter(projects: readonly string[], extras: readonly s
     return true
   }
   const bar = shown
-    ? <span ref={barRef} className="relative flex min-w-0 gap-2 overflow-hidden whitespace-nowrap" title="Tab / Shift+Tab switches project">
+    ? <span ref={barRef} className="relative flex min-w-0 gap-2 overflow-hidden whitespace-nowrap">
       {stops.map((name) => <span key={name ?? "all"} data-active={name === active || undefined} className={cn(name === active && "text-ink")}>{name ?? "All"}</span>)}
     </span>
     : null

@@ -29,8 +29,6 @@ export interface ListRowProps {
   actions?: readonly RowAction[]
   /** Accessible name, by default all the row says. */
   label?: string
-  /** Shown on hover. */
-  hint?: string
   /** Whether what it opens is on screen beside the list. */
   isShown?: boolean
   isMuted?: boolean
@@ -43,7 +41,7 @@ const LINE_CLASS = "flex h-7 min-w-0 items-center gap-2"
 /** Hidden by width, so that they stay reachable by keyboard. */
 const ACTIONS_CLASS = "flex h-7 w-0 shrink-0 items-center overflow-hidden opacity-0 group-hover/line:w-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:w-auto group-has-[:focus-visible]/line:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:opacity-100"
 
-export function ListRow({ title, mark, meta, end, note, actions = [], label, hint, isShown = false, isMuted = false, onOpen, className }: ListRowProps) {
+export function ListRow({ title, mark, meta, end, note, actions = [], label, isShown = false, isMuted = false, onOpen, className }: ListRowProps) {
   const detailsClass = cn("shrink-0 text-[10px] text-ink-subtle", actions.length > 0 && "[@media(hover:hover)]:group-hover/line:hidden [@media(hover:hover)]:group-has-[:focus-visible]/line:hidden")
   const line = <><span className={LINE_CLASS}>
     {mark !== undefined && <span className="flex w-3 shrink-0 justify-center">{mark}</span>}
@@ -57,11 +55,11 @@ export function ListRow({ title, mark, meta, end, note, actions = [], label, hin
     <div className={cn("group/line flex min-w-0 items-start rounded-md px-2 text-xs transition-colors", entryTitleClass(isShown), isMuted && !isShown && "text-ink-faint",
       onOpen && "hover:bg-surface-elevated hover:text-ink has-[:focus-visible]:bg-surface-elevated", className)}>
       {onOpen
-        ? <button type="button" aria-label={label} aria-current={isShown || undefined} title={hint} onClick={onOpen} className="min-w-0 flex-1 rounded-md text-left">{line}</button>
-        : <div title={hint} className="min-w-0 flex-1">{line}</div>}
+        ? <button type="button" aria-label={label} aria-current={isShown || undefined} onClick={onOpen} className="min-w-0 flex-1 rounded-md text-left">{line}</button>
+        : <div className="min-w-0 flex-1">{line}</div>}
       {actions.length > 0 && <span className={ACTIONS_CLASS}>
         {actions.map(({ icon: Icon, label: name, onClick, isDisabled }) => (
-          <button key={name} type="button" aria-label={name} title={name} disabled={isDisabled} onClick={onClick}
+          <button key={name} type="button" aria-label={name} disabled={isDisabled} onClick={onClick}
             className="rounded p-1 text-ink-faint transition-colors hover:text-ink disabled:pointer-events-none disabled:opacity-40">
             <Icon aria-hidden className="h-3 w-3" />
           </button>

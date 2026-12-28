@@ -46,7 +46,7 @@ function buildTree(files: ChangedFile[], activePath: string | null, select: (pat
     const counts = fileCounts(file)
     const noteCount = notesByPath.get(file.path)?.length ?? 0
     siblings.push({
-      id: file.path, label: parts[parts.length - 1], type: "element", badge: <span title={file.status} className={cn("font-medium", STATUS_TONE[file.status])}>{STATUS_BADGE[file.status]}</span>,
+      id: file.path, label: parts[parts.length - 1], type: "element", badge: <span role="img" aria-label={file.status} className={cn("font-medium", STATUS_TONE[file.status])}>{STATUS_BADGE[file.status]}</span>,
       meta: (counts || noteCount > 0) && <>
         {noteCount > 0 && <span aria-label={`${noteCount} notes`} className="flex items-center gap-0.5 text-ink-muted"><MessageSquare className="h-2.5 w-2.5" />{noteCount}</span>}
         {counts && <LineCountLabel counts={counts} />}

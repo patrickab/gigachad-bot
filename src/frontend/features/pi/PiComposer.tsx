@@ -355,7 +355,7 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
         accept={acceptsFile}
         onRefused={refuse}
         leading={runningProcesses
-          ? <span className="flex min-w-0 items-center">{leading}<button type="button" onClick={() => openAgentTerminal(sessionKey)} title="Show the running agent processes" className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors"><Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /><span className="truncate">{runningProcesses}</span></button></span>
+          ? <span className="flex min-w-0 items-center">{leading}<button type="button" onClick={() => openAgentTerminal(sessionKey)} className="flex min-w-0 items-center gap-1 rounded px-1 text-xs text-ink-faint hover:bg-hover hover:text-ink transition-colors"><Loader2 className="h-3 w-3 shrink-0 animate-spin text-[var(--md-link)]" /><span className="truncate">{runningProcesses}</span></button></span>
           : leading}
         trailing={trailing}
       />

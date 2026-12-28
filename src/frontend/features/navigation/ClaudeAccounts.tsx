@@ -130,7 +130,7 @@ export function ClaudeAccounts() {
   return <div role="group" aria-label="Claude accounts" className="pl-2 text-[10px] text-ink-subtle">
     {accounts?.active && <div className="group/account flex items-center">
       <div aria-current="true" className={`${ROW_CLASS} text-ink`}>
-        <span className="min-w-0 flex-1 truncate" title={accounts.active}>{accounts.active}</span><Check aria-hidden className="h-3 w-3 shrink-0" />
+        <span className="min-w-0 flex-1 truncate">{accounts.active}</span><Check aria-hidden className="h-3 w-3 shrink-0" />
       </div>
       {keyButton(accounts.active)}
     </div>}
@@ -138,7 +138,7 @@ export function ClaudeAccounts() {
       ? <div key={account} className="px-2"><InlineConfirm question={`Remove ${account}?`} busy={busy !== null} onYes={() => void change(account, removeClaudeAccount)} onNo={() => setRemoving(null)} /></div>
       : <div key={account} className="group/account flex items-center">
         <button aria-label={`Use ${account}`} disabled={busy !== null} onClick={() => void change(account, switchClaudeAccount)} className={`${ROW_CLASS} hover:bg-hover hover:text-ink disabled:opacity-50`}>
-          <span className="min-w-0 flex-1 truncate" title={account}>{account}</span>
+          <span className="min-w-0 flex-1 truncate">{account}</span>
           {busy === account && <span role="status" className="shrink-0 animate-pulse text-[10px] text-ink-faint motion-reduce:animate-none">switching…</span>}
         </button>
         {keyButton(account)}
@@ -148,7 +148,7 @@ export function ClaudeAccounts() {
       </div>)}
     {loginless.map((account) => <div key={account} className="group/account flex items-center">
       <div className={ROW_CLASS}>
-        <span className="min-w-0 flex-1 truncate" title={account}>{account}</span><span className="shrink-0 text-ink-faint">API key only</span>
+        <span className="min-w-0 flex-1 truncate">{account}</span><span className="shrink-0 text-ink-faint">API key only</span>
       </div>
       {keyButton(account)}
     </div>)}

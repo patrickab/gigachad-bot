@@ -185,7 +185,7 @@ describe("Claude accounts", () => {
     fireEvent.click(await view.findByRole("button", { name: "Use team@example.com" }))
 
     expect(await view.findByRole("alert")).toHaveTextContent("add the account again")
-    expect(view.getByTitle("me@example.com").closest("[aria-current]")).not.toBeNull()
+    expect(view.getByText("me@example.com").closest("[aria-current]")).not.toBeNull()
   })
 
   it("spends a banked reset of the account in use only after asking", async () => {
@@ -239,7 +239,7 @@ describe("Claude accounts", () => {
     api.fetchProviderUsage.mockResolvedValue({ reports: [] })
     active = null
     const view = await openAccounts()
-    expect(await view.findByTitle("team@example.com")).toBeTruthy()
+    expect(await view.findByText("team@example.com")).toBeTruthy()
     expect(view.getByRole("button", { name: "Add account" })).toBeTruthy()
   })
 
@@ -248,7 +248,7 @@ describe("Claude accounts", () => {
     fireEvent.click(await view.findByRole("button", { name: "Remove team@example.com" }))
     expect(api.removeClaudeAccount).not.toHaveBeenCalled()
     fireEvent.click(view.getByRole("button", { name: "Yes" }))
-    await waitFor(() => expect(view.queryByTitle("team@example.com")).not.toBeInTheDocument())
+    await waitFor(() => expect(view.queryByText("team@example.com")).not.toBeInTheDocument())
   })
 
   it("closes the dialog once the account is added", async () => {

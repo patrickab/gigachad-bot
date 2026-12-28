@@ -45,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. | `src/frontend/features/factory/AgentPage.tsx:307-309` |
+| [`AgentPage`](#interface-AgentPage) | function | ×0 | ×0 | The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. | `src/frontend/features/factory/AgentPage.tsx:306-308` |
 
 <a id="interface-AgentPage"></a>
 
-**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:307-309` · function · ×0 files · ×0 uses
+**`AgentPage`** · `src/frontend/features/factory/AgentPage.tsx:306-308` · function · ×0 files · ×0 uses
 
 ```tsx
 export function AgentPage({ handle, onOpenAgent }: AgentPageProps)

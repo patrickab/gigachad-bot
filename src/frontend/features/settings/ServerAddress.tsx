@@ -80,7 +80,7 @@ export function ServerAddressSetting({ rowClassName, labelClassName }: { rowClas
       <div className={rowClassName}>
         <div className={cn(labelClassName, "min-w-0")}>
           <Server className="h-3.5 w-3.5 shrink-0" />
-          <span className="truncate" title={serverOrigin}>{serverOrigin}</span>
+          <span className="truncate">{serverOrigin}</span>
         </div>
         <button aria-label="Change server address" onClick={() => setIsEditing((editing) => !editing)} className="p-0.5 rounded hover:bg-hover text-ink-faint hover:text-ink transition-colors">
           <Pencil className="h-3 w-3" />

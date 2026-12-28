@@ -75,7 +75,7 @@ function TopicList({ tree, shownTopic, onOpen, onCreate }: {
               <ul className="pb-2">
                 {topics.map((node) => (
                   <li key={node.path}>
-                    <ListRow mark={name ? null : undefined} title={topicTitle(node.path, name)} label={`Open ${node.path}`} hint={node.descriptor} end={node.factCount}
+                    <ListRow mark={name ? null : undefined} title={topicTitle(node.path, name)} label={`Open ${node.path}`} end={node.factCount}
                       isShown={node.path === shownTopic} onOpen={() => onOpen(node.path)} />
                   </li>
                 ))}

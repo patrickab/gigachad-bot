@@ -20,13 +20,13 @@ The analytics page's hand-overs (contract hand-over-figures): per role, how the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HandOverTable`](#interface-HandOverTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightHandOvers.tsx:37-65` |
-| [`recordedHandOvers`](#interface-recordedHandOvers) | function | ×1 | ×1 | The roles with recorded hand-overs, each with the paths it used; empty for an answer without `handOvers`. | `src/frontend/features/factory/panel/InsightHandOvers.tsx:27-31` |
+| [`HandOverTable`](#interface-HandOverTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightHandOvers.tsx:30-58` |
+| [`recordedHandOvers`](#interface-recordedHandOvers) | function | ×1 | ×1 | The roles with recorded hand-overs, each with the paths it used; empty for an answer without `handOvers`. | `src/frontend/features/factory/panel/InsightHandOvers.tsx:20-24` |
 | [`RoleHandOvers`](#interface-RoleHandOvers) | type | ×0 | ×0 |  | `src/frontend/features/factory/panel/InsightHandOvers.tsx:12` |
 
 <a id="interface-HandOverTable"></a>
 
-**`HandOverTable`** · `src/frontend/features/factory/panel/InsightHandOvers.tsx:37-65` · function · ×1 files · ×1 uses
+**`HandOverTable`** · `src/frontend/features/factory/panel/InsightHandOvers.tsx:30-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function HandOverTable({ roles }: { roles: RoleHandOvers[] }): ReactNode
@@ -34,7 +34,7 @@ export function HandOverTable({ roles }: { roles: RoleHandOvers[] }): ReactNode
 
 <a id="interface-recordedHandOvers"></a>
 
-**`recordedHandOvers`** · `src/frontend/features/factory/panel/InsightHandOvers.tsx:27-31` · function · ×1 files · ×1 uses
+**`recordedHandOvers`** · `src/frontend/features/factory/panel/InsightHandOvers.tsx:20-24` · function · ×1 files · ×1 uses
 
 ```tsx
 export function recordedHandOvers(handOvers: FactoryInsights["handOvers"]): RoleHandOvers[]

@@ -96,7 +96,7 @@ function DecidedRow({ entry, ageText, onOverruled }: { entry: DecidedEntry; ageT
   return (
     <li data-decided-id={entry.id} className="flex min-w-0 flex-col gap-1 px-1 py-0.5 text-xs">
       <div className="flex min-w-0 items-center gap-1.5">
-        <span className="min-w-0 flex-1 truncate text-ink" title={entry.what}>
+        <span className="min-w-0 flex-1 truncate text-ink">
           {entry.what}
           {entry.alternative !== null && <span className="text-ink-faint"> instead of {entry.alternative}</span>}
         </span>

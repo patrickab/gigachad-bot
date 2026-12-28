@@ -29,7 +29,7 @@ function chartRow(label: string, value: number | null, extra: Partial<ChartRow> 
 }
 
 function rowLine(label: string): HTMLElement {
-  return screen.getByTitle(label).parentElement!
+  return screen.getByRole("group", { name: label })
 }
 
 describe("BarChart", () => {
@@ -66,7 +66,7 @@ describe("DistributionChart", () => {
     expect(wallTimeToggle.getAttribute("aria-pressed")).toBe("true")
     expect(outputToggle.getAttribute("aria-pressed")).toBe("false")
     expect(screen.getAllByRole("button", { name: "a: 9s" })).toHaveLength(1)
-    expect(within(screen.getAllByTitle("reviewer")[0].parentElement!).getByText("unknown")).toBeTruthy()
+    expect(within(screen.getAllByRole("group", { name: "reviewer" })[0]).getByText("unknown")).toBeTruthy()
 
     fireEvent.click(screen.getByRole("button", { name: "a: 9s" }))
     expect(onSelect).toHaveBeenCalledTimes(1)
@@ -97,10 +97,10 @@ describe("StackedBarChart", () => {
     expect([stackWidth("coder"), stackWidth("reviewer")]).toEqual(["100%", "50%"])
   })
 
-  it("exposes each segment's label and formatted value on hover", () => {
+  it("exposes each segment's label and formatted value by name", () => {
     render(<StackedBarChart title="Context" rows={rows} formatValue={formatValue} />)
 
-    const coderSegments = [...rowLine("coder").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title"))
+    const coderSegments = [...rowLine("coder").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("aria-label"))
     expect(coderSegments).toEqual(["Input: 6s", "Output: 2s"])
   })
 })
@@ -129,7 +129,7 @@ function chart(title: string): HTMLElement {
 }
 
 function roleLine(chartTitle: string, role: string): HTMLElement {
-  return within(chart(chartTitle)).getByTitle(role).parentElement!
+  return within(chart(chartTitle)).getByRole("group", { name: role })
 }
 
 describe("ContextViews", () => {
@@ -159,8 +159,8 @@ describe("ContextViews", () => {
     renderContextViews({ coder: { tokens: CODER_TOKENS, medianPerAgent: null, cacheShare: null, launch: { launches: 2, chars, share } } })
 
     const launchLine = roleLine("Launch context", "coder")
-    expect(launchLine.querySelector('[title="system prompt: 1,200 chars"]')).not.toBeNull()
-    expect(launchLine.querySelector('[title="brief: 800 chars"]')).not.toBeNull()
+    expect(launchLine.querySelector('[aria-label="system prompt: 1,200 chars"]')).not.toBeNull()
+    expect(launchLine.querySelector('[aria-label="brief: 800 chars"]')).not.toBeNull()
     expect(within(launchLine).getByText("2 launches")).toBeTruthy()
   })
 
@@ -175,7 +175,7 @@ describe("ContextViews", () => {
     renderContextViews({}, { coder: tools })
 
     const segments = [...roleLine("Tool results in input", "coder").querySelectorAll('[data-chart="segment"]')]
-    expect(segments.map((segment) => segment.getAttribute("title"))).toEqual(["read: 40%", "bash: 30%", "grep: 10%", "other: 20%"])
+    expect(segments.map((segment) => segment.getAttribute("aria-label"))).toEqual(["read: 40%", "bash: 30%", "grep: 10%", "other: 20%"])
   })
 })
 
@@ -206,7 +206,7 @@ describe("RuntimeViews", () => {
   it("reads a null runtime and null parallelism figures as not recorded", () => {
     const { container } = renderRuntimeViews(null, NULL_PARALLELISM)
 
-    expect(within(screen.getByTitle("wall time").parentElement!).getByText("not recorded")).toBeTruthy()
+    expect(within(screen.getByRole("group", { name: "wall time" })).getByText("not recorded")).toBeTruthy()
     expect(container.querySelector('[data-chart="stack"]')).toBeNull()
     const figures = ["Effective parallelism", "Coders running, average", "Coders running, peak"].map((label) => screen.getByLabelText(label).textContent)
     expect(figures).toEqual(["not recorded", "not recorded", "not recorded"])
@@ -215,7 +215,7 @@ describe("RuntimeViews", () => {
   it("shows the parts in their order and an unknown gate kind by its raw name", () => {
     const { container } = renderRuntimeViews()
 
-    const segmentLabels = [...container.querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title")!.split(":")[0])
+    const segmentLabels = [...container.querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("aria-label")!.split(":")[0])
     expect(segmentLabels).toEqual([
       "landing", "gate run", "orchestrating", "agents running", "gate queue", "review wait", "answer wait", "slot wait", "unaccounted",
     ])
@@ -372,7 +372,7 @@ describe("StandstillViews", () => {
     render(<StandstillViews standstills={{ coveredWaves: 4, uncoveredWaves: 0, figures }} />)
 
     expect(within(rowLine("2025-01-06")).getByText("4m 0s")).toBeTruthy()
-    expect([...rowLine("2025-01-06").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("title")))
+    expect([...rowLine("2025-01-06").querySelectorAll('[data-chart="segment"]')].map((segment) => segment.getAttribute("aria-label")))
       .toEqual(["gates failed: 3m 0s", "infrastructure: 1m 0s"])
     const planWeeks = [...document.querySelectorAll('th[scope="rowgroup"]')].map((header) => header.textContent)
     expect(planWeeks).toEqual(["2025-01-06 b", "2025-01-06 a", "2024-12-30 a"])
@@ -449,13 +449,13 @@ describe("InsightSwimlanes", () => {
 
     const bars = [...container.querySelectorAll<HTMLElement>('[data-chart="lane"]')]
     expect(bars.map((bar) => [bar.style.left, bar.style.width])).toEqual([["0%", "50%"], ["50%", "50%"], ["16.666666666666664%", "0%"], ["75%", "25%"]])
-    expect(screen.getByTitle(/^printer: /).textContent).toContain("5m")
+    expect(screen.getByRole("group", { name: /^printer: / }).textContent).toContain("5m")
   })
 
   it("reads a lane without an end as unknown", () => {
     render(<InsightSwimlanes lanes={LANES} openAgentWindow={null} />)
 
-    expect(screen.getByTitle(/^where: .* end unknown, unknown$/).textContent).toContain("unknown")
+    expect(screen.getByRole("group", { name: /^where: .* end unknown, unknown$/ }).textContent).toContain("unknown")
   })
 
   it("opens the agent window of a clicked lane", () => {

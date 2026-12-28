@@ -53,12 +53,11 @@ function Lane({ lane, axis, openAgentWindow }: { lane: InsightLane; axis: TimeAx
     </>
   )
   const lineClass = "flex w-full items-center gap-2"
-  if (!openAgentWindow) return <div title={description} className={lineClass}>{content}</div>
+  if (!openAgentWindow) return <div role="group" aria-label={description} className={lineClass}>{content}</div>
   return (
     <button
       type="button"
       aria-label={`Open ${description}`}
-      title={description}
       onClick={() => openAgentWindow(lane.agent)}
       className={cn(lineClass, "rounded text-left hover:bg-hover")}
     >

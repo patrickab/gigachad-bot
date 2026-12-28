@@ -126,9 +126,8 @@ function WaitingShares({ waiting, openAgentWindow }: { waiting: [AgentType, Role
 
 function WaitingBar({ role, waiting }: { role: AgentType; waiting: RoleWaiting }) {
   const { share } = waiting
-  const tooltip = `${formatDuration(waiting.waitingMs)} waiting of ${formatDuration(waiting.wallMs)}`
   return (
-    <div className="flex items-center gap-2" title={tooltip}>
+    <div className="flex items-center gap-2">
       <span className={cn(LABEL, "w-24 shrink-0 truncate")}>{role}</span>
       <div className="relative h-3 min-w-0 flex-1">
         {/* Waiting is counted over overlapping sessions, so a share can exceed 1 */}

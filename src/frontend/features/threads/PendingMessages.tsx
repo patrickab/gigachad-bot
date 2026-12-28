@@ -94,7 +94,6 @@ function RowButton({ icon: Icon, label, touch, disabled, onClick }: { icon: Luci
     <button
       type="button"
       aria-label={label}
-      title={label}
       disabled={disabled}
       onClick={onClick}
       className={cn(

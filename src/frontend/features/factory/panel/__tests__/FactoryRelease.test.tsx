@@ -72,12 +72,21 @@ describe("FactoryReleaseRow", () => {
     expect(container.querySelector("[data-release-behind]")).toBeNull()
   })
 
-  it("tints the row and lists the commits not promoted when behind", async () => {
+  it("tints the row and counts the commits not promoted when behind", async () => {
     serveRelease([IDLE_BEHIND])
     const { container } = renderRow()
     const button = await findPromoteButton()
     expect(container.querySelector("[data-release-behind]")).not.toBeNull()
-    expect(button).toHaveAccessibleDescription(/1 commit not promoted.*feat\(release\): factory actions release\.status/)
+    expect(button).toHaveAccessibleDescription("1 commit not promoted")
+  })
+
+  it("lists the commits not promoted on a click, with the number of those left out", async () => {
+    serveRelease([{ ...IDLE_BEHIND, ahead: IDLE_BEHIND.commits.length + 2 }])
+    renderRow()
+    fireEvent.click(await screen.findByRole("button", { name: "Show the commits not promoted" }))
+    const list = await screen.findByRole("dialog", { name: "Commits not promoted" })
+    expect(list).toHaveTextContent(IDLE_BEHIND.commits[0])
+    expect(list).toHaveTextContent("and 2 more")
   })
 
   it("disables the button with its reason while work runs, and never promotes", async () => {

@@ -93,7 +93,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`formatCost`](#interface-formatCost) | function | ×16 | ×25 | `$0.0042`, `$0.09`, `$12.50`: four digits below one cent, else two. | `src/frontend/lib/domain/factory.ts:239-241` |
-| [`formatDuration`](#interface-formatDuration) | function | ×15 | ×32 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
+| [`formatDuration`](#interface-formatDuration) | function | ×15 | ×30 | `42s`, `12m 34s`, `1h 5m`. | `src/frontend/lib/domain/factory.ts:252-259` |
 | [`FactoryTask`](#interface-FactoryTask) | type | ×12 | ×40 | A row of `tasks.list`; an older factory lists whole tasks. | `src/frontend/lib/domain/factory.ts:99` |
 | [`formatTokens`](#interface-formatTokens) | function | ×7 | ×15 | `950`, `48.2k`, `3.1M`. | `src/frontend/lib/domain/factory.ts:244-249` |
 | [`FactoryBoardWave`](#interface-FactoryBoardWave) | type | ×5 | ×16 | A wave row with the fields an older factory's row lacks. | `src/frontend/lib/domain/factory.ts:184` |
@@ -110,7 +110,7 @@ Facts:
 | [`FactoryPlan`](#interface-FactoryPlan) | type | ×2 | ×3 |  | `src/frontend/lib/domain/factory.ts:198` |
 | [`FactoryPreview`](#interface-FactoryPreview) | type | ×2 | ×4 |  | `src/frontend/lib/domain/factory.ts:127` |
 | [`FactoryPromotion`](#interface-FactoryPromotion) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:20` |
-| [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | type | ×2 | ×7 |  | `src/frontend/lib/domain/factory.ts:21` |
+| [`FactoryReleaseStatus`](#interface-FactoryReleaseStatus) | type | ×2 | ×8 |  | `src/frontend/lib/domain/factory.ts:21` |
 | [`FactoryRoundTrigger`](#interface-FactoryRoundTrigger) | type | ×2 | ×2 | What opened a round; `hooks` only in rounds an older factory stored. | `src/frontend/lib/domain/factory.ts:130` |
 | [`FactoryScout`](#interface-FactoryScout) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:174` |
 | [`FactoryTier`](#interface-FactoryTier) | type | ×2 | ×2 |  | `src/frontend/lib/domain/factory.ts:37` |
@@ -170,7 +170,7 @@ export function formatCost(dollars: MaybeKnown): string
 
 <a id="interface-formatDuration"></a>
 
-**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×32 uses
+**`formatDuration`** · `src/frontend/lib/domain/factory.ts:252-259` · function · ×15 files · ×30 uses
 
 ```ts
 export function formatDuration(ms: MaybeKnown): string
@@ -324,7 +324,7 @@ export type FactoryPromotion
 
 <a id="interface-FactoryReleaseStatus"></a>
 
-**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×2 files · ×7 uses
+**`FactoryReleaseStatus`** · `src/frontend/lib/domain/factory.ts:21` · type · ×2 files · ×8 uses
 
 ```ts
 export type FactoryReleaseStatus
