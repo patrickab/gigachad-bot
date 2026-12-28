@@ -2,13 +2,13 @@
 
 What the Pi client and the background Pi service agree on: operations, message format, socket path and launch settings.
 
-The client runs in every program that connects to Pi sessions, the service in a process of its own. Both read this directory and neither needs the other's code, so connecting stays cheap. The client's calls and the service's handlers take their types from the same declaration, so the compiler reports the side that was not adapted to a change.
-The client starts the service with the launch settings and finds its socket by the state directory's path. It then sends calls and event subscriptions as lines of JSON. By the protocol version and the served methods, or by the fingerprint of the sources when asked to, it decides whether a running service is outdated.
+The client runs in every program that connects to Pi sessions, the service in a process of its own. Both read this directory and neither needs the other's code, so connecting stays cheap, and since calls and handlers take their types from one declaration, the compiler reports the side that was not adapted to a change.
+
+A running service may be older or newer than the client. A client counts a service as older when its protocol version is lower or it lacks a method the client serves, and replaces it once it is idle; a busy one is used as it is. So a method name is never removed or renamed, or an older client would stop a newer service, and whatever an older service would silently ignore as an unknown field gets a method of its own, which it rejects as `outdated`. When a client asks for it, a fingerprint of the sources decides instead.
 
 ## Boundaries
 
-- Imports nothing of `service/` and nothing that loads a schema validator
-- The client files, the service and the session index import from here
+- Imports nothing of `service/`: every connecting program loads this directory
 
 ## Where to change
 
@@ -23,11 +23,11 @@ The client starts the service with the launch settings and finds its socket by t
 
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
-| [`operations.ts`](wire/operations.ts.md)               | The operations a Pi service answers, declared once for both sides: per operation group its service methods, each with… |
-| [`paths.ts`](wire/paths.ts.md)                         | Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies. |
+| [`operations.ts`](wire/operations.ts.md)               | Declares every method the Pi service answers, with its input, output and the abilities it gives. |
+| [`paths.ts`](wire/paths.ts.md)                         | Where the Pi service keeps its files and where its socket lies. |
 | [`protocol.ts`](wire/protocol.ts.md)                   | Defines the message format between the background Pi service and its clients: one JSON frame per line on a socket. |
-| [`serviceLaunch.ts`](wire/serviceLaunch.ts.md)         | How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths… |
-| [`sourceFingerprint.ts`](wire/sourceFingerprint.ts.md) | The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`… |
+| [`serviceLaunch.ts`](wire/serviceLaunch.ts.md)         | The settings a client passes to start a Pi service. |
+| [`sourceFingerprint.ts`](wire/sourceFingerprint.ts.md) | Fingerprints the sources a Pi service runs, to tell a service from other sources apart. |
 
 ## Imported by
 

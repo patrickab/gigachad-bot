@@ -33,7 +33,7 @@ Overviews at the left, content at the right: what is picked in an overview (a to
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`showContent`](#interface-showContent) | function | ×7 | ×10 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
+| [`showContent`](#interface-showContent) | function | ×7 | ×11 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
 | [`useIsContentShown`](#interface-useIsContentShown) | function | ×7 | ×7 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel,… | `src/frontend/components/ui/snap-view/content.ts:49-58` |
 | [`useShownContent`](#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:21-24` |
 | [`frontTab`](#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one. | `src/frontend/components/ui/snap-view/content.ts:13` |
@@ -42,7 +42,7 @@ Overviews at the left, content at the right: what is picked in an overview (a to
 
 <a id="interface-showContent"></a>
 
-**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×10 uses
+**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×11 uses
 
 ```ts
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string

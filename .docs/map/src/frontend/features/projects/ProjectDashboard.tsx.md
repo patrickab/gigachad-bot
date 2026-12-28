@@ -13,7 +13,7 @@ Invariants:
 - The board must be remounted per project through its `key`, else a late answer lands on another project's board
 
 State:
-- The board is held in the component with a reference to its newest version
+- The board in component state
 
 Facts:
 - Nothing shows until the board is read, which happens on every opening

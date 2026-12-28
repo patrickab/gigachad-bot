@@ -1,6 +1,15 @@
 # `src/frontend/app/m/files/page.tsx`
 
-The phone's files channel `/m/files` (contract mobile-ui): the mounted folders and projects, with `?path=` one folder,…
+The phone's files page: the mounted folders and projects, one folder or one project's documents
+
+Consumes:
+- The `path` or `project` address parameter
+
+Provides:
+- The files screen that the address names
+
+Facts:
+- Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
 

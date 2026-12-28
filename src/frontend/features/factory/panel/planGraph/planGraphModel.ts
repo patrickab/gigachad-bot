@@ -90,6 +90,15 @@ export function pathTo<Item extends Nested>(id: string | null, itemById: Readonl
   return path
 }
 
+/** The plan and those it or its parts are linked to directly, in either direction. */
+export function withLinkedPlans(work: WorkGraph, planId: string): string[] {
+  const nodeById = new Map(work.nodes.map((node) => [node.id, node]))
+  const planIdOf = (id: string) => pathTo(id, nodeById).at(0)?.id
+  const linkedPairs = work.nodes.flatMap((node) => node.after.map((link) => [planIdOf(link.id), planIdOf(node.id)]))
+  const linkedIds = linkedPairs.filter((pair) => pair.includes(planId)).flat()
+  return [...new Set([planId, ...linkedIds.filter((id) => id !== undefined)])]
+}
+
 /** The paths to both ends of a connection from where they part: their first items are siblings, held by `parent`. */
 export function partingPaths<Item extends Nested>(
   { source, target }: { source: string; target: string }, itemById: ReadonlyMap<string, Item>,

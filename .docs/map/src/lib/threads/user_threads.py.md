@@ -11,11 +11,13 @@ Consumes:
 Provides:
 - Start of a thread in a folder, or in a workspace of its own when the resolved role asks for a worktree
 - Forks and side questions that share the parent's record and workspace
+- A deletion that changes nothing when the engine would refuse the thread or one of its side questions
 - Performance records of the time to open a worktree and to create the engine session
 
 Facts:
 - Starting waits in sequence for: place resolution, opening the workspace, engine thread creation, owner registration, config record, workspace binding
 - Only the start in a workspace undoes something on failure: the workspace is released
+- A delete asks the engine before it removes anything; a thread the engine lost, or an engine too old to be asked, passes that check
 - A `register` argument marks the performance records as a spare's (`for_spare`), so passing one for another purpose would mislabel them
 
 ## Directory

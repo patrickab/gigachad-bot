@@ -21,18 +21,16 @@ Provides:
 
 Invariants:
 - Every item kind has a case that returns its bar and body
-- A renamed workbench file keeps its `sessionKey`, which keeps its editor mounted
-- The surface's `left` and `right` are written outside React while it runs under the sidebars
-- The share button is keyed by the canvas
+- The surface's `left` and `right` are written only by `useSidebarInsets`, outside React; a `style` prop setting them would fight it
 
 State:
-- Which side chats are open, the bar's fit, the open agent window and the architecture's connection style
+- Which side chats are open, the bar's fit and the architecture's connection style
 
 Facts:
+- A LaTeX workbench item learns its `texFolder` from the opened file's project; with it the tab manager shows further files of that folder in this tab and closes it when the folder is deleted
 - A launcher that turns into its new thread, a legacy session into its thread and a stored document into its file on disk are no openings by the user: the performance record the tab manager starts for them is dropped, in the tab in front only
 - A canvas with an absolute path and an architecture get no share button
-- The sidebar insets are not custom properties: an inherited one would restyle every element on each drag frame
-- The insets are written once in a layout effect before the canvas places its camera
+- The sidebar insets are first written in a layout effect, before the canvas places its camera
 - When the bar's controls cover the chat column even collapsed, it becomes a card
 - LaTeX items open as plain documents where the platform hosts no LaTeX workbench, notebooks likewise without Jupyter
 - A closed (put away) document view takes its top bar actions along

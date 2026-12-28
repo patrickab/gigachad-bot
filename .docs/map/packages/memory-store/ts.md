@@ -39,7 +39,7 @@ In the core, `store/` keeps memories as files that are changed in place, while `
 | [`index.ts`](ts/index.ts.md)           | Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks. |
 | [`lock.ts`](ts/lock.ts.md)             | File locks that let only one process at a time write to a memory store or log. |
 | [`plugin-kit.ts`](ts/plugin-kit.ts.md) | The only door through which the repository map, user memory, changelog and exploration may use the memory-store core. |
-| [`slot-pool.ts`](ts/slot-pool.ts.md)   | The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are… |
+| [`slot-pool.ts`](ts/slot-pool.ts.md)   | A queue through which processes share a limited number of slots, coordinated by files in one folder. |
 | [`util.ts`](ts/util.ts.md)             | Shared basics of the memory-store library: its error type, tolerant JSON-lines reading and safe file writes. |
 
 ## Entry points
