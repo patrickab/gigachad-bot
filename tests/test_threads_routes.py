@@ -19,7 +19,7 @@ import pytest
 from starlette import status
 from starlette.websockets import WebSocketDisconnect
 
-from backend import thread_feed
+from backend import sync, thread_feed
 from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import deps, threads
 from lib.host_files.file_roots import FileRoots
@@ -639,7 +639,7 @@ _LISTENERS = "FROM pg_stat_activity WHERE datname = current_database() AND query
 
 
 def test_a_socket_is_closed_to_re_read_once_a_lost_listen_stands_again(fake, alice, pool, monkeypatch):
-    monkeypatch.setattr(thread_feed, "CHANGES_LISTEN_RETRY_SECONDS", 0.1)
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0.1)
     listen_query = (f'LISTEN "{thread_tool_status.CHANGES_CHANNEL}"',)
 
     with _client(alice).websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:

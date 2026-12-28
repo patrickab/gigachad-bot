@@ -329,7 +329,7 @@ async def test_a_closed_subscriber_gets_no_change_that_follows_a_discarded_one()
 
 
 async def test_a_change_missed_while_the_listener_was_cut_reaches_the_client_that_resumes(postgres_pool, monkeypatch):
-    monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
+    monkeypatch.setattr(sync, "RETRY_SECONDS", 0.05)
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.sync.get_change_broker", lambda: broker)
