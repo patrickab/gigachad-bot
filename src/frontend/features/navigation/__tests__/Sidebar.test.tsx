@@ -16,7 +16,7 @@ import type { ThreadSummary } from "@/lib/domain/threads"
 import { platform } from "@/lib/platform"
 
 const render = (element: ReactElement) => testingRender(
-  <TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  <TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     {element}
   </TabContext.Provider>,
 )
@@ -242,7 +242,7 @@ describe("Project navigation", () => {
   it("re-reads the mount tree and worktrees once when another tab comes to the front, only while the sidebar shows them", async () => {
     const [first, second] = [nextTab(), nextTab()]
     const inTab = (tab: typeof first) => (
-      <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar />
       </TabContext.Provider>
     )
@@ -268,7 +268,7 @@ describe("Project navigation", () => {
     afterEach(() => { sidebarFrame.collapsed = false })
 
     const inTab = (tab: ReturnType<typeof nextTab>) => (
-      <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar renderSettings={() => <button>Settings</button>} />
       </TabContext.Provider>
     )
@@ -915,7 +915,7 @@ describe("Project navigation", () => {
       expect(onItemOpen).toHaveBeenCalledTimes(3)
 
       login.hostAccess = false
-      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      view.rerender(<TabContext.Provider value={{ tab: nextTab(), isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <Sidebar onItemOpen={onItemOpen} />
       </TabContext.Provider>)
       expect(view.queryByRole("button", { name: /Open factory for/ })).not.toBeInTheDocument()
@@ -1107,7 +1107,7 @@ describe("Project navigation", () => {
     api.fetchBranchMeta.mockResolvedValue({ "loose.json": root, "child.json": child })
     const shown = (activeQaIndex: number | null) => (
       <BranchProvider onFileClick={vi.fn()}>
-        <TabContext.Provider value={{ tab: { ...nextTab(), historyFile: "loose.json" }, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+        <TabContext.Provider value={{ tab: { ...nextTab(), historyFile: "loose.json" }, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
           <Sidebar activeQaIndex={activeQaIndex} />
         </TabContext.Provider>
       </BranchProvider>

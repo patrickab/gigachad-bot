@@ -66,7 +66,7 @@ export const documentView = defineSnapView({
   useTitle: useDocumentTitle,
   render: ({ path, projectSlug }) => (
     <div className="pdf-flush relative min-h-0 flex-1">
-      {kindOf(path) === "pdf" ? <LazyAnnotatedPdfViewer key={path} path={path} /> : <LazyDocumentEditor isFramed path={path} slug={projectSlug ?? ""} onClose={nothing} onModeLabel={nothing} />}
+      {kindOf(path) === "pdf" ? <LazyAnnotatedPdfViewer key={path} path={path} /> : <LazyDocumentEditor isFramed path={path} slug={projectSlug ?? ""} onClose={nothing} />}
     </div>
   ),
   tabItem: ({ path, projectSlug }) => ({ kind: "document", path, projectSlug }),

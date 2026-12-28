@@ -84,7 +84,7 @@ const noop = () => {}
 export const PI_TAB: TabContextValue = {
   tab: { id: "tab-1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
   isActive: true,
-  setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
+  updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
 }
 
 type NewThreadBody = { cwd: string; model?: ThreadSummary["model"] | null }

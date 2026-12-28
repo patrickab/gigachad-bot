@@ -12,12 +12,10 @@ import { useSendComments } from "@/components/content/passages/useSendComments"
 import { selectionToMarkdown } from "@/components/content/markdown/selectionToMarkdown"
 import { PictureHost } from "@/components/diagram/PictureHost"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { followFileLink, isToolArtifact } from "@/features/editor/useEditorView"
 import { usePreviewEdits } from "@/features/editor/usePreviewEdits"
-import { useModeLabel } from "@/hooks/useModeLabel"
 import { writeRootFile } from "@/lib/client"
-import { baseName, dirName } from "@/lib/paths"
+import { dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { InsertIntoDocument } from "./InsertIntoDocument"
 import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
@@ -29,7 +27,6 @@ interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "st
   projectSlug: string | null
   /** A clicked `#file:<path>` link in the preview. */
   onNavigate: (path: string) => void
-  onModeLabel: (label: string) => void
 }
 
 const linesIn = (place: SourcePlace | null): LineRange | null => place && { start: place.start, end: place.end }
@@ -108,9 +105,7 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
   )
 }
 
-export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps) {
-  const shownName = useDisplayName()(projectSlug, props.path) ?? baseName(props.path)
-  useModeLabel(shownName, true, onModeLabel)
+export function MarkdownWorkbench({ projectSlug, onNavigate, ...props }: MarkdownWorkbenchProps) {
   const notices = useWorkbenchNotice()
   return (
     <Workbench

@@ -14,7 +14,7 @@ import { FramedViewSwitch, PageResizeHandles, WorkbenchViewSwitch, usePaneLayout
  * Neovim's page and the rendered pane side by side or alone, the chat drawer on the right. A hidden pane stays mounted.
  * A document that left the tab (`snap.isFramed`) shows one pane in its frame, the tab then shows `chat` alone.
  */
-export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, raised = false, snap }: {
+export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, snap }: {
   /** Ignored without an editor, which shows `render`. */
   view: WorkbenchView
   onViewChange: (view: WorkbenchView) => void
@@ -25,8 +25,6 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
   chat: ReactNode
   status?: ReactNode
   center?: ReactNode
-  /** Lift the top-bar pills off the bar. */
-  raised?: boolean
   /** Without it the document cannot leave the tab. */
   snap?: WorkbenchSnap
 }) {
@@ -75,7 +73,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
       {chat}
       {!isFramed && (hasEditor || status != null) && (
         <InTopBar name="workbenchStatus">
-          <TopBarPill raised={raised}>
+          <TopBarPill>
             {hasEditor && <WorkbenchViewSwitch view={workbenchView} onChange={onViewChange} />}
             {status}
           </TopBarPill>
@@ -83,7 +81,7 @@ export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, rend
       )}
       {!isFramed && center != null && (
         <InTopBar name="center">
-          <TopBarPill raised={raised}>{center}</TopBarPill>
+          <TopBarPill>{center}</TopBarPill>
         </InTopBar>
       )}
     </div>

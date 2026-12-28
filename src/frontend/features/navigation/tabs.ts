@@ -189,12 +189,6 @@ export function tabLocation(tab: Tab, shownName: ShownName) {
   return { category: "chats", file: tab.title ?? (tab.historyFile ? baseName(tab.historyFile) : "New chat") }
 }
 
-/** Activity description of `tab` for screen readers. `modeLabel` is the latest one a chat gave itself. */
-export function tabLabel(tab: Tab, modeLabel: string | undefined, shownName: ShownName): string {
-  const item = shownItem(tab)
-  return item ? ITEM_KINDS[item.kind].label(item, { title: tab.title, shownName }) : modeLabel || "Chat"
-}
-
 /** The previewed tab and the box it is scaled into. */
 export interface TabPeek {
   id: string
@@ -207,8 +201,6 @@ export interface TabStripValue {
   activeTabId: string
   /** When the user last worked in the tab (ms since the epoch), 0 if not since the last reload. */
   activityAt: (id: string) => number
-  labelOf: (tab: Tab) => string
-  isLoading: (tab: Tab) => boolean
   select: (id: string) => void
   close: (id: string) => void
   /** Open a fresh chat tab in the current one's project, frontmost unless `activate` is false. Returns its id. */

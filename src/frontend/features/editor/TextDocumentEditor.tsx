@@ -15,7 +15,6 @@ import {
 import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
 import { baseName, isDiskPath, kindOf } from "@/lib/paths"
 import { useTabActive } from "@/contexts/TabContext"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { useNeovimSetting } from "@/contexts/SettingsContext"
 import { TEXT_CODEC, isRefusedOverStored, useRootFileDocument } from "@/hooks/useRootFileDocument"
 import { fileContentOf } from "@/lib/domain/fileContent"
@@ -29,7 +28,6 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLoaded } from "@/hooks/useLoaded"
-import { useModeLabel } from "@/hooks/useModeLabel"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { cancelInteraction, interactionPainted } from "@/lib/perf"
@@ -40,7 +38,6 @@ export interface DocumentEditorProps {
   onClose: () => void
   onSaved?: () => void
   persistOverride?: (content: string, base?: string) => Promise<void>
-  onModeLabel?: (label: string) => void
   onNavigate?: (path: string) => void
   model?: string
   /** Its frame already is a page's card: no margin and card of its own. */
@@ -82,14 +79,13 @@ export function ArchitectureSourceEditor(props: DocumentEditorProps) {
  * - A change on disk reaches a clean editor and is merged into Neovim's unsaved edits. Unsaved text in the plain editor stays as it is
  * - `persistOverride` replaces the default write
  */
-export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onModeLabel, onNavigate, model, isFramed = false }: DocumentEditorProps) {
+export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverride, onNavigate, model, isFramed = false }: DocumentEditorProps) {
   const isActive = useTabActive()
   const neovim = useNeovimSetting()
   // Counts the saves and followed changes, each of which outdates the rendered copy
   const [fileVersion, setFileVersion] = useState(0)
 
   const filename = baseName(path)
-  const shownName = useDisplayName()(slug, path) ?? filename
   const store = useCallback(async (next: string, base?: string) => {
     let stored: string | undefined
     if (persistOverride) await persistOverride(next, base)
@@ -124,8 +120,6 @@ export function TextDocumentEditor({ path, slug, onClose, onSaved, persistOverri
   const isLoaded = content !== null
   const needsRenderedCopy = isLoaded && !isPlot && kindOf(path) === "markdown" && !isShownAsWritten(content)
   const renderedCopy = useRenderedCopy(path, fileVersion, view === "preview" && needsRenderedCopy)
-
-  useModeLabel(shownName, true, onModeLabel)
 
   const neovimSession = useNeovimTerminal(
     neovim.enabled && content !== null ? { key: path, path, filename, content } : null,
