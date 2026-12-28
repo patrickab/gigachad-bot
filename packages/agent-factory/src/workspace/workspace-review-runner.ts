@@ -32,7 +32,7 @@ import { resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { answeredFinding, earlierFindingsSection } from "../task/findings.ts";
 import { keepReviewedTree, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
-import { approvedFrom } from "../task/state.ts";
+import { approvedFrom, reviewVerdictFrom } from "../task/state.ts";
 import { appendWorkspaceReview, reviewSessionDir } from "./workspace-review-log.ts";
 import { dropReviewSnapshot, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
 import { catchUp } from "./workspace-sync.ts";
@@ -67,7 +67,7 @@ function outcomeOf(run: ReviewerRun): ReviewOutcome {
 /** Adds the finished `run` to the review log; a failure is only logged, so it never changes the verdict. */
 async function logReview(id: string, run: ReviewerRun, judged: { session: string; tree: string; base: string }): Promise<void> {
   const { status, findings, earlier, agent, usage, wallMs } = run;
-  const verdict = status !== "ok" ? "failed" : approvedFrom(status, findings) ? "approved" : "rejected";
+  const verdict = reviewVerdictFrom(status, findings);
   const review = { at: new Date().toISOString(), ...judged, verdict, status, agent, findings, earlier, usage, wallMs, release: releaseOfPath(ownFactoryRoot) } as const;
   await appendWorkspaceReview(id, review).catch((error: unknown) => console.error(`workspace ${id}: recording its review failed: ${errorText(error)}`));
 }

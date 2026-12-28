@@ -58,7 +58,7 @@ import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
 import { recordRunFact } from "../base/run-facts.ts";
 import { isRejecting, type EarlierFinding, type Finding, type FindingAnswer, type FindingRuling, type FindingToSettle } from "agent-definitions/contracts";
 import type { ReviewScope, UiCheck } from "../answers.ts";
-import { ANSWER_FINDINGS_ORDER, approvedFrom, type RecordedReview, type Task, followUpMessages } from "../task/state.ts";
+import { ANSWER_FINDINGS_ORDER, reviewVerdictFrom, type RecordedReview, type Task, followUpMessages } from "../task/state.ts";
 import type { GateData, ReviewStatus, StateData } from "../answers.ts";
 import { tasksWithIds, taskLogPath, type TaskRecord } from "../task/tasks.ts";
 import { sessionSummary } from "../task/task-views.ts";
@@ -179,7 +179,7 @@ function fitHistory(fold: WaveFold): EarlierVerdict[] {
   return [...lastPerTask, ...fitRounds];
 }
 
-/** A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`approvedFrom`). */
+/** A run of one of the wave reviewer's sessions with its verdict, which follows from its findings (`reviewVerdictFrom`). */
 export type WaveReviewerRun = ReviewerRun & {
   verdict: "approved" | "rejected" | "failed";
   /** The git tree it judged. */
@@ -224,7 +224,7 @@ async function runWaveReviewer(fold: WaveFold, prompt: (folder: string, preview:
   );
   if (run === null || run.status === "aborted") return null;
   const answers = earlier.flatMap(({ finding, answer, reason }) => (answer === null || reason === null ? [] : [{ finding: finding.id, answer, reason }]));
-  const verdict = run.status !== "ok" ? "failed" : approvedFrom(run.status, run.findings) ? "approved" : "rejected";
+  const verdict = reviewVerdictFrom(run.status, run.findings);
   return { ...run, tree, verdict, ...(earlier.length === 0 ? {} : { answers }) };
 }
 
