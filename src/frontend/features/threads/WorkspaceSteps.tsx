@@ -10,10 +10,11 @@ import { useState, type ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useNowMs } from "@/hooks/useNowMs"
+import { isRejecting, SEVERITIES, SEVERITY_NAMES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { cn } from "@/lib/utils"
 import { GateList, overallShare, TimeLeft } from "./WorkspaceProgress"
-import { SEVERITIES, workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
+import { workspaceSteps, type ReviewFinding, type ReviewRound, type RoundStep, type StepState, type WorkspaceStep } from "./mergeSteps"
 import { sessionStatusMark, useSessionRows, useThreadSessionStatus } from "./threadSessions"
 import { useSupervisedWork } from "./useSupervisedWork"
 
@@ -35,7 +36,6 @@ interface WorkspaceStepsProps {
 }
 
 const STEP_INK: Record<StepState, string> = { waiting: "text-ink-subtle", running: "text-working", merging: "text-warning", done: "text-ink", failed: "text-danger" }
-const SEVERITY_NAMES = { blocker: "Blocker", major: "Major", minor: "Minor" }
 const CLOCK_MS = 1_000
 const TEXT_STYLE = { fontSize: 12, color: "var(--ink)" }
 const OUTPUT_CLASS = "max-h-40 overflow-auto whitespace-pre-wrap break-words rounded-md bg-surface-elevated p-2 font-mono text-[11px] text-ink"
@@ -142,7 +142,7 @@ function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) 
       const members = numbered.filter(({ finding, number }) => finding.severity === severity && (kind === "review" || outcomeOf(round, number)))
       if (members.length === 0) return null
       return <section key={severity} aria-label={severity ? SEVERITY_NAMES[severity] : "Other"}>
-        {severity && <h3 className={cn("mb-1", severity === "minor" ? "text-ink-subtle" : "text-danger")}>{SEVERITY_NAMES[severity]}</h3>}
+        {severity && <h3 className={cn("mb-1", isRejecting(severity) ? "text-danger" : "text-ink-subtle")}>{SEVERITY_NAMES[severity]}</h3>}
         <div className="space-y-1.5">
           {members.map(({ finding, number }) => {
             const own = { round: round.number, finding: number }
