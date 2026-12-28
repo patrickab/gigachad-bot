@@ -1,9 +1,9 @@
 // The `/btw` side questions of a thread: reads the command and turns the hidden fork that answers one into what the panel shows.
 import type { ThreadSummary, Transcript } from "@/lib/client"
 
-export type BtwStatus = "streaming" | "done" | "error" | "cancelled"
+export type BtwStatus = "streaming" | "done" | "error"
 
-export interface BtwFollowUp { question: string; answer: string; status: BtwStatus; error?: string; createdAt: string }
+export interface BtwFollowUp { question: string; answer: string; status: BtwStatus; error?: string }
 
 export interface BtwThread {
   id: string
@@ -88,7 +88,7 @@ export function sideQuestionThread(
     status,
     error,
     followUps: followUps.map((exchange, index) => ({
-      ...exchange, status: index === lastIndex ? status : "done", error: index === lastIndex ? error : undefined, createdAt: fork.createdAt,
+      ...exchange, status: index === lastIndex ? status : "done", error: index === lastIndex ? error : undefined,
     })),
     createdAt: fork.createdAt,
   }

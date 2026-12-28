@@ -3,14 +3,12 @@ import { useEffect } from "react"
 import { cacheHitRateOf, liveThread, threadUsageResource, type ThreadUsage } from "@/lib/client"
 import { useResourceOnMount } from "@/hooks/useResource"
 
-/** The thread's sums, kept current while mounted; null until read, `error` when the read failed. */
-export function useThreadUsage(
-  threadId: string,
-): { usage: ThreadUsage | null; cacheHitRate: number | null; error: string | null } {
+/** The thread's sums, kept current while mounted; null until read. */
+export function useThreadUsage(threadId: string): { usage: ThreadUsage | null; cacheHitRate: number | null } {
   const live = liveThread(threadId)
   useEffect(() => live.attach(), [live])
-  const { value, error } = useResourceOnMount(threadUsageResource(threadId))
+  const { value } = useResourceOnMount(threadUsageResource(threadId))
   const usage = value ?? null
 
-  return { usage, cacheHitRate: usage && cacheHitRateOf(usage), error }
+  return { usage, cacheHitRate: usage && cacheHitRateOf(usage) }
 }

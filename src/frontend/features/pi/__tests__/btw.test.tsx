@@ -26,7 +26,7 @@ describe("BtwPanel", () => {
 
   it("shows the newest thread, follows up with Enter, closes with Esc and x", () => {
     const a = actions()
-    render(<BtwPanel threads={[thread({ id: "old", question: "older q" }), thread({ id: "btw-2", question: "newest q", followUps: [{ question: "and?", answer: "more", status: "done", createdAt: "t" }] })]} readError={null} actions={a} />)
+    render(<BtwPanel threads={[thread({ id: "old", question: "older q" }), thread({ id: "btw-2", question: "newest q", followUps: [{ question: "and?", answer: "more", status: "done" }] })]} readError={null} actions={a} />)
     expect(screen.getByText("newest q")).toBeTruthy()
     expect(screen.getByText("more")).toBeTruthy()
     const input = screen.getByRole("textbox", { name: "Follow-up" })

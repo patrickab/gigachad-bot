@@ -1,8 +1,8 @@
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { Checkpoint, EngineEvent, ThreadSummary, TranscriptItem, TurnId } from "@/lib/domain/threads"
-import { dropRestingThreads, errorLine, liveThread } from "@/lib/client"
-import { useThread, useThreadActions, useWholeTranscript } from "../useThread"
+import { dropRestingThreads, errorLine, liveThread, type LiveThreadState } from "@/lib/client"
+import { useThreadActions, useThreadSelector, useWholeTranscript } from "../useThread"
 
 /** An engine event without the fields the fake socket fills in. */
 type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
@@ -122,15 +122,17 @@ function socket(): FakeSocket {
   return current
 }
 
-function checkpointIdsOf(view: { current: ReturnType<typeof useThread> }) {
-  const { items, streaming } = view.current.transcript
+const transcriptOf = (state: LiveThreadState) => state.thread.transcript
+
+function checkpointIdsOf(view: { current: ReturnType<typeof transcriptOf> }) {
+  const { items, streaming } = view.current
   return [...items, ...(streaming ? [streaming] : [])].map((item) => [item.itemId, item.checkpointId])
 }
 
 const unmounts: (() => void)[] = []
 
 function mountThread(threadId: string) {
-  const { result, unmount } = renderHook(() => useThread(threadId))
+  const { result, unmount } = renderHook(() => useThreadSelector(threadId, transcriptOf))
   unmounts.push(unmount)
   socket()
   return result
@@ -155,7 +157,7 @@ describe("opening a thread while its agent works", () => {
     persisted.set("op", { items: [user("u1", "t1")], checkpoints: [] })
     FakeSocket.isHoldingSubscribed = true
     const view = mountThread("op")
-    const itemIds = () => view.current.transcript.items.map(({ itemId }) => itemId)
+    const itemIds = () => view.current.items.map(({ itemId }) => itemId)
     persisted.get("op")!.items.push(assistant("a1", "t1"))
     expect(itemReads).toEqual([])
 
@@ -176,7 +178,7 @@ describe("going back to a thread", () => {
   async function openAndLeave(threadId: string) {
     persisted.set(threadId, { items: [user("u1", "t1")], checkpoints: [] })
     const view = mountThread(threadId)
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
     unmounts.pop()!()
   }
 
@@ -185,7 +187,7 @@ describe("going back to a thread", () => {
     socket().emit("back", { type: "item.added", item: assistant("a1", "t1") })
     await vi.waitFor(() => expect(liveThread("back").store.get().thread.transcript.items).toHaveLength(2))
     const view = mountThread("back")
-    expect(view.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["u1", "a1"])
+    expect(view.current.items.map(({ itemId }) => itemId)).toEqual(["u1", "a1"])
     expect(itemReads).toEqual(["back"])
   })
 
@@ -215,7 +217,7 @@ describe("going back to a thread", () => {
     act(() => liveThread("missed").store.set({ ...liveThread("missed").store.get(), error: "down" }))
     const view = mountThread("missed")
     await vi.waitFor(() => expect(itemReads).toEqual(["missed", "missed"]))
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(1))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(1))
     expect(liveThread("missed").store.get().error).toBeNull()
   })
 })
@@ -305,14 +307,14 @@ describe("removeTurn", () => {
   it("has a thread left before the removal answered read again when it comes back", async () => {
     persisted.set("rr", { items: [assistant("a1", "t1"), assistant("a2", "t2")], checkpoints: [] })
     const view = mountThread("rr")
-    await vi.waitFor(() => expect(view.current.transcript.items).toHaveLength(2))
+    await vi.waitFor(() => expect(view.current.items).toHaveLength(2))
     const { result: actions } = renderHook(() => useThreadActions("rr"))
     unmounts.pop()!()
 
     await actions.current.removeTurn("t2", { restoreFiles: false })
 
     const back = mountThread("rr")
-    await vi.waitFor(() => expect(back.current.transcript.items.map(({ itemId }) => itemId)).toEqual(["a1"]))
+    await vi.waitFor(() => expect(back.current.items.map(({ itemId }) => itemId)).toEqual(["a1"]))
   })
 })
 

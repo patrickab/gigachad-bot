@@ -22,9 +22,9 @@ const MODELS: ModelsResponse = {
 }
 const MODEL_PROPS: PiCatalogProps = { models: MODELS, onProvidersChange: async () => {}, onDefaultsChange: async () => {} }
 
-const HAIKU: PiModel = { provider: "anthropic", id: "claude-haiku-4-5", name: "Claude Haiku 4.5", reasoning: true }
-const OPUS: PiModel = { provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5", reasoning: true }
-const GPT: PiModel = { provider: "openai", id: "gpt-5", reasoning: true }
+const HAIKU: PiModel = { provider: "anthropic", id: "claude-haiku-4-5", name: "Claude Haiku 4.5" }
+const OPUS: PiModel = { provider: "anthropic", id: "claude-opus-4-5", name: "Claude Opus 4.5" }
+const GPT: PiModel = { provider: "openai", id: "gpt-5" }
 
 function controls(overrides: Partial<PiPanelHeader["controls"]> = {}): PiPanelHeader["controls"] {
   return {
@@ -90,8 +90,8 @@ describe("PiTopBar", () => {
 
   it("offers a proprietary harness every model it has, as one tab named after it", () => {
     // Claude Code names its models bare (`claude-opus-5-5`), so `piGatewayId` makes `claudeAgent/claude-opus-5-5`, which the catalog has no entry for
-    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5", reasoning: true }
-    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5", reasoning: true }
+    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5" }
+    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5" }
     const props = controls({ model: opus55, models: [opus55, sonnet55] })
     const choice = { harness: "claudeAgent", harnesses: [{ id: "claudeAgent", label: "Claude" }], onHarness: vi.fn() }
     render(<PiTopBar slots={topBarSlots()} header={header({ controls: props, harnessChoice: choice })} modelProps={MODEL_PROPS} />)
@@ -109,8 +109,8 @@ describe("PiTopBar", () => {
   it("lets Manage models keep a proprietary harness's models, and offers only those", () => {
     const stored = new Map<string, string>()
     vi.stubGlobal("localStorage", { getItem: (key: string) => stored.get(key) ?? null, setItem: (key: string, value: string) => { stored.set(key, value) } })
-    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5", reasoning: true }
-    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5", reasoning: true }
+    const opus55: PiModel = { provider: "claudeAgent", id: "claude-opus-5-5" }
+    const sonnet55: PiModel = { provider: "claudeAgent", id: "claude-sonnet-5-5" }
     const props = controls({ model: opus55, models: [opus55, sonnet55] })
     const choice = { harness: "claudeAgent", harnesses: [{ id: "claudeAgent", label: "Claude" }], onHarness: vi.fn() }
     render(<PiTopBar slots={topBarSlots()} header={header({ controls: props, harnessChoice: choice })} modelProps={MODEL_PROPS} />)
