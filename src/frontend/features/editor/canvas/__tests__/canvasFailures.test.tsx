@@ -1,11 +1,7 @@
 // Failed actions on the real CanvasEditor: the reason they show, where, and when it goes away.
-import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
-import { TabContext, type TabContextValue } from "@/contexts/TabContext"
-import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
-import { emptyCanvasDoc, type CanvasDocument } from "@/lib/domain/canvasDocument"
+import type { CanvasDocument } from "@/lib/domain/canvasDocument"
 
 const NOTES = { path: "project/proj/document/notes.md", name: "notes.md", mime: "text/markdown" }
 const TAKEN = "A document with that name already exists there"
@@ -29,24 +25,12 @@ vi.mock("@/lib/client/streams/changes", () => ({ syncCursorReady: () => Promise.
 vi.mock("@/lib/canvasExport", () => ({ renderPageToPng: api.renderPageToPng }))
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null }))
 
-import { CanvasEditor } from "@/features/editor/canvas/CanvasEditor"
 import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
+import { Harness, inkLayer, pasteImage, setUpPointerInput } from "./canvasHarness"
 
-const noop = () => {}
-const activeTab: TabContextValue = {
-  tab: { id: "t1", chatId: "c1", historyFile: null, title: null, config: DEFAULT_TAB_CONFIG, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false },
-  isActive: true,
-  updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: noop, setTitle: noop,
-}
-
+setUpPointerInput()
 beforeEach(() => {
-  vi.stubGlobal("ResizeObserver", class { observe() {} unobserve() {} disconnect() {} })
-  vi.stubGlobal("PointerEvent", class extends MouseEvent {
-    pointerType = "mouse"
-    pointerId = 1
-  })
   vi.stubGlobal("ClipboardItem", class {})
-  Element.prototype.setPointerCapture = noop
   Object.defineProperty(navigator, "clipboard", { configurable: true, value: { write: api.writeClipboard } })
   api.renderPageToPng.mockResolvedValue(new Uint8Array([1]))
   api.writeClipboard.mockResolvedValue(undefined)
@@ -54,30 +38,17 @@ beforeEach(() => {
   api.writeBinaryDocument.mockResolvedValue({ path: "project/proj/document/pasted.png" })
 })
 afterEach(() => {
-  vi.unstubAllGlobals()
   vi.resetAllMocks()
-  Reflect.deleteProperty(Element.prototype, "setPointerCapture")
   Reflect.deleteProperty(navigator, "clipboard")
 })
 
 function renderCanvas({ attachments = [], onCapture = null }: { attachments?: CanvasDocument["attachments"]; onCapture?: ((png: File) => void) | null } = {}) {
-  function Harness() {
-    const [doc, setDoc] = useState<CanvasDocument>({ ...emptyCanvasDoc(), attachments })
-    return (
-      <UndoDeleteProvider>
-        <TabContext.Provider value={activeTab}>
-          <CanvasCaptureContext.Provider value={onCapture}>
-            <CanvasEditor doc={doc} onChange={setDoc} slug="proj" />
-          </CanvasCaptureContext.Provider>
-        </TabContext.Provider>
-      </UndoDeleteProvider>
-    )
-  }
-  return render(<Harness />).container
+  return render(
+    <CanvasCaptureContext.Provider value={onCapture}>
+      <Harness initialDoc={{ attachments }} slug="proj" />
+    </CanvasCaptureContext.Provider>,
+  ).container
 }
-
-/** The drawing layer: the SVG in a box of its own, the dot grid lies directly on the canvas. */
-const inkLayer = (container: HTMLElement) => container.querySelector('[tabindex="0"] > div > svg')!
 
 async function openAddMenu() {
   await act(async () => { fireEvent.click(screen.getByLabelText("Add to canvas")) })
@@ -98,11 +69,6 @@ async function takeScreenshot(container: HTMLElement) {
   await act(async () => { fireEvent.pointerUp(inkLayer(container), at(200, 200)) })
 }
 
-async function pasteImage() {
-  const item = { type: "image/png", getAsFile: () => new File(["fake"], "pasted.png", { type: "image/png" }) }
-  await act(async () => { fireEvent.paste(window, { clipboardData: { items: [item] } }) })
-}
-
 describe("a refused rename", () => {
   it("shows its reason in the add menu and keeps the name, until a rename succeeds", async () => {
     api.renameDocument.mockRejectedValueOnce(new Error(TAKEN))
@@ -119,14 +85,14 @@ describe("a refused rename", () => {
   })
 
   it("is told on the canvas when the add menu closed meanwhile", async () => {
-    let refuse: (cause: Error) => void = noop
-    api.renameDocument.mockReturnValueOnce(new Promise((_, reject) => { refuse = reject }))
+    const rename = Promise.withResolvers()
+    api.renameDocument.mockReturnValueOnce(rename.promise)
     renderCanvas()
     await openAddMenu()
     await renameInMenu("taken")
     fireEvent.click(screen.getByLabelText("Add to canvas"))
 
-    await act(async () => { refuse(new Error(TAKEN)) })
+    await act(async () => { rename.reject(new Error(TAKEN)) })
     expect(screen.getByRole("alert")).toHaveTextContent(TAKEN)
   })
 
@@ -160,14 +126,14 @@ describe("a pasted image that cannot be stored", () => {
   })
 
   it("keeps its reason when an action begun before it failed succeeds", async () => {
-    let store: (stored: { path: string }) => void = noop
-    api.writeBinaryDocument.mockReturnValueOnce(new Promise((resolve) => { store = resolve }))
+    const firstWrite = Promise.withResolvers<{ path: string }>()
+    api.writeBinaryDocument.mockReturnValueOnce(firstWrite.promise)
     api.writeBinaryDocument.mockRejectedValueOnce(new Error("Disk full"))
     renderCanvas()
     await pasteImage()
     await pasteImage()
 
-    await act(async () => { store({ path: "project/proj/document/pasted.png" }) })
+    await act(async () => { firstWrite.resolve({ path: "project/proj/document/pasted.png" }) })
     expect(screen.getByRole("alert")).toHaveTextContent("Disk full")
   })
 
@@ -202,13 +168,13 @@ describe("a failed screenshot", () => {
   })
 
   it("stays silent once a later one was taken", async () => {
-    let refuse: (cause: Error) => void = noop
-    api.writeClipboard.mockReturnValueOnce(new Promise((_, reject) => { refuse = reject }))
+    const copy = Promise.withResolvers()
+    api.writeClipboard.mockReturnValueOnce(copy.promise)
     const container = renderCanvas()
     await takeScreenshot(container)
     await takeScreenshot(container)
 
-    await act(async () => { refuse(new Error("Write permission denied")) })
+    await act(async () => { copy.reject(new Error("Write permission denied")) })
     expect(screen.queryByRole("alert")).toBeNull()
   })
 })
