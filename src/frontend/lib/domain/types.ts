@@ -114,30 +114,7 @@ export interface ToolCallRecord {
   sources?: ToolSource[]
   detail?: ToolCallDetail
   error?: string | null
-  /** Outputs of the retired workspace agent, in older chats only. */
-  sandbox?: SandboxToolResultRecord | null
   stages?: ToolStage[]
-}
-
-interface SandboxAssetRef {
-  sha256: string
-  media_type: string
-  size_bytes: number
-  asset_path: string
-}
-
-export interface SandboxOutputRecord {
-  display_id: string | null
-  title: string | null
-  mime_bundle: Record<string, SandboxAssetRef>
-  text: string | null
-}
-
-export interface SandboxToolResultRecord {
-  status: "completed" | "failed" | "cancelled"
-  manifest_id: string | null
-  workspace_changed: boolean
-  outputs: SandboxOutputRecord[]
 }
 
 export type Message = {

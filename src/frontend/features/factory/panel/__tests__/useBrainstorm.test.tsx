@@ -1,7 +1,8 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
-import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
+import { SAMPLE_BRAINSTORM } from "@/lib/domain/__tests__/brainstormSample"
+import { type Brainstorm, type BrainstormRef } from "@/lib/domain/brainstorm"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn() }))
 const changes = vi.hoisted(() => ({ listeners: [] as (() => void)[] }))
@@ -18,7 +19,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 import { useBrainstorm } from "../useBrainstorm"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-const BRAINSTORM: Brainstorm = { ...narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"]), ...REF }
+const BRAINSTORM: Brainstorm = { ...SAMPLE_BRAINSTORM, ...REF }
 const [IDEA] = BRAINSTORM.logs.idea.items
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")
 

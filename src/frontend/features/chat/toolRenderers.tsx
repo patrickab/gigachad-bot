@@ -16,7 +16,6 @@ import { fetchPlotFigure, sandboxAssetUrl } from "@/lib/client"
 import { PlotDraft } from "@/components/content/PlotDraft"
 import { PlotElement } from "@/components/content/PlotElement"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
-import { SandboxOutputElement } from "./messages/SandboxOutputElement"
 import { chatToolRun } from "./toolRun"
 import "@gigachad/chat-ui/code.css"
 
@@ -82,16 +81,6 @@ function chatToolBody(record: ToolCallRecord): ReactNode {
     }
     case "plot":
       return <PlotCallBody record={record} />
-    case "workspace":
-      // Outputs describe a finished run; while running the row's spinner is the whole story.
-      if (record.status === "running") return null
-      return shown.sandbox && shown.sandbox.outputs.length > 0 ? (
-        shown.sandbox.outputs.map((output, i) => <SandboxOutputElement key={output.display_id ?? i} output={output} />)
-      ) : shown.sandbox?.status === "failed" || record.status === "error" ? (
-        <p className="text-xs text-danger">{record.error ?? "The workspace agent run failed."}</p>
-      ) : (
-        <p className="text-xs text-ink-faint">Workspace updated.</p>
-      )
     case "sources":
       if (shown.sources.length === 0 && shown.costs === null) return null
       return <>

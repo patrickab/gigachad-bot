@@ -34,8 +34,6 @@
    --surface-elevated: var(--gc-dark-surface-elevated);
    /* Document pages (PDF, Neovim): a step above --paper, dark at --surface-elevated, light at the sidebar's --surface */
    --page:             var(--gc-dark-surface-elevated);
-   /* Top-bar chips over busy content (canvas, PDF pages): differs from --paper and --page in both themes */
-   --chip-raised:      var(--gc-dark-surface);
    --overlay:          var(--gc-dark-overlay);
 
    --danger:      var(--gc-dark-danger);
@@ -96,7 +94,6 @@
     --surface:          var(--gc-light-surface);
     --surface-elevated: var(--gc-light-surface-elevated);
     --page:             var(--gc-light-surface);
-    --chip-raised:      var(--gc-light-surface-elevated);
     --overlay:          var(--gc-light-overlay);
   
     --danger:      var(--gc-light-danger);
@@ -201,12 +198,6 @@
   :focus-visible { outline: 1px solid var(--color-ink-faint); }
 }
 
-@utility chip-raised {
-  background-color: var(--glass-chip-raised);
-  backdrop-filter: var(--glass-blur-surface);
-  box-shadow: var(--shadow-sm);
-}
-
 /* GLASS
    `.glass` on <html> turns surface fills into frosted glass; text, borders and inline fills keep the opaque role tokens.
    Only the plain `bg-*` classes blur: a variant or pseudo-element that must blur adds `glass-blur-*` itself */
@@ -215,7 +206,6 @@
   --glass-paper:            var(--paper);
   --glass-surface:          var(--surface);
   --glass-surface-elevated: var(--surface-elevated);
-  --glass-chip-raised:      var(--chip-raised);
   --glass-card:             var(--card);
   --glass-blur-overlay:          none;
   --glass-blur-paper:            none;
@@ -227,7 +217,6 @@
   --glass-paper:            color-mix(in oklab, var(--paper) 60%, transparent);
   --glass-surface:          color-mix(in oklab, var(--surface) 55%, transparent);
   --glass-surface-elevated: color-mix(in oklab, var(--surface-elevated) 50%, transparent);
-  --glass-chip-raised:      color-mix(in oklab, var(--chip-raised) 55%, transparent);
   /* Floating windows stay nearly opaque: their text must never sit on the wallpaper */
   --glass-card:             color-mix(in oklab, var(--card) 92%, transparent);
   --glass-blur-overlay:          blur(32px);

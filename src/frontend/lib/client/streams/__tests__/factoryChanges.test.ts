@@ -1,7 +1,8 @@
 // The factory's change notices over a fake socket: one shared socket, and never two overlapping runs of a listener.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { factoryChangesConnection, observeFactoryChanges } from "../factoryChanges"
+import { connectionState } from "../connection"
+import { observeFactoryChanges } from "../factoryChanges"
 
 vi.mock("../../urls", () => ({ apiWsUrl: (path: string) => `ws://backend${path}` }))
 
@@ -58,12 +59,30 @@ describe("observeFactoryChanges", () => {
     latestSocket().open()
     latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
     latestSocket().receive(JSON.stringify({ type: "other" }))
-    latestSocket().receive("not json")
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
 
     stopFirst()
     stopSecond()
+  })
+
+  it("reports a frame that is no JSON on the console and hears the next one on the same connection", () => {
+    const reported = vi.spyOn(console, "error").mockImplementation(() => {})
+    const listener = vi.fn()
+    const stop = observeFactoryChanges(listener)
+    latestSocket().open()
+
+    latestSocket().receive("not json")
+    expect(reported).toHaveBeenCalledTimes(1)
+    expect(listener).not.toHaveBeenCalled()
+    expect(connectionState()).toBe("open")
+
+    latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    expect(listener).toHaveBeenCalledTimes(1)
+    expect(FakeSocket.instances).toHaveLength(1)
+    expect(latestSocket().isClosedByClient).toBe(false)
+    stop()
+    reported.mockRestore()
   })
 
   it("never overlaps a listener's runs: notices meanwhile become one more run after its rest", async () => {
@@ -107,17 +126,18 @@ describe("observeFactoryChanges", () => {
   it("runs every listener once as a resync on a reopen after a drop, not on the first open", () => {
     const listener = vi.fn()
     const stop = observeFactoryChanges(listener)
+    expect(connectionState()).toBe("connecting")
     latestSocket().open()
     expect(listener).not.toHaveBeenCalled()
-    expect(factoryChangesConnection.state()).toBe("open")
+    expect(connectionState()).toBe("open")
 
     latestSocket().drop()
-    expect(factoryChangesConnection.state()).toBe("reconnecting")
+    expect(connectionState()).toBe("reconnecting")
     vi.runOnlyPendingTimers()
     expect(FakeSocket.instances).toHaveLength(2)
     latestSocket().open()
     expect(listener).toHaveBeenCalledTimes(1)
-    expect(factoryChangesConnection.state()).toBe("open")
+    expect(connectionState()).toBe("open")
 
     stop()
   })

@@ -1,4 +1,5 @@
 // @vitest-environment jsdom
+// Tests the Markdown workbench through its rendered pane.
 import { act, cleanup, render, screen } from "@testing-library/react"
 import { useState, type ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
@@ -37,7 +38,7 @@ function heldWrite() {
 }
 
 function workbenchOf(path: string) {
-  const props = { path, projectSlug: null, onNavigate: () => {}, onModeLabel: () => {} }
+  const props = { path, projectSlug: null, onNavigate: () => {} }
   return <MarkdownWorkbench {...props as unknown as Parameters<typeof MarkdownWorkbench>[0]} />
 }
 

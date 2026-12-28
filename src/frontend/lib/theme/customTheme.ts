@@ -92,7 +92,7 @@ function toOklab([lightness, chroma, hue]: Oklch): Channels {
 }
 
 /** Linear sRGB, outside 0 to 1 when the screen cannot show the color. */
-function oklabToLinear([lightness, a, b]: Channels): Channels {
+export function oklabToLinear([lightness, a, b]: Channels): Channels {
   const long = (lightness + 0.3963377774 * a + 0.2158037573 * b) ** 3
   const medium = (lightness - 0.1055613458 * a - 0.0638541728 * b) ** 3
   const short = (lightness - 0.0894841775 * a - 1.291485548 * b) ** 3
@@ -103,12 +103,15 @@ function oklabToLinear([lightness, a, b]: Channels): Channels {
   ]
 }
 
+/** The sRGB channel, 0 to 1, of a linear one. */
+export const linearToSrgb = (channel: number) => channel <= 0.0031308 ? 12.92 * channel : 1.055 * channel ** (1 / 2.4) - 0.055
+
+/** Relative luminance as WCAG defines it, of linear channels from 0 to 1. */
+export const luminanceOfLinear = ([red, green, blue]: readonly number[]) => 0.2126 * red + 0.7152 * green + 0.0722 * blue
+
 const clamp = (value: number, min: number, max: number) => Math.min(max, Math.max(min, value))
 
-function luminance(color: Oklch): number {
-  const [red, green, blue] = oklabToLinear(toOklab(color)).map((channel) => clamp(channel, 0, 1))
-  return 0.2126 * red + 0.7152 * green + 0.0722 * blue
-}
+const luminance = (color: Oklch) => luminanceOfLinear(oklabToLinear(toOklab(color)).map((channel) => clamp(channel, 0, 1)))
 
 /** WCAG contrast of two colors, 1 to 21. */
 export function contrast(one: Oklch, other: Oklch): number {
@@ -127,10 +130,7 @@ export const toCss = ([lightness, chroma, hue]: Oklch) => `oklch(${+lightness.to
 
 /** sRGB channels from 0 to 255 of an OKLab color. */
 function toBytes(oklab: Channels): number[] {
-  return oklabToLinear(oklab).map((channel) => {
-    const linear = clamp(channel, 0, 1)
-    return Math.round(255 * (linear <= 0.0031308 ? 12.92 * linear : 1.055 * linear ** (1 / 2.4) - 0.055))
-  })
+  return oklabToLinear(oklab).map((channel) => Math.round(255 * linearToSrgb(clamp(channel, 0, 1))))
 }
 
 const weakestContrast = (color: Oklch, surfaces: readonly Oklch[]) => Math.min(...surfaces.map((surface) => contrast(color, surface)))

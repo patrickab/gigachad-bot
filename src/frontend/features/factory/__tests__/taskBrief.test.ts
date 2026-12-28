@@ -17,7 +17,7 @@ describe("taskBrief", () => {
       entry(5, "coder", { text: "done, see the handoff" }),
       entry(6, "gate", { round: 1, argv: ["bun", "test"], exitCode: 1, outputTail: "1 failed" }),
       entry(7, "gate", { round: 2, argv: ["bun", "test"], exitCode: 0, outputTail: "ok" }),
-      entry(8, "review", { round: 2, approved: false, findings: [{ file: "a.ts", line: 3, severity: "major", text: "wrong" }] }),
+      entry(8, "review", { round: 2, approved: false, findings: [{ file: "a.ts", line: 3, severity: "high", text: "wrong" }] }),
       entry(9, "coder", { text: "FINAL" }),
     ]
     const running = taskBrief({ state: "running", interrupted: false, question: null }, "FINAL", entries)

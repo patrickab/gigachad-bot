@@ -57,7 +57,7 @@ function WidgetView({ threadId, widget: id, onClose }: ShownProps & { widget: st
   return (
     <FullScreen title={widget.title} onClose={onClose} actions={<NewTabLink href={threadWidgetPageUrl(threadId, id)} />}>
       {/* A lost report only costs the agent a hint: the user sees the broken page either way */}
-      <HtmlFrame html={widget.html} title={widget.title} isFilling onScriptError={(message) => void reportWidgetError(threadId, id, message).catch(() => {})} />
+      <HtmlFrame html={widget.html} title={widget.title} onScriptError={(message) => void reportWidgetError(threadId, id, message).catch(() => {})} />
     </FullScreen>
   )
 }

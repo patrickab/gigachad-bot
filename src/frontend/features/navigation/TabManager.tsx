@@ -9,7 +9,6 @@ import { PICKER_PANEL_RADIUS_PX } from "@/components/ui/CommandPicker"
 import { returnClosedView } from "@/components/ui/snap-view/openViews"
 import { DEFAULT_TAB_CONFIG, type TabConfig } from "@/contexts/SettingsContext"
 import { piThreadOf, ChromeTabContext, ShowTabContext, TabActivityContext, TabContext, TabPeekContext, chatProjectOf, showingItem, shownItem, type Tab, type TabActions, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
-import { useDisplayName } from "@/contexts/ProjectContext"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useStore } from "@/hooks/useStore"
@@ -19,7 +18,7 @@ import { parseFactoryPath } from "@/features/factory/items"
 import { MAIN_OPENED_EVENT } from "@/lib/findInPage"
 import { cancelInteraction, interactionPainted, startInteraction, type InteractionName } from "@/lib/perf"
 import { ITEM_KINDS } from "./itemKinds"
-import { TabStripContext, filesOfTabs, frontTab, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabLabel, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type OpenTabs, type TabPeek, type TabStripValue } from "./tabs"
+import { TabStripContext, filesOfTabs, frontTab, nextTab, opensBesideWorkbench, parseSavedTabs, relocatedTab, renamedTab, tabAfterClosing, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab, type OpenTabs, type TabPeek, type TabStripValue } from "./tabs"
 import { WORKSPACE_SWITCH_MS, useWorkspaceSwitch } from "./useWorkspaceSwitch"
 
 interface TabManagerProps {
@@ -53,12 +52,6 @@ export interface TabManagerHandle {
   relocateProject: (oldSlug: string, newSlug: string) => void
   /** Point every tab holding the file `oldPath` at `newPath` and its project, a workbench file keeps its editor session. */
   relocateDocument: (oldPath: string, newPath: string) => void
-}
-
-interface TabMode {
-  /** The tab's latest activity. */
-  label: string
-  loading: boolean
 }
 
 const INITIAL_TAB: Tab = nextTab()
@@ -144,11 +137,9 @@ function startOpening(next: Tab, { tabs, activeId }: OpenTabs) {
 
 type UpdateTab = (id: string, patch: (tab: Tab) => Partial<Tab>) => void
 type ReplaceItem = (id: string, item: WorkspaceItem) => void
-type SetMode = (id: string, label: string, loading?: boolean) => void
 
-function tabActions(id: string, updateTab: UpdateTab, replaceItem: ReplaceItem, setMode: SetMode): TabActions {
+function tabActions(id: string, updateTab: UpdateTab, replaceItem: ReplaceItem): TabActions {
   return {
-    setModeLabel: (label, loading) => setMode(id, label, loading),
     updateConfig: (config) => updateTab(id, (t) => ({ config: { ...t.config, ...config } })),
     setWorkspaceItem: (workspaceItem) => replaceItem(id, workspaceItem),
     // Without `openedFrom`: the tab is a chat of its own from here on
@@ -160,29 +151,27 @@ function tabActions(id: string, updateTab: UpdateTab, replaceItem: ReplaceItem, 
 }
 
 /** Provides one tab's state and actions to its content. `tab.id` must stay the same for its lifetime. */
-function TabScope({ tab, isActive, updateTab, replaceItem, setMode, children }: {
+function TabScope({ tab, isActive, updateTab, replaceItem, children }: {
   tab: Tab
   isActive: boolean
   updateTab: UpdateTab
   replaceItem: ReplaceItem
-  setMode: SetMode
   children: React.ReactNode
 }) {
-  // One stable set: consumers list the actions as effect dependencies, and two that set the mode label would overwrite each other forever
-  const [actions] = useState(() => tabActions(tab.id, updateTab, replaceItem, setMode))
+  // One stable set: consumers list the actions as effect dependencies
+  const [actions] = useState(() => tabActions(tab.id, updateTab, replaceItem))
   const value = useMemo<TabContextValue>(() => ({ tab, isActive, ...actions }), [tab, isActive, actions])
   return <TabContext.Provider value={value}>{children}</TabContext.Provider>
 }
 
 /** Provides the tab in front, whichever it is, to the app's chrome. */
-function ActiveTabScope({ tab, updateTab, replaceItem, setMode, children }: {
+function ActiveTabScope({ tab, updateTab, replaceItem, children }: {
   tab: Tab
   updateTab: UpdateTab
   replaceItem: ReplaceItem
-  setMode: SetMode
   children: React.ReactNode
 }) {
-  const actions = useMemo(() => tabActions(tab.id, updateTab, replaceItem, setMode), [tab.id, updateTab, replaceItem, setMode])
+  const actions = useMemo(() => tabActions(tab.id, updateTab, replaceItem), [tab.id, updateTab, replaceItem])
   const value = useMemo<TabContextValue>(() => ({ tab, isActive: true, ...actions }), [tab, actions])
   return <ChromeTabContext.Provider value={value}>{children}</ChromeTabContext.Provider>
 }
@@ -193,7 +182,6 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
   const { tabs, activeId } = open
   const front = frontTab(open)
   const { phaseOf, isShown, onAnimationEnd } = useWorkspaceSwitch(activeId)
-  const [modes, setModes] = useState<Record<string, TabMode>>({})
   const [peek, setPeek] = useState<TabPeek | null>(null)
   const rootRef = useRef<HTMLDivElement>(null)
   const onTabsChangeRef = useRef(onTabsChange)
@@ -414,15 +402,10 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     }
   })
 
-  const shownName = useDisplayName()
   // The frontmost tab shows itself, a closed one nothing
   const peekedTabId = peek && peek.id !== activeId && tabs.some((tab) => tab.id === peek.id) ? peek.id : null
   usePeekOverSlot(rootRef, peekedTabId, peek?.slot ?? null)
   const openedTabs = useOpenedTabs(activeId, peekedTabId)
-  const setMode = useCallback((id: string, label: string, loading = false) => {
-    setModes((prev) => (prev[id]?.label === label && prev[id].loading === loading ? prev : { ...prev, [id]: { label, loading } }))
-  }, [])
-
   const activityAt = useRef(new Map<string, number>())
   const markActivity = useCallback((id: string) => { activityAt.current.set(id, Date.now()) }, [])
 
@@ -430,8 +413,6 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     tabs,
     activityAt: (id) => activityAt.current.get(id) ?? 0,
     activeTabId: activeId,
-    labelOf: (tab) => tabLabel(tab, modes[tab.id]?.label, shownName),
-    isLoading: (tab) => modes[tab.id]?.loading ?? false,
     select: switchToTab,
     close: closeTab,
     add: addTab,
@@ -440,7 +421,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
       const box = rootRef.current
       return box && box.offsetHeight > 0 ? box.offsetWidth / box.offsetHeight : undefined
     },
-  }), [tabs, activeId, modes, shownName, closeTab, addTab, switchToTab])
+  }), [tabs, activeId, closeTab, addTab, switchToTab])
 
   const stack = (
     <div ref={rootRef} data-tab-stack className="relative h-full min-w-0 flex-1" style={{ "--workspace-switch-duration": `${WORKSPACE_SWITCH_MS}ms` } as React.CSSProperties}>
@@ -455,7 +436,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
           style={{ display: isShown(tab.id) || tab.id === peekedTabId ? undefined : "none" }}
         >
           {(openedTabs.has(tab.id) || busyTabs.split(" ").includes(tab.id)) && (
-            <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeId} updateTab={updateTab} replaceItem={replaceItem} setMode={setMode}>
+            <TabScope key={tab.chatId} tab={tab} isActive={tab.id === activeId} updateTab={updateTab} replaceItem={replaceItem}>
               {children}
             </TabScope>
           )}
@@ -468,7 +449,7 @@ export function TabManager({ children, chrome, busyTabs = "", onTabsChange, onCl
     <TabStripContext.Provider value={strip}>
       <ShowTabContext.Provider value={switchToTab}><TabActivityContext.Provider value={markActivity}>
         <TabPeekContext.Provider value={peekedTabId}>
-          {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} replaceItem={replaceItem} setMode={setMode}>{chrome(stack)}</ActiveTabScope> : stack}
+          {chrome ? <ActiveTabScope tab={front} updateTab={updateTab} replaceItem={replaceItem}>{chrome(stack)}</ActiveTabScope> : stack}
         </TabPeekContext.Provider>
       </TabActivityContext.Provider></ShowTabContext.Provider>
     </TabStripContext.Provider>

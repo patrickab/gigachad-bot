@@ -7,6 +7,7 @@ import { ChatConversation } from "@/features/mobile/chat/ChatConversation"
 import { useChatSession } from "@/features/mobile/chat/useChatSession"
 import { MobileScreen } from "@/features/mobile/MobileScreen"
 import { SESSIONS_HREF } from "@/features/mobile/routes"
+import { AlertNote } from "@/features/mobile/ui"
 
 const DEFAULT_TITLE = "Chat"
 
@@ -24,7 +25,7 @@ function ChatPageBody() {
   if (!historyFile) {
     return (
       <MobileScreen title={DEFAULT_TITLE} back={SESSIONS_HREF}>
-        <p className="px-3 py-3 text-sm text-ink-faint">No chat given</p>
+        <AlertNote>No chat given</AlertNote>
       </MobileScreen>
     )
   }

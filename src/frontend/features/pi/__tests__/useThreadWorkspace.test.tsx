@@ -20,7 +20,7 @@ vi.mock("@/features/editor/FilePanel", () => ({
   usePanelTabShown: () => false,
   PinnedPanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
-vi.mock("@/features/editor/diff/BranchDiff", () => ({ BranchDiff: ({ root, start }: { root: string; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
+vi.mock("@/features/editor/diff/DiffSurface", () => ({ DiffSurface: ({ root, start }: { root: string; start?: { onChange: (start: string) => void } }) => <><p>diff of {root}</p>{start && <button type="button" onClick={() => start.onChange("session")}>Session start</button>}</> }))
 vi.mock("@/features/threads/useThread", () => ({ useThreadSelector: () => fakes.running }))
 vi.mock("../ThreadWorkspaceControls", () => ({
   ThreadWorkspaceControls: ({ onToggleDiff }: { onToggleDiff: () => void }) => <button type="button" onClick={onToggleDiff}>Diff</button>,

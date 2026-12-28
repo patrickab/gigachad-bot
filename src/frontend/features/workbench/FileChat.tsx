@@ -10,6 +10,7 @@ import { useLoaded } from "@/hooks/useLoaded"
 import { prepareWorkbench } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 import { DocumentChat } from "./DocumentChat"
+import { EditorNote } from "./WorkbenchFrame"
 import { fileLead } from "@/lib/workbenchLead"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
 
@@ -33,7 +34,7 @@ export function FileChat({ path, ...props }: FileChatProps & { path: string }) {
   if (!prepared) {
     return (
       <FilePanel label="Chat" bare onClose={props.onClose} width={props.width}>
-        <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{error ? <ErrorText>{errorMessage(error, "Could not open the chat of this file")}</ErrorText> : "Loading…"}</div>
+        <EditorNote>{error ? <ErrorText>{errorMessage(error, "Could not open the chat of this file")}</ErrorText> : "Loading…"}</EditorNote>
       </FilePanel>
     )
   }

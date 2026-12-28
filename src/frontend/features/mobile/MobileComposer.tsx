@@ -10,6 +10,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { cn, describeError } from "@/lib/utils"
 import { isImageFile } from "./composerFiles"
 import { addToDraft, readDraft, submitDraft, updateDraft, useDraft, type DraftMessage } from "./drafts"
+import { ICON_BUTTON } from "./ui"
 
 /** `prompt` while idle; while running the user's pick: `steer` into the turn or `followUp` after it. */
 export type ComposerSendMode = "prompt" | "steer" | "followUp"
@@ -142,8 +143,7 @@ export function MobileComposer({
                   event.target.value = ""
                   setFiles([...readDraft(draftKey).files, ...picked])
                 }} />
-              <button type="button" aria-label="Attach" disabled={disabled} onClick={() => pickerRef.current?.click()}
-                className="flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover disabled:opacity-40">
+              <button type="button" aria-label="Attach" disabled={disabled} onClick={() => pickerRef.current?.click()} className={ICON_BUTTON}>
                 <Plus className="h-5 w-5" aria-hidden="true" />
               </button>
             </>

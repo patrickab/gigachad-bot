@@ -32,8 +32,17 @@ afterEach(cleanup)
 it("shows each host's part and marks the current one", async () => {
   const view = render(<UsageDashboard />)
   const [first, second] = within(await view.findByRole("region", { name: "Hosts" })).getAllByRole("listitem")
-  expect(first).toHaveTextContent("desk (current)$3.0075.0%1.5K")
+  expect(first).toHaveTextContent("desk (current)$3.0075.0%1.5k")
   expect(second).toHaveTextContent("laptop$1.0025.0%500")
+})
+
+it("shortens the total's token figures like the rest of the app", async () => {
+  const usage = report([desk])
+  Object.assign(usage.summary, { totalTokens: 1_234_000_000, tokensPerActiveDay: 2000 / 3, cacheReadTokens: 1_048_576, inputTokens: 48_200 })
+  api.fetchUsageReport.mockResolvedValue(usage)
+  const view = render(<UsageDashboard />)
+  const total = await view.findByRole("region", { name: "Total" })
+  for (const figure of ["1.23B", "667 per active day", "1.05M", "48.2k"]) expect(within(total).getByText(figure)).toBeVisible()
 })
 
 it("leaves the hosts out when only one has usage", async () => {

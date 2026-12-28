@@ -6,35 +6,15 @@ import { useState, type FormEvent, type ReactNode } from "react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useThreadActions, useThreadSelector } from "@/features/threads/useThread"
 import { useThreadSecrets } from "@/features/threads/useThreadSecrets"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import type { Json, LiveThreadState } from "@/lib/client"
 import type { DialogRequest, OpenSecretRequest } from "@/lib/domain/threads"
-import { cn, describeError } from "@/lib/utils"
+import { cn } from "@/lib/utils"
+import { FIELD, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
 
-const BUTTON_CLASS = "min-h-11 min-w-11 rounded-full border border-divider px-4 text-sm text-ink-muted active:bg-hover disabled:opacity-40"
-const PRIMARY_BUTTON_CLASS = cn(BUTTON_CLASS, "button-primary font-medium text-ink")
-const FIELD_CLASS = "w-full rounded-lg border border-divider bg-paper px-3 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
+const ANSWER_FAILED = "The answer could not be sent"
 
 const selectDialog = (state: LiveThreadState) => state.thread.transcript.dialog
-
-/** Run `action` once at a time, keeping its failure's message. */
-function useSettle() {
-  const [isBusy, setIsBusy] = useState(false)
-  const [error, setError] = useState<string | null>(null)
-  const settle = async (action: () => Promise<void>): Promise<boolean> => {
-    setIsBusy(true)
-    setError(null)
-    try {
-      await action()
-      return true
-    } catch (failure) {
-      setError(describeError(failure))
-      return false
-    } finally {
-      setIsBusy(false)
-    }
-  }
-  return { isBusy, error, settle }
-}
 
 function RequestCard({ label, title, message, children }: { label: string; title: string; message?: string | null; children: ReactNode }) {
   return (
@@ -50,20 +30,20 @@ function RequestCard({ label, title, message, children }: { label: string; title
 
 function DialogCard({ request, onAnswer }: { request: DialogRequest; onAnswer: (answer: Json) => Promise<void> }) {
   const [text, setText] = useState(request.kind === "input" ? request.prefill ?? "" : "")
-  const { isBusy, error, settle } = useSettle()
-  const answer = (value: Json) => void settle(() => onAnswer(value))
+  const { run, pending: isBusy, error } = useAsyncAction(onAnswer, ANSWER_FAILED)
+  const answer = (value: Json) => void run(value)
   const submitText = (event: FormEvent) => {
     event.preventDefault()
     answer({ value: text })
   }
-  const cancel = <button type="button" disabled={isBusy} onClick={() => answer({ cancelled: true })} className={BUTTON_CLASS}>Cancel</button>
+  const cancel = <button type="button" disabled={isBusy} onClick={() => answer({ cancelled: true })} className={QUIET_BUTTON}>Cancel</button>
 
   return (
     <RequestCard label="Dialog" title={request.title} message={request.message}>
       {request.kind === "select" && (
         <div className="flex flex-col gap-1.5">
           {request.options.map((option) => (
-            <button key={option} type="button" disabled={isBusy} onClick={() => answer({ value: option })} className={cn(BUTTON_CLASS, "text-left")}>
+            <button key={option} type="button" disabled={isBusy} onClick={() => answer({ value: option })} className={cn(QUIET_BUTTON, "justify-start text-left")}>
               {option}
             </button>
           ))}
@@ -73,8 +53,8 @@ function DialogCard({ request, onAnswer }: { request: DialogRequest; onAnswer: (
       {request.kind === "confirm" && (
         <div className="flex justify-end gap-2">
           {cancel}
-          <button type="button" disabled={isBusy} onClick={() => answer({ confirmed: false })} className={BUTTON_CLASS}>No</button>
-          <button type="button" disabled={isBusy} onClick={() => answer({ confirmed: true })} className={PRIMARY_BUTTON_CLASS}>Yes</button>
+          <button type="button" disabled={isBusy} onClick={() => answer({ confirmed: false })} className={QUIET_BUTTON}>No</button>
+          <button type="button" disabled={isBusy} onClick={() => answer({ confirmed: true })} className={PRIMARY_BUTTON}>Yes</button>
         </div>
       )}
       {request.kind === "input" && (
@@ -86,11 +66,11 @@ function DialogCard({ request, onAnswer }: { request: DialogRequest; onAnswer: (
             value={text}
             onChange={(event) => setText(event.target.value)}
             disabled={isBusy}
-            className={cn(FIELD_CLASS, "resize-none")}
+            className={cn(FIELD, "resize-none")}
           />
           <div className="flex justify-end gap-2">
             {cancel}
-            <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON_CLASS}>Submit</button>
+            <button type="submit" disabled={isBusy} className={PRIMARY_BUTTON}>Submit</button>
           </div>
         </form>
       )}
@@ -105,12 +85,12 @@ function SecretCard({ request, onAnswer, onDecline }: {
   onDecline: () => Promise<void>
 }) {
   const [answer, setAnswer] = useState("")
-  const { isBusy, error, settle } = useSettle()
+  const { run, pending: isBusy, error } = useAsyncAction((settle: () => Promise<void>) => settle(), ANSWER_FAILED)
   const trimmedAnswer = answer.trim()
   const submit = async (event: FormEvent) => {
     event.preventDefault()
     if (!trimmedAnswer || isBusy) return
-    if (await settle(() => onAnswer(trimmedAnswer))) setAnswer("")
+    if (await run(() => onAnswer(trimmedAnswer))) setAnswer("")
   }
 
   return (
@@ -125,12 +105,12 @@ function SecretCard({ request, onAnswer, onDecline }: {
           disabled={isBusy}
           autoComplete="off"
           spellCheck={false}
-          className={FIELD_CLASS}
+          className={FIELD}
         />
         <ErrorText>{error}</ErrorText>
         <div className="flex justify-end gap-2">
-          <button type="button" disabled={isBusy} onClick={() => void settle(onDecline)} className={BUTTON_CLASS}>Decline</button>
-          <button type="submit" disabled={isBusy || !trimmedAnswer} className={PRIMARY_BUTTON_CLASS}>Answer</button>
+          <button type="button" disabled={isBusy} onClick={() => void run(onDecline)} className={QUIET_BUTTON}>Decline</button>
+          <button type="submit" disabled={isBusy || !trimmedAnswer} className={PRIMARY_BUTTON}>Answer</button>
         </div>
       </form>
     </RequestCard>

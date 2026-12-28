@@ -11,6 +11,7 @@ import { cn } from "@/lib/utils"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ThreadConversation } from "../thread/ThreadConversation"
+import { ICON_BUTTON } from "../ui"
 
 interface DocumentChatSheetProps {
   /** The Markdown file, or the LaTeX project folder. */
@@ -44,10 +45,10 @@ export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClo
       >
         <header className="flex shrink-0 items-center pl-5 pr-1">
           <h2 className="min-w-0 flex-1 truncate text-sm font-medium">Agent</h2>
-          <button type="button" aria-label={isTall ? "Shrink chat" : "Enlarge chat"} onClick={() => setTall((tall) => !tall)} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover">
+          <button type="button" aria-label={isTall ? "Shrink chat" : "Enlarge chat"} onClick={() => setTall((tall) => !tall)} className={ICON_BUTTON}>
             {isTall ? <ChevronDown className="h-5 w-5" aria-hidden="true" /> : <ChevronUp className="h-5 w-5" aria-hidden="true" />}
           </button>
-          <button type="button" aria-label="Close chat" onClick={onClose} className="flex h-11 w-11 items-center justify-center rounded-md text-ink-subtle active:bg-hover">
+          <button type="button" aria-label="Close chat" onClick={onClose} className={ICON_BUTTON}>
             <X className="h-5 w-5" aria-hidden="true" />
           </button>
         </header>

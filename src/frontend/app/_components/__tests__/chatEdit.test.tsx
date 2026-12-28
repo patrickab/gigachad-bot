@@ -96,7 +96,7 @@ async function renderChat(historyFile: string | null, selectedModel = "m") {
       config: { ...DEFAULT_TAB_CONFIG, selectedModel }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
     },
     isActive: true,
-    setModeLabel: noop, updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: adopted, setTitle: noop,
+    updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: noop, setHistoryFile: adopted, setTitle: noop,
   }
   const wrapper = ({ children }: { children: ReactNode }) => <TabContext.Provider value={tab}>{children}</TabContext.Provider>
   const onOpenChat = vi.fn()

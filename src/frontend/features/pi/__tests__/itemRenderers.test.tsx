@@ -195,7 +195,7 @@ describe("factory notices", () => {
     })
 
     it("reads the shown waves again, without waiting for a notice", async () => {
-      callFactory.mockResolvedValue({ waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
+      callFactory.mockResolvedValue({ version: 1, waveRows: [], activeAgents: [], cost: null, brainstormRef: null })
       const waveReads = () => callFactory.mock.calls.filter(([action]) => action === "waves.list").length
       const reader = renderHook(() => useFactoryRead(FACTORY_VIEWS.sessionWork.waves("session-1")))
       await waitFor(() => expect(reader.result.current.answer).toBeDefined())

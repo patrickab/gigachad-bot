@@ -5,9 +5,10 @@ import type { ReactNode } from "react"
 import { Camera, CircleDashed } from "lucide-react"
 import { SEPARATOR, ToolButton, UndoRedoButtons } from "@/components/ui/ToolbarButtons"
 import { InTopBar, useHasTopBarSlot } from "@/components/ui/top-bar/TopBarSlots"
-import { useLiveCamera, type LiveCamera } from "@/features/editor/canvas/camera/liveCamera"
+import type { LiveCamera } from "@/features/editor/canvas/camera/liveCamera"
 import { InkTools, type InkSettings } from "@/features/editor/canvas/ink/InkTools"
 import type { CanvasTool } from "@/features/editor/canvas/selection/useRubberBand"
+import { useStore } from "@/hooks/useStore"
 
 interface CanvasToolbarProps {
   addMenu: ReactNode
@@ -26,7 +27,7 @@ interface CanvasToolbarProps {
 
 /** Its own component, so that a zoom renders this number and not the toolbar. */
 function ZoomPercent({ camera, hostScale }: { camera: LiveCamera; hostScale: number }) {
-  const percent = useLiveCamera(camera, ({ scale }) => Math.round(scale / hostScale * 100))
+  const percent = useStore(camera, ({ scale }) => Math.round(scale / hostScale * 100))
   return <span className="px-1.5 text-[10px] text-ink-faint tabular-nums">{percent}%</span>
 }
 

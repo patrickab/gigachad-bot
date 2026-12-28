@@ -21,8 +21,6 @@ export interface ItemKind {
   activity: "keystroke" | "edit" | null
   /** Category and name in the tab strip and pickers. */
   location: (item: WorkspaceItem, context: NameContext) => { category: string; file: string }
-  /** Description for screen readers. */
-  label: (item: WorkspaceItem, context: NameContext) => string
 }
 
 const itemName = (item: WorkspaceItem, { shownName }: NameContext) => shownName(item.projectSlug, item.path) ?? baseName(item.path)
@@ -37,43 +35,36 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
     holdsFile: true,
     activity: "keystroke",
     location: (item, context) => ({ category: "canvases", file: itemName(item, context) }),
-    label: itemName,
   },
   architecture: {
     holdsFile: false,
     activity: "keystroke",
     location: () => ({ category: "architecture", file: "System overview" }),
-    label: () => "Architecture",
   },
   document: {
     holdsFile: true,
     activity: "edit",
     location: (item, context) => ({ category: "files", file: itemName(item, context) }),
-    label: itemName,
   },
   diff: {
     holdsFile: false,
     activity: null,
     location: (item) => ({ category: "diff", file: baseName(item.path) }),
-    label: itemName,
   },
   changelog: {
     holdsFile: false,
     activity: null,
     location: (item) => ({ category: "changelog", file: baseName(item.path) }),
-    label: itemName,
   },
   workbench: {
     holdsFile: true,
     activity: "edit",
     location: (item) => ({ category: workbenchKindOf(item.path) ?? "files", file: baseName(item.path) }),
-    label: (item) => baseName(item.path),
   },
   pi: {
     holdsFile: false,
     activity: null,
     location: (item, context) => ({ category: "code", file: piName(item, context) }),
-    label: piName,
   },
   factory: {
     holdsFile: false,
@@ -82,18 +73,15 @@ export const ITEM_KINDS: Record<WorkspaceItem["kind"], ItemKind> = {
       const { repo, taskId } = parseFactoryPath(item.path)
       return { category: "factory", file: taskId ? "task" : baseName(repo) }
     },
-    label: () => "Factory",
   },
   plugin: {
     holdsFile: false,
     activity: null,
     location: (item) => ({ category: "plugins", file: item.pluginTitle ?? item.path }),
-    label: (item) => item.pluginTitle ?? item.path,
   },
   view: {
     holdsFile: false,
     activity: null,
     location: (item) => ({ category: "views", file: viewName(item) }),
-    label: viewName,
   },
 }

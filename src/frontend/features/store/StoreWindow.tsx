@@ -11,13 +11,12 @@ import { cn } from "@/lib/utils"
 import type { StoreTab } from "./defineStoreTab"
 import { StoreTabView } from "./StoreTabView"
 
-export function StoreWindow({ tabs, initialTab, onClose }: { tabs: readonly StoreTab[]; initialTab?: string; onClose: () => void }) {
-  const [openedId] = useState(() => tabs.find((tab) => tab.id === initialTab)?.id ?? tabs[0].id)
-  const [activeId, setActiveId] = useState(openedId)
-  const [visitedIds, setVisitedIds] = useState([openedId])
+export function StoreWindow({ tabs, onClose }: { tabs: readonly StoreTab[]; onClose: () => void }) {
+  const firstId = tabs[0].id
+  const [activeId, setActiveId] = useState(firstId)
+  const [visitedIds, setVisitedIds] = useState([firstId])
   const idPrefix = useId()
   const panelId = `${idPrefix}-panel`
-  const hasTabBar = tabs.length > 1
 
   const showTab = (id: string) => {
     setActiveId(id)
@@ -29,9 +28,7 @@ export function StoreWindow({ tabs, initialTab, onClose }: { tabs: readonly Stor
       onClose={onClose}
       title="Store"
       icon={Store}
-      label={hasTabBar ? "Store" : `Store: ${tabs[0].label}`}
-      page={hasTabBar ? undefined : tabs[0].label}
-      tabs={hasTabBar && <PillTabs
+      tabs={<PillTabs
         className="ml-2"
         tabs={{ label: "Store", idPrefix, panelId }}
         value={activeId}
@@ -42,14 +39,11 @@ export function StoreWindow({ tabs, initialTab, onClose }: { tabs: readonly Stor
         }))}
       />}
     >
-      <div
-        className="flex min-h-0 flex-1 flex-col"
-        {...hasTabBar && { id: panelId, role: "tabpanel", "aria-labelledby": `${idPrefix}-${activeId}` }}
-      >
+      <div id={panelId} role="tabpanel" aria-labelledby={`${idPrefix}-${activeId}`} className="flex min-h-0 flex-1 flex-col">
         {tabs.filter((tab) => visitedIds.includes(tab.id)).map((tab) => (
           <div key={tab.id} className={cn("min-h-0 flex-1 flex-col", tab.id === activeId ? "flex" : "hidden")}>
             <ErrorBoundary resetLabel={`Reload ${tab.label}`}>
-              <StoreTabView tab={tab} autoFocus={tab.id === openedId} />
+              <StoreTabView tab={tab} autoFocus={tab.id === firstId} />
             </ErrorBoundary>
           </div>
         ))}

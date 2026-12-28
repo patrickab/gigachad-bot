@@ -11,6 +11,7 @@ import { owedLeads } from "@/lib/workbenchLead"
 import type { PiInsertion } from "@/features/pi/PiComposer"
 import type { PiCatalogProps } from "@/features/pi/PiTopBar"
 import { DocumentChat, SessionMenu } from "./DocumentChat"
+import { EditorNote } from "./WorkbenchFrame"
 import { openChatOn, useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
 export interface WorkbenchChatProps {
@@ -109,7 +110,7 @@ export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatS
           lead={chat.lead}
           onLeadSent={chat.onLeadSent}
         />
-      ) : <div role="status" className="flex flex-1 items-center justify-center text-xs text-ink-faint">{error ? <ErrorText>{error}</ErrorText> : "Loading…"}</div>}
+      ) : <EditorNote role="status">{error ? <ErrorText>{error}</ErrorText> : "Loading…"}</EditorNote>}
       {opened && error && <ErrorText className="px-4 pb-2 text-center">{error}</ErrorText>}
     </div>
   )

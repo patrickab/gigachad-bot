@@ -91,7 +91,7 @@ export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode {
 }
 
 function Insights({ answer, onOpenWave }: { answer: FactoryInsights; onOpenWave: OpenWave }) {
-  // An older factory release answers without a summary
+  // The factory summarizes only all waves together, not one wave
   if (!answer.summary) return <InsightDetails answer={answer} />
   return (
     <>

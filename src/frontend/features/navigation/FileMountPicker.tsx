@@ -132,7 +132,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
   const childPath = (name: string) => listing!.path === "/" ? `/${name}` : `${listing!.path}/${name}`
 
   useEffect(() => {
-    listRef.current?.querySelector("[data-active]")?.scrollIntoView?.({ block: "nearest" })
+    listRef.current?.querySelector("[data-active]")?.scrollIntoView({ block: "nearest" })
   }, [active, shown.length])
 
   return (

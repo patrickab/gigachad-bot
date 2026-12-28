@@ -11,30 +11,21 @@ import { useBranchDiff, useBranchReview } from "@/features/editor/diff/useBranch
 import { ACTION_LABELS, ACTION_REQUESTS, offeredActions, useThreadWorkspaceState, workspaceStatus } from "@/features/threads/threadWorkspace"
 import { WorkspaceSteps } from "@/features/threads/WorkspaceSteps"
 import { workspaceSteps } from "@/features/threads/mergeSteps"
+import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { readThreadWorkspaceDiff, retryThreadWorkspace, sendToThread, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { cancelInteraction } from "@/lib/perf"
-import { cn, describeError } from "@/lib/utils"
+import { cn } from "@/lib/utils"
 import { DiffView } from "../review/DiffView"
 import { BottomSheet, EmptyNote, ICON_BUTTON, PRIMARY_BUTTON, QUIET_BUTTON } from "../ui"
 
 function WorkspaceCard({ threadId, workspace, isRunning, onRefresh, onPreview }: { threadId: string; workspace: ThreadWorkspace; isRunning: boolean; onRefresh: () => void; onPreview: (() => void) | null }) {
-  const [isPending, setPending] = useState(false)
   const [isConfirmingMerge, setConfirmingMerge] = useState(false)
-  const [error, setError] = useState<string | null>(null)
   const status = workspaceStatus(workspace)
-  const run = async (request: (threadId: string) => Promise<ThreadWorkspaceState>) => {
-    setPending(true)
-    setError(null)
+  const { run, pending: isPending, error } = useAsyncAction(async (request: (threadId: string) => Promise<ThreadWorkspaceState>) => {
     setConfirmingMerge(false)
-    try {
-      threadWorkspaceResource(threadId).set(await request(threadId))
-    } catch (reason) {
-      setError(describeError(reason))
-    } finally {
-      setPending(false)
-    }
-  }
+    threadWorkspaceResource(threadId).set(await request(threadId))
+  }, "The workspace action failed")
   return (
     <section aria-label="Workspace" className="m-3 rounded-2xl border border-divider bg-surface p-3">
       <div className="flex items-center gap-2">

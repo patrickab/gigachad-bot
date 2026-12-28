@@ -9,6 +9,7 @@ import { useWheelGestures } from "@/hooks/useWheelGestures"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { cameraToOffset, offsetToCamera, zoomCamera, type ZoomAnchor } from "@/lib/domain/viewport"
 import { CAMERA_REVEAL_EVENT } from "@/lib/findInPage"
+import { prefersReducedMotion } from "@/lib/utils"
 
 const ZOOM_GLIDE_MS = 60 // time constant of the glide to a wheel zoom's target
 const REVEAL_GLIDE_MS = 100 // time constant of the glide to a hit of the find bar
@@ -16,8 +17,6 @@ const COAST_MS = 260 // time constant of a released drag slowing down
 const COAST_MIN_SPEED = 0.03 // px per ms, a slower drag stops
 const COAST_FLICK_MS = 80 // a drag released later than this after its last move was held still: no coasting
 const FRAME_MS = 1000 / 60
-
-export const prefersReducedMotion = () => window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
 
 interface CameraGestureOptions {
   /** The camera as shown now; `offset` is the world's origin in the box, in screen px. */

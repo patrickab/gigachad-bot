@@ -7,8 +7,8 @@ import type { Attachment } from "@/lib/domain/types"
 
 type RootTree = components["schemas"]["FileTreeResponse"]
 
-export async function listRootFiles(signal?: AbortSignal): Promise<{ enabled: boolean; files: RootFile[] }> {
-  return dataOf(apiClient.GET("/api/fileroots/files", { signal }))
+export async function listRootFiles(): Promise<{ enabled: boolean; files: RootFile[] }> {
+  return dataOf(apiClient.GET("/api/fileroots/files"))
 }
 
 /** The files that match `query` best, ranked on the host; only those in `folder` when given. A blank query prepares the next search. */
@@ -53,7 +53,6 @@ export async function cloneFileRoot(url: string): Promise<void> {
 }
 
 export async function removeFileRoot(path: string): Promise<void> {
-  // keepalive: a deletion committed while the page unloads still reaches the backend
   await dataOf(apiClient.DELETE("/api/fileroots/roots", { params: { query: { path } }, keepalive: true }))
 }
 

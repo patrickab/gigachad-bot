@@ -1,17 +1,17 @@
 import { act, render, screen } from "@testing-library/react"
-import { describe, expect, it } from "vitest"
-import { HTML_FRAME_HEIGHT_MESSAGE, HtmlFrame } from "@/components/content/HtmlFrame"
+import { describe, expect, it, vi } from "vitest"
+import { HTML_FRAME_ERROR_MESSAGE, HtmlFrame } from "@/components/content/HtmlFrame"
 
 const DOCUMENT = "<!doctype html><p>chart</p>"
 
-function renderFrame(maxHeightPx?: number): HTMLIFrameElement {
-  render(<HtmlFrame html={DOCUMENT} title="Chart" maxHeightPx={maxHeightPx} />)
+function renderFrame(onScriptError?: (message: string) => void): HTMLIFrameElement {
+  render(<HtmlFrame html={DOCUMENT} title="Chart" onScriptError={onScriptError} />)
   return screen.getByTitle("Chart") as HTMLIFrameElement
 }
 
-function postHeight(source: Window | null, height: number) {
+function postScriptError(source: Window | null, message: string) {
   act(() => {
-    window.dispatchEvent(new MessageEvent("message", { data: { type: HTML_FRAME_HEIGHT_MESSAGE, height }, source }))
+    window.dispatchEvent(new MessageEvent("message", { data: { type: HTML_FRAME_ERROR_MESSAGE, message }, source }))
   })
 }
 
@@ -25,18 +25,11 @@ describe("HtmlFrame", () => {
     expect(frameDocument.endsWith("<p>chart</p>")).toBe(true)
   })
 
-  it("takes the height the frame reports, up to the cap", () => {
-    const frame = renderFrame(300)
-    postHeight(frame.contentWindow, 120)
-    expect(frame.style.height).toBe("120px")
-    postHeight(frame.contentWindow, 900)
-    expect(frame.style.height).toBe("300px")
-  })
-
-  it("ignores a height message from another window", () => {
-    const frame = renderFrame()
-    postHeight(frame.contentWindow, 120)
-    postHeight(window, 400)
-    expect(frame.style.height).toBe("120px")
+  it("ignores a message from another window than the frame's", () => {
+    const onScriptError = vi.fn()
+    const frame = renderFrame(onScriptError)
+    postScriptError(window, "foreign")
+    postScriptError(frame.contentWindow, "own")
+    expect(onScriptError.mock.calls).toEqual([["own"]])
   })
 })

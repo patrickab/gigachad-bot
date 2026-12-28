@@ -141,7 +141,7 @@ vi.mock("@/hooks/useResource", async (importOriginal) => {
   }
 })
 const settings = { tabDefaults: DEFAULT_TAB_CONFIG, ocrModel: "" }
-const project = { projects: [], refreshProjects: async () => {} }
+const project = { projects: [] }
 const undoDelete = { schedule: () => {}, pending: () => false }
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),

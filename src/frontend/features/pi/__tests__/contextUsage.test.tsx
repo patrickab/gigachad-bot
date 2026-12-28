@@ -73,6 +73,7 @@ describe("contextBar", () => {
 
   it("formats counts and shares", () => {
     expect([950, 11_500, 1_048_576].map(formatCount)).toEqual(["950", "11.5k", "1.05M"])
+    expect([999_499_999, 999_500_000, 1_234_000_000].map(formatCount)).toEqual(["999M", "1B", "1.23B"])
     expect([formatShare(1, 1_000), formatShare(37, 100), formatShare(0, 10)]).toEqual(["<1%", "37%", "0%"])
   })
 })

@@ -1,4 +1,4 @@
-/** A memory library lists topics with their descriptors, opens a topic's facts and writes hand edits as the plugin's edits. */
+/** A memory library lists topics with their descriptors, opens a topic's facts and writes hand edits as memory edits. */
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useMemoryLibrary, WINDOW_EDIT_REASON, writeError } from "@/features/memory/useMemoryLibrary"
@@ -9,7 +9,7 @@ const api = vi.hoisted(() => ({
   readTopic: vi.fn(),
   editTopics: vi.fn(),
 }))
-const SOURCE = { tree: () => api.topicTree(), read: api.readTopic, edit: api.editTopics }
+vi.mock("@/lib/client", () => api)
 const undo = vi.hoisted(() => ({
   schedule: vi.fn((_key: string, _label: string, run: () => Promise<void>) => { void run() }),
   pending: vi.fn<(key: string) => boolean>(() => false),
@@ -34,7 +34,7 @@ beforeEach(() => {
 })
 
 async function openPython() {
-  const hook = renderHook(() => useMemoryLibrary(SOURCE, "coding/python", true))
+  const hook = renderHook(() => useMemoryLibrary("coding/python", true))
   await waitFor(() => expect(hook.result.current.page).not.toBeNull())
   return hook
 }
@@ -50,7 +50,7 @@ it("opens a topic with its facts, newest change first", async () => {
 })
 
 it("writes a new topic as a create edit, shows it at once and reads the tree again", async () => {
-  const { result } = renderHook(() => useMemoryLibrary(SOURCE, null, true))
+  const { result } = renderHook(() => useMemoryLibrary(null, true))
   await waitFor(() => expect(result.current.tree).not.toBeNull())
 
   act(() => result.current.createTopic("coding/rust", "Rust habits"))
@@ -139,7 +139,7 @@ describe("facts an agent writes meanwhile", () => {
   const pass = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
 
   it("show while the topic can be seen, and are not read while it cannot", async () => {
-    const { result, rerender } = renderHook(({ isShown }) => useMemoryLibrary(SOURCE, "coding/python", isShown), { initialProps: { isShown: true } })
+    const { result, rerender } = renderHook(({ isShown }) => useMemoryLibrary("coding/python", isShown), { initialProps: { isShown: true } })
     await pass(0)
     api.readTopic.mockResolvedValue(read(old, added))
     await pass(10_000)
@@ -151,7 +151,7 @@ describe("facts an agent writes meanwhile", () => {
   })
 
   it("do not take back an edit made while they were read", async () => {
-    const { result } = renderHook(() => useMemoryLibrary(SOURCE, "coding/python", true))
+    const { result } = renderHook(() => useMemoryLibrary("coding/python", true))
     await pass(0)
     let answer = (_topic: ReturnType<typeof read>) => {}
     api.readTopic.mockImplementationOnce(() => new Promise((resolve) => { answer = resolve }))

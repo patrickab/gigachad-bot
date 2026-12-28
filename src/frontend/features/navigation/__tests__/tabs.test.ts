@@ -3,7 +3,7 @@
 import { describe, expect, it } from "vitest"
 import { newPiItem, piThreadOf, showingItem, tabSurface, type Tab, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"
-import { nextTab, parseSavedTabs, relocatedTab, renamedTab, tabLabel, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
+import { nextTab, parseSavedTabs, relocatedTab, renamedTab, tabLocation, tabShowingItem, tabsAfterRemoval, texBufferShown, texProjectTab } from "../tabs"
 
 const tabWith = (item: WorkspaceItem) => ({ ...nextTab(), ...showingItem(item) })
 
@@ -270,7 +270,6 @@ describe("Pi tabs", () => {
     const tab = { ...nextTab(), ...showingItem(item) }
     expect(tabSurface(tab)).toBe("pi")
     expect(tabLocation(tab, () => undefined)).toEqual({ category: "code", file: "app" })
-    expect(tabLabel(tab, undefined, () => undefined)).toBe("app")
   })
 })
 

@@ -1,3 +1,4 @@
+// Tests the message box of the agent tab: what a user can type, attach and send.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { createPortal } from "react-dom"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -117,7 +118,7 @@ describe("PiComposer", () => {
     const piItem = (threadId: string) => ({ kind: "pi", path: "proj", projectSlug: null, pi: { threadId, repo: "/git/proj" } })
     const inTab = (threadId: string, { dialog, item = piItem(threadId) }: { dialog?: ExtensionDialog; item?: object } = {}) => {
       const tab = { id: "tab", workspaceItem: item } as Tab
-      return <TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+      return <TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: (item) => opened(item?.pi?.threadId), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
         <PiComposer leading={createPortal(<button type="button">In a dialog</button>, document.body)} sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={dialog} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={onSubmit} onAbort={async () => []} onAnswerDialog={vi.fn()} />
       </TabContext.Provider>
     }
@@ -161,7 +162,7 @@ describe("PiComposer", () => {
     const rows = [row("front"), row("after")]
     const opened = vi.fn()
     const tab = { id: "tab", workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } } } as Tab
-    render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: opened, setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+    render(<TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: opened, setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
       <PiComposer sessionKey={SESSION} files={{ repo: "repo" }} running={false} disabled={false} commands={[]} notices={[]} dialog={undefined} statusLines={{}} insertion={null} onInserted={vi.fn()} onSubmit={vi.fn()} onAbort={async () => []} onAnswerDialog={vi.fn()} />
     </TabContext.Provider>)
     const press = (keys: { ctrlKey?: boolean; altKey?: boolean }) => act(async () => { pressKey(composerEditor(), "Enter", keys) })

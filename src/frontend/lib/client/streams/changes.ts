@@ -2,7 +2,7 @@
 import { getApiBase } from "../setup"
 import { getDeviceId } from "../http/deviceId"
 import { createReconnectingStream, type StreamLink, type StreamTransport } from "./connection"
-import { openEventSource } from "./transports"
+import { openEventSource, parseMessage } from "./transports"
 
 export interface ChangeEvent {
   seq: number
@@ -34,11 +34,7 @@ function releaseCursor(): void {
 }
 
 function parseData<T>(message: Event): T | null {
-  try {
-    return JSON.parse((message as MessageEvent<string>).data) as T
-  } catch {
-    return null
-  }
+  return parseMessage<T>((message as MessageEvent<string>).data)
 }
 
 function openChangeFeed(seq: number | null, link: StreamLink<ChangeEvent, number>): StreamTransport {

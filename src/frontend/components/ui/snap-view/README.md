@@ -33,7 +33,6 @@ openSnapView(plotView, { path, projectSlug })
 - One tool takes the place of another, which closes and later opens again at its `path`. Any other view in the sidebar floats again
 - Its content is made of `components/ui/Library.tsx` (search, sections, cards) and `ListRow.tsx`, a page to edit of `EditorPage.tsx`, so it looks alike in the sidebar and in a window
 - It opens tabs with `useOpenItem()`
-- A memory-store plugin becomes a tool through `defineMemoryStoreView` (`features/memory/snapMemoryView.tsx`), which needs only its `tree`, `read` and, to be editable, `edit`. A tool with other data, like the zettelkasten, calls `defineSnapView` itself
 
 ## Views and workspaces
 

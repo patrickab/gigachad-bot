@@ -3,6 +3,7 @@
 
 import { useCallback, useRef, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
+import { editTopics, readTopic, topicTree } from "@/lib/client"
 import type { EditResult, TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
 import { useIsMounted } from "@/hooks/useIsMounted"
 import { usePolling } from "@/hooks/usePolling"
@@ -10,7 +11,6 @@ import { useStore } from "@/hooks/useStore"
 import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { newestFirst, withTopic } from "@/features/memory/memoryUtils"
-import type { MemoryStoreSource } from "@/features/memory/snapMemoryView"
 
 export const WINDOW_EDIT_REASON = "Edited by the user in the Memory window"
 
@@ -37,7 +37,7 @@ export const writeError = createStore<string | null>(null)
  * - Edits show at once; a failed one is reported in `error`, also after its topic was left
  * - A removal is written once the time to undo it is over
  */
-export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean) {
+export function useMemoryLibrary(topic: string | null, isShown: boolean) {
   const { schedule, pending } = useUndoDelete()
   const [tree, setTree] = useState<TopicNode[] | null>(null)
   const [storedPage, setPage] = useState<MemoryPage | null>(null)
@@ -48,7 +48,7 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
   const writes = useRef<Promise<unknown>>(Promise.resolve())
   const pendingWrites = useRef(0)
   const writeCount = useRef(0)
-  // From the local id an added fact is shown under to the id the plugin gave it
+  // From the local id an added fact is shown under to the id the memory store gave it
   const [storedIds] = useState(() => new Map<string, string>())
   const localIds = useRef(0)
 
@@ -60,17 +60,17 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
     const isWanted = () => isMounted.current && writeCount.current === writesBefore
     try {
       if (topic === null) {
-        const loaded = await source.tree()
+        const loaded = await topicTree()
         if (isWanted()) setTree(loaded)
       } else {
-        const read = await source.read(topic)
+        const read = await readTopic(topic)
         if (isWanted()) setPage({ descriptor: read.descriptor, facts: newestFirst(read.facts) })
       }
       if (isMounted.current) setReadError(null)
     } catch (e) {
       if (isMounted.current) setReadError(errorMessage(e, "Failed to load memory"))
     }
-  }, [source, topic, isMounted])
+  }, [topic, isMounted])
   usePolling(reread, { intervalMs: REFRESH_MS, active: isShown, refreshOnFocus: true, restartKey: changes })
 
   // `edits` is built when the batch runs, so local ids resolve to the ids stored meanwhile
@@ -78,8 +78,7 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
     pendingWrites.current += 1
     writeCount.current += 1
     const run = writes.current.then(async () => {
-      if (!source.edit) throw new Error("This memory cannot be edited")
-      const results = await source.edit(edits())
+      const results = await editTopics(edits())
       onResults?.(results)
       const failed = results.find((result) => !result.ok)
       if (failed && !failed.ok) throw new Error(failed.message)
@@ -89,7 +88,7 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
     })
     writes.current = run.catch(() => {})
     return run
-  }, [source])
+  }, [])
 
   const reportError = useCallback((e: unknown) => writeError.set(`Could not save memory: ${errorMessage(e, "unknown error")}`), [])
   const storedId = (id: string) => storedIds.get(id) ?? id

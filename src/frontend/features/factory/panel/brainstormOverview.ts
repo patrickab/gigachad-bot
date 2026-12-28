@@ -3,10 +3,10 @@
 // - A record without its graph node, an unknown node kind and a dangling id are skipped, never thrown on
 // - Items older than a field lack it: empty title, no factory plans, priority 0
 import {
-  type AgentType, type BrainstormRecordName, type GraphNodeKind, type Tier, type WorkAction, type WorkGraph,
+  type AgentType, type BrainstormRecordName, type GraphNodeKind, type GraphTokens, type Tier, type WorkAction, type WorkGraph,
 } from "agent-factory/answers"
 import {
-  type Brainstorm, type BrainstormDecision, type BrainstormGraphNode, type BrainstormGraphTokens, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
+  type Brainstorm, type BrainstormDecision, type BrainstormGraphNode, type BrainstormIdea, type BrainstormItem, type BrainstormPlan,
   type BrainstormPoint, type BrainstormQuestion, type BrainstormSpecification,
 } from "@/lib/domain/brainstorm"
 import { waveStageLabel, type FactoryWaveStage } from "@/lib/domain/factory"
@@ -25,7 +25,7 @@ export interface QuestionLine { question: BrainstormQuestion; answers: Brainstor
 export interface CardReference { id: string; title: string; dot: OverviewDot }
 /** `handle` opens the agent's page; `tier` is null also for one the frontend does not know. */
 export interface AgentEntry {
-  handle: string; role: AgentType; name: string; tier: Tier | null; tokens: BrainstormGraphTokens | null; cost: number | null
+  handle: string; role: AgentType; name: string; tier: Tier | null; tokens: Pick<GraphTokens, "input" | "output"> | null; cost: number | null
 }
 /** A fast-lane task an idea led to, or a task of a specification's wave. */
 export interface TaskLine { id: string; title: string; dot: OverviewDot; agents: AgentEntry[] }
@@ -326,8 +326,8 @@ function planDot(node: BrainstormGraphNode, specifications: readonly Specificati
 
 const isParkAction = (action: WorkAction): action is ParkAction => action === "park" || action === "unpark"
 
-const parkActionOf = (planId: string, work: WorkGraph | undefined): ParkAction | null =>
-  work?.nodes.find((node) => node.id === planId)?.actions.find(isParkAction) ?? null
+const parkActionOf = (planId: string, work: WorkGraph): ParkAction | null =>
+  work.nodes.find((node) => node.id === planId)?.actions.find(isParkAction) ?? null
 
 function ideaDot(node: BrainstormGraphNode): OverviewDot {
   if (node.status === "landed") return "done"

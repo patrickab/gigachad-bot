@@ -25,7 +25,7 @@ import { TaskHandoff } from "./TaskHandoff"
 import { TaskSession } from "./TaskSession"
 import { shownState, statusTone, taskStatusLine } from "./states"
 import { ICON_BUTTON_CLASS, PRIMARY_BUTTON_CLASS, QUIET_BUTTON_CLASS } from "@/components/ui/controlClasses"
-import { BranchDiff } from "@/features/editor/diff/BranchDiff"
+import { DiffSurface } from "@/features/editor/diff/DiffSurface"
 import { useTaskReview } from "./taskReview"
 import { useFactoryTasks, useOpenedTask } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"
@@ -153,7 +153,7 @@ export function TaskView({ repo, taskId, onBack }: {
             <TaskHandoff task={task} text={handoff} files={diff.files ?? []} start={diff.start?.value ?? "target"} onShowChanges={() => showPane("changes")} />
           ) : (
             // A question names the task's branch, so it waits for the detail
-            <BranchDiff files={diff.files} start={diff.start} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (
+            <DiffSurface files={diff.files} start={diff.start} root={detail?.branch ?? ""} review={review} renderAsk={detail && ((ask) => (
               <ThreadAsk {...ask} passage={inTask(ask.passage, detail)} open={() => postTaskQuestion(task.id)} />
             ))} />
           )}

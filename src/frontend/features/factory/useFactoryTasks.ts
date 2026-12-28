@@ -1,37 +1,25 @@
 // Task and wave lists of the factory repos as rows, the details of an opened task or wave, and the starts still on their way.
 import { useCallback, useEffect, useMemo, useRef, useState, useSyncExternalStore } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
+import { useStore } from "@/hooks/useStore"
 import { callFactory, factoryRead, FACTORY_VIEWS, heldFactoryAnswers, subscribeFactoryReads } from "@/lib/client"
-import type { FactoryBoardWave, FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveDetail, FactoryWaveRow } from "@/lib/domain/factory"
+import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveDetail, FactoryWaveRow } from "@/lib/domain/factory"
+import { createStore } from "@/lib/store"
 import { errorMessage } from "@/lib/utils"
 import { FINISHED_STATES, shownState, taskRevision, waveRevision } from "./states"
 
 const NO_TASKS: FactoryTask[] = []
-const NO_WAVES: FactoryBoardWave[] = []
+const NO_WAVES: FactoryWaveRow[] = []
 
 /** Whether the wave list was read before the wave of `task` started. */
-function isAheadOfWaves(task: FactoryTask, waves: FactoryBoardWave[]): boolean {
-  // The list leaves out only waves that ended long ago, whose tasks do not run. `== null`: a task of an older factory has no `wave`
-  if (task.wave == null || !task.running) return false
+function isAheadOfWaves(task: FactoryTask, waves: FactoryWaveRow[]): boolean {
+  // The list leaves out only waves that ended long ago, whose tasks do not run
+  if (task.wave === null || !task.running) return false
   return !waves.some((wave) => wave.id === task.wave)
 }
 
-const isBoardWave = (row: FactoryWaveRow): row is FactoryBoardWave => row.createdAt !== undefined
-
-function boardWaveOf(wave: FactoryWave): FactoryBoardWave {
+function waveRowOf(wave: FactoryWave): FactoryWaveRow {
   return { ...wave, endedAt: wave.merge?.at ?? wave.reviews.at(-1)?.at ?? null }
-}
-
-/** The waves of `repo`, undefined until read. */
-function useBoardWaves(repo: string | null): { waves: FactoryBoardWave[] | undefined; error: string | null; refresh: () => Promise<void> } {
-  const { answer: rowList, error: rowsError, refresh: refreshRows } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.board.waves(repo))
-  const rows = rowList?.waveRows
-  // The wave rows of an older factory lack what the board shows
-  const isOlderFactory = rows !== undefined && !rows.every(isBoardWave)
-  const { answer: wholeList, error: wholeError, refresh: refreshWhole } = useFactoryRead(repo !== null && isOlderFactory ? FACTORY_VIEWS.board.wholeWaves(repo) : null)
-  const waves = useMemo(() => rows?.every(isBoardWave) ? rows : wholeList?.waves?.map(boardWaveOf), [rows, wholeList])
-  const refresh = useCallback(async () => { await Promise.all([refreshRows(), refreshWhole()]) }, [refreshRows, refreshWhole])
-  return { waves, error: rowsError ?? wholeError, refresh }
 }
 
 /**
@@ -41,9 +29,10 @@ function useBoardWaves(repo: string | null): { waves: FactoryBoardWave[] | undef
  * - Kept current while a view of the repo is visible; `refresh` reads again after a change this page made
  * - A failed read keeps the last tasks and waves
  */
-export function useFactoryTasks(repo: string | null): { tasks: FactoryTask[]; waves: FactoryBoardWave[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
+export function useFactoryTasks(repo: string | null): { tasks: FactoryTask[]; waves: FactoryWaveRow[]; error: string | null; isRead: boolean; refresh: () => Promise<void> } {
   const { answer: taskList, error: tasksError, refresh: refreshTasks } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.board.tasks(repo))
-  const { waves, error: wavesError, refresh: refreshWaves } = useBoardWaves(repo)
+  const { answer: waveList, error: wavesError, refresh: refreshWaves } = useFactoryRead(repo === null ? null : FACTORY_VIEWS.board.waves(repo))
+  const waves = waveList?.waveRows
   const isRead = taskList !== undefined && waves !== undefined
   const hasWavesFailure = wavesError !== null
   const tasks = useMemo(() => {
@@ -132,7 +121,7 @@ const TASK_DETAIL: DetailSource<FactoryTaskDetail> = {
 }
 const WAVE_DETAIL: DetailSource<FactoryWaveDetail> = {
   read: async (id) => (await callFactory<{ wave: FactoryWaveDetail }>("waves.get", { id })).wave,
-  revisionOf: (wave) => waveRevision(boardWaveOf(wave)),
+  revisionOf: (wave) => waveRevision(waveRowOf(wave)),
   failureText: "Could not load the wave",
 }
 
@@ -151,7 +140,7 @@ export function useOpenedTask(id: string): { task: FactoryTask | undefined; deta
 }
 
 /** The whole wave `id`; `wave` is its row, undefined until listed. */
-export function useWaveDetail(id: string, wave: FactoryBoardWave | undefined): { detail: FactoryWaveDetail | undefined; error: string | null } {
+export function useWaveDetail(id: string, wave: FactoryWaveRow | undefined): { detail: FactoryWaveDetail | undefined; error: string | null } {
   return useOpenedDetail(id, wave ? waveRevision(wave) : null, WAVE_DETAIL)
 }
 
@@ -165,18 +154,12 @@ export interface FactoryLaunch {
 
 const NO_LAUNCHES: FactoryLaunch[] = []
 /** By repo path, oldest first. A start outlives the board that sent it. */
-const launches = new Map<string, FactoryLaunch[]>()
-const launchListeners = new Set<() => void>()
+const launches = createStore<ReadonlyMap<string, FactoryLaunch[]>>(new Map())
 let launchCount = 0
 
-function subscribeLaunches(listener: () => void): () => void {
-  launchListeners.add(listener)
-  return () => { launchListeners.delete(listener) }
-}
-
 function setLaunches(repo: string, update: (current: FactoryLaunch[]) => FactoryLaunch[]) {
-  launches.set(repo, update(launches.get(repo) ?? NO_LAUNCHES))
-  for (const listener of launchListeners) listener()
+  const byRepo = launches.get()
+  launches.set(new Map(byRepo).set(repo, update(byRepo.get(repo) ?? NO_LAUNCHES)))
 }
 
 /** Resolves once the factory accepted the task and its repo's list was read again; rejects with the refusal. */
@@ -206,7 +189,7 @@ export function launchTask(body: FactoryTaskStart): Promise<void> {
 }
 
 export function retryLaunch(repo: string, id: string): Promise<void> {
-  const launch = launches.get(repo)?.find((candidate) => candidate.id === id)
+  const launch = launches.get().get(repo)?.find((candidate) => candidate.id === id)
   if (!launch) return Promise.resolve()
   const retried = { ...launch, error: null }
   setLaunches(repo, (current) => current.map((candidate) => candidate.id === id ? retried : candidate))
@@ -219,5 +202,5 @@ export function dismissLaunch(repo: string, id: string) {
 
 /** Oldest first. */
 export function useFactoryLaunches(repo: string): FactoryLaunch[] {
-  return useSyncExternalStore(subscribeLaunches, () => launches.get(repo) ?? NO_LAUNCHES, () => NO_LAUNCHES)
+  return useStore(launches, (byRepo) => byRepo.get(repo) ?? NO_LAUNCHES)
 }

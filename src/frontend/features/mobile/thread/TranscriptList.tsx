@@ -9,21 +9,16 @@ import { VisualOutputs } from "@/components/content/VisualActions"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { useThreadSelector, useWholeTranscript } from "@/features/threads/useThread"
 import { liveThread, type LiveThreadState, type ThreadItem } from "@/lib/client"
+import { useFollowBottom } from "../useFollowBottom"
 import { StepGroup, TranscriptItemView, TranscriptThreadContext } from "./transcriptParts"
 import { transcriptRows } from "./transcriptRows"
 
 const PAGE_SIZE = 200
 // Ahead of the top, so that scrolling up continues into the earlier page
 const SHOW_EARLIER_ROOT_MARGIN = "800px 0px 0px 0px"
-/** How close to the bottom still counts as reading the newest item. */
-const BOTTOM_SLACK_PX = 48
 const ROW_CLASS = "[contain-intrinsic-size:auto_64px] [content-visibility:auto]"
 
 const selectTranscript = (state: LiveThreadState) => state.thread.transcript
-
-function isNearBottom(scroller: HTMLElement): boolean {
-  return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK_PX
-}
 
 export function TranscriptList({ threadId }: { threadId: string }) {
   const { items, streaming, status } = useThreadSelector(threadId, selectTranscript)
@@ -52,9 +47,7 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
   /** Index of the first shown item once the reader scrolled up or asked for earlier ones, null while the newest page is followed. */
   const [heldFirstShown, setHeldFirstShown] = useState<number | null>(null)
   const [isAway, setIsAway] = useState(false)
-  const scrollerRef = useRef<HTMLDivElement>(null)
-  const listRef = useRef<HTMLOListElement>(null)
-  const isFollowingRef = useRef(true)
+  const { scrollerRef, listRef, isFollowingRef, followBottom, trackReader } = useFollowBottom()
   const earlierRef = useRef<HTMLButtonElement>(null)
   // Measured from the content's end: unlike the height added, it stays right when the browser's scroll anchoring already
   // moved the view
@@ -90,28 +83,18 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
     const placeBeforePrepend = placeBeforePrependRef.current
     placeBeforePrependRef.current = null
     if (placeBeforePrepend !== null) scroller.scrollTop = scroller.scrollHeight - placeBeforePrepend
-    else if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight
-  }, [items, streaming, firstShown])
+    else followBottom()
+  }, [scrollerRef, followBottom, items, streaming, firstShown])
 
-  const trackReader = (scroller: HTMLElement) => {
+  const holdPlace = (scroller: HTMLElement) => {
     const wasFollowing = isFollowingRef.current
-    const isFollowing = isNearBottom(scroller)
-    isFollowingRef.current = isFollowing
+    trackReader(scroller)
+    const isFollowing = isFollowingRef.current
     setIsAway(!isFollowing)
     if (!isFollowing) setHeldFirstShown((held) => held ?? firstShown)
     // Grouped steps can make a page shorter than the screen: "Show earlier" then leaves the reader at the bottom
     else if (!wasFollowing) setHeldFirstShown(null)
   }
-
-  // Rows get their real height only once drawn, and the keyboard shrinks the view: both would leave the newest item behind
-  useEffect(() => {
-    const [scroller, list] = [scrollerRef.current, listRef.current]
-    if (!scroller || !list || typeof ResizeObserver === "undefined") return
-    const observer = new ResizeObserver(() => { if (isFollowingRef.current) scroller.scrollTop = scroller.scrollHeight })
-    observer.observe(scroller)
-    observer.observe(list)
-    return () => observer.disconnect()
-  }, [])
 
   // Ahead of need: read before the reader reaches the top
   useEffect(() => { if (isAway) onLoadEarlier?.() }, [isAway, onLoadEarlier])
@@ -146,7 +129,7 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
     }, { root, rootMargin: SHOW_EARLIER_ROOT_MARGIN })
     observer.observe(button)
     return () => observer.disconnect()
-  }, [firstShown, isAway])
+  }, [scrollerRef, firstShown, isAway])
 
   const showLatest = () => {
     const scroller = scrollerRef.current
@@ -155,7 +138,7 @@ export function TranscriptItems({ items, streaming, isRunning, onLoadEarlier }: 
 
   return (
     <div className="relative flex min-h-0 flex-1 flex-col">
-      <div ref={scrollerRef} onScroll={(event) => trackReader(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
+      <div ref={scrollerRef} onScroll={(event) => holdPlace(event.currentTarget)} className="min-h-0 flex-1 overflow-y-auto overscroll-contain">
         <ol ref={listRef} aria-label="Transcript" className="flex flex-col gap-2 px-4 py-3">
           {(firstShown > 0 || onLoadEarlier) && (
             <li>

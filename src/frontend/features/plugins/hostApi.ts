@@ -4,6 +4,7 @@ import * as jsxRuntime from "react/jsx-runtime"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { DataTable } from "@/components/ui/DataTable"
 import { callPluginAction, fileViewerRawUrl } from "@/lib/client"
+import { describeError } from "@/lib/utils"
 
 type Input = Record<string, unknown>
 
@@ -37,7 +38,7 @@ function createActionQuery(read: () => Promise<unknown>): ActionQuery {
     isReading = true
     if (!state.loading) update({ loading: true })
     read()
-      .then((data) => ({ data, error: null }), (cause: unknown) => ({ error: cause instanceof Error ? cause.message : String(cause) }))
+      .then((data) => ({ data, error: null }), (cause: unknown) => ({ error: describeError(cause) }))
       .then((outcome) => {
         isReading = false
         const readAgain = isOutdated && listeners.size > 0

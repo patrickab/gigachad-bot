@@ -1,3 +1,4 @@
+// Tests how an agent's conversation shows the notices and calls of the agent factory.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -69,7 +70,7 @@ const fileLinks = { base: "/repo", open: vi.fn() }
 
 function inTab(transcript: Transcript) {
   return (
-    <TabContext.Provider value={{ tab: TAB, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+    <TabContext.Provider value={{ tab: TAB, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
       <ThreadTranscript transcript={transcript} fileLinks={fileLinks} interactive />
     </TabContext.Provider>
   )

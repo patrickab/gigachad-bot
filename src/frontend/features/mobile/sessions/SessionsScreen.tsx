@@ -4,7 +4,7 @@
 
 import Link from "next/link"
 import { Fragment, useEffect, useState } from "react"
-import { Bot, MessageCircle, MoreVertical, Search, Server } from "lucide-react"
+import { Bot, MessageCircle, MoreVertical, Server } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { StatusDot } from "@/components/ui/StatusDot"
 import { usePiRepositoriesRead } from "@/features/threads/sessionCheckouts"
@@ -19,7 +19,7 @@ import { platform } from "@/lib/platform"
 import { cn, compactElapsed, errorMessage } from "@/lib/utils"
 import { MobileScreen } from "../MobileScreen"
 import { chatHref, threadHref } from "../routes"
-import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SectionHeading, Segments, startSessionOpening, useShownSurface, type Choice } from "../ui"
+import { BottomSheet, EmptyNote, HeaderPicker, ICON_BUTTON, SearchField, SectionHeading, Segments, startSessionOpening, useShownSurface, type Choice } from "../ui"
 import { OpenAsks } from "./OpenAsks"
 import { ChatActions, SessionActions } from "./SessionActions"
 import { entryProject, matchedEntries, searchSessions, sessionEntries, type SessionEntry } from "./sessionEntries"
@@ -99,19 +99,14 @@ const DAY_MS = 86_400_000
 const GROUPS = ["Needs you", "Working", "Pinned", "Today", "This week", "Earlier"]
 const PAGE_SIZE = 60
 
-function SearchField({ query, onChange }: { query: string; onChange: (query: string) => void }) {
+function SessionSearch({ query, onChange }: { query: string; onChange: (query: string) => void }) {
   const change = (next: string) => {
     const needle = next.trim()
     if (!needle) cancelInteraction("search_sessions")
     else if (needle !== query.trim()) startInteraction("search_sessions")
     onChange(next)
   }
-  return <label className="sticky top-0 z-10 mx-3 mb-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
-    <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
-    {/* 16 px text: iOS zooms into smaller inputs on focus */}
-    <input type="search" value={query} onChange={(event) => change(event.target.value)} aria-label="Search sessions" placeholder="Search"
-      spellCheck={false} className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
-  </label>
+  return <SearchField label="Search sessions" placeholder="Search" query={query} onChange={change} className="sticky top-0 z-10 mx-3 mb-1" />
 }
 
 function ServerButton() {
@@ -175,7 +170,7 @@ export function SessionsScreen() {
   }, [hits, search.error, hitCount])
 
   return <MobileScreen title="Sessions" actions={<>{platform.kind === "desktop" && <ServerButton />}<HeaderPicker label="Project" choices={choices} current={project} onChange={pickProject} /></>}><div className="flex flex-col pb-4">
-    <SearchField query={query} onChange={setQuery} />
+    <SessionSearch query={query} onChange={setQuery} />
     <Segments label="Kinds" options={FILTERS} value={filter} onChange={setFilter} />
     <OpenAsks />
     <ErrorText className="px-4 py-2">{error}</ErrorText>

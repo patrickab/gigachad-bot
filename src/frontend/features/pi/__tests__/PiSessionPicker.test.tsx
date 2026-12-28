@@ -1,3 +1,4 @@
+// Tests the picker of agent sessions.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
@@ -96,7 +97,7 @@ async function openPicker() {
 
 /** The picker opened by Alt+A in `tab`, once its list is read. */
 async function renderPicker(onOpenItem = vi.fn(), tab: Tab = TAB, dropItem = vi.fn(), shown = pi.threads.length) {
-  render(<TabContext.Provider value={{ tab, isActive: true, setModeLabel: vi.fn(), updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  render(<TabContext.Provider value={{ tab, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
     <PiSessionPicker onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   fireEvent.keyDown(window, { key: "a", altKey: true })

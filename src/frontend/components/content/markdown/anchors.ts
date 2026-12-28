@@ -2,6 +2,7 @@
 // They resolve inside a root, as equal headings of a page's many texts would clash as DOM ids.
 
 import type { MouseEvent } from "react"
+import { prefersReducedMotion } from "@/lib/utils"
 
 const ID_PREFIX = "user-content-" // the sanitizer puts it before ids written in the markdown
 
@@ -23,8 +24,7 @@ const slugOf = (title: string) => title.trim().toLowerCase().replace(/[^\p{L}\p{
 /** Scrolls to `element` and opens the toggles it is folded in. */
 function jumpTo(element: Element) {
   for (let fold = element.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) fold.open = true
-  const isStill = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
-  element.scrollIntoView({ block: "start", behavior: isStill ? "auto" : "smooth" })
+  element.scrollIntoView({ block: "start", behavior: prefersReducedMotion() ? "auto" : "smooth" })
 }
 
 /** Every heading of `root` with its slug. Repeated ones count up as on GitHub: `title`, `title-1`. */
