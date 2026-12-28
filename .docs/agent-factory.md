@@ -464,6 +464,9 @@ What a task's merge does with the queue:
   on): it runs in a reviewer run of its own (own reading folder, own session), at the same time as the other ones; only the cap on reading folders queues them. Every
   review is a fresh thread, a later round's too: it gets the earlier verdicts as text. It also gets the coder's handoff,
   as claims to check against the diff.
+- **Earlier findings**: a review is given the rejecting findings its last verdict left open, with the coder's answers (a final
+  review: those of all done tasks), and says of each by its id whether it is settled. One that is not keeps its id, rejects
+  again, and whoever fixes it reads why. The wave's log holds the answers and the settlements with the review.
 - **Per wave (final review)**: on the wave's own change (not what the target and upstream waves brought in, but how it
   resolved them), in a reading folder of its own at the commit with the target merged in; the
   wave holds no pi-slot meanwhile and takes one again for the `merge_gates` after the approval, which run only while its
@@ -486,12 +489,13 @@ What a task's merge does with the queue:
 - **UI check**: once per wave, in the final review, on the preview of the wave's central branch (due when `review_preview` is
   declared and the wave's diff touches its `user_visible` globs); it tests the `ui` tests of all the wave's tasks. A
   task review starts no preview.
-- **Minor findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open minor
+- **Medium findings of a plan** are fixed by minors tasks (`fixMinors`, default on): at a wave's merge its open medium
   points go into the plan's next wave, and the plan's last wave gets a closing minors task after its final review
-  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task names each
-  point it does not fix in its closing message, one line `left <point id>: <why>`. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
+  approved (reviewed on its own, as no final review follows it), then merges after its gates. A minors task answers each
+  point by its id in `findings` of `coder_done`: only `fixed` closes one, `rejected` and `left_open` keep it open with
+  their reason, and one without an answer goes to the closing task once more. A second final review follows only for a task added since that no reviewer judged, e.g. a conflict's. Points still open at a plan's end stay on
   its list.
-- **Verdict**: `blocker` and `major` findings reject; `minor` ones pass and are listed with the merged wave.
+- **Verdict**: `critical` and `high` findings reject; `medium` ones pass and are listed with the merged wave.
 - **After a rejection** the factory adds a fix task by itself, up to a cap; who rules then: [planning](../packages/agent-factory/.docs/planning.md#a-wave-from-start-to-merge).
 
 ## Notices
@@ -721,7 +725,10 @@ thread-workspaces).
     - The review itself failed: nothing was judged, so no fix, report or merge follows. The agent is told why and asks again with
       the same brief. It counts as one of the three reviews, and after the third, or with the merge on hold, the user decides
     - Approved: it fixes what is left, then the merge follows by itself, with the gates
-    - Before it goes on it reports each finding as fixed or rejected (`report_fixes`), which the popover links to the finding
+    - Before it goes on it reports each finding as fixed, rejected or left open (`report_fixes`), which the popover links to the finding
+    - A finding the next review does not settle stays open under its id, and the popover shows the reviewer's reason. One the agent
+      had rejected and whose severity rejects needs the user's decision: the popover asks for it, the user answers the agent in the
+      chat, and the popover then shows the decision
     - An approval holds until the worktree or the target changes: asked for again after a called-off merge, the merge follows
       without a new review
   - **Going on by itself**: a task the user wants merged in several steps runs through without them. With each review the agent
@@ -761,7 +768,7 @@ thread-workspaces).
     agent turns; never edit that file by hand
   - A missing entry or a failed write never stops a merge. A commit made directly on the branch has no entry
   - Asked on the side: what the agent did not hand over, message or entry, its thread is asked for through harness-bridge's
-    `btw`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
+    `handoff`, on cached input and without a trace in its conversation. The committer steps in after 30 idle minutes
 - **What ends a workspace**: a successful Merge (landing), archiving or deleting the thread it was opened for (refused while
   a fork or side question works in it), or parking, which keeps its work on its branch
 - **Branch of a new session**: picked in the new session's composer, by default the one the main checkout is on; the
@@ -831,6 +838,7 @@ thread-workspaces).
 - **Needs a factory release with the `workspaces.*` actions**; an older one fails every affected thread start
   - The brief and the agreed commit message need one whose `workspaces.review` takes `brief` and that has
     `workspaces.commitMessage`: before it, a review with a brief does not start and a message cannot be stored
+  - A review given earlier findings needs one whose `workspaces.review` takes `earlier`: an older one refuses the call
 - **Switch: on for coding threads**: `roles/coding.role.md` sets `worktree: true`, the base role `thread`
   `worktree: false` for the supervisor and every workbench role
   - Not in the project's `.agents/place.md`: a project place file beats a role and would move supervisor threads out of

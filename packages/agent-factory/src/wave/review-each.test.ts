@@ -14,12 +14,13 @@ import { afterAll, afterEach, describe, expect, spyOn } from "bun:test";
 import { appendFileSync, existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { execFileSync } from "node:child_process";
 import { join } from "node:path";
+import type { Finding } from "agent-definitions/contracts";
 import { callAction } from "../core.ts";
 import { commitSettings, git, noted, prompts, until } from "../base/base-test-kit.ts";
 import { contractsSection, dueReviews, handOverVerdicts, reviewFit, type ReviewEachDeps } from "./review-each.ts";
 import { treeDiff } from "../base/git.ts";
 import { findingText } from "../task/findings.ts";
-import type { RecordedReview } from "../task/state.ts";
+import { reviewFeedback, type RecordedReview } from "../task/state.ts";
 import { taskMarkdown } from "../task/task-shape.ts";
 import * as launches from "../task/launch.ts";
 import * as reviewers from "../task/reviewer.ts";
@@ -36,6 +37,7 @@ import { BRANCH, branchFolder, caseDir, commit, eachWave, sessionPath, setState,
 import { type TaskStates } from "./wave-tasks.ts";
 import { NO_USAGE } from "../base/util.ts";
 import { readRunFacts } from "../base/run-facts.ts";
+import { handOverEntry } from "../task/core-test-kit.ts";
 import { agentSessionIds, readAgentRecords, sessionThread } from "../agents/agent-runs.ts";
 import { fakePiPrompt, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import { writeStore } from "../base/store-test-kit.ts";
@@ -56,7 +58,7 @@ type Call = { key: string; prompt: string; diff: string | null; base: string; st
 
 /**
  * The wave's reviewer without its agent: it notes its calls and waits for `$FAKE_REVIEW_GATE`, rejects the tasks
- * `rejected` with a major finding of `finding` and a minor one, and approves all else.
+ * `rejected` with a high finding of `finding` and a medium one, and approves all else.
  */
 function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void {
   const note = (kind: string, value: unknown) => appendFileSync(process.env.FAKE_PI_LOG!, `${kind} ${JSON.stringify(value)}\n`);
@@ -69,10 +71,10 @@ function standInReviewer(rejected: string[] = [], finding = "x is wrong"): void 
     const call: Call = { key, prompt, diff: JSON.stringify(diff), base, start: now, end: now };
     note("reviewed", call);
     const findings = rejected.includes(key) ? [
-      { id: "rejecting", file: "x.txt", line: 1, severity: "major" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
-      { id: "kept", file: "x.txt", line: null, severity: "minor" as const, claim: "style", failing_scenario: null, fix: null },
+      { id: "rejecting", file: "x.txt", line: 1, severity: "high" as const, claim: finding, failing_scenario: "an empty x", fix: "fill x\nthen stop" },
+      { id: "kept", file: "x.txt", line: null, severity: "medium" as const, claim: "style", failing_scenario: null, fix: null },
     ] : [];
-    return { status: "ok", findings, uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
+    return { status: "ok", findings, earlier: [], uiChecks: [], sessionId, agent, usage: NO_USAGE, wallMs: 0, edited: [] };
   };
   standIns.push(spyOn(reviewers, "runReviewer").mockImplementation(review));
 }
@@ -104,6 +106,8 @@ const reviewTaskA = async (): Promise<boolean> =>
 /** Lets the coder of task `key` end a turn with `text`. */
 const coderSays = (key: string, text: string): void =>
   appendFileSync(sessionPath(key), `${JSON.stringify({ type: "message", timestamp: new Date().toISOString(), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } })}\n`);
+
+const coderHandsOver = (key: string, done: string): void => appendFileSync(sessionPath(key), `${JSON.stringify(handOverEntry({ done }, new Date().toISOString()))}\n`);
 
 describe("review per task", () => {
   test("approve: the verdict goes to the task, which merges; the reviewer gets the diff only through read_diff", async () => {
@@ -177,10 +181,10 @@ describe("review per task", () => {
     expect(taskCalls()[0]!.prompt).not.toContain("### Message 2");
   });
 
-  test("a task's review gets its coder's last handoff, not a later message without one", async () => {
+  test("a task's review gets its coder's last hand-over, not a later message", async () => {
     standInReviewer();
     await eachWave(["a"]);
-    coderSays("a", "Handoff\nopening took 900 ms, now 200 ms, 40 lines added\nOpen points: none");
+    coderHandsOver("a", "opening took 900 ms, now 200 ms, 40 lines added");
     coderSays("a", "thanks, all done");
     expect(await reviewTaskA()).toBe(true);
     const { prompt } = taskCalls()[0]!;
@@ -210,7 +214,7 @@ describe("review per task", () => {
     expect((await taskReviews()).map((review) => review.scope)).toEqual(["whole", "since_rejection", "since_approval", "unchanged", "whole"]);
   });
 
-  test("a major finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
+  test("a high finding goes to the task's next round; its second review reads only what changed since, and its approval merges the task", async () => {
     installStandInRunners(["wave"]);
     runThreadCoder(await eachWave(["a"]));
     // The coder's next turn plays the finding it is handed: the fix.
@@ -228,17 +232,42 @@ describe("review per task", () => {
     expect(await handOver()).toBe(true);
     await until(() => lastState("a") === "done", 60_000);
     const [first, second] = taken();
-    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["major", "minor"], true]);
+    expect([first!.round, first!.findings.map((finding) => finding.severity), second!.approved]).toEqual([1, ["high", "medium"], true]);
     const two = readDiffText(taskCalls()[1]!.diff!);
     expect([two.includes("fix.txt"), two.includes("+a one")]).toEqual([true, false]);
     expect(first!.findings).toEqual((await taskReviews())[0]!.findings);
     // The second review is told the earlier findings; both rounds are of one reviewer session, named by the task.
-    expect(taskCalls()[1]!.prompt).toContain("[major] x.txt:1");
+    expect(taskCalls()[1]!.prompt).toContain("[high] x.txt:1");
     expect((await taskReviews()).map((review) => [review.round, review.verdict, review.sessionId])).toEqual([
       [1, "rejected", id],
       [2, "approved", id],
     ]);
   }, 120_000);
+
+  test("a task's next review settles the rejecting finding by its id: left open it rejects again and the coder reads why, settled it approves", async () => {
+    await eachWave(["a"]);
+    process.env.FAKE_VERDICT_a = "reject keep approve";
+    const lastReview = async () => (await taskReviews()).at(-1)!;
+    expect(await reviewTaskA()).toBe(true);
+    const [rejecting] = (await lastReview()).findings;
+    const answer = { finding: rejecting!.id, answer: "fixed" as const, reason: "x is read again" };
+    appendFileSync(sessionPath("a"), `${JSON.stringify(handOverEntry({ findings: [answer] }, new Date().toISOString()))}\n`);
+
+    setState("a", "reviewing", 2);
+    expect(await reviewTaskA()).toBe(true);
+    const { prompt } = taskCalls().at(-1)!;
+    expect(prompt).toContain("fixed: x is read again");
+    expect(prompt.split(rejecting!.claim)).toHaveLength(2);
+    const keptOpen = await lastReview();
+    expect(keptOpen).toMatchObject({ verdict: "rejected", findings: [rejecting], answers: [answer], earlier: [{ finding: rejecting!.id, is_settled: false }] });
+    await handOverVerdicts((await readWave(WAVE())).fold, new Map([["a", "reviewing"]]), { ...reviewEachDeps, env: process.env, log: () => {} });
+    const { round, findings, earlier } = handed().at(-1)!.review;
+    expect(reviewFeedback(round, findings as Finding[], earlier)).toContain(`Still open: ${keptOpen.earlier![0]!.reason}`);
+
+    setState("a", "reviewing", 3);
+    expect(await reviewTaskA()).toBe(true);
+    expect(await lastReview()).toMatchObject({ verdict: "approved", findings: [], earlier: [{ finding: rejecting!.id, is_settled: true }] });
+  });
 
   test("every review is a fresh thread and gets the contracts in full, a task's second one too", async () => {
     // Rejected: a's second round is reviewed again, not approved over unreviewed.
@@ -366,7 +395,7 @@ describe("the UI check is the final review's", () => {
 
   /**
    * The final review of a wave whose tasks a and b are done (b.txt user-visible), each with a `ui` test and a's
-   * earlier verdict with a minor finding; `startTail` ends the preview's start.
+   * earlier verdict with a medium finding; `startTail` ends the preview's start.
    */
   async function finalReview(startTail: string, isACancelled = false) {
     standInReviewer();
@@ -374,7 +403,7 @@ describe("the UI check is the final review's", () => {
     if (isACancelled) setState("a", "cancelled");
     fakeAgentBrowser();
     const a = await readTask(taskId(1));
-    const nit = { file: "a.txt", line: 1, severity: "minor" as const, text: "EARLIER-NIT" };
+    const nit = { file: "a.txt", line: 1, severity: "medium" as const, text: "EARLIER-NIT" };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "a", taskId: a.id, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: a.id, agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "approved", status: "ok", findings: [nit], usage: NO_USAGE, wallMs: 1 });
     const { fold } = await readWave(WAVE());
     const withUiTests = { ...fold, tasks: fold.tasks.map((task) => ({ ...task, tests: [{ kind: "ui" as const, file: `src/${task.key}.tsx`, proves: `${task.key} shows` }] })) } as WaveFold;
@@ -443,8 +472,8 @@ describe("the final review after an approved one", () => {
 test("the final review gets the handoff of a task without a review of its own, not of a reviewed one", async () => {
   standInReviewer();
   const repo = await waveRepo();
-  coderSays("a", "Handoff\nfigures of a\nOpen points: none");
-  coderSays("b", "Handoff\nfigures of b\nOpen points: none");
+  coderHandsOver("a", "figures of a");
+  coderHandsOver("b", "figures of b");
   const { fold } = await readWave(WAVE());
   const mixed: WaveFold = { ...fold, tasks: fold.tasks.map(({ review: _review, ...task }) => (task.key === "a" ? { ...task, review: true as const } : task)) };
   const diff = await treeDiff(reviewEachDeps.exec, repo, fold.base, git(repo, "rev-parse", `${BRANCH}^{tree}`));

@@ -45,6 +45,17 @@ def test_the_request_holds_each_finding_whole_with_the_reviewed_lines_around_its
     assert all(part in request for part in ("f-one", "long.py:100", "loses the note", "Save twice", "Keep the revision"))
 
 
+def test_a_finding_carried_over_stands_without_code_beside_a_new_one_with_it(repository):
+    findings = [_finding("long.py", PLACE, "f-carried"), _finding("long.py", PLACE, "f-new")]
+
+    request = translation_request(findings, repository, snapshot_tree(repository), frozenset({"f-carried"}))
+
+    carried_over, new = request.split('<finding id="f-new">')
+    assert "loses the note" in carried_over
+    assert "<code>" not in carried_over
+    assert f"{PLACE}: reviewed_{PLACE}" in new
+
+
 @pytest.mark.parametrize(
     ("file", "line"),
     [

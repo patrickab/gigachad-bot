@@ -54,8 +54,8 @@ class WorkspaceReviewRunning(AnswerModel):
     brief: str | None = None
 
 
-# blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects
-Severity = Literal["blocker", "major", "minor"]
+# critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects
+Severity = Literal["critical", "high", "medium"]
 
 
 class Finding(AnswerModel):
@@ -78,12 +78,23 @@ class Finding(AnswerModel):
     unchanged: Literal[True] | None = None
 
 
+class EarlierFinding(AnswerModel):
+    # The id of the earlier finding, exactly as your brief lists it
+    finding: str
+    # true: it is closed, whatever its answer was. false: it stays open, do not report it again as a new finding
+    is_settled: bool = Field(validation_alias="is_settled", serialization_alias="is_settled")
+    # Why it is settled or still open; whoever fixes and the next reviewer read it
+    reason: str
+
+
 class WorkspaceReviewDone(AnswerModel):
     state: Literal["done"]
     verdict: Literal["approve", "changes"]
     findings: list[str]
     # The findings in full; absent for a review an older release recorded.
     typed_findings: list[Finding] | None = None
+    # What the reviewer said of the earlier findings; empty when it was asked for none, absent in an answer of an older release.
+    earlier: list[EarlierFinding] | None = None
     # Why the review failed, so that nothing was judged; null when it did not, absent in an answer of an older release.
     failure: str | None = None
     # The user's intent as the outside agent wrote it for this review; absent when it gave none.
@@ -268,6 +279,44 @@ class ListedDecision(AnswerModel):
 
 class ListedDecisions(AnswerModel):
     decisions: list[ListedDecision]
+
+
+class FindingAnswer(AnswerModel):
+    # The id of the finding or point, exactly as you were given it
+    finding: str
+    # fixed: done, the next review checks it. rejected: you hold that it is wrong or needs no change. left_open: valid but not done, it stays shown as open
+    answer: Literal["fixed", "rejected", "left_open"]
+    # What holds now, or why not; the next reviewer reads it
+    reason: str
+
+
+class Ruling(AnswerModel):
+    # true: the finding stays open and has to be fixed. false: it is closed, do not report it anew
+    must_fix: bool = Field(validation_alias="must_fix", serialization_alias="must_fix")
+    # Why you decide so; whoever fixes and the next reviewer read it
+    reason: str
+
+
+class FindingRuling(AnswerModel):
+    # The id of the disputed finding, exactly as you were given it
+    finding: str
+    # true: the finding stays open and has to be fixed. false: it is closed, do not report it anew
+    must_fix: bool = Field(validation_alias="must_fix", serialization_alias="must_fix")
+    # Why you decide so; whoever fixes and the next reviewer read it
+    reason: str
+
+
+class FindingToSettle(AnswerModel):
+    """One earlier finding as a review is given it."""
+
+    finding: Finding
+    # What whoever fixes answered, for you to check; null: it was not answered
+    # fixed: done, the next review checks it. rejected: you hold that it is wrong or needs no change. left_open: valid but not done, it stays shown as open
+    answer: Literal["fixed", "rejected", "left_open"] | None
+    # The reason of that answer, for you to weigh; null without one
+    reason: str | None
+    # The decision on the dispute, which you follow; null when there is none
+    ruling: Ruling | None
 
 
 class TranslatedFinding(AnswerModel):

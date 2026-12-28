@@ -476,7 +476,7 @@ describe("waves", () => {
   test("waves.get answers a finding with its text derived and the new fields beside it", async () => {
     const id = waveId(8, 1);
     await createWave({ id, repo: await registeredRepo(), tag: "g/w1", plan: null, title: "feat: w", request: "r", branch: "main-g1", target: "main", base: "abc", origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
-    const finding = { id: "f1", file: "a.ts", line: 1, severity: "minor" as const, claim: "the claim", failing_scenario: "the scenario", fix: "the fix" };
+    const finding = { id: "f1", file: "a.ts", line: 1, severity: "medium" as const, claim: "the claim", failing_scenario: "the scenario", fix: "the fix" };
     const review = { round: 1, sessionId: null, agent: { tier: "small" as const, model: "a/b", thinking: null }, verdict: "approved" as const, status: "ok", findings: [finding], usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 0 };
     await appendWaveEvent(id, { kind: "task_review", key: "a", taskId: taskId(1), tree: "t", base: "b", change: "c", contracts: null, ...review });
     await appendWaveEvent(id, { kind: "review", ...review });

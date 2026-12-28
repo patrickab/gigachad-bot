@@ -7,10 +7,11 @@
  * - A rejected task review's finding led to a change when the task's next `task_review` tree differs from its tree in the
  *   finding's file
  */
-import { isRejecting } from "agent-definitions/contracts";
+import { isRejecting, SEVERITIES } from "agent-definitions/contracts";
 import type { CoderFigures, OrchestratorFigures, ReviewerFigures, ScoutFigures, Severity, Usage } from "../answers.ts";
 import { diffFileCountsIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
+import { newFindings } from "../task/findings.ts";
 import type { TaskView } from "../answers.ts";
 import type { ScoutView } from "../agents/scouts.ts";
 import type { FlowTask } from "../agents/wave-flow.ts";
@@ -70,27 +71,27 @@ function longestAfterChain(tasks: readonly Pick<WaveFold["tasks"][number], "key"
   return Math.max(0, ...tasks.map((task) => depth(task.key)));
 }
 
-/** The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. */
+/** The reviewer's findings, each counted in the review that found it, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. */
 export async function reviewerFigures(repo: string, fold: Pick<WaveFold, "reviews" | "taskReviews">): Promise<ReviewerFigures> {
   const reviews = [...fold.taskReviews, ...fold.reviews];
-  const findings: Record<Severity, number> = { blocker: 0, major: 0, minor: 0 };
+  const findings = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0])) as Record<Severity, number>;
   const verdicts = { approved: 0, rejected: 0, failed: 0 };
   for (const review of reviews) {
     verdicts[review.verdict] += 1;
-    for (const finding of review.findings) findings[finding.severity] += 1;
+    for (const finding of newFindings(review)) findings[finding.severity] += 1;
   }
   const tokens = reviews.reduce((total, review) => total + usageTokens(review.usage), 0);
   const tokensPerReview = reviews.length === 0 ? null : tokens / reviews.length;
   return { findings, reviews: verdicts, tokensPerReview, changeFindings: await changeFindings(repo, fold.taskReviews) };
 }
 
-/** Rejecting findings of rejected task reviews, and those whose file the task's next review's tree changed; `ledToChange` is null when a tree is gone. */
+/** Rejecting findings that rejected task reviews found, and those whose file the task's next review's tree changed; `ledToChange` is null when a tree is gone. */
 async function changeFindings(repo: string, taskReviews: readonly WaveTaskReview[]): Promise<ReviewerFigures["changeFindings"]> {
   let total = 0;
   let ledToChange: number | null = 0;
   for (const [index, review] of taskReviews.entries()) {
     if (review.verdict !== "rejected") continue;
-    const actionable = review.findings.filter((finding) => isRejecting(finding.severity));
+    const actionable = newFindings(review).filter((finding) => isRejecting(finding.severity));
     total += actionable.length;
     const next = taskReviews.slice(index + 1).find((later) => later.key === review.key);
     if (next === undefined || actionable.length === 0) continue;

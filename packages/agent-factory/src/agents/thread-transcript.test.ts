@@ -23,7 +23,7 @@ import { recordSessionThread } from "./agent-runs.ts";
 import { sessionUsage } from "./metrics.ts";
 import type { PiEvent } from "../base/pi-events.ts";
 import { readToolFailures } from "./tool-failures.ts";
-import { agentSessionEntries, askThread, askThreadFor, threadActivityPath, ThreadFollower, threadNewsPath } from "./thread-transcript.ts";
+import { agentSessionEntries, askThreadFor, threadActivityPath, ThreadFollower, threadNewsPath } from "./thread-transcript.ts";
 
 useCoreFixture();
 
@@ -72,13 +72,13 @@ test(
       expect(sessionUsage(entries)).toMatchObject({ input: turnUsage.inputTokens + failedRequest.inputTokens, output: turnUsage.outputTokens + failedRequest.outputTokens });
 
       expect(existsSync(threadActivityPath(session.id))).toBe(false);
-      expect(await askThread(engine, session, fakePiPrompt(reply("ASIDE")), () => {})).toBe("ASIDE");
+      expect(await askThreadFor(engine, session, TITLE, fakePiPrompt(reply('{"title":"ASIDE"}')), () => {})).toEqual({ title: "ASIDE" });
       expect(existsSync(threadActivityPath(session.id))).toBe(true);
       const afterAsking = await agentSessionEntries(session);
       expect(afterAsking.filter((entry) => entry.type === "message")).toEqual(entries.filter((entry) => entry.type === "message"));
       expect(sessionUsage(afterAsking).output).toBeGreaterThan(sessionUsage(entries).output);
       const logged: string[] = [];
-      expect(await askThread(engine, session, fakePiPrompt(failingTurn("provider down")), (line) => logged.push(line))).toBeNull();
+      expect(await askThreadFor(engine, session, TITLE, fakePiPrompt(failingTurn("provider down")), (line) => logged.push(line))).toBeNull();
       expect(logged.join()).toContain("provider down");
     } finally {
       await pi.stop();

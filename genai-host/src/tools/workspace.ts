@@ -1,6 +1,8 @@
 // The tools with which a thread's agent has its own workspace reviewed and merged by the factory, or asks for a worktree.
 // Each returns at once: a review's result arrives later as context, a merge or a new worktree follows the agent's turn.
+import { findingAnswer, findingRuling } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
+import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError, threadPath } from "./backend.ts";
 import type { ToolFactory } from "./deps.ts";
@@ -20,6 +22,18 @@ const CHANGELOG_INPUT = {
 
 // Optional to the backend: a merge must not fail over a missing changelog
 const changelogOf = (input: { [key: string]: unknown }) => (typeof input.changelog === "string" ? input.changelog.trim() : "");
+
+const REPORT_FIXES_INPUT = obj({
+  summary: str({ description: "What you fixed, in one short plain sentence for a busy reader." }),
+  findings: arr(findingAnswer, {
+    description: "Every finding of the latest review, each once. The user sees each reason beside its finding: a few plain words.",
+  }),
+  user_rulings: opt(
+    arr(findingRuling, {
+      description: "Only what the user decided in this conversation on a disputed finding, never your own view. Left out without such a decision.",
+    }),
+  ),
+});
 
 /** `afterMerge` and `changelog` are "" for none; without `newWorktree` the turn after the merge runs in the main checkout. */
 type ReviewRequest = { brief: string; afterMerge: string; newWorktree: boolean; changelog: string };
@@ -44,8 +58,9 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
       "\"rfm\" from the user is short for review, fix & merge and asks for this. " +
       "Have this session's finished work reviewed by an independent reviewer and then merged into its target branch; a merge " +
       "may deploy. Commit first. The review's result " +
-      "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings, call `report_fixes` and then this again, up to the " +
-      "limit of reviews. Approved: the merge runs the gates and follows by itself after your next turn. " +
+      "arrives by itself: end your turn, do not poll. Changes requested: fix the valid findings, name every finding of that review in `report_fixes` " +
+      "and then call this again, up to the limit of reviews. A rejection of yours that the reviewer does not accept is for the user " +
+      "to decide: ask them and pass only their own decision as `user_rulings` of `report_fixes`. Approved: the merge runs the gates and follows by itself after your next turn. " +
       "A task the user wants merged in several steps is one request for all of its merges: call this after each step and name " +
       "the rest in `after_merge`, with `new_worktree` true. You are woken once it landed.",
     inputSchema: {
@@ -55,7 +70,7 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
           type: "string",
           description:
             "For a reviewer who has not seen this conversation: what the user wanted and which choices were deliberate. " +
-            "After a review also what you fixed, and which findings you reject and why.",
+            "It gets your `report_fixes` answers by itself: do not repeat them here.",
         },
         after_merge: {
           type: "string",
@@ -93,34 +108,17 @@ export const workspaceTools: ToolFactory = ({ requestBackend }) => {
   const reportFixes: Tool = {
     name: "report_fixes",
     description:
-      "Tell the user what became of each finding of this session's latest review, shown beside the finding. Call it once after you " +
-      "worked through a review's findings and committed, before `review_fix_merge` or the end of your turn. Name every finding, also the rejected ones.",
-    inputSchema: {
-      type: "object",
-      properties: {
-        summary: { type: "string", description: "What you fixed, in one short plain sentence for a busy reader." },
-        fixes: {
-          type: "array",
-          items: {
-            type: "object",
-            properties: {
-              finding: { type: "integer", description: "The finding's number in the review's result." },
-              is_fixed: { type: "boolean", description: "false: you rejected it" },
-              note: { type: "string", description: "At most 12 plain words: what holds now that it is fixed, or why you rejected it." },
-            },
-            required: ["finding", "is_fixed", "note"],
-            additionalProperties: false,
-          },
-        },
-      },
-      required: ["summary", "fixes"],
-      additionalProperties: false,
-    },
+      "Say what became of each finding of this session's latest review, by its id: fixed, rejected or left open, with the reason. " +
+      "The user and the next reviewer read it. Call it after you worked through the findings and committed, before " +
+      "`review_fix_merge` or the end of your turn. Name every finding of that review, also the rejected and left open ones. " +
+      "A rejection the reviewer does not accept is for the user to decide: ask them, then call this again with every finding and " +
+      "their decision in `user_rulings`, which carries only the user's own decision.",
+    inputSchema: REPORT_FIXES_INPUT as Tool["inputSchema"],
     call: (input, { session }) =>
       answerUnlessRefused(async () => {
-        const fixes = (Array.isArray(input.fixes) ? input.fixes : []) as { finding: number; is_fixed: boolean; note: string }[];
-        const body = { summary: input.summary, fixes: fixes.map(({ finding, is_fixed, note }) => ({ finding, isFixed: is_fixed, note })) };
-        await requestBackend("POST", threadPath(session, "workspace/fixes"), { body });
+        const { summary, findings, user_rulings = [] } = input as Static<typeof REPORT_FIXES_INPUT>;
+        const userRulings = user_rulings.map(({ finding, must_fix, reason }) => ({ finding, mustFix: must_fix, reason }));
+        await requestBackend("POST", threadPath(session, "workspace/fixes"), { body: { summary, findings, userRulings } });
         return "Reported. The user sees it beside the review.";
       }),
   };

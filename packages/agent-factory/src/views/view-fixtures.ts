@@ -196,8 +196,8 @@ export const review = (verdict: "approved" | "rejected" | "failed", findings: Wa
 });
 
 const REVIEW_FINDINGS: Finding[] = [
-  { id: "5e0f7a21", severity: "major", file: "src/wave/wave-runner.ts", line: 309, claim: "A wave whose tasks can never start\nstays building forever.", failing_scenario: "Its only task waits for a cancelled one.", fix: "Block the wave." },
-  { id: "c41b9d08", severity: "minor", file: "src/task/tasks.ts", line: null, claim: "tasks.start can put a task onto a wave's central branch.", failing_scenario: null, fix: "Refuse that branch." },
+  { id: "5e0f7a21", severity: "high", file: "src/wave/wave-runner.ts", line: 309, claim: "A wave whose tasks can never start\nstays building forever.", failing_scenario: "Its only task waits for a cancelled one.", fix: "Block the wave." },
+  { id: "c41b9d08", severity: "medium", file: "src/task/tasks.ts", line: null, claim: "tasks.start can put a task onto a wave's central branch.", failing_scenario: null, fix: "Refuse that branch." },
 ];
 export const FINDINGS = REVIEW_FINDINGS.map(answeredFinding);
 
@@ -610,8 +610,12 @@ const WORKSPACE: WorkspaceView = {
   review: {
     state: "done",
     verdict: "changes",
-    findings: ["src/login.ts:12 major: the password is logged"],
-    typedFindings: [{ id: "f3a91c07", file: "src/login.ts", line: 12, severity: "major", claim: "the password is logged", failing_scenario: "A failed login writes the password into the server log.", fix: "Log the user name only." }],
+    findings: ["src/login.ts:12 high: the password is logged"],
+    typedFindings: [{ id: "f3a91c07", file: "src/login.ts", line: 12, severity: "high", claim: "the password is logged", failing_scenario: "A failed login writes the password into the server log.", fix: "Log the user name only." }],
+    earlier: [
+      { finding: "f3a91c07", is_settled: false, reason: "The failed login still logs the password." },
+      { finding: "0b62d8e4", is_settled: true, reason: "The form keeps the typed name now." },
+    ],
     failure: null,
     brief: "The form must keep the typed name after a failed login; no retry limit is deliberate.",
     reviewedTree: "4b7e2d9c1a5f8036e2b4c6d8f0a1b3c5d7e9f102",
@@ -777,7 +781,7 @@ function figuresExportSample(): FiguresExport {
         wave: WAVE_ID, agent: "reviewer:3f2a91c0", task: TASK_ID, role: "reviewer", tier: "big", model: "openai/gpt",
         startedAt: "2025-01-02T10:15:00.000Z", wallMs: 120_000, cost: 0.4, figures: null,
         reviewer: {
-          findings: [{ severity: "major", count: 1 }, { severity: "minor", count: 2 }],
+          findings: [{ severity: "high", count: 1 }, { severity: "medium", count: 2 }],
           reviews: { approved: 1, rejected: 1, failed: 0 },
           tokensPerReview: 25_600,
           changeFindings: { total: 1, ledToChange: 1 },
@@ -838,7 +842,7 @@ function figuresExportSample(): FiguresExport {
       {
         id: "review-1", wave: WAVE_ID, task: TASK_ID, at: "2025-01-02T10:15:00.000Z", round: 1, scope: "whole", verdict: "rejected", status: "ok",
         session: SESSION, tier: "big", model: "openai/gpt", thinking: "high",
-        findings: [{ severity: "major", count: 1 }], usage, wallMs: 120_000,
+        findings: [{ severity: "high", count: 1 }], usage, wallMs: 120_000,
       },
       {
         id: "review-2", wave: EARLIER_WAVE_ID, task: null, at: "2025-01-02T09:30:00.000Z", round: 1, scope: null, verdict: "failed", status: "malformed",

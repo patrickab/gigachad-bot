@@ -9,7 +9,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { Finding, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -68,7 +68,7 @@ export interface UiCheck {
   /** What was seen, or why it was not checked. */
   detail?: string;
 }
-/** A minor finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
+/** A medium finding as stored (`TaskView.minors`, `WaveView.minors`): never starts a round, kept with its review's round. */
 export interface MinorFinding extends FindingDetail {
   round: number;
   file: string;
@@ -146,6 +146,10 @@ export interface ReviewData {
   error?: string;
   approved: boolean;
   findings: AnsweredFinding[];
+  /** What the reviewer said of the earlier findings; absent when it was asked for none. */
+  earlier?: EarlierFinding[];
+  /** What the wave's orchestrator ruled on `findings`; absent without a ruling. */
+  rulings?: FindingRuling[];
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;
@@ -223,6 +227,7 @@ export const WAKE_REASONS = [
   "task_blocked",
   "wave_rejected",
   "suites_failed",
+  "finding_disputed", // a reviewer did not accept that a finding was rejected
   // relay turn
   "pool_message", // a message came for it
   "coder_message", // a coder's message waits and no coder is at work
@@ -352,7 +357,7 @@ export interface TaskView {
   rounds: TaskViewRound[];
   /** Its whole usage (`taskUsage`): its coder's calls, its scouts' and its review records; cost in dollars, unrounded. Null: unknown. */
   usage: Usage | null;
-  /** The coder's last message (its text), null before one. The answer to the commit message ask does not count. */
+  /** The latest of the coder's last message and its last hand-over (`coder_done`) as text, null before one. The answer to the commit message ask does not count. */
   lastMessage: string | null;
   /** The tokens its coder's session holds now (`SessionSummary.context`), null before a model request. */
   context: number | null;
@@ -363,7 +368,7 @@ export interface TaskView {
   failure: string | null;
   /** The task's last review (`factory-review`), null before one. */
   review: { round: number; status: string; approved: boolean; findings: AnsweredFinding[] } | null;
-  /** The minor findings of every review (`factory-review`), oldest first: stored, they never start a round. */
+  /** The medium findings of every review (`factory-review`), oldest first: stored, they never start a round. */
   minors: MinorFinding[];
   /** The coder's contract change requests and risks (`factory_note`), oldest first: open points. */
   notes: NoteData[];
@@ -573,7 +578,7 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
   counts: { total: number; done: number };
   reviews: WaveReview[];
   /**
-   * The minor findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
+   * The medium findings of its tasks' reviews (`task`: the task's key), then of its own reviews, oldest first: stored,
    * they never reject.
    */
   minors: MinorFinding[];
@@ -602,9 +607,9 @@ export interface WaveView extends Omit<WaveDeclaration, "overrides" | "after" | 
 export type WaveTime = { coding: number; gates: number; review: number; merge: number; waiting: number; total: number };
 /** The counts of a merged wave's points (`points` event, `WaveFold.points`). */
 export interface PointsSummary {
-  /** The plan's minor points the wave's minors task did not leave: closed; 0 for a wave without one. */
+  /** The plan's minor points the wave's minors tasks answered as fixed: closed; 0 for a wave without one. */
   fixed: number;
-  /** The plan's minor points the wave's minors task left (open, with `why`). */
+  /** The other points those tasks were given: open, with `why` where the task gave a reason. */
   left: number;
   /** Every open point of the wave, the left ones included. */
   open: number;
@@ -794,7 +799,7 @@ export interface ReviewerFigures {
   reviews: { approved: number; rejected: number; failed: number };
   /** Mean tokens (input of every kind plus output) of its reviews' `usage`; null without a review. */
   tokensPerReview: number | null;
-  /** Blocker and major findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
+  /** Critical and high findings of rejected task reviews: how many, and how many of them name a file the task's next reviewed round changed (null when a reviewed tree is gone from git). */
   changeFindings: { total: number; ledToChange: number | null };
 }
 export interface ScoutFigures {

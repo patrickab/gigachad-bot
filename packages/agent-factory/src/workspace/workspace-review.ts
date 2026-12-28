@@ -7,9 +7,11 @@
  *   and the runner leaves that state before it gives its lock up
  * - An approval holds until the worktree or the target changes: a review asked for again meanwhile starts no job, the
  *   open workspace keeps the approval it has
- * - The outside agent's brief lives in the record's `review`, so a resumed review and the ended one still carry it
+ * - The outside agent's brief lives in the record's `review`, so a resumed review and the ended one still carry it; the
+ *   earlier findings it is given stay in the record until it ended
  * - Its pid lock, log and reviewer session live under `<factory home>/workspace-reviews/<id>/`
  */
+import type { FindingToSettle } from "agent-definitions/contracts";
 import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { git, snapshotCommit, snapshotTree } from "../base/git.ts";
@@ -54,11 +56,17 @@ function isStillApproved({ review, reviewed }: WorkspaceRecord, now: Reviewed): 
   return reviewed?.tree === now.tree && reviewed.target === now.target && reviewed.base === now.base;
 }
 
+export interface ReviewRequest {
+  brief?: string;
+  /** The findings of earlier reviews: those to settle and those a ruling closed. */
+  earlier?: FindingToSettle[];
+}
+
 /**
  * Puts the workspace in state `reviewing` with its review running at once and starts the review job; a blank `brief`
  * counts as none. Answers the open workspace as it is while its approval still holds.
  */
-export async function startReview(id: string, brief: string | undefined, env: RunnerEnv): Promise<WorkspaceRecord> {
+export async function startReview(id: string, { brief, earlier }: ReviewRequest, env: RunnerEnv): Promise<WorkspaceRecord> {
   const record = await findWorkspace(id);
   requireWorkspaceAction(record, "workspaces.review");
   await requireTargetBranch(record);
@@ -82,7 +90,7 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
       try {
         reviewing = await updateWorkspace(record.id, (current) => {
           requireWorkspaceAction(current, "workspaces.review");
-          return { ...current, state: "reviewing", review, reviewed };
+          return { ...current, state: "reviewing", review, reviewed, earlierFindings: earlier };
         });
       } catch (error) {
         await dropReviewSnapshot(record.repo, record.id);
@@ -90,7 +98,7 @@ export async function startReview(id: string, brief: string | undefined, env: Ru
       }
     },
     discard: async () => {
-      await updateWorkspace(record.id, (current) => ({ ...current, state: restingState(current.conflict), review: record.review, reviewed: record.reviewed }));
+      await updateWorkspace(record.id, (current) => ({ ...current, state: restingState(current.conflict), review: record.review, reviewed: record.reviewed, earlierFindings: undefined }));
     },
   });
   return reviewing;

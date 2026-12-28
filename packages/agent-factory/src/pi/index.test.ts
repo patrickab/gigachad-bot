@@ -157,6 +157,8 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
     command: (args: string) => commandHandler(args, ctx),
     /** A coder's tool call, as Pi runs it in this session. */
     tool: (name: string, params: unknown) => toolDefs.get(name)!.execute("call", params, undefined, undefined, ctx),
+    /** The coder reports its round's work. */
+    handOver: () => toolDefs.get("coder_done")!.execute("call", { done: "done", open_points: [] }, undefined, undefined, ctx),
     /** The names of the tools registered so far. */
     toolNames: () => [...toolDefs.keys()],
     /** The exposure a tool was last registered with (`undefined` when the default). */
@@ -182,20 +184,21 @@ function session(cwd: string, branch: Entry[] = [], stored: Record<string, unkno
   };
 }
 
-test("the answer to the commit message ask is the commit message, also when the new title cannot be written", async () => {
+test("the commit_message a coder calls when asked is the commit message, once it keeps the rules, also when the new title cannot be written", async () => {
   // A task of a wave that is gone: its title reaches the task record, the wave's log refuses it. Null last: the later
   // tests of this file share the session id and read its record.
   for (const wave of ["33000000-0000-4000-8000-0000000000aa", null]) {
-    const branch: Entry[] = [];
     const worktree = addTaskWorktree();
-    const pi = session(worktree, branch);
+    const pi = session(worktree);
     const { readTask, writeTask } = await import("../task/tasks.ts");
     await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "Add task file", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/title", plan: null, wave, origin: null, start: "" });
     await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
     writeFileSync(join(worktree, "task.txt"), "done\n");
     expect(await pi.boundary()).toBe(true);
     expect(pi.of("factory-commit-ask")).toHaveLength(1);
-    branch.push({ type: "message", message: { role: "assistant", content: [{ type: "text", text: "feat: add the task file\n\n- adds task.txt" }] } } as never);
+    const refused = await pi.tool("commit_message", { title: "Add the task file", body: "" });
+    expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("title:")]);
+    expect((await pi.tool("commit_message", { title: "feat: add the task file", body: "- adds task.txt" })).isError).toBeUndefined();
     expect(await pi.boundary()).toBe(false);
     expect(pi.of("factory-commit-message")).toEqual([{ title: "feat: add the task file", body: "- adds task.txt" }]);
     if (wave === null) expect((await readTask("43000000-0000-4000-8000-0000000000aa")).title).toBe("feat: add the task file");
@@ -402,6 +405,7 @@ test("a coder that rewrites factory.yaml and its role prompt is still held to th
   expect(event.systemPromptOptions.sections.factory_role).toBe("You implement a task.");
 
   writeFileSync(join(worktree, "required.txt"), "required\n");
+  await pi.handOver();
   expect(await pi.boundary()).toBe(true);
   expect(pi.of("factory-round").at(-1)).toEqual({ round: 3, trigger: "protected" });
   expect(pi.of("factory-feedback").at(-1)).toContain("- .factory/agents/coder.md\n- factory.yaml\n");
@@ -410,6 +414,34 @@ test("a coder that rewrites factory.yaml and its role prompt is still held to th
 });
 
 describe("how a run ends", () => {
+  test("a coder's accepted hand-over stands in the log before the round's outcome; a round without one is asked for it once, then goes on", async () => {
+    const worktree = addTaskWorktree();
+    const pi = session(worktree);
+    pi.sessionManager.getEntries = () => pi.entries.map((entry) => ({ type: "custom", ...entry }));
+    const beginRun = () => pi.emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
+    await pi.start();
+    await beginRun();
+    writeFileSync(join(worktree, "task.txt"), "done\n");
+    rmSync(join(worktree, "required.txt"));
+    const report = { done: "task.txt is there", open_points: [] };
+    // It fits the schema: only the receiver's check refuses it.
+    const refused = await pi.tool("coder_done", { ...report, findings: [{ finding: "never-given", answer: "fixed", reason: "r" }] });
+    expect([refused.isError, refused.content[0].text]).toEqual([true, expect.stringContaining("never-given")]);
+    expect((await pi.tool("coder_done", report)).isError).toBeUndefined();
+    // The gate fails, which opens round 2 in the same run.
+    expect(await pi.boundary()).toBe(true);
+    expect(pi.of("factory-hand-over")).toEqual([{ id: expect.any(String), round: 1, value: report }]);
+    const types = pi.entries.map(({ customType }) => customType);
+    expect(types.indexOf("factory-hand-over")).toBeLessThan(types.lastIndexOf("factory-round"));
+    expect(pi.of("factory-hand-over-ask")).toEqual([]);
+
+    writeFileSync(join(worktree, "required.txt"), "required\n");
+    expect(await pi.boundary()).toBe(true);
+    expect([pi.of("factory-hand-over-ask").length, pi.of("factory-round").length]).toEqual([1, 2]);
+    expect(await pi.boundary()).toBe(false);
+    expect([pi.of("factory-hand-over-ask").length, pi.of("factory-hand-over").length, pi.states().at(-1)]).toEqual([1, 1, "merging/passed"]);
+  });
+
   test("an abort seen after a passing round: nothing is merged, the task is stopped", async () => {
     const worktree = addTaskWorktree();
     const pi = session(worktree);
@@ -632,6 +664,7 @@ describe("a task and its target branch (B7)", () => {
     expect(gitIn(worktree, "symbolic-ref", "--short", "HEAD")).toBe("task");
 
     expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    await pi.handOver();
     expect(await pi.boundary()).toBe(true);
     expect(pi.of("factory-round").at(-1)).toEqual({ round: 3, trigger: "conflict" });
     expect(gitIn(worktree, "status", "--porcelain")).toBe("UU README.md");
@@ -639,6 +672,7 @@ describe("a task and its target branch (B7)", () => {
     writeFileSync(join(worktree, "README.md"), "main version\ntask version\n");
     gitIn(worktree, "add", "README.md");
     gitIn(worktree, "-c", "core.editor=true", "rebase", "--continue");
+    await pi.handOver();
     expect(await pi.boundary()).toBe(false);
     await pi.settled();
     await pi.until("done/merged");

@@ -137,7 +137,7 @@ describe("foldWave", () => {
       agent: { tier: "big" as const, model: "anthropic/claude", thinking: null },
       verdict: "rejected" as const,
       status: "ok",
-      findings: [{ id: "f1", severity: "major" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null }],
+      findings: [{ id: "f1", severity: "high" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null }],
       usage: { input: 10, output: 5, cacheRead: 40, cacheWrite: 2, cost: 0.1 },
       wallMs: 900,
     };
@@ -173,7 +173,7 @@ describe("foldWave", () => {
       { at: "t1", kind: "task_review", key: "a", taskId: "id-a", tree: "t", base: "b", change: "c", contracts: null, ...review },
       { at: "t2", kind: "review", ...review },
     ]);
-    const finding = { id: expect.any(String), severity: "major" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null };
+    const finding = { id: expect.any(String), severity: "high" as const, file: "src/a.ts", line: 3, claim: "wrong", failing_scenario: null, fix: null };
     expect([fold.taskReviews[0]!.findings, fold.reviews[0]!.findings]).toEqual([[finding], [finding]]);
   });
 
@@ -189,6 +189,17 @@ test("an update event sets the given body fields of a structured task and names 
   ]);
   expect(fold.tasks[0]).toMatchObject({ change: "do a", contracts: [{ name: "api" }], tests });
   expect(fold.updates.at(-1)?.fields.toSorted()).toEqual(["contracts", "tests"]);
+});
+
+test("the kept figures of an ended wave count findings under today's severities; a record from before tables has none", async () => {
+  const reviewer = { findings: { blocker: 1, major: 2, minor: 3 }, reviews: { approved: 1, rejected: 1, failed: 0 }, tokensPerReview: null, changeFindings: { total: 3, ledToChange: 1 } };
+  const facts = { runs: [], tasks: [], began: "t1", ended: "t2" };
+  const recorded = (table: object | undefined) => ({ at: "t2", kind: "kept", ...facts, ...(table === undefined ? {} : { table }) }) as unknown as WaveEvent;
+
+  const fold = await read([recorded({ rows: [{ role: "reviewer", reviewer }, { role: "coder" }] })]);
+  const counts = { critical: 1, high: 2, medium: 3 };
+  expect(fold.kept).toEqual({ ...facts, table: { rows: [{ role: "reviewer", reviewer: { ...reviewer, findings: counts } }, { role: "coder" }] } } as never);
+  expect((await read([recorded(undefined)])).kept).toEqual(facts as never);
 });
 
 test("the active stages of a wave come from its stored stage, its tasks, its scouts and its orchestrator, several at once", () => {

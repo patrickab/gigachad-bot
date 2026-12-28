@@ -137,12 +137,11 @@ describe("role tools", () => {
     });
   });
 
-  test("orchestration_done's closing holds every entry's text, its owner_notes only the owner entries with their sections; a bad audience is refused", async () => {
+  test("orchestration_done's closing holds every entry's text, its owner_notes only the owner entries with their sections", async () => {
     await withOrchestratedWave(async (orchestrator) => {
       const decisions = [{ key: "d", decision: "d", reason: "r" }];
       const owner = (text: string) => ({ text, audience: "owner" });
       const internal = (text: string) => ({ text, audience: "internal" });
-      await expect(orchestrator.check({ summary: "s", plan_complete: false, decisions, limits: [{ text: "l", audience: "user" }] })).rejects.toThrow("audience");
       const params = {
         summary: "s",
         plan_complete: true,

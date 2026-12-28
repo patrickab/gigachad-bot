@@ -29,6 +29,7 @@ import { planStageFields, planWaves, servedSpecifications, specificationState } 
 import { planPoints, type Point } from "../plan/plan-points.ts";
 import { waveFindings } from "../views/wave-answers.ts";
 import { readMapUse, writeMapReport, type MapReport, type MapUseEntry } from "../agents/map-use.ts";
+import { approvedAt, isApproved } from "../wave/finding-rulings.ts";
 import { type OrchestrationClosing, orchestratorHome } from "../wave/orchestrator.ts";
 import { CONTRACT_DIR, decisionsOfFact } from "../wave/contracts.ts";
 import { waveContractName } from "../wave/contracts.ts";
@@ -143,9 +144,10 @@ export async function waveReport({ declaration, fold }: WaveFile, all: readonly 
   const tasks = view.tasks.map(({ key, state, taskId }): TaskReport => {
     const taskLook = taskLooks.get(key);
     const task = taskLook?.view;
-    const approvedAt = fold.taskReviews.findLast((review) => review.taskId === taskId && review.verdict === "approved")?.at
+    const approval = fold.taskReviews.findLast((review) => review.taskId === taskId && isApproved(review));
+    const passedAt = (approval && approvedAt(approval))
       ?? fold.taskPasses.findLast((pass) => pass.taskId === taskId)?.at;
-    const approvalToMergeMs = task?.state === "done" && task.at !== null && approvedAt !== undefined ? millisBetween(approvedAt, task.at) : null;
+    const approvalToMergeMs = task?.state === "done" && task.at !== null && passedAt !== undefined ? millisBetween(passedAt, task.at) : null;
     const taskCostOf = (id: string) => taskCost(runs, fold.taskReviews.filter((review) => review.taskId === id), id);
     return { key, state, cost: taskId === null ? null : taskCostOf(taskId), rounds: task?.round ?? null, timeMs: taskLook?.spent ?? {}, timeouts: task?.timeouts?.length ?? 0, flaky: task?.flaky ?? [], testSelection: task?.testSelection ?? null, agents: task?.agents ?? null, approvalToMergeMs };
   });

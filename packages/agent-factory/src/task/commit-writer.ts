@@ -1,17 +1,15 @@
 /**
  * The committer child: a read-only agent that writes the conventional commit message of a change no factory coder
  * made (a workspace's landing) from its diff. One fresh session per call (`writeCommitMessage`).
- * - The diff is in its prompt (`reviewPatch`, cut at `PATCH_MAX_CHARS`); it is asked for the format
- *   `commitAnswerMessage` reads (`COMMIT_MESSAGE_FORMAT`)
- * - Its answer is the thread's handoff `COMMIT_ANSWER`
- * - An answer without a valid commit message gives the caller's fallback title, with the answer's changelog section when
- *   it has one (`commitAnswerMessage`)
+ * - The diff is in its prompt (`reviewPatch`, cut at `PATCH_MAX_CHARS`)
+ * - It hands the message over as `commit_message`: one that breaks a rule is refused with the reason and can be
+ *   corrected; without an accepted one the caller's fallback title is the message
  * - A used-up rate limit is not waited out (`skipsResetWait`): a landing would stay blocked until the reset
  * - No message for a failed, cancelled, rate-limited or editing run: the caller falls back (`commitMessageFallback`)
  * - It runs as a read-only role child (`agents/role-child.ts`) in the caller's slot, which must be at a detached
  *   checkout of the change; agent record, rate-limit rerun and thread revoke are there
  */
-import { obj, str, type Static } from "harness-bridge/schema";
+import { COMMIT_MESSAGE } from "agent-definitions/contracts";
 import type { TaskDiff } from "../base/git.ts";
 import { roleTier } from "../base/settings.ts";
 import type { ModelSettings } from "../answers.ts";
@@ -22,15 +20,11 @@ import { isAssistantEnd, type PiEvent } from "../base/pi-events.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import type { AgentLaunch, Usage } from "../answers.ts";
 import { addUsage, NO_USAGE, piUsage } from "../base/util.ts";
-import { COMMIT_MESSAGE_FORMAT, commitAnswerMessage, type CommitMessage } from "./commitmsg.ts";
+import { commitMessageFallback, handedOverMessage, type CommitMessage } from "./commitmsg.ts";
 import { reviewPatch } from "./reviewer.ts";
 
 const PATCH_MAX_CHARS = 100_000;
-const INSTRUCTION = `Answer the commit message of the change above, nothing else:\n${COMMIT_MESSAGE_FORMAT}`;
-
-const COMMIT_ANSWER = obj({
-  message: str({ description: "The commit message with its changelog entry where the task asks for one, in the format your task names, nothing else" }),
-});
+const INSTRUCTION = "Hand over the commit message of the change above, with its changelog entry.";
 
 export interface CommitWriterLaunch {
   /** At a detached checkout of the change: the committer may read its files. */
@@ -40,7 +34,7 @@ export interface CommitWriterLaunch {
   /** Who its agent record and cost belong to. */
   caller: AgentCaller;
   diff: Pick<TaskDiff, "paths" | "patch">;
-  /** The title of the message when the answer holds no valid one. */
+  /** The title of the message when none is handed over. */
   fallbackTitle: string;
   /** The repository's resolved model settings: the committer's model is chosen from them. */
   settings: ModelSettings;
@@ -73,15 +67,15 @@ export async function writeCommitMessage(input: CommitWriterLaunch): Promise<Com
     rolePrompt: undefined,
     prompt: prompt.text,
     promptParts: prompt.parts,
-    outputSchema: COMMIT_ANSWER,
+    handOver: { contract: COMMIT_MESSAGE, expect: "required" },
     log: input.log,
     skipsResetWait: true,
     cancelled: input.cancelled,
   });
   if (run === null) return { message: null, agent, usage: NO_USAGE };
   const isCleanEnd = run.end.kind === "settled" && !input.cancelled() && run.edited.length === 0;
-  const answer = (run.handoff as Static<typeof COMMIT_ANSWER> | null)?.message ?? "";
-  return { message: isCleanEnd ? commitAnswerMessage(answer, input.fallbackTitle) : null, agent, usage: runUsage(run) };
+  const message = run.handOver.kind === "accepted" ? handedOverMessage(run.handOver.value as CommitMessage) : commitMessageFallback(input.fallbackTitle);
+  return { message: isCleanEnd ? message : null, agent, usage: runUsage(run) };
 }
 
 function runUsage(run: RoleRun): Usage {

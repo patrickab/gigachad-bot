@@ -4,7 +4,7 @@
 import type { ReactNode } from "react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { formatCost, formatDuration } from "@/lib/domain/factory"
-import { isRejecting, type Severity } from "@/lib/domain/severities"
+import { isRejecting, withReadSeverities, type Severity } from "@/lib/domain/severities"
 import { cn } from "@/lib/utils"
 import { formatUsage } from "./usage"
 
@@ -43,7 +43,8 @@ export interface ShownReview {
 
 /** A review as a row with `action` at its end, its findings below, unfolded when `open`. */
 export function ReviewStep({ review, open, action }: { review: ShownReview; open: boolean; action?: ReactNode }) {
-  const count = review.findings.length
+  const findings = withReadSeverities(review.findings)
+  const count = findings.length
   const usage = review.usage
   return (
     <li className="group">
@@ -60,7 +61,7 @@ export function ReviewStep({ review, open, action }: { review: ShownReview; open
         <details className="mt-1" open={open}>
           <summary className={SUMMARY_CLASS}>{count} {count === 1 ? "finding" : "findings"}</summary>
           <ul className="mt-1 flex flex-col gap-1.5">
-            {review.findings.map((finding, index) => (
+            {findings.map((finding, index) => (
               <li key={index}>
                 <div className={ROW_CLASS}>
                   <code className="min-w-0 flex-1 truncate font-mono text-ink-muted">{finding.line === null ? finding.file : `${finding.file}:${finding.line}`}</code>

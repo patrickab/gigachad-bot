@@ -34,7 +34,10 @@
  * - The coder's scouts (`spawn-subagent-tool.ts`) are owed to it: its turn end waits for their reports
  * - Output limits (`task/output-limits.ts`, `boundaryDrafts` shared with thread coders), read from the branch: a turn
  *   end tells the agent to report or stop; after
- *   the stop every tool call is refused and terminates the run, and the round ends `blocked` without its pipeline
+ *   the stop every tool call but `coder_done` is refused and terminates the run, and the round ends `blocked` without its pipeline
+ * - The coder hands over with `coder_done`, and with `commit_message` in the turn that asks for it (`task/coder-hand-over.ts`,
+ *   shared with thread coders), both registered here, as this Pi has no factory tool server: its turn is opened at a run's start, at the stop and as a run's end goes on; the accepted call
+ *   is logged at the run's end, and once the task is held for one a dead process left
  * - The task worktree: a system prompt section names it and the main checkout, and a file-writing tool (`write`,
  *   `edit`, `hashline_edit`) is refused a path that resolves outside it (`task/worktree-sync.ts`, shared with thread
  *   coders). Reads go anywhere; `bash` is not guarded, the round's check of the main checkout (`task/pipeline.ts`) is
@@ -45,6 +48,7 @@
  *   runs, its mainBranch's tip is merged into the worktree (`task/worktree-sync.ts` `boundarySync`)
  */
 import { dirname } from "node:path";
+import { CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
 import type {
   AgentBeforeSettleEvent,
   AgentBeforeSettleEventResult,
@@ -71,8 +75,9 @@ import { unlockFile } from "../base/lock.ts";
 import { syncRecords } from "../plan/sync-facts.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "../task/worktree-sync.ts";
 import { type CoderHost, type CoderInbox, openCoderInbox, recordAnswerWait } from "../task/coder-inbox.ts";
+import { type CoderHandOver, createCoderHandOver, HAND_OVER_ASK_TYPE, takeCoderHandOver } from "../task/coder-hand-over.ts";
 import { DONE_REFUSAL } from "../task/launch.ts";
-import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_REFUSAL } from "../task/output-limits.ts";
+import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, OUTPUT_STOP_TYPE, outputStopRefusal } from "../task/output-limits.ts";
 import {
   askSupervisor,
   conflictMessage,
@@ -84,6 +89,7 @@ import {
   resumeTask,
   routeMessage,
   runTaskVerb,
+  hasChangedSince,
   settleRun,
   startRun,
   STATUS_KEY,
@@ -149,16 +155,6 @@ export async function sessionWave(sessionId: string): ReturnType<typeof taskRunW
   return record === undefined ? null : taskRunWave(record);
 }
 
-/** The text of the last assistant message of a session branch, empty when there is none. */
-function lastAssistantText(entries: Iterable<{ type: string }>): string {
-  let text = "";
-  for (const entry of entries) {
-    const { message } = entry as { message?: { role?: unknown; content?: unknown } };
-    if (entry.type === "message" && message?.role === "assistant") text = messageText(message);
-  }
-  return text;
-}
-
 /** The text of every message to the coder the session holds, typed or added by an extension. */
 function conversationText(entries: Iterable<{ type: string }>): string {
   const texts: string[] = [];
@@ -204,6 +200,8 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
   const appendEntry = <K extends EntryType>(customType: K, data: EntryData[K]) => {
     pi.appendEntry(customType, data);
     signalChanged();
+    // An ask an aborted run left open is not the new round's.
+    if (customType === "factory-round") commitAsk = undefined;
   };
   /** `agent_before_settle` returned entries whose signal waits until Pi wrote them. */
   let isSignalDue = false;
@@ -283,6 +281,13 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     },
   });
 
+  let handOver: CoderHandOver | undefined;
+  /** The hand-overs of this session's coder. */
+  const handOverOf = (ctx: ExtensionContext): CoderHandOver =>
+    (handOver ??= createCoderHandOver({ ...deps(ctx), logEntries: () => ctx.sessionManager.getEntries(), hasTool: () => true }));
+
+  const openTurn = (ctx: ExtensionContext, isStopped: boolean): Promise<void> => handOverOf(ctx).open({ isStopped, isAskedForCommit: commitAsk !== undefined });
+
   /** Merges the mainBranch's tip into a running coder's worktree; the message the coder must read of it, if any. */
   const syncedMessage = async (ctx: ExtensionContext): Promise<CustomMessageEntryDraft | undefined> => {
     const current = session.snapshot;
@@ -311,6 +316,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     }
     isFetchDue = true;
     held = { record: task, inbox: openCoderInbox(coderHost(task, ctx)), isLockOwn, newsTimer: watchNews(task.id, ctx) };
+    await handOverOf(ctx).record();
     return null;
   };
 
@@ -512,7 +518,29 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (record === undefined) throw new Error("the map tools run only in a task's session");
       return taskMapContext(record, ctx.cwd, ctx.sessionManager.getSessionId());
     });
+    registerHandOverTool(CODER_DONE);
+    registerHandOverTool(COMMIT_MESSAGE);
     registerPoolTool(pi, { promptSnippet: "Ask your partner in this task a question or tell it something", call: callMessageTool });
+  };
+
+  /** The tool of `contract`; once the round is stopped it also ends the run, unless a refused call may be corrected. */
+  const registerHandOverTool = (contract: typeof CODER_DONE | typeof COMMIT_MESSAGE) => {
+    const { name, description, schema } = contract;
+    pi.registerTool({
+      name,
+      label: name,
+      description,
+      promptSnippet: description,
+      parameters: schema,
+      executionMode: "sequential",
+      async execute(_toolCallId, params: unknown, _signal, _onUpdate, ctx) {
+        const { isAccepted, text } = await takeCoderHandOver(deps(ctx).contextSession(), contract, params);
+        const isStopped = isOutputStopped(ctx.sessionManager.getBranch());
+        const endsRun = isStopped && (isAccepted || !(await handOverOf(ctx).mayCorrect()));
+        const answer = isAccepted ? toolText(text) : toolError(`${name}: ${text}`);
+        return { ...answer, ...(endsRun && { terminate: true }) };
+      },
+    });
   };
 
   const runVerb = async (args: string, ctx: ExtensionContext): Promise<OpResult> => {
@@ -548,6 +576,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       hasMessaged = isPauseDue = isRunEnding = false;
       session.snapshot = rebuild(ctx.sessionManager.getBranch());
       session.files = undefined;
+      handOver = undefined;
       taskRecord = undefined;
       isSignalDue = false;
       resumedTaskId = session.snapshot ? (await sessionRecord(ctx))?.id : undefined;
@@ -614,6 +643,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         await releaseAtRest();
         return { action: "handled" };
       }
+      if (route.kind === "into_round") handOver?.steered();
       routed = route;
     },
 
@@ -626,6 +656,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       const opening = route?.kind === "opens" ? route.opening : undefined;
       if (route?.kind === "answer") await resumeOnAnswer(ctx, atRest);
       if (opening !== undefined) startRun(ops, atRest, "message", opening);
+      if (session.snapshot?.state === "running") await openTurn(ctx, isOutputStopped(ctx.sessionManager.getBranch()));
       // A `factory.yaml` that does not parse is reported by the round, not here.
       const taskFilesNow = await taskFiles(ops, atRest.task).catch(() => undefined);
       if (taskFilesNow?.prompts.coder) event.systemPromptOptions.sections[ROLE_SECTION] = taskFilesNow.prompts.coder;
@@ -647,6 +678,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     async turnEnd(event, ctx) {
       const current = session.snapshot;
       if (current?.state !== "running" || event.outcome !== "completed") return;
+      handOverOf(ctx).stepEnded(event.toolResults.map(({ toolName }) => toolName));
       const wasEnding = isRunEnding;
       isRunEnding = false;
       if (hasMessaged || isPauseDue) isPauseDue = await isQuestionOpen();
@@ -654,12 +686,14 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       if (isPauseDue) return;
       const branch = ctx.sessionManager.getBranch();
       const goesOn = event.toolResults.length > 0;
-      const drafts = await boundaryDrafts(branch, current.task.settings, goesOn, () => syncedMessage(ctx));
+      const drafts = await boundaryDrafts(branch, current.task.settings, { goesOn, hasHandOverTool: true }, () => syncedMessage(ctx));
+      if (drafts.some(({ customType }) => customType === OUTPUT_STOP_TYPE)) await openTurn(ctx, true);
       // What waits at the run's last step is the run's end's.
       if (goesOn && (isFetchDue || wasEnding) && !isOutputStopped(branch)) await fetchMessages(ctx, () => false);
       const entries = [...drafts, ...takeOutgoing()];
       // The question the run was to end for is closed meanwhile.
       if (entries.length === 0 && !wasEnding) return;
+      handOverOf(ctx).goesOn();
       return { entries: [...event.entries, ...entries], continue: true };
     },
 
@@ -674,7 +708,7 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
     toolCall(event, ctx) {
       if (!session.snapshot) return;
       if (session.snapshot.state === "running" && isOutputStopped(ctx.sessionManager.getBranch())) {
-        return { block: true, reason: OUTPUT_STOP_REFUSAL, terminate: true };
+        return event.toolName === CODER_DONE.name ? undefined : { block: true, reason: outputStopRefusal(true), terminate: true };
       }
       const refusal = worktreeRefusal(event.toolName, event.input, ctx.cwd);
       return refusal === null ? undefined : { block: true, reason: refusal };
@@ -686,9 +720,11 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       // An aborted run is classified in `agent_settled`, which is also reached when this boundary is skipped.
       if (event.outcome === "aborted") return;
       const isStopped = isOutputStopped(ctx.sessionManager.getBranch());
+      const handOvers = handOverOf(ctx);
       const wasPauseDue = isPauseDue;
       isPauseDue = false;
       try {
+        await handOvers.record();
         const question = await pausingQuestion();
         if (session.runner.cancelled) return;
         if (question !== null) {
@@ -697,12 +733,17 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
           if (isPauseDue) return;
           ownQuestion = null;
           askSupervisor(deps(ctx), current, question.text, question.ask, question.id);
+          handOvers.closeTurn();
           return;
         }
         const given = (await held?.inbox.fetch(() => false)) ?? [];
         const isAnswered = wasPauseDue || given.some(({ kind }) => kind === "answer" || kind === "returned");
         const goesOnWithAnswer = isAnswered && outgoing.length > 0 && event.outcome === "completed" && !isStopped;
-        if (goesOnWithAnswer) return { entries: [...event.entries, ...(await waitingDrafts(ctx))], continue: true };
+        if (goesOnWithAnswer) {
+          handOvers.closeTurn();
+          await openTurn(ctx, false);
+          return { entries: [...event.entries, ...(await waitingDrafts(ctx))], continue: true };
+        }
       } catch (error) {
         const blocked = stateDraft("blocked", current.round, engineReason(errorText(error)));
         isSignalDue = true;
@@ -710,15 +751,27 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
         roundEnd = "blocked";
         return { entries: [...event.entries, blocked] };
       }
+      // A run that broke off right after the accepted hand-over has ended: only the short reply after it is missing.
+      const hasFailed = event.outcome === "error" && !(await handOvers.isHandedOver());
       // Held until the coder's scouts reported: their reports carry the run on, the round's steps wait for its next end.
-      if (event.outcome !== "error" && commitAsk === undefined && !isStopped) {
+      if (!hasFailed && commitAsk === undefined && !isStopped) {
         const reports = await scouts.held(() => session.disposed || session.runner.cancelled);
-        if (reports.length > 0) return { entries: [...event.entries, ...reports], continue: true };
+        if (reports.length > 0) {
+          handOvers.goesOn();
+          return { entries: [...event.entries, ...reports], continue: true };
+        }
       }
       const asked = commitAsk;
-      const stopReason = isStopped ? OUTPUT_LIMIT_REASON : event.outcome === "error" ? "agent_error" : null;
-      const answer = lastAssistantText(ctx.sessionManager.getBranch());
-      let { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, answer }, asked);
+      const stopReason = isStopped ? OUTPUT_LIMIT_REASON : hasFailed ? "agent_error" : null;
+      const isAskOutdated = asked !== undefined && stopReason === null && (await hasChangedSince(deps(ctx), asked));
+      // A message that waits gets a round of its own, which hands over for itself.
+      const isMessageWaiting = outgoing.length > 0 || ctx.hasPendingMessages();
+      const handOverAsk = hasFailed ? null : await handOvers.finish({ mayAsk: !isMessageWaiting && !isAskOutdated });
+      if (handOverAsk !== null) {
+        const ask: CustomMessageEntryDraft = { type: "custom_message", customType: HAND_OVER_ASK_TYPE, content: handOverAsk, display: true };
+        return { entries: [...event.entries, ask], continue: true };
+      }
+      let { result, commitAsk: nextAsk } = await endRound(deps(ctx), current, { stopReason, commitMessage: await handOvers.commitMessage() }, asked);
       commitAsk = nextAsk;
       if (!result.continue) {
         // Came while the round's steps ran: it gets a round of its own before a merge.
@@ -731,12 +784,15 @@ export function createTaskSession(pi: ExtensionAPI, onTask: () => void): TaskSes
       for (const draft of result.entries) if (draft.type === "custom") session.snapshot = applyEntry(session.snapshot, draft.customType, draft.data);
       roundEnd = session.snapshot?.state;
       const entries = [...event.entries, ...result.entries];
+      if (result.continue) await openTurn(ctx, false);
       return result.continue ? { entries: [...entries, ...(await waitingDrafts(ctx))], continue: true } : { entries };
     },
 
     async settled(event, ctx) {
       signalReturnedEntries();
       hasMessaged = isPauseDue = isRunEnding = false;
+      // An aborted run reaches no `agent_before_settle`.
+      if (event.aborted && session.snapshot !== undefined) await handOverOf(ctx).record();
       const current = session.snapshot;
       if (!current) return;
       const ops = deps(ctx);

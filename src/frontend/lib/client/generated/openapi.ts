@@ -4325,7 +4325,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Fixes
-         * @description Store, for the user, which findings of the latest review the agent fixed or rejected.
+         * @description Store the answers and rulings, for the user's view of the review and for the next reviewer.
          */
         post: operations["post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post"];
         delete?: never;
@@ -5074,6 +5074,21 @@ export interface components {
             option?: number | null;
             /** Text */
             text?: string | null;
+        };
+        /**
+         * AnsweredFinding
+         * @description What the agent made of the finding of this id, and what holds now or why not.
+         */
+        AnsweredFinding: {
+            /** Finding */
+            finding: string;
+            /**
+             * Answer
+             * @enum {string}
+             */
+            answer: "fixed" | "rejected" | "left_open";
+            /** Reason */
+            reason: string;
         };
         /**
          * ApiCredit
@@ -5932,6 +5947,15 @@ export interface components {
             /** Reason */
             reason: string;
         };
+        /** EarlierFinding */
+        EarlierFinding: {
+            /** Finding */
+            finding: string;
+            /** Is Settled */
+            is_settled: boolean;
+            /** Reason */
+            reason: string;
+        };
         /** EarlierItemsAnswer */
         EarlierItemsAnswer: {
             /** Before */
@@ -6261,18 +6285,6 @@ export interface components {
             closedReason: string;
         };
         /**
-         * FindingOutcome
-         * @description How the agent fixed the finding of this number, or why it rejected it; findings count from 1.
-         */
-        FindingOutcome: {
-            /** Finding */
-            finding: number;
-            /** Is Fixed */
-            is_fixed: boolean;
-            /** Note */
-            note: string;
-        };
-        /**
          * FindingRef
          * @description One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`).
          */
@@ -6335,24 +6347,20 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["FindingRef"][];
         };
-        /** FixReportBody */
+        /**
+         * FixReportBody
+         * @description What the agent made of its latest review's findings, and what the user decided on them.
+         */
         FixReportBody: {
             /** Summary */
             summary: string;
-            /** Fixes */
-            fixes: components["schemas"]["FixedFinding"][];
-        };
-        /**
-         * FixedFinding
-         * @description What became of the finding with this number: `note` says how it was fixed or why it was rejected.
-         */
-        FixedFinding: {
-            /** Finding */
-            finding: number;
-            /** Isfixed */
-            isFixed: boolean;
-            /** Note */
-            note: string;
+            /** Findings */
+            findings: components["schemas"]["AnsweredFinding"][];
+            /**
+             * Userrulings
+             * @default []
+             */
+            userRulings: components["schemas"]["UserRuling"][];
         };
         /**
          * FollowUp
@@ -7824,7 +7832,12 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding; `problem` and `implications` are it in short, None and empty until that is written.
+         * @description One finding and what became of it.
+         *
+         *     - `problem` and `implications`: it in short, None and empty until that is written
+         *     - `answer`: the agent's with its reason as `note`, None until it answered
+         *     - `kept_open_because`: the reviewer's reason for one carried over from an earlier round, None for a new one
+         *     - `is_disputed`: it waits for the user's decision, which is `ruling` then
          */
         ReviewFinding: {
             /** Id */
@@ -7837,7 +7850,7 @@ export interface components {
              * Severity
              * @enum {string}
              */
-            severity: "blocker" | "major" | "minor";
+            severity: "critical" | "high" | "medium";
             /** Claim */
             claim: string;
             /** Failing Scenario */
@@ -7850,13 +7863,23 @@ export interface components {
             problem: string | null;
             /** Implications */
             implications: string[];
+            /** Answer */
+            answer: ("fixed" | "rejected" | "left_open") | null;
+            /** Note */
+            note: string | null;
+            /** Kept Open Because */
+            kept_open_because: string | null;
+            /** Is Disputed */
+            is_disputed: boolean;
+            ruling: components["schemas"]["Ruling"] | null;
         };
-        /** ReviewFix */
+        /**
+         * ReviewFix
+         * @description What the agent made of a round's findings as a whole; its answers stand with the findings.
+         */
         ReviewFix: {
             /** Summary */
             summary: string;
-            /** Outcomes */
-            outcomes: components["schemas"]["FindingOutcome"][];
         };
         /**
          * ReviewRound
@@ -7956,6 +7979,13 @@ export interface components {
         RootsEnabledResponse: {
             /** Enabled */
             enabled: boolean;
+        };
+        /** Ruling */
+        Ruling: {
+            /** Must Fix */
+            must_fix: boolean;
+            /** Reason */
+            reason: string;
         };
         /**
          * Runner
@@ -9257,6 +9287,18 @@ export interface components {
             result: string;
         };
         /**
+         * UserRuling
+         * @description What the user decided on the finding of this id: whether it has to be fixed, and why.
+         */
+        UserRuling: {
+            /** Finding */
+            finding: string;
+            /** Mustfix */
+            mustFix: boolean;
+            /** Reason */
+            reason: string;
+        };
+        /**
          * UserSettings
          * @description Every per-user setting; None means unset, the frontend's default applies.
          */
@@ -9347,7 +9389,7 @@ export interface components {
              * Severity
              * @enum {string}
              */
-            severity: "blocker" | "major" | "minor";
+            severity: "critical" | "high" | "medium";
             /** Claim */
             claim: string;
             /** Failing Scenario */

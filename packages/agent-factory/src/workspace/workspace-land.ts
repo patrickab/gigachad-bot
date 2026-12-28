@@ -12,8 +12,9 @@
  * - `skipsGates` lands at once: no gate runs and the merge takes no turn in the merge queue. The conflict and marker checks,
  *   the protected paths check, the push and `hooks.after_land` stay. The record keeps the choice, so a resumed job lands the same way
  * - The message is the record's `commitMessage` as it is, a refusal keeps it for the next land; without one the
- *   record's `thread` is asked outside its conversation (harness-bridge `btw`) while its context is still cached; else
- *   the committer writes it from the diff in a reading folder at a snapshot commit. The cost goes to `costs`
+ *   record's `thread` is asked outside its conversation with the `commit_message` schema while its context is still
+ *   cached; without a valid answer the committer writes it from the diff in a reading folder at a snapshot commit. The
+ *   cost goes to `costs`
  * - A landing on the repository's default branch gets a changelog entry: the record's `changelog` (the workspace's agent wrote
  *   it), without one whoever is asked for the message writes it, for `changelog: true` even when the message was agreed
  * - Uncommitted changes to protected paths refuse the landing by name (`failed`): the merge's commit would leave them out.
@@ -32,7 +33,8 @@
  */
 import { mkdir, readFile, rm } from "node:fs/promises";
 import { join } from "node:path";
-import type { SessionId } from "harness-bridge";
+import { COMMIT_MESSAGE, readStored } from "agent-definitions/contracts";
+import type { JsonSchema, SessionId } from "harness-bridge";
 import type { WorkspaceView } from "../answers.ts";
 import { withRoleSlot } from "../agents/role-child.ts";
 import { readDeliveryRecord, recordDelivery } from "../agents/tool-server.ts";
@@ -48,7 +50,7 @@ import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, ifMissing, isBusy, short, writeAtomic } from "../base/util.ts";
 import { followLanding, isPublished, landCentral } from "../central-worktree/central.ts";
 import { writeCommitMessage } from "../task/commit-writer.ts";
-import { agreedCommitMessage, changelogText, COMMIT_MESSAGE_FORMAT, commitMessageFallback, parseCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
+import { agreedCommitMessage, changelogText, commitMessageFallback, handedOverMessage, requireCommitMessage, type CommitMessage } from "../task/commitmsg.ts";
 import { trackGates, type GateTracker } from "../task/gate-progress.ts";
 import { runGates, workspaceLandingGates, type GateTree } from "../task/gates.ts";
 import type { MergeResult } from "../task/merge.ts";
@@ -276,21 +278,25 @@ async function askedCommitMessage(record: WorkspaceRecord, diff: TaskDiff): Prom
   try {
     const { updatedAt } = await engine.getSession(thread);
     if (Date.now() - Date.parse(updatedAt) > CACHED_CONTEXT_MS) return null;
-    const result = await engine.btw(thread, { message: [{ type: "text", text: landingPrompt(record, diff) }] });
+    const result = await engine.handoff(thread, { schema: COMMIT_MESSAGE.schema as JsonSchema, message: [{ type: "text", text: landingPrompt(record, diff) }] });
     const usd = result.usage?.costUsd ?? 0;
     if (usd > 0) await updateWorkspace(record.id, (current) => ({ ...current, costs: [...current.costs, { role: "committer", usd, at: new Date().toISOString() }] }));
-    const message = result.status === "completed" ? parseCommitMessage(result.text) : null;
-    if (message === null) log(`the thread ${thread} gave no commit message${result.status === "failed" ? `: ${result.message}` : ""}`);
-    return message;
+    if (result.status === "failed") {
+      log(`the thread ${thread} gave no commit message: ${result.message}`);
+      return null;
+    }
+    const message = readStored(COMMIT_MESSAGE, result.output);
+    requireCommitMessage(message);
+    return handedOverMessage(message);
   } catch (error) {
-    log(`the thread ${thread} could not be asked for the commit message: ${errorText(error)}`);
+    log(`the thread ${thread} gave no commit message: ${errorText(error)}`);
     return null;
   }
 }
 
 const landingPrompt = (record: WorkspaceRecord, { paths }: TaskDiff): string =>
   `Your work in this worktree is being merged into ${record.target} as one commit. It changes these files:\n${paths.slice(0, PROMPT_MAX_PATHS).join("\n")}\n\n` +
-  `Write the commit message of that change, not of work merged before, as your whole answer, and call no tool:\n${COMMIT_MESSAGE_FORMAT}`;
+  "Give the commit message of that change, not of work merged before, with its changelog entry, and call no tool.";
 
 /** The committer's message for `diff`, run at a snapshot commit of the worktree; the workspace's title when it gives no valid one. */
 async function writtenCommitMessage(record: WorkspaceRecord, root: string, diff: TaskDiff): Promise<CommitMessage> {

@@ -5,10 +5,10 @@ import { join } from "node:path";
 import { openBrainstorm } from "./brainstorm.ts";
 import { callAction } from "../core.ts";
 import { commitSettings, expectError } from "../base/base-test-kit.ts";
-import { approvedPlanStore, fakeRecord, makeRepo, startPlanStore, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { approvedPlanStore, fakeRecord, handOverEntry, makeRepo, startPlanStore, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { memoryStoreRoot } from "../base/store.ts";
-import { pointId, planPoints, recordWavePoints, wavePoints, type Point } from "./plan-points.ts";
+import { closingMinorsTask, pointId, planPoints, recordWavePoints, wavePoints, type Point } from "./plan-points.ts";
 import type { MinorFinding, WaveStage, WaveView } from "../answers.ts";
 import { wave, waveTask } from "../views/view-fixtures.ts";
 import type { WaveEvent, WaveTaskEntry } from "../wave/wave-record.ts";
@@ -30,7 +30,7 @@ const withMinors = () => [waveTask("a", "done"), waveTask("minors", "done")];
 const states = (points: Point[]) => points.map((point) => [point.text, point.state, point.why, point.task]);
 
 describe("wavePoints", () => {
-  test("every minor finding is an open point, also beside a done minors task with a left note", () => {
+  test("every medium finding is an open point, also beside a done minors task with a left note", () => {
     const view = wave({ tasks: withMinors(), minors: findings, notes: [leftNote] });
     const allOpen = [["first", "open", null, "a"], ["second", "open", null, "a"], ["third", "open", null, "minors"], ["fourth", "open", null, null]];
     expect(states(wavePoints(view, []))).toEqual(allOpen);
@@ -145,54 +145,85 @@ describe("the plan's list", () => {
     });
   }
 
-  test("a point named as left in the closing message stays open with its why, as one of an older left note does", async () => {
-    await recordWavePoints(wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings }), []);
-    const [inLine, inNote, fixed, ungiven] = await planPoints(store);
-    const key = `minors-${id.slice(0, 8)}`;
+  /** A done minors task `key` whose coder's session holds `entries`. */
+  async function doneMinorsTask(key: string, entries: object[]) {
     const record = fakeRecord(crypto.randomUUID(), repo);
     await writeTask(record);
-    const report = `Handoff\n- left ${inLine.id}: not valid\nleft ffffffff: unknown\nleft ${ungiven.id}: not given`;
-    writeSession(record, [
-      { type: "session", version: 3, id: record.sessionId, cwd: repo },
-      { type: "message", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text: report }], stopReason: "stop" } },
-    ]);
-    const merged = wave({
-      id,
-      repo,
-      plan: store,
-      tasks: [{ ...waveTask(key, "done"), taskId: record.id }],
-      notes: [{ kind: "left", text: "too large", task: key, point: inNote.id }],
-    });
-    const events: WaveEvent[] = [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: [inLine.id, inNote.id, fixed.id] }];
+    writeSession(record, [{ type: "session", version: 3, id: record.sessionId, cwd: repo }, TASK_ENTRY, ...entries]);
+    return { ...waveTask(key, "done"), taskId: record.id };
+  }
+  const settledPoints = async () => (await planPoints(store)).map((point) => [point.id, point.state, point.why]);
 
-    expect(await recordWavePoints(merged, events)).toMatchObject({ fixed: 1, left: 2 });
-    const settled = (await planPoints(store)).map((point) => [point.id, point.state, point.why]);
-    expect(settled).toEqual([[inLine.id, "open", "not valid"], [inNote.id, "open", "too large"], [fixed.id, "closed", null], [ungiven.id, "open", null]]);
+  test("only a point answered fixed closes: a rejected, left open or noted one stays open with its reason, an unmentioned one without", async () => {
+    const five = [...findings, { round: 1, file: "src/e.ts", line: 5, text: "fifth", task: "a" }];
+    await recordWavePoints(wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: five }), []);
+    const [fixed, rejected, leftOpen, noted, unmentioned] = await planPoints(store);
+    const key = `minors-${id.slice(0, 8)}`;
+    const firstAnswers = [
+      { finding: fixed.id, answer: "fixed" as const, reason: "done" },
+      { finding: rejected.id, answer: "left_open" as const, reason: "too large" },
+      { finding: leftOpen.id, answer: "left_open" as const, reason: "needs the owner" },
+    ];
+    // The second hand-over answers one finding again and repeats no other.
+    const handOvers = [handOverEntry({ findings: firstAnswers }), handOverEntry({ findings: [{ finding: rejected.id, answer: "rejected", reason: "not valid" }] })];
+    const merged = wave({ id, repo, plan: store, tasks: [await doneMinorsTask(key, handOvers)], notes: [{ kind: "left", text: "out of scope", task: key, point: noted.id }] });
+    const given = [fixed, rejected, leftOpen, noted, unmentioned].map((point) => point.id);
+
+    expect(await recordWavePoints(merged, [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: given }])).toMatchObject({ fixed: 1, left: 4 });
+    expect(await settledPoints()).toEqual([
+      [fixed.id, "closed", null],
+      [rejected.id, "open", "not valid"],
+      [leftOpen.id, "open", "needs the owner"],
+      [noted.id, "open", "out of scope"],
+      [unmentioned.id, "open", null],
+    ]);
   });
 
-  const leftLines: ((id: string) => string)[] = [
-    (id) => `- \`left ${id}: not valid\``,
-    (id) => `**left ${id}**: not valid`,
-    (id) => `- left \`${id}\`: not valid`,
-    (id) => `* **left ${id}: not valid**`,
-  ];
-  for (const leftLine of leftLines) {
-    test(`a closing line written as ${leftLine("<id>")} keeps its point open with the why`, async () => {
-      await recordWavePoints(wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: findings }), []);
-      const [point] = await planPoints(store);
-      const key = `minors-${id.slice(0, 8)}`;
-      const record = fakeRecord(crypto.randomUUID(), repo);
-      await writeTask(record);
-      writeSession(record, [
-        { type: "session", version: 3, id: record.sessionId, cwd: repo },
-        { type: "message", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text: `Handoff\n${leftLine(point.id)}` }], stopReason: "stop" } },
-      ]);
-      const merged = wave({ id, repo, plan: store, tasks: [{ ...waveTask(key, "done"), taskId: record.id }] });
+  test("a minors task that reported in prose closes none of its points", async () => {
+    await recordWavePoints(view, []);
+    const [point] = await planPoints(store);
+    const key = `minors-${id.slice(0, 8)}`;
+    const prose = { type: "message", timestamp: AT, message: { role: "assistant", content: [{ type: "text", text: `Handoff\nleft ${point.id}: not valid\nOpen points: none` }], stopReason: "stop" } };
+    const merged = wave({ id, repo, plan: store, tasks: [await doneMinorsTask(key, [prose])] });
+    await recordWavePoints(merged, [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: [point.id] }]);
+    expect((await settledPoints())[0]).toEqual([point.id, "open", null]);
+  });
 
-      await recordWavePoints(merged, [{ at: AT, kind: "tasks", tasks: [minorsSpec(key)], by: "plan", points: [point.id] }]);
-      expect((await planPoints(store))[0]).toMatchObject({ state: "open", why: "not valid" });
-    });
-  }
+  test("the further lines of a point's text stay within its item of the minors task's request", async () => {
+    const next = await storeWave("p/next", "2025-01-01T00:00:01.000Z");
+    await recordWavePoints({ ...view, minors: [{ ...findings[0], text: "claim\n\nFix: one line" }] }, []);
+    const added = (await readWave(next)).events.flatMap((event) => (event.kind === "tasks" ? event.tasks : []));
+    expect(added).toMatchObject([{ request: expect.stringContaining("claim\n\n  Fix: one line (wave ") }]);
+  });
+
+  test("the closing task takes up the points a carried task of the same wave did not answer, not those it answered", async () => {
+    await recordWavePoints(view, []);
+    await appendWaveEvent(id, { kind: "stage", stage: "merged", reason: null });
+    const [answered, unanswered] = await planPoints(store);
+    const lastId = await storeWave("p/last", "2025-01-01T00:00:01.000Z", "reviewing");
+    const key = `minors-${id.slice(0, 8)}`;
+    const { taskId } = await doneMinorsTask(key, [handOverEntry({ findings: [{ finding: answered.id, answer: "rejected", reason: "not valid" }] }), stateEntry("done")]);
+    await appendWaveEvent(lastId, { kind: "tasks", tasks: [{ ...minorsSpec(key), id: taskId }], by: "plan", points: [answered.id, unanswered.id] });
+    await appendWaveEvent(lastId, { kind: "task", key, taskId, sessionId: `session-${taskId}` });
+    const closing = await closingMinorsTask((await readWave(lastId)).fold, []);
+    expect(closing?.events).toMatchObject([{ closing: true, points: [unanswered.id] }]);
+  });
+
+  test("a point a carried task left unanswered closes when the closing task answers it fixed", async () => {
+    await recordWavePoints(view, []);
+    const [point] = await planPoints(store);
+    const carriedKey = "minors-carried";
+    const closingKey = `minors-${id.slice(0, 8)}`;
+    const fixedHandOver = handOverEntry({ findings: [{ finding: point.id, answer: "fixed", reason: "done" }] });
+    const merged = wave({ id, repo, plan: store, tasks: [await doneMinorsTask(carriedKey, []), await doneMinorsTask(closingKey, [fixedHandOver])] });
+    const events: WaveEvent[] = [
+      { at: AT, kind: "tasks", tasks: [minorsSpec(carriedKey)], by: "plan", points: [point.id] },
+      { at: AT, kind: "tasks", tasks: [minorsSpec(closingKey)], by: "plan", points: [point.id], closing: true },
+    ];
+
+    expect(await recordWavePoints(merged, events)).toMatchObject({ fixed: 1, left: 0 });
+    expect((await settledPoints())[0]).toEqual([point.id, "closed", null]);
+  });
 
   test("a merged wave settles exactly the points its done minors tasks were given", async () => {
     const earlier = wave({ id, repo, plan: store, tasks: [waveTask("a", "done")], minors: [...findings.slice(0, 2), { round: 1, file: "src/b.ts", line: 2, text: "third", task: "a" }] });
@@ -201,16 +232,19 @@ describe("the plan's list", () => {
     const mergedId = await storeWave("p/w2", "2025-01-01T00:00:01.000Z");
     const carriedKey = `minors-${id.slice(0, 8)}`;
     const closingKey = `minors-${mergedId.slice(0, 8)}`;
+    const own = { id: pointId(mergedId, { task: carriedKey, kind: "minor", file: "src/d.ts", line: 4, text: "own" }) };
     const merged = wave({
       id: mergedId,
       repo,
       tag: "p/w2",
       plan: store,
-      tasks: [waveTask(carriedKey, "done"), waveTask(closingKey, "done")],
+      tasks: [
+        await doneMinorsTask(carriedKey, [handOverEntry({ findings: [{ finding: fixed.id, answer: "fixed", reason: "done" }] })]),
+        await doneMinorsTask(closingKey, [handOverEntry({ findings: [{ finding: own.id, answer: "fixed", reason: "done" }] })]),
+      ],
       minors: [{ round: 1, file: "src/d.ts", line: 4, text: "own", task: carriedKey }],
       notes: [{ kind: "left", text: "not valid", task: carriedKey, point: left.id }],
     });
-    const [own] = wavePoints(merged, []);
     const events: WaveEvent[] = [
       { at: AT, kind: "tasks", tasks: [minorsSpec(carriedKey)], by: "plan", points: [fixed.id, left.id] },
       { at: AT, kind: "tasks", tasks: [minorsSpec(closingKey)], by: "plan", points: [own.id], closing: true },

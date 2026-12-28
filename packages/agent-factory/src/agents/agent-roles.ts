@@ -83,7 +83,7 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser", "coder_done", "commit_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
@@ -104,7 +104,7 @@ const EXPLAINER_TOOLS = {
 // It reads every wave; its other task and wave actions act on its own wave only (`factory-tool.ts`)
 const ORCHESTRATOR_TOOLS = {
   actions: ["waves.add", "tasks.update", "tasks.retry", "tasks.cancel", "tasks.message", ...TASK_READS, "graph.get", "graph.goal", "graph.apply"] as const,
-  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "wave_changelog"],
+  factoryTools: ["factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done", "rule_on_findings", "wave_changelog"],
   get otherTools(): string[] {
     return [...agentDefinition("orchestrator").layers.tools, ...PRUNING_TOOLS];
   },
@@ -112,7 +112,7 @@ const ORCHESTRATOR_TOOLS = {
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = {
   actions: [],
-  factoryTools: [],
+  factoryTools: ["commit_message"],
   get otherTools(): string[] {
     return agentDefinition("committer").layers.tools;
   },

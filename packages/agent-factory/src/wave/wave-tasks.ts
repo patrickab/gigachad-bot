@@ -9,6 +9,7 @@ import { isEngineBlock, isFinal } from "../task/state.ts";
 import { requireConventionalTitle } from "../task/commitmsg.ts";
 import { checkTaskBody } from "../task/task-shape.ts";
 import { FactoryError, isRecord, oneLine } from "../base/util.ts";
+import { isApproved } from "./finding-rulings.ts";
 import type { FoldedTask, WaveConflict, WaveFold, WaveTaskEntry, WaveTaskPass, WaveTaskReview } from "./wave-record.ts";
 
 const TASK_KEY = /^[A-Za-z0-9._-]+$/;
@@ -67,7 +68,7 @@ export function passedReview(fold: WaveFold, task: FoldedTask, states: TaskState
     return pass !== undefined && isCurrent(pass) ? pass : null;
   }
   const last = fold.taskReviews.findLast((review) => review.taskId === task.id);
-  return last?.verdict === "approved" && isCurrent(last) ? last : null;
+  return last !== undefined && isApproved(last) && isCurrent(last) ? last : null;
 }
 
 /**

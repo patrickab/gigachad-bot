@@ -22,11 +22,11 @@
  * - The orchestrator gets its output notice between two steps (`outputNoticeHook`)
  * - A goal changed after a finished turn (`waves.update`) gets a turn too, told the goal before and the wave's tasks;
  *   so does a wave whose holders ended (the stage's `detail` says why), told its tasks to add what it still lacks
- * - Every turn on a wave opens with what happened since the last one, oldest first (`sinceLastTurn`), before the prompt's
+ * - Every turn on a wave but one on disputed findings opens with what happened since the last one, oldest first (`sinceLastTurn`), before the prompt's
  *   text, so it decides knowing all of it: the pool messages waiting for it (`waitingPoolMessages`), the supervisor's
  *   messages an earlier release left in the log (`untoldMessages`), the changes of the contracts its
  *   wave lists (`untoldContractChanges`, never its own writes), the whole reports of its coders who finished
- *   (`untoldTaskHandoffs`, contract coder-handoffs: once a report holds a labelled handoff, while its gates and review
+ *   (`untoldTaskHandoffs`, contract coder-hand-over: once the coder handed over, while its gates and review
  *   still run, else once the task is done; one too long for a turn is cut and kept whole in a file, `fittedReport`), its central branch's syncs (`untoldSyncMessages`, contract target-sync; a silent sync has none) and the tests a
  *   coder at work repeats slowly without a pass (`untoldStuckTests`, contract test-runs); a turn that ran to
  *   its end records all of them told in one `told` event, one cut short or failed gives them again. The pool messages are
@@ -37,8 +37,10 @@
  *   supervisor first; the wave runner notes one left open to the supervisor (`questionsLeftOpen`)
  * - A ruling (`ruleOn`) is a turn on a task blocked after its rounds or on the wave's rejection or failed suites: it rules with its tools,
  *   then ends with `orchestration_done`, restating the closing's other fields as they stand after the ruling (the plan report reads the last one)
+ * - Disputed findings of a review get a turn for them alone (`ruleOnFindings`): it hands over by `rule_on_findings`, cannot
+ *   close, and is told nothing else, so what is untold still wakes the orchestrator afterwards
  * - Handoffs and syncs queue until another turn runs or a decision nears (`relayReason`, `wave-build.ts`; contract
- *   handoff-open-points: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
+ *   coder-hand-over: once the closing says `plan_complete`, a handoff that leaves nothing open brings no turn about by itself, also at
  *   the wave's end, so a wave may be reviewed with it untold). A turn on them gives the building wave a relay turn (`relayChanges`): it passes changes on to its coders and acts on handoffs and syncs (continue, or change what is pending); its closing is
  *   recorded as an `orchestrated` event, as a ruling's is
  * - A relay turn of a wave that stands still as it launches is told so (`standstillLines`), whatever woke it, and its `told`
@@ -65,7 +67,10 @@ import type { MessageId } from "harness-bridge/message-pools";
 import { confirmMessages, pendingMessages } from "../agents/message-client.ts";
 import { MESSAGE_TOOL_NAME, type PendingMessage } from "../agents/message-host.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
-import { ORCHESTRATION_DONE, WAVE_CHANGELOG, type OrchestrationDone, type WaveChangelog } from "agent-definitions/contracts";
+import { ORCHESTRATION_DONE, RULE_ON_FINDINGS, WAVE_CHANGELOG, type FindingRuling, type OrchestrationDone, type RuleOnFindings, type WaveChangelog } from "agent-definitions/contracts";
+import { disputedText, findingIdFaults } from "../task/findings.ts";
+import { readHandOver } from "../agents/hand-over.ts";
+import { checkRuleOnFindings, findingsToRuleOn, type RuleOnFindingsGiven } from "./finding-rulings.ts";
 import { checkOrchestrationDone, ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
@@ -88,7 +93,7 @@ import { contractNames, contractNote, contractsByStability, readContract, readWa
 import { isActingCall, ORCHESTRATOR_TURN_LOCK, orchestratorHome, turnsSince, usageOutsideSince } from "./orchestrator-session.ts";
 import { addUsage, errorText, FactoryError, ifMissing, short } from "../base/util.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { untoldContractChanges, untoldHandoffs, untoldMessages, untoldStuckTests, untoldSyncMessages, DEFAULT_THINKING, type OrchestratorTurn, type OwnerNote, type WaveEvent, type WaveFinalReview, type WaveFold, type WaveTaskReview } from "./wave-record.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { isMapUpdateScout } from "./wave-map-update.ts";
 import { handedOverMessageIds } from "./older-messages.ts";
@@ -289,15 +294,15 @@ async function startedTasks(fold: WaveFold): Promise<StartedTask[]> {
   return started.flat();
 }
 
-/** What the coder of a `done` task leaves: its last report with a handoff and, when it wrote on after it, its final message. */
+/** What the coder of a `done` task leaves: its hand-over and, when it wrote on after it or handed over nothing, its final message. */
 function finalReport({ handoff, lastMessage }: SessionSummary): string {
   if (lastMessage === null) return NO_HANDOFF;
   return handoff === null || handoff === lastMessage ? lastMessage : `${handoff}\n\n${lastMessage}`;
 }
 
 /**
- * The report of the task `key` as a turn is told it: one over `REPORT_MAX_CHARS` loses its middle (a handoff stands at
- * its end) and is stored whole in the orchestrator's directory, which its `read` tool reaches.
+ * The report of the task `key` as a turn is told it: one over `REPORT_MAX_CHARS` loses its middle (what a
+ * hand-over leaves open stands at its beginning) and is stored whole in the orchestrator's directory, which its `read` tool reaches.
  */
 async function fittedReport(waveId: string, key: string, report: string): Promise<string> {
   if (report.length <= REPORT_MAX_CHARS) return report;
@@ -317,8 +322,8 @@ function fittedHandoffs(waveId: string, handoffs: UntoldItems["handoffs"]): Prom
 }
 
 /**
- * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-handoffs); `events` its log.
- * A task not cancelled has one once a report of its coder holds one, whatever its state; a `done` task has `finalReport`.
+ * The handoffs of the wave's started tasks no turn of its orchestrator was told yet (contract coder-hand-over); `events` its log.
+ * A task not cancelled has one once its coder handed over, whatever its state; a `done` task has `finalReport`.
  */
 function untoldTaskHandoffs(tasks: readonly StartedTask[], events: readonly WaveEvent[]): ReturnType<typeof untoldHandoffs> {
   const handoffs = tasks.map(({ key, title, record, summary }) => {
@@ -352,6 +357,8 @@ export interface UntoldItems {
   stuckTests: Awaited<ReturnType<typeof untoldTaskStuckTests>>;
   isEmpty: boolean;
 }
+
+const NOTHING_UNTOLD: UntoldItems = { messages: [], contractChanges: [], handoffs: [], syncMessages: [], stuckTests: [], isEmpty: true };
 
 /** The process that holds the message pools gave no answer: whether something waits for the orchestrator is unknown. */
 export class PoolsUnreachableError extends Error {}
@@ -417,13 +424,18 @@ function sinceLastTurn({ messages, contractChanges, handoffs, syncMessages, stuc
   return [SINCE_HEADING, "", ...items.map(({ at, title, text }) => `### ${at.slice(11, 16)} UTC, ${title}\n\n${text}\n`), "## This turn", ""];
 }
 
-type TurnKind = "orchestrate" | "rule_on_block" | "rule_on_rejection" | "relay" | "changelog";
+type TurnKind = "orchestrate" | "rule_on_block" | "rule_on_rejection" | "rule_on_findings" | "relay" | "changelog";
 
 export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; turnFailed?: (error: string) => void };
 
-/** What a turn of `kind` hands over; an accepted closing is recorded for the wave `ids` and given to `onRecorded`. */
-function turnHandOver(kind: TurnKind, ids: { wave: string; plan: string }, onRecorded: (closing: OrchestrationClosing) => void): RoleHandOver {
+/** Whether a turn of `kind` may end with a closing. */
+const canClose = (kind: TurnKind): boolean => kind !== "changelog" && kind !== "rule_on_findings";
+
+/** What a turn of `kind` hands over; an accepted closing is recorded for the wave `ids` and given to `onRecorded`. `disputed`: the findings it rules on. */
+function turnHandOver(kind: TurnKind, disputed: string[], ids: { wave: string; plan: string }, onRecorded: (closing: OrchestrationClosing) => void): RoleHandOver {
   if (kind === "changelog") return { contract: WAVE_CHANGELOG, expect: "required" };
+  const given: RuleOnFindingsGiven = { findings: disputed };
+  if (kind === "rule_on_findings") return { contract: RULE_ON_FINDINGS, expect: "required", given, check: checkRuleOnFindings };
   return {
     contract: ORCHESTRATION_DONE,
     expect: kind === "relay" ? "optional" : "required",
@@ -432,10 +444,10 @@ function turnHandOver(kind: TurnKind, ids: { wave: string; plan: string }, onRec
   };
 }
 
-/** What a turn that was not cut short produced: `entry` a changelog turn's ("" for none), `closing` the recorded one. */
-type TurnRun = { entry: string; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
+/** What a turn that was not cut short produced: `entry` a changelog turn's ("" for none), `rulings` one on disputed findings, `closing` the recorded one. */
+type TurnRun = { entry: string; rulings: FindingRuling[]; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
 
-const FAILED_TURN: TurnRun = { entry: "", closing: null, edited: [], isSettled: false };
+const FAILED_TURN: TurnRun = { entry: "", rulings: [], closing: null, edited: [], isSettled: false };
 
 /** Why no agent can run now, null when the engine answers. */
 async function engineFailure(log: (text: string) => void): Promise<string | null> {
@@ -491,6 +503,12 @@ function handedOverEntry(kind: TurnKind, run: RoleRun | null): string {
   return entryText((run.handOver.value as WaveChangelog).entry);
 }
 
+/** The rulings a turn on disputed findings handed over, none for another turn. */
+function handedOverRulings(kind: TurnKind, run: RoleRun): FindingRuling[] {
+  if (kind !== "rule_on_findings" || run.handOver.kind !== "accepted") return [];
+  return (run.handOver.value as RuleOnFindings).rulings;
+}
+
 /** Records the run fact of one wake-up of the orchestrator of `fold`, which ends now. */
 function recordWakeUp(fold: WaveFold & { plan: string }, wakeUp: Pick<OrchestratorTurnFact, "at" | "reason" | "outcome" | "usage" | "acted">): Promise<void> {
   return recordRunFact({ fact: "orchestrator_turn", endedAt: new Date().toISOString(), wave: fold.id, plan: fold.plan, session: orchestratorHome(fold.id).sessionId, ...wakeUp });
@@ -529,21 +547,24 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
 /**
  * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
  * folder and the map of the goal at the wave's base; `reason`: what woke it; `subject`: what it works on, recorded in its
- * `orchestrator_launch`; `standstill`: the one its prompt tells of. Its `kind` decides what it hands over (`turnHandOver`).
+ * `orchestrator_launch`; `standstill`: the one its prompt tells of; `disputed`: the ids of the findings it rules on. Its `kind` decides what it hands over (`turnHandOver`).
  * Null when cut short; `PoolsUnreachableError` before it starts when only the message pools cannot be reached.
  */
-async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; standstill?: Standstill | null }, deps: TurnDeps): Promise<TurnRun | null> {
+async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; standstill?: Standstill | null; disputed?: string[] }, deps: TurnDeps): Promise<TurnRun | null> {
   const { dir, sessionId } = orchestratorHome(fold.id);
   await mkdir(dir, { recursive: true });
   return await withLock(join(dir, ORCHESTRATOR_TURN_LOCK), `the orchestrator of wave ${fold.tag} is busy`, Number.POSITIVE_INFINITY, async () => {
     const brief = turn.kind === "orchestrate" ? [] : await briefForNewThread(dir, sessionId);
     const wave = await readWave(fold.id);
     const { events } = wave;
-    const untold = await untoldItems(wave.fold, events);
+    const isForDisputeAlone = turn.kind === "rule_on_findings";
+    const untold = isForDisputeAlone ? NOTHING_UNTOLD : await untoldItems(wave.fold, events);
     const { messages, contractChanges, handoffs, syncMessages, stuckTests, isEmpty } = untold;
     let poolMessages: PendingMessage[];
     try {
-      poolMessages = await waitingPoolMessages(fold.id, events);
+      // Read also for a turn that is not told them: without the pools' tool server it could not hand over.
+      const waiting = await waitingPoolMessages(fold.id, events);
+      poolMessages = isForDisputeAlone ? [] : waiting;
     } catch (error) {
       const failure = await engineFailure(deps.log);
       if (failure === null) throw error;
@@ -557,11 +578,11 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
     const slotRequest = { repo: fold.repo, commit: tip, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
     let recorded: OrchestrationClosing | null = null;
-    const handOver = turnHandOver(turn.kind, { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
+    const handOver = turnHandOver(turn.kind, turn.disputed ?? [], { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
-      const closingLines = turn.kind === "changelog" ? [] : ["", await decisionKeysLine(fold)];
+      const closingLines = canClose(turn.kind) ? ["", await decisionKeysLine(fold)] : [];
       const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, ...closingLines].join("\n");
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
@@ -581,14 +602,14 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const toldStuckTests = stuckTests.length === 0 ? {} : { stuckTests: stuckTests.map(stuckTestKey) };
     const messageIds = poolMessages.map(({ message }) => message.id);
     const toldPoolMessages = messageIds.length === 0 ? {} : { messages: messageIds };
-    const answers = untoldAnswerCount(events);
+    const answers = isForDisputeAlone ? 0 : untoldAnswerCount(events);
     const toldAnswers = answers === 0 ? {} : { answers };
     const standstill = turn.standstill ?? null;
     const toldStandstill = standstill === null ? {} : { standstill: standstill.since };
     const hasTold = !isEmpty || messageIds.length > 0 || answers > 0 || standstill !== null;
     if (isSettled && hasTold) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests, ...toldPoolMessages, ...toldAnswers, ...toldStandstill });
     if (isSettled) await confirmTold(fold.id, messageIds, deps.log);
-    return { entry: handedOverEntry(turn.kind, run), closing: recorded, edited: run.edited, isSettled };
+    return { entry: handedOverEntry(turn.kind, run), rulings: handedOverRulings(turn.kind, run), closing: recorded, edited: run.edited, isSettled };
   }, deps.signal);
 }
 
@@ -654,6 +675,51 @@ export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: stri
   const wakeReason = task === null ? waveReason : "task_blocked";
   const run = await orchestratorTurn(fold, { kind: task === null ? "rule_on_rejection" : "rule_on_block", reason: wakeReason, subject: "ruling", prompt: async () => ({ text: prompt }) }, deps);
   return run === null ? null : { closing: run.closing };
+}
+
+/** What a turn on the disputed findings of `review` reads: `disputes` their texts with both sides' reasons. */
+function disputePrompt(fold: WaveFold, review: WaveTaskReview | WaveFinalReview, disputes: string): string {
+  const isOfTask = "key" in review;
+  const reviewed = isOfTask ? `task ${review.key} of wave ${fold.tag}, round ${review.round}` : `wave ${fold.tag}, wave review round ${review.round}`;
+  const code = isOfTask ? `The task's code is not in your folder yet: read it with tasks.diff and its key.` : "The code is in your folder.";
+  const fixer = isOfTask ? "the task's coder" : "a fix task of the wave";
+  return [
+    `The review of ${reviewed}, is in dispute: findings were rejected with a reason, which the reviewer did not accept. Decide them:`,
+    "",
+    disputes,
+    "",
+    `Weigh both reasons against the code the finding cites. ${code}`,
+    `- \`must_fix: true\`: the finding goes to ${fixer} with your reason and is not disputed again`,
+    "- `must_fix: false`: it is closed for good, and no later review raises it again",
+    `This turn is for the dispute alone: change nothing else. Then end it with ${RULE_ON_FINDINGS.name}, each finding by its id exactly once. Without your ruling the reviewer's rejection stands.`,
+  ].join("\n");
+}
+
+/** The rulings a turn on `disputed` was accepted with whose runner died before it recorded them; null without any. */
+async function rulingsOfDeadTurn(waveId: string, review: WaveTaskReview | WaveFinalReview, disputed: readonly string[]): Promise<FindingRuling[] | null> {
+  const { events } = await readWave(waveId);
+  const hasTurnBegun = events.some((event) => event.kind === "orchestrator_launch" && event.at >= review.at);
+  if (!hasTurnBegun) return null;
+  const { dir, sessionId } = orchestratorHome(waveId);
+  const left = await readHandOver({ dir, id: sessionId }, RULE_ON_FINDINGS);
+  if (left.kind !== "accepted") return null;
+  const { rulings } = left.value;
+  const isOnThese = findingIdFaults("rulings", rulings.map(({ finding }) => finding), disputed).length === 0;
+  return isOnThese ? rulings : null;
+}
+
+/**
+ * The orchestrator's turn on the disputed findings of `review` (`findingsToRuleOn`), and on nothing else. Answers its rulings,
+ * none when it ended without an accepted hand-over; null when cut short.
+ */
+export async function ruleOnFindings(fold: WaveFold & { plan: string }, review: WaveTaskReview | WaveFinalReview, deps: TurnDeps): Promise<FindingRuling[] | null> {
+  const findings = findingsToRuleOn(fold, review);
+  const disputed = findings.map(({ id }) => id);
+  const left = await rulingsOfDeadTurn(fold.id, review, disputed);
+  if (left !== null) return left;
+  const text = disputePrompt(fold, review, disputedText(findings, review));
+  const run = await orchestratorTurn(fold, { kind: "rule_on_findings", reason: "finding_disputed", subject: "ruling", prompt: async () => ({ text }), disputed }, deps);
+  return run === null ? null : run.rulings;
 }
 
 /** What a relay turn reads of its wave's standstill. */

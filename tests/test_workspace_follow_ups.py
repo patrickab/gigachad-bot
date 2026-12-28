@@ -21,8 +21,10 @@ from backend.routes import thread_workspace, tool_server
 from lib.factory_client import factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
 from lib.factory_client.factory_workspaces import WorkspaceFinding, WorkspaceReview
+from lib.factory_client.generated_models import FindingAnswer, FindingRuling
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.git import run_git
+from lib.foundation.upstream import UpstreamUnavailable
 from lib.model_access import genai_host
 from lib.model_access.generated_models import CheapAnswer
 from lib.previews import workspace_preview
@@ -37,7 +39,7 @@ from lib.threads import (
 )
 from lib.threads.thread_owners import ThreadOwners, owner_of
 from lib.threads.thread_ui_parts import ThreadUiParts
-from lib.threads.workspace_reviews import FindingOutcome, NoReviewToAnswer, ReviewFix, ReviewRound
+from lib.threads.workspace_reviews import DisputeUndecided, FixReport, NoReviewToAnswer, ReviewFix, ReviewRound
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -50,13 +52,13 @@ SHARING_THREAD = "thread-1-shared"
 TURN = "turn-1"
 BRIEF = "The user wanted a form; plain HTML was deliberate."
 GATE_FAILURE = "the gate pytest failed: fix the worktree, then land again\nE  assert {1} == {2}\n\nRerun only this: `pytest -k one`\n"
-FINDINGS = ["src/a.py:3 major: loses the note", "src/b.py minor: typo", "src/c.py minor: name"]
+FINDINGS = ["src/a.py:3 high: loses the note", "src/b.py medium: typo", "src/c.py medium: name"]
 TYPED_FINDINGS = [
     {
         "id": "f-one",
         "file": "src/a.py",
         "line": 3,
-        "severity": "major",
+        "severity": "high",
         "claim": "loses the note\nwhen saved twice",
         "failing_scenario": "Save, then save again",
         "fix": "Keep the revision",
@@ -65,7 +67,7 @@ TYPED_FINDINGS = [
         "id": "f-two",
         "file": "src/b.py",
         "line": None,
-        "severity": "minor",
+        "severity": "medium",
         "claim": "typo",
         "failing_scenario": None,
         "fix": "Write `the`",
@@ -159,10 +161,13 @@ class FakeFactory:
         assert view["state"] == "reviewing"
         view |= {"state": "open", "review": {"state": "done", "verdict": verdict, "findings": findings, "brief": BRIEF}}
 
-    def finish_typed_review(self, typed_findings: list[dict[str, Any]], failure: str | None = None) -> None:
-        """As a factory that answers typed findings and why a review failed."""
+    def finish_typed_review(
+        self, typed_findings: list[dict[str, Any]], failure: str | None = None, earlier: list[dict[str, Any]] | None = None
+    ) -> None:
+        """As a factory that answers typed findings, what the reviewer said of the earlier ones and why a review failed."""
         self.finish_review(findings=[failure] if failure else ["not read"])
-        self.view_of(f"ws-{THREAD}")["review"] |= {"typedFindings": typed_findings, "failure": failure}
+        answer = {"typedFindings": typed_findings, "failure": failure, "earlier": earlier or []}
+        self.view_of(f"ws-{THREAD}")["review"] |= answer
 
     @property
     def landing_count(self) -> int:
@@ -266,7 +271,14 @@ class FakeEngine:
 def pool(postgres_pool, monkeypatch):
     monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr(workspace_follow_ups, "_failed_steps", {})
+    monkeypatch.setattr(workspace_reviews, "_translating", {})
+    monkeypatch.setattr(workspace_reviews, "_failed_at", {})
+    monkeypatch.setattr(genai_host, "ask_cheap_model", _no_cheap_model)
     return postgres_pool
+
+
+async def _no_cheap_model(request: str, contract: str) -> CheapAnswer:
+    raise UpstreamUnavailable("no model in tests")
 
 
 @pytest.fixture
@@ -469,20 +481,20 @@ def test_the_agent_gets_a_reviews_findings_once_it_ended(client, pool, factory, 
 
     assert (number, factory.reviews) == (1, [{"id": f"ws-{THREAD}", "brief": BRIEF}])
     assert told_while_reviewing == []
-    assert fake_engine.told == [(THREAD, "Review 1 of 3: changes requested, 1 major, 2 minor")]
+    assert fake_engine.told == [(THREAD, "Review 1 of 3: changes requested, 1 high, 2 medium")]
     assert all(finding in fake_engine.texts[0] for finding in FINDINGS)
     assert "call `review_fix_merge` again" in fake_engine.texts[0]
     assert workspace_follow_up_store.pending_follow_ups(pool) == {}
 
 
-def test_the_agent_gets_each_typed_finding_whole_with_its_number_and_id(client, pool, factory, fake_engine):
+def test_the_agent_gets_each_typed_finding_whole_with_its_id(client, pool, factory, fake_engine):
     _start_review(pool)
     factory.finish_typed_review(TYPED_FINDINGS)
     _advance(pool)
 
     [text] = fake_engine.texts
-    for number, finding in enumerate(TYPED_FINDINGS, 1):
-        assert f"{number}. [{finding['id']}]" in text
+    for finding in TYPED_FINDINGS:
+        assert f"[{finding['id']}]" in text
         assert all(finding[part] in text for part in ("file", "severity", "claim", "failing_scenario", "fix") if finding[part])
     assert "src/a.py:3 " in text
     [shown] = workspace_reviews._rows(pool, f"ws-{THREAD}")
@@ -507,9 +519,144 @@ def test_a_failed_review_is_no_request_for_changes(client, pool, factory, fake_e
     [shown] = _workspace(client)["review_rounds"]
     assert (shown["state"], shown["failure"], shown["verdict"], shown["findings"]) == ("failed", FAILURE, None, [])
     assert (factory.landing_count, workspace_follow_up_store.pending_follow_ups(pool)) == (0, {})
-    fix = ReviewFix(summary="s", outcomes=[])
     with pytest.raises(NoReviewToAnswer):
-        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, fix))
+        _report(pool, {})
+
+
+def _report(pool: ConnectionPool, answers: dict[str, str], must_fix: dict[str, bool] | None = None) -> None:
+    """Answer the findings by their ids, each for the reason `why <answer>`, with the user's rulings *must_fix*."""
+    findings = [
+        FindingAnswer.model_validate({"finding": finding, "answer": answer, "reason": f"why {answer}"})
+        for finding, answer in answers.items()
+    ]
+    rulings = [
+        FindingRuling(finding=finding, must_fix=is_due, reason="The user said so")
+        for finding, is_due in (must_fix or {}).items()
+    ]
+    report = FixReport(summary="Two fixed.", findings=findings, user_rulings=rulings)
+    asyncio.run(thread_workspaces.report_fixes(pool, THREAD, report))
+
+
+def _finish_with_dispute(pool: ConnectionPool, factory: FakeFactory) -> None:
+    """Two reviews: the agent rejects the first one's rejecting finding, which the second keeps open."""
+    _start_review(pool)
+    factory.finish_typed_review(TYPED_FINDINGS)
+    _advance(pool)
+    _report(pool, {"f-one": "rejected", "f-two": "fixed"})
+    _start_review(pool)
+    said = [
+        {"finding": "f-one", "is_settled": False, "reason": "The second save still drops it"},
+        {"finding": "f-two", "is_settled": True, "reason": "Fixed"},
+    ]
+    factory.finish_typed_review([TYPED_FINDINGS[0]], earlier=said)
+    _advance(pool)
+
+
+def test_the_next_review_gets_the_findings_with_their_answers(client, pool, factory, fake_engine):
+    _start_review(pool)
+    factory.finish_typed_review(TYPED_FINDINGS)
+    _advance(pool)
+    _report(pool, {"f-one": "fixed", "f-two": "left_open"})
+    _start_review(pool)
+    factory.finish_typed_review([], FAILURE)
+    _advance(pool)
+    _start_review(pool)
+
+    first, *later = factory.reviews
+    answers = ("fixed", "left_open")
+    expected = [
+        {"finding": finding, "answer": answer, "reason": f"why {answer}", "ruling": None}
+        for finding, answer in zip(TYPED_FINDINGS, answers, strict=True)
+    ]
+    assert "earlier" not in first
+    # The failed review settled nothing
+    assert [review["earlier"] for review in later] == [expected, expected]
+
+
+def test_a_rejection_the_reviewer_does_not_accept_is_the_users(client, pool, factory, fake_engine):
+    _finish_with_dispute(pool, factory)
+
+    text = fake_engine.texts[-1]
+    assert "did not accept that you rejected [f-one]: the user decides" in text
+    assert "The second save still drops it" in text
+    first, second = _workspace(client)["review_rounds"]
+    assert [(shown["answer"], shown["is_disputed"]) for shown in first["findings"]] == [("rejected", False), ("fixed", False)]
+    [disputed] = second["findings"]
+    shown = (disputed["id"], disputed["answer"], disputed["kept_open_because"], disputed["is_disputed"], disputed["ruling"])
+    assert shown == ("f-one", None, "The second save still drops it", True, None)
+
+    _report(pool, {"f-one": "left_open"})
+    with pytest.raises(DisputeUndecided, match="f-one"):
+        _start_review(pool)
+    assert (len(factory.reviews), workspace_follow_up_store.pending_follow_ups(pool)) == (2, {})
+
+
+def test_a_finding_to_be_fixed_by_ruling_is_no_dispute_again(client, pool, factory, fake_engine):
+    _finish_with_dispute(pool, factory)
+    _report(pool, {"f-one": "rejected"}, must_fix={"f-one": True})
+    _report(pool, {"f-one": "rejected"})  # a later report keeps the ruling
+    _start_review(pool)
+    said = [{"finding": "f-one", "is_settled": False, "reason": "Still there"}]
+    factory.finish_typed_review([TYPED_FINDINGS[0]], earlier=said)
+    _advance(pool)
+
+    ruling = {"must_fix": True, "reason": "The user said so"}
+    [told] = factory.reviews[-1]["earlier"]
+    assert (told["answer"], told["ruling"]) == ("rejected", ruling)
+    [shown] = _workspace(client)["review_rounds"][-1]["findings"]
+    assert (shown["is_disputed"], shown["ruling"]) == (False, ruling)
+
+
+def test_a_finding_the_user_waived_is_passed_on_as_decided_from_then_on(client, pool, factory, fake_engine):
+    _finish_with_dispute(pool, factory)
+    _report(pool, {"f-one": "rejected"}, must_fix={"f-one": False})
+    _start_review(pool)
+    factory.finish_typed_review([TYPED_FINDINGS[1] | {"id": "f-new"}])
+    _advance(pool)
+    asyncio.run(thread_sends.send(pool, THREAD, "go on"))
+    _start_review(pool)
+
+    waived = {
+        "finding": TYPED_FINDINGS[0],
+        "answer": "rejected",
+        "reason": "why rejected",
+        "ruling": {"must_fix": False, "reason": "The user said so"},
+    }
+    third, fourth = factory.reviews[2:]
+    assert third["earlier"] == [waived]
+    assert [told["finding"]["id"] for told in fourth["earlier"]] == ["f-one", "f-new"]
+    assert fourth["earlier"][0] == waived
+
+
+def test_a_finding_that_does_not_reject_is_no_dispute(client, pool, factory, fake_engine):
+    _start_review(pool)
+    factory.finish_typed_review(TYPED_FINDINGS[1:])
+    _advance(pool)
+    _report(pool, {"f-two": "rejected"})
+    _start_review(pool)
+    said = [{"finding": "f-two", "is_settled": False, "reason": "Still there"}]
+    factory.finish_typed_review(TYPED_FINDINGS[1:], earlier=said)
+    _advance(pool)
+
+    assert "the user decides" not in fake_engine.texts[-1]
+    assert _start_review(pool) == 3
+
+
+@pytest.mark.parametrize(
+    ("answers", "must_fix"),
+    [
+        ({"f-one": "fixed"}, {}),
+        ({"f-one": "fixed", "f-two": "fixed", "f-old": "fixed"}, {}),
+        ({"f-one": "fixed", "f-two": "fixed"}, {"f-old": True}),
+    ],
+    ids=["one-missing", "unknown-answered", "unknown-ruled"],
+)
+def test_a_report_that_does_not_fit_the_findings_is_refused_with_their_ids(client, pool, factory, fake_engine, answers, must_fix):
+    _start_review(pool)
+    factory.finish_typed_review(TYPED_FINDINGS)
+    _advance(pool)
+    with pytest.raises(NoReviewToAnswer, match="f-one, f-two"):
+        _report(pool, answers, must_fix)
 
 
 def test_a_review_that_keeps_failing_returns_to_the_user(client, pool, factory, fake_engine):
@@ -539,19 +686,15 @@ def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(clien
         return _translated(request, "One real bug." if FINDINGS[0] in request else "Fine now.")
 
     monkeypatch.setattr(genai_host, "ask_cheap_model", answer)
-    too_early = ReviewFix(summary="Nothing", outcomes=[FindingOutcome(finding=1, is_fixed=True, note="Done")])
     with pytest.raises(NoReviewToAnswer):
-        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
+        _report(pool, {"too-early": "fixed"})
     _start_review(pool)
     running = _workspace(client)["review_rounds"]
     factory.finish_review()
     factory.view_of(f"ws-{THREAD}")["review"]["reviewedTree"] = "tree-1"
     _advance(pool, rounds=2)
-    with pytest.raises(NoReviewToAnswer, match="from 1 to 3"):
-        asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
-    outcomes = [FindingOutcome(finding=number, is_fixed=number < 3, note=f"note {number}") for number in (1, 2, 3)]
-    fix = ReviewFix(summary="Two fixed.", outcomes=outcomes)
-    asyncio.run(thread_workspaces.report_fixes(pool, THREAD, fix))
+    finding_ids = [finding["id"] for finding in workspace_reviews._rows(pool, f"ws-{THREAD}")[0]["findings"]]
+    _report(pool, dict(zip(finding_ids, ("fixed", "fixed", "rejected"), strict=True)))
     _start_review(pool)
     factory.finish_review("approve", FINDINGS[1:])
     _advance(pool, rounds=2)
@@ -565,7 +708,8 @@ def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(clien
     assert [(shown.summary, shown.is_summarizing) for shown in untranslated] == [(None, True), (None, True)]
     assert [found.claim for found in untranslated[0].findings] == ["loses the note", "typo", "name"]
     assert [(shown["number"], shown["state"]) for shown in running] == [(1, "running")]
-    assert (first.verdict, first.summary, first.fix) == ("changes", "One real bug.", fix)
+    assert (first.verdict, first.summary, first.fix) == ("changes", "One real bug.", ReviewFix(summary="Two fixed."))
+    assert [found.answer for found in first.findings] == ["fixed", "fixed", "rejected"]
     shortened = [(found.problem, found.implications) for found in first.findings]
     assert shortened == [("The lock leaks", ["Merges hang"]), (None, []), (None, [])]
     assert (second.verdict, second.summary, len(second.findings), second.fix) == ("approve", "Fine now.", 2, None)
@@ -636,7 +780,7 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
     fake_engine.outcome = FIXED
     _advance(pool)
 
-    assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 minor")]
+    assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 medium")]
     assert "merge starts by itself" in fake_engine.texts[0]
     assert (landings_during_the_turn, shown) == ([], _scheduled_merge([]))
     assert factory.landings == [{"id": f"ws-{THREAD}"}]
@@ -1502,6 +1646,29 @@ def test_the_agents_tools_reach_their_workspace_and_get_refusals_as_text(client,
     factory.view_of("ws-thread-2")
     asyncio.run(workspace_follow_up_store.end_follow_up(pool, OTHER_THREAD))
     assert ask(OTHER_THREAD, "review") == (409, {"detail": "nothing to review"})
+
+
+def test_the_agents_answers_and_the_users_rulings_are_stored_as_reported(client, pool, factory, fake_engine, monkeypatch):
+    monkeypatch.setattr(genai_host, "token", lambda: "token")
+    monkeypatch.setattr(tool_server, "get_postgres_pool", lambda: pool)
+    tools = route_client(tool_server.router)
+    _finish_with_dispute(pool, factory)
+
+    def ask(action: str, body: dict[str, Any]) -> int:
+        path = f"/api/internal/tools/threads/{THREAD}/workspace/{action}"
+        return tools.post(path, json=body, headers={"Authorization": "Bearer token"}).status_code
+
+    answer = {"finding": "f-one", "answer": "left_open", "reason": "Later"}
+    ruling = {"finding": "f-one", "mustFix": False, "reason": "Rare"}
+    report = {"summary": "Nothing changed.", "findings": [answer], "userRulings": [ruling]}
+    assert ask("review", {"brief": BRIEF}) == 409
+    assert ask("fixes", report | {"findings": [answer | {"reason": ""}]}) == 422
+    assert ask("fixes", report | {"userRulings": [ruling | {"reason": ""}]}) == 422
+    assert ask("fixes", report) == 204
+    row = workspace_reviews._rows(pool, f"ws-{THREAD}")[-1]
+    assert row["fix"] == {"summary": "Nothing changed.", "findings": [answer]}
+    assert row["rulings"] == [{"finding": "f-one", "must_fix": False, "reason": "Rare"}]
+    assert ask("review", {"brief": BRIEF}) == 200
 
 
 def test_a_failed_merge_is_tried_again_with_its_gates(client, pool, factory):

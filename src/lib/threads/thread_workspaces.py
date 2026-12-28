@@ -54,7 +54,7 @@ if TYPE_CHECKING:
     from lib.previews.workspace_preview import WorkspacePreview
     from lib.threads.thread_configs import Deviations
     from lib.threads.workspace_follow_up_store import PendingFollowUp, RestingWorkspace
-    from lib.threads.workspace_reviews import ReviewFix
+    from lib.threads.workspace_reviews import FixReport
 
 log = logging.getLogger(__name__)
 
@@ -726,15 +726,17 @@ async def start_review(
     """Start a review whose result the agent gets, and which merges once it approved; its number.
 
     After the landing the agent is woken with its notes *after_merge*: to go on in a fresh worktree with *new_worktree*, else
-    to report from the main checkout. `ReviewLimitReached` after `MAX_REVIEWS` since the user last had a say.
+    to report from the main checkout. `ReviewLimitReached` after `MAX_REVIEWS` since the user last had a say,
+    `DisputeUndecided` while the user has to decide on a finding of the last review.
     """
     binding = await _require_binding(pool, thread_id)
     number = await asyncio.to_thread(workspace_follow_up_store.review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
+    earlier = await asyncio.to_thread(workspace_reviews.findings_to_settle, pool, binding.workspace_id)
     follow_up = PendingReview(review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
-        workspace = await factory_workspaces.start_review(binding.workspace_id, brief)
+        workspace = await factory_workspaces.start_review(binding.workspace_id, brief, earlier)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
             await asyncio.to_thread(workspace_reviews.record_start, pool, binding.workspace_id, thread_id)
         await asyncio.to_thread(workspace_follow_up_store.store_review_rounds, pool, thread_id, number)
@@ -742,10 +744,10 @@ async def start_review(
     return number
 
 
-async def report_fixes(pool: ConnectionPool, thread_id: str, fix: ReviewFix) -> None:
-    """Store what the agent made of its latest review's findings; `NoReviewToAnswer` unless it names each of them once."""
+async def report_fixes(pool: ConnectionPool, thread_id: str, report: FixReport) -> None:
+    """Store what became of the latest review's findings; `NoReviewToAnswer` when they are not the ones *report* names."""
     binding = await _require_binding(pool, thread_id)
-    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, fix)
+    await asyncio.to_thread(workspace_reviews.record_fix, pool, binding.workspace_id, report)
 
 
 async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> None:

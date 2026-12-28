@@ -68,10 +68,10 @@ export const SETTINGS: Record<string, { schema: Schema; default?: unknown; scope
   },
   preview: { schema: bool(), default: false, scopes: ["repo"], form: { "": { title: "Preview (unused)", help: "Kept for older clients, it has no effect.", group: "More", control: "switch" } } },
   fixMinors: {
-    schema: bool({ description: "Minors tasks (small model) for a plan's open minor findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added" }),
+    schema: bool({ description: "Minors tasks (small model) for a plan's open medium findings: a merged wave's go to the plan's next wave, the plan's last wave gets one closing task before it merges; false: neither is added" }),
     default: true,
     scopes: ["repo"],
-    form: { "": agentField("Fix minor findings", "A plan gets small tasks for the minor findings its reviews left open.", "switch") },
+    form: { "": agentField("Fix medium findings", "A plan gets small tasks for the medium findings its reviews left open.", "switch") },
   },
 };
 

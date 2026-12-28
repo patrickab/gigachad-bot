@@ -2,19 +2,25 @@
 import { orchestratorText, planStageText, reviewsText, section } from "agent-factory/detail-text"
 import {
   compactStateLabel, formatCost, type FactoryOrchestrator, type FactoryPlan, type FactoryPlanSpecification, type FactoryPlanWave,
-  type FactoryScout, type FactoryWaveDetail,
+  type FactoryScout, type FactoryWaveDetail, type FactoryWaveReview,
 } from "@/lib/domain/factory"
+import { withReadSeverities } from "@/lib/domain/severities"
 
 export function orchestratorDetail(orchestrator: FactoryOrchestrator): string {
   return orchestratorText(orchestrator)
 }
 
+function withReadFindings<Review extends FactoryWaveReview>(review: Review): Review {
+  return { ...review, findings: withReadSeverities(review.findings) }
+}
+
 /** A wave's task reviews by time, then the reviews of the wave itself. */
 export function reviewerDetail(wave: FactoryWaveDetail): string {
-  const taskReviews = [...wave.taskReviews].sort((a, b) => a.at.localeCompare(b.at))
-  const allReviews = [...taskReviews, ...wave.reviews]
+  const taskReviews = wave.taskReviews.map(withReadFindings).sort((a, b) => a.at.localeCompare(b.at))
+  const waveReviews = wave.reviews.map(withReadFindings)
+  const allReviews = [...taskReviews, ...waveReviews]
   const cost = allReviews.reduce((total, review) => total + review.usage.cost, 0)
-  return [`${allReviews.length} reviews · ${formatCost(cost)}`, reviewsText(taskReviews, wave.reviews)].join("\n\n")
+  return [`${allReviews.length} reviews · ${formatCost(cost)}`, reviewsText(taskReviews, waveReviews)].join("\n\n")
 }
 
 function planTaskLine({ key, title, state, commit, files }: FactoryPlanWave["tasks"][number]): string {

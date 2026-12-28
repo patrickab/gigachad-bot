@@ -13,6 +13,8 @@
  *   central branch's `review_preview` and its change against the target); its `review` event records its UI checks
  * - A final review after an approved one judges only the wave's own change since the approved commit (`changeSinceApproval`);
  *   without such a change the approval holds for the new tip and no reviewer runs. A changed contract makes it whole again
+ * - A rejection with a disputed finding is recorded alone: the runner's next look has the orchestrator rule on it, then
+ *   decides (`rejectedFit`). One whose rejecting findings were all waived is an approval here (`isApproved`)
  * - The suite runs after the approval, once, never before a review
  * - The wave holds no pi-slot while its reviewer runs: the review folder is released before and taken again for the
  *   suite, which runs only while the branch's tip is still the reviewed commit
@@ -24,6 +26,7 @@
  */
 import { readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
+import { isRejecting, SEVERITIES, type Finding } from "agent-definitions/contracts";
 import { loadTaskFiles, type FactoryConfig } from "../base/config.ts";
 import { isUiCheckDue } from "./review-preview.ts";
 import { git, isAncestor, treeDiff, worktreeChanges } from "../base/git.ts";
@@ -34,6 +37,7 @@ import { ownSubjects, type MergeLanding } from "../task/landing-commit.ts";
 import type { FailedGateRun } from "../task/merge.ts";
 import { integrateTarget, type MergedTask } from "../task/prepare-branch.ts";
 import { lookWave, waveTaskViews } from "./wave-views.ts";
+import { findingsToRuleOn, isApproved, rulingsOnStanding, standingFindings } from "./finding-rulings.ts";
 import { conflictTask, ProtectedConflictError, REVIEWER_FIX_CAP, reviewerFixEvents } from "./wave-fixes.ts";
 import { openConflict } from "./wave-tasks.ts";
 import { upstreamsHolding } from "../wave-graph/upstreams.ts";
@@ -41,7 +45,7 @@ import type { WaveUpstream } from "./wave-links.ts";
 import { centralWithSources } from "./wave-queue.ts";
 import { conflictLabel, mergeSources } from "./wave-sync.ts";
 import { isWaveMerge } from "./wave-proof-gate.ts";
-import { contractsSection, fitFix, judgedReviews, reviewFit, type SinceApproval } from "./review-each.ts";
+import { contractsSection, fitFix, judgedReviews, reviewFit, settlementRecord, type SinceApproval } from "./review-each.ts";
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { errorText, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
@@ -119,7 +123,7 @@ const MIN_TASKS_FOR_FIT_PASS = 2;
  */
 function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
   if (hasClosingMinorsTask(fold)) {
-    const approvedAt = fold.reviews.findLast((review) => review.verdict === "approved")?.at ?? "";
+    const approvedAt = fold.reviews.findLast(isApproved)?.at ?? "";
     return fold.taskPasses.some((pass) => pass.at > approvedAt);
   }
   return isUiCheckWanted || fold.taskPasses.length > 0 || givenTaskCount(fold) >= MIN_TASKS_FOR_FIT_PASS;
@@ -132,7 +136,7 @@ function isFitPassWanted(fold: WaveFold, isUiCheckWanted: boolean): boolean {
  */
 async function changeSinceApproval(fold: WaveFold, central: CentralBranch, tip: string, contractsHash: string | null): Promise<SinceApproval | null> {
   const approval = judgedReviews(fold.reviews).at(-1);
-  if (approval?.verdict !== "approved" || approval.commit === undefined || approval.contracts !== contractsHash) return null;
+  if (approval === undefined || !isApproved(approval) || approval.commit === undefined || approval.contracts !== contractsHash) return null;
   const { commit } = approval;
   if (!(await isAncestor(runner.run, fold.repo, commit, tip))) return null;
   const base = await ownChangeBaseSince(central, commit);
@@ -144,14 +148,15 @@ async function changeSinceApproval(fold: WaveFold, central: CentralBranch, tip: 
 type FinalReviewEvent = { kind: "review" } & Omit<WaveFinalReview, "at">;
 
 /** The `review` event that lets `approval` hold for `tip` too, whose own change is the approved one: no reviewer ran. */
-function approvedAgain({ contracts, sessionId, agent, status, findings }: SinceApproval["approval"], round: number, tip: string): FinalReviewEvent {
-  return { kind: "review", round, scope: "unchanged", commit: tip, contracts, sessionId, agent, verdict: "approved", status, findings, usage: NO_USAGE, wallMs: 0 };
+function approvedAgain(approval: SinceApproval["approval"], round: number, tip: string): FinalReviewEvent {
+  const { contracts, sessionId, agent, status } = approval;
+  return { kind: "review", round, scope: "unchanged", commit: tip, contracts, sessionId, agent, verdict: "approved", status, findings: standingFindings(approval), usage: NO_USAGE, wallMs: 0 };
 }
 
 /**
  * The closing minors task of the wave, its plan's last wave about to merge: the task's key and the events adding it;
  * null when its plan wants none. Built from the wave as it stands, without its log lock; `pending`: the events the
- * stage choice appends with it (the approving `review`), whose minor findings the task includes.
+ * stage choice appends with it (the approving `review`), whose medium findings the task includes.
  */
 export type ClosingMinorsTask = (fold: WaveFold, pending: readonly NewWaveEvent[]) => Promise<{ key: string; events: NewWaveEvent[] } | null>;
 
@@ -237,9 +242,9 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     // that must fit together, or a user-visible change, which only it checks in the preview.
     const { config: waveConfig } = await loadTaskFiles(runner.cleanup, root, tip);
     // A retry on the approved commit (its suite failed, or its runner stopped) goes straight on to the suite.
-    const isApproved = fold.reviews.some((review) => review.verdict === "approved" && review.commit === tip);
+    const isTipApproved = fold.reviews.some((review) => isApproved(review) && review.commit === tip);
     const approval: NewWaveEvent[] = [];
-    if (!isApproved && isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) {
+    if (!isTipApproved && isFitPassWanted(fold, isUiCheckDue(waveConfig.review_preview, diff.paths))) {
       const round = fold.reviews.length + 1;
       const contracts = await contractsSection(fold);
       const since = await changeSinceApproval(fold, central, tip, contracts.hashWithoutDecisions);
@@ -255,18 +260,24 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
         if (fit === null) return null;
         const { sessionId, agent, verdict, status, findings, uiChecks, report, usage, wallMs } = fit;
         const scope = since === null ? "whole" : "since_approval";
-        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
+        const event: FinalReviewEvent = { kind: "review", round, scope, commit: tip, contracts: contracts.hashWithoutDecisions, sessionId, agent, verdict, status, findings, ...settlementRecord(fit), ...(uiChecks === undefined ? {} : { uiChecks }), ...(report === undefined ? {} : { report }), usage, wallMs };
         if (verdict === "failed") {
           const why = fit.edited.length > 0 ? `the reviewer changed its worktree (${fit.edited.join(", ")}), its verdict is void` : `the reviewer gave no verdict (${fit.error === undefined ? status : oneLine(fit.error)})`;
           return choice("blocked", "review_failed", why, [event]);
         }
-        if (verdict === "rejected") return (now) => rejectedFit(now, round, event);
+        const isDisputed = verdict === "rejected" && findingsToRuleOn(fold, event).length > 0;
+        if (isDisputed) {
+          // Alone, before the orchestrator's turn: a runner that dies in it does not review again.
+          await appendWaveEvents(id, (now) => (now.stage === "reviewing" ? [event] : null));
+          return null;
+        }
+        if (verdict === "rejected") return (now) => rejectedFit(now, event, [event]);
         approval.push(event);
       }
     }
     // The closing minors task changes the branch again: the suite waits for it.
     const closing = hasClosingMinorsTask(fold) ? null : await closingMinorsTask(fold, approval);
-    if (closing !== null) return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...approval, ...closing.events]);
+    if (closing !== null) return choice("building", null, `the plan's open medium findings: task ${closing.key} fixes them`, [...approval, ...closing.events]);
     // Recorded before the suite: a runner that stops in it does not review again.
     if (approval.length > 0 && (await appendWaveEvents(id, (now) => (now.stage === "reviewing" ? approval : null))) === null) return null;
     return await suite(fold, tip, config, closingMinorsTask);
@@ -275,15 +286,12 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
   }
 }
 
-/** The count of `findings` that reject, as text: `1 major`, `2 blocker and 1 major`. */
-function rejecting(findings: readonly { severity: string }[]): string {
-  const count = (severity: string) => findings.filter((finding) => finding.severity === severity).length;
-  return [
-    [count("blocker"), "blocker"],
-    [count("major"), "major"],
-  ]
-    .filter(([n]) => (n as number) > 0)
-    .map(([n, severity]) => `${n} ${severity}`)
+/** The count of `findings` that reject, as text: `1 high`, `2 critical and 1 high`. */
+function rejecting(findings: readonly Pick<Finding, "severity">[]): string {
+  const counts = SEVERITIES.filter(isRejecting).map((severity) => ({ severity, count: findings.filter((finding) => finding.severity === severity).length }));
+  return counts
+    .filter(({ count }) => count > 0)
+    .map(({ severity, count }) => `${count} ${severity}`)
     .join(" and ");
 }
 
@@ -317,23 +325,23 @@ async function suite(fold: WaveFold, tip: string, config: FactoryConfig, closing
   if (failing !== null) return suiteFailed(fold, { ...gateRun, failing }, gate);
   // A gate that rewrote a tracked file passed on a tree the target would never get.
   if (await worktreeChanges(runner.run, root, false)) return choice("blocked", "dirty", await dirtyDetail(root), gate);
-  // The plan's other waves may have ended during the suite: this one is then its last and fixes its open minor findings.
+  // The plan's other waves may have ended during the suite: this one is then its last and fixes its open medium findings.
   const closing = hasClosingMinorsTask(fold) ? null : await closingMinorsTask(fold, []);
-  if (closing !== null) return choice("building", null, `the plan's open minor findings: task ${closing.key} fixes them`, [...gate, ...closing.events]);
+  if (closing !== null) return choice("building", null, `the plan's open medium findings: task ${closing.key} fixes them`, [...gate, ...closing.events]);
   return choice("merging", null, null, gate);
 }
 
 /**
- * The stage after a rejecting fit pass, chosen from `now`, the wave's fold under its log lock: its blocker and major
- * findings become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
+ * The stage after the rejecting fit pass `review`, chosen from `now`, the wave's fold under its log lock; `events`: those
+ * not recorded yet. The critical and high findings it leaves open become one `fix:` task (`reviewerFixEvents`, counted against `REVIEWER_FIX_CAP`) and the wave builds again;
  * with the cap used up the wave blocks, `rejected`. A supervisor's `waves.add` during the pass moves the wave to
  * `building` itself, so no choice is recorded then (`moveStage`).
  */
-function rejectedFit(now: WaveFold, round: number, event: FinalReviewEvent): StageChoice {
-  const found = `the final review found ${rejecting(event.findings)}`;
-  const fix = reviewerFixEvents(now, fitFix(round, event.findings));
-  if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events: [event] };
-  return { to: "building", reason: null, detail: `${found}: task ${fix.key} fixes it`, events: [event, ...fix.events] };
+export function rejectedFit(now: WaveFold, review: Omit<WaveFinalReview, "at">, events: NewWaveEvent[]): StageChoice {
+  const found = `the final review found ${rejecting(standingFindings(review))}`;
+  const fix = reviewerFixEvents(now, fitFix(review, rulingsOnStanding(now, review)));
+  if (fix === null) return { to: "blocked", reason: "rejected", detail: `${found}; the wave's ${REVIEWER_FIX_CAP} fix tasks are used up`, events };
+  return { to: "building", reason: null, detail: `${found}: task ${fix.key} fixes it`, events: [...events, ...fix.events] };
 }
 
 /**

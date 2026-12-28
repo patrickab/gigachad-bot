@@ -2,22 +2,23 @@
  * The orchestrator's turns (`orchestrator.ts`): the messages they are given and the brief. The agent is played in the test
  * process (`in-process-agents-test-kit.ts`), but for the last test, whose turns run on harness-bridge's fake native Pi.
  */
-import { beforeEach, expect, spyOn } from "bun:test";
-import { existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
+import { beforeEach, describe, expect, spyOn } from "bun:test";
+import { appendFileSync, existsSync, mkdirSync, readdirSync, readFileSync, readlinkSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
 import { ORCHESTRATOR_TURN_LOCK, orchestratorHome, relayChanges, ruleOn, runOrchestrator, untoldItems, writeChangelog, type OrchestratingSituation, type WaveTexts } from "./orchestrator.ts";
-import { caseTests, commitSettings, git, noted, playQuota } from "../base/base-test-kit.ts";
-import { caseDir, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
+import { caseTests, commitSettings, git, noted, playQuota, prompts } from "../base/base-test-kit.ts";
+import { caseDir, handOverEntry, makeRepo, setMachine, TASK_ENTRY, useCoreFixture, writeSession } from "../task/core-test-kit.ts";
 import { writeTask } from "../task/tasks.ts";
 import { lookReadingFolders } from "../pool/reading-folders.ts";
 import { writeStore } from "../base/store-test-kit.ts";
 import { sessionThreads } from "../agents/agent-runs.ts";
-import type { WaveChangelog } from "agent-definitions/contracts";
+import { RULE_ON_FINDINGS, type Finding, type WaveChangelog } from "agent-definitions/contracts";
+import { openHandOver, takeHandOver } from "../agents/hand-over.ts";
 import { readThreadRecord, threadRecordPath } from "../agents/tool-server.ts";
 import * as threadTranscript from "../agents/thread-transcript.ts";
 import { agentSessionEntries } from "../agents/thread-transcript.ts";
-import { messageText } from "../task/state.ts";
-import { isRecord } from "../base/util.ts";
+import { messageText, reviewFeedback, type RecordedReview } from "../task/state.ts";
+import { isRecord, NO_USAGE } from "../base/util.ts";
 import { lockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { ACTIONS } from "../core.ts";
@@ -33,7 +34,8 @@ import { runWave } from "./wave-runner.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { surroundingsText } from "../views/plan-answer.ts";
-import { addGoal, goalWave, setBuilt } from "./wave-test-kit.ts";
+import { addGoal, goalWave, REVIEWER, setBuilt } from "./wave-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { facts } from "../base/store.ts";
 import { CONTRACT_DIR, decisionsFactText, waveContractName, writeWaveContract } from "./contracts.ts";
 import * as orchestrationClosing from "./orchestration-closing.ts";
@@ -42,6 +44,7 @@ import { relayReason } from "./wave-build.ts";
 import { useInProcessAgents } from "./in-process-agents-test-kit.ts";
 
 const agents = useInProcessAgents();
+useInProcessRunners();
 useCoreFixture();
 beforeEach(() => {
   Object.assign(process.env, { MEMORY_STORE_ROOT: join(caseDir, "stores"), FAKE_ORCHESTRATION: "orchestrated" });
@@ -115,13 +118,15 @@ async function waveWithContractChanges() {
   return wave;
 }
 
-/** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report `report`; `later` entries follow in its session. */
-async function reportedTask(waveId: string, repo: string, key: string, report: string, state: State, later: object[] = []): Promise<void> {
+/** The coder's last message `text`. */
+const prose = (text: string, timestamp = "2026-01-01T00:00:30.000Z") => ({ type: "message", timestamp, message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
+
+/** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report the entry `reported`; `later` entries follow in its session. */
+async function reportedTask(waveId: string, repo: string, key: string, reported: object, state: State, later: object[] = []): Promise<void> {
   const id = crypto.randomUUID();
   const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null, start: "" };
   await writeTask(record);
   const rested = { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state, round: 1, reason: null } };
-  const reported = { type: "message", timestamp: "2026-01-01T00:00:30.000Z", message: { role: "assistant", content: [{ type: "text", text: report }], stopReason: "stop" } };
   writeSession(record, [TASK_ENTRY, reported, rested, ...later]);
   await appendWaveEvent(waveId, { kind: "tasks", tasks: [{ key, title: record.title, request: "r", after: [], id }] });
   await appendWaveEvent(waveId, { kind: "task", key, taskId: id, sessionId: record.sessionId });
@@ -137,7 +142,7 @@ const relayUntold = async () => {
   const { id, repo } = await waveWithContractChanges();
   await appendWaveEvent(id, { kind: "stage", stage: "building", reason: null });
   await appendWaveEvent(id, { kind: "message", text: "RELAY-MESSAGE" });
-  await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   const { fold } = await readWave(id);
   const relayed = await relayChanges({ ...fold, plan: fold.plan as string }, [{ key: "api-task", title: "t", state: "reviewing" }], { reason: "supervisor_message", because: "REASON" }, deps);
   return { id, relayed };
@@ -161,7 +166,7 @@ test("relayChanges: a message, another wave's contract change and a reviewing ta
 
 test("a turn opens with everything untold, oldest first, before its own text", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "api-task", "Done.\n## Handoff\nHANDOFF-TEXT", "reviewing");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "reviewing");
   await appendWaveSync(id, { at: "2026-01-01T00:00:10.000Z", commit: "c", message: "SYNC-TEXT" });
   await appendWaveEvent(id, { kind: "message", text: "MESSAGE-TEXT" });
   await relay(id, "WHY-WOKEN");
@@ -176,36 +181,48 @@ test("a handoff's limit runs from its first report, through every later round", 
   const reportedAt = Date.parse("2026-01-01T00:00:30.000Z");
   const at = (minutes: number) => new Date(reportedAt + minutes * 60_000).toISOString();
   const state = (minutes: number, name: State, round: number) => ({ type: "custom", customType: "factory-state", timestamp: at(minutes), data: { state: name, round, reason: null } });
-  const report = (minutes: number, text: string) => ({ type: "message", timestamp: at(minutes), message: { role: "assistant", content: [{ type: "text", text }], stopReason: "stop" } });
   // Rejected at 8, its round ended at 16, rejected again at 24: the coder is in its third round.
-  const rounds = [state(8, "running", 2), report(16, "Fixed.\nHandoff: NEW"), state(16, "reviewing", 2), state(24, "running", 3), { ...report(25, ""), message: { role: "user", content: "Fix it" } }];
-  await reportedTask(id, repo, "a", "Done.\nHandoff: OLD", "reviewing", rounds);
-  await reportedTask(id, repo, "b", "Working.", "running");
+  const rounds = [state(8, "running", 2), handOverEntry({ done: "NEW" }, at(16)), state(16, "reviewing", 2), state(24, "running", 3), { type: "message", timestamp: at(25), message: { role: "user", content: "Fix it" } }];
+  await reportedTask(id, repo, "a", handOverEntry({ done: "OLD" }), "reviewing", rounds);
+  await reportedTask(id, repo, "b", prose("Working."), "running");
   const { fold, events } = await readWave(id);
   const untold = await untoldItems(fold, events);
-  expect(untold.handoffs).toMatchObject([{ key: "a", handoff: "Fixed.\nHandoff: NEW", at: at(0) }]);
+  expect(untold.handoffs.map(({ key, handoff, at }) => [key, handoff.includes("NEW"), handoff.includes("OLD"), at])).toEqual([["a", true, false, at(0)]]);
   const states = new Map<string, State>([["a", "running"], ["b", "running"]]);
   const reasonAt = (minutes: number) => relayReason(fold, states, events, untold, reportedAt + minutes * 60_000);
   expect(reasonAt(9)).toBeNull();
   expect(reasonAt(10)).toMatchObject({ reason: "handoff_overdue", because: expect.stringContaining("long enough") });
 }, 30_000);
 
-test("a done task is told with its coder's whole final message, or as (no handoff) when it wrote nothing; a running one without a label and a cancelled one are not", async () => {
+test("a done task is told with its coder's hand-over, without one with its whole final message, or as (no handoff) when it wrote nothing; a running one in prose and a cancelled one are not", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "unlabelled-task", "VERDICT\n\nMEASUREMENT", "done");
-  const message = { type: "message", timestamp: "2026-01-01T00:02:00.000Z", message: { role: "assistant", content: [{ type: "text", text: "FINAL-MESSAGE" }], stopReason: "stop" } };
-  await reportedTask(id, repo, "later-message-task", "CHECKS\nHandoff: LABELLED", "done", [message]);
-  await reportedTask(id, repo, "silent-task", "", "done");
-  await reportedTask(id, repo, "running-task", "Working.", "running");
-  await reportedTask(id, repo, "cancelled-task", "Stopped.\n## Handoff\nCANCELLED-HANDOFF", "cancelled");
+  await reportedTask(id, repo, "prose-task", prose("VERDICT\n\nHandoff: MEASUREMENT"), "done");
+  await reportedTask(id, repo, "later-message-task", handOverEntry({ done: "BUILT", open_points: ["UNDECIDED"], findings: [{ finding: "p1", answer: "rejected", reason: "NOT-VALID" }] }), "done", [prose("FINAL-MESSAGE", "2026-01-01T00:02:00.000Z")]);
+  await reportedTask(id, repo, "silent-task", prose(""), "done");
+  await reportedTask(id, repo, "running-task", prose("Working.\nHandoff: EARLY"), "running");
+  await reportedTask(id, repo, "cancelled-task", handOverEntry({ done: "CANCELLED-HANDOFF" }), "cancelled");
   await orchestrate(id, repo);
   const handoffSection = lastPrompt().slice(lastPrompt().indexOf(SINCE_HEADING));
-  expect(handoffSection).toContain("VERDICT\n\nMEASUREMENT");
-  expect(handoffSection).toContain("CHECKS\nHandoff: LABELLED\n\nFINAL-MESSAGE");
+  for (const text of ["VERDICT\n\nHandoff: MEASUREMENT", "BUILT", "UNDECIDED", "p1", "NOT-VALID", "FINAL-MESSAGE"]) expect(handoffSection).toContain(text);
   expect(handoffSection.split("(no handoff)")).toHaveLength(2);
   expect(handoffSection).not.toContain("Working.");
   expect(handoffSection).not.toContain("CANCELLED-HANDOFF");
-  expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["unlabelled-task", "later-message-task", "silent-task"]);
+  expect((await toldEvents(id)).at(-1)?.handoffs).toEqual(["prose-task", "later-message-task", "silent-task"]);
+}, 30_000);
+
+test("a hand-over too long for a turn is cut, yet keeps all it leaves open", async () => {
+  const { id, repo } = await orchestrateableWave("GOAL", []);
+  const long = "x".repeat(20_000);
+  const handOver = handOverEntry({
+    done: `${long}DONE-END${long}`,
+    open_points: ["UNDECIDED"],
+    findings: [{ finding: "p1", answer: "fixed", reason: long }, { finding: "p2", answer: "left_open", reason: "TOO-LARGE" }],
+    unfinished: { files: [{ path: "a.ts", state: "HALF-DONE" }], next_steps: ["NEXT-STEP"] },
+  });
+  await reportedTask(id, repo, "long-task", handOver, "done", [prose(long, "2026-01-01T00:02:00.000Z")]);
+  await orchestrate(id, repo);
+  for (const text of ["UNDECIDED", "TOO-LARGE", "HALF-DONE", "NEXT-STEP", "report-long-task.md"]) expect(lastPrompt()).toContain(text);
+  expect(lastPrompt()).not.toContain("DONE-END");
 }, 30_000);
 
 test("relayChanges: a failed turn answers false and tells nothing: the next turn is given the message, the contract change and the handoff again", async () => {
@@ -430,7 +447,7 @@ async function askedWave(id: string, answer: WaveChangelog | null) {
 test("the changelog question holds the reviews' reports beside the untold handoffs; its answer yields entry and summary", async () => {
   const review = (round: number, report?: string) => ({ kind: "review", round, sessionId: null, agent: null, verdict: "approved", status: "approved", findings: [], usage: null, wallMs: 1, ...(report === undefined ? {} : { report }) }) as unknown as NewWaveEvent;
   const { id, repo } = await orchestrateableWave("GOAL", [review(1, "REPORT-OF-ROUND-1"), review(2), review(3, "REPORT-OF-ROUND-3")]);
-  await reportedTask(id, repo, "api-task", "Done.\nHandoff\nHANDOFF-TEXT\nOpen points: none", "done");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
   const { planned, asked } = await askedWave(id, { entry: "- ENTRY\n", summary: "\n# Story\n\nIt is faster.\n" });
   try {
     expect(await writeChangelog(planned, deps)).toEqual({ entry: "- ENTRY", summary: "# Story\n\nIt is faster." });
@@ -480,7 +497,7 @@ test("no missing summary starts a turn", async () => {
 
 test("the changelog question holds an untold handoff and leaves it untold; the turn that replaces it holds the handoff once", async () => {
   const { id, repo } = await orchestrateableWave("GOAL", []);
-  await reportedTask(id, repo, "api-task", "Done.\nHandoff\nHANDOFF-TEXT\nOpen points: none", "done");
+  await reportedTask(id, repo, "api-task", handOverEntry({ done: "HANDOFF-TEXT" }), "done");
   const { fold } = await readWave(id);
   const planned = { ...fold, plan: fold.plan as string };
   const asked = spyOn(threadTranscript, "askThreadFor").mockResolvedValue({ entry: "- ENTRY" });
@@ -610,7 +627,7 @@ async function waveOfOlderRelease(...closings: (object | null)[]) {
   await orchestrate(wave.id, wave.repo);
   const [thread] = await orchestratorThreads(wave.id);
   const { contracts, ...olderRecord } = (await readThreadRecord(thread!))!;
-  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "wave_changelog"]);
+  expect(contracts?.map(({ name }) => name).sort()).toEqual(["orchestration_done", "rule_on_findings", "wave_changelog"]);
   writeFileSync(threadRecordPath(thread!), JSON.stringify(olderRecord));
   await appendWaveEvent(wave.id, { kind: "stage", stage: "building", reason: null });
   return { ...wave, thread };
@@ -726,7 +743,7 @@ test("a report too long for a turn is cut in its middle, and the orchestrator re
   const closing = { summary: "READ", plan_complete: false, decisions: [{ key: "d", decision: "d", reason: "r" }] };
   await appendWaveEvent(id, { kind: "message", text: fakePiPrompt(readFileToolCall(reportFile), callServerTool("factory", "orchestration_done", closing)) });
   const report = `BEGINNING ${"x".repeat(8_000)} MIDDLE ${"x".repeat(8_000)} END`;
-  await reportedTask(id, repo, "long-task", report, "done");
+  await reportedTask(id, repo, "long-task", prose(report), "done");
 
   await orchestrate(id, repo);
 
@@ -819,6 +836,89 @@ test("an orchestrating turn on a changed goal and each ruling record what woke t
   await ruleOn({ ...planned, reason: "gates" }, null, "failed", deps);
   expect((await turnFacts(id)).map(({ reason }) => reason)).toEqual(["goal_changed", "task_blocked", "wave_rejected", "suites_failed"]);
 }, 30_000);
+
+describe("a finding of a task's review its coder rejected and its reviewer keeps open", () => {
+  const OPEN: Finding = { id: "f1", file: "x.txt", line: 1, severity: "high", claim: "x is wrong", failing_scenario: "reading x fails", fix: "correct x" };
+  const ANSWER = { finding: OPEN.id, answer: "rejected" as const, reason: "CODER-REASON" };
+
+  /** A building wave whose task `a` was rejected in round 1 for `OPEN`, rests `reviewing` in round 2 and has a reviewer that settles nothing. */
+  async function disputedWave() {
+    const { id, repo } = await orchestrateableWave("GOAL", [{ kind: "stage", stage: "building", reason: null }]);
+    git(repo, "checkout", "--quiet", "-b", "task-a", "main-plan-w1");
+    writeFileSync(join(repo, "a-task.txt"), "a\n");
+    git(repo, "add", "-A");
+    git(repo, "commit", "--quiet", "-m", "a");
+    git(repo, "checkout", "--quiet", "main");
+    const taskId = crypto.randomUUID();
+    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null, start: "" };
+    await writeTask(record);
+    const resting = (round: number) => ({ type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: "reviewing", round, reason: null } });
+    const session = writeSession(record, [TASK_ENTRY, handOverEntry({ findings: [ANSWER] }), resting(2)]);
+    await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "a", title: record.title, request: "r", after: [], review: true, id: taskId }] });
+    await appendWaveEvent(id, { kind: "task", key: "a", taskId, sessionId: record.sessionId });
+    await appendWaveEvent(id, { kind: "task_review", key: "a", taskId, round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN], usage: NO_USAGE, wallMs: 0 });
+    process.env.FAKE_VERDICT_a = "keep";
+    return { id, restAgain: (round: number) => appendFileSync(session, `${JSON.stringify(resting(round))}\n`) };
+  }
+
+  const disputePrompts = () => noted<{ prompt: string; role: string }>("reviewed").filter(({ prompt, role }) => role === "orchestrator" && prompt.includes("is in dispute")).map(({ prompt }) => prompt);
+  const handedReviews = () => prompts().filter((prompt) => prompt.startsWith("/factory reviewed ")).map((prompt) => (JSON.parse(prompt.slice("/factory reviewed ".length)) as { review: RecordedReview }).review);
+  const lastTaskReview = async (id: string) => (await readWave(id)).fold.taskReviews.at(-1);
+
+  test("waived in the orchestrator's one turn: the task goes on as approved, the recorded verdict stays", async () => {
+    const { id } = await disputedWave();
+    process.env.FAKE_RULING = "waive";
+
+    await runWave(id);
+
+    const [prompt, ...further] = disputePrompts();
+    expect(further).toEqual([]);
+    for (const text of [OPEN.claim, OPEN.failing_scenario!, OPEN.fix!, ANSWER.reason, "x is still wrong"]) expect(prompt).toContain(text);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: true, findings: [] }]);
+    expect(await lastTaskReview(id)).toMatchObject({ verdict: "rejected", findings: [OPEN] });
+    expect((await turnFacts(id)).filter(({ reason }) => reason === "finding_disputed")).toMatchObject([{ outcome: "settled" }]);
+  }, 30_000);
+
+  test("upheld: its coder gets the finding with the ruling, and kept open again it is no second dispute", async () => {
+    const { id, restAgain } = await disputedWave();
+    process.env.FAKE_RULING = "uphold";
+    await runWave(id);
+    restAgain(3);
+
+    await runWave(id);
+
+    expect(disputePrompts()).toHaveLength(1);
+    expect(handedReviews()).toMatchObject([2, 3].map((round) => ({ round, approved: false, findings: [OPEN] })));
+    for (const { round, findings, earlier, rulings } of handedReviews()) expect(reviewFeedback(round, findings as Finding[], earlier, rulings)).toContain("RULING-REASON");
+    const reviewerPrompt = noted<{ prompt: string; key: string }>("reviewed").findLast(({ key }) => key === "a")!.prompt;
+    expect(reviewerPrompt).toContain("RULING-REASON");
+  }, 30_000);
+
+  test("a ruling accepted before its runner died is taken without asking again", async () => {
+    const { id } = await disputedWave();
+    const taskId = (await readWave(id)).fold.tasks[0]!.id;
+    await appendWaveEvent(id, { kind: "task_review", key: "a", taskId, round: 2, tree: "t", base: "b", change: "c", contracts: null, sessionId: null, agent: REVIEWER, verdict: "rejected", status: "ok", findings: [OPEN], answers: [ANSWER], earlier: [{ finding: OPEN.id, is_settled: false, reason: "x is still wrong" }], usage: NO_USAGE, wallMs: 0 });
+    await appendWaveEvent(id, { kind: "orchestrator_launch", agent: REVIEWER, turn: "ruling" });
+    const { dir, sessionId } = orchestratorHome(id);
+    const session = { dir, id: sessionId };
+    await openHandOver(session, { contract: RULE_ON_FINDINGS, expect: "required", given: { findings: [OPEN.id] } });
+    await takeHandOver(session, RULE_ON_FINDINGS, { rulings: [{ finding: OPEN.id, must_fix: false, reason: "it is meant so" }] }, () => {});
+
+    await runWave(id);
+
+    expect(disputePrompts()).toEqual([]);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: true, findings: [] }]);
+  }, 30_000);
+
+  test("a turn without a ruling leaves the rejection standing and is not repeated for that review", async () => {
+    const { id } = await disputedWave();
+
+    await runWave(id);
+
+    expect(disputePrompts()).toHaveLength(1);
+    expect(handedReviews()).toMatchObject([{ round: 2, approved: false, findings: [OPEN] }]);
+  }, 30_000);
+});
 
 test("the factory actions that count as acting are the changing ones among those the orchestrator may call", () => {
   const { actions } = ROLES.orchestrator.tools;

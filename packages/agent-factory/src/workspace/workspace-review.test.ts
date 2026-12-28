@@ -6,6 +6,7 @@
 import { expect, onTestFinished, spyOn, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
+import { isRejecting, severity, type FindingToSettle, type Severity } from "agent-definitions/contracts";
 import type { WorkspaceView } from "../answers.ts";
 import { callAction } from "../actions/namespaces.ts";
 import { lockHeld } from "../base/lock.ts";
@@ -14,6 +15,8 @@ import { registerRepo } from "../base/home.ts";
 import { git, noted, until } from "../base/base-test-kit.ts";
 import { caseDir, makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
 import * as reviewer from "../task/reviewer.ts";
+import { workspaceCard } from "../views/cards.ts";
+import { workspace } from "../views/view-fixtures.ts";
 import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
 import { reviewJob } from "./workspace-review.ts";
@@ -36,7 +39,7 @@ function useStandInReviewer(ended: Promise<void> = Promise.resolve(), status: re
     launches.push(launch);
     await ended;
     const usage = { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 };
-    return { status, findings: [], uiChecks: [], sessionId: launch.sessionId, sessionFile: null, agent: launch.agent, usage, wallMs: 0, edited: [] };
+    return { status, findings: [], earlier: [], uiChecks: [], sessionId: launch.sessionId, sessionFile: null, agent: launch.agent, usage, wallMs: 0, edited: [] };
   });
   onTestFinished(() => standIn.mockRestore());
   return launches;
@@ -84,10 +87,10 @@ test(
       review: {
         state: "done",
         verdict: "changes",
-        findings: [expect.stringMatching(/^x\.txt:1 major: x is wrong/), expect.stringMatching(/^x\.txt minor: style/)],
+        findings: [expect.stringMatching(/^x\.txt:1 high: x is wrong/), expect.stringMatching(/^x\.txt medium: style/)],
         typedFindings: [
-          { id: expect.any(String), file: "x.txt", line: 1, severity: "major", claim: "x is wrong" },
-          { id: expect.any(String), file: "x.txt", line: null, severity: "minor", claim: "style" },
+          { id: expect.any(String), file: "x.txt", line: 1, severity: "high", claim: "x is wrong" },
+          { id: expect.any(String), file: "x.txt", line: null, severity: "medium", claim: "style" },
         ],
         failure: null,
       },
@@ -178,7 +181,7 @@ test.each([
     const ended = await reviewEnded(workspace);
 
     expect(started.review).toStrictEqual({ state: "running", ...kept });
-    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], typedFindings: [], failure: null, reviewedTree: expect.any(String), ...kept });
+    expect(ended.review).toStrictEqual({ state: "done", verdict: "approve", findings: [], typedFindings: [], earlier: [], failure: null, reviewedTree: expect.any(String), ...kept });
     expect(reviews[0]!.prompt.includes(BRIEF)).toBe("brief" in kept);
   },
   REVIEW_TEST_TIMEOUT_MS,
@@ -208,6 +211,40 @@ test(
 );
 
 test(
+  "a review given earlier findings, stopped and resumed, answers what its reviewer said, and an unsettled rejecting one alone asks for changes",
+  async () => {
+    runners.isolated();
+    agents.isolated();
+    const rejecting = (severity.enum as Severity[]).find(isRejecting)!;
+    const finding = { id: "open-id", file: "new.txt", line: 1, severity: rejecting, claim: "the form fails", failing_scenario: "an empty name", fix: "check the name" };
+    const earlier: FindingToSettle[] = [
+      { finding, answer: "rejected", reason: "a name is never empty", ruling: null },
+      { finding: { ...finding, id: "settled-id" }, answer: "fixed", reason: "checked now", ruling: null },
+    ];
+    const said = [
+      { finding: "open-id", is_settled: false, reason: "it is empty at the start" },
+      { finding: "settled-id", is_settled: true, reason: "the check is there" },
+    ];
+    const gate = join(caseDir, "review-gate");
+    const brief = fakePiPrompt(streamedText(["judging", "\n"], { pauseMs: 0, heldBy: gate }), callServerTool("factory", "submit_verdict", { findings: [], earlier: said }));
+    const workspace = await workspaceWithOpenWork();
+    useFakePiModels(workspace.repo);
+    const started = await callAction("workspaces.review", { id: workspace.id, brief, earlier });
+    expect(started).not.toHaveProperty("earlierFindings");
+    await until(() => existsSync(`${gate}.asked`), REVIEW_TEST_TIMEOUT_MS);
+    await stopJob(reviewJob, workspace.id);
+
+    writeFileSync(gate, "");
+    await callAction("workspaces.get", { id: workspace.id });
+    const ended = await reviewEnded(workspace);
+
+    expect(ended.review).toMatchObject({ state: "done", verdict: "changes", failure: null, earlier: said });
+    expect(ended.review?.state === "done" && ended.review.typedFindings).toEqual([finding]);
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
   "a review whose reviewer gives no valid verdict ends done with the reason as failure, and for older readers as a requested change",
   async () => {
     useStandInReviewer(Promise.resolve(), "malformed");
@@ -217,10 +254,18 @@ test(
 
     const reason = "the reviewer ended without a valid verdict";
     const findings = [`the review failed: ${reason}; review again`];
-    expect(view.review).toStrictEqual({ state: "done", verdict: "changes", findings, typedFindings: [], failure: reason, reviewedTree: expect.any(String) });
+    expect(view.review).toStrictEqual({ state: "done", verdict: "changes", findings, typedFindings: [], earlier: [], failure: reason, reviewedTree: expect.any(String) });
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
+
+test("the card of a failed review shows its reason, not the finding line that repeats it", () => {
+  const review = { state: "done" as const, verdict: "changes" as const, findings: ["the review failed: no verdict; review again"], typedFindings: [], failure: "no verdict", reviewedTree: "tree" };
+
+  const { rows = [] } = workspaceCard(workspace({ review }), "workspace");
+
+  expect(rows.filter(({ label }) => label === "review" || label === "finding")).toMatchObject([{ label: "review", text: "failed: no verdict" }]);
+});
 
 test(
   "a failed reviewer run ends done with verdict changes and one finding saying so",

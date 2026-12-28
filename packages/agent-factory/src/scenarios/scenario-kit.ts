@@ -13,11 +13,15 @@
  * - The model: a request that ends on a tool result asks `Setup.afterTool`, else is answered "done" (the turn ends); the
  *   result of `submit_verdict` is always answered "done", without asking. Any other request asks the script, with the role (`reviewer` when `submit_verdict` is offered, `orchestrator` when
  *   `contract_write` is, else `coder`), the text of the last message and the request. A script that returns nothing ends the turn
+ * - A coder whose script handed over nothing is asked for it: the kit answers that ask with a `coder_done` that leaves a point
+ *   open and keeps both requests from the script and from `calls`
+ * - A scripted verdict settles every earlier finding its review was given
  * - A script names tools as Pi does. A thread is offered the factory's tools as `mcp__factory__<name>`
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
-import { ORCHESTRATION_DONE, SUBMIT_VERDICT } from "agent-definitions/contracts";
+import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT, type Severity } from "agent-definitions/contracts";
+import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -25,7 +29,7 @@ import { basename, dirname, join } from "node:path";
 import { test } from "bun:test";
 import { callAction } from "../core.ts";
 import { git, GIT_ENV, removeHome, restoreEnv, until } from "../base/base-test-kit.ts";
-import { setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
+import { playedSettlements, setMachine, stopAllRunners, stopToolServer } from "../task/core-test-kit.ts";
 import { stopService } from "../../../harness-bridge/src/pi/client.ts";
 import { MESSAGE_TOOL_NAME } from "../agents/message-host.ts";
 import { SERVER_TOOL_PREFIX } from "../agents/thread-transcript.ts";
@@ -103,7 +107,7 @@ export const write = (path: string, content: string): ToolCall => ({ name: "writ
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
 /** A question of a coder in no orchestrated wave to its supervisor that pauses the task. */
 export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TOOL_NAME, args: { action: "ask", to: "post:supervisor", message: question } });
-export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; claim: string }[]): Reply => [
+export const verdict = (...findings: { file: string; severity: Severity; claim: string }[]): Reply => [
   { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, failing_scenario: "the check fails", fix: "correct it", ...finding })) } },
 ];
 
@@ -146,6 +150,13 @@ function roleOffered(offered: Set<string>): Role {
   return offered.has(`${SERVER_TOOL_PREFIX}contract_write`) ? "orchestrator" : "coder";
 }
 
+/** `reply`, its verdict settling every earlier finding that `brief` lists. */
+function settlingEarlier(reply: Reply, brief: string): Reply {
+  if (typeof reply === "string") return reply;
+  const earlier = playedSettlements(brief);
+  return reply.map((tool) => (tool.name === SUBMIT_VERDICT.name ? { ...tool, args: { ...tool.args, earlier } } : tool));
+}
+
 /** `reply` in the terms of the request: tools under the names it offers. */
 function asOffered(reply: Reply, offered: Set<string>): Reply {
   if (typeof reply === "string") return reply;
@@ -154,6 +165,9 @@ function asOffered(reply: Reply, offered: Set<string>): Reply {
     return offered.has(serverName) ? { ...tool, name: serverName } : tool;
   });
 }
+
+const HAND_OVER_ASK = missingHandOverPrompt(CODER_DONE.name);
+const CODER_HAND_OVER: ToolCall = { name: CODER_DONE.name, args: { done: "what the script says", open_points: ["the script handed over nothing"] } };
 
 function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
   let n = 0;
@@ -167,13 +181,16 @@ function serveModel(script: Script, calls: ModelCall[], afterTool?: Script) {
       const offered = new Set((body.tools ?? []).map((tool) => tool.function.name));
       const call = { role: roleOffered(offered), prompt: lastText(body.messages), request: text };
       let reply: Reply | undefined;
-      if (body.messages.at(-1)?.role === "tool") {
-        reply = isVerdictHandedOver(body.messages) ? undefined : await afterTool?.(call);
-      } else {
+      const isToolResult = body.messages.at(-1)?.role === "tool";
+      const isAskedForHandOver = lastText(body.messages.filter(({ role }) => role === "user")).includes(HAND_OVER_ASK);
+      if (isAskedForHandOver) reply = isToolResult ? undefined : [CODER_HAND_OVER];
+      else if (isToolResult) reply = isVerdictHandedOver(body.messages) ? undefined : await afterTool?.(call);
+      else {
         calls.push(call);
         reply = await script(call);
       }
-      reply = asOffered(reply ?? "done", offered);
+      const brief = body.messages.filter(({ role }) => role === "user").map((message) => lastText([message])).join("\n");
+      reply = asOffered(settlingEarlier(reply ?? "done", brief), offered);
       const events =
         typeof reply === "string"
           ? [chunk({ role: "assistant", content: reply }, null), chunk({}, "stop")]

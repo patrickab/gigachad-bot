@@ -6,27 +6,36 @@
 import {
   AGENT_CONTRACTS,
   ARCHITECT_DONE,
+  CODER_DONE,
+  COMMIT_MESSAGE,
   ORCHESTRATION_DONE,
   PLANNER_DONE,
+  RULE_ON_FINDINGS,
   SUBMIT_REPORT,
   SUBMIT_VERDICT,
   type AgentContract,
 } from "agent-definitions/contracts";
-import { takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
+import { checkOf, takeHandOver, type HandOverCheck } from "../agents/hand-over.ts";
 import { checkSubmitReport } from "../agents/scouts.ts";
 import { readThreadRecord, threadContract } from "../agents/tool-server.ts";
 import { FactoryError } from "../base/util.ts";
 import { checkArchitectDone } from "../plan/architecture-result.ts";
 import { checkPlannerDone } from "../plan/planner.ts";
+import { checkCoderDone } from "../task/coder-hand-over.ts";
+import { requireCommitMessage } from "../task/commitmsg.ts";
 import { checkSubmitVerdict } from "../task/reviewer.ts";
+import { checkRuleOnFindings } from "../wave/finding-rulings.ts";
 import { checkOrchestrationDone } from "../wave/orchestration-closing.ts";
 import type { AgentTool } from "./agent-tools.ts";
 
 /** The checks of the receivers no schema can express, by contract name; a contract without one has none. */
 export const HAND_OVER_CHECKS: ReadonlyMap<string, HandOverCheck<unknown>> = new Map([
   [ARCHITECT_DONE.name, checkArchitectDone],
+  [CODER_DONE.name, checkCoderDone],
+  [COMMIT_MESSAGE.name, checkOf(COMMIT_MESSAGE, requireCommitMessage)],
   [ORCHESTRATION_DONE.name, checkOrchestrationDone],
   [PLANNER_DONE.name, checkPlannerDone],
+  [RULE_ON_FINDINGS.name, checkRuleOnFindings],
   [SUBMIT_REPORT.name, checkSubmitReport],
   [SUBMIT_VERDICT.name, checkSubmitVerdict],
 ]);

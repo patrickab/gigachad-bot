@@ -32,7 +32,7 @@ print(reviews.group_by("scope").agg(pl.len(), cost=field("usage.cost").sum()).so
 - Map upkeep moved: since `factory-lean` scouts update the map once per wave, and a `map` round only asks for a missing file header. Fewer map rounds with more scout cost is no saving
 - Rounds have a cost only in newer waves, none before 2026-12-20: their rise in dollars is unknown
 - Review scopes are recorded only since `factory-lean`, null before
-- `ledToChange` covers only blocker and major findings of rejected task reviews, and means only that the next round changed a file the finding names. After a rejection that is nearly certain, so it does not prove the review's worth
+- `ledToChange` covers only critical and high findings of rejected task reviews, and means only that the next round changed a file the finding names. After a rejection that is nearly certain, so it does not prove the review's worth
 - Fewer rejections can mean a weaker review, not better code
 
 **Baselines** (recent waves)

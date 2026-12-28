@@ -65,7 +65,7 @@ async function coderInPi(isRecorded = true) {
     isIdle: () => true,
     hasPendingMessages: () => false,
     ui: { setStatus: () => undefined, notify: () => undefined },
-    sessionManager: { getSessionId: () => record.sessionId, getBranch: () => entries, getEntries: () => entries },
+    sessionManager: { getSessionId: () => record.sessionId, getSessionFile: () => `${caseDir}/session.jsonl`, getBranch: () => entries, getEntries: () => entries },
   };
   factory(pi as unknown as ExtensionAPI);
   const emit = (name: string, event: unknown = {}) => handlers.get(name)?.(event, ctx);
@@ -91,6 +91,7 @@ async function coderInPi(isRecorded = true) {
       await emit("before_agent_start", { messageType: "user", systemPromptOptions: { sections: {} } });
       return input;
     },
+    handOver: () => tools.get("coder_done")!.execute("call", { done: "done", open_points: [] }, undefined, undefined, ctx),
     message: (params: object) => tools.get("factory_message")!.execute("call", params, undefined, undefined, ctx),
     callTool: () => emit("tool_call", { toolName: "read", input: { path: "a.txt" } }) as Promise<{ block: boolean; terminate: boolean } | undefined>,
     stepEnd: () => boundary("turn_end", { toolResults: [{}] }),
@@ -209,6 +210,7 @@ test("a message to a task a Pi works starts no runner and returns at once; the P
   const pi = await coderInPi();
   await pi.type("go on");
   expect(await lock.lockHeld(taskLockPath(pi.record.id))).toBe(true);
+  await pi.handOver();
   await pi.runEnd();
   await until(async () => !(await lock.lockHeld(taskLockPath(pi.record.id))));
 });

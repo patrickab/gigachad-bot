@@ -21,6 +21,7 @@
  * - Only a landing or `workspaces.release` ends a workspace, never the factory by its age: its host decides when it is idle
  * - A released workspace is gone on with by a new one opened `from` it, on the same branch
  */
+import type { FindingToSettle } from "agent-definitions/contracts";
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch } from "harness-bridge";
@@ -57,6 +58,8 @@ export interface WorkspaceRecord {
   review: WorkspaceView["review"];
   /** What `review` judges: the worktree's tree, open work included, the target's commit and their merge base; absent in a record of an older release. */
   reviewed?: { tree: string; target: string; base: string };
+  /** The earlier findings the running review is given, kept for its resume; absent without any and once it ended. */
+  earlierFindings?: FindingToSettle[];
   commitMessage?: WorkspaceView["commitMessage"];
   /** The changelog entry the workspace's agent wrote for its landing (`workspaces.changelog`). */
   changelog?: string;
@@ -200,7 +203,7 @@ export function updateWorkspace(id: string, change: (record: WorkspaceRecord) =>
 
 /** The published view: `base` and `behind` from git, `cost` the sum of `costs`, `repo` the primary checkout as `repos.list` names it. */
 export async function workspaceView(record: WorkspaceRecord): Promise<WorkspaceView> {
-  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, ...fields } = record;
+  const { costs, announcesTurns: _, conflictFiles: __, reviewed: ___, releasedTip: ____, earlierFindings: _____, ...fields } = record;
   const cost = costs.reduce((sum, each) => sum + each.usd, 0);
   const actions = WORKSPACE_ACTIONS.filter((action) => workspaceRefusal(record, action) === null);
   // `lastActiveAt` after `fields`: a record of an older release still holds a stamp of its own.

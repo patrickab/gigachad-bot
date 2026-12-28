@@ -39,7 +39,7 @@ wave factory/w1  id 3f2a91c0  blocked   1/3 done  $18.40
   wave: the wave mechanism
   tasks: record done (record00), actions running (actions0), docs pending (docs0000)
   review: 2: rejected
-  major  src/wave/wave-runner.ts:309  A wave whose tasks can never start stays building forever.
+  high  src/wave/wave-runner.ts:309  A wave whose tasks can never start stays building forever.
   next: waves.add, waves.cancel
 ```
 
@@ -95,7 +95,7 @@ interface FactoryCard {
   cost?: number;                 // cents
   progress?: { done: number; total: number };
   rows?: { label: string; text: string }[];   // the row "next": the actions valid now
-  findings?: { severity: "blocker" | "major" | "minor"; file?: string; line?: number; text: string }[];
+  findings?: { severity: "critical" | "high" | "medium"; file?: string; line?: number; text: string }[];
   text?: string;                 // markdown: a question, a message sent, a report; failures fenced
   answers?: string;              // decision: the notice key it settles
   tasks?: CardTask[];            // wave card: its own tasks only
