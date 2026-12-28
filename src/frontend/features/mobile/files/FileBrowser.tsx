@@ -35,10 +35,10 @@ function iconOf(path: string): LucideIcon {
   return kind === "text" ? File : FileText
 }
 
-/** Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything else in the file view. */
-export function openFileHref(path: string): string {
+/** Where a file opens: a canvas and a diagram in their viewers, a workbench document with its preview and agent, anything else in the file view. `openedFrom` is the href of the screen that lists it. */
+export function openFileHref(path: string, openedFrom: string): string {
   if (isCanvasPath(path)) return canvasHref(path)
-  if (isArchitecturePath(path)) return fileHref("architecture", path)
+  if (isArchitecturePath(path)) return fileHref("architecture", path, openedFrom)
   return opensInWorkbench(path) ? documentHref(path) : diskFileHref(path)
 }
 
@@ -56,8 +56,8 @@ function byFolderThenName(left: FileTreeNode, right: FileTreeNode): number {
 }
 
 /** A row that opens a file. */
-function FileRow({ path, label, detail, trailing }: { path: string; label: string; detail?: string; trailing?: ReactNode }) {
-  return <LinkRow href={openFileHref(path)} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
+function FileRow({ path, openedFrom, label, detail, trailing }: { path: string; openedFrom: string; label: string; detail?: string; trailing?: ReactNode }) {
+  return <LinkRow href={openFileHref(path, openedFrom)} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
 }
 
 function FileSearch({ folder, children }: { folder: string | null; children: ReactNode }) {
@@ -89,7 +89,7 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
     {!needle ? children : <>
       <ErrorText className="px-4 py-2">{error}</ErrorText>
       {!shown && <LoadingPlaceholder />}
-      {shown?.map((file) => <FileRow key={file.path} path={file.path} label={file.name} detail={shortPath(dirName(file.path))} />)}
+      {shown?.map((file) => <FileRow key={file.path} path={file.path} openedFrom={folder ? folderHref(folder) : FILES_HREF} label={file.name} detail={shortPath(dirName(file.path))} />)}
       {hits?.length === 0 && !error && <EmptyNote>No matches</EmptyNote>}
     </>}
   </>
@@ -175,7 +175,7 @@ function FolderEntries({ path, roots, error }: { path: string; roots: readonly F
       {entries && <FileSearch folder={path}>
         {entries.map((entry) => isFolderNode(entry)
           ? <LinkRow key={entry.path} href={folderHref(entry.path)} icon={Folder} label={entry.name} />
-          : <FileRow key={entry.path} path={entry.path} label={entry.name} trailing={null} />)}
+          : <FileRow key={entry.path} path={entry.path} openedFrom={folderHref(path)} label={entry.name} trailing={null} />)}
         {entries.length === 0 && <EmptyNote>Empty folder</EmptyNote>}
       </FileSearch>}
     </MobileScreen>
@@ -200,9 +200,9 @@ export function ProjectScreen({ slug }: { slug: string }) {
           <SectionHeading>{name}</SectionHeading>
           {document.children.toSorted(byFolderThenName).map((node) => isFolderNode(node)
             ? <LinkRow key={node.path} href={folderHref(node.path)} icon={Folder} label={node.name} />
-            : <FileRow key={node.path} path={node.path} label={node.name} />)}
+            : <FileRow key={node.path} path={node.path} openedFrom={projectHref(slug)} label={node.name} />)}
         </section>
-        return <FileRow key={document.path} path={document.path} label={name} detail={isDiskPath(document.path) ? shortPath(dirName(document.path)) : undefined} />
+        return <FileRow key={document.path} path={document.path} openedFrom={projectHref(slug)} label={name} detail={isDiskPath(document.path) ? shortPath(dirName(document.path)) : undefined} />
       })}
       {documents?.length === 0 && <EmptyNote>No documents</EmptyNote>}
     </MobileScreen>

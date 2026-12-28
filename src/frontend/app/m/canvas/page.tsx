@@ -38,5 +38,5 @@ function LoadedCanvas({ canvasKey }: { canvasKey: string }) {
   useFilePainted(!!document, !!error)
   if (error) return <LoadFailure message={error} onRetry={retry} />
   if (!document) return <LoadingPlaceholder />
-  return <CanvasViewer document={document} />
+  return <CanvasViewer canvasKey={canvasKey} document={document} />
 }
