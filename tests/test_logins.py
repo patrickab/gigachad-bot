@@ -1,15 +1,14 @@
 from __future__ import annotations
 
-import json
-
 from fastapi.testclient import TestClient
-import httpx
 import pytest
 
 from backend.identity import get_request_identity
 from backend.routes.logins import router
-from lib.model_access import genai_host
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.routes import request_identity, route_client
+
+pytestmark = pytest.mark.usefixtures("genai_host_token")
 
 FLOW = {
     "id": "f1",
@@ -23,18 +22,6 @@ FLOW = {
 }
 
 
-@pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch) -> None:
-    path = tmp_path / "genai-host.token"
-    path.write_text("token")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-
-
-def _serve(monkeypatch, status: int, body: object) -> None:
-    transport = httpx.MockTransport(lambda _request: httpx.Response(status, content=json.dumps(body).encode()))
-    monkeypatch.setattr(genai_host, "_transport", transport)
-
-
 def _client(has_host_access: bool = True) -> TestClient:
     return route_client(router, overrides={get_request_identity: request_identity(has_host_access)})
 
@@ -44,7 +31,7 @@ def test_a_login_without_host_access_is_refused() -> None:
 
 
 def test_a_flow_passes_through_unchanged(monkeypatch) -> None:
-    _serve(monkeypatch, 200, FLOW)
+    serve_genai_host(monkeypatch, (200, FLOW))
 
     response = _client().get("/api/logins/sign-in/f1")
 
@@ -53,7 +40,7 @@ def test_a_flow_passes_through_unchanged(monkeypatch) -> None:
 
 @pytest.mark.parametrize("status", [404, 409])
 def test_genai_hosts_refusal_keeps_its_status(monkeypatch, status: int) -> None:
-    _serve(monkeypatch, status, {"error": "no"})
+    serve_genai_host(monkeypatch, (status, {"error": "no"}))
 
     response = _client().post("/api/logins/sign-in/f1/answer", json={"question": "q1", "value": "v"})
 
@@ -61,10 +48,7 @@ def test_genai_hosts_refusal_keeps_its_status(monkeypatch, status: int) -> None:
 
 
 def test_an_unreachable_genai_host_is_503(monkeypatch) -> None:
-    def refuse(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("refused", request=request)
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(refuse))
+    serve_genai_host(monkeypatch, {})
 
     assert _client().get("/api/logins").status_code == 503
 

@@ -12,6 +12,7 @@ from websockets.asyncio.server import ServerConnection, serve
 from lib.model_access import genai_host
 from lib.threads import engine
 from lib.threads.thread_configs import Deviations, ThreadAgent
+from tests.support.genai_host import genai_host_token_fixture  # noqa: F401
 from tests.support.threads import (
     SESSION,
     THREAD_ID,
@@ -21,16 +22,11 @@ from tests.support.threads import (
     repository_store_fixture,  # noqa: F401
 )
 
+pytestmark = pytest.mark.usefixtures("genai_host_token")
+
 UNSUPPORTED = (409, {"error": {"code": "unsupported", "message": "no dialogs", "capability": "dialogs"}})
 
 Answer = Callable[[list], object]
-
-
-@pytest.fixture(autouse=True)
-def token_file(tmp_path, monkeypatch):
-    path = tmp_path / "genai-host.token"
-    path.write_text(f"{TOKEN}\n")
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
 
 
 def _fake(monkeypatch, answers: dict[str, object]) -> FakeEngine:
