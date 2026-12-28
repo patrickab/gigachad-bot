@@ -249,9 +249,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×119 | ×407 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:40-49` |
 | [`errorText`](#interface-errorText) | function | ×94 | ×219 |  | `packages/agent-factory/src/base/util.ts:61-63` |
-| [`short`](#interface-short) | function | ×47 | ×204 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:148-150` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×39 | ×74 |  | `packages/agent-factory/src/base/util.ts:15` |
-| [`writeAtomic`](#interface-writeAtomic) | re-export | ×36 | ×47 |  | `packages/agent-factory/src/base/util.ts:15` |
+| [`short`](#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:148-150` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×39 | ×76 |  | `packages/agent-factory/src/base/util.ts:15` |
+| [`writeAtomic`](#interface-writeAtomic) | re-export | ×36 | ×48 |  | `packages/agent-factory/src/base/util.ts:15` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×60 |  | `packages/agent-factory/src/base/util.ts:82-84` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:130-132` |
 | [`isBusy`](#interface-isBusy) | re-export | ×17 | ×20 |  | `packages/agent-factory/src/base/util.ts:15` |
@@ -305,7 +305,7 @@ export function errorText(error: unknown): string
 
 <a id="interface-short"></a>
 
-**`short`** · `packages/agent-factory/src/base/util.ts:148-150` · function · ×47 files · ×204 uses
+**`short`** · `packages/agent-factory/src/base/util.ts:148-150` · function · ×47 files · ×206 uses
 
 ```ts
 export function short(id: string | null | undefined): string
@@ -315,11 +315,11 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:15` · re-export · ×39 files · ×74 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:15` · re-export · ×39 files · ×76 uses
 
 <a id="interface-writeAtomic"></a>
 
-**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:15` · re-export · ×36 files · ×47 uses
+**`writeAtomic`** · `packages/agent-factory/src/base/util.ts:15` · re-export · ×36 files · ×48 uses
 
 <a id="interface-isRecord"></a>
 

@@ -20,6 +20,7 @@ Provides:
 - Releases in the case's own factory home with a copy of the package's code, so a test sees which release a runner started from
 - Stopping the tool server of the test's home, also when its lock changes holder during the stop, for tests whose agents run as threads
 - The messages a thread coder took (`messagesTaken`) and the state folder of a leased slot
+- What a played reviewer says of the earlier findings its prompt lists for settling: all settled, or all still open
 
 Invariants:
 - The fixture is set up once at the top of a test file; the helpers are called only inside its tests
@@ -33,6 +34,7 @@ State:
 - The test's machine file is named by `GIGACHAD_MACHINE_FILE` in the process environment
 
 Facts:
+- The played settlements are read from the prompt's section headed `## Earlier findings to settle`, so a changed heading or finding line there makes a played verdict settle nothing
 - `stopToolServer` reads the lock's holder at each look and signals it, because a starter hands the lock to its server and a runner still at work starts the next one; while the test's own process holds the lock it waits and signals nothing
 - The originals of copied repositories lie in the run's temp folder, not in a file's scratch dir: without `--parallel` or `--isolate` bun keeps this module for all files of a run, and each file removes its scratch dir
 - Two repositories a process makes the same way share their first commit's id

@@ -77,19 +77,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GateRequirement`](#interface-GateRequirement) | type | ×4 | ×5 | The gates a merge passes in the queue. | `packages/agent-factory/src/task/merge.ts:60-69` |
+| [`GateRequirement`](#interface-GateRequirement) | type | ×4 | ×9 | The gates a merge passes in the queue. | `packages/agent-factory/src/task/merge.ts:60-69` |
 | [`MergeResult`](#interface-MergeResult) | type | ×3 | ×3 | How a merge ended. `merged`: the main branch is at the task's commit (`merge.ok`). `failed`: nothing was merged, the… | `packages/agent-factory/src/task/merge.ts:129-135` |
 | [`FailedGateRun`](#interface-FailedGateRun) | type | ×2 | ×2 | The gate run of a failed merge gate: its `failing` step is set. | `packages/agent-factory/src/task/merge.ts:117` |
 | [`MergeOutcome`](#interface-MergeOutcome) | interface | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:137-140` |
 | [`mergeTask`](#interface-mergeTask) | function | ×2 | ×2 |  | `packages/agent-factory/src/task/merge.ts:393-400` |
+| [`requiredGates`](#interface-requiredGates) | function | ×2 | ×3 | The commands `required` stands for under `config`. | `packages/agent-factory/src/task/merge.ts:72-81` |
 | [`MergeRecord`](#interface-MergeRecord) | type | ×1 | ×2 | Whose merge it is: its gate runs' record, and the task's id for its merge fact (null: no merge fact, a wave or plan… | `packages/agent-factory/src/task/merge.ts:45` |
 | [`WhatLands`](#interface-WhatLands) | type | ×1 | ×1 | What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one… | `packages/agent-factory/src/task/merge.ts:51-57` |
-| [`requiredGates`](#interface-requiredGates) | function | ×1 | ×1 | The commands `required` stands for under `config`. | `packages/agent-factory/src/task/merge.ts:72-81` |
 | [`MergeInput`](#interface-MergeInput) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/merge.ts:83-114` |
 
 <a id="interface-GateRequirement"></a>
 
-**`GateRequirement`** · `packages/agent-factory/src/task/merge.ts:60-69` · type · ×4 files · ×5 uses
+**`GateRequirement`** · `packages/agent-factory/src/task/merge.ts:60-69` · type · ×4 files · ×9 uses
 
 ```ts
 export type GateRequirement
@@ -140,6 +140,16 @@ export interface MergeOutcome
 export async function mergeTask(input: MergeInput): Promise<MergeOutcome>
 ```
 
+<a id="interface-requiredGates"></a>
+
+**`requiredGates`** · `packages/agent-factory/src/task/merge.ts:72-81` · function · ×2 files · ×3 uses
+
+```ts
+export function requiredGates(required: GateRequirement, config: FactoryConfig): string[][]
+```
+
+The commands `required` stands for under `config`.
+
 <a id="interface-MergeRecord"></a>
 
 **`MergeRecord`** · `packages/agent-factory/src/task/merge.ts:45` · type · ×1 files · ×2 uses
@@ -160,16 +170,6 @@ export type WhatLands
 
 What a merge puts on the target, as `CentralRules.landsAs` names it. `committed-worktree` commits the worktree as one
 commit (a task, a workspace); `merge-commit` merges the branch's commits as they are, from a clean worktree.
-
-<a id="interface-requiredGates"></a>
-
-**`requiredGates`** · `packages/agent-factory/src/task/merge.ts:72-81` · function · ×1 files · ×1 uses
-
-```ts
-export function requiredGates(required: GateRequirement, config: FactoryConfig): string[][]
-```
-
-The commands `required` stands for under `config`.
 
 <a id="interface-MergeInput"></a>
 

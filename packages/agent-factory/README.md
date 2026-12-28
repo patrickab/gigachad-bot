@@ -177,7 +177,7 @@ The repository's contract with the factory, read from a target-branch commit, `s
 | `merge_gates` | every check and suite: once per wave, after its review approved (default: `gates`) |
 | `protected` | globs the coder must not touch (default `.factory/**`) |
 | `worktree` | `false`: sessions of this repository work in the main checkout instead of a worktree of their own (default `true`). A repository without a committed `factory.yaml` gives none either |
-| `push` | push a landed target upstream, on the same landings as `after_land` (default `true`) |
+| `push` | push a landed target upstream, on the same landings as `after_land` (default `true`). Merged with another host's landing, it first passes the landing's gates again. A landing these refuse stays on the local branch: every later push that holds it has to pass its gates too, also of a landing that skips its own |
 | `render_map` | landings commit the rendered map, a wave's and a workspace's only on the default branch (default `true`) |
 | `changelog` | landings add to `CHANGELOG.md` (default `false`) |
 | `categories_findings` | what agents may report as a finding, name to one sentence; replaces the defaults `security`, `data-loss`, `performance`, `friction`, `wish`. A role's own categories, `findingCategories` of its row in `ROLES` (`src/agents/agent-roles.ts`), add to either; a name in both fails the agent's launch |

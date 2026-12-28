@@ -130,7 +130,7 @@ export interface LandingFollowUp {
   plan?: string | null;
   /** The declaring session, told of the hook's end and of a refused push. */
   origin?: string | null;
-  /** The landing ran no gates: neither does its merge with what another host landed meanwhile. */
+  /** The landing ran no gates: neither does its merge with what another host landed meanwhile, except those of an earlier landing in it whose push was refused. */
   skipsGates?: boolean;
 }
 
