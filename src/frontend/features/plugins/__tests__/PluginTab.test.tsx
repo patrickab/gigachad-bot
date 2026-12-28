@@ -1,5 +1,5 @@
 // The plugin tab over a stubbed backend: a compiled page with live data, and what its author sees when it is broken.
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const client = vi.hoisted(() => ({
@@ -30,10 +30,7 @@ beforeEach(() => {
     return () => {}
   })
 })
-afterEach(() => {
-  cleanup()
-  vi.clearAllMocks()
-})
+afterEach(() => vi.clearAllMocks())
 
 const show = () => render(<PluginTab slug="frog" name="lab" title="Lab" />)
 const names = () => screen.getAllByRole("row").slice(1).map((row) => within(row).getAllByRole("cell")[0].textContent)
