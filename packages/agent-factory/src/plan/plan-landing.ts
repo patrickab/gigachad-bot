@@ -58,7 +58,7 @@ import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-st
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
 import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
-import { isLandedWith, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
+import { isLandedWith, isPlanSetAside, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
@@ -180,6 +180,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
     const { config } = await loadTaskFiles(runCommand, plan.repo, interrupted.commit);
     return finishLanding(plan, waves, interrupted, config, caller);
   }
+  if (await isPlanSetAside(plan)) throw new FactoryError("refused", `plans.finish: ${plan.plan} was stopped or deleted: approve the plan again to go on`);
   const open = waves.filter((wave) => !waveFinal(wave.fold.stage)).map((wave) => wave.declaration.tag);
   if (open.length > 0) throw new FactoryError("refused", `plans.finish: the waves ${open.join(", ")} are not merged or cancelled; wait for them or cancel them`);
   const unserved = await unservedSpecifications(plan, waves);

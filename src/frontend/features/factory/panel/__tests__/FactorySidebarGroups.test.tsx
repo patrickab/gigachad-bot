@@ -205,6 +205,21 @@ describe("fast-lane cards in the overview", () => {
   })
 })
 
+it("offers to stop a plan being built and to delete a landed one, each after a question", async () => {
+  render(<FactorySidebar brainstormRef={REF} hasBrainstorm={false} origin="session-1" isShown onOpenItem={vi.fn()} />)
+  const building = within(await screen.findByRole("group", { name: "building-plan" }))
+  expect(building.queryByRole("button", { name: /^(Rename|Delete)$/ })).toBeNull()
+  fireEvent.click(building.getByRole("button", { name: "Stop" }))
+  expect(api.callFactory).not.toHaveBeenCalledWith("plans.stop", expect.anything(), expect.anything())
+  fireEvent.click(within(await screen.findByRole("dialog")).getByRole("button", { name: "Stop" }))
+  await waitFor(() => expect(api.callFactory).toHaveBeenCalledWith("plans.stop", { repo: REF.repo, plan: "pB" }, { origin: "session-1" }))
+
+  fireEvent.click(groupToggle("Landed"))
+  const landed = within(screen.getByRole("group", { name: "landed-plan" }))
+  expect(landed.queryByRole("button", { name: "Stop" })).toBeNull()
+  expect(landed.getByRole("button", { name: "Delete" })).toBeInTheDocument()
+})
+
 it("offers changes to a plan only to a session, and says how to get them otherwise", async () => {
   const buttons = () => screen.queryAllByRole("button", { name: /^(Rename|Delete|Park|Unpark|Approve|Withdraw approval)$/ })
   await renderPanel(null)

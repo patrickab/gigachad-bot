@@ -104,7 +104,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`TaskRecord`](task/tasks.ts.md#interface-TaskRecord) | interface | ×24 | ×78 |  | `packages/agent-factory/src/task/tasks.ts:29-62` |
-| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×38 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
+| [`RunnerEnv`](base/spawn.ts.md#interface-RunnerEnv) | re-export | ×15 | ×40 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`isFinal`](task/state.ts.md#interface-isFinal) | constant | ×14 | ×16 |  | `packages/agent-factory/src/task/state.ts:32` |
 | [`tasksWithIds`](task/tasks.ts.md#interface-tasksWithIds) | function | ×13 | ×14 | The records of the tasks `ids` by id, oldest first, reading no other; a missing or invalid one is left out. | `packages/agent-factory/src/task/tasks.ts:222-224` |
 | [`readTask`](task/tasks.ts.md#interface-readTask) | function | ×9 | ×15 | The record in `&lt;id>.json`. Throws an `Error` naming the file when `id` is no task id or the file is invalid. | `packages/agent-factory/src/task/tasks.ts:167-177` |
@@ -359,7 +359,7 @@ Launching creates the branch, stores the task's record and starts `runner.ts` as
 export interface TaskRecord
 ```
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×15 files · ×38 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×15 files · ×40 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](base/spawn.ts.md#interface-RunnerEnv)
 

@@ -91,7 +91,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`AgentRole`](src/agents/agent-roles.ts.md#interface-AgentRole) | type | ×1 | ×1 |  | `packages/agent-factory/src/agents/agent-roles.ts:300` |
 | [`AgentType`](src/answers.ts.md#interface-AgentType) | type | ×1 | ×6 |  | `packages/agent-factory/src/answers.ts:726` |
 | [`AnswerShapes`](src/views/view-fixtures.ts.md#interface-AnswerShapes) | type | ×1 | ×1 | The shape file `answer-shapes.json`: one shape per action. | `packages/agent-factory/src/views/view-fixtures.ts:992` |
-| [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:371-386` |
+| [`Brainstorm`](src/plan/brainstorm.ts.md#interface-Brainstorm) | type | ×1 | ×1 |  | `packages/agent-factory/src/plan/brainstorm.ts:378-393` |
 | [`EntryDraft`](src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:218` |
 | [`FactoryError`](src/base/util.ts.md#interface-FactoryError) | class | ×1 | ×1 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`HandOverCounts`](src/answers.ts.md#interface-HandOverCounts) | type | ×1 | ×6 | The hand-overs of one role on one path (contract hand-over-figures); null: the stored data cannot tell. | `packages/agent-factory/src/answers.ts:907-919` |
@@ -119,7 +119,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`create`](src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
 | [`createWave`](src/wave/wave-store.ts.md#interface-createWave) | function | ×1 | ×1 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:251-262` |
 | [`feedbackFinding`](src/plan/feedback.ts.md#interface-feedbackFinding) | function | ×1 | ×1 | The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it. | `packages/agent-factory/src/plan/feedback.ts:38-44` |
-| [`findBrainstorm`](src/plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:482-484` |
+| [`findBrainstorm`](src/plan/brainstorm.ts.md#interface-findBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo`, or null when it has no brainstorm store. | `packages/agent-factory/src/plan/brainstorm.ts:489-491` |
 | [`fiveNumbers`](src/agents/metrics.ts.md#interface-fiveNumbers) | function | ×1 | ×1 | Min, quartiles (`quantile`) and max of `values`; null for none. | `packages/agent-factory/src/agents/metrics.ts:174-178` |
 | [`handLockFile`](src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`handOversOf`](src/stats/insights-hand-overs.ts.md#interface-handOversOf) | function | ×1 | ×1 | The counts of the scope's turns; a turn of an agent that works for no wave belongs to the scope of all waves alone. | `packages/agent-factory/src/stats/insights-hand-overs.ts:6-11` |
@@ -133,7 +133,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`lockTask`](src/task/tasks.ts.md#interface-lockTask) | function | ×1 | ×1 | Takes the task's lock for this process. Throws a `busy` FactoryError of one sentence while a live process holds it. | `packages/agent-factory/src/task/tasks.ts:269-271` |
 | [`memoryStoreRoot`](src/base/store.ts.md#interface-memoryStoreRoot) | function | ×1 | ×2 | Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_store`. | `packages/agent-factory/src/base/store.ts:19-21` |
 | [`nonEmpty`](src/base/util.ts.md#interface-nonEmpty) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/util.ts:205-207` |
-| [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:474-479` |
+| [`openBrainstorm`](src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:481-486` |
 | [`planChat`](src/plan/report-finding.ts.md#interface-planChat) | function | ×1 | ×1 | The chat the plan of the store `plan` came from; undefined when the store is no plan or its records name none. | `packages/agent-factory/src/plan/report-finding.ts:149-155` |
 | [`readJsonl`](src/base/util.ts.md#interface-readJsonl) | function | ×1 | ×1 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:164-166` |
 | [`readRunFacts`](src/base/run-facts.ts.md#interface-readRunFacts) | function | ×1 | ×1 | The recorded facts of one wave (plus the spec inputs of the plan its `wave` fact names, and its sessions' context… | `packages/agent-factory/src/base/run-facts.ts:404-420` |
@@ -145,7 +145,7 @@ A command enters through the shell (`cli.ts`), a program's import (`core.ts`) or
 | [`sessionFile`](src/agents/agent-runs.ts.md#interface-sessionFile) | function | ×1 | ×1 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:84-87` |
 | [`sessionRecords`](src/agents/agent-runs.ts.md#interface-sessionRecords) | function | ×1 | ×1 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:51-58` |
 | [`sessionThreads`](src/agents/agent-runs.ts.md#interface-sessionThreads) | function | ×1 | ×1 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:149-151` |
-| [`specificationMarkdown`](src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
+| [`specificationMarkdown`](src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:117-121` |
 | [`sumAll`](src/agents/metrics.ts.md#interface-sumAll) | function | ×1 | ×1 | The sum, null as soon as one value is unknown: a mean over it must not leave a member out. | `packages/agent-factory/src/agents/metrics.ts:68-70` |
 | [`sumKnown`](src/agents/metrics.ts.md#interface-sumKnown) | function | ×1 | ×1 | The sum of the known values; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:62-65` |
 | [`taskLockPath`](src/task/tasks.ts.md#interface-taskLockPath) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:114-116` |
@@ -236,7 +236,7 @@ export type AnswerShapes
 
 The shape file `answer-shapes.json`: one shape per action.
 
-**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:371-386` · type · ×1 files · ×1 uses
+**`Brainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:378-393` · type · ×1 files · ×1 uses
 
 ```ts
 export type Brainstorm
@@ -463,7 +463,7 @@ export function feedbackFinding({ what, cost, suggestion }: Pick<FeedbackParams,
 
 The finding a piece of feedback is stored as. It has no evidence, so only `importFindings` takes it.
 
-**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:482-484` · function · ×1 files · ×1 uses
+**`findBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:489-491` · function · ×1 files · ×1 uses
 
 ```ts
 export function findBrainstorm(repo: string): Brainstorm | null
@@ -549,7 +549,7 @@ Where memory-store keeps its stores: `MEMORY_STORE_ROOT`, else `~/.pi/memory_sto
 export function nonEmpty(value: unknown): string | undefined
 ```
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:474-479` · function · ×1 files · ×1 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:481-486` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>
@@ -650,7 +650,7 @@ export async function sessionThreads(session: AgentSession): Promise<SessionId[]
 
 Every engine thread of the session, oldest first; none when it has none.
 
-**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×1 files · ×1 uses
+**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:117-121` · function · ×1 files · ×1 uses
 
 ```ts
 export function specificationMarkdown(specification: PlanSpecification): string

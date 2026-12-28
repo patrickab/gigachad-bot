@@ -42,6 +42,7 @@ Facts:
 - [`packages/agent-factory/src/central-worktree/proof.ts`](../central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/plan/architect-runner.ts`](../plan/architect-runner.ts.md)
 - [`packages/agent-factory/src/plan/architect.ts`](../plan/architect.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-standing.ts`](../plan/plan-standing.ts.md)
 - [`packages/agent-factory/src/plan/plan-views.ts`](../plan/plan-views.ts.md)
@@ -65,7 +66,7 @@ Facts:
 | [`startJob`](#interface-startJob) | function | ×9 | ×11 | Starts job `id`'s runner under its lock: `declare` runs while this process holds it, `discard` undoes it when the… | `packages/agent-factory/src/base/job.ts:40-66` |
 | [`Job`](#interface-Job) | interface | ×3 | ×3 |  | `packages/agent-factory/src/base/job.ts:33-37` |
 | [`jobsOf`](#interface-jobsOf) | function | ×2 | ×2 | The jobs Pi session `origin` started; a job whose record does not read is skipped. | `packages/agent-factory/src/base/job.ts:76-79` |
-| [`stopJob`](#interface-stopJob) | function | ×1 | ×1 |  | `packages/agent-factory/src/base/job.ts:81-87` |
+| [`stopJob`](#interface-stopJob) | function | ×2 | ×2 |  | `packages/agent-factory/src/base/job.ts:81-87` |
 | [`JobState`](#interface-JobState) | type | ×0 | ×0 |  | `packages/agent-factory/src/base/job.ts:13` |
 
 <a id="interface-JobKind"></a>
@@ -139,7 +140,7 @@ The jobs Pi session `origin` started; a job whose record does not read is skippe
 
 <a id="interface-stopJob"></a>
 
-**`stopJob`** · `packages/agent-factory/src/base/job.ts:81-87` · function · ×1 files · ×1 uses
+**`stopJob`** · `packages/agent-factory/src/base/job.ts:81-87` · function · ×2 files · ×2 uses
 
 ```ts
 export async function stopJob<R>(kind: JobKind<R>, id: string): Promise<void>

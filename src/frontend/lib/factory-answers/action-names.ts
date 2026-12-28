@@ -61,6 +61,7 @@ export type FactoryActionName =
   | "planner.start"
   | "planner.get"
   | "plans.start"
+  | "plans.stop"
   | "plans.finish"
   | "plans.get"
   | "plans.report"

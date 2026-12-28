@@ -14,6 +14,7 @@ import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { EngineError, type Engine } from "harness-bridge";
 import * as engineModule from "../base/engine.ts";
+import { lockFile, unlockFile } from "../base/lock.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
@@ -27,11 +28,11 @@ import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wav
 import { beforePlanRecordsLock, caseDir, commit, declaration, editGoal, useWaveFixture } from "../wave/wave-test-kit.ts";
 import * as toolServerModule from "../agents/tool-server.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
-import { performUserCall, startApprovedPlan } from "./plan-approval.ts";
+import { performUserCall, startApprovedPlan, stopPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
 import * as architectModule from "./architect.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
-import { createPlanStore, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { createPlanStore, landingLockPath, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const test = useWaveFixture();
 
@@ -288,6 +289,56 @@ test("a running, stuck or waiting plan is not deleted; a landed, a cancelled and
   await appendWaveEvent(cancelledWave.declaration.id, { kind: "stage", stage: "cancelled", reason: null });
   for (const id of [unstarted, landing, cancelled]) await purge(id);
   expect(await planIds()).toEqual([]);
+}, 30_000);
+
+test("a stopped plan is a draft that keeps its merged work, and its next approval builds only the rest", async () => {
+  const { repo, brainstorm } = await plannedRepo("stopped");
+  const { logs } = brainstorm;
+  const id = await approvedPlan(brainstorm, "p");
+  await logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+  await startApprovedPlan(repo, "p", {});
+  const store = `${basename(repo)}/p`;
+  const [merged, open] = await listWaves({ plan: store });
+  await appendWaveEvent(merged.declaration.id, { kind: "stage", stage: "merged", reason: null });
+
+  expect(await stopPlan(brainstorm, id, undefined)).toEqual({ cancelled: [open.declaration.tag] });
+  const stopped = (await logs.plan.get(id))!;
+  expect(stopped).toMatchObject({ approved: "no", factory_plans: [], stopped_plans: [store] });
+  expect(await startApprovedPlan(repo, "p", {})).toEqual({ declared: [], updated: [], waiting: [] });
+  await expect(callAction("plans.finish", { plan: store }, { cwd: repo })).rejects.toMatchObject({ code: "refused", message: expect.stringContaining("stopped") });
+  await expect(stopPlan(brainstorm, id, undefined)).rejects.toMatchObject({ code: "refused" });
+
+  const { started } = await performUserCall(brainstorm, "plan", { op: "edit", id, based_on_seq: stopped.seq, data: { approved: "yes" } }, USER_CONTEXT);
+  expect(started!.declared).toEqual([open.declaration.tag]);
+  expect(await logs.plan.get(id)).toMatchObject({ approved: "yes", factory_plans: [store], stopped_plans: [] });
+  expect((await listWaves({ plan: store })).map((wave) => wave.fold.stage)).toEqual(["merged", "cancelled", "orchestrating"]);
+}, 30_000);
+
+test("a stopped plan is deleted by any session, with its goals but those another plan links to", async () => {
+  const { repo, brainstorm } = await plannedRepo("removed");
+  const { logs } = brainstorm;
+  const id = await approvedPlan(brainstorm, "p");
+  await logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+  await logs.specification.add({ plan_name: "q", title: "feat: c", requirements: ["REQ c"], after: ["specification-2"] }, "user");
+  const { seq } = (await logs.plan.get(id))!;
+  await logs.plan.edit(id, { sessions: ["other-session"] }, "user", seq);
+  await startApprovedPlan(repo, "p", {});
+  await stopPlan(brainstorm, id, undefined);
+
+  await performUserCall(brainstorm, "plan", { op: "purge", id }, USER_CONTEXT);
+  expect(await logs.plan.state()).toEqual([]);
+  expect((await logs.specification.state()).map((goal) => goal.id)).toEqual(["specification-2", "specification-3"]);
+}, 30_000);
+
+test("a plan that is landing is not stopped", async () => {
+  const { repo, brainstorm } = await plannedRepo("landing-now");
+  const id = await approvedPlan(brainstorm, "p");
+  await startApprovedPlan(repo, "p", {});
+  const landingLock = landingLockPath(`${basename(repo)}/p`);
+  await lockFile(landingLock, "landing");
+  await expect(stopPlan(brainstorm, id, undefined)).rejects.toThrow("landing right now");
+  await unlockFile(landingLock);
+  expect(await brainstorm.logs.plan.get(id)).toMatchObject({ approved: "yes" });
 }, 30_000);
 
 test("a started plan that waits for another's wave is not deleted", async () => {

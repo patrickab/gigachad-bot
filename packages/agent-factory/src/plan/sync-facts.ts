@@ -17,7 +17,7 @@ import type { RecentWaves } from "../wave/wave-sync.ts";
 import { findBrainstorm } from "./brainstorm.ts";
 import { declareConflictWave } from "./plan-fix-waves.ts";
 import { readPlanState } from "./plan-state.ts";
-import { isPlanLanded, isPlanLanding, planCentral, planStoresOf } from "./plan-store.ts";
+import { isPlanLanded, isPlanLanding, isPlanSetAside, planCentral, planStoresOf } from "./plan-store.ts";
 
 export const landedCommits: LandedCommits = { isWaveMerge, isPlanLanding };
 
@@ -36,7 +36,7 @@ async function openPlanCentrals(repo: string, waves: readonly WaveFile[]): Promi
   const branches: CentralBranch[] = [];
   for (const store of planStoresOf(waves.map((wave) => wave.declaration))) {
     const plan = await readPlanState(store);
-    if (plan !== null && plan.repo === repo && !(await isPlanLanded(store))) branches.push(planCentral(plan));
+    if (plan !== null && plan.repo === repo && !(await isPlanLanded(store)) && !(await isPlanSetAside(plan))) branches.push(planCentral(plan));
   }
   return branches;
 }

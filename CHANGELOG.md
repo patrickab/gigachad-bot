@@ -2,6 +2,28 @@
 
 # 2026-12-28
 
+## fix: repair the full gates after 53058bf5
+
+*Factory task*
+
+- When a plan's last wave finishes but the plan has no record, for example after it was deleted, you are told once that it cannot land.
+
+## feat(factory): stop plans being built and delete plans of any session
+
+*Interactive session*
+
+- A plan that is being built has a **Stop** button: its running work ends and it moves back to Planning. Finished work is kept, and approving the plan again goes on from there
+- Plans that are not being built can be **deleted** for good together with their specifications, also when another chat recorded them. Stop and delete ask once before they act
+- Each plan shows only what applies to it: a plan being built no longer offers Rename or Delete
+
+<details><summary>What changed</summary>
+
+- New factory action `plans.stop`; a stopped or deleted plan neither lands nor is synced with its target
+- Deleting a plan keeps the specifications that a goal of another plan links to
+- The plan `code-cleanup-factory` is kept as `explorations/code-cleanup-factory.md`
+
+</details>
+
 ## refactor(ui): replace hover tooltips with visible text
 
 *Interactive session*

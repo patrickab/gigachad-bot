@@ -74,7 +74,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`architectJob`](#interface-architectJob) | constant | ×4 | ×6 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:68-82` |
+| [`architectJob`](#interface-architectJob) | constant | ×5 | ×7 | The architect of a plan store as a detached job: its record is the store's `log.jsonl`. | `packages/agent-factory/src/plan/architect.ts:68-82` |
 | [`architectPending`](#interface-architectPending) | function | ×3 | ×3 | Whether the store's plan record asks for the architect and no turn of it ended done. | `packages/agent-factory/src/plan/architect.ts:102-108` |
 | [`readArchitectLog`](#interface-readArchitectLog) | function | ×3 | ×3 |  | `packages/agent-factory/src/plan/architect.ts:57-60` |
 | [`ArchitectEvent`](#interface-ArchitectEvent) | type | ×2 | ×2 |  | `packages/agent-factory/src/plan/architect.ts:43-47` |
@@ -89,7 +89,7 @@ Facts:
 
 <a id="interface-architectJob"></a>
 
-**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:68-82` · constant · ×4 files · ×6 uses
+**`architectJob`** · `packages/agent-factory/src/plan/architect.ts:68-82` · constant · ×5 files · ×7 uses
 
 ```ts
 export const architectJob: JobKind<ArchitectEvent[]>

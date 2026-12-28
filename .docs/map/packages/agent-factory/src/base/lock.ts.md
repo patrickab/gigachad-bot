@@ -100,7 +100,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`withLock`](#interface-withLock) | re-export | ×20 | ×22 |  | `packages/agent-factory/src/base/lock.ts:20` |
+| [`withLock`](#interface-withLock) | re-export | ×20 | ×24 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`unlockFile`](#interface-unlockFile) | re-export | ×16 | ×26 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockHeld`](#interface-lockHeld) | re-export | ×13 | ×16 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](#interface-lockFile) | re-export | ×10 | ×10 |  | `packages/agent-factory/src/base/lock.ts:20` |
@@ -114,7 +114,7 @@ Facts:
 
 <a id="interface-withLock"></a>
 
-**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×20 files · ×22 uses
+**`withLock`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×20 files · ×24 uses
 
 <a id="interface-unlockFile"></a>
 

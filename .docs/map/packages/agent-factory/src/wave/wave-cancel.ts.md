@@ -48,16 +48,17 @@ Facts:
 ## Imported by
 
 - [`packages/agent-factory/src/actions/actions-waves.ts`](../actions/actions-waves.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelWave`](#interface-cancelWave) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-cancel.ts:23-44` |
+| [`cancelWave`](#interface-cancelWave) | function | ×2 | ×2 |  | `packages/agent-factory/src/wave/wave-cancel.ts:23-44` |
 
 <a id="interface-cancelWave"></a>
 
-**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:23-44` · function · ×1 files · ×1 uses
+**`cancelWave`** · `packages/agent-factory/src/wave/wave-cancel.ts:23-44` · function · ×2 files · ×2 uses
 
 ```ts
 export async function cancelWave(waveId: string, env: RunnerEnv | undefined): Promise<{ wave: WaveView }>

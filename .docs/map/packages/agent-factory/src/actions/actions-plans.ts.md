@@ -43,6 +43,7 @@ Facts:
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/detail-text.ts`](../detail-text.ts.md)
 - [`packages/agent-factory/src/notify/notify.ts`](../notify/notify.ts.md)
+- [`packages/agent-factory/src/plan/brainstorm.ts`](../plan/brainstorm.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-due.ts`](../plan/plan-due.ts.md)
 - [`packages/agent-factory/src/plan/plan-landing.ts`](../plan/plan-landing.ts.md)
@@ -61,11 +62,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PLANS`](#interface-PLANS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-plans.ts:77-247` |
+| [`PLANS`](#interface-PLANS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-plans.ts:78-261` |
 
 <a id="interface-PLANS"></a>
 
-**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:77-247` · constant · ×0 files · ×0 uses
+**`PLANS`** · `packages/agent-factory/src/actions/actions-plans.ts:78-261` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PLANS

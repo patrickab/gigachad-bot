@@ -113,7 +113,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×16 | ×39 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
+| [`RunnerEnv`](../base/spawn.ts.md#interface-RunnerEnv) | re-export | ×16 | ×41 | from packages/agent-factory/src/base/spawn.ts | `packages/agent-factory/src/task/launch.ts:45` |
 | [`localBranchExists`](#interface-localBranchExists) | function | ×9 | ×17 |  | `packages/agent-factory/src/task/launch.ts:47-50` |
 | [`liveRunners`](#interface-liveRunners) | function | ×8 | ×9 | The task's live runner: the holder of its lock (`lockRunner`), named by the task's session id, but no user's Pi; as a… | `packages/agent-factory/src/task/launch.ts:437-440` |
 | [`messageTask`](#interface-messageTask) | function | ×5 | ×5 | The text `text` for the task's coder, past its message pool. A live runner holds the task: one line in its inbox, which… | `packages/agent-factory/src/task/launch.ts:367-429` |
@@ -143,7 +143,7 @@ Facts:
 
 <a id="interface-RunnerEnv"></a>
 
-**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×16 files · ×39 uses
+**`RunnerEnv`** · `packages/agent-factory/src/task/launch.ts:45` · re-export · ×16 files · ×41 uses
 
 Defined in [`packages/agent-factory/src/base/spawn.ts`](../base/spawn.ts.md#interface-RunnerEnv)
 

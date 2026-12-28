@@ -25,6 +25,8 @@ export interface BrainstormData {
   edit<R extends BrainstormRecordName>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
   /** Deletes the item: it leaves `brainstorm` at once and returns if the call is refused. */
   purge(record: BrainstormRecordName, id: string): Promise<void>
+  /** Cancels the open waves of the plan `planId` being built, which makes it an unapproved plan again. */
+  stop(planId: string): Promise<void>
   /** Loads what the answer left out of the ended plan `planId`, if anything. Rejects with the read's failure; a later call tries again. */
   loadPlan(planId: string): Promise<void>
 }
@@ -79,6 +81,15 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     }
   }, [repo, origin, refresh])
 
+  const stop = useCallback(async (planId: string) => {
+    if (repo === null) throw new Error("No brainstorm to change")
+    try {
+      await callFactory("plans.stop", { repo, plan: planId }, origin === null ? {} : { origin })
+    } finally {
+      await refresh()
+    }
+  }, [repo, origin, refresh])
+
   const loadPlan = useCallback(async (planId: string) => {
     if (repo !== null) await factoryRead(FACTORY_VIEWS.plansPanel.brainstorm(repo)).loadPart(planId)
   }, [repo])
@@ -90,8 +101,9 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     edit: (record, item, changes, reason) =>
       callRecord(record, "edit", { id: item.id, based_on_seq: item.seq, data: changes, ...reasonParam(reason) }),
     purge,
+    stop,
     loadPlan,
-  }), [brainstorm, readError, isMissing, origin, callRecord, purge, loadPlan])
+  }), [brainstorm, readError, isMissing, origin, callRecord, purge, stop, loadPlan])
 }
 
 /** `brainstorm` without the items `ids`; their nodes in `graph` stay, as nothing shows a node without its item. */

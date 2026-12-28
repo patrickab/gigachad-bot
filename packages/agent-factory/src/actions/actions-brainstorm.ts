@@ -99,7 +99,7 @@ export const BRAINSTORM = namespace({
       help: [
         "- `id` is the brainstorm item id `<record>-<n>` (e.g. `idea-3`), not a task, wave or scout",
         "- Ops: `add` takes `data`; `edit` takes `id`, `based_on_seq` (the item's seq you last saw) and `data` (only the fields to change); `purge` takes `id`",
-        "- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused",
+        "- `purge` deletes every line of the item from its log, leaving only a purge line: no data of it stays, its id is not reused. A plan's specifications go with it, except those another plan's goal links to",
         "- `reason`: optional on every op, stored on the log line",
         "- Runs as the calling session (`origin`): an added record belongs to it, an edit makes it the owner of a record without one; only the owner's turn diffs show a record's changes",
         "- `data` fields per record (every record also has `from`: an array of ids `<record>-<n>` of live items of any of the seven records it comes from; `priority`: a number, higher first, default 0):",
@@ -125,8 +125,8 @@ export const BRAINSTORM = namespace({
         "  - an unknown record or op, `edit`/`purge` without `id`, `edit` without `based_on_seq`, a field the record does not have",
         "  - a field value of the wrong format (e.g. one string for a lines field): the message names the field and one valid call",
         "  - a ref or `from` id that names no live item of its log",
-        "  - a call without a calling session; an edit or purge of a record of another brainstorm session, except an idea's purge or an edit of an idea's or a plan's `parked` alone (the record keeps its session)",
-        "  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (cancel its waves instead), and `approved` `yes` on a parked plan (unpark it first): nothing is written",
+        "  - a call without a calling session; an edit or purge of a record of another brainstorm session, except the purge of an idea or a plan or an edit of its `parked` alone (the record keeps its session)",
+        "  - `parked` `yes` on an approved plan (withdraw the approval first) or a started one (`plans.stop` first), and `approved` `yes` on a parked plan (unpark it first): nothing is written",
         "  - a stale edit (the item changed after `based_on_seq`): nothing is written, the message shows the item's changes since",
         "  - an edit of a specification whose wave reviews, merges or merged: nothing is written; add a new specification for the change. Its `after` alone stays editable until its plan has landed",
         "  - a specification's `after` or `plan_name`, or the rename of a plan, that leaves a malformed line, a goal named twice, the goal itself, an id of no live specification, or a loop of goals or of plans waiting for each other: nothing is written. So a goal that links to a deleted goal cannot be moved, nor its plan renamed, until that link is removed",
@@ -134,7 +134,7 @@ export const BRAINSTORM = namespace({
         "  - a plan's `after`, which older plans linked by: links stand on the specifications",
         "  - `approved` `no` or another `plan_name` on a plan that has started (its `factory_plans` names a store): nothing is written",
         "  - another `plan_name` that a started plan already has: nothing is written",
-        "  - `purge` of a plan that has started and is still running or stuck; a landed or cancelled one can be deleted",
+        "  - `purge` of a plan that has started and is still running or stuck; a landed, cancelled or stopped (`plans.stop`) one can be deleted",
         "  - after the write, when the approved plan cannot start: no specification, an open question on its ideas, a link to no live record, a title that is no conventional commit title, goals that wait for each other, a repository that is no git repository, a reserved plan name, a foreign store or a branch of that name, or no committed factory.yaml on the branch the plan lands on; the item stays written",
       ].join("\n"),
       params: {

@@ -25,7 +25,7 @@ import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams, type WaveUpstream } from "../wave/wave-links.ts";
 import type { WaveFold } from "../wave/wave-record.ts";
 import { storeDependencies } from "../wave/wave-store.ts";
-import { lookBrainstorm, requireBrainstorm, type Brainstorm } from "./brainstorm.ts";
+import { lookBrainstorm, requireBrainstorm, stoppedStores, type Brainstorm } from "./brainstorm.ts";
 import { recordGraph } from "./brainstorm-graph.ts";
 import { readPlanState } from "./plan-state.ts";
 import { planSpecificationOf } from "./plan-store.ts";
@@ -190,10 +190,10 @@ export async function requireStartable(planName: string, approved: ApprovedPlan)
   }
   const cycle = buildsOnCycle(specifications);
   if (cycle !== null) throw refused(`has specifications building on each other in a cycle: ${cycle.join(" -> ")}`);
-  const factoryPlans = approved.plan.factory_plans as string[];
+  const ownStores = [...(approved.plan.factory_plans as string[]), ...stoppedStores(approved.plan)];
   for (const repo of new Set(specifications.map((specification) => specification.repo))) {
     const store = storeOf(repo, planName);
-    if (factoryPlans.includes(store)) continue;
+    if (ownStores.includes(store)) continue;
     if ((await ls(store)) !== null) throw refused(`needs the store ${store}, which exists and is no store of this plan`);
     await requireCentralBranchFree(repo, planName, await storeTarget(approved, repo));
   }

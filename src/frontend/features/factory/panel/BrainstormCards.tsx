@@ -4,8 +4,9 @@
 "use client"
 
 import { useState, type KeyboardEvent, type ReactNode } from "react"
-import { Archive, ArchiveRestore, Pencil, Trash2, X } from "lucide-react"
+import { Archive, ArchiveRestore, Pencil, Square, Trash2, X } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { ConfirmDialog } from "@/components/ui/Dialog"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { TreeActionButton } from "@/components/ui/file-tree/FileTree"
 import { InlineText } from "@/components/ui/InlineText"
@@ -102,35 +103,59 @@ export function Dot({ dot, className }: { dot: OverviewDot; className?: string }
   )
 }
 
-/** `editor` replaces the record's row while it is renamed, else false; `purge` deletes at once, without asking. */
-function useRecordEditing(entry: RecordEntry, actions: OverviewActions): { editor: ReactNode; rename: () => void; purge: () => void } {
+interface RecordEditing {
+  /** Replaces the record's row while it is renamed, else false. */
+  editor: ReactNode
+  /** Asks before a plan is stopped or deleted; belongs beside the row. */
+  dialog: ReactNode
+  /** What the record's state allows: a plan being built is stopped, any other record deleted. */
+  rowActions: RowAction[]
+}
+
+/** `plan`: the card of a plan's record. */
+function useRecordEditing(entry: RecordEntry, actions: OverviewActions, plan?: PlanCard): RecordEditing {
   const [renameOpened, setRenameOpened] = useState<RecordEntry | null>(null)
   const editor = renameOpened !== null && (
     <InlineText startEditing withReason label="Rename" value={titleOf(entry)} className="block"
       onSave={(typed, reason) => saveText({ entry, opened: renameOpened, field: EDITABLE_FIELDS[entry.record].title, isLines: false, actions }, typed, reason)}
       onDone={() => setRenameOpened(null)} />
   )
-  return { editor, rename: () => setRenameOpened(entry), purge: () => void actions.run(() => actions.brainstorm.purge(entry.record, entry.item.id)) }
+  const [isAsking, setIsAsking] = useState(false)
+  const isBuilding = plan?.isBuilding === true
+  const remove = () => void actions.run(() => isBuilding ? actions.brainstorm.stop(plan.id) : actions.brainstorm.purge(entry.record, entry.item.id))
+  const removal = isBuilding ? { icon: Square, label: "Stop" } : { icon: Trash2, label: "Delete" }
+  const dialog = plan !== undefined && (
+    <ConfirmDialog open={isAsking} icon={removal.icon} title={`${removal.label} ${plan.title}?`} confirmLabel={removal.label}
+      body={isBuilding ? "Running work ends and the plan moves back to Planning. Finished work is kept." : "The plan and its specifications are deleted for good. Code already built stays."}
+      onConfirm={() => { setIsAsking(false); remove() }} onCancel={() => setIsAsking(false)} />
+  )
+  const canRename = plan?.hasStarted !== true
+  const rowActions = actions.brainstorm.isReadOnly ? [] : [
+    ...(canRename ? [{ icon: Pencil, label: "Rename", onClick: () => setRenameOpened(entry) }] : []),
+    { ...removal, onClick: plan === undefined ? remove : () => setIsAsking(true) },
+  ]
+  return { editor, dialog, rowActions }
 }
 
-/** A record's row, with buttons to rename and delete it on hover. */
-export function RecordRow({ entry, actions, extraButtons, className, children }: {
+/** A record's row, with buttons to rename and delete it on hover; `plan` as in `useRecordEditing`. */
+export function RecordRow({ entry, plan, actions, extraButtons, className, children }: {
   entry: RecordEntry
+  plan?: PlanCard
   actions: OverviewActions
   extraButtons?: ReactNode
   className?: string
   children: ReactNode
 }) {
-  const { editor, rename, purge } = useRecordEditing(entry, actions)
+  const { editor, dialog, rowActions } = useRecordEditing(entry, actions, plan)
   if (editor) return editor
   return (
     <div className={cn(ROW_CLASS, className)}>
       {children}
       {!actions.brainstorm.isReadOnly && <div className={HOVER_ACTIONS_CLASS}>
         {extraButtons}
-        <TreeActionButton icon={Pencil} label="Rename" onClick={rename} />
-        <TreeActionButton icon={Trash2} label="Delete" onClick={purge} danger />
+        {rowActions.map((action) => <TreeActionButton key={action.label} {...action} danger={action.label !== "Rename"} />)}
       </div>}
+      {dialog}
     </div>
   )
 }
@@ -430,7 +455,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   const openDocument = () => actions.onOpenDocument({ documentId: card.id, tab: OVERVIEW_TAB, view })
   const openSpecification = (specification: BrainstormSpecification) => actions.onOpenDocument({ documentId: card.id, tab: specification.id, view })
   const hasOpenQuestions = card.dot === "needsYou" && card.openQuestions.length > 0
-  const { editor, rename, purge } = useRecordEditing(recordOf(card), actions)
+  const { editor, dialog, rowActions } = useRecordEditing(recordOf(card), actions, card.kind === "plan" ? card : undefined)
   const viewAction = useTreeViewAction()
   const parkAction = parkActionOf(card, actions)
   const titleRow = {
@@ -438,7 +463,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
     meta: card.kind === "plan" && card.hasStarted && cardFacts(card),
     actions: [
       ...(card.kind === "plan" && viewAction ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
-      ...(actions.brainstorm.isReadOnly ? [] : [{ icon: Pencil, label: "Rename", onClick: rename }, { icon: Trash2, label: "Delete", onClick: purge }]),
+      ...rowActions,
     ],
   }
   const isUnstartedPlan = card.kind === "plan" && !card.hasStarted
@@ -459,6 +484,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
         ? <PlanTree tree={card.tree} unloadedPart={card.isLoaded ? undefined : <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />} planTitle={card.title} planHeader={titleRow} planHeaderEditor={editor || undefined} belowPlanRow={hasBelowTitle ? belowTitle : undefined}
           onOpenSpecification={openSpecification} />
         : <>{editor || <StatusCardHead {...titleRow} />}<IdeaFactsLine card={card} actions={actions} />{belowTitle}<AgentRows agents={card.agents} /></>}
+      {dialog}
     </StatusCard>
   )
 }
