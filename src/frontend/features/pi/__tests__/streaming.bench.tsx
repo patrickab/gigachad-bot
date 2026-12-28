@@ -15,7 +15,10 @@ import { configureClient, liveThread } from "@/lib/client"
 import type { TranscriptItem, UiPart } from "@/lib/domain/threads"
 import { TabContext } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
-import { assistantItem, backend, type EventBody, installFakeThreadBackend, PI_HARNESS, PI_MODEL_PROPS, PI_TAB, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { backend, type EventBody, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { assistantItem, threadSummary } from "@/__tests__/threadFixtures"
+import { PI_MODEL_PROPS } from "./piFixtures"
 
 // Before the imports: React looks for the page as it loads
 await vi.hoisted(async () => {
@@ -261,7 +264,7 @@ let heldFrame: (() => void) | null = null
 function setUpPage() {
   installFakeThreadBackend()
   const answerFetch = globalThis.fetch
-  // Checkpoints and UI-only parts, which `fakeThreadBackend` answers empty
+  // Checkpoints and UI-only parts of the mounted thread
   vi.stubGlobal("fetch", (input: RequestInfo | URL, init?: RequestInit) => {
     const path = new URL(String(input instanceof Request ? input.url : input)).pathname
     const answer = extraAnswers.get(path.split("/").at(-1)!)
@@ -299,7 +302,7 @@ async function mountTab(threadId: string, { items, uiParts }: BenchmarkTranscrip
   const slots = { thinking: slotOf(), model: slotOf(), usage: slotOf(), brainstorm: null, panels: null }
   const root = createRoot(page)
   flushSync(() => root.render(
-    <TabContext.Provider value={PI_TAB}>
+    <TabContext.Provider value={fakeTabContext()}>
       <PiTab onFolder={noop} onOpenThread={noop} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={PI_MODEL_PROPS} slots={slots} />
     </TabContext.Provider>,
   ))

@@ -3,7 +3,8 @@ import { cleanup, renderHook, waitFor } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
 import type { ContextBreakdown, Harness } from "@/lib/domain/threads"
 import { useThreadContextBreakdown } from "../useThreadContextBreakdown"
-import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 const harness = (id: string, capabilities: string[]): Harness => ({ id, label: id, capabilities, available: true, models: [] } as Harness)
 

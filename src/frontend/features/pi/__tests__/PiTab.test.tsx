@@ -14,7 +14,8 @@ import { frontThread } from "../frontThread"
 import { PiTab, useLaunchHarness, type CarriedDraft } from "../PiTab"
 import { PiWorkspacePicker } from "../PiWorkspacePicker"
 import { ThreadView, type ThreadViewProps } from "../ThreadView"
-import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { THREAD_DEFAULTS, backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 vi.mock("../ThreadView", async (importOriginal) => {
   const actual = await importOriginal<typeof import("../ThreadView")>()

@@ -6,7 +6,8 @@ import { BtwPanel } from "../BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "../btw"
 import type { ThreadItem, ThreadStatus, ThreadSummary, Transcript } from "@/lib/client"
 import { useThreadSideQuestion } from "../useThreadSideQuestion"
-import { backend, bodiesOf, FakeSocket, installFakeThreadBackend, resetFakeThreadBackend, threadSummary, userItem } from "./fakeThreadBackend"
+import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary, userItem } from "@/__tests__/threadFixtures"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
@@ -136,7 +137,7 @@ describe("reading earlier side questions", () => {
     await act(() => ask("/btw new question"))
 
     answerList()
-    act(() => FakeSocket.instances.at(-1)!.open())
+    socket()
 
     expect(await screen.findByText("Earlier (1)")).toBeTruthy()
     expect(screen.getByText("new question")).toBeTruthy()

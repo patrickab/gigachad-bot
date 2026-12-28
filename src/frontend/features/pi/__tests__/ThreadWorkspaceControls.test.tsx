@@ -12,7 +12,8 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal
 import { AgentWindowContext } from "@/features/factory/panel/agentWindow"
 import "@/components/content/markdown/MarkdownRenderer"
 import { ThreadWorkspaceControls } from "../ThreadWorkspaceControls"
-import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary } from "./fakeThreadBackend"
+import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket } from "@/__tests__/threadBackend"
+import { threadSummary } from "@/__tests__/threadFixtures"
 
 const OPEN: ThreadWorkspace = {
   id: "w1", title: "Session", repo: "/w/repo", branch: "ws/session", target: "master", path: "/w/worktrees/repo/1",

@@ -6,7 +6,10 @@ import { liveThread, type ThreadItem, type Transcript } from "@/lib/client"
 import { TabContext } from "@/contexts/TabContext"
 import { PiTab } from "../PiTab"
 import { ThreadTranscript } from "../ThreadTranscript"
-import { assistantItem, backend, type FakeSocket, installFakeThreadBackend, PI_HARNESS, PI_MODEL_PROPS, PI_TAB, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { backend, installFakeThreadBackend, PI_HARNESS, resetFakeThreadBackend, socket, type ThreadSocket } from "@/__tests__/threadBackend"
+import { assistantItem, threadSummary, userItem } from "@/__tests__/threadFixtures"
+import { PI_MODEL_PROPS } from "./piFixtures"
 
 const { renders, stable } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
@@ -77,7 +80,7 @@ async function streamingTab(threadId: string) {
   const topBar = document.body.appendChild(document.createElement("div"))
   const slots = { thinking: topBar.appendChild(document.createElement("div")), model: topBar.appendChild(document.createElement("div")), usage: topBar.appendChild(document.createElement("div")), brainstorm: null, panels: null }
   const tabWhile = (isActive: boolean) => (
-    <TabContext.Provider value={{ ...PI_TAB, isActive }}>
+    <TabContext.Provider value={fakeTabContext({}, { isActive })}>
       <PiTab onFolder={() => {}} onOpenThread={() => {}} view={{ repo: "/w/repo", threadId }} onViewChange={noop} modelProps={PI_MODEL_PROPS} slots={slots} />
     </TabContext.Provider>
   )
@@ -98,7 +101,7 @@ function toolOutputOf(threadId: string, callId: string): string | undefined {
 type StreamStep = () => Promise<void>
 
 /** Text deltas that grow the live turn's answer. */
-function deltaStream(thread: FakeSocket, threadId: string): StreamStep {
+function deltaStream(thread: ThreadSocket, threadId: string): StreamStep {
   let answer = ""
   return async () => {
     answer += "b"
@@ -108,7 +111,7 @@ function deltaStream(thread: FakeSocket, threadId: string): StreamStep {
 }
 
 /** Starts a tool call in the live turn and streams its output. */
-function toolOutputStream(thread: FakeSocket, threadId: string): StreamStep {
+function toolOutputStream(thread: ThreadSocket, threadId: string): StreamStep {
   thread.emit(threadId, { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
   let line = 0
   return async () => {
@@ -120,7 +123,7 @@ function toolOutputStream(thread: FakeSocket, threadId: string): StreamStep {
 }
 
 /** `toolOutputStream` with the tool call opened, each step waiting until its output shows. */
-async function shownToolOutputStream(thread: FakeSocket, threadId: string): Promise<StreamStep> {
+async function shownToolOutputStream(thread: ThreadSocket, threadId: string): Promise<StreamStep> {
   const sendOutput = toolOutputStream(thread, threadId)
   fireEvent.click(await screen.findByRole("button", { name: /Shell.*make/ }))
   return async () => {
