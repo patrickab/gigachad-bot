@@ -1471,12 +1471,22 @@
           "description": "A path inside the git repository. Default: the current directory"
         },
         "record": {
-          "type": "string",
-          "description": "idea, question, decision, plan or specification"
+          "enum": [
+            "idea",
+            "question",
+            "decision",
+            "plan",
+            "specification",
+            "point",
+            "feedback"
+          ]
         },
         "op": {
-          "type": "string",
-          "description": "add, edit or purge"
+          "enum": [
+            "add",
+            "edit",
+            "purge"
+          ]
         },
         "id": {
           "type": "string",
@@ -1488,8 +1498,28 @@
         },
         "data": {
           "type": "object",
-          "additionalProperties": {},
-          "description": "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings"
+          "properties": {
+            "architect": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "approved": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            },
+            "parked": {
+              "enum": [
+                "yes",
+                "no"
+              ]
+            }
+          },
+          "description": "The record's field values (add; edit: only those to change); lines fields (`today`, `requirements`, `constraints`, `from`, `after`) are arrays of single-line strings",
+          "additionalProperties": true
         },
         "reason": {
           "type": "string",
