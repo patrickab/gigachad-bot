@@ -103,7 +103,7 @@ function Figure({ label, value, detail }: { label: string; value: string; detail
   const valueClass = value === NOT_RECORDED ? "font-sans text-ink-faint" : "font-mono tabular-nums text-ink"
   return (
     <div className="flex items-baseline gap-2">
-      <dt className="min-w-0 flex-1 truncate font-sans text-[10px] text-ink-muted" title={label}>{label}</dt>
+      <dt className="min-w-0 flex-1 truncate font-sans text-[10px] text-ink-muted">{label}</dt>
       <dd className={`text-[12px] ${valueClass}`}>{value}</dd>
       {detail !== undefined && <dd className="font-mono text-[10px] tabular-nums text-ink-faint">{detail}</dd>}
     </div>

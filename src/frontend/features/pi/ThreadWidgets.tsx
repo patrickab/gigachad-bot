@@ -192,7 +192,7 @@ registerUiPartRenderer(WIDGET_ERROR_UI_PART_TOOL, (part, next) => {
   return (
     <p className="my-1 flex items-center gap-1.5 px-1 text-xs text-ink-muted">
       <TriangleAlert size={12} aria-hidden="true" className="shrink-0" />
-      <span className="min-w-0 truncate" title={error.message}>
+      <span className="min-w-0 wrap-break-word">
         Script error in {error.title}: {error.message}{error.isPending && " (sent with your next message)"}
       </span>
     </p>

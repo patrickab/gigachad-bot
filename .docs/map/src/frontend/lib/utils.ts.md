@@ -312,7 +312,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cn`](#interface-cn) | function | ×155 | ×443 |  | `src/frontend/lib/utils.ts:6-8` |
+| [`cn`](#interface-cn) | function | ×155 | ×440 |  | `src/frontend/lib/utils.ts:6-8` |
 | [`errorMessage`](#interface-errorMessage) | function | ×70 | ×95 | `fallback` unless `cause` is an `Error` with a non-empty message. | `src/frontend/lib/utils.ts:31-33` |
 | [`describeError`](#interface-describeError) | function | ×55 | ×75 |  | `src/frontend/lib/utils.ts:26-28` |
 | [`isRecord`](#interface-isRecord) | function | ×18 | ×56 | Whether `value` is an object, not null or an array; the value type `V` is not checked. | `src/frontend/lib/utils.ts:74-76` |
@@ -330,7 +330,7 @@ Facts:
 
 <a id="interface-cn"></a>
 
-**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×443 uses
+**`cn`** · `src/frontend/lib/utils.ts:6-8` · function · ×155 files · ×440 uses
 
 ```ts
 export function cn(...inputs: ClassValue[])

@@ -79,7 +79,6 @@ function WaveButton({ wave, onOpenWave }: { wave: SummaryWave; onOpenWave: OpenW
   return (
     <button
       type="button"
-      title={`Analytics of ${wave.tag}`}
       onClick={() => onOpenWave({ id: wave.wave, tag: wave.tag })}
       className="min-w-0 max-w-full truncate rounded px-1 text-left text-[11px] text-ink underline decoration-ink-faint underline-offset-2 hover:bg-hover"
     >

@@ -50,9 +50,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BROWSER_TAB_ID`](#interface-BROWSER_TAB_ID) | constant | ×1 | ×3 |  | `src/frontend/features/pi/BrowserPanel.tsx:12` |
-| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:201-207` |
+| [`BrowserTab`](#interface-BrowserTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:200-206` |
 | [`PANEL_BUTTON_CLASS`](#interface-PANEL_BUTTON_CLASS) | constant | ×1 | ×1 |  | `src/frontend/features/pi/BrowserPanel.tsx:18` |
-| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | `onShownChange` hears whether the panel has a size: it has none in a hidden tab. | `src/frontend/features/pi/BrowserPanel.tsx:174-199` |
+| [`BrowserPanel`](#interface-BrowserPanel) | function | ×0 | ×0 | `onShownChange` hears whether the panel has a size: it has none in a hidden tab. | `src/frontend/features/pi/BrowserPanel.tsx:173-198` |
 
 <a id="interface-BROWSER_TAB_ID"></a>
 
@@ -64,7 +64,7 @@ export const BROWSER_TAB_ID
 
 <a id="interface-BrowserTab"></a>
 
-**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:201-207` · function · ×1 files · ×1 uses
+**`BrowserTab`** · `src/frontend/features/pi/BrowserPanel.tsx:200-206` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null })
@@ -80,7 +80,7 @@ export const PANEL_BUTTON_CLASS
 
 <a id="interface-BrowserPanel"></a>
 
-**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:174-199` · function · ×0 files · ×0 uses
+**`BrowserPanel`** · `src/frontend/features/pi/BrowserPanel.tsx:173-198` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProps)

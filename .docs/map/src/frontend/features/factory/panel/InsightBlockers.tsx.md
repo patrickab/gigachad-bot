@@ -46,7 +46,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`BlockerViews`](#interface-BlockerViews) | function | ×1 | ×1 | Failed calls by tool and role, and the waiting share per role. | `src/frontend/features/factory/panel/InsightBlockers.tsx:32-44` |
-| [`ErrorLogView`](#interface-ErrorLogView) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightBlockers.tsx:166-178` |
+| [`ErrorLogView`](#interface-ErrorLogView) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightBlockers.tsx:165-177` |
 
 <a id="interface-BlockerViews"></a>
 
@@ -64,7 +64,7 @@ Failed calls by tool and role, and the waiting share per role.
 
 <a id="interface-ErrorLogView"></a>
 
-**`ErrorLogView`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:166-178` · function · ×1 files · ×1 uses
+**`ErrorLogView`** · `src/frontend/features/factory/panel/InsightBlockers.tsx:165-177` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ErrorLogView({ errors, openAgentWindow }: { errors: ErrorLog | null; openAgentWindow: OpenAgentWindow | null }): ReactNode

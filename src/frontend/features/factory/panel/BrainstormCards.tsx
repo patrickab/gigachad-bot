@@ -434,7 +434,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
   const viewAction = useTreeViewAction()
   const parkAction = parkActionOf(card, actions)
   const titleRow = {
-    title: card.title, label: card.title, hint: card.title, mark: <Dot dot={card.dot} />, isShown, onOpen: openDocument,
+    title: card.title, label: card.title, mark: <Dot dot={card.dot} />, isShown, onOpen: openDocument,
     meta: card.kind === "plan" && card.hasStarted && cardFacts(card),
     actions: [
       ...(card.kind === "plan" && viewAction ? [viewAction] : []), ...(parkAction ? [parkAction] : []),
@@ -467,7 +467,7 @@ export function OverviewCardView({ card, isShown, refusal, onDismissRefusal, act
 export function FastLaneCardView({ card }: { card: FastLaneCard }) {
   const viewAction = useTreeViewAction()
   const header = {
-    title: <ConventionalTitle title={card.title} />, hint: card.title, mark: <Dot dot={card.dot} />, actions: viewAction ? [viewAction] : [],
+    title: <ConventionalTitle title={card.title} />, mark: <Dot dot={card.dot} />, actions: viewAction ? [viewAction] : [],
     meta: ["fast lane", card.stateLabel, card.cost !== null && card.cost > 0 && formatCost(card.cost)].filter(Boolean).join(" · "),
   }
   return (

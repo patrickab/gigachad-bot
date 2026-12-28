@@ -127,7 +127,7 @@ Any single agent (coder, orchestrator, reviewer, architect, scout) opens as a pa
 | [`OpenAgentWindow`](factory/panel/agentWindow.ts.md#interface-OpenAgentWindow) | type | ×1 | ×1 | Takes the factory's handle of the agent: `coder:&lt;taskId>`, `orchestrator:&lt;waveId>`, ... | `src/frontend/features/factory/panel/agentWindow.ts:10` |
 | [`PlanDiscussion`](factory/panel/BrainstormDocument.tsx.md#interface-PlanDiscussion) | interface | ×1 | ×2 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
 | [`SessionFactory`](factory/panel/useSessionWaves.ts.md#interface-SessionFactory) | interface | ×1 | ×5 |  | `src/frontend/features/factory/panel/useSessionWaves.ts:11-23` |
-| [`SlimTreeContext`](factory/panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:54` |
+| [`SlimTreeContext`](factory/panel/PlanTree.tsx.md#interface-SlimTreeContext) | constant | ×1 | ×2 | Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. | `src/frontend/features/factory/panel/PlanTree.tsx:52` |
 | [`WAITING_STATES`](factory/states.ts.md#interface-WAITING_STATES) | constant | ×1 | ×1 | States that wait on the supervisor or the user. | `src/frontend/features/factory/states.ts:26` |
 | [`WaveAnalytics`](factory/panel/WaveAnalytics.tsx.md#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` |
 | [`knownState`](factory/states.ts.md#interface-knownState) | function | ×1 | ×1 | `unknown` for a state only an older factory stored. | `src/frontend/features/factory/states.ts:13-15` |
@@ -364,7 +364,7 @@ The chat a document is discussed with.
 export interface SessionFactory
 ```
 
-**`SlimTreeContext`** · `src/frontend/features/factory/panel/PlanTree.tsx:54` · constant · ×1 files · ×2 uses
+**`SlimTreeContext`** · `src/frontend/features/factory/panel/PlanTree.tsx:52` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const SlimTreeContext

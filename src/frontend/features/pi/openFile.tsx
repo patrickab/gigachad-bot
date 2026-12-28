@@ -82,7 +82,6 @@ function OpenFileRow({ path }: { path: string }) {
         type="button"
         disabled={!fileLinks}
         onClick={() => fileLinks?.open(path)}
-        title={path}
         className="flex items-center gap-1.5 rounded px-1 py-0.5 text-left hover:text-ink disabled:hover:text-ink-muted"
       >
         <FileText size={12} aria-hidden="true" className="shrink-0" />

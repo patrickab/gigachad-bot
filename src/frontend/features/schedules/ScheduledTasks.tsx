@@ -168,7 +168,7 @@ function TaskRow({ task, now, shownId, onOpen, onChange }: TaskRowProps & { task
   }
   const toggle = { icon: enabled ? Pause : Power, label: `${enabled ? "Pause" : "Resume"} ${title}`, onClick: () => void onChange(() => enableScheduledTask(task.id, !enabled)) }
   return (
-    <ListRow title={title} label={`Open ${title}`} hint={[`${task.scheduleText} · ${placeOf(task)}`, lastRun?.error].filter(Boolean).join("\n")}
+    <ListRow title={title} label={`Open ${title}`} note={lastRun?.error}
       mark={lastRun && <StatusDot tone={RUN_TONE[lastRun.status]} label={`Last run ${lastRun.status}`} />} end={timeOf(task, now)}
       isMuted={!enabled} isShown={task.id === shownId} onOpen={() => onOpen(task.id, title)}
       actions={[
@@ -199,9 +199,10 @@ function Runs({ task, isShown, onOpenThread }: { task: ScheduledTask; isShown: b
       <ErrorText>{readError}</ErrorText>
       <ul className="-mx-2 max-h-52 overflow-y-auto">
         {runs?.map(({ id, status, startedAt, error, threadId }) => <li key={id}>
-          <ListRow label={`Open run of ${dayAndTime(startedAt, now)}, ${status}`} hint={error ?? undefined} mark={<StatusDot tone={RUN_TONE[status]} label={status} />}
-            title={<>{dayAndTime(startedAt, now)}<span className={cn("ml-3", error ? "text-danger" : "text-ink-subtle")}>{error ?? status}</span></>}
+          <ListRow label={`Open run of ${dayAndTime(startedAt, now)}, ${status}`} mark={<StatusDot tone={RUN_TONE[status]} label={status} />}
+            title={<>{dayAndTime(startedAt, now)}<span className="ml-3 text-ink-subtle">{status}</span></>}
             onOpen={threadId ? () => onOpenThread(threadId) : undefined} />
+          {error && <p className="px-2 pb-1 text-xs text-danger">{error}</p>}
         </li>)}
       </ul>
     </EditorSection>

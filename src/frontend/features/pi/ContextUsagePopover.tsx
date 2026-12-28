@@ -136,7 +136,7 @@ function PartRow({ part, total, highlight, onHighlight }: {
 function DetailLine({ detail, unmeasured }: { detail: ContextDetail; unmeasured?: boolean }) {
   return (
     <li className="flex h-5 items-center gap-2 text-[11px]">
-      <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle" title={detail.name}>{detail.name}</span>
+      <span className="min-w-0 flex-1 truncate text-left font-mono text-ink-subtle">{detail.name}</span>
       <span className="shrink-0 font-mono tabular-nums text-ink-muted">{!unmeasured && formatTokens(detail)}</span>
     </li>
   )

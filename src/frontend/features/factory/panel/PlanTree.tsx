@@ -6,8 +6,6 @@
 
 import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
 import { useUserSetting } from "@/lib/settings/userSettings"
-import { createPortal } from "react-dom"
-import { surfaceClass } from "@/components/ui/PillPopover"
 import { ChartGantt, Hash } from "lucide-react"
 import {
   ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX as LINE_HEIGHT_PX, TREE_META_TEXT, TREE_ROW, TreeChevron, TreeLead, TreeMark,
@@ -352,44 +350,10 @@ export function ConventionalTitle({ title, className }: { title: string; classNa
     </span>
   )
 }
-const HOVER_DELAY_MS = 300
 
-/** Shows the whole title in a hover card while it is cut off. */
 function SpecTitle({ title, onOpen, className }: { title: string; onOpen?: () => void; className?: string }) {
-  const ref = useRef<HTMLElement | null>(null)
-  const timer = useRef<ReturnType<typeof setTimeout> | null>(null)
-  const [anchor, setAnchor] = useState<{ left: number; top: number; width: number } | null>(null)
-  const show = () => {
-    const element = ref.current
-    if (element === null || element.scrollWidth <= element.clientWidth) return
-    timer.current = setTimeout(() => {
-      const rect = element.getBoundingClientRect()
-      setAnchor({ left: rect.left, top: rect.bottom + 4, width: Math.max(rect.width, 280) })
-    }, HOVER_DELAY_MS)
-  }
-  const hide = () => {
-    if (timer.current !== null) clearTimeout(timer.current)
-    timer.current = null
-    setAnchor(null)
-  }
-  const handlers = { onMouseEnter: show, onMouseLeave: hide }
-  // Portalled, else the tree's horizontal scroll clips it
-  const card = anchor !== null && createPortal(
-    <div role="tooltip" style={{ position: "fixed", left: anchor.left, top: anchor.top, maxWidth: Math.min(anchor.width, 480) }}
-      className={cn(surfaceClass, "pointer-events-none z-50 px-3 py-2 font-sans text-xs leading-relaxed text-ink-muted")}>
-      {title}
-    </div>,
-    document.body,
-  )
-  return (
-    <>
-      {onOpen !== undefined
-        ? <button ref={(node) => { ref.current = node }} type="button" role="link" {...handlers} onClick={onOpen}
-            className={cn(BRANCH_TITLE, "text-left hover:text-ink hover:underline", className)}>{title}</button>
-        : <span ref={(node) => { ref.current = node }} {...handlers} className={cn(BRANCH_TITLE, className)}>{title}</span>}
-      {card}
-    </>
-  )
+  if (onOpen === undefined) return <span className={cn(BRANCH_TITLE, className)}>{title}</span>
+  return <button type="button" role="link" onClick={onOpen} className={cn(BRANCH_TITLE, "text-left hover:text-ink hover:underline", className)}>{title}</button>
 }
 
 function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpecification, focusId, axis, nowMs }: {

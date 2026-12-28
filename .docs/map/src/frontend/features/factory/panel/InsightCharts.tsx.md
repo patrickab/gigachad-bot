@@ -37,7 +37,7 @@ Invariants:
 | --- | --- | --- | --- | --- | --- |
 | [`NOT_RECORDED`](#interface-NOT_RECORDED) | constant | ×5 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:19` |
 | [`presentEntries`](#interface-presentEntries) | function | ×5 | ×9 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:28-30` |
-| [`StackedBarChart`](#interface-StackedBarChart) | function | ×4 | ×6 | A row's length is its segments' sum relative to the largest row sum. | `src/frontend/features/factory/panel/InsightCharts.tsx:116-160` |
+| [`StackedBarChart`](#interface-StackedBarChart) | function | ×4 | ×6 | A row's length is its segments' sum relative to the largest row sum. | `src/frontend/features/factory/panel/InsightCharts.tsx:114-159` |
 | [`StackedRow`](#interface-StackedRow) | interface | ×4 | ×6 | `figure` is the text right of the bar. | `src/frontend/features/factory/panel/InsightCharts.tsx:17` |
 | [`formatShare`](#interface-formatShare) | constant | ×4 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:32` |
 | [`formatRecorded`](#interface-formatRecorded) | function | ×3 | ×8 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:21-23` |
@@ -46,7 +46,7 @@ Invariants:
 | [`ChartPoint`](#interface-ChartPoint) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:9` |
 | [`ChartRow`](#interface-ChartRow) | interface | ×1 | ×4 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:10` |
 | [`StackedSegment`](#interface-StackedSegment) | interface | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:15` |
-| [`TrendChart`](#interface-TrendChart) | function | ×1 | ×3 | `points` come oldest first; a null value is a gap. | `src/frontend/features/factory/panel/InsightCharts.tsx:74-113` |
+| [`TrendChart`](#interface-TrendChart) | function | ×1 | ×3 | `points` come oldest first; a null value is a gap. | `src/frontend/features/factory/panel/InsightCharts.tsx:74-111` |
 | [`BarChart`](#interface-BarChart) | function | ×0 | ×0 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:45-51` |
 | [`BoxSummary`](#interface-BoxSummary) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/InsightCharts.tsx:8` |
 
@@ -68,7 +68,7 @@ export function presentEntries<K extends string, V>(record: Partial<Record<K, V>
 
 <a id="interface-StackedBarChart"></a>
 
-**`StackedBarChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:116-160` · function · ×4 files · ×6 uses
+**`StackedBarChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:114-159` · function · ×4 files · ×6 uses
 
 ```tsx
 export function StackedBarChart({ title, rows, formatValue, note }: {
@@ -153,7 +153,7 @@ export interface StackedSegment
 
 <a id="interface-TrendChart"></a>
 
-**`TrendChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:74-113` · function · ×1 files · ×3 uses
+**`TrendChart`** · `src/frontend/features/factory/panel/InsightCharts.tsx:74-111` · function · ×1 files · ×3 uses
 
 ```tsx
 export function TrendChart({ title, points, formatValue }: { title: string; points: TrendPoint[]; formatValue: (value: number) => string }): ReactNode

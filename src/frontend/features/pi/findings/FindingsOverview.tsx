@@ -166,7 +166,7 @@ function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExplorati
             const count = all.filter((finding) => isAtLevel(finding, id)).length
             return (count > 0 || id !== "unrated") && <Tile key={id} label={label} count={count} inkClass={inkClass} isChosen={level === id} onClick={() => setLevel(toggle(level, id))} />
           })}
-          <Tile label="Quick" title="Quick wins: worth a lot for a small fix" count={all.filter((finding) => isQuickWin(source, finding)).length} inkClass="text-ink" isChosen={level === QUICK_WINS} onClick={() => setLevel(toggle(level, QUICK_WINS))} />
+          <Tile label="Quick" count={all.filter((finding) => isQuickWin(source, finding)).length} inkClass="text-ink" isChosen={level === QUICK_WINS} onClick={() => setLevel(toggle(level, QUICK_WINS))} />
         </div>
         <FindingsMap source={source} findings={all} shown={new Set(shown)} category={category} isOpen={isShown} onCategory={(next) => setCategory(toggle(category, next))} onOpen={onOpen} />
         <div className="px-2"><SelectionControls open={shown} /></div>
@@ -201,9 +201,9 @@ function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExplorati
   )
 }
 
-function Tile({ label, title, count, inkClass, isChosen, onClick }: { label: string; title?: string; count: number; inkClass: string; isChosen: boolean; onClick: () => void }) {
+function Tile({ label, count, inkClass, isChosen, onClick }: { label: string; count: number; inkClass: string; isChosen: boolean; onClick: () => void }) {
   return (
-    <button type="button" title={title} aria-pressed={isChosen} disabled={count === 0} onClick={onClick}
+    <button type="button" aria-pressed={isChosen} disabled={count === 0} onClick={onClick}
       className={cn("min-w-0 flex-1 rounded-lg bg-surface-elevated px-2 py-1.5 text-left transition-colors hover:bg-hover disabled:pointer-events-none")}>
       <span className={cn("block text-lg font-semibold leading-6 tabular-nums", count === 0 ? "text-ink-faint" : inkClass)}>{count}</span>{" "}
       <span className={cn("block truncate text-[11px]", isChosen ? "font-medium text-ink" : "text-ink-subtle")}>{label}</span>
@@ -231,7 +231,7 @@ function FindingsMap({ source, findings, shown, category, isOpen, onCategory, on
           {/* A shortcut for the mouse: the cards below are the way for keyboard and screen reader */}
           <span aria-hidden className="flex flex-wrap content-center gap-[3px]">
             {members.map((finding) => (
-              <button key={findingKey(finding)} type="button" tabIndex={-1} title={`${finding.number} ${finding.title}`} onClick={() => onOpen(finding)}
+              <button key={findingKey(finding)} type="button" tabIndex={-1} aria-label={`${finding.number} ${finding.title}`} onClick={() => onOpen(finding)}
                 className={cn("h-2.5 w-2.5 rounded-[3px] transition-opacity hover:opacity-70", levelOf(source, finding).markClass, !shown.has(finding) && "opacity-20", isOpen(finding) && "scale-140")} />
             ))}
           </span>
@@ -266,7 +266,7 @@ function FindingCard({ source, finding, isShown, onOpen }: { source: FindingSour
       footer={<>
         <span className="shrink-0 tabular-nums">{number}</span>
         {isQuickWin(source, finding) && <span className="flex shrink-0 items-center gap-1 text-ink-muted"><Zap aria-hidden className="h-3 w-3" />Quick win</span>}
-        {place !== "" && <span title={place} className="min-w-0 truncate font-mono">{baseName(place)}</span>}
+        {place !== "" && <span className="min-w-0 truncate font-mono">{baseName(place)}</span>}
         {notes !== "" && <span className="min-w-0 truncate">{notes}</span>}
       </>}
     />

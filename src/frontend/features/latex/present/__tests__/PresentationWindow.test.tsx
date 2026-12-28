@@ -178,7 +178,7 @@ describe("PresentationWindow", () => {
     const pdfUrl = fileViewerRawUrl("/decks/midterm/.latex-build/main.ab12cd.view.pdf")
     render(<PresentationWindow pdfUrl={pdfUrl} role="presenter" channel={freshChannel()} />)
     const current = await screen.findByRole("region", { name: "Current slide" })
-    expect(within(current).queryByTitle("Slide video")).toBeNull()
+    expect(within(current).queryByLabelText("Slide video")).toBeNull()
     press("ArrowRight")
     return current
   }
@@ -188,7 +188,7 @@ describe("PresentationWindow", () => {
     const current = await showVideoSlide()
 
     const pause = await within(current).findByRole("button", { name: "Pause slide video" })
-    const video = within(current).getByTitle("Slide video") as HTMLVideoElement
+    const video = within(current).getByLabelText("Slide video") as HTMLVideoElement
     expect(video.src).toBe(fileViewerRawUrl("/decks/midterm/videos/clip.mp4"))
     expect(video.controls).toBe(false)
     expect(video.muted).toBe(false)
@@ -207,7 +207,7 @@ describe("PresentationWindow", () => {
     await within(current).findByRole("button", { name: "Pause slide video" })
     press(" ")
     await waitFor(() => expect(screen.getByText("3 / 3")).toBeTruthy())
-    await waitFor(() => expect(within(current).queryByTitle("Slide video")).toBeNull())
+    await waitFor(() => expect(within(current).queryByLabelText("Slide video")).toBeNull())
   })
 
   it("plays a slide video muted where the browser refuses its sound", async () => {
@@ -215,7 +215,7 @@ describe("PresentationWindow", () => {
     const current = await showVideoSlide()
 
     await within(current).findByRole("button", { name: "Pause slide video" })
-    expect((within(current).getByTitle("Slide video") as HTMLVideoElement).muted).toBe(true)
+    expect((within(current).getByLabelText("Slide video") as HTMLVideoElement).muted).toBe(true)
   })
 
   it("opens the audience window on the presenter's channel by button and by A, then hides the button", async () => {

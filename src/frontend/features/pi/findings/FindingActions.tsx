@@ -163,7 +163,7 @@ export function OpenFindingButtons({ finding }: { finding: FindingRef }) {
   const { isBusy, canFix, fix, dismiss } = useFindingActionsContext()
   const name = describeFindings([finding])
   return <>
-    <ActionButton aria-label={`Fix ${name}`} disabled={isBusy || !canFix} title={canFix ? undefined : "Open a chat of this repository to fix it there"} onClick={() => fix([finding])}>Fix</ActionButton>
+    <ActionButton aria-label={`Fix ${name}`} disabled={isBusy || !canFix} onClick={() => fix([finding])}>Fix</ActionButton>
     <ActionButton aria-label={`Dismiss ${name}`} onClick={() => dismiss([finding])}>Dismiss</ActionButton>
   </>
 }

@@ -2,6 +2,21 @@
 
 # 2026-12-28
 
+## refactor(ui): replace hover tooltips with visible text
+
+*Interactive session*
+
+- Hover tooltips are gone from the app. The composer's send button and links in rendered text keep theirs
+- The reason a scheduled task failed, and why a factory release can't be promoted, now stand on the page
+- Click "N commits not promoted" in the factory overview to list the commits waiting for a release
+
+<details><summary>What changed</summary>
+
+- `title` attributes and hover-only panels were removed or replaced by visible text or accessible labels
+- The hand-over column explanations, exact values in the analytics charts and the titles of the findings map's squares are no longer shown on hover
+
+</details>
+
 ## fix(factory): let a plan belong to the session that recorded it
 
 *Interactive session*

@@ -75,7 +75,7 @@ function creditWindow(credits: readonly ApiCredit[]): ProviderUsageReport["windo
 
 function CreditLines({ credits }: { credits: readonly ApiCredit[] }) {
   return <ul className="mb-1 px-2 text-[10px] text-ink-faint">
-    {credits.map((credit) => <li key={credit.account} className="truncate" title={credit.account}>
+    {credits.map((credit) => <li key={credit.account} className="truncate">
       {credit.is_exhausted ? "API credits used up or key refused" : `API: about $${credit.spent_usd.toFixed(2)} of $${credit.monthly_usd} spent`}
       {credits.length > 1 && ` · ${credit.account}`}
     </li>)}

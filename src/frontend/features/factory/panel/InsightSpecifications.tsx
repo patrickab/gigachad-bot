@@ -20,11 +20,6 @@ function figureColumn(key: string, label: string, value: (row: SpecificationOutc
   return { key, label, sortValue: value, text: (row) => formatRecorded(value(row), format) }
 }
 
-function mapTitle(row: SpecificationOutcome): string | undefined {
-  const map = row.inputs?.repo.map
-  return map && `current ${map.current}, check ${map.check}, stale ${map.stale}, unexplored ${map.unexplored}`
-}
-
 const ID_COLUMN: Column = { key: "id", label: "Specification", sortValue: (row) => row.id, text: (row) => row.id }
 
 const FIGURE_COLUMNS: Column[] = [
@@ -85,9 +80,9 @@ export function SpecificationsTable({ specifications }: { specifications: Specif
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.plan}/${row.id}`}>
-              <td className={`${CELL} text-ink`} title={row.plan}>{ID_COLUMN.text(row)}</td>
+              <td className={`${CELL} text-ink`}>{ID_COLUMN.text(row)}</td>
               {FIGURE_COLUMNS.map((column) => (
-                <td key={column.key} className={FIGURE_CELL} title={column.key === "mapCurrent" ? mapTitle(row) : undefined}>
+                <td key={column.key} className={FIGURE_CELL}>
                   {column.text(row)}
                 </td>
               ))}

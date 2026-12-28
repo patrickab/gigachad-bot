@@ -66,7 +66,7 @@ The first message in an empty tab creates a thread, an agent conversation kept b
 | [`ThreadWidgets.tsx`](pi/ThreadWidgets.tsx.md)                       | Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel. |
 | [`ThreadWorkspaceControls.tsx`](pi/ThreadWorkspaceControls.tsx.md)   | Branch button in a thread's composer row: shows where the session is and how its work gets to the target branch. |
 | [`VideoPreview.tsx`](pi/VideoPreview.tsx.md)                         | Shows the video frames a model was given for a pasted video, with their times and the file's metadata |
-| [`WorktreeNote.tsx`](pi/WorktreeNote.tsx.md)                         | The note in the composer row that a session works in the main checkout because its repository gives no worktrees, with… |
+| [`WorktreeNote.tsx`](pi/WorktreeNote.tsx.md)                         | The note in the composer row that a session works in the main checkout because its repository gives no worktrees. It… |
 | [`ZettelkastenEdit.tsx`](pi/ZettelkastenEdit.tsx.md)                 | Adds a link to the note below a transcript's `edit` or `write` call that changed a zettelkasten note. Importing this… |
 | [`btw.ts`](pi/btw.ts.md)                                             | Rules of `/btw` side questions: recognises the command and rebuilds questions and answers from a hidden forked thread |
 | [`composerInput.ts`](pi/composerInput.ts.md)                         | Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing |

@@ -134,7 +134,6 @@ function SessionButtons({ sessionIds, shownSessionId, onShow }: { sessionIds: st
         <button
           key={sessionId}
           type="button"
-          title={sessionId}
           aria-label={`Open session ${index + 1} of ${sessionIds.length}`}
           aria-pressed={sessionId === shownSessionId}
           onClick={() => onShow(sessionId)}

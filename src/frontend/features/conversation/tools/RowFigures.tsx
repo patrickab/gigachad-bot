@@ -15,7 +15,7 @@ export function RowFigures({ run }: { run: ToolRun | undefined }) {
   const resultChars = run?.result?.shortened?.chars ?? runResultText(run)?.length ?? 0
   return (
     <>
-      <span className="pi-activity-row-tokens" title="Estimated tokens the result adds to the agent's context">
+      <span className="pi-activity-row-tokens">
         {run !== undefined && !isRunning && formatTokenEstimate(resultChars)}
       </span>
       <span className="pi-activity-row-duration">

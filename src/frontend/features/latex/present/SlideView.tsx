@@ -145,7 +145,7 @@ function SlideVideo({ src, box, muted }: { src: string; box: SlideBox; muted: bo
       src={src}
       preload="auto"
       playsInline
-      title="Slide video"
+      aria-label="Slide video"
       onPlay={() => setClipState("playing")}
       // A clip's end fires pause before ended: ended then takes it back to the still
       onPause={() => setClipState("paused")}

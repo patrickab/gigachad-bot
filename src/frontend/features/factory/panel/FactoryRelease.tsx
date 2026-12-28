@@ -5,7 +5,7 @@
 import { useCallback, useId, useState, type ReactNode } from "react"
 import { RefreshCw } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
-import { surfaceClass } from "@/components/ui/PillPopover"
+import { PillPopover, usePillPopover } from "@/components/ui/PillPopover"
 import { useTabActive } from "@/contexts/TabContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
@@ -22,7 +22,7 @@ const plural = (count: number, noun: string) => `${count} ${noun}${count === 1 ?
 /** Why a promotion cannot start now, null when it can. */
 function promotionBlocker(status: FactoryReleaseStatus): string | null {
   if (status.canPromote) return null
-  if (status.promoting) return "A promotion is running"
+  if (status.promoting) return "Promoting the factory to master"
   const { tasks, waves } = status.running
   const runningParts = [tasks > 0 && plural(tasks, "task"), waves > 0 && plural(waves, "wave")].filter(Boolean)
   if (runningParts.length > 0) return `${runningParts.join(" and ")} running`
@@ -84,32 +84,36 @@ export function FactoryReleaseRow({ isShown, children }: {
   )
 }
 
-/** Its tooltip lists the commits waiting and why it is disabled. */
 function PromoteButton({ status, isStarting, onPromote }: { status: FactoryReleaseStatus; isStarting: boolean; onPromote: () => void }) {
-  const tooltipId = useId()
+  const stateId = useId()
   const blocker = isStarting ? "The promotion is starting" : promotionBlocker(status)
   const isEnabled = blocker === null
-  const unlistedCount = status.ahead - status.commits.length
+  const stateText = <span id={stateId}>{blocker ?? `${plural(status.ahead, "commit")} not promoted`}</span>
   return (
-    <div className="group relative">
-      <button type="button" aria-label="Promote the factory release" aria-disabled={!isEnabled} aria-describedby={tooltipId}
+    <div className="flex items-center gap-1 font-sans text-xs text-warning">
+      <button type="button" aria-label="Promote the factory release" aria-disabled={!isEnabled} aria-describedby={stateId}
         onClick={() => { if (isEnabled) onPromote() }}
-        className={cn("flex h-7 w-7 items-center justify-center rounded-md text-warning transition-colors",
+        className={cn("flex h-7 w-7 items-center justify-center rounded-md transition-colors",
           isEnabled ? "hover:bg-hover" : "cursor-not-allowed opacity-60")}>
         <RefreshCw aria-hidden className={cn("h-3.5 w-3.5", status.promoting && "animate-spin motion-reduce:animate-none")} />
       </button>
-      <div id={tooltipId} role="tooltip"
-        className={cn(surfaceClass, "absolute left-0 top-full z-20 mt-1 hidden w-72 flex-col gap-1 p-2 font-sans text-xs text-ink",
-          "group-focus-within:flex group-hover:flex")}>
-        <p className="font-medium">
-          {status.promoting ? "Promoting the factory to master" : `${plural(status.ahead, "commit")} not promoted`}
-        </p>
-        <ul className="flex flex-col gap-0.5 text-ink-muted">
-          {status.commits.map((subject, index) => <li key={index} className="truncate">{subject}</li>)}
-          {unlistedCount > 0 && <li className="text-ink-faint">and {unlistedCount} more</li>}
-        </ul>
-        {blocker !== null && <p className="text-warning">{blocker}</p>}
-      </div>
+      {status.commits.length > 0 ? <WaitingCommits status={status}>{stateText}</WaitingCommits> : stateText}
     </div>
+  )
+}
+
+/** `children` as the trigger that opens the list of commits not promoted. */
+function WaitingCommits({ status, children }: { status: FactoryReleaseStatus; children: ReactNode }) {
+  const popover = usePillPopover()
+  const unlistedCount = status.ahead - status.commits.length
+  return (
+    <PillPopover popover={popover} portal="trigger" placement="below" label="Commits not promoted"
+      triggerLabel="Show the commits not promoted" triggerContent={children} triggerClassName="px-1.5 text-warning"
+      panelClassName="max-h-[min(20rem,var(--panel-space))] w-80 overflow-y-auto p-3 font-sans text-xs text-ink">
+      <ul className="flex flex-col gap-1.5">
+        {status.commits.map((subject, index) => <li key={index} className="break-words">{subject}</li>)}
+        {unlistedCount > 0 && <li className="text-ink-faint">and {unlistedCount} more</li>}
+      </ul>
+    </PillPopover>
   )
 }

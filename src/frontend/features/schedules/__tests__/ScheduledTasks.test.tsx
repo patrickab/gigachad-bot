@@ -57,7 +57,7 @@ afterEach(() => {
 
 it("shows a task with its last failure, pauses it and deletes it only once confirmed", async () => {
   expect(await screen.findByRole("img", { name: "Last run failed" })).toBeTruthy()
-  expect(screen.getByLabelText("Open Report").title).toContain("no worktree free")
+  expect(screen.getByLabelText("Open Report").textContent).toContain("no worktree free")
   fireEvent.click(screen.getByLabelText("Pause Report"))
   await waitFor(() => expect(api.enableScheduledTask).toHaveBeenCalledWith("task-1", false))
   fireEvent.click(screen.getByLabelText("Delete Report"))

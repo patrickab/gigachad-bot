@@ -94,7 +94,6 @@ function OpenPages({ pages }: { pages: BrowserPage[] }) {
       {pages.map((page) => (
         <li
           key={page.id}
-          title={page.url}
           aria-current={page.isActive ? "page" : undefined}
           className={page.isActive ? "max-w-48 shrink-0 truncate text-ink" : "max-w-48 shrink-0 truncate text-ink-subtle"}
         >
