@@ -1,6 +1,9 @@
 # `packages/harness-bridge/src/pi/service/toolLimit.ts`
 
-Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and…
+Takes the sessions and setups whose agent definition limits its tools.
+
+Facts:
+- The methods exist so that an older service rejects them `outdated`: the plain ones would ignore the limit and give the agent every tool
 
 ## Directory
 

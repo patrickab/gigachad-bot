@@ -22,7 +22,7 @@ Invariants:
 - Previews are read only for the highlighted row and its neighbours, and a read is aborted when its row leaves that set
 - The preview cache holds more entries than one highlight reads, else its reads would evict each other
 - Delete acts only on its second press on the same row; any other key disarms it, except Tab and Shift+Tab, which switch the project filter
-- A row is hidden only while its own archive, restore or delete request runs
+- Where a row shows after archive, restore or delete is decided by the shared session list; the picker hides it only while that request runs
 
 State:
 - Read previews with their row version, in a module-level map that outlives the panel; the 10 most recently used are kept

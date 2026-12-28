@@ -14,7 +14,7 @@ Provides:
 - A query names a session when every word stands in its title or full folder path, ignoring case
 
 Invariants:
-- A mark's label is also its rank within a group: renaming a label without the rank list changes which mark a group shows
+- Each mark carries its own rank and a group shows the lowest one, so a new mark needs a rank of its own among the others
 
 Facts:
 - Each mount of a list hook reads the list from the backend again, while the held rows show meanwhile

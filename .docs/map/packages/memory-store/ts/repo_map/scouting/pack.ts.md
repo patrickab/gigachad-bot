@@ -1,6 +1,20 @@
 # `packages/memory-store/ts/repo_map/scouting/pack.ts`
 
-Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
+Writes the files a scout (read-only agent) is to read as parts small enough for one read each.
+
+Consumes:
+- The `repomix` command and the map's content hashes and importers
+
+Provides:
+- Part files that start with each file's content hash, followed by the packed source
+- The files of a group that no file of the map imports
+
+Invariants:
+- The pack is never `--compress`ed, since a scout must see whole source
+- Parts are cut at line ends only, so joined they are the delivered text
+
+Facts:
+- A path that is no file of the map or has no content throws
 
 ## Directory
 

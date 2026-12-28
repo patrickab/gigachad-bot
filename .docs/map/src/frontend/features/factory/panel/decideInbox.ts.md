@@ -43,15 +43,15 @@ Facts:
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](decisionsByNodeId.ts.md)
-- [`src/frontend/features/factory/panel/planGraph/PlanGraph.tsx`](planGraph/PlanGraph.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphDetails.tsx`](planGraph/PlanGraphDetails.tsx.md)
 - [`src/frontend/features/factory/panel/planGraph/planGraphModel.ts`](planGraph/planGraphModel.ts.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecisionItem`](#interface-DecisionItem) | type | ×6 | ×14 |  | `src/frontend/features/factory/panel/decideInbox.ts:32-36` |
+| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×13 |  | `src/frontend/features/factory/panel/decideInbox.ts:32-36` |
 | [`ageLabel`](#interface-ageLabel) | function | ×2 | ×2 | How long an item waits: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/panel/decideInbox.ts:128-136` |
 | [`decisionItems`](#interface-decisionItems) | function | ×2 | ×3 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:82-86` |
 | [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/decideInbox.ts:15` |
@@ -62,7 +62,7 @@ Facts:
 
 <a id="interface-DecisionItem"></a>
 
-**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:32-36` · type · ×6 files · ×14 uses
+**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:32-36` · type · ×5 files · ×13 uses
 
 ```ts
 export type DecisionItem

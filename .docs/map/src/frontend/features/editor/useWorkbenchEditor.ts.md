@@ -12,14 +12,14 @@ Consumes:
 Provides:
 - Changes from outside Neovim are pushed into its buffer and merged there into unsaved edits, on the file's change event or when the owner asks for a fresh read
 - The text it holds per file follows the disk also while no session takes the change (stopped or Neovim off), for a rendered view and a restart
-- Jumping to a line in any file: for a file not shown yet the jump waits for its buffer and the session, in the shown file one the session cannot take is refused with a notice
+- Jumping to a line in any file: the jump waits for the file's buffer and for a session still opening; in the shown file a stopped session refuses it with a notice
 - Refused commands of the owner and files that did not open reach the owner as a notice; a refused push of a disk change does not
 
 Invariants:
 - The session is named after its first file for good; only the buffer's path follows renames
 - The path Neovim shows is kept in a ref, because it must be right before the owner's path catches up
 - Writes run one after another, in the order they were saved
-- The first read waits for the change feed's position, so a change racing the read still arrives as an event
+- A failed open never removes a file from the synced texts: dropping the first file ends the session and its unsaved edits
 
 State:
 - Per open file its text on disk as last read or saved, held both as state and as a ref for callbacks between renders
@@ -28,8 +28,8 @@ Facts:
 - Neovim's saves are written over the base the session names; the stored text the write answers becomes the synced text, reaches the owner's `onSaved` and goes back to the buffer, a refused write changes none of these
 - The push of a disk change ignores the session's answer: withholding the text on a refusal would let a rendered view edit and write back the old text
 - The synced text is not the buffer's text: unsaved edits are only in Neovim
-- A file that cannot open puts the owner back on the file shown before
-- Opening retries on a timer until the session takes the command, reusing the text read on the first try
+- A file that cannot open puts the owner back on the file shown before; the file stays registered, as `open_failed` also reports a failed jump to a line in an open file
+- `open_file` is sent once: the Neovim session holds it while it opens, and a stopped session takes nothing, so its restart shows the file
 - While the session is stopped a newly shown file is neither read nor opened, so its load error shows only after a restart
 - A restart opens the first and the shown file again and drops the other buffers; the unsaved edits of all of them are lost
 - A failed read of a changed file is ignored: the write that completes it reports again

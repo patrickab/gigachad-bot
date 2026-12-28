@@ -1,6 +1,21 @@
 # `src/frontend/features/chat/useEnabledTools.ts`
 
-Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats.
+Keeps which tools the model may call in each tab's chat, starting new chats with the user's last choice.
+
+Consumes:
+- The server's list of offered chat tools
+- The user's saved tool choice in the user settings
+
+Provides:
+- The offered and the enabled tools of the enclosing tab's chat, and toggling one
+- Seeding a tab's tools when its chat starts
+
+State:
+- Enabled tools in the tab's `config.tools`, the last choice in the user setting `enabled_tools`
+
+Facts:
+- `config.tools` is seeded only once the user settings and the offered tools are settled (a failed read counts); until then it is null unless the user toggles a tool
+- `TabManager`'s `showChat` resets `config.tools` to null when another chat opens in the tab, so it is seeded again
 
 ## Directory
 

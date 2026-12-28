@@ -28,6 +28,7 @@ Facts:
 - Ruff's lint selection has no S (bandit) rules and ignores RUF100, so an unused noqa such as S603 is not reported
 - Imports of field types in pydantic models must stay real imports: pydantic resolves annotations at runtime, and ruff is configured for that
 - Tests see src as an import root, so they import lib and backend without a prefix
+- The repository root is an import root of pytest too: it holds `tests`, and puts a worktree's own `tests` ahead of the main checkout's, which the shared .venv lists
 - import-linter ignores TYPE_CHECKING imports on purpose: three cycles exist only through them and are harmless at run time
 - import-linter needs src on PYTHONPATH to find lib and backend
 - host_files may import storage only for lib.storage.changes.UserScope; the check allows any interface module of storage, so this narrower rule is not enforced

@@ -1,6 +1,19 @@
 # `packages/machine-settings/src/test-run-folder.ts`
 
-Preload of every `bun test` run (the `bunfig.toml` of each folder with bun tests, and the root's): the run gets a…
+Preload of `bun test` that gives each run its own temp folder and removes it with the processes left behind.
+
+Consumes:
+- `sh`, `tail` and `/proc`
+
+Provides:
+- A short `TMPDIR` that fits unix socket paths, removed however the run ends
+
+Invariants:
+- A process a test starts must get `process.env` passed on, or it is not found and ended
+
+Facts:
+- It lives in this workspace member because a factory release holds the members and the root's files, never `scripts/`
+- A detached reaper also removes the folder, because Bun runs no exit handler; it finds processes by `TEST_RUN_FOLDER`, and killing the run's whole control group takes it along
 
 ## Directory
 
