@@ -50,7 +50,7 @@ import { waveTaskViews } from "./wave-views.ts";
 import { changeId, git, taskBase, treeDiff, type TaskDiff } from "../base/git.ts";
 import { liveRunners, messageTask, type RunnerEnv } from "../task/launch.ts";
 import { composedPrompt, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
-import { earlierFindingsSection, findingText, newFindings, rejectingText } from "../task/findings.ts";
+import { earlierFindingsSection, findingText, rejectingText } from "../task/findings.ts";
 import { gatesSection, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import type { Exec } from "../base/run.ts";
 import { sessionEntries, sessionFile } from "../agents/agent-runs.ts";
@@ -125,7 +125,13 @@ export function judgedReviews<Review extends { verdict: string }>(reviews: reado
   return reviews.filter((review) => review.verdict !== "failed");
 }
 
-type EarlierVerdict = { label: string; verdict: string; findings: readonly Finding[]; earlier?: readonly EarlierFinding[] };
+type EarlierVerdict = { label: string } & Pick<JudgedReview, "at" | "verdict" | "findings" | "ruled">;
+
+/** The verdict as the reviewer gave it, and that a ruling made an approval of a rejection. */
+function verdictText(review: EarlierVerdict): string {
+  const isApprovedByRuling = review.verdict === "rejected" && isApproved(review);
+  return isApprovedByRuling ? "rejected, approved by the orchestrator's ruling" : review.verdict;
+}
 
 /**
  * A fresh reviewer thread's view of earlier reviews, as text: each one's verdict and what it found, never a diff (a
@@ -133,12 +139,12 @@ type EarlierVerdict = { label: string; verdict: string; findings: readonly Findi
  */
 function earlierReviewLines(reviews: readonly EarlierVerdict[], toSettle: readonly FindingToSettle[]): string[] {
   if (reviews.length === 0) return [];
-  const idsToSettle = new Set(toSettle.map(({ finding }) => finding.id));
-  const verdictLines = reviews.flatMap((review) => [
-    `### ${review.label}: ${review.verdict}`,
-    ...newFindings(review).filter(({ id }) => !idsToSettle.has(id)).map(findingText),
-    "",
-  ]);
+  const listedIds = new Set(toSettle.map(({ finding }) => finding.id));
+  const verdictLines = reviews.flatMap((review) => {
+    const unlisted = review.findings.filter(({ id }) => !listedIds.has(id));
+    for (const { id } of unlisted) listedIds.add(id);
+    return [`### ${review.label}: ${verdictText(review)}`, ...unlisted.map(findingText), ""];
+  });
   return ["", "## Your earlier verdicts", "", ...verdictLines, ...earlierFindingsSection(toSettle), ""];
 }
 
