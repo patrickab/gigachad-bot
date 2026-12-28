@@ -27,6 +27,7 @@ export const NAMESPACE_LOADERS = [
   { prefixes: ["contracts"], load: async () => (await import("./actions-contracts.ts")).CONTRACTS },
   { prefixes: ["decisions"], load: async () => (await import("./actions-decisions.ts")).DECISIONS },
   { prefixes: ["explainers"], load: async () => (await import("./actions-explainers.ts")).EXPLAINERS },
+  { prefixes: ["figures"], load: async () => (await import("./actions-figures.ts")).FIGURES },
   { prefixes: ["gates"], load: async () => (await import("./actions-gates.ts")).GATES },
   { prefixes: ["grants"], load: async () => (await import("./actions-grants.ts")).GRANTS },
   { prefixes: ["graph"], load: async () => (await import("./actions-graph.ts")).GRAPH },

@@ -1693,6 +1693,21 @@
     },
     "mutates": false
   },
+  "figures.export": {
+    "summary": "Answer the figures of finished waves as rows, for programs that keep them",
+    "help": "- Answers {version, release, at, waves, tasks, agents, reviews, gates}: one row per finished wave, per task that left pending, per agent, per review and per recorded gate run\n- Each figure is the one insights and waves.table answer; dollars and ms, unrounded; null or an absent field: unknown, never 0\n- release: the commit of the release that computed the answer, null from a checkout; a wave's launchRelease: the one that ran it\n- Keys stay the same in every later export: wave; wave and task; wave and agent; a review's and a gate run's id\n- Refused (invalid): from is no time",
+    "params": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "ISO time: only the waves that ended at or after it, with all their rows, and the gate runs that ended at or after it, whatever their wave. Default: all"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
   "gates.prove": {
     "summary": "Run a branch's merge_gates in the background before a wave is declared on it",
     "help": "- Runs on a fresh worktree of the branch's tip (hooks.after_create run); a failing step runs once more\n- Ends passed, flaky (passed on the rerun; the failing test names kept) or failing (the step, its output's tail and log path)\n- Reported to the calling Pi session when it ends or is interrupted; elsewhere watch it with tasks.wait {ids}\n- Answers `{proof}`: id, branch, state, steps, flaky, failing, running, interrupted\n- Refused: an empty branch; fails when its runner does not start",

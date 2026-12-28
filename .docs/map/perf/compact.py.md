@@ -12,13 +12,28 @@ Turn every finished day of raw performance records into Parquet and limit how mu
 - [`perf/store.py`](store.py.md)
 - [`src/lib/foundation/machine_settings.py`](../src/lib/foundation/machine_settings.py.md)
 
+## Imported by
+
+- [`perf/factory_records.py`](factory_records.py.md)
+
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`write_parquet`](#interface-write_parquet) | function | ×1 | ×1 | Put `frame` at `path` in one step, once what reached the disk holds all its rows. | `perf/compact.py:84-97` |
 | [`GRACE_PERIOD`](#interface-GRACE_PERIOD) | constant | ×0 | ×0 |  | `perf/compact.py:38` |
 | [`MAX_DETAIL_BYTES`](#interface-MAX_DETAIL_BYTES) | constant | ×0 | ×0 |  | `perf/compact.py:39` |
 | [`compact`](#interface-compact) | function | ×0 | ×0 | Compact the days finished at `now`, then remove the detail beyond the limits. | `perf/compact.py:42-48` |
+
+<a id="interface-write_parquet"></a>
+
+**`write_parquet`** · `perf/compact.py:84-97` · function · ×1 files · ×1 uses
+
+```python
+def write_parquet(frame: pl.DataFrame, path: Path) -> None
+```
+
+Put `frame` at `path` in one step, once what reached the disk holds all its rows.
 
 <a id="interface-GRACE_PERIOD"></a>
 

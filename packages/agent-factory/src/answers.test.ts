@@ -19,6 +19,7 @@ const PACKAGE_ROOT = join(import.meta.dir, "..");
 const ANSWER_ENTRIES = ["./answers", "./answer-samples", "./detail-text"];
 const CLOSED_SET = ["src/answer-samples.ts", "src/answers.ts", "src/detail-text.ts", "src/generated-answers.ts"];
 const SHAPES_PATH = join(import.meta.dir, "answer-shapes.json");
+const FIGURES_SAMPLE_PATH = join(import.meta.dir, "figures-export-sample.json");
 
 const entryFiles = (): string[] => {
   const { exports } = JSON.parse(readFileSync(join(PACKAGE_ROOT, "package.json"), "utf8")) as { exports: Record<string, string> };
@@ -58,6 +59,11 @@ function importClosure(entries: string[]): string[] {
 describe("agent-factory/answers", () => {
   test("the published samples are what the sample builder produces now (rerun `bun scripts/answer-samples.ts`)", () => {
     expect(ANSWER_SAMPLES).toEqual(JSON.parse(JSON.stringify(answerSamples())));
+  });
+
+  test("the committed JSON sample of `figures.export` is what the sample builder produces now", () => {
+    const committed: unknown = JSON.parse(readFileSync(FIGURES_SAMPLE_PATH, "utf8"));
+    expect(committed).toEqual(JSON.parse(JSON.stringify(answerSamples()["figures.export"])));
   });
 
   test("the committed shapes are the published samples' shapes and versions (a removed or retyped path needs its version raised)", () => {

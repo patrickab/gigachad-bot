@@ -127,12 +127,12 @@ Facts:
 | [`MOUNT_REGISTRATION_RETRY_S`](#interface-MOUNT_REGISTRATION_RETRY_S) | constant | ×0 | ×0 |  | `src/backend/server.py:135` |
 | [`M_ARENA_MAX`](#interface-M_ARENA_MAX) | constant | ×0 | ×0 |  | `src/backend/server.py:115` |
 | [`M_TRIM_THRESHOLD`](#interface-M_TRIM_THRESHOLD) | constant | ×0 | ×0 |  | `src/backend/server.py:114` |
-| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:213` |
-| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:248-249` |
-| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:179-209` |
+| [`app`](#interface-app) | constant | ×0 | ×0 |  | `src/backend/server.py:214` |
+| [`healthz`](#interface-healthz) | function | ×0 | ×0 |  | `src/backend/server.py:249-250` |
+| [`lifespan`](#interface-lifespan) | function | ×0 | ×0 |  | `src/backend/server.py:180-210` |
 | [`limit_retained_memory`](#interface-limit_retained_memory) | function | ×0 | ×0 | Make glibc return memory freed after large answers instead of keeping it in an arena per thread. | `src/backend/server.py:121-131` |
 | [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/backend/server.py:93` |
-| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:146-175` |
+| [`start_background_jobs`](#interface-start_background_jobs) | function | ×0 | ×0 | Start the periodic jobs this backend runs, beside what it does for requests. | `src/backend/server.py:146-176` |
 | [`widen_default_executor`](#interface-widen_default_executor) | function | ×0 | ×0 | Give the running loop a default executor that long-lived blocking work cannot exhaust. | `src/backend/server.py:106-110` |
 
 <a id="interface-DEFAULT_EXECUTOR_WORKERS"></a>
@@ -185,7 +185,7 @@ M_TRIM_THRESHOLD
 
 <a id="interface-app"></a>
 
-**`app`** · `src/backend/server.py:213` · constant · ×0 files · ×0 uses
+**`app`** · `src/backend/server.py:214` · constant · ×0 files · ×0 uses
 
 ```python
 app
@@ -193,7 +193,7 @@ app
 
 <a id="interface-healthz"></a>
 
-**`healthz`** · `src/backend/server.py:248-249` · function · ×0 files · ×0 uses
+**`healthz`** · `src/backend/server.py:249-250` · function · ×0 files · ×0 uses
 
 ```python
 async def healthz() -> dict[str, str]
@@ -201,7 +201,7 @@ async def healthz() -> dict[str, str]
 
 <a id="interface-lifespan"></a>
 
-**`lifespan`** · `src/backend/server.py:179-209` · function · ×0 files · ×0 uses
+**`lifespan`** · `src/backend/server.py:180-210` · function · ×0 files · ×0 uses
 
 ```python
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]
@@ -229,7 +229,7 @@ log
 
 <a id="interface-start_background_jobs"></a>
 
-**`start_background_jobs`** · `src/backend/server.py:146-175` · function · ×0 files · ×0 uses
+**`start_background_jobs`** · `src/backend/server.py:146-176` · function · ×0 files · ×0 uses
 
 ```python
 def start_background_jobs() -> BackgroundJobs
