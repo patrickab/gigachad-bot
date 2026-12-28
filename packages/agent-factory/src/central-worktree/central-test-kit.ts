@@ -168,6 +168,6 @@ export async function landingOf(central: CentralBranch): Promise<CentralLanding>
     config,
     recordAs: { kind: "landing", wave: null, plan: null, task: null },
     message: { title: "feat: landed", body: "" },
-    merge: { ref: COMMITS_REF, message: () => "feat: landed", replaced: [] },
+    merge: { ref: COMMITS_REF, message: () => "feat: landed" },
   };
 }

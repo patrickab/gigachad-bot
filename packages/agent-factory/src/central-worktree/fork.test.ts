@@ -36,7 +36,7 @@ describe("forkCentral", () => {
   test("a branch gone on with keeps its commits, also when its record cannot be written", async () => {
     const repo = makeRepo();
     git(repo, "branch", FORK_BRANCH);
-    const own = commitOwnWork({ ...forkOf("chat", repo), worktree: null, sources: [], startedOn: null });
+    const own = commitOwnWork({ ...forkOf("chat", repo), worktree: null, sources: [] });
     const goneOnWith = forkOf("chat", repo, null);
 
     await expect(forkCentral(goneOnWith, () => Promise.reject(new Error("the disk is full")))).rejects.toThrow("the disk is full");

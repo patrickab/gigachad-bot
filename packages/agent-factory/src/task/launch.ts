@@ -126,7 +126,7 @@ export async function coderFirstMessage(payload: StartPayload, cwd: string): Pro
 }
 
 /** Start of every stack commit's subject. */
-export const STACK_SUBJECT = "factory: stack";
+const STACK_SUBJECT = "factory: stack";
 
 /**
  * One commit on the tip of `branch` holding every passed change (`base` commit -> `tree`) merged in, in order, each
@@ -184,8 +184,6 @@ export interface LaunchInput {
   beforeRecord?: (branch: string) => Promise<void>;
   /** The commit the task's branch starts on (a stack commit); default the tip of the target branch, which the task still targets. */
   base?: string;
-  /** The commit the task's change is taken against when its branch starts above it (a conflict task's target tip, for a conflict of an earlier release). */
-  baseSha?: string;
   /** The commit a conflict task merges into the target branch; `base` then holds that merge with its markers (`mergeWithMarkers`). */
   mergesIn?: string;
 }
@@ -218,7 +216,6 @@ export async function launchTask(input: LaunchInput): Promise<TaskRecord> {
     agents,
     ...(input.contracts === undefined ? {} : { prefix: input.contracts.prefix }),
     ...(input.files?.length ? { files: [...input.files] } : {}),
-    ...(input.baseSha === undefined ? {} : { baseSha: input.baseSha }),
     ...(input.mergesIn === undefined ? {} : { mergesIn: input.mergesIn }),
     ...(input.plan ? { plan: input.plan } : {}),
     ...(input.role === undefined ? {} : { role: input.role }),

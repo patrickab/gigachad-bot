@@ -502,19 +502,6 @@ describe("the wave runner", () => {
     expect((await getWave()).detail).toContain("PROVIDER-ERROR");
   }, 30_000);
 
-  test("a change that vanished after a conflict blocks it with reason conflict instead of counting as merged", async () => {
-    const repo = await waveRepo();
-    const head = git(repo, "rev-parse", BRANCH);
-    const main = git(repo, "rev-parse", "main");
-    await appendWaveEvent(WAVE(), { kind: "conflict", phase: "review", key: "conflict-1", head, onto: main, files: ["b.txt"] });
-    git(repo, "branch", "--force", BRANCH, "main");
-    await appendWaveEvent(WAVE(), { kind: "stage", stage: "reviewing", reason: null });
-    await runWave(WAVE());
-    const wave = await getWave();
-    expect([wave.stage, wave.reason, wave.merge]).toEqual(["blocked", "conflict", null]);
-    expect(git(repo, "rev-parse", "main")).toBe(main);
-  });
-
   test("a wave given one task merges with no review event and no fit-pass slot", async () => {
     const repo = await eachWave(["a"], "done");
     waveCommit(repo, "b.txt", "b\n", "feat: add b");
@@ -782,63 +769,6 @@ describe("a wave whose branch solved a conflict with its target by a merge commi
       expect(changedByLanding(repo)).toEqual(["a.txt", "b.txt", "c.txt"]);
     }, 30_000);
   }
-
-  /** Puts the wave's branch on a stack commit: its predecessor adds `pred.txt` and the acceptance test `proof.test.ts`. */
-  async function stackedWave(): Promise<string> {
-    const repo = await waveRepo();
-    const work = join(caseDir, "work-stack");
-    git(repo, "worktree", "add", "--quiet", "--detach", work, "main");
-    writeFileSync(join(work, "proof.test.ts"), "proof\n");
-    const stack = commit(work, "pred.txt", "pred\n", "factory: stack of 1 passed changes");
-    git(repo, "worktree", "remove", work);
-    git(repo, "rebase", "--quiet", "--onto", stack, "main", BRANCH);
-    git(repo, "checkout", "--quiet", "main");
-    await appendWaveEvent(WAVE(), { kind: "start", base: stack });
-    return repo;
-  }
-
-  /** The predecessor lands as a squash, without its acceptance test. */
-  const landPredecessor = (repo: string) => commit(repo, "pred.txt", "pred\n", "feat: Predecessor");
-
-  for (const isTargetMoved of [false, true]) {
-    test(`lands only its own change off its stack commit when ${isTargetMoved ? "the target moved on another file since" : "the branch holds the target"}`, async () => {
-      const repo = await stackedWave();
-      waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
-      landPredecessor(repo);
-      commit(repo, "a.txt", "main's a\n", "main: change a");
-      solveByMerge(repo, "solved a\n");
-      if (isTargetMoved) commit(repo, "d.txt", "d\n", "main: add d");
-      const target = git(repo, "rev-parse", "main");
-      await expectLandsWithoutConflict(repo, isTargetMoved ? approveBranch : approvedForMerge);
-      expect([git(repo, "rev-parse", "main^"), git(repo, "show", "main:a.txt")]).toEqual([target, "solved a"]);
-      expect(changedByLanding(repo)).toEqual(["a.txt", "b.txt", "c.txt"]);
-    }, 30_000);
-  }
-
-  test("keeps its edit of a file the predecessor dropped before landing, and lands no other leftover of it", async () => {
-    const repo = await stackedWave();
-    waveCommit(repo, "pred.txt", "wave's pred\n", "feat: change pred");
-    commit(repo, "d.txt", "d\n", "feat: Predecessor without its files");
-    const work = join(caseDir, "work-sync");
-    git(repo, "worktree", "add", "--quiet", work, BRANCH);
-    git(work, "merge", "--quiet", "--no-edit", "main");
-    git(repo, "worktree", "remove", work);
-    await expectLandsWithoutConflict(repo);
-    expect(changedByLanding(repo)).toEqual(["b.txt", "c.txt", "pred.txt"]);
-    expect(git(repo, "show", "main:pred.txt")).toBe("wave's pred");
-  }, 30_000);
-
-  test("lands its edit of the predecessor's file when the predecessor landed after that merge", async () => {
-    const repo = await stackedWave();
-    waveCommit(repo, "a.txt", "wave's a\n", "feat: change a");
-    waveCommit(repo, "pred.txt", "wave's pred\n", "feat: change pred");
-    commit(repo, "a.txt", "main's a\n", "main: change a");
-    solveByMerge(repo, "solved a\n");
-    landPredecessor(repo);
-    await expectLandsWithoutConflict(repo);
-    expect([git(repo, "show", "main:a.txt"), git(repo, "show", "main:pred.txt")]).toEqual(["solved a", "wave's pred"]);
-    expect(changedByLanding(repo)).toEqual(["a.txt", "b.txt", "c.txt", "pred.txt"]);
-  }, 30_000);
 });
 
 describe("the change the final review reads", () => {

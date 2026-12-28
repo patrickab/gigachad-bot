@@ -305,18 +305,16 @@ describe("waves", () => {
       expect([fold.stage, fold.base, await waveSources(fold)]).toEqual(["building", git(repo, "rev-parse", "main"), []]);
     });
 
-    test("one that an earlier release started on a stack commit lists no sources, nor one whose predecessor's ref is gone", async () => {
+    test("a built predecessor is a source until its ref is gone", async () => {
       const repo = await registeredRepo();
       const p1 = await predecessor(repo, "factory/p1", 1);
       await build(p1);
       const id = WAVE_N(9);
       const main = git(repo, "rev-parse", "main");
-      const stack = git(repo, "commit-tree", "main-factory-p1^{tree}", "-p", main, "-m", "factory: stack");
-      git(repo, "branch", "main-factory-w3", stack);
+      git(repo, "branch", "main-factory-w3", main);
       await createWave({ id, repo, tag: "factory/w3", plan: null, title: "feat: w3", request: "r", branch: "main-factory-w3", target: "main", base: main, after: [p1], origin: null, createdAt: "2026-01-09T00:00:00.000Z", overrides: {} });
       const { fold } = await readWave(id);
       expect(await waveSources(fold)).toHaveLength(1);
-      expect(await waveSources({ ...fold, base: stack })).toEqual([]);
       git(repo, "branch", "-D", "main-factory-p1");
       expect(await waveSources(fold)).toEqual([]);
     });

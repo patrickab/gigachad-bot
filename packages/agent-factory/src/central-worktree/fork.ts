@@ -25,7 +25,7 @@ import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import type { CentralBranch } from "./central.ts";
 
 /** The central branch to create; whether it gets a worktree says `rules.checkout`. */
-export interface CentralFork extends Omit<CentralBranch, "worktree" | "sources" | "startedOn"> {
+export interface CentralFork extends Omit<CentralBranch, "worktree" | "sources"> {
   /**
    * string -> the commit-ish the new branch starts at
    * null -> the branch exists and is gone on with; a failed fork keeps it
@@ -68,7 +68,7 @@ export async function forkCentral<Recorded>(
   if (base !== null && rules.checkout !== "own-worktree") await git(runCommand, repo, ["branch", branch, base]);
   try {
     // A branch just forked builds on its target alone.
-    const central: CentralBranch = { ...identity, sources: [], startedOn: null, worktree: await createCheckout(fork) };
+    const central: CentralBranch = { ...identity, sources: [], worktree: await createCheckout(fork) };
     return record === undefined ? central : await record(central);
   } catch (error) {
     throw withLeftovers(error, await undoFork(fork));
@@ -152,8 +152,8 @@ async function requireNoOpenWork({ repo, branch }: CentralBranch): Promise<void>
 }
 
 /** Cleans up what a cut-off fork left under the name of a new central branch; `refused` when it holds work its target lacks. */
-export async function removeLeftover(leftover: Omit<CentralBranch, "sources" | "startedOn">): Promise<void> {
-  const { isBranchKept } = await cleanUpCentral({ ...leftover, sources: [], startedOn: null });
+export async function removeLeftover(leftover: Omit<CentralBranch, "sources">): Promise<void> {
+  const { isBranchKept } = await cleanUpCentral({ ...leftover, sources: [] });
   const { repo, branch, target } = leftover;
   if (isBranchKept) throw new FactoryError("refused", `${repo} has a branch ${branch} already, with commits ${target} lacks`);
 }

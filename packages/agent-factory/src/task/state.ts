@@ -67,8 +67,6 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
   prefix?: string;
   /** Only in the payload: the wave task's files, whose directories the coder's first message maps. */
   files?: string[];
-  /** The commit the task's change is taken against, when not HEAD at start (a conflict task's target tip, for a conflict of an earlier release). */
-  baseSha?: string;
   /** A conflict task's: the commit its merge brings into the target branch, as a further parent of its commit. */
   mergesIn?: string;
   /** Only in the payload: the memory-store plan the coder's map uses are recorded in; none for a standalone task. */
@@ -76,7 +74,7 @@ export interface StartPayload extends Pick<TaskData, "request" | "title" | "sett
 }
 
 export interface Task extends StartPayload, TaskData {
-  /** The payload's `baseSha`, else HEAD at start. */
+  /** HEAD at start: the commit the task's branch started on. */
   baseSha: string;
 }
 
@@ -460,6 +458,6 @@ export function reviewFeedback(round: number, findings: readonly Finding[], earl
 export function parseStartPayload(text: string): StartPayload {
   const raw = JSON.parse(text) as Partial<StartPayload> | null;
   if (typeof raw?.request !== "string" || raw.request.trim() === "" || typeof raw.title !== "string" || raw.title.trim() === "" || !raw.settings || !raw.agents) throw new Error("the payload needs a request, a title, settings and agents");
-  const { request, title, settings, agents, prefix, files, baseSha, mergesIn, plan, role } = raw;
-  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(baseSha ? { baseSha } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
+  const { request, title, settings, agents, prefix, files, mergesIn, plan, role } = raw;
+  return { request, title, settings, agents, ...(prefix?.trim() ? { prefix } : {}), ...(files?.length ? { files } : {}), ...(mergesIn ? { mergesIn } : {}), ...(plan ? { plan } : {}), ...(role ? { role } : {}) };
 }

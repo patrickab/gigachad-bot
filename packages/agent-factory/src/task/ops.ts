@@ -559,8 +559,8 @@ async function unstartedTask({ session, cwd }: RecordingDeps, { id, start, branc
   return startedTask(payload, { branch, mainBranch: payload.settings.branch, baseSha });
 }
 
-function startedTask({ title, request, settings, agents, baseSha, mergesIn }: StartPayload, taskGitFacts: TaskGit): Task {
-  return { title, request, settings, agents, ...taskGitFacts, baseSha: baseSha ?? taskGitFacts.baseSha, ...(mergesIn === undefined ? {} : { mergesIn }) };
+function startedTask({ title, request, settings, agents, mergesIn }: StartPayload, taskGitFacts: TaskGit): Task {
+  return { title, request, settings, agents, ...taskGitFacts, ...(mergesIn === undefined ? {} : { mergesIn }) };
 }
 
 async function guarded(body: () => Promise<OpResult>): Promise<OpResult> {

@@ -99,7 +99,6 @@ import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { isMapUpdateScout } from "./wave-map-update.ts";
 import { handedOverMessageIds } from "./older-messages.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
-import { isOnStackCommit } from "./wave-queue.ts";
 import { appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
 import type { RunStep, StepDecision, TurnId } from "harness-bridge";
 import { dueOrchestratorNotice, ORCHESTRATOR_NOTICE_TYPE, stepEntry, type SessionEntry } from "../task/output-limits.ts";
@@ -176,19 +175,12 @@ function standingWaves(upstreams: readonly WaveUpstream[]): WaveFold[] {
   return upstreams.flatMap(({ wave }) => (wave === null || wave.stage === "cancelled" ? [] : [wave]));
 }
 
-/**
- * What its branch holds of the waves it comes after not merged yet: their commits, or for a wave an earlier release started a
- * stack commit, which holds their change in its files, not in its history.
- */
-async function upstreamLines(fold: WaveFold, earlierWaves: readonly WaveFold[]): Promise<string[]> {
-  const isOnStack = await isOnStackCommit(fold);
-  const held = earlierWaves.filter((earlier) => earlier.repo === fold.repo && earlier.stage !== "merged" && (earlier.isBuilt || isOnStack));
+/** What its branch holds of the waves it comes after not merged yet: the commits of those built. */
+function upstreamLines(fold: WaveFold, earlierWaves: readonly WaveFold[]): string[] {
+  const held = earlierWaves.filter((earlier) => earlier.repo === fold.repo && earlier.stage !== "merged" && earlier.isBuilt);
   if (held.length === 0) return [];
   const tags = held.map((earlier) => earlier.tag).join(", ");
-  if (!isOnStack) {
-    return [`Its central branch holds the commits of the waves ${tags}, not merged yet: what they still change, such as a review fix, is merged into it as it comes.`];
-  }
-  return [`Its central branch starts on a stack commit holding the changes of the waves ${tags}, not merged yet: their code is in its files, not in its history (git log shows one stack commit, none of their commits).`];
+  return [`Its central branch holds the commits of the waves ${tags}, not merged yet: what they still change, such as a review fix, is merged into it as it comes.`];
 }
 
 /** The free pi-slots now. */
@@ -248,7 +240,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
     "",
     `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: the full views of the directories your goal names follow the goal.`,
     ...(await waveContractLines(fold)),
-    ...(await upstreamLines(fold, earlierWaves)),
+    ...upstreamLines(fold, earlierWaves),
   ];
   const lines = (section: string[]): string => section.join("\n").trim();
   const context = await compose("orchestrator", {

@@ -238,7 +238,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
 
   await linkDependencies(plan.worktree, dependencies.plan, dependencies.dependencies);
   const { config } = await loadTaskFiles(runCommand, plan.worktree, tip);
-  // Synced, the central branch holds the target: its base is the target's tip, no stack commit.
+  // Synced, the central branch holds the target: its base is the target's tip.
   const base = await git(runCommand, plan.repo, ["merge-base", tip, `refs/heads/${target}`]);
   const recordAs = { kind: "plan", wave: null, plan: plan.plan, task: null } as const;
   let renderError: string | null = null;
@@ -252,7 +252,7 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   const changelog = landedWaves.map((wave) => ({ ...waveLanding(wave), commit: wave.fold.merge?.to }));
   const intentFor = (commit: string): LandingIntent => ({ commit, wavesReadAt, newlyCovered: newlyCovered.map((wave) => wave.declaration.id), renderError });
   const beforeMove = ({ commit }: { commit: string }) => writeLandingIntent(plan.plan, intentFor(commit));
-  const merge = { message: () => landingMessage(plan, landedWaves), ref: null, replaced: [] };
+  const merge = { message: () => landingMessage(plan, landedWaves), ref: null };
   const { result } = await landCentral(central, { base, config, recordAs, merge, provenCommit: tip, changelog, renderFailed, beforeMove });
   if (result.kind !== "merged") await clearLandingIntent(plan.plan);
   if (result.kind === "failed" && result.checkoutCollides !== undefined) return waitOnCheckout(plan, waves, tip, result.checkoutCollides);

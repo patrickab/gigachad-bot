@@ -36,11 +36,10 @@ import { PoolsUnreachableError, reachPools, relayChanges, ruleOn, ruleOnFindings
 import { waveTaskViews } from "./wave-views.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { wavesLinkedTo, type WaveUpstream } from "./wave-links.ts";
-import { isOnStackCommit } from "./wave-queue.ts";
 import { syncSources } from "./wave-sync.ts";
 import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
-import { cancelledConflictDetail, ProtectedConflictError, undoConflictBranch } from "./wave-fixes.ts";
+import { cancelledConflictDetail, ProtectedConflictError } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
 import type { Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
@@ -74,9 +73,6 @@ export async function build(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   const { states, views } = await waveTaskViews(fold);
   const move = async (to: WaveStage, reason: WaveReason | null, detail: string | null = null) => ((await moveStage(fold, stage, choice(to, reason, detail))) === null ? "again" : "rest");
   if (stage === "building") {
-    // An earlier release's conflict task, cancelled or removed, left the branch on the target's tip: back to its own, and blocked.
-    const undone = await undoConflictBranch(fold, states);
-    if (undone !== null) return move("blocked", "conflict", undone);
     if (allCancelled(fold, states)) {
       await move("cancelled", null, "every task of the wave was cancelled");
       // The next look sees the wave final and runs the plan stage.
@@ -228,23 +224,21 @@ async function sayWhileBuilding(id: string, detail: string): Promise<boolean> {
 
 /**
  * A wave whose tasks are all final is built: it waits while an upstream holds its merge back, then reviews, or blocks for a
- * conflict task that was cancelled. The event of the wait or the review says `built`, but for a wave on a stack commit:
- * its branch copies changes of other waves, so what comes after it waits for its merge.
+ * conflict task that was cancelled. The event of the wait or the review says `built`.
  */
 async function reviewWhenUpstreamsMerged(fold: WaveFold, upstreams: readonly WaveUpstream[], states: TaskStates, move: (to: WaveStage, reason: WaveReason | null, detail?: string) => Promise<Next>): Promise<Next> {
-  const built = (await isOnStackCommit(fold)) ? {} : { built: true as const };
   // A task added or a conflict met since the look began: the next look builds it.
   const isUnchanged = (now: WaveFold) => now.stage === "building" && now.tasks.length === fold.tasks.length;
   const holding = upstreamsHolding("merge", upstreams);
   if (holding.length === 0) {
     const cancelledConflict = await cancelledConflictDetail(fold, states, (await readWave(fold.id)).events);
     if (cancelledConflict !== null) return move("blocked", "conflict", cancelledConflict);
-    await moveStage(fold, "building", (now) => ({ to: isUnchanged(now) ? "reviewing" : "building", reason: null, detail: null, events: [], ...(isUnchanged(now) ? built : {}) }));
+    await moveStage(fold, "building", (now) => ({ to: isUnchanged(now) ? "reviewing" : "building", reason: null, detail: null, events: [], ...(isUnchanged(now) ? { built: true } : {}) }));
     return "again";
   }
   // A detail left from before would hide the wait, which the wave's view words itself.
-  const isNews = (now: WaveFold) => now.detail !== null || (built.built === true && now.mergeHold.since === null);
-  const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, ...built }] : null));
+  const isNews = (now: WaveFold) => now.detail !== null || now.mergeHold.since === null;
+  const written = await appendWaveEvents(fold.id, (now) => (isUnchanged(now) && isNews(now) ? [{ kind: "stage", stage: "building", reason: null, built: true }] : null));
   if (written === null) return "wait";
   log(fold.id, `its tasks are done; it waits for ${holding.map(upstreamText).join("; ")}`);
   return "again";

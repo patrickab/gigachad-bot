@@ -12,9 +12,7 @@ import { renderChangelog } from "memory-store/changelog";
 import { readNote, repoStoreName, writeNote } from "memory-store/repo-map";
 import { DEFAULT_PROTECTED, type FactoryConfig } from "../base/config.ts";
 import { abortLeftoverRebase, mergeWithMarkers, snapshotTree, taskBase, taskGit, treeDiff } from "../base/git.ts";
-import { STACK_SUBJECT } from "./launch.ts";
 import { SCRATCH_FOLDER } from "../agents/prompts.ts";
-import { mergeLandingCommit } from "./landing-commit.ts";
 import { commitMessageFallback } from "./commitmsg.ts";
 import { mergeTask, type MergeInput, type MergeOutcome } from "./merge.ts";
 import { commitRestingWork, createScratchFolder, rebaseWorktree } from "./prepare-branch.ts";
@@ -93,11 +91,11 @@ function input(root: string, task: Task, config: FactoryConfig, round = 1): Merg
 type CentralLandingKind = Pick<MergeInput, "lands" | "gates">;
 /** A wave's landing: a merge commit after the full suite, its branch's commits kept under a ref. */
 const waveLanding = (name: string): CentralLandingKind => ({
-  lands: { kind: "merge-commit", merge: { ref: `refs/factory/waves/${name}`, message: () => "landed", replaced: [] } },
+  lands: { kind: "merge-commit", merge: { ref: `refs/factory/waves/${name}`, message: () => "landed" } },
   gates: { kind: "full-suite" },
 });
 /** A plan's landing: a merge commit after the full suite, without a ref since its branch stays. */
-const planLanding: CentralLandingKind = { lands: { kind: "merge-commit", merge: { ref: null, message: () => "landed", replaced: [] } }, gates: { kind: "full-suite" } };
+const planLanding: CentralLandingKind = { lands: { kind: "merge-commit", merge: { ref: null, message: () => "landed" } }, gates: { kind: "full-suite" } };
 const parentsOf = (revision: string): string[] => gitIn(repo(), "show", "-s", "--format=%P", revision).split(" ");
 
 describe("taskGit and the task's diff", () => {
@@ -405,34 +403,6 @@ describe("mergeTask", () => {
     expect(mergeData(outcome).ok).toBe(true);
     const reachable = gitIn(repo(), "rev-list", "main").split("\n");
     expect(branchCommits.filter((commit) => !reachable.includes(commit))).toEqual([]);
-  });
-
-  test("mergeLandingCommit takes the commits of a replaced tip into the landing's history and lists them, never its stack commit", async () => {
-    const onto = gitIn(repo(), "rev-parse", "main");
-    const commit = (file: string, subject: string) => {
-      writeFileSync(join(repo(), file), `${file}\n`);
-      gitIn(repo(), "add", "-A");
-      gitIn(repo(), "commit", "--quiet", "-m", subject);
-    };
-    gitIn(repo(), "checkout", "--quiet", "--detach", "main");
-    commit("stack.txt", `${STACK_SUBJECT} of 1 reviewed changes`);
-    commit("a.txt", "feat: a");
-    commit("b.txt", "feat: b");
-    const replaced = gitIn(repo(), "rev-parse", "HEAD");
-    gitIn(repo(), "reset", "--quiet", "--hard", onto);
-    commit("c.txt", "fix: resolve the conflict");
-    const head = gitIn(repo(), "rev-parse", "HEAD");
-    gitIn(repo(), "checkout", "--quiet", "main");
-
-    let subjects: string[] = [];
-    const message = (listed: string[]) => ((subjects = listed), "landed");
-    const tree = gitIn(repo(), "rev-parse", `${head}^{tree}`);
-    const landed = await mergeLandingCommit(runner.run, repo(), { head, onto, tree }, { ref: "refs/factory/waves/stack", message, replaced: [replaced] });
-    expect([...subjects].sort()).toEqual(["feat: a", "feat: b", "fix: resolve the conflict"]);
-    expect(gitIn(repo(), "rev-parse", `${landed}^{tree}`)).toBe(tree);
-    const lastCommit = gitIn(repo(), "rev-parse", "refs/factory/waves/stack");
-    expect(parentsOf(landed)).toEqual([onto, lastCommit]);
-    expect(parentsOf(lastCommit)).toEqual([head, replaced]);
   });
 
   test("a wave whose target moves during its merge gates gets it merged in, and they run again on the tree that lands", async () => {

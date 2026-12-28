@@ -98,7 +98,7 @@ export const turnLockPath = (id: string, session: string): string => join(turnsD
 const isEnded = (record: WorkspaceRecord): boolean => ENDED_STATES.includes(record.state);
 
 /** The workspace's central branch as the shared code of `central-worktree/` takes it. */
-export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [], startedOn: null });
+export const workspaceCentral = ({ id, repo, branch, target, path }: WorkspaceRecord): CentralBranch => ({ kind: "chat", id, repo, branch, target, worktree: path, rules: RULES.chat, sources: [] });
 
 /** The record `id` (exact) as it is now. */
 export async function readRecord(id: string): Promise<WorkspaceRecord> {

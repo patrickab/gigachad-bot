@@ -228,16 +228,8 @@ export async function review(fold: WaveFold, upstreams: readonly WaveUpstream[],
     const base = await ownChangeBase(central);
     const diff = await treeDiff(runner.run, root, base, await git(runner.run, root, ["rev-parse", "HEAD^{tree}"]));
     // Nothing differs from the target: nothing to review, but its merge is made and recorded, as what builds on it waits
-    // for that. Unless a conflict of an earlier release (no `from`) moved the branch onto the target
-    // and done tasks' change is no longer on it: that is no merge.
-    if (diff.paths.length === 0) {
-      const { states } = await waveTaskViews(fold);
-      const done = fold.tasks.filter((spec) => states.get(spec.key) === "done").map((spec) => spec.key);
-      if (done.length > 0 && fold.conflicts.some((conflict) => conflict.from === undefined)) {
-        return choice("blocked", "conflict", `nothing differs from ${fold.target} though ${done.length === 1 ? "task" : "tasks"} ${done.join(", ")} ${done.length === 1 ? "is" : "are"} done and a conflict moved the branch: the wave's change is lost, not merged; waves.cancel, or put ${fold.branch} back by hand and waves.retry`);
-      }
-      return choice("merging", null);
-    }
+    // for that.
+    if (diff.paths.length === 0) return choice("merging", null);
     // A wave given one task its reviewer judged is judged whole: the final review needs a task without a review, two
     // that must fit together, or a user-visible change, which only it checks in the preview.
     const { config: waveConfig } = await loadTaskFiles(runner.cleanup, root, tip);
@@ -439,7 +431,7 @@ export async function merge(fold: WaveFold, upstreams: readonly WaveUpstream[], 
   if (done !== null) return landed(done, []);
   const hold = await upstreamHold(fold, upstreams);
   if (hold !== null) return hold;
-  const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: (subjects) => landingMessage(fold, subjects), replaced: fold.conflicts.map((conflict) => conflict.head) };
+  const mergeLanding: MergeLanding = { ref: waveCommitsRef(fold), message: (subjects) => landingMessage(fold, subjects) };
   let root: string;
   let config: FactoryConfig;
   try {

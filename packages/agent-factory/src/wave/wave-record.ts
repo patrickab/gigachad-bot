@@ -122,7 +122,7 @@ export type WaveTaskPass = { at: string; key: string; taskId: string; round: num
 /**
  * Bringing the target or a source (`from`) in conflicted: the task `key` resolves it, whose worktree holds the wave's
  * central branch `head` with the commit `onto` merged in and the markers left (`wave-fixes.ts`). `files`: the conflicting
- * paths. Without `from` an earlier release wrote it: the target's tip, onto which its task's start moves the central branch.
+ * paths. `from` is missing in logs of finished waves of earlier releases: the target.
  */
 export type WaveConflict = { at: string; phase: "review" | "merge" | "sync"; key: string; head: string; onto: string; files: string[]; from?: SyncConflict["from"] };
 
@@ -145,7 +145,7 @@ export type WaveEvent =
    * with the stage `building`, the wave came to stand still by this cause; `detail` says its reason and what helps.
    */
   | { at: string; kind: "stage"; stage: WaveStage; reason: WaveReason | null; detail?: string; built?: true; standstill?: StandstillCause }
-  /** A queued wave starts: its central branch is on `base`, the target's tip (off the target: a stack commit of an earlier release), it builds. */
+  /** A queued wave starts: its central branch is on `base`, the target's tip, it builds. */
   | { at: string; kind: "start"; base: string }
   /** `waves.retry` moved the central branch to the target's tip `base` and proved it again: `proof` absent when that tip is known green. */
   | { at: string; kind: "proof"; base: string; proof?: string }
@@ -373,7 +373,7 @@ export interface WaveFold extends WaveDeclaration {
 }
 
 /** The wave's central branch as the shared code of `central-worktree/` takes it. */
-export const waveCentral = ({ id, repo, branch, target, base }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [], startedOn: base });
+export const waveCentral = ({ id, repo, branch, target }: WaveDeclaration): CentralBranch => ({ kind: "wave", id, repo, branch, target, worktree: null, rules: RULES.wave, sources: [] });
 
 /** A minors task of the wave: its key, the ids of the plan's points it was given, whether it is the wave's closing one. */
 export type WaveMinorsTask = { key: string; points: string[]; closing: boolean };

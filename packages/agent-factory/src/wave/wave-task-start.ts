@@ -36,7 +36,7 @@ import { proofGate } from "./wave-proof-gate.ts";
  * ended, throws (`refused` or `failed`) naming every key whose launch failed, the others recorded.
  * `signal` (the runner stops): every launch in flight is undone (`launchTask`), and it resolves with the keys started.
  * A conflict task (`conflictTask`) starts on the merge of its conflict with the markers left (`conflictStart`); the
- * wave's central branch stays, but for a conflict an earlier release recorded.
+ * wave's central branch stays.
  */
 export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: AbortSignal): Promise<string[]> {
   const { declaration, fold } = await readWave(id);
@@ -47,7 +47,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
   const { models, roles, maxRounds } = declaration.overrides;
   const overrides: StoredSettings = { models, roles, maxRounds };
   const orphans = await tasksWithIds(fold.tasks.filter((task) => !task.started).map((task) => task.id));
-  // Prepared one after another (an earlier release's conflict task's move of the central branch must not race a task worktree branching off it), then launched together.
+  // Prepared one after another, then launched together.
   const launches: { key: string; launch: () => Promise<TaskRecord> }[] = [];
   const failures: { key: string; error: unknown }[] = [];
   const conflictAtWork = openConflict(fold, states);
@@ -77,7 +77,7 @@ export async function startWaveTasks(id: string, env?: RunnerEnv, signal?: Abort
     // Launched with its spec as the log holds it now (`tasks.update` may have changed it since the fold above).
     const spec = await launchSpec(id, key, found.after);
     if (spec === null) continue;
-    let start: Pick<LaunchInput, "base" | "baseSha" | "mergesIn"> = base === undefined ? {} : { base };
+    let start: Pick<LaunchInput, "base" | "mergesIn"> = base === undefined ? {} : { base };
     try {
       if (conflict !== undefined) start = await conflictStart(fold, conflict);
     } catch (error) {

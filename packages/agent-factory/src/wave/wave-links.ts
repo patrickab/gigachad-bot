@@ -143,7 +143,7 @@ async function findUpstreams(fold: WaveFold, reads: Reads): Promise<FoundUpstrea
 }
 
 /** Whether the wave's merge brought its own commits; not known without its ref, so no. */
-async function isMergedWithHistory(repo: string, merge: WaveMerge | null): Promise<boolean> {
+export async function isMergedWithHistory(repo: string, merge: WaveMerge | null): Promise<boolean> {
   if (merge?.ref === undefined || !(await isCommitPresent(runCommand, repo, merge.ref))) return false;
   return isAncestor(runCommand, repo, merge.ref, merge.to);
 }

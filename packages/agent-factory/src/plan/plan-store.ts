@@ -151,7 +151,7 @@ export async function createPlanStore(repo: string, planName: string, brainstorm
 }
 
 /** The plan's central branch as the shared code of `central-worktree/` takes it. */
-export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [], startedOn: null });
+export const planCentral = ({ plan, repo, branch, target, worktree }: PlanState): CentralBranch => ({ kind: "plan", id: plan, repo, branch, target, worktree, rules: RULES.plan, sources: [] });
 
 /**
  * Brings `plan.target`'s tip into the central branch (`syncCentral`), proven or not: what works on that tip proves it.

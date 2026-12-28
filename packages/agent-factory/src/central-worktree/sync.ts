@@ -25,7 +25,7 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
 import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
-import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, stackBase, taskBase, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
+import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, heldTargetCommit, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
@@ -221,17 +221,16 @@ async function commitCount(cwd: string, from: string, tips: readonly string[]): 
 // ---- a branch's own change ----
 
 /**
- * A commit whose diff to the branch's tip is only what the branch itself changed: `taskBase`, with the commits of the
- * target and the sources the branch holds merged in. With sources it starts on the target's own line
+ * A commit whose diff to the branch's tip is only what the branch itself changed: the latest commit of the target it holds,
+ * with those of its sources merged in. With sources it starts on the target's own line
  * (`heldFirstParentCommit`): a source that also landed there is a second merge base, whose lines must not win.
  * - The target's lines where those conflict, so what the branch resolved between them counts as its own change
  * - Creates commits without a ref, moves nothing
  */
-export async function ownChangeBase({ repo, branch, target, sources, startedOn }: CentralBranch): Promise<string> {
+export async function ownChangeBase({ repo, branch, target, sources }: CentralBranch): Promise<string> {
   const tip = `refs/heads/${branch}`;
-  const started = { mainBranch: target, baseSha: startedOn ?? "" };
-  if (sources.length === 0) return taskBase(runCommand, repo, started, tip);
-  let base = (await stackBase(runCommand, repo, started, tip)) ?? (await heldFirstParentCommit(repo, target, tip));
+  if (sources.length === 0) return heldTargetCommit(runCommand, repo, { mainBranch: target }, tip);
+  let base = await heldFirstParentCommit(repo, target, tip);
   for (const commit of await heldCommits({ repo, branch, target, sources })) base = await withCommit(repo, base, commit);
   return base;
 }

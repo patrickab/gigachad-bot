@@ -19,9 +19,7 @@ import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
 import { findingText } from "../task/findings.ts";
-import { stackCommit } from "../task/launch.ts";
 import { requestCancel, writeTask } from "../task/tasks.ts";
-import { runCommand } from "../base/run.ts";
 import * as locks from "../base/lock.ts";
 import * as spawns from "../base/spawn.ts";
 import { BRANCH, caseDir, commit, eachWave, expectLandedAsOne, folded, getWave, holding, keepTaskRunners, sessionPath, setState, spec, states, taskId, taskRecord, TAG, timeline, useWaveFixture, WAVE, waveRepo } from "./wave-test-kit.ts";
@@ -782,8 +780,8 @@ describe("a wave that comes after another and builds on its branch", () => {
 
 describe("a wave stacked on a wave not merged", () => {
   /**
-   * The wave an earlier release started on the stack commit of a predecessor at `merging` whose branch changes p.txt to `reviewed`,
-   * then its own commits (b.txt, c.txt) on top; its tasks rest in `state`. Answers the repo and the predecessor.
+   * A wave that comes after a predecessor at `merging`, whose branch changes p.txt to `reviewed`, and that holds its own
+   * commits (b.txt, c.txt) on the target's tip; its tasks rest in `state`. Answers the repo and the predecessor.
    */
   async function stackedWave(state: string): Promise<{ repo: string; predecessor: string }> {
     const repo = await waveRepo(undefined, state);
@@ -796,9 +794,7 @@ describe("a wave stacked on a wave not merged", () => {
     await createWave({ id: predecessor, repo, tag: "factory/p0", plan: null, title: "feat: wave p0", request: "r", branch: "main-factory-p0", target: "main", base, origin: null, createdAt: "2026-01-01T00:00:00.000Z", overrides: {} });
     await appendWaveEvent(predecessor, { kind: "stage", stage: "merging", reason: null });
     await appendWaveEvent(WAVE(), { kind: "update", after: [predecessor] });
-    const stack = await stackCommit(runCommand, repo, "main", [{ base, tree: git(repo, "rev-parse", "main-factory-p0^{tree}") }]);
-    git(repo, "branch", "--force", BRANCH, stack!);
-    await appendWaveEvent(WAVE(), { kind: "start", base: stack! });
+    await appendWaveEvent(WAVE(), { kind: "start", base });
     const work = join(caseDir, "work-stacked");
     git(repo, "worktree", "add", "--quiet", work, BRANCH);
     commit(work, "b.txt", "b\n", "feat: add b");
