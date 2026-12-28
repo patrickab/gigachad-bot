@@ -106,7 +106,7 @@ describe("runScoutJobs", () => {
     expect(start!.params).toEqual({
       type: "scout",
       task: [SCOUT_ID, ...jsonBlockRules(WORKFLOW_LIST)].join("\n"),
-      params: { repo: world, length: "brief" },
+      params: { repo: world, length: "full" },
     });
   });
 

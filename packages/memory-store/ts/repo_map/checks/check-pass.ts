@@ -472,11 +472,11 @@ async function prepareRequest(
 
   if (kind === "note") {
     const pack = await writeGroupPack(repositoryDir, paths, deliveryDirectory);
-    return { concern: concernOf(pack.partPaths), answer: PAGE_VERDICTS, length: "full" };
+    return { concern: concernOf(pack.partPaths), answer: PAGE_VERDICTS };
   }
   const viewTexts = await readDirectoryViewTexts(repositoryDir, paths);
   const viewParts = await writeParts(deliveryDirectory, "views", paths.map((path) => entryOf(viewTexts, path)).join("\n"));
-  return { concern: concernOf(viewParts), answer: PAGE_VERDICTS, writes: paths.map(pageLabel), length: "full" };
+  return { concern: concernOf(viewParts), answer: PAGE_VERDICTS, writes: paths.map(pageLabel) };
 }
 
 /** A page as a scout names it, in its writes and in its verdicts. */
