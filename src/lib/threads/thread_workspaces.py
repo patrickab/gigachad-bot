@@ -111,7 +111,7 @@ from lib.previews import workspace_preview
 from lib.threads import engine, thread_owners, workspace_follow_up_store, workspace_reviews
 from lib.threads.thread_configs import ThreadConfigs
 from lib.threads.thread_ui_parts import ThreadUiParts, UiPart
-from lib.threads.workspace_follow_up_store import FollowUpPending, PendingFollowUp, WorktreeRequest
+from lib.threads.workspace_follow_up_store import FollowUpPending, PendingMerge, PendingReview, WorktreeRequest
 from lib.threads.workspace_reviews import ReviewRound
 
 if TYPE_CHECKING:
@@ -121,7 +121,7 @@ if TYPE_CHECKING:
 
     from lib.previews.workspace_preview import WorkspacePreview
     from lib.threads.thread_configs import Deviations
-    from lib.threads.workspace_follow_up_store import RestingWorkspace
+    from lib.threads.workspace_follow_up_store import PendingFollowUp, RestingWorkspace
     from lib.threads.workspace_reviews import ReviewFix
 
 log = logging.getLogger(__name__)
@@ -525,7 +525,7 @@ async def _is_merging(pool: ConnectionPool, workspace: ThreadWorkspace) -> bool:
 
 async def _is_merge_claimed(pool: ConnectionPool, workspace_id: str) -> bool:
     follow_up = await asyncio.to_thread(workspace_follow_up_store.follow_up_of, pool, workspace_id)
-    return follow_up is not None and follow_up.kind == "fix" and follow_up.step in ("starting", "landing")
+    return isinstance(follow_up, PendingMerge) and follow_up.step in ("starting", "landing")
 
 
 async def _read_main_checkout(pool: ConnectionPool, thread: engine.ThreadSummary, workspace: ThreadWorkspace) -> None:
@@ -805,7 +805,7 @@ async def start_review(
     number = await asyncio.to_thread(workspace_follow_up_store.review_rounds, pool, thread_id) + 1
     if number > MAX_REVIEWS:
         raise ReviewLimitReached
-    follow_up = PendingFollowUp(kind="review", attempt=number, step="starting", after_merge=after_merge, new_worktree=new_worktree)
+    follow_up = PendingReview(review_number=number, wake_notes=after_merge, wakes_in_new_worktree=new_worktree)
     async with _starting_follow_up(pool, thread_id, follow_up):
         workspace = await factory_workspaces.start_review(binding.workspace_id, brief)
         if workspace.state == "reviewing":  # else the last approval still holds, and its round stays the latest
@@ -836,19 +836,12 @@ async def _store_wording(workspace_id: str, *, text: str | None = None, author_t
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 
-async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, review: PendingFollowUp) -> bool:
+async def merge_after_review(pool: ConnectionPool, thread_id: str, turn: str, review: PendingReview) -> bool:
     """Land the workspace *review* approved, with its gates, once *turn* completed and every bound session is idle.
 
     False when the merge was held.
     """
-    merge = PendingFollowUp(
-        kind="fix",
-        attempt=None,
-        step="waiting",
-        turn=turn,
-        after_merge=review.after_merge,
-        new_worktree=review.new_worktree,
-    )
+    merge = PendingMerge(turn=turn, wake_notes=review.wake_notes, wakes_in_new_worktree=review.wakes_in_new_worktree)
     return await asyncio.to_thread(workspace_follow_up_store.replace_told_review, pool, thread_id, merge)
 
 
@@ -860,7 +853,7 @@ async def merge_now(pool: ConnectionPool, thread_id: str, *, skips_gates: bool =
     """
     await _require_landable(pool, thread_id)
     turn = await engine.latest_turn(thread_id)
-    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", turn=turn, skips_gates=skips_gates)
+    follow_up = PendingMerge(turn=turn, skips_gates=skips_gates)
     await asyncio.to_thread(workspace_follow_up_store.insert_follow_up, pool, thread_id, follow_up)
 
 
@@ -880,9 +873,9 @@ async def pause_merge(pool: ConnectionPool, thread_id: str) -> bool:
     follow_up = await asyncio.to_thread(workspace_follow_up_store.pause_waiting_merge, pool, thread_id, MAX_REVIEWS)
     if follow_up is None:
         return False
-    if follow_up.kind == "fix" and follow_up.step in ("starting", "landing"):
+    if isinstance(follow_up, PendingMerge) and follow_up.step in ("starting", "landing"):
         raise MergeUnderway
-    return not follow_up.is_merge_called_off
+    return not (isinstance(follow_up, PendingReview) and follow_up.is_merge_called_off)
 
 
 async def hold_merge(pool: ConnectionPool, thread_id: str) -> None:
@@ -912,7 +905,7 @@ async def land(pool: ConnectionPool, thread_id: str, *, skips_gates: bool = True
         await merge_now(pool, thread_id, skips_gates=skips_gates)
         return await running_workspace_of(pool, thread_id)
     await _require_landable(pool, thread_id)
-    follow_up = PendingFollowUp(kind="fix", attempt=None, step="waiting", skips_gates=skips_gates)
+    follow_up = PendingMerge(skips_gates=skips_gates)
     async with _starting_follow_up(pool, thread_id, follow_up):
         landing = await try_landing(pool, thread_id, follow_up)
     return landing or await running_workspace_of(pool, thread_id)
@@ -932,7 +925,7 @@ async def _starting_follow_up(pool: ConnectionPool, thread_id: str, follow_up: P
             raise
 
 
-async def try_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingFollowUp) -> ThreadWorkspace | None:
+async def try_landing(pool: ConnectionPool, thread_id: str, follow_up: PendingMerge) -> ThreadWorkspace | None:
     """Start the landing of *follow_up*, pending in step `waiting`; None when it stays pending or was changed meanwhile.
 
     It stays pending while the folder is in use, a bound session works or the factory answers `busy`.
@@ -1195,14 +1188,14 @@ async def _return_to_repository(pool: ConnectionPool, thread_id: str, ended: Thr
 
 def _shown_follow_up(workspace: ThreadWorkspace, stored: PendingFollowUp | None) -> FollowUp | None:
     """What the UI shows of the *stored* follow-up of a workspace that neither lands nor is reviewed."""
-    if stored is None or stored.kind != "fix":  # a review that ended shows its result, a planned turn itself
+    if not isinstance(stored, PendingMerge):  # a review that ended shows its result, a planned turn itself
         return None
-    if stored.is_scheduled_merge:
+    if stored.awaits_first_landing:
         return FollowUp(kind="merge", attempt=None, waits_for=[])
-    attempt = stored.attempt
+    attempt = stored.fix_attempt
     if stored.step == "landing":  # the landing ended, its outcome is not acted on yet
         has_fixable_failure = workspace.last_land is not None and workspace.last_land.is_fixable
-        attempt = stored.next_attempt if has_fixable_failure else None
+        attempt = stored.next_fix_attempt if has_fixable_failure else None
     return None if attempt is None else FollowUp(kind="fix", attempt=attempt, waits_for=[])
 
 
