@@ -1,6 +1,6 @@
 /**
  * The reviewer child: an agent that sees the diff through `read_diff` and hands over its verdict with the contract
- * `SUBMIT_VERDICT`. One launch per review (`runReviewer`): a fresh thread revoked after its run. A run that settled
+ * `SUBMIT_VERDICT`. The tree a review judges is kept in git by `keepReviewedTree`. One launch per review (`runReviewer`): a fresh thread revoked after its run. A run that settled
  * without an accepted verdict is `malformed`.
  * - A verdict says of each earlier finding it was given whether it is settled; one that is not stays among the run's
  *   findings, whole and with its old id
@@ -13,7 +13,8 @@
 import { isRejecting, SUBMIT_VERDICT, type EarlierFinding, type Finding, type FindingToSettle, type SubmitVerdict } from "agent-definitions/contracts";
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import type { TaskDiff } from "../base/git.ts";
+import { git, type TaskDiff } from "../base/git.ts";
+import type { Exec } from "../base/run.ts";
 import { isAssistantEnd } from "../base/pi-events.ts";
 import { checkOf, type HandOverId } from "../agents/hand-over.ts";
 import { runRoleChild, type RoleLaunch, type RoleRun } from "../agents/role-child.ts";
@@ -173,10 +174,20 @@ export interface ReviewerLaunch extends RoleLaunch {
   diffName: string;
 }
 
+/** Where `runReviewer` keeps the diff it served. */
+export const reviewDiffFile = (dir: string, diffName: string): string => join(dir, `${diffName}.diff.json`);
+
+/** Keeps the tree of `revision` in git for good, by `refs/factory/reviewed/<tree>`; answers its id. */
+export async function keepReviewedTree(exec: Exec, repo: string, revision: string): Promise<string> {
+  const tree = await git(exec, repo, ["rev-parse", `${revision}^{tree}`]);
+  await git(exec, repo, ["update-ref", `refs/factory/reviewed/${tree}`, tree]);
+  return tree;
+}
+
 /** One run of a reviewer child: the diff behind `read_diff`, the verdict what it hands over. */
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun> {
   await mkdir(input.dir, { recursive: true });
-  const diffFile = join(input.dir, `${input.diffName}.diff.json`);
+  const diffFile = reviewDiffFile(input.dir, input.diffName);
   await writeFile(diffFile, JSON.stringify({ paths: input.diff.paths, patch: input.diff.patch }));
   const { kind, id } = input.caller;
   const workspaceValue: Record<string, string> = kind === "workspace" && id !== null ? { [AGENT_VALUE.reviewWorkspace]: id } : {};

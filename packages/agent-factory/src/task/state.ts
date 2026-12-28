@@ -399,6 +399,12 @@ export function approvedFrom(status: ReviewStatus, findings: readonly Finding[])
   return status === "ok" && !findings.some((finding) => isRejecting(finding.severity));
 }
 
+/** The verdict a review log records for a run: one that did not end `ok` judged nothing. */
+export function reviewVerdictFrom(status: ReviewStatus, findings: readonly Finding[]): "approved" | "rejected" | "failed" {
+  if (status !== "ok") return "failed";
+  return approvedFrom(status, findings) ? "approved" : "rejected";
+}
+
 const FEEDBACK_TAIL_LINES = 20;
 const FEEDBACK_TAIL_CHARS = 1500;
 

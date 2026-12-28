@@ -38,6 +38,7 @@ export const NAMESPACE_LOADERS = [
   { prefixes: ["planner"], load: async () => (await import("./actions-planner.ts")).PLANNER },
   { prefixes: ["plans", "points"], load: async () => (await import("./actions-plans.ts")).PLANS },
   { prefixes: ["release"], load: async () => (await import("./actions-release.ts")).RELEASE },
+  { prefixes: ["reviews"], load: async () => (await import("./actions-reviews.ts")).REVIEWS },
   { prefixes: ["scouts"], load: async () => (await import("./actions-scouts.ts")).SCOUTS },
   { prefixes: ["workspaces"], load: async () => (await import("./actions-workspaces.ts")).WORKSPACES },
 ] as const;

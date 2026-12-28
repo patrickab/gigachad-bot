@@ -6,6 +6,8 @@
  * - Its instruction carries the outside agent's brief (`briefInstruction`), asks for robustness and leaves the UI to the
  *   user: no preview runs here
  * - It is told of the earlier findings the review was asked with and says which are settled
+ * - The judged tree is kept in git (`keepReviewedTree`), and each run that was not cut short adds its line to the
+ *   workspace's review log (`workspace-review-log.ts`)
  * - Its outcome goes to the record: `review` done with what is open after it, carried-over findings included, typed and as
  *   one line each (`<file>:<line> <severity>: <text>`), what it said of the earlier ones, and the verdict by `approvedFrom`.
  *   A failed or malformed run, or a thrown error, records its reason as `failure` and no typed finding;
@@ -17,7 +19,6 @@
  * - Its main runs through `runJob`
  */
 import type { Finding } from "agent-definitions/contracts";
-import { join } from "node:path";
 import type { WorkspaceReviewDone } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { taskMap } from "../agents/context-map.ts";
@@ -25,13 +26,15 @@ import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
 import { loadTaskFiles, loadSettings } from "../base/config.ts";
 import { treeDiff, git } from "../base/git.ts";
 import { runJob } from "../base/job.ts";
+import { releaseOfPath, ownFactoryRoot } from "../base/release-roots.ts";
 import { runCommand } from "../base/run.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText, oneLine } from "../base/util.ts";
 import { answeredFinding, earlierFindingsSection } from "../task/findings.ts";
-import { runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
-import { approvedFrom } from "../task/state.ts";
-import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
+import { keepReviewedTree, runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
+import { approvedFrom, reviewVerdictFrom } from "../task/state.ts";
+import { appendWorkspaceReview, reviewSessionDir } from "./workspace-review-log.ts";
+import { dropReviewSnapshot, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
 import { catchUp } from "./workspace-sync.ts";
 import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
@@ -59,6 +62,14 @@ function outcomeOf(run: ReviewerRun): ReviewOutcome {
   if (run.status !== "ok") return failedOutcome(`the reviewer's run did not end cleanly${why}`, usd);
   const verdict = approvedFrom(run.status, run.findings) ? "approve" : "changes";
   return { verdict, findings: run.findings.map(findingLine), typedFindings: run.findings, earlier: run.earlier, failure: null, usd };
+}
+
+/** Adds the finished `run` to the review log; a failure is only logged, so it never changes the verdict. */
+async function logReview(id: string, run: ReviewerRun, judged: { session: string; tree: string; base: string }): Promise<void> {
+  const { status, findings, earlier, agent, usage, wallMs } = run;
+  const verdict = reviewVerdictFrom(status, findings);
+  const review = { at: new Date().toISOString(), ...judged, verdict, status, agent, findings, earlier, usage, wallMs, release: releaseOfPath(ownFactoryRoot) } as const;
+  await appendWorkspaceReview(id, review).catch((error: unknown) => console.error(`workspace ${id}: recording its review failed: ${errorText(error)}`));
 }
 
 const reviewerCost = (usd: number): WorkspaceRecord["costs"][number] => ({ role: "reviewer", usd, at: new Date().toISOString() });
@@ -92,13 +103,14 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
   const snapshot = await git(runCommand, repo, ["rev-parse", reviewSnapshotRef(record.id)]);
   const base = await git(runCommand, repo, ["merge-base", snapshot, `refs/heads/${record.target}`]);
   const diff = await treeDiff(runCommand, repo, base, snapshot);
+  const tree = await keepReviewedTree(runCommand, repo, snapshot);
   const { prompts } = await loadTaskFiles(runCommand, repo, base);
   // DECISION GATE: Workspace reviewer tier: factory, the repo's `reviewer` role tier; no thinking level (Pi default)
   const settings = resolveSettings([await loadSettings(repo)]);
   const tier = roleTier(settings, "reviewer");
   const agent = { tier, model: settings.models[tier], thinking: null };
   const log = (text: string) => console.error(text);
-  const session = { dir: join(reviewDir(record.id), "session"), id: crypto.randomUUID() };
+  const session = { dir: reviewSessionDir(record.id), id: crypto.randomUUID() };
   const slotRequest = { repo, commit: snapshot, owner: { kind: "workspace" as const, id: record.id }, child: false, cancelled: isStopping };
   return withRoleSlot(slotRequest, async (slot, folder) => {
     const map = await taskMap(folder, diff.paths);
@@ -112,7 +124,7 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       ...earlierFindingsSection(earlierFindings),
     ].join("\n");
     const prompt = composedPrompt(await compose("reviewer", { root: folder, ...map.inputs, request: record.title, instruction }));
-    return runReviewer({
+    const run = await runReviewer({
       slot,
       dir: session.dir,
       sessionId: session.id,
@@ -126,11 +138,13 @@ async function review(record: WorkspaceRecord, isStopping: () => boolean): Promi
       diff,
       changed: diff.paths,
       earlier: earlierFindings,
-      diffName: "workspace",
+      diffName: session.id,
       base,
       log,
       cancelled: isStopping,
     });
+    if (run.status !== "aborted") await logReview(record.id, run, { session: session.id, tree, base });
+    return run;
   });
 }
 

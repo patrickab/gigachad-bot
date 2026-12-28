@@ -1,5 +1,5 @@
 // A workspace's way into its target as a list of steps, one line each, opened for more; a failed merge can be tried again.
-// A review and its fix open together, and pointing at a finding or its fix fades all others.
+// A review and its fix open together, and pointing at a finding or its fix fades all but that finding.
 // A finding shows the cheap model's problem and implication, before there are any the first lines of its claim.
 // A finding says why the reviewer kept it open, that it waits for the user's decision, and what the user decided.
 "use client"

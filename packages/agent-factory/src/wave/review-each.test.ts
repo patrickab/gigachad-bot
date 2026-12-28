@@ -124,6 +124,14 @@ describe("review per task", () => {
     expect((await readWave(WAVE())).fold.stage).toBe("merged");
   }, 30_000);
 
+  test("a task's review keeps the tree it judged by its ref", async () => {
+    standInReviewer();
+    const repo = await eachWave(["a"]);
+    expect(await reviewTaskA()).toBe(true);
+    const [review] = await taskReviews();
+    expect(git(repo, "rev-parse", `refs/factory/reviewed/${review!.tree}`)).toBe(review!.tree);
+  });
+
   test("a look that read the wave before a review ended does not review that round again", async () => {
     standInReviewer();
     await eachWave(["a"]);

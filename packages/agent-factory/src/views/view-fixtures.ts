@@ -10,7 +10,7 @@ import type { Item } from "memory-store";
 import { answeredFinding } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
-import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport } from "../answers.ts";
+import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport, type ReviewFindingsExport, type ReviewTextsExport } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
 import type { ProofView } from "../central-worktree/central.ts";
 import type { PlanStanding } from "../plan/plan-standing.ts";
@@ -673,6 +673,10 @@ const workspacesListSample = (): WorkspacesListAnswer => ({
   ],
 });
 
+/** The reviewer sessions of the sample's two workspace reviews, which are their ids. */
+const WORKSPACE_REVIEW_ID = "0197c0de-aaaa-7666-8777-888899990001";
+const FAILED_WORKSPACE_REVIEW_ID = "0197c0de-bbbb-7666-8777-888899990002";
+
 /**
  * `figures.export` of a merged, covered wave, where every figure is known, and a cancelled, uncovered one, where
  * every figure that may be unknown is null.
@@ -842,12 +846,24 @@ function figuresExportSample(): FiguresExport {
       {
         id: "review-1", wave: WAVE_ID, task: TASK_ID, at: "2025-01-02T10:15:00.000Z", round: 1, scope: "whole", verdict: "rejected", status: "ok",
         session: SESSION, tier: "big", model: "openai/gpt", thinking: "high",
-        findings: [{ severity: "high", count: 1 }], usage, wallMs: 120_000,
+        findings: [{ severity: "high", count: 1 }, { severity: "medium", count: 2 }], usage, wallMs: 120_000,
       },
       {
         id: "review-2", wave: EARLIER_WAVE_ID, task: null, at: "2025-01-02T09:30:00.000Z", round: 1, scope: null, verdict: "failed", status: "malformed",
         session: null, tier: "big", model: "openai/gpt", thinking: null,
         findings: [], usage, wallMs: 180_000,
+      },
+    ],
+    workspaceReviews: [
+      {
+        id: WORKSPACE_REVIEW_ID, workspace: WORKSPACE.id, at: "2025-01-02T10:45:00.000Z", verdict: "rejected", status: "ok",
+        session: WORKSPACE_REVIEW_ID, tier: "big", model: "openai/gpt", thinking: "high",
+        findings: [{ severity: "high", count: 1 }], usage, wallMs: 90_000,
+      },
+      {
+        id: FAILED_WORKSPACE_REVIEW_ID, workspace: WORKSPACE.id, at: "2025-01-02T10:40:00.000Z", verdict: "failed", status: "aborted",
+        session: FAILED_WORKSPACE_REVIEW_ID, tier: "big", model: "openai/gpt", thinking: null,
+        findings: [], usage, wallMs: 30_000,
       },
     ],
     gates: [
@@ -867,6 +883,76 @@ function figuresExportSample(): FiguresExport {
   };
 }
 
+/**
+ * `reviews.findings` of the figures sample's reviews: a wave's finding that was fixed and settled, one that was
+ * disputed, ruled on and dropped from the plan's points, one still open there, and a workspace's.
+ */
+function reviewFindingsSample(): ReviewFindingsExport {
+  const ofWaveReview = { review: "review-1", at: "2025-01-02T10:15:00.000Z" };
+  return {
+    version: ANSWER_VERSIONS["reviews.findings"],
+    release: null,
+    at: NOW,
+    findings: [
+      {
+        ...ofWaveReview, finding: "k3f9", file: "src/record.ts", line: 42, severity: "high",
+        claim: "The record is written before it is validated.", failingScenario: "An empty title is stored.", fix: "Validate first.",
+        answers: [{ round: 2, answer: "fixed", reason: "Validation now runs before the write." }],
+        settlements: [{ round: 2, isSettled: true, reason: "The write follows the check." }],
+        ruling: null,
+        point: null,
+      },
+      {
+        ...ofWaveReview, finding: "m7q2", file: "src/record.ts", line: 7, severity: "medium",
+        claim: "The helper duplicates an existing one.", failingScenario: "The two drift apart.", fix: "Reuse the existing helper.",
+        answers: [{ round: 2, answer: "rejected", reason: "They differ in how they trim." }],
+        settlements: [{ round: 2, isSettled: false, reason: "The difference is not needed." }],
+        ruling: { mustFix: false, reason: "Both behaviours are wanted." },
+        point: { state: "dropped", why: "Ruled out by the orchestrator." },
+      },
+      {
+        ...ofWaveReview, finding: "p5d8", file: "src/store.ts", line: null, severity: "medium",
+        claim: "The new module has no test.", failingScenario: null, fix: null,
+        answers: [{ round: 2, answer: "left_open", reason: "Out of this task's files." }],
+        settlements: [],
+        ruling: null,
+        point: { state: "open", why: null },
+      },
+      {
+        review: WORKSPACE_REVIEW_ID, at: "2025-01-02T10:45:00.000Z", finding: "t2w6", file: "src/login.ts", line: 12, severity: "high",
+        claim: "An expired token is accepted.", failingScenario: "A stale session stays signed in.", fix: "Compare the expiry.",
+        answers: [],
+        settlements: [],
+        ruling: null,
+        point: null,
+      },
+    ],
+  };
+}
+
+/** `reviews.texts` of a wave's and a workspace's review with every text, and of one that nothing was recorded of. */
+function reviewTextsSample(): ReviewTextsExport {
+  const recorded = {
+    launchRelease: RELEASE,
+    tree: "9c4f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+    base: EARLIER_RELEASE,
+    parts: [{ name: "role", isStable: true, text: "You review a change." }, { name: "brief", isStable: false, text: "Review the record store." }],
+    paths: ["src/record.ts", "src/store.ts"],
+    patch: "diff --git a/src/record.ts b/src/record.ts\n",
+    report: "The record is written too early.",
+  };
+  return {
+    version: ANSWER_VERSIONS["reviews.texts"],
+    release: null,
+    at: NOW,
+    texts: [
+      { id: "review-1", ...recorded },
+      { id: WORKSPACE_REVIEW_ID, ...recorded },
+      { id: "review-2", launchRelease: null, tree: null, base: null, parts: null, paths: null, patch: null, report: null },
+    ],
+  };
+}
+
 type AnswerSamples = {
   "waves.list": WavesListAnswer;
   "brainstorm.get": BrainstormAnswer;
@@ -877,6 +963,8 @@ type AnswerSamples = {
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
   "figures.export": FiguresExport;
+  "reviews.findings": ReviewFindingsExport;
+  "reviews.texts": ReviewTextsExport;
 };
 
 /** One full answer of each published action, and a slim `brainstorm.get`, over one fixture brainstorm, plan, waves and workspaces. */
@@ -893,6 +981,8 @@ export function answerSamples(): AnswerSamples {
     "workspaces.get": workspaceSample(),
     "workspaces.list": workspacesListSample(),
     "figures.export": figuresExportSample(),
+    "reviews.findings": reviewFindingsSample(),
+    "reviews.texts": reviewTextsSample(),
   };
 }
 

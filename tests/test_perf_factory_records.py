@@ -224,6 +224,65 @@ def test_the_environment_variable_moves_every_table(state_home: Path, monkeypatc
     assert [path.name for path in state_home.iterdir()] == ["moved"]
 
 
+LOGS_SCHEMA = pl.Schema({"id": pl.String, "log": pl.String, "last": STEP})
+LOGS = Table("logs", LOGS_SCHEMA, ("id",), holds_text=True, is_split_by_day=True)
+YESTERDAY = NOW - timedelta(days=1)
+
+
+def test_a_table_split_by_day_keeps_one_row_per_key_and_answers_all_days_in_one_scan() -> None:
+    upsert(LOGS, rows_of(LOGS, {"id": "a", "log": "old", "at": YESTERDAY}, {"id": "b", "at": YESTERDAY}, {"id": "c"}))
+
+    upsert(LOGS, rows_of(LOGS, {"id": "a", "log": "new", "at": YESTERDAY}, {"id": "d"}))
+
+    rows = rows_of(
+        LOGS, {"id": "a", "log": "new", "at": YESTERDAY}, {"id": "b", "at": YESTERDAY}, {"id": "c"}, {"id": "d"}
+    )
+    assert_stored(LOGS, rows)
+    assert scan(LOGS).filter(pl.col("log") == "new").select("id").collect()["id"].to_list() == ["a"]
+    assert scan(LOGS).limit(3).collect().height == 3
+    assert scan(LOGS).select(pl.len()).collect().item() == 4
+
+
+def test_a_write_leaves_the_files_of_other_days_untouched(state_home: Path) -> None:
+    upsert(LOGS, rows_of(LOGS, {"id": "a", "at": YESTERDAY}))
+    written = {path: path.stat() for path in state_home.rglob("*") if path.is_file()}
+
+    upsert(LOGS, rows_of(LOGS, {"id": "b"}))
+
+    assert {path: path.stat() for path in written} == written
+    assert scan(LOGS).collect().height == 2
+
+
+def test_a_table_split_by_day_is_one_row_in_sizes_with_the_sums_of_its_days() -> None:
+    long_ago = NOW - timedelta(days=40)
+    upsert(LOGS, rows_of(LOGS, {"id": "a", "at": long_ago}))
+    [first_day] = sizes().to_dicts()
+
+    upsert(LOGS, rows_of(LOGS, {"id": "b"}, {"id": "c"}, {"id": "d"}))
+
+    [logs] = sizes().to_dicts()
+    assert (logs["table"], logs["holds_text"], logs["rows"]) == ("logs", True, 4)
+    assert (logs["oldest_at"], logs["newest_at"]) == (long_ago, NOW)
+    assert logs["bytes"] > first_day["bytes"]
+    assert logs["bytes_per_week"] == pytest.approx(logs["bytes"] * 3 / 4 / 4)
+
+
+def test_days_an_older_checkout_wrote_are_read_with_the_newer_columns() -> None:
+    older_schema = pl.Schema({"id": pl.String, "last": pl.Struct({"name": pl.String})})
+    older_logs = Table("logs", older_schema, ("id",), holds_text=True, is_split_by_day=True)
+    upsert(older_logs, rows_of(older_logs, {"id": "a", "last": {"name": "lint"}, "at": YESTERDAY}))
+    new_row = {"id": "b", "log": "text", "last": {"name": "types", "exits": [0]}}
+
+    upsert(LOGS, rows_of(LOGS, new_row))
+
+    old_row = {"id": "a", "last": {"name": "lint", "exits": None}, "at": YESTERDAY}
+    assert_stored(LOGS, rows_of(LOGS, old_row, new_row))
+
+
+def test_an_empty_table_split_by_day_scans_with_all_its_columns() -> None:
+    assert_stored(LOGS, rows_of(LOGS))
+
+
 def test_sizes_lists_every_table_with_its_weekly_growth() -> None:
     long_ago = NOW - timedelta(days=40)
     upsert(PROMPTS, rows_of(PROMPTS, {"id": "a", "at": long_ago}, {"id": "b"}, {"id": "c"}, {"id": "d"}))

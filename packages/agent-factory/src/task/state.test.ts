@@ -1,6 +1,6 @@
 import { describe, expect, test } from "bun:test";
 import type { Finding, Severity } from "agent-definitions/contracts";
-import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, roundsUsed, spentUntil, type Task } from "./state.ts";
+import { applyEntry, approvedFrom, followUpMessages, mergeFailedPrompt, missingHeadersFeedback, rebuild, RETRY_PROMPT, reviewVerdictFrom, roundsUsed, spentUntil, type Task } from "./state.ts";
 
 const task: Task = {
   title: "Add notes",
@@ -162,6 +162,12 @@ describe("verdict rules", () => {
     expect(approvedFrom("ok", [finding("critical")])).toBe(false);
     expect(approvedFrom("malformed", [])).toBe(false);
     expect(approvedFrom("no_diff", [])).toBe(false);
+  });
+
+  test("a run that did not end ok is a failed review, never a rejection", () => {
+    expect(reviewVerdictFrom("ok", [])).toBe("approved");
+    expect(reviewVerdictFrom("ok", [finding("high")])).toBe("rejected");
+    expect(reviewVerdictFrom("malformed", [])).toBe("failed");
   });
 });
 
