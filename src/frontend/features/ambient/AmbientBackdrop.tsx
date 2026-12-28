@@ -9,6 +9,7 @@ import { useAnimatedBackground } from "@/contexts/SettingsContext"
 import { useThemeName } from "@/hooks/useThemeName"
 import { ambientCanvas } from "@/lib/ambientCanvas"
 import { readToken } from "@/lib/palette"
+import { prefersReducedMotion } from "@/lib/utils"
 
 // A new bake needs a new file name; without the file the sea is computed live
 const VIDEO_URL = "/ambient/night-ocean-900p.webm"
@@ -53,7 +54,7 @@ function Grain({ isStill }: { isStill: boolean }) {
     const canvas = canvasRef.current
     const context = canvas?.getContext("2d")
     if (!canvas || !context) return
-    const still = isStill || (window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false)
+    const still = isStill || prefersReducedMotion()
     const tiles = Array.from({ length: GRAIN_TILES }, () => {
       const tile = document.createElement("canvas")
       tile.width = tile.height = GRAIN_TILE
@@ -119,7 +120,7 @@ function NightOcean() {
     const canvas = canvasRef.current
     if (!canvas) return
     ambientCanvas.set(canvas)
-    const isMotionReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
+    const isMotionReduced = prefersReducedMotion()
     let scene: typeof DEFAULT_SCENE | null = null
     const frame = (): NightOceanFrame => {
       const anchor = readSceneAnchor()

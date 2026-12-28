@@ -134,7 +134,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
   // Before the canvas's passive effects: its camera is placed by the width it finds on mount
   useLayoutEffect(() => {
     const surface = surfaceRef.current
-    if (!surface || !runsUnderSidebars || typeof ResizeObserver === "undefined") return
+    if (!surface || !runsUnderSidebars) return
     const main = surface.parentElement!
     const tab = main.parentElement!
     const stack = main.closest<HTMLElement>("[data-tab-stack]")

@@ -39,7 +39,7 @@ export function ModelSheet({ groups, value, label, disabled, onChange, thinking 
 function ModelChoices({ groups, value, thinking, onPick }: Pick<ModelSheetProps, "groups" | "value" | "thinking"> & { onPick: (value: string) => void }) {
   const [query, setQuery] = useState("")
   const listRef = useRef<HTMLDivElement>(null)
-  useEffect(() => { listRef.current?.querySelector("[aria-pressed=true]")?.scrollIntoView?.({ block: "center" }) }, [])
+  useEffect(() => { listRef.current?.querySelector("[aria-pressed=true]")?.scrollIntoView({ block: "center" }) }, [])
   const words = query.toLowerCase().split(/\s+/).filter(Boolean)
   const shown = groups
     .map((group) => ({ ...group, models: group.models.filter((model) => words.every((word) => `${group.label} ${model.label}`.toLowerCase().includes(word))) }))

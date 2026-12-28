@@ -1,4 +1,6 @@
 // Switches the app's colors with an animation: the new palette reveals itself from the viewport's center.
+import { prefersReducedMotion } from "@/lib/utils"
+
 let queuedSwitches: Promise<void> = Promise.resolve()
 
 /**
@@ -7,7 +9,7 @@ let queuedSwitches: Promise<void> = Promise.resolve()
  * `applyColors` must update the DOM synchronously (wrap React state in `flushSync`).
  */
 export function switchColors(applyColors: () => void) {
-  if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
+  if (!document.startViewTransition || prefersReducedMotion()) {
     applyColors()
     return
   }

@@ -78,8 +78,7 @@ const otherColors = new Map<string, Channels | null>([["white", [255, 255, 255, 
 function otherChannels(color: string) {
   const name = color.trim().toLowerCase()
   if (!otherColors.has(name)) {
-    const isColor = typeof CSS !== "undefined" && "supports" in CSS && CSS.supports("color", name)
-    const [r, g, b, a] = (isColor && pixelOf(name)) || []
+    const [r, g, b, a] = (CSS.supports("color", name) && pixelOf(name)) || []
     otherColors.set(name, a === undefined ? null : [r, g, b, a / 255])
   }
   return otherColors.get(name) ?? null

@@ -27,7 +27,7 @@ export function useFollowBottom() {
   // leave the newest line behind
   useEffect(() => {
     const [scroller, list] = [scrollerRef.current, listRef.current]
-    if (!scroller || !list || typeof ResizeObserver === "undefined") return
+    if (!scroller || !list) return
     const observer = new ResizeObserver(followBottom)
     observer.observe(scroller)
     observer.observe(list)

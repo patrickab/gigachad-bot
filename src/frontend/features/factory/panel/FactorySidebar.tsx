@@ -266,7 +266,7 @@ export function FactoryBrainstorm({
     const decisionId = pendingRevealDecisionId.current
     if (decisionId === null) return
     pendingRevealDecisionId.current = null
-    scrollerRef.current?.querySelector(`[data-decision-id="${decisionId}"]`)?.scrollIntoView?.({ block: "nearest" })
+    scrollerRef.current?.querySelector(`[data-decision-id="${decisionId}"]`)?.scrollIntoView({ block: "nearest" })
   })
 
   const isSectionOpen = (section: OverviewSection) => sectionOpenOverrides[section.key] ?? section.isOpenAtFirst

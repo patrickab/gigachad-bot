@@ -123,7 +123,7 @@ function PiProvidersWithLogins({ catalog, onLoginsChanged, ...picks }: {
   </>
 }
 
-const scrollIntoView = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: "nearest" })
+const scrollIntoView = (element: HTMLElement | null) => element?.scrollIntoView({ block: "nearest" })
 
 function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => void }) {
   const [isSearching, setIsSearching] = useState(false)

@@ -477,7 +477,7 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, planHeader
     const row = box.current?.querySelector(`[data-part="${CSS.escape(focusId)}"]`)
     if (!row) return
     broughtIntoSight.current = focusId
-    row.scrollIntoView?.({ block: "nearest" })
+    row.scrollIntoView({ block: "nearest" })
   }, [focusId, tree])
   const toggleBranch = (branch: PlanTreeBranch) => setOpenOverrides((overrides) => new Map(overrides).set(branch.id, !isBranchOpen(branch)))
 

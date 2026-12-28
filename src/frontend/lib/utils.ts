@@ -1,4 +1,4 @@
-// Small shared UI helpers: class names, key and target checks, error texts and compact readouts.
+// Small shared UI helpers: class names, key and target checks, reduced motion, error texts and compact readouts.
 
 import { clsx, type ClassValue } from "clsx"
 import { twMerge } from "tailwind-merge"
@@ -31,6 +31,11 @@ export function isEditableTarget(target: EventTarget | null, { includeSelect = f
   if (!(target instanceof HTMLElement)) return false
   const tag = target.tagName
   return tag === "INPUT" || tag === "TEXTAREA" || (includeSelect && tag === "SELECT") || target.isContentEditable
+}
+
+/** Whether the system asks for reduced motion, read anew on each call. */
+export function prefersReducedMotion(): boolean {
+  return window.matchMedia("(prefers-reduced-motion: reduce)").matches
 }
 
 /** Whether Ctrl or Cmd is held. */

@@ -173,7 +173,10 @@ describe("erasing", () => {
 })
 
 describe("moving the camera", () => {
-  beforeEach(() => { vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] }) })
+  beforeEach(() => {
+    vi.stubGlobal("matchMedia", () => ({ matches: false }))
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout", "requestAnimationFrame", "cancelAnimationFrame", "performance"] })
+  })
   afterEach(() => { vi.useRealTimers() })
 
   const laidOut = (container: Element) => inkLayer(container).querySelector("g")!.getAttribute("transform")
