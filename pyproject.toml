@@ -236,7 +236,7 @@ interface = [
   "lib.content.architecture_service", "lib.content.architecture_workspace", "lib.content.attachment_materialize",
   "lib.content.attachments", "lib.content.c4_service", "lib.content.canvas_store", "lib.content.chat_store",
   "lib.content.document_library", "lib.content.document_service", "lib.content.extract_queue", "lib.content.mineru",
-  "lib.content.project_rename", "lib.content.project_store", "lib.content.references", "lib.content.sandbox_store",
+  "lib.content.project_rename", "lib.content.project_store", "lib.content.references", 
   "lib.content.share_links", "lib.content.workbench", "lib.content.workbench_links",
 ]
 may_import = ["foundation", "storage", "host_files"]

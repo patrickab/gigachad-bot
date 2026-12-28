@@ -209,8 +209,8 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Deletion
 
 - `lib/content/references.py` is the one model of what references what. A delete commits first and then releases derived data nobody else references, so a failed delete never loses shared data. It sees only references of the same user in the same database, while workbench folders are shared more widely.
-- A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise, and while a sandbox record names them.
-- Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox state, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
+- A chat can show uploads stored under another chat's ID, as branches copy messages and merges move them: an upload stays while any stored chat shows it. Sandbox files stay likewise.
+- Released: uploads, stored project documents, library PDFs, annotation canvases, sandbox files, workbench folders. Never deleted: MinerU output, mounted files, the mirror.
 - A workbench document's whole folder goes from disk. That is final once the deferred delete has fired.
 - Nothing purges orphans automatically: `python -m lib.content.references --dry-run` (from `src/`) lists them.
 - Deletions in the UI are deferred with one undo. Scheduling the next one or hiding the page commits the pending one.
@@ -253,7 +253,7 @@ committed write -> changes row -> PostgreSQL NOTIFY -> ChangeBroker (per worker)
 ### Sandbox
 
 - The sandbox is the external package `agent-sandbox` (Docker). It runs the scripts of plots, without network, files or secrets.
-- A chat's figures, and the files and records older chats got from the removed workspace agent, are kept as long as a chat shows them (`lib/assistant/sandbox_files.py`).
+- A chat's figures, and the files older chats got from the removed workspace agent, are kept as long as a chat shows them (`lib/assistant/sandbox_files.py`).
 
 ## Agent threads
 

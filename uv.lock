@@ -593,7 +593,6 @@ name = "gigachad-content"
 version = "0.1.0"
 source = { virtual = "src/lib/content" }
 dependencies = [
-    { name = "agent-sandbox" },
     { name = "gigachad-foundation" },
     { name = "gigachad-host-files" },
     { name = "gigachad-storage" },
@@ -604,7 +603,6 @@ dependencies = [
 
 [package.metadata]
 requires-dist = [
-    { name = "agent-sandbox", git = "https://github.com/patrickab/Agents-in-a-box?branch=main" },
     { name = "gigachad-foundation", virtual = "src/lib/foundation" },
     { name = "gigachad-host-files", virtual = "src/lib/host_files" },
     { name = "gigachad-storage", virtual = "src/lib/storage" },
