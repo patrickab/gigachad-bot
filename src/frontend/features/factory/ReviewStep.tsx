@@ -1,4 +1,4 @@
-// The rows a task's timeline and a wave's outcome share: a review, a verdict and the classes of a row.
+// The rows a task's timeline and a wave's outcome share: a review, a verdict, a foldable output and the classes of a row.
 "use client"
 
 import type { ReactNode } from "react"
@@ -12,7 +12,7 @@ export const ROW_CLASS = "flex items-baseline gap-2"
 export const KIND_CLASS = "w-14 shrink-0 text-ink-subtle"
 export const METER_CLASS = "shrink-0 tabular-nums text-ink-faint"
 export const SUMMARY_CLASS = "cursor-pointer text-ink-subtle hover:text-ink"
-export const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-elevated p-2 font-mono text-[10px] text-ink-muted scrollbar-thin"
+const OUTPUT_CLASS = "mt-1 max-h-48 overflow-auto whitespace-pre-wrap break-words rounded bg-surface-elevated p-2 font-mono text-[10px] text-ink-muted scrollbar-thin"
 
 const REVIEW_FAILURE_LABELS: Record<string, string> = {
   malformed: "malformed verdict",
@@ -28,6 +28,15 @@ export function reviewFailure(status: string): string {
 
 export function Verdict({ ok, children }: { ok: boolean; children: string }) {
   return <span className={cn("shrink-0", ok ? "text-diff-added" : "text-diff-removed")}>{children}</span>
+}
+
+export function OutputDisclosure({ summary, output }: { summary: string; output: string }) {
+  return (
+    <details className="mt-1">
+      <summary className={SUMMARY_CLASS}>{summary}</summary>
+      <pre className={OUTPUT_CLASS}>{output}</pre>
+    </details>
+  )
 }
 
 export interface ShownReview {
