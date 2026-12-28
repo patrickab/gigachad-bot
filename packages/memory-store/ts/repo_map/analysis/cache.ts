@@ -7,6 +7,7 @@
 import { createHash, randomUUID } from "node:crypto";
 import { mkdirSync, readdirSync, readFileSync, renameSync, rmSync, statSync, utimesSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
+import { isRecord } from "../../plugin-kit.ts";
 import type { Extraction } from "./extract.ts";
 import { packageVersions } from "./grammars.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
@@ -15,10 +16,8 @@ export const CACHE_DIRECTORY = ".repo-map-cache";
 const ENTRIES_DIRECTORY = "extractions-2";
 
 const SHARD_KEY_DIGITS = 2;
-const SHARD_COUNT = 16 ** SHARD_KEY_DIGITS;
 // Generous, so that worktrees and older commits sharing a store keep each other's entries
 export const MAX_ENTRIES_PER_SHARD = 64;
-export const MAX_CACHE_ENTRIES = SHARD_COUNT * MAX_ENTRIES_PER_SHARD;
 
 const EXTRACTION_OUTCOMES: ReadonlySet<string> = new Set<Extraction["outcome"]>(["ok", "errors", "failed"]);
 
@@ -33,10 +32,10 @@ export interface ExtractionCache {
   put(key: string, extraction: Extraction): Extraction;
 }
 
-/** A hash of the source files under `directory`, tests and fixtures aside. */
+/** A hash of the source files under `directory`, tests, test support and fixtures aside. */
 export function codeFingerprint(directory: string): string {
   const sourceFiles = readdirSync(directory, { recursive: true, encoding: "utf8" })
-    .filter((path) => path.endsWith(".ts") && !path.endsWith(".test.ts") && !path.startsWith("fixtures"))
+    .filter((path) => path.endsWith(".ts") && !/(\.test|test-support)\.ts$/.test(path) && !path.startsWith("fixtures"))
     .sort();
   const hash = createHash("sha256");
   for (const path of sourceFiles) hash.update(path).update("\0").update(readFileSync(join(directory, path))).update("\0");
@@ -125,8 +124,8 @@ function readExtraction(file: string): Extraction | undefined {
 }
 
 function isExtraction(value: unknown): value is Extraction {
-  if (typeof value !== "object" || value === null) return false;
-  const extraction = value as Partial<Record<keyof Extraction, unknown>>;
+  if (!isRecord(value)) return false;
+  const extraction: Partial<Record<keyof Extraction, unknown>> = value;
   const hasKnownOutcome = typeof extraction.outcome === "string" && EXTRACTION_OUTCOMES.has(extraction.outcome);
   return hasKnownOutcome && Array.isArray(extraction.definitions) && Array.isArray(extraction.imports);
 }

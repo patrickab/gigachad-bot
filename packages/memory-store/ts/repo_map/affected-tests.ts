@@ -5,12 +5,13 @@
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
+import { isRecord } from "../plugin-kit.ts";
 import { languageOf, type ImportRecord, type LanguageId } from "./analysis/index.ts";
 import { changedPathsSince, repositoryRoot } from "./git.ts";
 import { isTestFile, readGraphFiles } from "./module-map/tree.ts";
 import { readTreeAnalyses } from "./notes/read.ts";
 import { directoriesAbove } from "./paths.ts";
-import { addTestSetups, configuredRunner, isRecord, isScript, parsedOrNull, SCRIPT_LANGUAGES, type GraphFile, type TestRunner } from "./test-setups.ts";
+import { addTestSetups, configuredRunner, isScript, parsedOrNull, SCRIPT_LANGUAGES, type GraphFile, type TestRunner } from "./test-setups.ts";
 import type { StoreOptions } from "./types.ts";
 
 export interface AffectedTestsRequest {
