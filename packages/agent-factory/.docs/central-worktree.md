@@ -116,7 +116,7 @@ The picture leaves out two things: while a conflict is unresolved, a review or r
   1. `gates` run on the worktree for what they repair; their verdict blocks nothing
   2. The commit message: the stored one, else asked of the thread that did the work while its context is cached, else written by the `committer` (`scout` tier) from the diff
   3. One gated commit moves the target, at most once also after a crash. `skipGates` lands without gates and without a turn in the merge queue
-  4. On the default branch push and `after_land`; then the release. The push first passes the gates of every earlier landing in it whose push was refused by its checks, also with `skipGates`
+  4. On the default branch push and `after_land`; then the release. The push first passes the gates of every earlier landing in it whose push was refused by its checks, also with `skipGates`; a change's remembered gates with a command `factory.yaml` no longer names are replaced by the current ones
   5. `merge_gates` run on the landed commit (`fullRun`). A failure never undoes the landing: on the default branch it starts a fix task, or names the unfinished one
 - **A refused landing** (`lastLand.reason`) keeps work and message. Uncommitted `protected` paths refuse it; edits made while it lands stay on the branch, told in `lastLand.detail`
 - **`land` and `release` answer `busy`** and change nothing while a session's turn runs in the worktree, the caller's own included. From `landing` until the folder is freed the Pi extension ends every run that starts there; after a failed landing turns begin again

@@ -6,7 +6,8 @@
  * - `pushLanded`: the push of the landed commit to its target's upstream (unless `push: false`), at once, so its outcome is
  *   recorded. Never the branch by name: a commit made on it after the landing is unchecked. A landing whose checks refused
  *   its push stays on the branch, so its gates are remembered (`REFUSED_PUSHES`) and every later push that holds it passes
- *   them too, whatever the gates of the landing that pushes
+ *   them too, whatever the gates of the landing that pushes. A change's gates with a command that is no longer configured
+ *   give way to the configured ones
  * - `pushPlanCentral`: the same push of a plan's central branch at a merged commit to the remote of its target's upstream, so
  *   another repository's plan can pin it by git (`plan-approval.ts`, which asks again after a refused one)
  * - `startLandHook`: `hooks.after_land` (contract after-land-hook), detached in the main checkout, so it may outlive its
@@ -193,6 +194,18 @@ async function refusedLandingsIn(repo: string, branch: string, upstream: Upstrea
 }
 
 /**
+ * The gates a remembered landing has to pass now. A change's list naming a command that was renamed, removed or
+ * corrected since could fail for ever, so the configured change gates, else `merge_gates`, stand in for it.
+ */
+function currentGates(remembered: GateRequirement, config: FactoryConfig): GateRequirement {
+  if (remembered.kind !== "change") return remembered;
+  const configured = new Set([...config.gates, ...config.task_gates, ...config.merge_gates].map((argv) => JSON.stringify(argv)));
+  if (remembered.list.every((argv) => configured.has(JSON.stringify(argv)))) return remembered;
+  const changeGates = [...config.gates, ...config.task_gates];
+  return { ...remembered, list: changeGates.length > 0 ? changeGates : config.merge_gates };
+}
+
+/**
  * The check of what is to be pushed: the gates of every refused landing it holds, then those of `own`, if given. Equal
  * gates run once.
  */
@@ -202,7 +215,8 @@ function pushCheck(repo: string, branch: string, upstream: Upstream, config: Fac
     const passed = new Set<string>();
     // Read again after each run: another landing may have been refused meanwhile.
     const nextLanding = async () => {
-      const refused = await refusedLandingsIn(repo, branch, upstream, candidate);
+      const remembered = await refusedLandingsIn(repo, branch, upstream, candidate);
+      const refused = remembered.map((landing) => ({ ...landing, gates: currentGates(landing.gates, config) }));
       return [...refused, ...(own === null ? [] : [own])].find((landing) => !passed.has(gatesKey(landing)));
     };
     for (let landing = await nextLanding(); landing !== undefined; landing = await nextLanding()) {
