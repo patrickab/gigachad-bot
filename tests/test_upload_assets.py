@@ -1,5 +1,3 @@
-"""Tests of chat uploads and asset routes over the stored assets and their Nextcloud mirror."""
-
 import asyncio
 import hashlib
 import io
@@ -213,9 +211,6 @@ def test_asset_route_rejects_traversal(asset_store):
 
 
 def test_pdf_chat_upload_mirrors_to_nextcloud_immediately(asset_store, documents_root):
-    """A PDF must reach Nextcloud on upload, whether or not it is ever sent/parsed
-    afterward — deferring the mirror to a successful ``/files/parse`` left an
-    uploaded-but-unsent (or unparseable) PDF without any Nextcloud copy."""
     files.upload_file(
         file=upload(b"%PDF-1.7 body", "paper.pdf", "application/pdf"),
         chat_id="chat-9",

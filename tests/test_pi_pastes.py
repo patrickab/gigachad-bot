@@ -1,5 +1,3 @@
-"""`POST /api/pi/pastes`: videos pasted into a Pi composer land in the session folder's `.pi/pastes/`."""
-
 import re
 import subprocess
 

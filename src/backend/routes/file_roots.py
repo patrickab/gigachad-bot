@@ -1,12 +1,4 @@
-"""File-root routes: mounts, their trees, host browsing, and reading and writing mounted files. The API owns every filesystem access.
-
-The UI never touches a file root directly: it lists files (`/files`), previews one
-(`/rendered`) and writes one (`/file`). Attaching lives in `file_attach`, git diffs
-and worktrees in `file_git`, all under the same `/api/fileroots` prefix.
-
-Handlers are plain `def`: they walk directories and read files synchronously,
-so FastAPI runs them in its threadpool instead of blocking the event loop.
-"""
+"""Routes of the mounted folders: mount, clone, browse the host, list, search, read and write files."""
 
 from pathlib import Path
 from typing import Annotated
@@ -45,7 +37,7 @@ class FileTreeNode(BaseModel):
     type: str
     mount: str | None = None
     project: str | None = None
-    # A folder without `children` was not listed; `has_tex` then tells whether a `.tex` file lies directly in it.
+    # Only on a folder without `children`, which was not listed: whether a `.tex` file lies directly in it
     has_tex: bool | None = None
     children: list["FileTreeNode"] | None = None
 
@@ -85,7 +77,7 @@ def search(
     folder: str | None = None,
     limit: Annotated[int, Query(ge=1, le=200)] = 60,
 ) -> RootFileListResponse:
-    """The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search."""
+    """The files that match *query* best, in *folder* when given. A blank query finds nothing but speeds up the next one."""
     needle = query.strip()
     if not needle:
         prepare_search(roots)
@@ -95,13 +87,13 @@ def search(
 
 @router.get("/enabled", response_model=RootsEnabledResponse)
 def roots_enabled(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootsEnabledResponse:
-    """Whether any root is mounted, without walking it: the file list loads when the picker opens."""
+    """Whether any mounted folder exists."""
     return RootsEnabledResponse(enabled=roots.enabled)
 
 
 @router.get("/roots", response_model=RootListResponse)
 def list_roots(roots: Annotated[FileRoots, Depends(get_file_roots)]) -> RootListResponse:
-    """The mounts that exist as folders, in their registered order, without walking them."""
+    """The mounted folders that exist, oldest first."""
     return RootListResponse(roots=[root for root in roots.roots() if Path(root).is_dir()])
 
 
@@ -114,17 +106,17 @@ def list_tree(
     expanded: Annotated[list[str] | None, Query()] = None,
     whole: Annotated[list[str] | None, Query()] = None,
 ) -> FileTreeResponse:
-    """Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
+    """The files and folders of every root. A root with a checkout in *worktree* shows that checkout instead.
 
-    *shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
-    in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
-    still ask that way.
+    With *shallow* only the roots, the *expanded* folders, the folders directly in them and everything in the *whole*
+    ones are listed.
     """
+    # Older desktop apps do not send `shallow` and expect every folder
     is_open = folders_shown(expanded or [], whole or []) if shallow else None
     return FileTreeResponse(enabled=roots.enabled, tree=roots.tree(worktree or [], is_open))
 
 
-# Mounting, cloning and browsing act on the machine owner's host: a mounted root is readable in full.
+# A mounted folder is readable in full, so only logins with host access choose one
 _MOUNTING = host_access_only("mounting host folders")
 
 
@@ -134,7 +126,7 @@ def add_root(
 ) -> dict[str, bool]:
     with http_errors((ValueError, 400, None)):
         folder = roots.add_root(body.path)
-    repository_index.add(folder)  # a mounted folder holds Pi sessions
+    repository_index.add(folder)
     after_answer.add_task(mounted_repositories.register, [str(folder)])
     return {"ok": True}
 
@@ -143,7 +135,7 @@ def add_root(
 def clone_root(
     body: CloneBody, roots: Annotated[FileRoots, Depends(get_file_roots)], after_answer: BackgroundTasks
 ) -> dict[str, bool]:
-    """Clone an https or ssh repository link into `~/git/<repository>`, mount it and offer it to Pi sessions."""
+    """Clone an https or ssh link into `~/git/<repository>` and mount it."""
     with http_errors((GitError, 400, None)):
         folder = git_worktree.clone_repository(body.url)
     roots.add_root(str(folder))
@@ -160,7 +152,7 @@ def remove_root(path: Annotated[str, Query()], roots: Annotated[FileRoots, Depen
 
 @router.get("/browse", response_model=DirectoryListing, dependencies=[_MOUNTING])
 def browse_directories(path: Annotated[str, Query()] = "~") -> DirectoryListing:
-    """List the subdirectories of *path* on the backend host, to pick a new root."""
+    """The subdirectories of *path* anywhere on the backend's host."""
     with http_errors((NotADirectoryError, 404, f"Not a directory: {path}"), (PermissionError, 403, f"Cannot read {path}")):
         directory, names = list_directories(path)
     parent = str(directory.parent) if directory.parent != directory else None
@@ -172,10 +164,7 @@ _CHANGED_ON_DISK = "The file changed on disk and cannot be merged, so your text 
 
 @router.post("/file", response_model=RootFileWritten)
 def write_file(body: RootFileWrite, files: Annotated[DiskFiles, Depends(get_disk_files)]) -> RootFileWritten:
-    """Write a file-root file and record the change for the user's other devices.
-
-    With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
-    """
+    """Write a file. With a `base` the changes the file got since are merged in, or 409 and nothing written."""
     with http_errors(
         (TextMergeConflict, 409, _CHANGED_ON_DISK),
         (TextMergeError, 500, None),

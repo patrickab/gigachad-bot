@@ -1,9 +1,4 @@
-"""`/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only.
-
-- Relays genai-host's `/logins` routes (`lib.model_access.genai_host`); its refusals keep their status
-- An answered value is a secret: no refusal of this router quotes a request
-- A sign-out of a login shared between hosts is recorded as one (`lib.machine_sync.login_sync.signing_out`)
-"""
+"""`/api/logins`: signing in to and out of everything that needs a login, through genai-host. Host access only."""
 
 from contextlib import nullcontext
 
@@ -22,7 +17,10 @@ _SHARED_KIND = "provider"
 
 
 router = APIRouter(
-    prefix="/api/logins", tags=["logins"], dependencies=[host_access_only("logins")], route_class=UnquotedRoute
+    prefix="/api/logins",
+    tags=["logins"],
+    dependencies=[host_access_only("logins")],
+    route_class=UnquotedRoute,  # an answered value is a secret
 )
 
 

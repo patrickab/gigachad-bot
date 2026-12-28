@@ -1,4 +1,4 @@
-"""LaTeX builds and tex projects (a folder holding a root `.tex` file), for logins with host access."""
+"""LaTeX builds, tex projects, slide templates and jumps between PDF and source, for logins with host access."""
 
 import asyncio
 from pathlib import Path
@@ -22,27 +22,27 @@ _PREVIEW_CACHE = "private, max-age=31536000, immutable"
 
 
 class TexPath(BaseModel):
-    """Absolute path of a file."""
+    """An absolute path."""
 
     path: str
 
 
 class TexRootChoice(BaseModel):
-    """The `.tex` file *path* and the root document *root* it belongs to, both absolute."""
+    """The `.tex` file *path* and the root document it belongs to, both absolute."""
 
     path: str
     root: str
 
 
 class TexFileRequest(BaseModel):
-    """The new file *name* (one segment) in the absolute *folder*."""
+    """A new file in the absolute *folder*."""
 
     folder: str
     name: str
 
 
 class TexProjectResponse(BaseModel):
-    """Absolute paths of a tex project's folder, root (null when unknown) and root candidates."""
+    """The absolute paths of a tex project, with candidates for an unknown root."""
 
     folder: str
     root: str | None
@@ -50,22 +50,23 @@ class TexProjectResponse(BaseModel):
 
 
 class LatexTemplates(BaseModel):
-    """The template set a root document is a presentation of (null for any other root) and that set's slides."""
+    """The template set a presentation uses and that set's slides, null and none for any other document."""
 
     theme: str | None
     primitives: list[latex_templates.LatexPrimitive]
 
 
 class TemplateSetEntry(BaseModel):
-    """A template set a presentation starts from: its folder *name* and the *label* it is shown as."""
+    """A template set a new document can start from, shown as *label*."""
 
     name: str
     label: str
 
 
 class SynctexPoint(BaseModel):
-    """A point of the PDF of the root document *path*: 1-based *page*, PDF points from its top-left corner, the clicked *word*,
-    the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line.
+    """A clicked point of the PDF of the root document *path*, in PDF points from the top-left corner of the 1-based *page*.
+
+    *offset* is the clicked character in *word*, *occurrence* counts equal words of the rendered line before it, both from 0.
     """
 
     path: str
@@ -78,20 +79,20 @@ class SynctexPoint(BaseModel):
 
 
 class SynctexSource(BaseModel):
-    """The absolute source file and 1-based line that typeset a PDF point."""
+    """A 1-based line of an absolute source file."""
 
     path: str
     line: int
 
 
 class SynctexClickedSource(SynctexSource):
-    """The source spot of a double-clicked PDF point, with the 0-based UTF-8 byte *column* of the clicked character (0 if unknown)."""
+    """The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown."""
 
     column: int
 
 
 class SynctexLine(BaseModel):
-    """A 1-based *line* of the source *file* typeset by the root document *path*, both absolute."""
+    """A 1-based line of the source *file* of the root document *path*, both absolute."""
 
     path: str
     file: str
@@ -129,13 +130,13 @@ def get_project(path: str, roots: FileRoots = Depends(get_file_roots)) -> TexPro
 
 @router.get("/template-sets")
 def get_template_sets() -> list[TemplateSetEntry]:
-    """The template sets a new presentation can start from, by name."""
+    """The template sets a new document can start from, by name."""
     return [TemplateSetEntry(name=template.name, label=template.label) for template in latex_templates.template_sets()]
 
 
 @router.get("/templates")
 def get_templates(root: str, roots: FileRoots = Depends(get_file_roots)) -> LatexTemplates:
-    """The template set the root document *root* is a presentation of and its slides, null and none for any other root."""
+    """The template set the root document *root* uses, with its slides."""
     template = latex_templates.presentation_theme(_resolve_tex_file(root, roots))
     if template is None:
         return LatexTemplates(theme=None, primitives=[])
@@ -144,7 +145,7 @@ def get_templates(root: str, roots: FileRoots = Depends(get_file_roots)) -> Late
 
 @router.get("/templates/{theme}/previews/{group}/{name}.png")
 def get_template_preview(theme: str, group: str, name: str) -> FileResponse:
-    """The preview PNG of primitive `<group>/<name>` of template set *theme*, 404 for an unknown set or primitive or without one."""
+    """The preview PNG of slide `<group>/<name>` of template set *theme*, 404 without one."""
     template = latex_templates.template_set(theme)
     preview = None if template is None else template.preview(f"{group}/{name}")
     if preview is None:
@@ -154,19 +155,18 @@ def get_template_preview(theme: str, group: str, name: str) -> FileResponse:
 
 @router.post("/synctex")
 def post_synctex(body: SynctexPoint, roots: FileRoots = Depends(get_file_roots)) -> SynctexClickedSource:
-    """The source line and column that typeset a point of the last build of the root document *path*, 404 without a match."""
+    """The source line and column of a point of the last built PDF, 404 without a match."""
     root = _resolve_tex_file(body.path, roots)
     with http_errors((synctex.SynctexUnavailable, 503, None)):
         match = synctex.synctex_source(root, body.page, body.x, body.y, body.word, body.offset, body.occurrence)
     if match is None:
         raise HTTPException(status_code=404, detail="No source for this point")
-    source, line, column = match
-    return SynctexClickedSource(path=str(resolve_allowed(str(source), roots)), line=line, column=column)
+    return SynctexClickedSource(path=str(resolve_allowed(str(match.path), roots)), line=match.line, column=match.column)
 
 
 @router.post("/synctex/view")
 def post_synctex_view(body: SynctexLine, roots: FileRoots = Depends(get_file_roots)) -> synctex.SynctexSpot:
-    """Where a line of *file* lands in the last build of the root document *path*, 404 without a match."""
+    """Where a source line lands in the last built PDF, 404 without a match."""
     root = _resolve_tex_file(body.path, roots)
     file = resolve_allowed(body.file, roots)
     with http_errors((synctex.SynctexUnavailable, 503, None)):
@@ -180,7 +180,7 @@ def post_synctex_view(body: SynctexLine, roots: FileRoots = Depends(get_file_roo
 def post_root(
     body: TexRootChoice, roots: FileRoots = Depends(get_file_roots), files: DiskFiles = Depends(get_disk_files),
 ) -> TexProjectResponse:
-    """Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` line."""
+    """Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` comment."""
     path = _resolve_tex_file(body.path, roots)
     root = _resolve_tex_file(body.root, roots)
     if not latex.is_root_document(root) or not root.is_relative_to(roots.ceiling_of(path)):
@@ -195,7 +195,7 @@ def post_root(
 def post_file(
     body: TexFileRequest, roots: FileRoots = Depends(get_file_roots), files: DiskFiles = Depends(get_disk_files),
 ) -> TexPath:
-    """Create the empty file *name* in *folder*, a `.tex` file pointing at the folder's root, and record the change."""
+    """Create a file in *folder*. A `.tex` file names the folder's root document, or is a new document in a folder without one."""
     with http_errors((ValueError, 403, "Unknown file path"), (NotADirectoryError, 400, "Not a folder")):
         folder = roots.resolve_folder(body.folder)
     try:
@@ -212,7 +212,7 @@ def post_file(
 
 
 class SynctexPage(BaseModel):
-    """A 1-based *page* of the PDF of the root document *path*."""
+    """A 1-based page of the PDF of the root document *path*."""
 
     path: str
     page: int = Field(ge=1)
@@ -220,10 +220,9 @@ class SynctexPage(BaseModel):
 
 @router.post("/synctex/slide")
 def post_synctex_slide(body: SynctexPage, roots: FileRoots = Depends(get_file_roots)) -> SynctexSource:
-    """The source line after the slide on a page of the last build of the root document *path*: where a new frame goes, else 404."""
+    """The source line below which a new frame follows the slide on a page of the last built PDF, 404 without one."""
     root = _resolve_tex_file(body.path, roots)
     end = synctex.slide_end(root, body.page)
     if end is None:
         raise HTTPException(status_code=404, detail="No slide on this page")
-    source, line = end
-    return SynctexSource(path=str(resolve_allowed(str(source), roots)), line=line)
+    return SynctexSource(path=str(resolve_allowed(str(end.path), roots)), line=end.line)

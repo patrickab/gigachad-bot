@@ -1,5 +1,3 @@
-"""`/api/library` relays genai-host's store routes to hosts' owners (contract library-http)."""
-
 from __future__ import annotations
 
 import asyncio
@@ -51,7 +49,7 @@ def token_file(tmp_path, monkeypatch) -> None:
 
 
 def _serve(monkeypatch, status: int, body: object) -> list[httpx.Request]:
-    """Let genai-host answer every request with *body*; answers the requests it got."""
+    """Let genai-host answer every request with *body*. Returns the list its requests are added to."""
     requests: list[httpx.Request] = []
 
     def answer(request: httpx.Request) -> httpx.Response:

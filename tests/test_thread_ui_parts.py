@@ -1,5 +1,3 @@
-"""UI-only parts of agent threads: posted by genai-host, read by the owner, gone with the thread, announced to sockets."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from uuid import UUID

@@ -1,7 +1,4 @@
-"""Git views of file roots: working-tree diffs against HEAD, and the worktrees of a mounted clone.
-
-Handlers are plain `def` because git runs synchronously, so FastAPI runs them in its threadpool.
-"""
+"""Git routes of mounted folders: uncommitted changes, and the worktrees and branches of a clone."""
 
 from pathlib import Path
 
@@ -47,7 +44,7 @@ class DiffContentResponse(BaseModel):
 
 
 class WorktreeEntry(BaseModel):
-    """The counts are null for a worktree the sidebar does not show, whose status is not read."""
+    """The counts are null for a worktree whose status was not read."""
 
     path: str
     branch: str | None
@@ -76,7 +73,7 @@ class CreateWorktreeBody(BaseModel):
 
 
 def _git_directory(root: str, roots: FileRoots) -> Path:
-    """The directory *root* inside a file root or one of its worktrees, 403 outside them, 404 when it is no directory."""
+    """The directory *root*. 403 outside the file roots and their worktrees, 404 when it is no directory."""
     with http_errors((ValueError, 403, None)):
         roots.root_of(root)
         directory = Path(root).expanduser().resolve()
@@ -86,7 +83,7 @@ def _git_directory(root: str, roots: FileRoots) -> Path:
 
 
 def _clone_root(root: str, roots: FileRoots) -> Path:
-    """The registered mount *root*, 403 for anything else."""
+    """The mounted folder *root*, 403 for anything else."""
     directory = Path(root).expanduser().resolve()
     if str(directory) not in roots.roots():
         raise HTTPException(status_code=403, detail=f"Not a file mount: {root}")
@@ -94,7 +91,7 @@ def _clone_root(root: str, roots: FileRoots) -> Path:
 
 
 def _checkout(worktree: git_worktree.Worktree) -> RootFile:
-    """A worktree as a root file, named by its branch (by its directory when detached)."""
+    """The worktree named by its branch, or by its directory when none is checked out."""
     return RootFile(path=worktree.path, name=worktree.branch or Path(worktree.path).name)
 
 
@@ -102,7 +99,7 @@ def _checkout(worktree: git_worktree.Worktree) -> RootFile:
 def list_changed_files(
     root: str = Query(...), counts: bool = Query(True), roots: FileRoots = Depends(get_file_roots),
 ) -> DiffStatusResponse:
-    """Files of the git working tree at *root* that differ from HEAD; `counts=false` skips line counts and stamps."""
+    """Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps."""
     directory = _git_directory(root, roots)
     files = git_diff.changed_files(directory)
     if files is None:
@@ -119,21 +116,21 @@ def list_changed_files(
 
 @router.get("/diff", response_model=FileDiffResponse)
 def read_file_diff(root: str = Query(...), path: str = Query(...), roots: FileRoots = Depends(get_file_roots)) -> FileDiffResponse:
-    """Unified patch of *path* (relative to *root*) against HEAD, `supported=false` for binary or oversized files."""
-    patch = git_diff.file_patch(_git_directory(root, roots), path)
-    if patch is None:
+    """Unified patch of *path*, relative to *root*, against HEAD. `supported=false` without a text diff."""
+    change = git_diff.file_patch(_git_directory(root, roots), path)
+    if change is None:
         return FileDiffResponse(supported=False)
-    return FileDiffResponse(supported=True, status=patch[0], patch=patch[1])
+    return FileDiffResponse(supported=True, status=change.status, patch=change.patch)
 
 
 @router.get("/diff/content", response_model=DiffContentResponse)
 def read_diff_content(
     root: str = Query(...), path: str = Query(...), roots: FileRoots = Depends(get_file_roots),
 ) -> DiffContentResponse:
-    """HEAD and working-tree text of *path* (relative to *root*) for the native Neovim diff."""
+    """HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be compared as text."""
     with http_errors((git_diff.UnsupportedDiffContent, 422, None)):
-        base, content = git_diff.file_contents(_git_directory(root, roots), path)
-    return DiffContentResponse(base_content=base, content=content)
+        contents = git_diff.file_contents(_git_directory(root, roots), path)
+    return DiffContentResponse(base_content=contents.head, content=contents.working)
 
 
 @router.get("/worktrees", response_model=WorktreeListResponse)
@@ -142,14 +139,12 @@ def list_worktrees(
 ) -> WorktreeListResponse:
     """Worktrees of the clone mounted at *root*.
 
-    Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
-    the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
+    Only the clone, the default branch's checkout, mounted folders and *checkout* have counts.
     """
     repository = _clone_root(root, roots)
     if not git_worktree.is_clone(repository):
         return WorktreeListResponse(is_clone=False)
     with http_errors(*_GIT_REFUSALS):
-        # One lookup each for the branches, the default branch and the base ref, shared by every worktree.
         known = git_worktree.branches(repository)
         default = git_worktree.default_branch(repository)
         base = git_worktree.default_base_branch(known, default)
@@ -167,7 +162,7 @@ def list_worktrees(
 
 @router.post("/worktrees", response_model=RootFile)
 def create_worktree(body: CreateWorktreeBody, roots: FileRoots = Depends(get_file_roots)) -> RootFile:
-    """Pull *base* and branch a new worktree off it, `name` is the branch."""
+    """Pull `base` and create a worktree off it with the new branch `name`."""
     repository = _clone_root(body.root, roots)
     with http_errors(*_GIT_REFUSALS):
         return _checkout(git_worktree.create_worktree(repository, body.name, body.base))
@@ -175,7 +170,7 @@ def create_worktree(body: CreateWorktreeBody, roots: FileRoots = Depends(get_fil
 
 @router.post("/worktrees/default", response_model=RootFile)
 def default_worktree(body: DefaultWorktreeBody, roots: FileRoots = Depends(get_file_roots)) -> RootFile:
-    """Open the inferred default branch, creating its checkout only when needed."""
+    """The checkout of the default branch, created when there is none."""
     repository = _clone_root(body.root, roots)
     with http_errors(*_GIT_REFUSALS):
         return _checkout(git_worktree.default_worktree(repository))

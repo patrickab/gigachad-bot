@@ -1,4 +1,4 @@
-"""Dictation: a login's browser recording is transcribed by the host's voxtype, which uses the host's own (GPU) transcription setup."""
+"""Dictation: transcribes a recording from the browser with the host's voxtype."""
 
 import asyncio
 from pathlib import Path
@@ -26,16 +26,16 @@ class DictationResponse(BaseModel):
 
 
 def dictation_text(stdout: str) -> str:
-    """The transcript from `voxtype transcribe` output: progress lines, a blank line, then the text. Empty for silence."""
+    """The transcript in the output of `voxtype transcribe`, on one line. Empty for silence."""
+    # Progress lines, a blank line, then the text
     _, separator, text = stdout.partition("\n\n")
-    # Whisper puts each segment of a long recording on its own line, dictation is one paragraph
     text = " ".join(_WHISPER_MARKER.sub("", text if separator else "").split())
     return text if any(char.isalnum() for char in text) else ""
 
 
 @router.post("/dictation", response_model=DictationResponse)
 async def dictation(file: Annotated[UploadFile, File()]) -> dict[str, str]:
-    """Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup."""
+    """Transcribe a WAV recording."""
     voxtype = shutil.which("voxtype")
     if voxtype is None:
         raise HTTPException(status_code=503, detail="Dictation needs voxtype on the backend host")

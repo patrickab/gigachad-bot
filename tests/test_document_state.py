@@ -1,12 +1,4 @@
-"""Postgres-mode document routes: state lands in the database, not on disk.
-
-The route functions are called directly with explicit request-scoped stores —
-the same objects ``get_document_store``/``get_asset_store`` hand FastAPI — so a
-test needs no HTTP client and no environment fiddling.
-The ``documents_root`` fixture redirects the Nextcloud mirror at a tmp_path so the only filesystem
-writes a test can produce are deliberate PDF mirrors. Any other file below that
-root is a policy violation.
-"""
+"""The document routes, called as functions: state lands in the database, and on disk only the mirrored PDFs."""
 
 from io import BytesIO
 import json
@@ -42,7 +34,7 @@ def written_files(root):
 
 
 class Stores:
-    """The three request-scoped stores a documents route is handed, for one user."""
+    """What the document routes are handed for one user."""
 
     def __init__(self, pool, login):
         self.pool = pool
@@ -390,7 +382,8 @@ def test_a_failed_reference_rewrite_moves_the_file_back(alice, tmp_path):
         raise StorageConflictError("the database refused")
 
     alice.relocate = failing
-    assert status_of(lambda: rename(alice, str(source), slug, "ideas", mounted_roots(folder))) == 409
+    with pytest.raises(StorageConflictError):
+        rename(alice, str(source), slug, "ideas", mounted_roots(folder))
 
     assert source.read_text(encoding="utf-8") == "hello" and not (folder / "ideas.md").exists()
     assert alice.projects.list_files(slug) == [str(source)]

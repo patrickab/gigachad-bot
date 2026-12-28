@@ -1,10 +1,3 @@
-"""The factory routes pass core actions through a fake factory core and stop a preview before `tasks.remove`.
-
-- The core stands in for `lib.factory_client.factory_cli`'s `factory_call`/`factory_actions`; it keeps tasks like the core,
-  and refuses as `lib.factory_client.factory_cli` does (`FactoryCallError`, `FactoryPluginMissing`). The CLI run itself:
-  `src/lib/factory_client/tests/test_factory_cli.py`
-"""
-
 from dataclasses import dataclass, field, replace
 import json
 from pathlib import Path
@@ -35,7 +28,7 @@ STATUS = {
 
 
 def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = False) -> dict[str, Any]:
-    """The part of a `tasks.get` answer the routes read; the core names no worktree in it."""
+    """The part of a `tasks.get` answer the routes read."""
     return {
         "id": task_id, "repo": "/repo", "branch": "task", "state": state, "running": running,
         "merged": None, "wave": None, "settings": {"branch": "main", "maxRounds": 3},
@@ -44,15 +37,15 @@ def _view(task_id: str = TASK_ID, state: str | None = "done", running: bool = Fa
 
 @dataclass
 class FakeCore:
-    """The factory core over a few tasks. `calls` keeps `(action, params)` of every call, `origins` its origin."""
+    """Stands in for the factory's CLI: knows a few tasks and records every call."""
 
     tasks: dict[str, dict[str, Any]] = field(default_factory=dict)
     calls: list[tuple[str, dict[str, Any]]] = field(default_factory=list)
     origins: list[str | None] = field(default_factory=list)
-    # action -> (code, message) or (code, message, detail) the core answers it with.
+    # By action: (code, message) or (code, message, detail).
     refusals: dict[str, tuple[str, str] | tuple[str, str, dict[str, Any]]] = field(default_factory=dict)
 
-    # The `base` of a `tasks.diff` answer, None: an older core that does not name it.
+    # None: an older factory release, whose `tasks.diff` names no base.
     diff_base: str | None = None
 
     async def factory_call(self, action: str, params: dict[str, Any], origin: str | None = None) -> Any:
@@ -61,7 +54,7 @@ class FakeCore:
         if refusal := self.refusals.get(action):
             code, message, *detail = refusal
             if code == "factory_plugin_missing":
-                raise factory_cli.FactoryPluginMissing(message)
+                raise factory_cli.FactoryCliMissing(message)
             raise factory_cli.FactoryCallError(code, message, detail[0] if detail else None)
         return self._call(action, params)
 
@@ -97,7 +90,7 @@ def host(monkeypatch) -> FakeCore:
 
 @pytest.fixture
 def stopped_previews(monkeypatch) -> list[str]:
-    """The ids of the tasks whose preview was stopped, in place of `lib.previews.preview_runtime`'s processes."""
+    """The ids of the tasks whose preview was stopped."""
     stopped: list[str] = []
     monkeypatch.setattr(preview_runtime, "stop_preview", stopped.append)
     return stopped
@@ -286,7 +279,7 @@ def _stage_unrelated_change(repo: Path) -> None:
 
 
 def _put_ignored_file_in_the_way(repo: Path) -> None:
-    """The task deleted a file; the owner has an ignored one at its path, which the revert would write over."""
+    """The task deleted a file, and the owner has an ignored one at its path."""
     _git(repo, "rm", "-q", "a.txt")
     _git(repo, "commit", "-q", "--amend", "-m", "task")
     (repo / ".git" / "info" / "exclude").write_text("a.txt\n")
@@ -305,7 +298,7 @@ def _open_revert(repo: Path) -> None:
 
 
 def _open_revert_without_changes(repo: Path) -> None:
-    """The owner resolved a revert to no change: nothing staged tells of it, only its state in the git directory."""
+    """A revert resolved to no change, which only the git directory tells of."""
     _open_revert(repo)
     _git(repo, "checkout", "-q", "HEAD", "--", "other.txt")
 
@@ -323,7 +316,6 @@ def _open_rebase(repo: Path) -> None:
 
 
 def _repository_state(repo: Path) -> dict[str, bytes]:
-    """HEAD, branch tips, staged content, what an open operation keeps, and every file of the checkout."""
     git_dir = repo / ".git"
     operation_files = [path for pattern in ("*_HEAD", "sequencer/*", "rebase-merge/*") for path in git_dir.glob(pattern)]
     checkout_files = [path for path in repo.rglob("*") if git_dir not in path.parents]
@@ -374,7 +366,7 @@ def test_uncommitted_changes_beside_the_revert_survive_it(client, host, stopped_
 def test_a_revert_opened_while_the_task_is_removed_is_not_aborted(client, host, stopped_previews, tmp_path, monkeypatch):
     repo, commit = _repo_with_merged_task(tmp_path)
     _merged_host(host, repo, commit)
-    # The preview stops between the removal and the revert.
+    # The preview is stopped between the removal and the revert.
     monkeypatch.setattr(preview_runtime, "stop_preview", lambda _task_id: _open_revert(repo))
 
     response = client.post("/api/factory/call", json={"action": "tasks.remove", "params": {"id": TASK_ID}})
@@ -405,7 +397,7 @@ def test_a_task_that_merged_nothing_is_removed_without_a_revert(client, host, st
 
 
 def test_a_task_whose_commit_is_not_on_the_checkout_is_kept(client, host, stopped_previews, tmp_path):
-    """The target's history was rewritten: the task's change is on it, its commit is not."""
+    """The target's history was rewritten: it holds the task's change, but not its commit."""
     repo, commit = _repo_with_merged_task(tmp_path)
     _git(repo, "reset", "-q", "--hard", "HEAD^")
     _git(repo, "branch", "-M", "main")
@@ -505,7 +497,7 @@ def test_the_diff_of_a_task_that_has_not_started_is_refused(client, host, tmp_pa
 
 
 class FakeThreads:
-    """The engine's and the owners' part in a question; `fails_reading`: the engine cannot open a thread read-only."""
+    """Records what a question does with the engine and the thread owners."""
 
     def __init__(self, fails_reading: bool = False) -> None:
         self.fails_reading = fails_reading

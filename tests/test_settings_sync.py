@@ -1,5 +1,3 @@
-"""`lib.machine_sync.settings_sync`: two hosts end up with the newest choice of each setting. Two users of one database are hosts."""
-
 from datetime import UTC, datetime, timedelta
 
 from fastapi.testclient import TestClient
@@ -20,6 +18,8 @@ pytestmark = pytest.mark.usefixtures("clean_database")
 
 
 class Host:
+    """A user of the one database stands for each host."""
+
     def __init__(self, pool, login: str) -> None:
         self.pool = pool
         self.user_id = create_user(pool, login)

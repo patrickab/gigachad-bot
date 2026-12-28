@@ -1,4 +1,4 @@
-"""The JSON records older chats have of runs of the retired workspace agent: read for the files they name, deleted with their chat."""
+"""Records older chats keep of the retired workspace agent's runs: tells which assets they use, deletes them with their chat."""
 
 from __future__ import annotations
 
@@ -39,7 +39,7 @@ def _validate_workspace_binding(manifest: SandboxManifest) -> None:
 
 
 def manifest_asset_shas(manifest: SandboxManifest) -> set[str]:
-    """Return Gigachad-owned asset hashes referenced by a native manifest."""
+    """The hashes of all assets *manifest* names. Raises `ValueError` when one is not stored by this app."""
     _validate_workspace_binding(manifest)
     asset_ids = (
         manifest.workspace.snapshot_asset_id,
@@ -62,7 +62,7 @@ class SandboxStore:
         self._scope = sandbox_scope(scope)
 
     def _records_shas(self, kinds: dict[str, str]) -> set[str]:
-        """Asset hashes the manifests and run records at *kinds* (key -> kind) reference, read in one query."""
+        """Hashes of the assets the records at *kinds* name, given as `{key: "manifests" | "runs"}`."""
         shas: set[str] = set()
         for key, data in self._docs.read_many(kinds).items():
             if not isinstance(data, dict):
@@ -76,14 +76,17 @@ class SandboxStore:
         return shas
 
     def referenced_chat_shas(self, chat_id: str) -> set[str]:
-        """Collect asset hashes reachable from this chat in this store's scope."""
+        """Hashes of the assets this chat's records in this store's scope name."""
         kinds: dict[str, str] = {}
         for kind, prefix in (("manifests", sandbox_manifest_prefix), ("runs", sandbox_run_prefix)):
             kinds.update((entry.key, kind) for entry in self._docs.list(prefix(chat_id, self._scope)) if not entry.is_dir)
         return self._records_shas(kinds)
 
     def referenced_shas(self, *, exclude_chat_id: str | None = None, exclude_scope: str | None = None) -> set[str]:
-        """Collect asset hashes outside an optionally excluded chat scope in one scan."""
+        """Hashes of the assets the records of all chats and scopes name.
+
+        *exclude_chat_id* leaves out that chat, or with *exclude_scope* only its records in that scope.
+        """
         kinds: dict[str, str] = {}
         for entry in self._docs.list(SANDBOX, recursive=True):
             key = parse_sandbox_key(entry.key)
@@ -95,7 +98,7 @@ class SandboxStore:
         return self._records_shas(kinds)
 
     def delete_chat_state(self, chat_id: str) -> set[str]:
-        """Delete this scope's chat metadata and return hashes for orphan cleanup."""
+        """Delete the chat's records in this store's scope and return the hashes of the assets they named."""
         shas = self.referenced_chat_shas(chat_id)
         with suppress(StorageNotFoundError):
             self._docs.delete(sandbox_prefix(chat_id, self._scope), recursive=True)

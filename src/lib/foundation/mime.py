@@ -7,7 +7,7 @@ IMAGE_SUFFIXES = frozenset({".png", ".jpg", ".jpeg", ".gif", ".svg", ".webp", ".
 
 
 def mime_for(path: str | Path) -> str:
-    """Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text."""
+    """The MIME type *path*'s suffix stands for, plain text for an unknown one."""
     p = Path(path)
     suffix = p.suffix.lower()
     if suffix == ".pdf":

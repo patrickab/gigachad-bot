@@ -1,32 +1,14 @@
-"""Which user owns which agent thread: the one authoritative record, the `agent_threads` table.
+"""Which user owns which agent thread, and which owned threads lists hide.
 
-- Every thread created through gigachad is registered to its creator before its id reaches a browser
-- Unknown and foreign threads raise the same `ThreadNotOwned` (HTTP 404), so a thread's existence never leaks
-- The engine (`lib.threads.engine`) knows nothing of users; only this module writes `agent_threads`
-- Routes reach it through the `owned_thread` dependency in `backend.routes.deps`
-- Side questions (/btw forks, table `thread_side_questions`) and earlier factory agent sessions (table
-  `thread_factory_sessions`, which nothing writes any more) are owned like any thread but left out of `listed()`, which
-  feeds every thread list; `owned()` still holds them, so ownership checks and reads by id work
-- Spares (table `thread_spares`, `lib.threads.spare_threads`) are hidden the same way until a new thread takes one over
-- Adopted threads (table `adopted_threads`, contract engine-choice): sessions the Pi engine listed that no user owned,
-  registered by `adopt` to the owner login's user; listed like any thread
-- Production runs several backend workers: a registration, an adoption and the archiving of an imported thread
-  (`lib.threads.thread_imports`) each send a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the thread id) in their own
-  transaction (`announce_change`); `thread_changes` listens, `backend.thread_feed` relays it to the owner's sockets
-- Record of created threads: development and production keep separate databases but share one engine and one Pi
-  agent dir, and the Pi engine writes the threads it creates like terminal sessions, so adoption (`lib.threads.factory_sessions`)
-  cannot tell another backend's thread from a terminal session by its file. Every registration of a thread the app
-  created (`register`, `register_side_question`) appends its id to `created_threads_path()`, one line per id, shared
-  by every backend of the host user; adoption skips the ids in it (`created_thread_ids`). `adopt` is never recorded.
-  Known gap: a thread created before the record existed, or through a genai-host no backend drove, has no line and is
-  adopted like a terminal session
+An unknown thread and another user's raise the same `ThreadNotOwned`, so that a thread's existence never leaks. The ids of
+created threads are also kept in a file that every backend of this host shares.
 """
 
 from __future__ import annotations
 
 from contextlib import asynccontextmanager
 import os
-from typing import TYPE_CHECKING
+from typing import TYPE_CHECKING, NamedTuple
 
 from config import state_dir
 from lib.storage.postgres_pool import listen
@@ -38,13 +20,12 @@ if TYPE_CHECKING:
     from uuid import UUID
 
     from psycopg import Connection
+    from psycopg.types.json import Jsonb
     from psycopg_pool import ConnectionPool
 
 
-# NOT EXISTS, not NOT IN: `is_listed` runs per engine event, and NOT IN scans the tables whole each time.
-# - Side questions and spares do not use the engine's visibility: this check must stay one indexed query, a spare is
-#   revealed in the transaction that dates it, and their tables hold more than visibility and are needed anyway
-# - `thread_factory_sessions`: factory sessions imported before sessions had a visibility, kept with their import records
+# NOT EXISTS, not NOT IN, which scans the tables whole: `is_listed` runs per engine event.
+# `thread_factory_sessions` holds factory sessions from before the engine could hide a session; nothing writes it any more.
 _HIDDEN = (
     " AND NOT EXISTS (SELECT 1 FROM thread_side_questions side WHERE side.thread_id = agent_threads.thread_id)"
     " AND NOT EXISTS (SELECT 1 FROM thread_factory_sessions factory WHERE factory.thread_id = agent_threads.thread_id)"
@@ -57,12 +38,12 @@ _CREATED_THREADS_FILE_MODE = 0o600
 
 
 def created_threads_path() -> Path:
-    """The record of every thread id a backend of this host created, in the state directory they all share."""
+    """The file with the id of every thread a backend of this host created."""
     return state_dir() / CREATED_THREADS_FILE
 
 
 def created_thread_ids() -> set[str]:
-    """The ids in the record; empty when there is none yet, `OSError` when it exists but cannot be read."""
+    """The threads the backends of this host created; `OSError` when their file exists but cannot be read."""
     try:
         return set(created_threads_path().read_text().split())
     except FileNotFoundError:
@@ -70,11 +51,11 @@ def created_thread_ids() -> set[str]:
 
 
 def _record_created(thread_id: str) -> None:
-    """Append *thread_id* to the record in one `O_APPEND` write, so concurrent backends never interleave lines."""
     path = created_threads_path()
     path.parent.mkdir(parents=True, exist_ok=True)
     descriptor = os.open(path, os.O_WRONLY | os.O_APPEND | os.O_CREAT, _CREATED_THREADS_FILE_MODE)
     try:
+        # One appending write, so that lines of concurrent backends never interleave.
         os.write(descriptor, f"{thread_id}\n".encode())
     finally:
         os.close(descriptor)
@@ -84,14 +65,24 @@ class ThreadNotOwned(LookupError):
     """The user does not own the thread, or no such thread is registered."""
 
 
+class SparePlace(NamedTuple):
+    """What a spare thread was started for, in the order of its columns; '' stands for no branch or agent."""
+
+    cwd: str
+    branch: str
+    role: str
+    agent: str
+    model: Jsonb | None
+
+
 def announce_change(connection: Connection, thread_id: str) -> None:
-    """Tell every worker of the thread's new or changed entry in the lists once *connection*'s transaction commits."""
+    """Tell every worker that the thread's entry in the lists changed, once *connection*'s transaction commits."""
     connection.execute("SELECT pg_notify(%s, %s)", (CHANGES_CHANNEL, thread_id))
 
 
 @asynccontextmanager
 async def thread_changes(pool: ConnectionPool) -> AsyncIterator[AsyncIterator[str]]:
-    """Listen on one dedicated connection; yields the ids `announce_change` was given, of every user, on any worker."""
+    """Yields the ids given to `announce_change` from now on, of every user and by any worker."""
     async with listen(pool, CHANGES_CHANNEL) as thread_ids:
         yield thread_ids
 
@@ -115,7 +106,7 @@ def side_questions_among(pool: ConnectionPool, thread_ids: list[str]) -> set[str
 
 
 class ThreadOwners:
-    """One user's view of thread ownership."""
+    """The threads one user owns."""
 
     def __init__(self, pool: ConnectionPool, user_id: UUID) -> None:
         self._pool = pool
@@ -149,7 +140,7 @@ class ThreadOwners:
             raise ThreadNotOwned(thread_id)
 
     def owned(self) -> list[str]:
-        """Every thread id the user owns, newest first."""
+        """Every thread the user owns, newest first, also those that lists hide."""
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "SELECT thread_id FROM agent_threads WHERE user_id = %s ORDER BY created_at DESC", (self._user_id,)
@@ -157,7 +148,7 @@ class ThreadOwners:
         return [row[0] for row in rows]
 
     def listed(self) -> list[str]:
-        """The user's threads that lists show, newest first: every owned thread but side questions and factory sessions."""
+        """The user's threads that lists show, newest first: all but side questions, spares and factory sessions."""
         with self._pool.connection() as connection:
             rows = connection.execute(
                 f"SELECT thread_id FROM agent_threads WHERE user_id = %s{_HIDDEN} ORDER BY created_at DESC",
@@ -166,7 +157,7 @@ class ThreadOwners:
         return [row[0] for row in rows]
 
     def is_listed(self, thread_id: str) -> bool:
-        """Whether the user owns the thread and lists show it (no side question or factory session)."""
+        """Whether the user owns the thread and it is no side question, spare or factory session, which lists hide."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 f"SELECT 1 FROM agent_threads WHERE thread_id = %s AND user_id = %s{_HIDDEN}",
@@ -184,8 +175,8 @@ class ThreadOwners:
                 (thread_id, parent_thread_id),
             )
 
-    def register_spare(self, thread_id: str, place: tuple[object, ...]) -> None:
-        """Record the user as owner of *thread_id*, a spare (`lib.threads.spare_threads`) hidden from lists until `reveal_spare`."""
+    def register_spare(self, thread_id: str, place: SparePlace) -> None:
+        """Record the user as owner of *thread_id*, a spare hidden from lists until `reveal_spare`."""
         with self._pool.connection() as connection, connection.transaction():
             self._register(connection, thread_id)
             connection.execute(
@@ -212,7 +203,7 @@ class ThreadOwners:
         return [row[0] for row in rows]
 
     def side_question_created_at(self, thread_id: str) -> datetime | None:
-        """When the side question *thread_id* was registered, right after its fork was made; None for any other thread."""
+        """When the side question was registered; None for any other thread."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 "SELECT created_at FROM thread_side_questions WHERE thread_id = %s", (thread_id,)
@@ -220,10 +211,7 @@ class ThreadOwners:
         return None if row is None else row[0]
 
     def adopt(self, thread_id: str) -> bool:
-        """Register the user as owner of the unowned engine session *thread_id* and record the adoption.
-
-        False, recording nothing, when anyone owns the thread already.
-        """
+        """Make the user the owner of a session nobody owns; False when somebody does."""
         with self._pool.connection() as connection, connection.transaction():
             inserted = connection.execute(
                 "INSERT INTO agent_threads (thread_id, user_id) VALUES (%s, %s)"
@@ -237,13 +225,13 @@ class ThreadOwners:
         return True
 
     def registered(self) -> set[str]:
-        """Every registered thread id, of every user: an engine thread's own session file carries its id."""
+        """The threads of every user."""
         with self._pool.connection() as connection:
             rows = connection.execute("SELECT thread_id FROM agent_threads").fetchall()
         return {row[0] for row in rows}
 
     def forget(self, thread_id: str) -> None:
-        """Drop the user's ownership record after the thread is deleted."""
+        """Drop the user's ownership of the thread, and with it all that is recorded about the thread."""
         with self._pool.connection() as connection:
             connection.execute(
                 "DELETE FROM agent_threads WHERE thread_id = %s AND user_id = %s", (thread_id, self._user_id)

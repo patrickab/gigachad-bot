@@ -1,10 +1,3 @@
-"""The repository's systemd units: their literal addresses, what the installer installs, how they restart, the exit status
-of the backend's launcher that decides about a restart, what the preview gate's launcher hands the gate, and the explorer's
-allowed host.
-
-systemctl, the explorer's server and everything the launcher starts are fakes: no test touches the user's services.
-"""
-
 from configparser import ConfigParser
 import json
 import os
@@ -28,7 +21,7 @@ TOOLS = address("production", "tools")
 BACKEND = address("production", "backend")
 EXPLORER = address("shared", "repoMapExplorer")
 
-# Per unit, each text of its directives that holds a port or an address, built from its entry
+# The only directive texts of a unit that may hold a port or an address
 ADDRESS_TEXTS = {
     "gigachad-bot.service": [f"GIGACHAD_GENAI_HOST_URL={GENAI_HOST.url}", f"PI_GATEWAY_PORT={GENAI_HOST.port}"],
     "gigachad-bot-genai-host.service": [
@@ -98,7 +91,7 @@ def test_unit_keeps_its_stop_and_restart_policy(unit: str, directive: str, value
     assert unit_file["Service"][directive] == value
 
 
-# Waits until the launcher sleeps in its wait for the services: before that it does not know the backend's pid yet
+# The launcher knows the backend's pid only once it sleeps in its wait for the services
 STOP_LAUNCHER = 'until [[ "$(ps -o stat= -p "$PPID")" == S* ]]; do :; done; kill -TERM "$PPID"; exec sleep 60'
 
 

@@ -1,4 +1,4 @@
-"""Client for the loopback LikeC4 service in ``src/c4`` (parsing, layout, surgical edits)."""
+"""Client for the local diagram service (`src/c4`), which parses, lays out and edits LikeC4 architecture sources."""
 
 from __future__ import annotations
 
@@ -11,7 +11,7 @@ from lib.content.architecture_workspace import ArchitectureError
 from lib.foundation.addresses import address
 from lib.foundation.upstream import UpstreamClient, UpstreamRequestFailed, UpstreamUnavailable
 
-# A cold LikeC4 parse plus Graphviz layout takes ~1s; multi-operation batches re-parse per step.
+# A batch of many operations is parsed again after each one, hence the long read timeout.
 _client = UpstreamClient(
     env="C4_SERVICE_URL",
     default=address("development", "c4").url,
@@ -33,7 +33,7 @@ class C4Error(BaseModel):
 
 
 class C4Model(BaseModel):
-    """The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is."""
+    """The model as the UI draws it; all but its parse errors passes through to the browser as is."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -47,7 +47,7 @@ class RenderResult(BaseModel):
 
 class ApplyResult(RenderResult):
     sources: dict[str, str]
-    # Per operation, what it created: an element id or a new file's path.
+    # One entry per operation: the id of the element or the path of the file it created.
     created: list[str | None]
 
 
@@ -63,15 +63,15 @@ async def _post[Result](path: str, payload: dict[str, Any], result: type[Result]
 
 
 async def render(sources: dict[str, str], snapshots: dict[str, str]) -> RenderResult:
-    """The parsed, laid-out model with saved positions applied, plus every snapshot file the workspace should hold."""
+    """The laid-out model with the saved layouts in *snapshots* applied, and every layout the workspace should now hold."""
     return await _post("/model", {"sources": sources, "snapshots": snapshots}, RenderResult)
 
 
 async def apply_operations(
     sources: dict[str, str], snapshots: dict[str, str], ops: list[dict[str, Any]], home: str | None,
 ) -> ApplyResult:
-    """Apply *ops* in order, new top-level elements into *home*.
+    """Apply *ops* in order, new top-level elements into the source file *home*.
 
-    Returns the edited sources, every snapshot file the workspace should hold, the model, and what each operation created.
+    The result holds all sources and all saved layouts the workspace should have now, not only the changed ones.
     """
     return await _post("/apply", {"sources": sources, "snapshots": snapshots, "ops": ops, "home": home}, ApplyResult)

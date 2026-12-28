@@ -1,10 +1,4 @@
-"""Attaching file-root files to chats and projects, and stored project PDFs to chats, as live references.
-
-Attach copies nothing: the returned `path` is stored on the Attachment and content is
-read from (and written back to) the actual file. A PDF's text is the one exception:
-it comes from the shared library, which holds one PDF per name and is synced to the attached one first.
-Handlers are plain `def` because they read files synchronously, so FastAPI runs them in its threadpool.
-"""
+"""Attaches mounted files to chats and projects, and project PDFs to chats, as live references: the file itself is not copied."""
 
 from functools import partial
 from pathlib import Path
@@ -53,14 +47,11 @@ def attach_file(
     docs: DataStore = Depends(get_document_store),
     assets: AssetStore = Depends(get_asset_store),
 ) -> AttachResult:
-    """Attach a file as a live reference: validate the path, return current content.
+    """Answer the current content of a file. Call it again to refresh the content.
 
-    - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
-    - A file that moved inside its mount is followed, the returned `path` is where it is now
-    - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
-    - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
-    - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
-    - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
+    - `path` is a mounted file, a project PDF (`project/<slug>/document/<name>`) or a library PDF (`PDFs/<name>`)
+    - A file that moved inside its mount is followed: the returned `path` is where it is now
+    - A PDF without `parsedMd` is still being extracted, unless `extractionFailed` is set
     """
     is_stored_pdf = kind_of(path) == "pdf" and not Path(path).is_absolute()
     if is_stored_pdf and is_project_document(path):
@@ -84,14 +75,11 @@ def add_to_project(
     assets: AssetStore = Depends(get_asset_store),
     publish: ExtractionPublisher = Depends(get_extraction_publisher),
 ) -> FileListResponse:
-    """Reference file-root files and LaTeX project folders from a project.
+    """List mounted files and folders in a project, without copying them.
 
-    - A folder holding a root `.tex` stays one folder entry, any other folder expands to its files recursively
-    - Every entry is stored as its absolute path, so the project always sees the mounted file or folder
-      and removing it from the project never touches the filesystem
-    - PDFs are also synced into the shared library and queued for extraction, as on attach,
-      and their Markdown joins the project's files once done
-    - Files that are neither PDF nor valid UTF-8 text are skipped
+    - A LaTeX project folder becomes one entry, any other folder is replaced by all files below it
+    - The Markdown of a PDF joins the project once it is extracted
+    - Files that are neither PDF nor UTF-8 text are skipped
     """
     with http_errors((FileNotFoundError, 404, None), (ValueError, 400, None)):
         store.require(body.slug)
@@ -100,7 +88,7 @@ def add_to_project(
 
     files = [file for file in files if kind_of(file.name) == "pdf" or read_text_or_none(file) is not None]
     store.add_files(body.slug, [str(path) for path in [*latex_folders, *files]])
-    # After listing: a cached Markdown is published at once, and marked only for a listed PDF
+    # After listing: a stored Markdown is published at once, and marked only for a listed PDF.
     for file in files:
         if kind_of(file.name) == "pdf":
             sync_pdf(assets, file.name, file.read_bytes(), partial(publish, body.slug, str(file)))
@@ -111,7 +99,7 @@ def add_to_project(
 
 
 def _latex_folder(roots: FileRoots, path: str) -> Path | None:
-    """*path* resolved when it is a file-root folder holding a root `.tex`, else None."""
+    """*path* resolved, None when it is no LaTeX project folder."""
     try:
         folder = roots.resolve_folder(path)
     except NotADirectoryError:

@@ -1,8 +1,7 @@
-"""SyncTeX lookups between a built PDF and its LaTeX sources.
+"""SyncTeX lookups between a built PDF and its LaTeX sources, in both directions.
 
-- `synctex_source` maps a point of a built PDF back to the source file, line and column that typeset it, refined by the clicked word
-- `synctex_view` maps a source line forward to its page, the top-left corner of the box it typeset and the words to find there
-- `slide_end` finds the source line after the slide on a page of a beamer PDF, where a new frame goes
+Pages and lines are 1-based, points lie in PDF points from a page's top-left corner. Every lookup reads the last build of the
+root document and answers None without SyncTeX data or a match.
 """
 
 from __future__ import annotations
@@ -46,7 +45,7 @@ class SynctexUnavailable(RuntimeError):
 
 @dataclass(frozen=True)
 class SynctexSpot:
-    """The 1-based *page* and top-left corner of what a source line typeset, in PDF points from the page's top-left, and its *words*."""  # noqa: E501
+    """The page and top-left corner of what a source line typeset, and the first *words* to find there."""
 
     page: int
     x: float
@@ -54,14 +53,21 @@ class SynctexSpot:
     words: list[str] = field(default_factory=list)
 
 
+@dataclass(frozen=True)
+class SourcePosition:
+    """A line of a source file, with the 0-based *column* in UTF-8 bytes where it is known."""
+
+    path: Path
+    line: int
+    column: int = 0
+
+
 def synctex_source(
     root: Path, page: int, x: float, y: float, word: str | None = None, offset: int = 0, occurrence: int = 0,
-) -> tuple[Path, int, int] | None:
-    """The source file, 1-based line and 0-based UTF-8 byte column of the point (*x*, *y*) of *page* in the last build of *root*.
+) -> SourcePosition | None:
+    """The source of the point (*x*, *y*) of *page*.
 
-    The point is in PDF points from the top-left corner of the 1-based *page*. The clicked *word* refines the line with
-    `refine_line`, then character *offset* of its *occurrence* on its rendered line gives the column (`word_column`), else
-    column 0. None without SyncTeX data or a match. Raises `SynctexUnavailable` when `synctex` is missing.
+    The clicked *word* makes it exact: character *offset* of its *occurrence* (from 0) among equal words of its rendered line.
     """
     # synctex finds `<stem>.synctex.gz` beside the PDF it is given, which need not exist
     result = _run_synctex(root, ["edit", "-o", f"{page}:{x}:{y}:{build_output(root, '.pdf')}"])
@@ -70,33 +76,29 @@ def synctex_source(
     match = _first_synctex_match(result, root.parent)
     if match is None:
         return None
-    source, line = match
     if not word:
-        return source, line, 0
+        return match
     try:
-        text = source.read_text(encoding="utf-8", errors="replace")
+        text = match.path.read_text(encoding="utf-8", errors="replace")
     except OSError:
-        return source, line, 0
+        return match
     # The PDF may hold a ligature glyph (`ﬁ`) or a decomposed accent where the source spells plain letters
     typeset = unicodedata.normalize("NFKC", word)
     offset = len(unicodedata.normalize("NFKC", word[:max(offset, 0)]))
-    line = refine_line(text, line, typeset)
+    line = refine_line(text, match.line, typeset)
     lines = text.splitlines()
-    return source, line, word_column(lines[line - 1], typeset, offset, occurrence) if line <= len(lines) else 0
+    column = word_column(lines[line - 1], typeset, offset, occurrence) if line <= len(lines) else 0
+    return SourcePosition(match.path, line, column)
 
 
 def synctex_view(root: Path, file: Path, line: int) -> SynctexSpot | None:
-    """The 1-based page and top-left corner, in PDF points from the page's top-left, of what 1-based *line* of *file* typeset.
-
-    A line inside a beamer frame asks for the frame's `\\end{frame}` line, which SyncTeX attributes the whole frame to, so the
-    corner is the frame's and `words` of the line tell where on the page it is. Reads the last build of *root*. None without
-    SyncTeX data or a match. Raises `SynctexUnavailable` when `synctex` is missing.
-    """
+    """Where *line* of *file* landed. For a line inside a beamer frame the corner is the frame's, only the words are the line's."""
     try:
         lines = file.read_text(encoding="utf-8", errors="replace").splitlines()
     except OSError:
         lines = []
     pdf = build_output(root, ".pdf")
+    # SyncTeX puts a whole frame on its `\end{frame}` line
     result = _run_synctex(root, ["view", "-i", f"{frame_end(lines, line)}:0:{file}", "-o", str(pdf)])
     box = None if result is None else _first_synctex_box(result)
     if box is None:
@@ -106,7 +108,7 @@ def synctex_view(root: Path, file: Path, line: int) -> SynctexSpot | None:
 
 
 def line_words(text: str) -> list[str]:
-    r"""The first distinct words of 4+ letters the source line *text* typesets, without comments, math, `\commands` and options."""
+    """The first distinct words of 4 letters or more that the source line *text* typesets."""
     plain = COMMENT.sub("", text)
     for pattern in (_UNTYPESET_ARGUMENT, _INLINE_MATH, _OPTIONS):
         plain = pattern.sub(" ", plain)
@@ -115,7 +117,7 @@ def line_words(text: str) -> list[str]:
 
 
 def _run_synctex(root: Path, arguments: list[str]) -> str | None:
-    """The output of `synctex <arguments>` run beside *root*, None without SyncTeX data of *root*, on failure or timeout."""
+    """The output of `synctex <arguments>`, None without SyncTeX data of *root*, on failure or timeout."""
     if shutil.which("synctex") is None:
         raise SynctexUnavailable("synctex is not installed on the server, install a TeX distribution such as TeX Live")
     if not build_output(root, ".synctex.gz").is_file():
@@ -134,9 +136,8 @@ def _run_synctex(root: Path, arguments: list[str]) -> str | None:
 
 
 def refine_line(text: str, line: int, word: str) -> int:
-    r"""The first line from the `\begin{frame}` enclosing 1-based *line* of *text* to *line* that holds *word*, else *line*."""
-    # beamer reads a frame body as a macro argument, so SyncTeX puts all of it on the frame's `\end{frame}` line.
-    # A whole word that is not a `\command` name first ("the" is not in `\theme` or "Other"), exact case first
+    """The first line that holds *word* in the beamer frame around *line* of *text*, up to *line*, else *line*."""
+    # beamer reads a frame body as a macro argument, so SyncTeX puts all of it on the frame's `\end{frame}` line
     lines = plain_lines(text.splitlines()[:line])
     begin = frame_begin(lines)
     if begin is None:
@@ -151,11 +152,10 @@ def refine_line(text: str, line: int, word: str) -> int:
 
 
 def word_column(text: str, word: str, offset: int = 0, occurrence: int = 0) -> int:
-    r"""The 0-based UTF-8 byte column of character *offset* of a whole *word* in the source line *text*, else 0.
+    """The UTF-8 byte column of character *offset* of the *occurrence*-th *word* in the source line *text*, 0 without the word.
 
-    Takes the *occurrence*-th match (from 0, clamped), exact case first.
+    Both count from 0, one that is too high means the last. Words in another case count only when none has the exact case.
     """
-    # A `\command` name or a comment holds no word
     plain = COMMENT.sub("", text)
     whole = whole_word(word)
     matches = list(whole.finditer(plain)) or list(re.compile(whole.pattern, re.IGNORECASE).finditer(plain))
@@ -166,8 +166,8 @@ def word_column(text: str, word: str, offset: int = 0, occurrence: int = 0) -> i
     return len(text[:character].encode("utf-8"))
 
 
-def _first_synctex_match(output: str, folder: Path) -> tuple[Path, int] | None:
-    """The first `Input:` file, resolved against *folder*, and its following `Line:` of `synctex edit` *output*."""
+def _first_synctex_match(output: str, folder: Path) -> SourcePosition | None:
+    """The first match in the *output* of `synctex edit` run in *folder*."""
     source: Path | None = None
     for line in output.splitlines():
         key, _, value = line.partition(":")
@@ -175,20 +175,18 @@ def _first_synctex_match(output: str, folder: Path) -> tuple[Path, int] | None:
             source = Path(os.path.normpath(folder / value))
         elif key == "Line" and source is not None:
             number = int(value) if value.strip().isdigit() else 0
-            return (source, number) if number >= 1 else None
+            return SourcePosition(source, number) if number >= 1 else None
     return None
 
 
 def _first_synctex_box(output: str) -> tuple[int, float, float] | None:
-    """The page and top-left corner of the first record of `synctex view` *output*.
-
-    A record's box has its left edge at `h` and its baseline at `v`, both from the page's top-left, and rises `H` above it.
-    """
+    """The page and top-left corner of the first box in the *output* of `synctex view`."""
     fields: dict[str, str] = {}
     for line in output.splitlines():
         key, _, value = line.partition(":")
         if key == "Page" and fields:
             break  # the next record
+        # The box has its left edge at `h` and its baseline at `v`, and rises `H` above that
         if key in ("Page", "h", "v", "H"):
             fields[key] = value.strip()
     try:
@@ -198,11 +196,8 @@ def _first_synctex_box(output: str) -> tuple[int, float, float] | None:
     return (page, left, max(0.0, baseline - height)) if page >= 1 else None
 
 
-def slide_end(root: Path, page: int) -> tuple[Path, int] | None:
-    r"""Where a new frame goes after the slide on 1-based *page* of *root*'s last build, None without such a place.
-
-    A `.tex` file of *root*'s folder and a 1-based line.
-    """
+def slide_end(root: Path, page: int) -> SourcePosition | None:
+    """The line in a `.tex` file of *root*'s folder below which a new frame follows the slide on *page*."""
     folder = root.parent.resolve()
     sources: dict[Path, list[str]] = {}
     ends: Counter[tuple[Path, int]] = Counter()
@@ -221,11 +216,11 @@ def slide_end(root: Path, page: int) -> tuple[Path, int] | None:
     if not best:
         return None
     (path, line), _ = best[0]
-    return path, line if framed else _after_headings(sources[path], line)
+    return SourcePosition(path, line if framed else _after_headings(sources[path], line))
 
 
 def _page_lines(synctex: Path, page: int) -> Counter[tuple[str, int]]:
-    """How many records of 1-based *page* the gzipped SyncTeX file *synctex* puts on each (input file as named there, line)."""
+    """How many records of *page* the SyncTeX file *synctex* puts on each input file, as named there, and line."""
     inputs: dict[str, str] = {}
     tags: Counter[tuple[str, int]] = Counter()
     try:
@@ -251,7 +246,7 @@ def _page_lines(synctex: Path, page: int) -> Counter[tuple[str, int]]:
 
 
 def _source_lines(path: Path, folder: Path) -> list[str]:
-    """The lines of *path* when it is a readable `.tex` source in the resolved *folder* (build outputs excluded), else none."""
+    """The lines of *path* when it is a readable `.tex` source in the resolved *folder*, else none."""
     resolved = path.resolve()
     if path.suffix != ".tex" or not resolved.is_relative_to(folder) or BUILD_DIRECTORY in resolved.relative_to(folder).parts:
         return []
@@ -262,12 +257,12 @@ def _source_lines(path: Path, folder: Path) -> list[str]:
 
 
 def _plain_line(lines: list[str], line: int) -> str:
-    """1-based *line* of *lines* without its comment, empty past the end."""
+    """*line* of *lines* without its comment, empty past the end."""
     return COMMENT.sub("", lines[line - 1]) if 1 <= line <= len(lines) else ""
 
 
 def _after_headings(lines: list[str], line: int) -> int:
-    r"""The last deeper heading right below the heading on 1-based *line* of *lines* (`\subsection` below `\section`), else *line*."""
+    r"""The last deeper heading right below the heading on *line*, such as `\subsection` below `\section`, else *line*."""
     heading = _HEADING.search(_plain_line(lines, line))
     if heading is None:
         return line

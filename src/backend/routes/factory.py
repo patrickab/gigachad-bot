@@ -1,43 +1,12 @@
-"""`/api/factory/*`: the factory core's actions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+"""`/api/factory/*`: the factory's actions, change notices and task code, for logins with host access.
 
-- Consumes `lib.factory_client.factory_cli.factory_call`/`factory_read`/`factory_actions`: the backend runs the factory CLI,
-  whose core owns repos, settings, `factory.yaml`, tasks and their runners. This backend keeps no factory state
-- Provides `POST /api/factory/call {action, params, origin?}` (the core's result as it is; `origin`, the calling Pi
-  session, becomes the CLI run's `PI_SESSION_ID`, never a param) and `GET /api/factory/actions` (`{actions}`)
-- Provides `GET /api/factory/tasks/{task_id}/diff`: the task's `TaskDiff` computed here from the repo's refs
-  (`lib.factory_client.factory_task_code`), uncommitted work included; an unmerged task's base is the core's (`tasks.diff`). Code gone
-  or no target yet 409, a git failure 500
-- Provides `POST /api/factory/tasks/{task_id}/questions`: a hidden read-only thread in the task's folder for a question
-  about its changes. No fork of the coder: that would carry the coder's factory tools, and no user owns its thread.
-  The client deletes it when the question is closed
-- `tasks.start` without a `tag` gets the requesting login as its tag: the core would fall back to the host's system
-  user, which every login shares. Characters the core refuses in a tag segment become `-` (`login_tag`)
-- `tasks.remove` of a `done` task with a `merged` commit and a `wave` is refused with 409 `refused`, also with
-  `force`: its code stays, since other tasks of the wave may use it
-- `tasks.remove` of such a task without a wave: a dry run first refuses with 409 `refused` when
-  the task's target is not checked out or lacks the commit, when a revert, merge or rebase is open,
-  and when the revert conflicts with later commits or uncommitted changes; then, after the
-  core removed the task, `git revert` of that commit in the repo's checkout (`lib.factory_client.factory_revert`). Reverting last
-  matters: it rewrites the checkout, which reloads a dev server mid-request
-- Another behaviour of its own: after a successful `tasks.remove` it stops the removed task's preview
-  (`lib.previews.preview_runtime`, keyed by the result's `removed`), so a refused removal keeps the preview
-- `WS /api/factory/changes`: `{"type": "factory_changed", "topics": [...]}` at most once per 500 ms while the factory's
-  state changes on disk (`lib.factory_client.factory_changes`, one watch shared by every socket). `topics` (sorted,
-  contract change-topics) name what changed; without the key everything may have. Lists re-read on every notice, views of
-  one agent, the decided list and the release state on their topics. The client sends nothing; a login without host
-  access is refused by the router before the handshake
-- `POST /api/factory/images` stores an image for a task's request or message (`lib.factory_client.factory_images`) and answers its
-  absolute `{path}`, which the frontend appends to the text: the core takes text only. No png/jpg/gif/webp 400, over 20 MB 413
-- A core refusal answers `{"detail": {"code", "message", "detail"?}}` (`detail` the core's hint, e.g. `{"force": true}`)
-  with 400 `invalid`, 404 `not_found`, 409 `busy`/`refused`, 500 `failed`; 503 `factory_plugin_missing`; a preview that
-  does not stop after the removal 502 `failed`. A code the backend does not know 500, actions that are no object 502
-  (`routes/upstream.py` `UPSTREAM_ERRORS`)
-
-Host code execution: `host_access_only`.
+- A refusal of the factory answers `{"detail": {"code", "message", "detail"?}}` with the status of `FACTORY_ERROR_STATUS`
+- A missing factory is 503 `factory_plugin_missing`
 """
 
 import asyncio
 from collections.abc import Awaitable
+from dataclasses import dataclass
 from datetime import datetime
 import json
 import re
@@ -88,7 +57,7 @@ class FactoryCall(BaseModel):
 
 
 class FactoryActionSpec(BaseModel):
-    """One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged."""
+    """One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged."""
 
     model_config = ConfigDict(extra="allow")
 
@@ -102,8 +71,6 @@ class FactoryActions(BaseModel):
 
 
 class FactoryImage(BaseModel):
-    """The stored image's absolute path."""
-
     path: str
 
 
@@ -115,28 +82,33 @@ def _error(status: int, code: str, message: str, detail: dict[str, Any] | None =
 
 
 async def factory_result[Result](request: Awaitable[Result]) -> Result:
-    """Await a factory call, its refusals as `{"detail": {"code", "message", "detail"?}}`, other failures escape to
-    `UPSTREAM_ERRORS`."""
+    """Await a factory call and answer its refusal as an HTTP error that carries the factory's code."""
     try:
         return await request
     except factory_cli.FactoryCallError as exc:
         raise _error(FACTORY_ERROR_STATUS[exc.code], exc.code, exc.message, exc.detail) from exc
-    except factory_cli.FactoryPluginMissing as exc:
+    except factory_cli.FactoryCliMissing as exc:
         raise _error(503, "factory_plugin_missing", str(exc)) from exc
 
 
 async def _stop_removed_preview(task_id: str) -> None:
-    """Stop the preview of the task the core just removed."""
     try:
         await asyncio.to_thread(preview_runtime.stop_preview, task_id)
     except preview_runtime.PreviewError as exc:
         raise _error(502, "failed", f"Task {task_id} was removed, its preview did not stop: {exc}") from exc
 
 
-async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str, str] | None:
-    """`(repo, commit, target)` of a merged task's code that deleting it must drop, None when there is none.
+@dataclass(frozen=True)
+class _MergedCommit:
+    repo: str
+    commit: str
+    target: str
 
-    A wave's task and a revert that would fail refuse the delete here, before anything is removed."""
+
+async def _commit_to_revert(params: dict[str, Any]) -> _MergedCommit | None:
+    """The commit that removing the task must take out of its target, None when there is none.
+
+    Refuses the removal of a wave's merged task, whose code others may use, and one whose revert would fail."""
     task = await factory_result(factory_cli.factory_call("tasks.get", {"id": params.get("id")}))
     commit = task.get("merged") if task.get("state") == "done" else None
     if not commit:
@@ -150,45 +122,48 @@ async def _commit_to_revert(params: dict[str, Any]) -> tuple[str, str, str] | No
         pending = await asyncio.to_thread(factory_revert.check_revert, task["repo"], commit, target)
     except factory_revert.RevertError as exc:
         raise _error(409, "refused", f"{exc}. The task was not deleted") from exc
-    return (task["repo"], commit, target) if pending else None
+    return _MergedCommit(task["repo"], commit, target) if pending else None
 
 
-async def _revert_after_removal(repo: str, commit: str, target: str) -> None:
-    """Revert the commit once the task is gone: the revert rewrites the checkout, which reloads a dev server and
-    would cut a request still waiting to delete."""
+async def _revert_after_removal(merged: _MergedCommit) -> None:
+    # Last, since it rewrites the checkout: a development server reloads then and would cut the removal.
     try:
-        await asyncio.to_thread(factory_revert.revert_merge, repo, commit, target)
+        await asyncio.to_thread(factory_revert.revert_merge, merged.repo, merged.commit, merged.target)
     except factory_revert.RevertError as exc:
         raise _error(409, "failed", f"The task was deleted, its code stays: {exc}") from exc
 
 
-# What the core accepts in one tag segment: a login with anything else would make every start of it fail.
+# The factory refuses a tag with such a character, and a login may hold one.
 _TAG_SEGMENT_REFUSED = re.compile(r"[^A-Za-z0-9._@+-]")
 
 
 def login_tag(login: str) -> str:
-    """*login* as a one-segment tag: each character the core refuses in a tag replaced by `-`."""
+    """*login* as a tag the factory accepts."""
     return _TAG_SEGMENT_REFUSED.sub("-", login)
 
 
 @router.post("/call")
 async def post_call(body: FactoryCall, identity: Annotated[RequestIdentity, Depends(get_request_identity)]) -> Any:  # noqa: ANN401 - the core's JSON, as each action shapes it
-    """Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result."""
+    """Run the factory's *action* with *params*, for the Pi session *origin* if given, and answer its result.
+
+    - `tasks.start` without a tag gets the login as its tag
+    - `tasks.remove` also stops the task's preview and reverts its merged commit. It answers 409 and removes nothing
+      for a merged task of a wave or when the revert would not apply
+    """
+    # Without a tag the factory would take the host's system user, which every login shares.
     params = {"tag": login_tag(identity.login)} | body.params if body.action == "tasks.start" else body.params
     revert = await _commit_to_revert(params) if body.action == "tasks.remove" else None
     result = await factory_result(factory_cli.factory_read(body.action, params, origin=body.origin))
     if body.action == "tasks.remove":
         await _stop_removed_preview(result["removed"])
         if revert is not None:
-            await _revert_after_removal(*revert)
+            await _revert_after_removal(revert)
     return result
 
 
 @router.get("/read")
 async def get_read(action: str, params: str = "{}") -> Response:
-    """The answer of one of the lists views read again on every factory change, *params* as JSON.
-
-    A GET, unlike `/call`, so an unchanged answer is a 304 without its megabytes."""
+    """The answer of a shared read, with *params* as JSON; 304 while it is unchanged, 400 for any other action."""
     if action not in factory_cli.SHARED_READS:
         raise _error(400, "invalid", f"{action} is no shared read, call it through /factory/call")
     with http_errors((ValueError, 422, "params is no JSON")):
@@ -196,20 +171,20 @@ async def get_read(action: str, params: str = "{}") -> Response:
     if not isinstance(parsed_params, dict):
         raise _error(422, "invalid", "params is no JSON object")
     answer = await factory_result(factory_cli.factory_read(action, parsed_params))
-    # As bytes: the core's JSON needs none of the per-value encoding FastAPI does for a returned object
+    # As bytes: the megabytes of JSON need none of the encoding FastAPI does per value of a returned object.
     body = await asyncio.to_thread(json.dumps, answer, ensure_ascii=False, separators=(",", ":"))
     return Response(body, media_type="application/json")
 
 
 @router.get("/actions", response_model=FactoryActions)
 async def get_actions() -> dict[str, Any]:
-    """The core's actions: name -> `{summary, params (JSON schema), mutates}`."""
+    """The factory's actions by name; `params` is a JSON schema."""
     return {"actions": await factory_result(factory_cli.factory_actions())}
 
 
 @router.post("/images", response_model=FactoryImage)
 async def post_image(file: Annotated[UploadFile, File()]) -> dict[str, str]:
-    """Store an image attached to a task's request or message, answer its absolute path."""
+    """Store an image attached to a task's request or message and answer its path. At most 20 MB of png, jpg, gif or webp."""
     filename = file.filename or ""
     with http_errors((ValueError, 400, None)):
         suffix = factory_images.image_suffix(filename, file.content_type)
@@ -224,7 +199,6 @@ _factory_changes = FactoryChanges()
 
 
 def get_factory_changes() -> FactoryChanges:
-    """The process's one watch of the factory's state."""
     return _factory_changes
 
 
@@ -232,7 +206,7 @@ def get_factory_changes() -> FactoryChanges:
 async def factory_changes_socket(
     websocket: WebSocket, changes: Annotated[FactoryChanges, Depends(get_factory_changes)],
 ) -> None:
-    """Send `factory_changed` with its topics per notice of *changes* until the client leaves."""
+    """Send `{"type": "factory_changed", "topics": [...]}` on every change; without `topics` everything may have changed."""
     # Refusals accept first: a close before the handshake becomes HTTP 403, and the browser sees 1006 for every case.
     await websocket.accept()
     if not is_allowed_websocket(websocket):
@@ -265,7 +239,7 @@ async def _until_disconnect(websocket: WebSocket) -> None:
 
 
 async def factory_task_ref(task_id: str) -> FactoryTaskRef:
-    """Where the code of the task *task_id* (id or unique prefix) is, from one core call."""
+    """Where the code of the task *task_id*, an id or its unique prefix, is."""
     task = await factory_result(factory_cli.factory_call("tasks.get", {"id": task_id}))
     settings = task["settings"]  # null until the task started
     target = settings["branch"] if settings else None
@@ -274,8 +248,7 @@ async def factory_task_ref(task_id: str) -> FactoryTaskRef:
 
 
 async def _factory_base(task: FactoryTaskRef, since: DiffStart) -> str | None:
-    """The commit the core diffs the task against, None from a factory release that does not name it yet."""
-    # The default is left out: a factory release that does not know the parameter refuses it
+    # Older factory releases answer no `base` and refuse the parameter `since`, so its default is left out.
     start = {"since": "start"} if since == "session" else {}
     core_diff = await factory_result(factory_cli.factory_call("tasks.diff", {"id": task.id} | start))
     return core_diff.get("base")
@@ -283,7 +256,7 @@ async def _factory_base(task: FactoryTaskRef, since: DiffStart) -> str | None:
 
 @router.get("/tasks/{task_id}/diff")
 async def get_task_diff(task_id: TaskId, since: DiffStart = "target") -> TaskDiff:
-    """The task's own code: a merged task's commit, else its branch or worktree against the core's base for *since*."""
+    """The task's own changes, uncommitted ones included; a merged task's are those of its commit."""
     task = await factory_task_ref(task_id)
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
         await asyncio.to_thread(require_diffable, task)
@@ -295,7 +268,8 @@ async def get_task_diff(task_id: TaskId, since: DiffStart = "target") -> TaskDif
 async def post_task_question(
     task_id: TaskId, owners: Annotated[ThreadOwners, Depends(get_thread_owners)]
 ) -> engine.ThreadSummary:
-    """A thread for one question about the task's changes: it can read the task's folder but not change it."""
+    """Start a hidden thread for one question about the task's changes, which can read its folder but not change it."""
+    # No fork of the coder's thread: it would carry the coder's factory tools, and no user owns it.
     task = await factory_task_ref(task_id)
     with http_errors((TaskCodeUnavailable, 409, None), (GitError, 500, None)):
         folder = await asyncio.to_thread(task_folder, task)

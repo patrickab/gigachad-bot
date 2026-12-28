@@ -1,9 +1,5 @@
-# ruff: noqa
-"""Non-user-facing system prompts.
-
-Used internally by backend routes to extract structured artifacts. They are not
-exposed in the user-facing prompt dropdown (see `PromptStore`).
-"""
+# ruff: noqa: E501
+"""System prompts the app uses itself and does not offer among the user's chat prompts."""
 
 SYS_OCR_TEXT_EXTRACTION = """
   # **Role:**

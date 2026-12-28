@@ -1,8 +1,6 @@
-"""The app's ports and loopback addresses for Python code, read from `deploy/addresses.json` of its own checkout.
+"""The app's ports and loopback addresses, as `deploy/addresses.json` of this checkout defines them.
 
-- The file is the one place that defines them; `address` in `deploy/lib.sh` is its shell reader
-- Read once at import: the addresses are the same on every machine and change only with the code
-- Knows no environment variable: a caller whose address can be overridden applies that itself
+No environment variable changes them here: a caller whose address can be overridden applies that itself.
 """
 
 from dataclasses import dataclass
@@ -15,8 +13,6 @@ ADDRESS_SECTIONS = ("development", "production", "shared")
 
 @dataclass(frozen=True)
 class Address:
-    """Where a service listens."""
-
     host: str
     port: int
 

@@ -7,7 +7,7 @@ import { EngineError, type Engine } from "harness-bridge";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { callFactoryCli, createFactoryGrants, type FactoryCli } from "../src/engine/factoryGrants.ts";
 import { createEngineBridge, type EngineBridge } from "../src/engine/index.ts";
-import type { ThreadRecords } from "../src/engine/threadSetup.ts";
+import { NO_RECORDS } from "./support/toolServer.ts";
 
 type Call = { method: string; args: unknown[] };
 
@@ -73,12 +73,6 @@ function fakeEngine(calls: Call[], failing?: string): Engine {
   ]);
   return { ...Object.fromEntries(methods), close: async () => undefined } as unknown as Engine;
 }
-
-const NO_RECORDS: ThreadRecords = {
-  threadConfig: async () => undefined,
-  createThreadConfig: async () => true,
-  hasPlugins: async () => false,
-};
 
 function serveBridge(calls: Call[], failing?: string, deleted: string[] = []): string {
   const bridge = createEngineBridge({ connect: async () => fakeEngine(calls, failing) });

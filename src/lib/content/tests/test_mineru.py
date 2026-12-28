@@ -1,5 +1,3 @@
-"""`lib.content.mineru` against a stand-in for the MinerU library: the output contract, failures and cancellation."""
-
 import asyncio
 from pathlib import Path
 
@@ -24,7 +22,7 @@ def main():
 
 @pytest.fixture
 def mineru_kit(heavy_jobs_libraries: Path) -> Path:
-    """The module file that stands in for `mineru-kit`, only the heavy jobs' environment holds it."""
+    """The file to write the stand-in for `mineru-kit` into."""
     kit = heavy_jobs_libraries / "mineru/kit"
     kit.mkdir(parents=True)
     for package in (kit.parent, kit):

@@ -1,14 +1,7 @@
-"""Chat completions through genai-host's OpenAI-compatible gateway, the one path every backend model call takes.
+"""Chat completions through genai-host's gateway, streamed or whole, and the messages and images to send with them.
 
-- Consumes `genai_host.gateway_url()` with bearer `genai_host.token()`, a stored model selector becomes the gateway's id
-  through `pi_models.gateway_model_id`
-- Provides raw chunk streaming (tools, `thinking_blocks`), a text stream with `<thought>` wrapping and a final usage
-  dict, a blocking text call, and the message and image helpers the callers build requests with
-- Closing or cancelling a stream closes its request at once, also before the first chunk, and the gateway then stops the
-  model. Read streams inside `aclosing`: leaving a bare `async for` early keeps the request open
-- Each completion is recorded as `model.completion` under its gateway model id, until its last part, counts as model time
-  of the enclosing action and carries its trace to the gateway (contract perf-records)
-- A model the gateway does not serve raises `ModelNotServed` naming the stored selector
+Closing or cancelling a stream stops the model. Read a stream inside `aclosing`: leaving a bare `async for` early keeps it
+running.
 """
 
 from __future__ import annotations
@@ -38,7 +31,7 @@ type Usage = dict[str, int]
 # Raw bytes, a `data:image/...` URI or an http(s) URL.
 type ImageInput = bytes | str
 
-# The vision patch grid `downscale_img` budgets tokens on: one token per 28 px patch plus one per patch row.
+# An image costs one token per patch and one per row of patches.
 _PATCH_PIXELS = 28
 _JPEG_QUALITY = 85
 
@@ -49,28 +42,26 @@ class ModelNotServed(RuntimeError):
 
 @lru_cache(maxsize=1)
 def _client(base_url: str, api_key: str) -> openai.OpenAI:
-    """One SDK client per gateway URL and token, rebuilt when genai-host writes a new token."""
-    import openai  # ~0.5 s, so it loads on the first model call, not when the server starts
+    import openai  # slow, so it loads on the first model call, not when the server starts
 
     return openai.OpenAI(base_url=base_url, api_key=api_key)
 
 
 @lru_cache(maxsize=1)
 def _async_client(base_url: str, api_key: str) -> openai.AsyncOpenAI:
-    """The streaming counterpart of `_client`."""
     import openai
 
     return openai.AsyncOpenAI(base_url=base_url, api_key=api_key)
 
 
 def _current_async_client() -> openai.AsyncOpenAI:
-    """The streaming client for the current gateway. Blocks: it reads the token file and may import the SDK."""
+    """The streaming client for the current gateway. Blocking."""
     return _async_client(genai_host.gateway_url(), genai_host.token())
 
 
 @contextmanager
 def _gateway_errors(selector: str) -> Iterator[None]:
-    """Translate failures to start a completion into errors naming the stored selector or the gateway."""
+    """Raise `ModelNotServed` or `GatewayUnavailable` for a completion that did not start."""
     import openai
 
     try:
@@ -85,7 +76,7 @@ def _gateway_errors(selector: str) -> Iterator[None]:
 async def stream(
     model: str, messages: list[dict[str, Any]], *, tools: list[dict[str, Any]] | None = None, **kwargs: object
 ) -> AsyncGenerator[ChatCompletionChunk, None]:
-    """Stream a completion's raw chunks, usage last. *tools* are offered with `tool_choice` auto."""
+    """Stream a completion's raw chunks, usage last."""
     offered: dict[str, Any] = {"tools": tools, "tool_choice": "auto"} if tools else {}
     client = await asyncio.to_thread(_current_async_client)
     request: dict[str, Any] = {"messages": messages, "stream_options": {"include_usage": True}, **offered, **kwargs}
@@ -131,7 +122,7 @@ async def stream_text(model: str, messages: list[dict[str, Any]], **kwargs: obje
 
 
 def text(model: str, messages: list[dict[str, Any]], **kwargs: object) -> str:
-    """One non-streaming completion's answer text. Blocks until the model is done."""
+    """The answer to one completion. Blocks until the model is done."""
     client = _client(genai_host.gateway_url(), genai_host.token())
     with _gateway_errors(model):
         request: dict[str, Any] = {"messages": messages, **kwargs}
@@ -177,7 +168,7 @@ def _patch_tokens(width: int, height: int) -> int:
 
 
 def downscale_img(img: bytes | str, max_tokens: int) -> str:
-    """Shrink an image (bytes or data URI) to *max_tokens* vision patches, aspect kept, as a JPEG data URI."""
+    """Shrink an image (bytes or data URI) until it costs at most *max_tokens*, as a JPEG data URI."""
     raw = base64.b64decode(img.partition(",")[2]) if isinstance(img, str) else img
     image = ImageOps.exif_transpose(Image.open(io.BytesIO(raw)))  # re-encoding drops the EXIF orientation tag
     width, height = image.size

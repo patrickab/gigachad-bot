@@ -1,5 +1,3 @@
-"""The stored figures of a chat's plots: one file per figure, gone with the last chat that shows it."""
-
 import asyncio
 import json
 

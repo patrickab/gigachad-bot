@@ -1,7 +1,4 @@
-"""Reading the factory's state causes no change notice, else every open page would answer its own reads with more reads.
-
-The real `factory` CLI reads seeded records in a temporary home while `lib.factory_client.factory_changes` watches them.
-"""
+"""Reading the factory's state causes no change notice, else every open page would answer its own reads with more reads."""
 
 import asyncio
 import json
@@ -13,8 +10,8 @@ import subprocess
 import pytest
 
 from lib.factory_client.factory_changes import FactoryChanges
+from tests.support.factory_changes import Notices, write_as_one_event
 from tests.support.git import git
-from tests.test_factory_changes import WINDOW_SECONDS, Notices, write_as_one_event
 
 FACTORY_PACKAGE = Path(__file__).resolve().parents[1] / "packages" / "agent-factory"
 CLI = FACTORY_PACKAGE / "src" / "cli.ts"
@@ -22,6 +19,7 @@ TASK_ID = "40000000-0000-4000-8000-000000000001"
 WAVE_ID = "30000000-0000-4000-8000-000000000001"
 WORKSPACE_ID = "50000000-0000-4000-8000-000000000001"
 CREATED_AT = "2026-01-01T00:00:00.000Z"
+WINDOW_SECONDS = 0.1
 
 SEED_SCRIPT = """
 import { mkdir } from "node:fs/promises";
@@ -68,7 +66,7 @@ await writeAtomic(`${workspacesDir()}/${workspace}.json`, JSON.stringify(record)
 
 
 class Factory:
-    """A factory with one record of each kind in a home of its own, its repository looking like the factory's own."""
+    """A factory with one record of each kind in a home of its own, whose repository looks like the factory's."""
 
     def __init__(self, home: Path) -> None:
         self.root = home / "agent" / "factory"
@@ -98,7 +96,7 @@ class Factory:
         self._run("bun", "-e", SEED_SCRIPT, json.dumps(seeds))
 
     def drop_folds(self) -> None:
-        """Remove the logs' kept folds, so that the next reads write them again."""
+        """Have the next reads write the logs' folds again."""
         for root in (self.root, self.memory_store):
             for fold in root.rglob("*.fold"):
                 fold.unlink()

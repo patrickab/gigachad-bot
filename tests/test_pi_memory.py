@@ -1,5 +1,3 @@
-"""`/api/pi/memory/*` and `/api/pi/zettelkasten/*`: the host-only relays to genai-host's user memory and notes (genai-host stubbed)."""
-
 import json
 
 from fastapi.testclient import TestClient
@@ -36,8 +34,6 @@ def token_file(tmp_path, monkeypatch):
 
 
 class FakeHost:
-    """Answers `METHOD /path` from `routes` and keeps every request."""
-
     def __init__(self, routes: dict[str, tuple[int, object]]) -> None:
         self.routes = routes
         self.requests: list[httpx.Request] = []

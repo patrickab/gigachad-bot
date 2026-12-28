@@ -1,17 +1,19 @@
-"""The document and asset stores in memory (package storage)."""
+"""The document and asset stores in memory."""
 
 from collections.abc import Iterable
-from dataclasses import dataclass
 from datetime import UTC, datetime
 import hashlib
 from pathlib import Path
 from typing import Any
+from uuid import uuid4
 
+from lib.foundation.mime import mime_for
+from lib.storage.asset_store import Asset, AssetStore
 from lib.storage.data_store import ABSENT, Entry, Revision, StorageConflictError, StorageNotFoundError
 
 
 class MemoryDataStore:
-    """Document store over a dict: revisions are content hashes and enforced, listing ignores depth."""
+    """Document store in memory. It enforces revisions, lists every depth and keeps no meta."""
 
     def __init__(self) -> None:
         self._documents: dict[str, bytes] = {}
@@ -92,47 +94,52 @@ class MemoryDataStore:
             del self._documents[existing]
 
 
-@dataclass
-class StoredAsset:
-    logical_path: str
-    content: bytes
-    kind: str
-    mime: str | None
+class StoredAsset(Asset):
+    """An asset as the store would hold it for *content*."""
 
-    @property
-    def sha256(self) -> str:
-        return hashlib.sha256(self.content).hexdigest()
+    def __init__(self, logical_path: str, content: bytes, kind: str, mime: str | None) -> None:
+        super().__init__(
+            id=uuid4(),
+            kind=kind,
+            logical_path=logical_path,
+            mime=mime or mime_for(logical_path),
+            sha256=hashlib.sha256(content).hexdigest(),
+            size_bytes=len(content),
+            version=1,
+            content=content,
+        )
 
 
-class MemoryAssetStore:
-    """Asset store over a dict keyed by logical path, recording every key it is asked to read."""
+class MemoryAssetStore(AssetStore):
+    """Asset store in memory. `read_keys` holds every key it was asked to read."""
 
     def __init__(self) -> None:
-        self.assets: dict[str, StoredAsset] = {}
+        self.assets: dict[str, Asset] = {}
         self.read_keys: list[str] = []
 
-    def read(self, key: str) -> StoredAsset:
-        self.read_keys.append(key)
+    def read(self, logical_path: str) -> Asset:
+        self.read_keys.append(logical_path)
         try:
-            return self.assets[key]
+            return self.assets[logical_path]
         except KeyError as exc:
-            raise StorageNotFoundError(key) from exc
+            raise StorageNotFoundError(logical_path) from exc
 
-    def stat(self, key: str) -> StoredAsset | None:
-        return self.assets.get(key)
+    def stat(self, logical_path: str) -> Asset | None:
+        return self.assets.get(logical_path)
 
-    def list(self, prefix: str = "", *, kind: str | None = None) -> list[StoredAsset]:
+    def list(self, prefix: str = "", *, kind: str | None = None) -> list[Asset]:
         return [asset for key, asset in self.assets.items() if key.startswith(prefix) and kind in (None, asset.kind)]
 
-    def write(self, kind: str, key: str, content: bytes, *, mime: str | None = None) -> StoredAsset:
-        self.assets[key] = StoredAsset(key, content, kind, mime)
-        return self.assets[key]
+    def write(self, kind: str, logical_path: str, content: bytes, *, mime: str | None = None) -> Asset:
+        self.assets[logical_path] = StoredAsset(logical_path, content, kind, mime)
+        return self.assets[logical_path]
 
-    def delete(self, key: str) -> None:
-        self.assets.pop(key, None)
+    def delete(self, logical_path: str) -> None:
+        self.assets.pop(logical_path, None)
 
-    def mirror(self, asset: StoredAsset, root: Path) -> None:
-        """Nextcloud mirroring is out of scope for in-memory tests."""
+    def mirror(self, asset: Asset, root: Path) -> Path:
+        """Write nothing, only answer where the copy would lie."""
+        return root / asset.logical_path
 
 
 class MirroringAssets(MemoryAssetStore):

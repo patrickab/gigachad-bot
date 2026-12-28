@@ -1,14 +1,6 @@
 """API keys of the owner's Claude accounts: their credits pay for calls once every subscription is used up.
 
-- Consumes the tables `claude_api_keys`, `claude_api_spend` and `claude_limit_look`, and the hosts of
-  `lib.machine_sync.machines`
-- Provides the keys' management for the routes, `key_to_spend` for a call, `record_spend`, `newer_than` for
-  `POST /api/machines/claude-api-keys` and the background job `sync_forever`
-- Hosts only ask, as in `login_sync`: a host names the keys it holds by their dates, and only a newer key travels, in the
-  answer. So no key reaches a machine of the tailnet that merely looks like a host
-- The exchange also carries the `Finding` of the host that may switch accounts: only it knows that all are used up
-- A key leaves this module only through `key_to_spend` and `newer_than`, never in `ApiCredit` or a log
-- Anthropic tells nobody the balance, so what is left is an estimate: the monthly credit minus the calls recorded here
+Stores the keys, estimates the credit left on each from the calls recorded here, and keeps both the same on every host.
 """
 
 from __future__ import annotations
@@ -111,7 +103,7 @@ _HELD = TypeAdapter(dict[str, HeldKey])
 
 
 class KeyUnknown(Exception):
-    """The account has no API key."""
+    pass
 
 
 def _renewal(year: int, month: int, day: int) -> datetime:
@@ -216,10 +208,7 @@ def record_spend(pool: ConnectionPool, account: str, usd: float) -> None:
 
 
 def mark_exhausted(pool: ConnectionPool, account: str, saved_at: datetime) -> None:
-    """Anthropic refused the key saved at *saved_at*: leave it alone until that may have changed.
-
-    A key that replaced it meanwhile stays usable.
-    """
+    """Leave the key saved at *saved_at* alone until it may have credit again. One that replaced it stays usable."""
     with pool.connection() as connection:
         connection.execute(
             "UPDATE claude_api_keys SET exhausted_at = now() WHERE account = %s AND changed_at = %s", (account, saved_at)
@@ -326,6 +315,7 @@ def _take_finding(connection: Connection, heard: Finding) -> None:
 
 async def _ask(client: httpx.AsyncClient, pool: ConnectionPool, address: str, body: bytes) -> None:
     """Take over what the host at *address* has newer."""
+    # Keys travel only in answers: sent unasked, one could reach a machine that merely looks like a host
     try:
         answer = await client.post(
             f"https://{address}/api/machines/claude-api-keys", content=body, headers={"Content-Type": "application/json"}

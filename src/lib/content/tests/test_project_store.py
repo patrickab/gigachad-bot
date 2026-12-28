@@ -1,8 +1,3 @@
-"""Parallel writes of the project catalog and of `project.json` are all kept.
-
-Saving a project chat writes `project.json` only when its tab is new or relabelled.
-"""
-
 import json
 
 import pytest
@@ -10,6 +5,7 @@ import pytest
 from lib.content.chat_store import ChatStore
 from lib.content.project_store import ProjectStore
 from lib.content.references import Released
+from lib.storage.data_store import StorageNotFoundError
 from lib.storage.storage_namespace import PROJECTS_META, project_json
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 
@@ -123,6 +119,40 @@ def test_a_write_keeps_what_another_device_wrote_since_it_read_the_project(proje
     write(projects)
 
     assert project_content(projects) == expected
+
+
+def write_while_absent(data_store, monkeypatch, key: str, competing_write) -> None:
+    """Run *competing_write* right after the next read that finds no *key*, before its reader writes."""
+    read_bytes = data_store.read_bytes
+    pending = [competing_write]
+
+    def read_then_compete(read_key: str):
+        try:
+            return read_bytes(read_key)
+        except StorageNotFoundError:
+            if read_key == key and pending:
+                pending.pop()()
+            raise
+
+    monkeypatch.setattr(data_store, "read_bytes", read_then_compete)
+
+
+def test_two_writers_that_both_create_the_project_file_keep_both_changes(projects, data_store, monkeypatch) -> None:
+    data_store.delete(project_json(SLUG))
+    write_while_absent(data_store, monkeypatch, project_json(SLUG), lambda: projects.add_card(SLUG, "theirs"))
+
+    projects.add_card(SLUG, "mine")
+
+    assert [card["title"] for card in projects.get_project(SLUG)["kanban"]] == ["theirs", "mine"]
+
+
+def test_two_writers_that_both_create_the_catalog_keep_both_projects(data_store, monkeypatch) -> None:
+    projects = ProjectStore(ChatStore(data_store=data_store), rename=lambda *_: None)
+    write_while_absent(data_store, monkeypatch, PROJECTS_META, lambda: projects.create_project("Theirs"))
+
+    projects.create_project("Mine")
+
+    assert [project["name"] for project in projects.list_projects()] == ["Theirs", "Mine"]
 
 
 def compete_with_the_catalog_write(data_store, monkeypatch, competing_change) -> None:

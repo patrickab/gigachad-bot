@@ -1,5 +1,3 @@
-"""Tests of the Neovim editor sockets: origin policy, clipboard, saving, pasted images, frames and virtual files."""
-
 import asyncio
 import contextlib
 import itertools
@@ -93,7 +91,6 @@ async def test_write_persists_through_save_and_failed_save_keeps_buffer_modified
         with pytest.raises(NeovimRpcError, match="stale revision"):
             await asyncio.wait_for(session._rpc.request("nvim_command", "w"), 10)
         assert await asyncio.wait_for(saved.get(), 10) == "# Title\nbody\nLINE\nextra\n"
-        # The rejected save left the buffer modified, so `:q` must refuse to quit.
         with pytest.raises(NeovimRpcError, match="E37"):
             await asyncio.wait_for(session._rpc.request("nvim_command", "q"), 10)
         session.write_input(b":w\r")
@@ -139,7 +136,6 @@ async def test_base_content_opens_readonly_left_diff_and_only_working_buffer_sav
         assert left == {"diff": True, "modifiable": False, "readonly": True, "text": "one\ntwo", "current": False}
         assert right == {"diff": True, "modifiable": True, "readonly": False, "text": "one\nTWO", "current": True}
 
-        # `:w` in the baseline must never reach the save callback.
         await _typed(session, b"\x17h:w\r")
         assert saved.empty()
 
@@ -156,7 +152,6 @@ async def _drain(session: NeovimSession) -> None:
 
 
 async def _until(condition, seconds: float = 10) -> None:
-    """Poll the async *condition* until it holds, failing instead of hanging after *seconds*."""
 
     async def poll() -> None:
         while not await condition():
@@ -339,11 +334,10 @@ async def test_write_after_the_file_changed_on_disk_saves_the_merged_text(neovim
         session.write_input(b"Gox\x1b:w\r")
 
         assert await asyncio.wait_for(saved.get(), 10) == "A\nb\nc\nx\n"
-        # `save` returned without suspending, so its reply reached Neovim before this request.
+        # `save` does not suspend, so its reply reached Neovim before this request
         assert await session._rpc.request("nvim_eval", "[join(getline(1, '$'), '|'), &modified]") == ["A|b|c|x", 0]
         await _shows(session, "Saved, merged with the agent's edits")
 
-        # Disk now matches the base, so the next save sends the buffer as it is.
         file.write_text("A\nb\nc\nx\n")
         session.write_input(b"Goy\x1b:w\r")
         assert await asyncio.wait_for(saved.get(), 10) == "A\nb\nc\nx\ny\n"
@@ -571,7 +565,6 @@ async def test_visual_ask_keymap_reports_the_selected_lines_only_when_requested(
 
 
 def _two_files(tmp_path: Path) -> tuple[Path, Path]:
-    """Two files with the same basename in different folders."""
     first, second = tmp_path / "intro" / "main.tex", tmp_path / "appendix" / "main.tex"
     for file, text in ((first, "intro\n"), (second, "appendix\n")):
         file.parent.mkdir()
@@ -581,7 +574,7 @@ def _two_files(tmp_path: Path) -> tuple[Path, Path]:
 
 @contextlib.asynccontextmanager
 async def _editing(first: Path, home: Path, save, read_clipboard=None):
-    """A connected session on *first* (path = its absolute path), closed afterwards."""
+    """A connected session on the file *first*."""
     session = NeovimSession.spawn(first.name, first.read_text(), rows=24, cols=80, cwd=home, disk_path=first, path=str(first))
     drain = asyncio.create_task(_drain(session))
     try:
@@ -673,8 +666,7 @@ async def test_insert_frame_lands_after_the_enclosing_frame_with_the_cursor_on_i
     file = tmp_path / "main.tex"
     file.write_text("\n".join(SLIDES) + "\n")
     async with _editing(file, neovim_home, _store) as session:
-        # Over RPC: typed keys arrive later, and waiting for line 1 holds at once (the cursor starts there) so a typed `1G` could
-        # move the cursor after the insert
+        # Over RPC: typed keys could move the cursor after the insert
         await session._rpc.request("nvim_win_set_cursor", 0, [4, 0])
 
         await session.insert_frame("\n".join(NEW_FRAME) + "\n")
@@ -852,7 +844,7 @@ class _Browser:
         self._incoming.put_nowait({"type": "websocket.disconnect"})
 
     async def next_frame(self, kind: str) -> dict:
-        """The next frame of type *kind* the server sent, skipping the others."""
+        """The next frame of type *kind*, skipping the others."""
 
         async def receive() -> dict:
             while (frame := await self._frames.get())["type"] != kind:
@@ -862,16 +854,13 @@ class _Browser:
         return await asyncio.wait_for(receive(), 10)
 
     async def frames(self, count: int) -> list[dict]:
-        """The next *count* JSON frames the server sent, in order."""
         return [await asyncio.wait_for(self._frames.get(), 10) for _ in range(count)]
 
     async def silent(self, seconds: float = 0.3) -> None:
-        """No frame arrives within *seconds*."""
         await asyncio.sleep(seconds)
         assert self._frames.empty(), f"unexpected frame {self._frames.get_nowait()}"
 
     async def shows(self, text: str) -> None:
-        """Wait until the terminal output holds *text*."""
 
         async def holds() -> bool:
             return text.encode() in self.terminal
@@ -881,7 +870,7 @@ class _Browser:
 
 @contextlib.asynccontextmanager
 async def _browsing(monkeypatch, file: Path, **opening):
-    """The session endpoint serving a browser that opened *file* (or what *opening* says), Neovim connected once the body starts."""
+    """A browser that opened *file*, or what *opening* says instead, once Neovim is connected."""
     monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
     browser = _Browser()
     serving = asyncio.create_task(neovim_route.neovim_session(browser, request_identity(), mounted_roots(file.parent)))
@@ -916,7 +905,6 @@ async def test_paste_asks_the_browser_for_the_shown_file_and_pastes_its_answer(n
 
 @requires_nvim
 async def test_edit_frames_reach_the_shown_file_and_frames_that_fit_no_message_are_ignored(neovim_home, tmp_path, monkeypatch):
-    # The message frame needs no test of its own, _browsing waits for one before every body
     file = _notes(tmp_path)
     async with _browsing(monkeypatch, file) as browser:
         browser.send({"type": "insert_lines", "text": 5})
@@ -1020,7 +1008,7 @@ def _notebook(directory: Path) -> tuple[Path, Path]:
 
 @contextlib.asynccontextmanager
 async def _notebook_text(home: Path, text_name: Path, save=_store, on_run_cell=None):
-    """A connected session on the notebook text *text_name* (path = that name), closed afterwards."""
+    """A connected session on `NOTEBOOK_TEXT` under the virtual name *text_name*."""
     session = NeovimSession.spawn(
         text_name.name, NOTEBOOK_TEXT, rows=24, cols=80, cwd=home, path=str(text_name), notebook=text_name
     )
@@ -1097,51 +1085,99 @@ async def test_opening_a_notebook_text_without_its_notebook_is_refused(neovim_ho
     assert browser.closed == 1003
 
 
-@requires_nvim
-async def test_no_kind_of_write_creates_the_virtual_file_or_reads_one_that_is_there(neovim_home, tmp_path):
-    """`:w`, `:w!`, `:up` and `:sav!` save through the caller, `:1,2w!` and `:1w >>` are refused, `:e!` reloads the saved text.
-
-    `:r` of the virtual name reads nothing, another file still is. `:sav!` gives the text its virtual name back, `:e #` finds no
-    buffer left under that name, a later `:w` writes nothing there (Neovim may ask for `:w!`, the name looks not edited) and
-    `:w!` saves through the caller."""
+@contextlib.asynccontextmanager
+async def _notebook_text_beside_a_stale_file(home: Path, directory: Path):
+    """A session on a notebook text and the texts it saves; a file at its virtual name must stay the only one, unchanged."""
     saved: asyncio.Queue[str] = asyncio.Queue()
 
     async def save(path: str, text: str, base: str) -> str:
         await saved.put(text)
         return text
 
-    _notebook_file, name = _notebook(tmp_path)
+    _notebook_file, name = _notebook(directory)
     name.write_text("stale = 1\n")
-    async with _notebook_text(neovim_home, name, save) as session:
-        state = "[expand('%:p'), getline(1, '$'), &filetype, &swapfile, &undofile, &modified, undotree().seq_last]"
-        assert await session._rpc.request("nvim_eval", state) == [str(name), NOTEBOOK_TEXT.splitlines(), "python", 0, 0, 0, 0]
-        # Started on an empty placeholder file like `nvim file`, its buffer is gone
-        assert await session._rpc.request("nvim_eval", "[argc(), map(getbufinfo(), 'v:val.name')]") == [1, [str(name)]]
-
-        session.write_input(b"2GAx\x1b:w\r")
-        assert await asyncio.wait_for(saved.get(), 10) == NOTEBOOK_TEXT.replace("import os", "import osx")
-        session.write_input(b"Ay\x1b:e!\r")
-        await _evaluates_to(session, "[getline(2), &modified]", ["import osx", 0])
-        for command in (b":w!\r", b":up\r", b":1,2w!\r", b":1w >>\r", b":sav! copy.py\r"):
-            await _typed(session, command)
-        assert [await asyncio.wait_for(saved.get(), 10) for _ in range(2)] == [NOTEBOOK_TEXT.replace("import os", "import osx")] * 2
-        await _evaluates_to(session, "expand('%:p')", str(name))
-
-        (neovim_home / "other.txt").write_text("other = 2\n")  # in Neovim's working directory
-        name_from_cwd = os.path.relpath(name, neovim_home).encode()
-        commands = (b":e #\r", b":r\r", b":r %\r", b":r " + name_from_cwd + b"\r", b":3r other.txt\r", b"2GAz\x1b:w\r", b":w!\r")
-        for command in commands:
-            await _typed(session, command)
-        text = NOTEBOOK_TEXT.replace("import os", "import osxz").replace("x = 1\n", "x = 1\nother = 2\n")
-        assert await asyncio.wait_for(saved.get(), 10) == text
-        await _evaluates_to(session, "[expand('%:p'), &modified]", [str(name), 0])
+    async with _notebook_text(home, name, save) as session:
+        yield session, name, saved
 
     assert sorted(path.name for path in name.parent.iterdir()) == ["analysis.ipynb", "analysis.ipynb.py"]
     assert name.read_text() == "stale = 1\n"
 
 
+EDITED_NOTEBOOK_TEXT = NOTEBOOK_TEXT.replace("import os", "import osx")
+
+
+@requires_nvim
+async def test_a_notebook_text_opens_without_the_file_at_its_virtual_name(neovim_home, tmp_path):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, name, _saved):
+        state = "[expand('%:p'), getline(1, '$'), &filetype, &swapfile, &undofile, &modified, undotree().seq_last]"
+        assert await session._rpc.request("nvim_eval", state) == [str(name), NOTEBOOK_TEXT.splitlines(), "python", 0, 0, 0, 0]
+        # Started on an empty placeholder file like `nvim file`, its buffer is gone
+        assert await session._rpc.request("nvim_eval", "[argc(), map(getbufinfo(), 'v:val.name')]") == [1, [str(name)]]
+
+
+@requires_nvim
+@pytest.mark.parametrize("command", [b":w\r", b":w!\r", b":up\r"])
+async def test_writing_a_notebook_text_saves_it_through_the_caller(neovim_home, tmp_path, command):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, name, saved):
+        session.write_input(b"2GAx\x1b" + command)
+        assert await asyncio.wait_for(saved.get(), 10) == EDITED_NOTEBOOK_TEXT
+        await _evaluates_to(session, "[expand('%:p'), &modified]", [str(name), 0])
+
+
+@requires_nvim
+async def test_an_unedited_notebook_text_is_saved_by_a_forced_write_but_not_by_an_update(neovim_home, tmp_path):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, _name, saved):
+        await _typed(session, b":up\r")
+        assert saved.empty()
+        await _typed(session, b":w!\r")
+        assert await asyncio.wait_for(saved.get(), 10) == NOTEBOOK_TEXT
+
+
+@requires_nvim
+async def test_reloading_a_notebook_text_brings_back_the_saved_text(neovim_home, tmp_path):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, _name, saved):
+        session.write_input(b"2GAx\x1b:w\r")
+        assert await asyncio.wait_for(saved.get(), 10) == EDITED_NOTEBOOK_TEXT
+        session.write_input(b"Ay\x1b:e!\r")
+        await _evaluates_to(session, "[getline(2), &modified]", ["import osx", 0])
+
+
+@requires_nvim
+@pytest.mark.parametrize("command", [b":1,2w!\r", b":1w >>\r"], ids=["part", "append"])
+async def test_writing_a_part_of_a_notebook_text_or_appending_it_is_refused(neovim_home, tmp_path, command):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, _name, saved):
+        await _typed(session, command)
+        assert saved.empty()
+
+
+@requires_nvim
+async def test_saving_a_notebook_text_under_another_name_keeps_its_virtual_name(neovim_home, tmp_path):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, name, saved):
+        await _typed(session, b":sav! copy.py\r")
+        assert await asyncio.wait_for(saved.get(), 10) == NOTEBOOK_TEXT
+        await _evaluates_to(session, "expand('%:p')", str(name))
+
+        # No buffer is left under the other name, and Neovim may ask for `:w!`, since the virtual name looks not edited
+        for command in (b":e #\r", b"2GAx\x1b:w\r", b":w!\r"):
+            await _typed(session, command)
+        assert await asyncio.wait_for(saved.get(), 10) == EDITED_NOTEBOOK_TEXT
+        await _evaluates_to(session, "[expand('%:p'), &modified]", [str(name), 0])
+
+
+@requires_nvim
+async def test_reading_into_a_notebook_text_takes_other_files_but_not_the_one_at_its_virtual_name(neovim_home, tmp_path):
+    async with _notebook_text_beside_a_stale_file(neovim_home, tmp_path) as (session, name, saved):
+        await _typed(session, b":sav! copy.py\r")  # the virtual name stays protected after it, too
+        assert await asyncio.wait_for(saved.get(), 10) == NOTEBOOK_TEXT
+
+        (neovim_home / "other.txt").write_text("other = 2\n")  # in Neovim's working directory
+        name_from_cwd = os.path.relpath(name, neovim_home).encode()
+        for command in (b":r\r", b":r %\r", b":r " + name_from_cwd + b"\r", b":3r other.txt\r", b":w!\r"):
+            await _typed(session, command)
+        assert await asyncio.wait_for(saved.get(), 10) == NOTEBOOK_TEXT.replace("x = 1\n", "x = 1\nother = 2\n")
+
+
 async def _shows_renamed(browser: _Browser, filename: str) -> None:
-    """Wait until the shown buffer is named *filename*, the rename runs beside the relay."""
 
     async def renamed() -> bool:
         browser.type(b":echo 'shown:' . expand('%:t')\r")
@@ -1314,6 +1350,9 @@ async def test_unsaved_markdown_text_is_reported_until_it_agrees_with_the_file(n
         saved.append(text)
         return text
 
+    def on_unsaved(path: str, text: str | None) -> None:
+        reports.put_nowait((path, text))
+
     async def reported(expected: str | None) -> None:
         while (await asyncio.wait_for(reports.get(), 10)) != ("notes.md", expected):
             pass
@@ -1321,7 +1360,6 @@ async def test_unsaved_markdown_text_is_reported_until_it_agrees_with_the_file(n
     session = NeovimSession.spawn("notes.md", "alpha\n", rows=24, cols=80, cwd=neovim_home)
     drain = asyncio.create_task(_drain(session))
     try:
-        on_unsaved = lambda path, text: reports.put_nowait((path, text))  # noqa: E731
         await asyncio.wait_for(session.connect(save, lambda text: None, on_unsaved=on_unsaved), 15)
         session.write_input(b"obeta")  # still in insert mode
         await reported("alpha\nbeta\n")

@@ -1,25 +1,6 @@
-"""Read-only transcripts of Pi and OMP session files that are not threads (contract legacy-session-transcript).
+"""Finds and reads the session files of Pi and OMP, among them sessions that are no threads of the app.
 
-- Parses Pi JSONL (the `session` header first) and OMP JSONL (a `title` line, then the header) alike into thread-view
-  `ThreadItem` JSON, along the active branch: from the last entry back by `parentId` to the root, then oldest first
-- Unknown or state-only entry types and roles yield no item and never fail the read; an unparsable line (a file still
-  being written ends in a partial one) is skipped and marks the transcript incomplete
-- Item ids are entry ids, suffixed `:<partIndex>` (`:error` for an assistant's error notice) where one entry yields
-  several items, so a file gives the same ids on every read
-- Images are URLs under `/api/threads/legacy/...`; `read_image` answers their bytes
-- `read_session_facts` gives a file's summary facts (name, model, thinking level, last entry time) for read-only
-  imported threads; it scans every entry, any branch, last one wins
-- `read_last_entry_time` gives the entry time alone, read from the end of the file; both must answer the same time
-- `list_sessions` lists the session files cheaply for the terminal-session sweep: header lines and file mtime only.
-  A header never changes, so it is remembered until its file is gone or replaced (another inode); a file without
-  one is read again at the next call, as its session may still be being written
-- Never writes, locks or moves a file: files are only opened for reading
-- Views poll, so two bounded in-memory caches: `find_session_file` remembers where it found a session and walks again
-  once that file is gone or another session's (a later copy in an earlier root goes unnoticed until then);
-  `read_transcript` parses a file again only when its inode, size or mtime changed, and answers a copy each time
-- `session_files` is the one walker over session roots; it leaves dependency folders out
-- Used by `backend.routes.threads` (legacy routes), `backend.routes.workbench`, `lib.threads.thread_imports` and
-  `lib.model_access.usage_report` (the walker only)
+Files are only opened for reading, never locked, moved or written.
 """
 
 import base64
@@ -41,16 +22,16 @@ from pydantic import JsonValue
 from config import memory_store_root, pi_agent_dir
 
 ARCHIVE_DIRECTORY_NAME = "sessions-archive"
-# Directories that never hold session files but may be large (worktrees sit under the factory root).
+# They never hold session files but may be large: worktrees lie under the factory's folder.
 _SKIPPED_DIRECTORIES = frozenset({".git", "node_modules", ".venv"})
 SESSION_SUFFIX = ".jsonl"
-# `<root>/<cwd-dir>/<file>`: where Pi and OMP keep a session; deeper files are its subagent runs.
+# Pi and OMP keep a session at `<root>/<cwd-dir>/<file>`; deeper files are its subagents' runs.
 TOP_LEVEL_SESSION_DEPTH = 2
-# A longer first line is no session header: bounds the header read of a foreign JSONL file.
+# Bounds the read of a foreign file.
 _MAX_HEADER_LINE_BYTES = 64 * 1024
 # OMP puts its `title` line before the header.
 _HEADER_LINE_COUNT = 2
-# How much of a file's end is read first; each further step back doubles, so a very long line stays cheap to join.
+# Each further step back doubles, so a very long line stays cheap to join.
 FIRST_READ_STEP_BYTES = 64 * 1024
 _MAX_REMEMBERED_SESSION_FILES = 1024
 _MAX_CACHED_TRANSCRIPT_BYTES = 64 * 1024 * 1024
@@ -61,11 +42,7 @@ SessionSource = Literal["pi", "omp"]
 
 @dataclass(frozen=True)
 class SessionHeader:
-    """A session file's header line; `title` only where OMP stores one.
-
-    `imported_from` is set on an engine's own copy of an imported session (it names the original there): that copy is
-    a thread's file, never a session of the user's.
-    """
+    """A session file's header; `title` only where OMP stores one."""
 
     session_id: str
     cwd: str
@@ -73,26 +50,22 @@ class SessionHeader:
     source: SessionSource
     title: str | None
     imported_from: str | None = None
+    """The original session, on the copy the engine made to run it as a thread."""
 
 
 @dataclass(frozen=True)
 class SessionFacts:
-    """What a session file's entries say about the session as a whole; None where no entry says it.
-
-    `name` is Pi's last `session_info` name, `model` the last model change as `provider/id`, `thinking` the last
-    thinking level and `updated_at` the last entry's timestamp.
-    """
+    """What a session file last says about the session; None where it says nothing."""
 
     name: str | None
     model: str | None
+    """As `provider/id`."""
     thinking: str | None
     updated_at: str | None
 
 
 @dataclass(frozen=True)
 class SessionListing:
-    """One top-level session file as `list_sessions` answers it."""
-
     path: Path
     header: SessionHeader
     updated_at: datetime
@@ -106,6 +79,7 @@ class SessionListing:
 class SessionTranscript:
     items: list[ThreadItem]
     is_complete: bool
+    """False when a line was unreadable, as the last one of a file being written."""
 
 
 @dataclass(frozen=True)
@@ -163,7 +137,7 @@ class _RecentCache[Value]:
 
 _found_session_files = _RecentCache[Path](_MAX_REMEMBERED_SESSION_FILES)
 _transcripts = _RecentCache[_PickledTranscript](_MAX_CACHED_TRANSCRIPT_BYTES)
-# Per listed roots, the headers of the files the last listing found: unbounded, as every one is listed again.
+# By listed roots.
 _listed_headers: dict[tuple[Path, ...], dict[Path, _ListedHeader]] = {}
 
 
@@ -183,7 +157,7 @@ def session_roots() -> tuple[Path, ...]:
 
 
 def read_session_header(path: Path) -> SessionHeader | None:
-    """The header of a Pi or OMP session file, None when the file is no session file."""
+    """None when the file is no session file."""
     title: str | None = None
     try:
         with path.open("rb") as file:
@@ -201,10 +175,7 @@ def read_session_header(path: Path) -> SessionHeader | None:
 
 
 def find_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
-    """The session file whose header carries *session_id*, searched recursively under *roots* in order.
-
-    The file name usually ends in the id, so those files are checked first; every other header is the fallback.
-    """
+    """The session file of *session_id*, searched recursively under *roots* in order."""
     roots = tuple(roots)
     found_before = _found_session_files.get((session_id, roots))
     if found_before is not None and _has_session_id(found_before, session_id):
@@ -216,6 +187,7 @@ def find_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
 
 
 def _search_session_file(session_id: str, roots: Iterable[Path]) -> Path | None:
+    # Most file names end in the session's id: those are read first.
     unnamed_files: list[Path] = []
     for path in session_files(roots):
         if not _is_named_for(path, session_id):
@@ -230,21 +202,13 @@ def is_archived_session_file(path: Path) -> bool:
 
 
 def is_engine_file(listing: SessionListing, roots: Iterable[Path]) -> bool:
-    """Whether the file is an engine thread's own, not a session the user ran in a terminal.
-
-    Files lying flat in a root were written by an earlier engine (with `--session-dir`), while terminal Pi and OMP
-    always nest a session under its cwd directory; an imported session's copy names its original in `importedFrom`.
-    """
+    """Whether the file is an engine thread's own, not a session the user ran in a terminal."""
+    # An earlier engine wrote its files flat into a root, terminal Pi and OMP never do.
     return listing.header.imported_from is not None or listing.path.parent in set(roots)
 
 
 def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
-    """Every top-level session file under *roots*, newest change first; files with no session header are left out.
-
-    Pi and OMP keep a session at `<root>/<cwd-dir>/<file>`; deeper files are subagent runs of a session
-    (OMP `<session-dir>/<Agent>.jsonl`, pi-subagents `.../run-0/session.jsonl`), and several share one
-    session id, so they are no sessions of their own.
-    """
+    """Every session under *roots*, the one that changed last first. The runs of subagents are left out."""
     roots = tuple(roots)
     remembered = _listed_headers.get(roots, {})
     found: dict[Path, _ListedHeader] = {}
@@ -255,6 +219,7 @@ def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
         except OSError:
             continue
         listed = remembered.get(path)
+        # A session's header never changes, but another file may take its place.
         if listed is None or listed.inode != stat.st_ino:
             header = read_session_header(path)
             if header is None:
@@ -263,13 +228,16 @@ def list_sessions(roots: Iterable[Path]) -> list[SessionListing]:
         found[path] = listed
         updated_at = datetime.fromtimestamp(stat.st_mtime, tz=UTC)
         listings.append(SessionListing(path=path, header=listed.header, updated_at=updated_at))
-    # Replaced as a whole: deleted files drop out, and a concurrent listing never sees it half built.
+    # Replaced as a whole: a concurrent listing never sees it half built.
     _listed_headers[roots] = found
     return sorted(listings, key=lambda listing: listing.updated_at, reverse=True)
 
 
 def read_transcript(path: Path, session_id: str) -> SessionTranscript:
-    """The items of the file's active branch, oldest first; *session_id* builds the image URLs."""
+    """The file's current conversation, oldest first, with the same item ids on every read.
+
+    Its images are addresses under the route of *session_id*, whose bytes `read_image` answers.
+    """
     # Taken before the read: what is appended meanwhile makes the next call parse again.
     stat = path.stat()
     version = _FileVersion(inode=stat.st_ino, size=stat.st_size, modified_ns=stat.st_mtime_ns)
@@ -289,7 +257,6 @@ def _parse_transcript(path: Path, session_id: str) -> SessionTranscript:
 
 
 def read_session_facts(path: Path) -> SessionFacts:
-    """The file's last name, model, thinking level and entry time, over every entry in file order."""
     name = model = thinking = updated_at = None
     entries, _ = _read_entries(path)
     for entry in entries:
@@ -305,7 +272,7 @@ def read_session_facts(path: Path) -> SessionFacts:
 
 
 def read_last_entry_time(path: Path) -> str | None:
-    """`read_session_facts(path).updated_at`, without reading more of the file's end than it takes."""
+    """`read_session_facts(path).updated_at`, much faster on a long file."""
     entries = (_parse_line(line) for line in _lines_from_end(path))
     return next((time for entry in entries if entry is not None and (time := _entry_time(entry))), None)
 
@@ -342,7 +309,6 @@ def _model_of_change(entry: dict[str, JsonValue]) -> str | None:
 
 
 def read_image(path: Path, entry_id: str, image_index: int) -> StoredImage | None:
-    """The *image_index*-th image part of the entry *entry_id* (any branch), None when absent."""
     entries, _ = _read_entries(path)
     entry = next((entry for entry in entries if entry.get("id") == entry_id), None)
     if entry is None:
@@ -363,7 +329,7 @@ def session_files(
 ) -> Iterator[Path]:
     """Session files under *roots*, those in dependency folders and *skipped_folders* left out.
 
-    With *max_depth*, only files at most that many path parts below a root.
+    *max_depth* counts the path parts below a root.
     """
     for root in roots:
         for directory, subdirectories, file_names in os.walk(root):
@@ -419,7 +385,7 @@ def _string_or_none(value: JsonValue) -> str | None:
 
 
 def _read_entries(path: Path) -> tuple[list[dict[str, JsonValue]], bool]:
-    """Every parsed line of the file and whether all lines parsed."""
+    """Every readable line of the file, and whether all lines were readable."""
     entries: list[dict[str, JsonValue]] = []
     is_complete = True
     with path.open("rb") as file:
@@ -435,7 +401,7 @@ def _read_entries(path: Path) -> tuple[list[dict[str, JsonValue]], bool]:
 
 
 def _active_branch(entries: list[dict[str, JsonValue]]) -> list[dict[str, JsonValue]]:
-    """From the last entry back by `parentId` to the root, returned oldest first."""
+    """The entries that lead from the root to the last one."""
     tree_entries = [entry for entry in entries if entry.get("type") != "session" and isinstance(entry.get("id"), str)]
     if not tree_entries:
         return []
@@ -479,7 +445,7 @@ def _with_item_ids(entry_id: str, suffixed_items: list[tuple[str, ThreadItem]]) 
 
 
 class _BranchMapper:
-    """Maps one branch's entries to items; a tool result fills the `toolCall` item of its call."""
+    """Turns the entries of one conversation into items, a tool's result into a part of its call."""
 
     def __init__(self, session_id: str) -> None:
         self.session_id = session_id
@@ -557,7 +523,6 @@ class _BranchMapper:
         return None
 
     def _fill_tool_result(self, message: dict[str, JsonValue], entry_id: str, content: list[JsonValue]) -> None:
-        """A result whose call is not on the branch yields no item."""
         tool_call = self.tool_calls_by_id.get(str(message.get("toolCallId")))
         if tool_call is None:
             return

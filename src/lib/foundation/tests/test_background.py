@@ -1,4 +1,4 @@
-"""The backend's background jobs (`lib.foundation.background`) go on after a failed run and all end when stopped."""
+"""Background jobs go on after a failed run and all end when stopped."""
 
 import asyncio
 import logging

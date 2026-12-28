@@ -1,5 +1,3 @@
-"""What `perf.report --browser` concludes from the records of a page and of the servers behind it."""
-
 from datetime import date, datetime, timedelta
 import json
 from pathlib import Path

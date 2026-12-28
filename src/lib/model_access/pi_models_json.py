@@ -1,11 +1,4 @@
-"""Pi's `models.json`, where `ollama_models` keeps the provider `ollama`: the only thing this app writes into Pi's agent dir.
-
-- Consumes `config.pi_agent_dir`, the folder Pi itself reads
-- Provides `update`, a locked read-change-write of the file's `providers` that keeps every other key, and
-  `write_json`, the atomic write it uses
-
-genai-host's gateway reloads `models.json` when it changes, Pi sessions pick it up like Pi's own `/model` does.
-"""
+"""Changes the providers in Pi's `models.json`. Pi and genai-host take a change over by themselves."""
 
 from __future__ import annotations
 
@@ -20,20 +13,19 @@ if TYPE_CHECKING:
     from collections.abc import Callable
     from pathlib import Path
 
-# The sync reads, changes and rewrites the whole file: one at a time.
-lock = threading.RLock()
+_lock = threading.Lock()
 
 
 class ModelsJsonError(RuntimeError):
-    """`models.json` cannot be read as Pi's config (left untouched) or cannot be written."""
+    """`models.json` cannot be read as Pi's config, or cannot be written."""
 
 
 def models_json_path() -> Path:
     return pi_agent_dir() / "models.json"
 
 
-def write_json(path: Path, data: object) -> None:
-    """Replace *path* with *data* in one rename, keeping an existing file's mode (new files are owner-only)."""
+def _write_json(path: Path, data: object) -> None:
+    """Replace *path* with *data*, keeping an existing file's mode; a new file is the owner's alone."""
     path.parent.mkdir(parents=True, exist_ok=True)
     mode = path.stat().st_mode & 0o777 if path.exists() else 0o600
     content = json.dumps(data, indent=2, ensure_ascii=False) + "\n"
@@ -41,13 +33,12 @@ def write_json(path: Path, data: object) -> None:
 
 
 def update(change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> bool:
-    """Replace the file's `providers` with `change(providers)` unless it returns None, True when the file was rewritten.
+    """Replace the file's providers with `change(providers)`, unless that is None. Returns whether the file was rewritten.
 
-    A missing file reads as no providers. Raises `ModelsJsonError` for a file Pi could not read either (never overwritten)
-    or a failed write.
+    A missing file holds no providers; an unreadable one stays as it is and raises `ModelsJsonError`.
     """
     path = models_json_path()
-    with lock:
+    with _lock:
         try:
             config = json.loads(path.read_text(encoding="utf-8")) if path.exists() else {}
         except (OSError, ValueError) as exc:
@@ -58,7 +49,7 @@ def update(change: Callable[[dict[str, Any]], dict[str, Any] | None]) -> bool:
         if providers is None:
             return False
         try:
-            write_json(path, {**config, "providers": providers})
+            _write_json(path, {**config, "providers": providers})
         except OSError as exc:
             raise ModelsJsonError(f"could not write Pi's {path}") from exc
         return True

@@ -1,5 +1,3 @@
-"""The tool loop is the only new chat primitive, so its event order is what gets tested."""
-
 import asyncio
 from types import SimpleNamespace
 from typing import Any
@@ -37,7 +35,6 @@ def names(events: list[tuple[str, Any]]) -> list[str]:
 
 
 async def test_tool_free_turn_streams_tokens_only(monkeypatch: pytest.MonkeyPatch) -> None:
-    """With tools offered but unused, the turn is an ordinary streamed answer."""
     Model(monkeypatch, [text_chunk("no "), text_chunk("tools"), usage_chunk(7)])
 
     usage = {"prompt_tokens": 7, "completion_tokens": 0, "total_tokens": 7}
@@ -60,10 +57,9 @@ async def test_an_answer_that_opens_with_a_label_or_a_link_streams(monkeypatch: 
 
 
 async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Keep model content and browser-only metadata on separate projections."""
     model = Model(
         monkeypatch,
-        # Arguments arrive fragmented, which is how providers actually stream them.
+        # Providers stream arguments in fragments
         [tool_chunk(0, "call_a", "web_search", '{"query": "elect'), tool_chunk(0, "", None, 'ion"}')],
         [text_chunk("Answer [ap]")],
     )
@@ -84,7 +80,6 @@ async def test_tool_call_keeps_ui_detail_out_of_the_answer_round(monkeypatch: py
     assert "evidence" not in str(result)
     assert events[4] == ("token", "Answer [ap]")
 
-    # Round two must carry the assistant tool_calls turn and its tool result.
     assert [message["role"] for message in model.messages[1]] == ["system", "user", "assistant", "tool"]
     assert model.messages[1][3] == {"role": "tool", "tool_call_id": "call_a", "content": "[ap] evidence"}
 
@@ -103,7 +98,6 @@ async def test_a_result_with_an_image_shows_it_to_the_model_only(monkeypatch: py
 
 
 def _thinking_chunk(reasoning: str, *blocks: dict[str, Any]) -> SimpleNamespace:
-    """A streamed gateway chunk: reasoning text next to the signed thinking blocks it belongs to."""
     delta = SimpleNamespace(content=None, tool_calls=None, reasoning_content=reasoning, thinking_blocks=list(blocks))
     return SimpleNamespace(choices=[SimpleNamespace(delta=delta)], usage=None)
 
@@ -156,7 +150,6 @@ async def test_every_call_of_a_round_gets_its_result_and_more_rounds_may_follow(
     events = await collect_tool_turn()
 
     assert [data["id"] for name, data in events if name == "tool_result"] == ["a", "b", "c"]
-    # The text around the calls stays apart
     assert "".join(data for name, data in events if name == "token") == "Looking.\n\nAnswer"
     assistant, first, second = model.messages[1][2:]
     assert [call["id"] for call in assistant["tool_calls"]] == ["a", "b"]
@@ -175,7 +168,7 @@ async def test_a_model_that_never_stops_calling_is_ended_by_the_limit(monkeypatc
     events = await collect_tool_turn(run=run)
 
     assert len(ran) == 3
-    # The call over the limit is answered too, a provider refuses a history with an open call
+    # A provider refuses a history with an open call, so the one over the limit is answered too
     results = [data for name, data in events if name == "tool_result"]
     assert [result["error"] for result in results] == [None, None, None, "The limit of 3 tool calls per answer is reached."]
     assert [offer is None for offer in model.offered] == [False, False, True]
@@ -197,10 +190,7 @@ async def test_calls_that_do_not_count_leave_the_limit_untouched(monkeypatch: py
 
 @pytest.mark.parametrize("fence", ["", "```json\n"])
 async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.MonkeyPatch, fence: str) -> None:
-    """Models without native tool calling (Ollama gemma) emit the call as content.
-
-    That JSON must become a real tool call and must never reach the user as tokens.
-    """
+    """Models without native tool calling, such as Gemma on Ollama, write the call into their answer."""
     Model(
         monkeypatch,
         [text_chunk(fence + '{"name": "web_search", '), text_chunk('"arguments": {"query": "cheesecake"}}')],
@@ -214,7 +204,6 @@ async def test_tool_call_written_as_plain_text_is_recovered(monkeypatch: pytest.
 
 
 async def test_held_json_that_is_not_a_tool_call_is_still_shown(monkeypatch: pytest.MonkeyPatch) -> None:
-    """Buffering JSON-looking text must not swallow an answer that genuinely is JSON."""
     Model(monkeypatch, [text_chunk('{"shape": "answer"}')])
 
     assert await collect_tool_turn() == [("token", '{"shape": "answer"}')]

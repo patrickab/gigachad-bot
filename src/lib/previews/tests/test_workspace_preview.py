@@ -1,13 +1,3 @@
-"""A workspace's live preview runs in its worktree, keeps its ports while stopped, restarts after a crash and is forgotten clean.
-
-- A workspace is a scratch folder with a `factory.yaml`, its processes a small file server or a shell line
-- Tests without a machine file of their own share one reading of the defaults, each reading starts `bun`
-- State goes to a scratch `XDG_STATE_HOME`, ports come from a few free ones instead of 8100-8199, and whatever a test
-  leaves running is forgotten after it
-- The database tests need the test server (`POSTGRES_TEST_DATABASE_URL`), without one they skip. A copy is made by the
-  real tools from a small source database; one that must take its time waits in a `pg_dump` of the test's on `PATH`
-"""
-
 from collections.abc import Callable, Iterator
 import os
 from pathlib import Path
@@ -40,6 +30,7 @@ SERVER = f"exec {shlex.join(file_server('{port.web}'))}"
 GATE = {"name": "gate", "argv": file_server("{port.gate}"), "ready_url": "http://127.0.0.1:{port.gate}/"}
 
 
+# Shared by the module, as each reading starts `bun`.
 @pytest.fixture(scope="module")
 def default_settings() -> MachineSettings:
     return machine_settings()
@@ -47,7 +38,7 @@ def default_settings() -> MachineSettings:
 
 @pytest.fixture(autouse=True)
 def previews(tmp_path, monkeypatch, default_settings) -> Path:
-    """The scratch state root. Previews take ports from twelve free ones, and none outlives the test."""
+    """The scratch state root; no preview outlives the test."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
     monkeypatch.setattr(workspace_preview, "machine_settings", lambda: default_settings)
     monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(12))

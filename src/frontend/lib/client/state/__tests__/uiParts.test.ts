@@ -3,7 +3,7 @@
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary, TranscriptItem, UiPart } from "@/lib/domain/threads"
-import { liveThread } from "../liveThread"
+import { dropRestingThreads, liveThread } from "../liveThread"
 import { applyThreadEvents, loadThreadState, withUiParts } from "../transcript"
 import type { ThreadItem } from "../threadTypes"
 
@@ -113,6 +113,8 @@ const summary: ThreadSummary = {
 let storedParts: UiPart[] = []
 /** What the items read waits for. */
 let itemsGate: Promise<void> = Promise.resolve()
+/** What the UI-only parts read waits for. */
+let uiPartsGate: Promise<void> = Promise.resolve()
 
 function jsonResponse(body: unknown): Response {
   return new Response(JSON.stringify(body), { status: 200, headers: { "Content-Type": "application/json" } })
@@ -120,10 +122,11 @@ function jsonResponse(body: unknown): Response {
 
 async function fakeFetch(input: RequestInfo | URL): Promise<Response> {
   const path = new URL(String(input)).pathname
-  if (path.endsWith(`/threads/${THREAD_ID}`)) return jsonResponse(summary)
+  if (/\/threads\/[^/]+$/.test(path)) return jsonResponse(summary)
   if (path.endsWith("/items")) await itemsGate
   if (path.endsWith("/items")) return jsonResponse({ items: [user("u1", 1), toolCall("c1", "call-1", 2)] })
   if (path.endsWith("/checkpoints")) return jsonResponse([])
+  if (path.endsWith("/ui-parts")) await uiPartsGate
   if (path.endsWith("/ui-parts")) return jsonResponse({ parts: storedParts })
   if (path.endsWith("/pending")) return jsonResponse([])
   if (path.endsWith("/tool-status")) return jsonResponse({ lines: [] })
@@ -146,8 +149,10 @@ beforeAll(() => {
 
 afterEach(() => {
   releases.splice(0).forEach((release) => release())
+  dropRestingThreads()
   storedParts = []
   itemsGate = Promise.resolve()
+  uiPartsGate = Promise.resolve()
 })
 
 describe("a live thread's UI-only parts", () => {
@@ -164,6 +169,23 @@ describe("a live thread's UI-only parts", () => {
 
     await vi.waitFor(() => expect(liveLayout()).toEqual(["u1", "c1", "part:started"]))
     expect(layouts).not.toContainEqual(["part:started"])
+  })
+
+  it("counts them as loaded only once their read has answered", async () => {
+    storedParts = [part("started", 3)]
+    let openGate = () => {}
+    uiPartsGate = new Promise((resolve) => { openGate = resolve })
+    // A thread the page never held: one held before has been emptied, which also forgets its parts
+    const { store, attach } = liveThread("unopened")
+    releases.push(attach())
+    FakeSocket.instances.at(-1)!.open()
+    await vi.waitFor(() => expect(store.get().isLoaded).toBe(true))
+    expect(store.get().hasLoadedUiParts).toBe(false)
+
+    openGate()
+
+    await vi.waitFor(() => expect(store.get().hasLoadedUiParts).toBe(true))
+    expect(layout(store.get().thread.transcript.items)).toEqual(["u1", "c1", "part:started"])
   })
 
   it("reads them with the items and again on ui_parts_changed", async () => {

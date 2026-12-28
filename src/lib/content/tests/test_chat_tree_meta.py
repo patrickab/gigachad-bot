@@ -1,5 +1,3 @@
-"""Chat tree metadata stored beside each chat: written with the content, read without it, derived when missing."""
-
 import json
 
 import pytest
@@ -32,7 +30,7 @@ def change_count(data_store: PostgresDataStore) -> int:
 
 
 def write_without_meta(data_store: PostgresDataStore, filename: str, content: bytes) -> None:
-    """Overwrite a chat the way code predating the meta column does: new content and version, meta untouched."""
+    """Overwrite a chat as code older than the meta column does."""
     with data_store._scope.connection() as connection:
         connection.execute(
             "UPDATE documents SET content = %s, version = version + 1 WHERE user_id = %s AND key = %s",
@@ -143,12 +141,14 @@ def test_a_move_answers_the_new_path_of_the_chat_and_each_descendant(chat_store:
     assert {old: chat_store.load(new)["chat_id"] for old, new in moved["new_paths"].items()} == chat_ids
 
 
-def test_dead_children_are_pruned_from_meta_and_body(chat_store: ChatStore, data_store: PostgresDataStore) -> None:
+def test_a_listing_leaves_out_dead_children_and_writes_nothing(chat_store: ChatStore, data_store: PostgresDataStore) -> None:
     chat_store.save("root.json", {"messages": pair("a"), "chat_id": "root"})
-    child = chat_store.branch("root.json", 0)["child_file"]
-    data_store.delete(f"chat/{child}")
+    dead = chat_store.branch("root.json", 0)
+    living = chat_store.branch("root.json", 0)
+    data_store.delete(f"chat/{dead['child_file']}")
+    stored_before = data_store.read_bytes("chat/root.json")
 
-    assert chat_store.get_branch_meta()["root.json"]["children"] == []
-    assert chat_store.load("root.json")["children"] == []
-    meta, version = stored_meta(data_store, "root.json")
-    assert (meta["children"], meta["version"]) == ([], version)
+    listed = ChatStore(data_store=data_store).get_branch_meta()
+
+    assert [child["chat_id"] for child in listed["root.json"]["children"]] == [living["chat_id"]]
+    assert data_store.read_bytes("chat/root.json") == stored_before

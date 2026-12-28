@@ -1,7 +1,8 @@
-"""Focused PostgreSQL coverage for canvas mutation sequencing and delivery."""
+"""Tests of canvases in the database: applying mutations, their log and the stream that follows it."""
 
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
+from contextlib import asynccontextmanager
 import json
 from threading import Barrier
 from uuid import NAMESPACE_URL, UUID, uuid4, uuid5
@@ -15,11 +16,12 @@ import pytest
 from backend.routes.canvases import follow_canvas, router, stream_batches, submit_mutations
 from backend.routes.deps import get_canvas_store
 from backend.routes.schemas import CanvasMutationBatchRequest
-from backend.sync import ChangeBroker
+from backend.sync import CHANNEL, ChangeBroker
 from lib.content.canvas_store import CanvasMutation, CanvasMutationStore, InvalidCanvasSnapshot, with_packed_points
 from lib.storage.changes import UserScope
 from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.listeners import wait_until_listening
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 pytestmark = pytest.mark.usefixtures("clean_database")
@@ -310,7 +312,25 @@ async def test_old_log_rows_go_with_the_next_batch_and_a_follower_below_them_is_
     assert [event["event"] async for event in events] == ["resync"]
 
 
-async def test_canvas_stream_replays_then_delivers_live_batches(postgres_pool, database_url, monkeypatch):
+class SignallingBroker(ChangeBroker):
+    """Sets `is_waited_on` once a subscriber waits for its next change."""
+
+    def __init__(self) -> None:
+        super().__init__()
+        self.is_waited_on = asyncio.Event()
+
+    @asynccontextmanager
+    async def subscribe(self, user_id: UUID):
+        async with super().subscribe(user_id) as changes:
+            yield self._signalling(changes)
+
+    async def _signalling(self, changes):
+        self.is_waited_on.set()
+        async for change in changes:
+            yield change
+
+
+async def test_canvas_stream_replays_then_delivers_live_batches(postgres_pool, monkeypatch):
     user_id = create_user(postgres_pool, "alice@example.test")
     key = "notes/board.canvas"
     _canvas(postgres_pool, user_id, key, EMPTY)
@@ -318,22 +338,16 @@ async def test_canvas_stream_replays_then_delivers_live_batches(postgres_pool, d
     replayed = _text("replayed")
     store.apply(key, [replayed])
 
-    broker = ChangeBroker()
+    broker = SignallingBroker()
     monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
-    await broker.start(database_url)
+    await broker.start(postgres_pool)
     try:
         events = stream_batches(await follow_canvas(UserScope(postgres_pool, user_id), key, 0)).body_iterator
         first = json.loads((await asyncio.wait_for(anext(events), timeout=5))["data"])
-        for _ in range(40):
-            with postgres_pool.connection() as connection:
-                if connection.execute(
-                    "SELECT 1 FROM pg_stat_activity WHERE datname = current_database() AND query = 'LISTEN gigachad_changes'"
-                ).fetchone():
-                    break
-            await asyncio.sleep(0.25)
-        # Park the stream on its live wait so only the change notification can wake it.
+        await wait_until_listening(postgres_pool, CHANNEL)
         pending = asyncio.ensure_future(anext(events))
-        await asyncio.sleep(0.5)
+        # From here on only the change notification can wake the stream.
+        await asyncio.wait_for(broker.is_waited_on.wait(), timeout=10)
         live = _text("live")
         await asyncio.to_thread(store.apply, key, [live])
         second = json.loads((await asyncio.wait_for(pending, timeout=10))["data"])

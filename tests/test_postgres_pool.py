@@ -45,7 +45,7 @@ def test_query_succeeds_after_every_pooled_backend_is_terminated(process_pool, d
 
 @pytest.fixture
 def recorded(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Callable[[], list[perf.PerfRecord]]:
-    """Records under `TRACE`; call to stop recording and read what was written."""
+    """Records performance under `TRACE`. Calling it stops the recording and answers what was written."""
     monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
     perf.start_recording("backend", "dev")
 

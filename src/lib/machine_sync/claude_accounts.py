@@ -1,17 +1,7 @@
-"""The owner's Claude subscriptions, of which Pi uses one at a time.
+"""The owner's Claude subscriptions, of which Pi uses one at a time while the others are parked beside it.
 
-- Consumes Pi's `auth.json` (`lib.machine_sync.login_sync`), which also names the account of a login, and genai-host's
-  renewal
-- `leave_used_up_forever` switches by itself once the account in use has reached its limit, on one host of the network
-- `relieve` is asked by a call that reached the limit: it waits for that switch, and hands out an API key
-  (`lib.machine_sync.claude_api_keys`) only when no account has room. On a host that may not switch it has the one that may
-  look at once (`look_for_other_host`)
-- Provides `accounts`, `switch`, `add_login`, `remove` and `while_active` for the routes. They block, and run in FastAPI's threadpool:
-  genai-host's calls go back to the event loop. The sign-in itself is the shared one (login `claude:account`), at whose
-  end genai-host posts the login to `add_login`'s route
-- The login Pi uses stays at `anthropic`; the others are parked beside it as `anthropic@<name>`, where Pi ignores them and
-  `lib.machine_sync.login_sync` shares them with the other hosts. Switching swaps the two, so no login is ever kept twice: a
-  renewal may replace the refresh token, which would end a copy
+Once the account in use reaches its limit, Pi is moved to another one; only when none has room does a call get an API key.
+The functions that are not async block and must run in a worker thread of the event loop.
 """
 
 from __future__ import annotations
@@ -21,6 +11,7 @@ from collections import Counter
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 import logging
+import math
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -33,13 +24,16 @@ from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
 from lib.machine_sync import claude_api_keys
 from lib.machine_sync.login_sync import (
     CLAUDE,
+    CLAUDE_RETRY_SECONDS,
     LOOK_SECONDS,
     PARKED_PREFIX,
+    UNNAMED,
     LoginsUnreadable,
     OAuthLogin,
     ProfileUnavailable,
     RenewalTurn,
     account_name,
+    active_chosen_at,
     date_changes,
     edited_logins,
     mark_chosen,
@@ -47,6 +41,7 @@ from lib.machine_sync.login_sync import (
     recorded_account,
     shared_login,
     unchanging_logins,
+    unnamed_account,
 )
 from lib.model_access import genai_host, provider_usage
 
@@ -60,11 +55,8 @@ log = logging.getLogger(__name__)
 
 _USABLE = timedelta(minutes=5)
 _RENEWED_FOR = timedelta(hours=1)
-_NAME_TRIES = 3
-_NAME_PAUSE_SECONDS = 1.0
 # Anthropic refuses usage lookups that come too often; a refused call asks for a look at once
 _REGULAR_LOOKS_APART = timedelta(minutes=5)
-# The first pause after a failure
 _LIMIT_RETRY_SECONDS = 60
 _LONGEST_REST = timedelta(hours=1)
 # Long enough to redeem a banked limit reset, which works only for the account in use
@@ -74,7 +66,6 @@ _ASKED_POLL_SECONDS = 1
 _LOOKS_APART = timedelta(seconds=5)
 _USED_UP_COUNTS_FOR = timedelta(seconds=10)
 _RELIEF_WAIT_SECONDS = 20
-# Two looks of the login sync
 _LOGIN_ARRIVES_SECONDS = 2 * LOOK_SECONDS
 # Then the caller tries the subscription again
 _KEY_LENT_FOR = timedelta(minutes=2)
@@ -91,7 +82,7 @@ class Relief(BaseModel):
     account: str | None = None
     key: SecretStr | None = None
     key_saved_at: AwareDatetime | None = None
-    """Names the key when its spending is reported."""
+    """Identifies the key when its spending is reported."""
     until: AwareDatetime | None = None
 
     @field_serializer("key", when_used="json")
@@ -108,7 +99,7 @@ class AccountRefused(Exception):
 
 
 def _active_name(connection: Connection) -> str | None:
-    """The name of the login Pi uses, None without a subscription login."""
+    """The name of the login Pi uses, renewed if it is about to end; None without a subscription login."""
     if not isinstance(shared_login(read_logins().get(CLAUDE)), OAuthLogin):
         return None
     # The profile tells an ended login from a missing connection
@@ -125,13 +116,14 @@ def _name_in(connection: Connection, logins: dict[str, Any]) -> str | None:
 def accounts(pool: ConnectionPool) -> ClaudeAccounts:
     with pool.connection() as connection:
         active = _active_name(connection)
+    _name_parked(pool)
     parked = {name.removeprefix(PARKED_PREFIX) for name in read_logins() if name.startswith(PARKED_PREFIX)}
     return ClaudeAccounts(active=active, others=sorted(parked - {active}))
 
 
 @contextmanager
 def while_active(pool: ConnectionPool, name: str) -> Iterator[None]:
-    """Hold off a switch during the block, which acts for *name*: refused when Pi uses another account."""
+    """Hold off a switch during the block; raises `AccountRefused` when Pi uses another account than *name*."""
     with unchanging_logins(pool) as connection:
         if _active_name(connection) != name:
             raise AccountRefused(f"Pi does not use {name} now")
@@ -139,7 +131,10 @@ def while_active(pool: ConnectionPool, name: str) -> Iterator[None]:
 
 
 def switch(pool: ConnectionPool, name: str) -> None:
-    """Have Pi use the parked login *name* and park the one it used."""
+    """Have Pi use the parked login *name* and park the one it used.
+
+    When *name* cannot be renewed, everything stays as it was and `AccountRefused` is raised.
+    """
     # The other hosts get the login only once it is renewed: two hosts renewing it at once could end it
     with unchanging_logins(pool) as connection:
         _active_name(connection)
@@ -170,11 +165,17 @@ def switch(pool: ConnectionPool, name: str) -> None:
 
 
 def add_login(pool: ConnectionPool, raw_login: object) -> None:
-    """Park a newly signed in login, or have Pi use it when it has none or an older one of the same account."""
+    """Park a newly signed in login, or have Pi use it when it has none or an older one of the same account.
+
+    While Anthropic does not say whose login it is, it is kept without a name, which `accounts` finds until it expires.
+    """
     login = shared_login(raw_login)
     if not isinstance(login, OAuthLogin):
         raise AccountRefused("Anthropic answered no subscription login")
-    name = _name_of_new(login)
+    try:
+        name = account_name(login)
+    except ProfileUnavailable:
+        name = unnamed_account(login)
     with unchanging_logins(pool) as connection:
         # Without the active account's name the new login is parked, which loses neither
         with suppress(ProfileUnavailable):
@@ -189,13 +190,52 @@ def add_login(pool: ConnectionPool, raw_login: object) -> None:
                 logins[PARKED_PREFIX + name] = login.model_dump(mode="json")
 
 
-def _name_of_new(login: OAuthLogin) -> str:
-    """Its name, asked for more than once: the sign-in is used up, so giving up loses the login."""
-    for _ in range(_NAME_TRIES - 1):
+_naming_waits_until: dict[str, float] = {}
+"""On the monotonic clock, by place: until then the account of an unnamed parked login is not asked for again."""
+
+
+def _name_parked(pool: ConnectionPool) -> None:
+    """Move each login parked without a name to its account, where the one that ends last stays.
+
+    An expired login keeps its place, as does one whose move Anthropic gives no answer for.
+    """
+    for place, raw_login in read_logins().items():
+        login = shared_login(raw_login)
+        if not place.startswith(PARKED_PREFIX + UNNAMED) or not isinstance(login, OAuthLogin):
+            continue
+        is_expired = login.expires <= time.time() * 1000
+        is_waiting = time.monotonic() < _naming_waits_until.get(place, -math.inf)
+        if is_expired or is_waiting:
+            continue
+        name = UNNAMED
         with suppress(ProfileUnavailable):
-            return account_name(login)
-        time.sleep(_NAME_PAUSE_SECONDS)
-    return account_name(login)
+            name = account_name(login)
+        if name.startswith(UNNAMED):
+            _naming_waits_until[place] = time.monotonic() + CLAUDE_RETRY_SECONDS
+        else:
+            # The move may have to ask Anthropic for the active login's name
+            with suppress(ProfileUnavailable):
+                _move_to_account(pool, place, login, name)
+
+
+def _move_to_account(pool: ConnectionPool, place: str, login: OAuthLogin, name: str) -> None:
+    """Move *login* from *place* to account *name*, unless it left that place meanwhile."""
+    with unchanging_logins(pool) as connection:
+        with edited_logins() as logins:
+            if shared_login(logins.get(place)) != login:
+                return
+            is_active = _name_in(connection, logins) == name
+            account_place = CLAUDE if is_active else PARKED_PREFIX + name
+            known = shared_login(logins.get(account_place))
+            is_newest = not isinstance(known, OAuthLogin) or known.expires < login.expires
+            if is_newest:
+                logins[account_place] = logins[place]
+            del logins[place]
+        if is_active and is_newest:
+            mark_chosen(connection, name)
+        else:
+            # A renewal before the next look would make it seem a switch
+            date_changes(connection)
 
 
 def remove(pool: ConnectionPool, name: str) -> None:
@@ -231,6 +271,7 @@ class LimitWatch:
         self._rests_until: dict[str, datetime] = {}
         self._failed_switches: Counter[str] = Counter()
         self._active: str | None = None
+        self._active_chosen_at: datetime | None = None
         self._owners_choice_until: datetime | None = None
         # The accounts there were when all were found used up, and until when
         self._found: tuple[set[str | None], datetime] | None = None
@@ -238,9 +279,9 @@ class LimitWatch:
     def look(self, is_asked: bool = False) -> datetime | None:
         """Switch if the account in use is used up and another one may have room; else change nothing.
 
-        Returns until when no account has room, None while one has or may have. While Anthropic does not tell the quota, what
-        was last found still holds; without that it raises `UsageUnavailable`. An account someone else chose since the last
+        Returns until when no account has room, None while one has or may have. An account someone else chose since the last
         look is kept for a while, used up or not. *is_asked*: a call was just refused, so a cached report is too old.
+        Raises `UsageUnavailable` when Anthropic does not tell the quota and nothing found before still holds.
         """
         # A switch renews the login it takes, and two hosts renewing one could end it
         may_switch = self.may_switch
@@ -268,8 +309,8 @@ class LimitWatch:
         return {active, *(name.removeprefix(PARKED_PREFIX) for name in logins if name.startswith(PARKED_PREFIX))}
 
     def _ask_switching_host(self, is_asked: bool) -> datetime | None:
-        """This host knows only the account in use; whether a parked one has room, the host that may switch found out."""
         self._active = None
+        # This host knows only the account in use; whether a parked one has room, the host that may switch found out
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=is_asked)
         if used_up_until is None or not any(name.startswith(PARKED_PREFIX) for name in read_logins()):
             return used_up_until
@@ -280,9 +321,10 @@ class LimitWatch:
         held = accounts(self._pool)
         now = datetime.now(UTC)
         if held.active is not None:
-            if self._active not in (None, held.active):
+            chosen_at = active_chosen_at(self._pool)
+            if self._is_changed_by_owner(held.active, chosen_at):
                 self._owners_choice_until = now + _OWNERS_CHOICE_HOLDS
-            self._active = held.active
+            self._active, self._active_chosen_at = held.active, chosen_at
             if not is_used_up:
                 self._rests_until.pop(held.active, None)
         if not is_used_up or held.active is None:
@@ -290,7 +332,7 @@ class LimitWatch:
         candidates = [name for name in held.others if self._rests_until.get(name, now) <= now]
         if candidates and self._owners_choice_until is not None and now < self._owners_choice_until:
             return None
-        # The first answer may be a cached one about the account used before
+        # The first answer may be up to a minute old
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=True)
         if used_up_until is None:
             return None
@@ -302,13 +344,19 @@ class LimitWatch:
                 log.warning("Claude account %s cannot replace the used-up %s: %s", name, held.active, error)
                 self._rest_after_failure(name, now)
                 continue
-            self._active = name
+            self._active, self._active_chosen_at = name, active_chosen_at(self._pool)
             self._failed_switches.pop(name, None)
-            provider_usage.forget_report(CLAUDE)
             log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, name)
             # It may be used up too. Ends, since every account left this way rests
             return self._leave_used_up(is_asked=True)
         return min([used_up_until, *(self._rests_until[name] for name in held.others)])
+
+    def _is_changed_by_owner(self, active: str, chosen_at: datetime | None) -> bool:
+        """Whether someone else changed the account in use since the last look; not when it only got its name."""
+        if self._active is None or self._active == active:
+            return False
+        is_only_named = self._active.startswith(UNNAMED) and self._active_chosen_at == chosen_at
+        return not is_only_named
 
     def _rest_after_failure(self, name: str, now: datetime) -> None:
         """Try *name* again in a minute, then ever later: a lost connection passes, an ended login does not."""
@@ -318,10 +366,7 @@ class LimitWatch:
 
 
 async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None:
-    """Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time.
-
-    Looks every `_REGULAR_LOOKS_APART`, and at once when `relieve` asks.
-    """
+    """Keep Pi off used-up accounts while it is this host's *turn*, in one backend process at a time."""
     watch = LimitWatch(pool, turn)
 
     async def look_when_due() -> None:
@@ -335,7 +380,7 @@ async def leave_used_up_forever(pool: ConnectionPool, turn: RenewalTurn) -> None
 
 
 def look_and_answer(pool: ConnectionPool, watch: LimitWatch) -> None:
-    """Have *watch* look and note the outcome for `relieve`."""
+    """Have *watch* look and note the outcome for the calls that wait for it."""
     with pool.connection() as connection:
         # As text, since '-infinity' has no datetime
         [(is_asked, asked_at)] = connection.execute(
@@ -454,10 +499,8 @@ def can_lend(pool: ConnectionPool) -> bool:
 
 
 async def look_for_other_host(pool: ConnectionPool) -> claude_api_keys.Finding | None:
-    """What this host finds now that a call was refused on another one; None unless it may switch accounts.
-
-    Never asks further hosts, so no question goes in circles.
-    """
+    """What this host finds now that a call was refused on another one; None unless it may switch accounts."""
+    # Asking further hosts here would send the question in circles
     if not await to_thread.run_sync(_is_switching_host, pool):
         return None
     answer = await _asked_look(pool, datetime.now(UTC), time.monotonic() + claude_api_keys.OTHER_HOST_SECONDS)

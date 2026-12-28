@@ -1,5 +1,3 @@
-"""The raw file route's sandbox policy, for stored documents and for files on the host's disk."""
-
 import pytest
 
 from backend.routes import fileviewer as fileviewer_route

@@ -1,25 +1,12 @@
-"""Secrets an agent thread asks the user for: the request store and the resolution of the user's answer.
+"""Secrets an agent thread asks the user for, answered with a reference into Bitwarden or 1Password or with a value.
 
-- The user answers a request with a reference (`bw://<item>/<field>`, `op://<vault>/<item>/<field>`): `resolve`
-  fetches the value from the Bitwarden (`bw`) or 1Password (`op`) CLI at the moment of use
-- Or with a literal value: the route hands it to genai-host, which holds it in memory; the row only records
-  `answered_by_value`, and `resolve` of such a handle is `SecretHandleUnusable` (only genai-host can answer it)
-- A value is never stored, logged or returned anywhere but to `resolve`'s caller; answering fetches it once and
-  discards it, so a reference that does not resolve is refused at once
-- `request` opens a request and waits for it (genai-host's `request_secret` tool, `backend.routes.tool_server`); one
-  still open at its timeout is declined, so its card disappears
-- The CLIs run with this process's environment: `bw` needs `BW_SESSION` (an unlocked vault), `op` a signed-in session
-  (`OP_SERVICE_ACCOUNT_TOKEN` or `OP_SESSION_<account>`). They never prompt and are killed after a timeout, so a
-  locked or signed-out CLI is a `SecretUnresolvable`, never a hang
-- The only reader and writer of `thread_secret_requests`; rows go with their thread (`agent_threads`, `lib.threads.thread_owners`)
-- Production runs several backend workers: every change of a thread's open requests is a Postgres NOTIFY on
-  `CHANNEL` (payload: the thread id), which `changes()` listens to; `backend.thread_feed` relays it to sockets
+No value is ever stored or logged here: a reference is fetched at each use, a literal value is held by genai-host.
 """
 
 from __future__ import annotations
 
 import asyncio
-from contextlib import aclosing, asynccontextmanager, suppress
+from contextlib import suppress
 from dataclasses import dataclass
 import json
 import re
@@ -29,10 +16,12 @@ from uuid import uuid4
 
 import psycopg
 
+from lib.storage.postgres_pool import listen
 from lib.threads.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from contextlib import AbstractAsyncContextManager
     from datetime import datetime
 
     from psycopg_pool import ConnectionPool
@@ -40,9 +29,10 @@ if TYPE_CHECKING:
 CHANNEL = "thread_secrets"
 CLI_TIMEOUT_SECONDS = 30
 MAX_REQUEST_TIMEOUT_SECONDS = 3600
+# Beyond the longest wait, so that a request is never taken from a waiter about to time out.
+ABANDONED_AFTER_SECONDS = MAX_REQUEST_TIMEOUT_SECONDS + 60
 BITWARDEN_REFERENCE = re.compile(r"bw://(?P<item>[^/]+)/(?P<field>[^/]+)")
 ONE_PASSWORD_REFERENCE = re.compile(r"op://[^/]+/[^/]+/[^/]+")
-# Fields of a Bitwarden item's login; any other field name is looked up among the item's custom fields.
 BITWARDEN_LOGIN_FIELDS = ("username", "password")
 
 RequestState = Literal["open", "answered", "declined"]
@@ -51,11 +41,11 @@ OutcomeState = Literal["answered", "declined", "timedOut"]
 
 
 class SecretRequestNotFound(LookupError):
-    """No such request for the thread, or it is not in the state the operation needs."""
+    """The thread has no such request, or it is not in the state the operation needs."""
 
 
 class SecretHandleUnusable(SecretRequestNotFound):
-    """The thread's request holds no reference to fetch: still open, declined, or answered with a value."""
+    """The request holds no reference to fetch: still open, declined, or answered with a value."""
 
 
 class SecretReferenceRefused(ValueError):
@@ -76,20 +66,18 @@ class SecretRequest:
 
 @dataclass(frozen=True)
 class SecretRequestOutcome:
-    """How a request opened by `ThreadSecrets.request` ended; `request_id` is the handle once answered."""
-
     request_id: str
     state: OutcomeState
 
 
 class ThreadSecrets:
-    """The secret requests of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`)."""
+    """The secret requests of every thread; whether the user owns the thread is for the caller to check."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
 
     def open(self, thread_id: str, name: str, purpose: str) -> str:
-        """Open a request for the thread and return its id, the handle `resolve` takes once it is answered."""
+        """Open a request and return its id, the handle `resolve` takes once it is answered."""
         request_id = str(uuid4())
         try:
             with self._pool.connection() as connection, connection.transaction():
@@ -103,8 +91,9 @@ class ThreadSecrets:
         return request_id
 
     def open_requests(self, thread_id: str) -> list[SecretRequest]:
-        """The thread's open requests, oldest first."""
+        """The requests that still wait for the user, oldest first; those nobody waits for any more are declined."""
         with self._pool.connection() as connection:
+            _decline_abandoned(connection, [thread_id])
             rows = connection.execute(
                 "SELECT request_id, name, purpose, created_at FROM thread_secret_requests"
                 " WHERE thread_id = %s AND state = 'open' ORDER BY created_at",
@@ -113,12 +102,12 @@ class ThreadSecrets:
         return [SecretRequest(*row) for row in rows]
 
     def threads_with_open_requests(self, thread_ids: list[str]) -> set[str]:
-        """Those of *thread_ids* that wait for a secret; a request older than any wait is a dead one nobody waits for."""
+        """Those of *thread_ids* with an open request; declines their abandoned requests."""
         with self._pool.connection() as connection:
+            _decline_abandoned(connection, thread_ids)
             rows = connection.execute(
-                "SELECT DISTINCT thread_id FROM thread_secret_requests WHERE thread_id = ANY(%s) AND state = 'open'"
-                " AND created_at > clock_timestamp() - make_interval(secs => %s)",
-                (thread_ids, MAX_REQUEST_TIMEOUT_SECONDS),
+                "SELECT DISTINCT thread_id FROM thread_secret_requests WHERE thread_id = ANY(%s) AND state = 'open'",
+                (thread_ids,),
             ).fetchall()
         return {thread_id for (thread_id,) in rows}
 
@@ -129,14 +118,13 @@ class ThreadSecrets:
         self._settle(thread_id, request_id, "answered", reference)
 
     def answer_by_value(self, thread_id: str, request_id: str) -> None:
-        """Settle an open request as answered with a value genai-host already holds; the value never comes here."""
+        """Settle an open request as answered with a value genai-host already holds."""
         self._settle(thread_id, request_id, "answered", None, is_by_value=True)
 
     def decline(self, thread_id: str, request_id: str) -> None:
         self._settle(thread_id, request_id, "declined", None)
 
     def decline_open(self, thread_id: str) -> None:
-        """Decline whatever the thread still asks for: its turn was stopped, so nobody waits for an answer."""
         for request in self.open_requests(thread_id):
             with suppress(SecretRequestNotFound):  # settled meanwhile
                 self.decline(thread_id, request.request_id)
@@ -156,12 +144,7 @@ class ThreadSecrets:
         return SecretRequestOutcome(request_id, state)
 
     def resolve(self, thread_id: str, handle: str) -> str:
-        """The value behind the thread's request *handle* answered with a reference, fetched now.
-
-        - `SecretRequestNotFound`: no such request of this thread
-        - `SecretHandleUnusable`: open, declined, or answered with a value (held by genai-host only)
-        - `SecretUnresolvable`: the CLI cannot fetch the reference now
-        """
+        """The value behind the reference that answered the thread's request *handle*, fetched now."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 "SELECT state, reference FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s",
@@ -178,7 +161,7 @@ class ThreadSecrets:
     async def wait(self, request_id: str, timeout_seconds: float) -> SettledState:
         """Wait until the request is answered or declined; raise `TimeoutError` when it is still open by then."""
         async with asyncio.timeout(timeout_seconds), self.changes() as changed_thread_ids:
-            # Read only once listening, so a settlement between the read and the LISTEN is not missed.
+            # Read only once listening, so that no settlement in between is missed.
             thread_id, state = await asyncio.to_thread(self._state, request_id)
             if state != "open":
                 return state
@@ -190,15 +173,9 @@ class ThreadSecrets:
                     return state
         raise SecretRequestNotFound(f"Stopped listening before secret request {request_id} settled")
 
-    @asynccontextmanager
-    async def changes(self) -> AsyncIterator[AsyncIterator[str]]:
-        """Listen on one dedicated connection; yields the ids of threads whose open requests change, on any worker."""
-        async with await psycopg.AsyncConnection.connect(self._pool.conninfo, autocommit=True) as connection:
-            await connection.execute(f"LISTEN {CHANNEL}")
-            # Closed before the connection: a suspended `notifies()` holds the connection's lock, so closing the
-            # connection first (a caller returning mid-iteration, like `wait`) would hang until cancelled.
-            async with aclosing(connection.notifies()) as notifications:
-                yield (notification.payload async for notification in notifications)
+    def changes(self) -> AbstractAsyncContextManager[AsyncIterator[str]]:
+        """The ids of threads whose open requests change from now on, on any backend worker."""
+        return listen(self._pool, CHANNEL)
 
     def _state(self, request_id: str) -> tuple[str, RequestState]:
         with self._pool.connection() as connection:
@@ -210,8 +187,9 @@ class ThreadSecrets:
         return row[0], row[1]
 
     def require_open(self, thread_id: str, request_id: str) -> None:
-        """`SecretRequestNotFound` unless the request is the thread's and still open."""
+        """Raise `SecretRequestNotFound` unless the request is among the thread's open ones."""
         with self._pool.connection() as connection:
+            _decline_abandoned(connection, [thread_id])
             row = connection.execute(
                 "SELECT 1 FROM thread_secret_requests WHERE request_id = %s AND thread_id = %s AND state = 'open'",
                 (request_id, thread_id),
@@ -234,13 +212,25 @@ class ThreadSecrets:
             _notify(connection, thread_id)
 
 
+def _decline_abandoned(connection: psycopg.Connection, thread_ids: list[str]) -> None:
+    """Decline the requests whose wait ended without settling them, as when their backend worker died."""
+    rows = connection.execute(
+        "UPDATE thread_secret_requests SET state = 'declined', settled_at = clock_timestamp()"
+        " WHERE thread_id = ANY(%s) AND state = 'open' AND created_at < clock_timestamp() - make_interval(secs => %s)"
+        " RETURNING thread_id",
+        (thread_ids, ABANDONED_AFTER_SECONDS),
+    ).fetchall()
+    for thread_id in {thread_id for (thread_id,) in rows}:
+        _notify(connection, thread_id)
+
+
 def _notify(connection: psycopg.Connection, thread_id: str) -> None:
-    """Announce a change of the thread's open requests to every worker once the transaction commits."""
+    """Announce a change of the thread's open requests once the transaction commits."""
     connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, thread_id))
 
 
 def fetch_reference(reference: str) -> str:
-    """The value behind a `bw://` or `op://` reference, fetched from its CLI now."""
+    """The value behind `bw://<item>/<field>` or `op://<vault>/<item>/<field>`, fetched from its password manager now."""
     if bitwarden := BITWARDEN_REFERENCE.fullmatch(reference):
         return _fetch_bitwarden(bitwarden["item"], bitwarden["field"])
     if ONE_PASSWORD_REFERENCE.fullmatch(reference):
@@ -252,7 +242,7 @@ def _fetch_bitwarden(item_name: str, field: str) -> str:
     try:
         item = json.loads(_run_cli(["bw", "get", "item", item_name, "--nointeraction"]))
     except json.JSONDecodeError:
-        # `from None`: the output may hold the item's secrets
+        # `from None`: the output may hold the item's secrets.
         raise SecretUnresolvable(f"The bw CLI answered for {item_name!r} with something other than item JSON") from None
     if field in BITWARDEN_LOGIN_FIELDS:
         value = (item.get("login") or {}).get(field)
@@ -266,7 +256,7 @@ def _fetch_bitwarden(item_name: str, field: str) -> str:
 
 
 def _run_cli(command: list[str]) -> str:
-    """The CLI's standard output; its error output becomes the refusal's message (it never holds the value)."""
+    """The CLI's standard output; the first line of its error output is the message of a refusal."""
     program = command[0]
     try:
         completed = subprocess.run(

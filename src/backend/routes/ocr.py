@@ -1,8 +1,4 @@
-"""HTTP route that streams the text and LaTeX a vision model reads out of an image.
-
-- The request's model wins, else the user's default vision model (`lib.model_access.model_provider_store`)
-- The system prompt lives in `lib.assistant.non_user_prompts`; PDF text extraction does not go through here
-"""
+"""Streams the text and LaTeX a vision model reads out of an image."""
 
 import asyncio
 
@@ -27,8 +23,7 @@ class OCRRequest(BaseModel):
 
 @router.post("/ocr")
 async def ocr(req: OCRRequest, store: ModelProviderStore = Depends(get_model_provider_store)) -> EventSourceResponse:
-    """Stream OCR text and LaTeX from an image as SSE, defaulting to the configured vision model."""
-    # The defaults read blocks on Postgres, so it runs off the event loop.
+    """Stream the text and LaTeX of an image as SSE. Without `model` the user's default vision model reads it."""
     model = req.model or (await asyncio.to_thread(store.load_defaults))["vision_model"]
     messages = completions.build_messages(
         "Extract all text and LaTeX from this image.",

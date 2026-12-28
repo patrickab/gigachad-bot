@@ -1,11 +1,7 @@
-"""The Jupyter service: the one process that runs the Jupyter Server, its kernels and the map from notebook to kernel.
+"""The Jupyter service: one process that runs the Jupyter Server and its kernels for all backend workers.
 
-- Every backend worker reaches it through `lib.host_programs.jupyter_service` over a Unix socket (`GIGACHAD_JUPYTER_SOCKET`), so all
-  workers share one server and one kernel map. Workers check the browser (host access, trusted origin, file roots), this service
-  trusts its socket: it lives in a folder only the host user can enter, like the server's token in this process's memory
-- `run-backend.sh` starts it before the workers, one process. Kernels end with it, a backend reload or worker restart keeps them
-- Routes mirror `lib.host_programs.jupyter.JupyterHost`, failures answer as `UPSTREAM_ERRORS` maps them: unreachable 503, unknown shape
-  502, refusal passed through
+Kernels end with it and outlive a backend restart. It checks no login: its Unix socket must lie in a folder only the host user
+can enter, and the workers check the browser.
 
 Run: `uvicorn backend.jupyter_service:app --app-dir src --uds "$GIGACHAD_JUPYTER_SOCKET"`
 """
@@ -53,7 +49,7 @@ class KernelsUnder(BaseModel):
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     yield
     await jupyter.shutdown()
-    if stopped := stop_owned():  # what the Jupyter Server's kernels left running
+    if stopped := stop_owned():
         log.info("Stopped %d processes the Jupyter Server left running: %s", len(stopped), stopped)
 
 

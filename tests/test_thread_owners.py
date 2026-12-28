@@ -1,5 +1,3 @@
-"""Thread ownership: one owner per thread, foreign and unknown threads refused alike, and the `owned_thread` route guard."""
-
 from collections.abc import Callable, Iterator
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import contextmanager

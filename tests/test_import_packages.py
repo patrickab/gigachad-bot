@@ -1,9 +1,3 @@
-"""What the list of packages allows and refuses (factory/import_packages.py).
-
-Each case is a small tree of `lib`, `backend` and `config` with a list in its pyproject.toml, judged by a real run of
-import-linter. `lib` is a namespace as in this repository: no `__init__.py`, neither do the folders of packages have one.
-"""
-
 import os
 from pathlib import Path
 import subprocess
@@ -25,8 +19,7 @@ name = "packages of src/lib"
 type = "packages"
 """
 
-# `chats` may use the interface of `storage`. The modules of FLAT lie directly in src/lib, those of MOVED in the folder of
-# their package.
+# FLAT modules lie directly in src/lib, MOVED ones in their package's folder
 FLAT = {"chat": "lib.chat", "chat_rules": "lib.chat_rules", "store": "lib.store", "tables": "lib.tables"}
 MOVED = {
     "chat": "lib.chats.chat",
@@ -46,6 +39,7 @@ internal = ["{tables}"]
 may_import = []
 uses_config = true
 """
+# Neither `lib` nor its package folders have an __init__.py, as in this repository
 ALLOWED_SOURCES = {
     "{chat}": "import {chat_rules}\nimport {store}\n",
     "{chat_rules}": "",

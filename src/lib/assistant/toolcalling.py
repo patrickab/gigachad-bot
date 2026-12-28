@@ -1,11 +1,7 @@
-"""Offer tools to a chat model, run the calls it makes and give it the results, until it answers.
+"""Offers tools to a chat model, runs the calls it makes and gives it the results, until it answers."""
 
-- What the tools are and how a call runs is the caller's (`lib.assistant.chat_tools`): this module knows neither
-- One answer runs at most `MAX_TOOL_CALLS` calls, without those whose outcome says it does not count; the round after the last
-  one offers no tools, so the turn always ends in text
-- Closing or cancelling a turn closes its model stream and cancels its running tool. Every generator here is therefore read
-  inside `aclosing`: a bare `async for` leaves a suspended inner generator open until it is garbage collected
-"""
+# Every generator is read inside `aclosing`, so that ending a turn closes its model stream and cancels its running tool:
+# a bare `async for` leaves a suspended inner generator open until it is garbage collected.
 
 from __future__ import annotations
 
@@ -27,12 +23,11 @@ _OUT_OF_CALLS = "No more tool calls are possible in this answer. Answer now with
 # Info strings of a fenced block that may hold a tool call written as text.
 _CALL_FENCES = ("", "json", "tool_call", "tool_code")
 
+# Reports the label of what a tool does next.
 type Stage = Callable[[str], None]
 
 
 class Source(TypedDict):
-    """One cited web source."""
-
     label: str
     url: str
     title: str
@@ -40,8 +35,6 @@ class Source(TypedDict):
 
 @dataclass(frozen=True)
 class Tool:
-    """A tool as the model is offered it."""
-
     name: str
     description: str
     parameters: dict[str, Any]
@@ -56,8 +49,6 @@ class Tool:
 
 @dataclass(frozen=True)
 class ToolCall:
-    """One tool call requested by the model, native or recovered from text."""
-
     id: str
     name: str
     arguments: dict[str, Any]
@@ -65,7 +56,7 @@ class ToolCall:
 
 @dataclass
 class ToolOutcome:
-    """Keep model-visible content separate from browser-only metadata."""
+    """What a call gave: `content` and `images` for the model only, the rest for the browser only."""
 
     content: str
     summary: str = ""
@@ -74,11 +65,11 @@ class ToolOutcome:
     # Whether the call uses up one of the answer's `MAX_TOOL_CALLS`.
     is_counted: bool = True
     error: str | None = None
-    # Data URIs only the model gets, with `content`.
+    # Data URIs.
     images: list[str] = field(default_factory=list)
 
     def result_event(self, call: ToolCall) -> dict[str, Any]:
-        """The browser's `tool_result` payload: everything except what only the model gets."""
+        """The browser's `tool_result` payload."""
         return {
             "id": call.id,
             "name": call.name,
@@ -104,13 +95,11 @@ type RunTool = Callable[[ToolCall, Stage], Awaitable[ToolOutcome]]
 
 @dataclass(frozen=True)
 class ToolProgress:
-    """A snapshot of a tool's stage timeline, safe to send over SSE."""
-
     stages: tuple[dict[str, Any], ...]
 
 
 class StageTimeline:
-    """Record a tool's stages, closing the running one whenever the next begins or the tool ends."""
+    """The stages of a running tool, one after the other, with their durations."""
 
     def __init__(self) -> None:
         self._stages: list[dict[str, Any]] = []
@@ -124,7 +113,6 @@ class StageTimeline:
         return ToolProgress(stages=tuple(dict(stage) for stage in self._stages))
 
     def begin(self, label: str) -> ToolProgress:
-        """Finish the running stage and start *label*."""
         now = time.time()
         self._close("done", now)
         self._stages.append(
@@ -133,13 +121,12 @@ class StageTimeline:
         return self._snapshot()
 
     def finish(self, *, error: bool) -> ToolProgress:
-        """Close the running stage as failed or done."""
         self._close("error" if error else "done", time.time())
         return self._snapshot()
 
 
 async def _outcome(run: RunTool, call: ToolCall, stage: Stage) -> ToolOutcome:
-    """A failing tool becomes its result, so the stream goes on."""
+    """What *call* gave. A failure is an outcome too, so the stream goes on."""
     try:
         return await run(call, stage)
     except Exception as exc:  # noqa: BLE001
@@ -148,9 +135,9 @@ async def _outcome(run: RunTool, call: ToolCall, stage: Stage) -> ToolOutcome:
 
 
 async def _run_with_progress(run: RunTool, call: ToolCall) -> AsyncGenerator[ToolProgress | ToolOutcome, None]:
-    """Run a call, yielding a timeline snapshot per reported stage, then the outcome. Closing it cancels the tool."""
+    """Run a call, yielding its progress at each reported stage, then the outcome. Closing it cancels the tool."""
     timeline = StageTimeline()
-    # None marks the end of the tool task.
+    # None marks the end of the tool.
     progress: asyncio.Queue[ToolProgress | None] = asyncio.Queue()
     task = asyncio.create_task(_outcome(run, call, lambda label: progress.put_nowait(timeline.begin(label))))
     task.add_done_callback(lambda _task: progress.put_nowait(None))
@@ -165,7 +152,7 @@ async def _run_with_progress(run: RunTool, call: ToolCall) -> AsyncGenerator[Too
 
 
 def _accumulate_tool_calls(pending: dict[int, dict[str, Any]], deltas: list[Any]) -> None:
-    """Join provider fragments by call index."""
+    """Join the streamed fragments of tool calls into *pending*, by call index."""
     for delta in deltas:
         slot = pending.setdefault(getattr(delta, "index", 0) or 0, {"id": "", "name": "", "arguments": ""})
         if getattr(delta, "id", None):
@@ -184,11 +171,7 @@ def _block_field(block: object, key: str) -> object:
 
 
 def _accumulate_thinking_blocks(blocks: list[dict[str, Any]], deltas: list[Any]) -> None:
-    """Join streamed thinking fragments into signed blocks: a signature closes the block it ends.
-
-    Anthropic needs them back with the tool result, else the turn after a tool call runs without thinking, so the
-    signed blocks go back verbatim on the next request (`.docs/pi-migration.md`, "Gateway details").
-    """
+    """Join streamed thinking fragments into *blocks*. A signature closes the block it ends."""
     for block in deltas:
         if _block_field(block, "type") == "redacted_thinking":
             if isinstance(data := _block_field(block, "data"), str) and data:
@@ -216,14 +199,13 @@ def _may_be_call(text: str) -> bool:
 
 
 def _tool_call_from_text(text: str, names: set[str]) -> ToolCall | None:
-    """Parse a tool call written as text, accepting only *names*."""
+    """The call of one of the tools *names* that *text* spells, as models without native tool calling write it."""
     try:
         payload = extract_json_from_llm(text)
     except ValueError:
         return None
     if isinstance(payload.get("function"), dict):
         payload = payload["function"]
-    # Models without native tool calling emit `{"name": ..., "arguments": ...}` or variants as text.
     name = payload.get("name") or payload.get("tool") or payload.get("tool_name")
     if not isinstance(name, str) or name not in names:
         return None
@@ -262,7 +244,7 @@ class _Round:
                 for call in self.calls
             ],
         }
-        # Only signed (or redacted) blocks are valid input, an unsigned fragment would be rejected.
+        # Without its thinking back Anthropic runs the next round without any. It rejects unsigned blocks.
         if signed := [block for block in self.thinking_blocks if block.get("signature") or block.get("data")]:
             message["thinking_blocks"] = signed
         return message
@@ -274,7 +256,7 @@ async def _run_round(
     """Stream one completion, yielding `token` events and filling *usage* and *out*."""
     pending: dict[int, dict[str, Any]] = {}
     in_reasoning = False
-    # Leading text is held back only when tools are offered, to find a call written as text before it is shown.
+    # Leading text that may still become a call written as text, not shown yet. None once it cannot.
     held: str | None = "" if tools else None
 
     specs = [tool.spec for tool in tools] or None
@@ -339,7 +321,10 @@ async def stream_tool_turn(
     guidance: str,
     **kwargs: Any,  # noqa: ANN401 - completion options pass through to the provider
 ) -> AsyncGenerator[tuple[str, Any], None]:
-    """Stream rounds of the model and the calls it makes, up to the round that calls nothing."""
+    """Stream the events of a turn: the model's text, its calls of *tools* run by *run*, and at last the token usage.
+
+    After `MAX_TOOL_CALLS` counted calls no tools are offered any more, so the turn always ends in text.
+    """
     prompt = "\n\n".join(filter(None, [system_prompt, guidance])) if tools else system_prompt
     messages = completions.build_messages(user_msg, history, prompt, img)
     offered = {tool.name for tool in tools}
