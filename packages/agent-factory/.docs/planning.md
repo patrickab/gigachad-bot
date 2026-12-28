@@ -39,6 +39,7 @@ flowchart TB
   - A plan with goals in several repositories has a central branch in each
 - A **link** says that one goal needs the result of another. All goals and links of the open plans form one graph
 - An agent **session** that looks after a plan for the owner is its **supervisor**
+  - It is the session that recorded the plan, also when another one approves it: notices and questions of its waves go there. Once that session was deleted, the one that approves or changes the plan takes over: all questions and the notices of new waves go there, those of waves already declared do not
 
 Two ideas explain most rules below:
 

@@ -4,6 +4,7 @@
  *   (`plan-landing.ts`). The central branch stays without markers, since the plan's other waves sync from it; the wave's
  *   merge brings the target's commit in as merged (contract wave-sync-seams, Plans)
  * - What a fix wave was declared for is told by its record (`planConflictOf`, `plan-store.ts`), never by its tag
+ * - Every fix wave reports to the plan's supervisor (`fixWaveOrigin`), whichever session's call or wave led to it
  * - Declared by the running code, not through `startInRelease`: `waves.start` takes no conflict. Its runner is the
  *   current release's all the same
  */
@@ -17,6 +18,7 @@ import { declareWave } from "../wave/wave-declare.ts";
 import { planConflict } from "../wave/wave-fixes.ts";
 import type { WaveFile } from "../wave/wave-record.ts";
 import { planNameOf } from "../wave/wave-store.ts";
+import { waveSupervisorLookup } from "./plan-supervisors.ts";
 import { isConflictWaveOpen, isPlanWorkCancelled, planCentral, planConflictOf, primaryRepo, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 
 export type FixWave = { id: string; tag: string };
@@ -35,6 +37,11 @@ export function withNextFixTag<Declared>(plan: PlanState, declare: (tag: string,
     const waves = await wavesOfPlan(plan);
     return declare(`${fixTagPrefix(plan)}${fixWavesOf(plan, waves).length + 1}`, waves);
   });
+}
+
+/** The session a new fix wave of the plan reports to: the plan's supervisor, `caller` only when its record names none. */
+export async function fixWaveOrigin(plan: PlanState, caller: string | undefined): Promise<string | undefined> {
+  return (await waveSupervisorLookup()({ plan: plan.plan, origin: caller ?? null })) ?? undefined;
 }
 
 /**
@@ -64,7 +71,7 @@ export async function declareConflictWave(plan: PlanState, conflict: SyncConflic
       tasks: [{ key: "fix", title, request: found.request }],
       conflict: found.conflict,
     };
-    const { wave } = await declareWave(params, { cwd: undefined, env, origin }, WAVE_PLAN_STEPS);
+    const { wave } = await declareWave(params, { cwd: undefined, env, origin: await fixWaveOrigin(plan, origin) }, WAVE_PLAN_STEPS);
     return { id: wave.id, tag };
   });
 }

@@ -32,6 +32,7 @@ import { BRAINSTORM_RECORDS, type BrainstormRecordName } from "../answers.ts";
 import { approvingBrainstorm, brainstormSession, markBrainstormSession, openBrainstorm, recordDataSchema, sessionsOf, type Brainstorm, type BrainstormRoleName } from "../plan/brainstorm.ts";
 import { withLinksChanged } from "../plan/link-changes.ts";
 import { approvalPlanName, requireSpecificationEditable, startApprovedPlan } from "../plan/plan-approval.ts";
+import { supervisorOf } from "../plan/plan-supervisors.ts";
 import { checkedOutBranch } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
@@ -61,6 +62,13 @@ const FACTORY_COUNTS_HEADING = "# the factory's writes per plan (read them with 
 const LINE_AUTHORS: ReadonlySet<string> = new Set<BrainstormRoleName>(["user", "supervisor"]);
 /** The most characters of a field the user changed shown in the digest. */
 const EXCERPT_CHARS = 300;
+
+/** Names the supervisor of the started plan `planName` when it is not `origin`, which approved it; else empty. */
+async function otherOwnerText(brainstorm: Brainstorm, planName: string, origin: string): Promise<string> {
+  const plan = (await brainstorm.logs.plan.state()).find((item) => item.plan_name === planName);
+  const supervisor = plan && supervisorOf(plan);
+  return supervisor && supervisor !== origin ? `; session ${supervisor} supervises the plan` : "";
+}
 
 /** The outcome text of a plan's start after a write. */
 function startOutcome(planName: string, { declared, updated, waiting }: Awaited<ReturnType<typeof startApprovedPlan>>): string {
@@ -119,7 +127,7 @@ function withApproval(brainstorm: Brainstorm, origin: string, tool: BrainstormTo
     const planName = approvalPlanName(record, (written ?? null) as Item | null);
     if (planName === undefined) return answer;
     const outcome = await startApprovedPlan(brainstorm.repo, planName, { origin }).then(
-      (start) => startOutcome(planName, start),
+      async (start) => `${startOutcome(planName, start)}${await otherOwnerText(brainstorm, planName, origin)}`,
       (error: unknown) => `plan ${planName} did not start (the item stays written): ${errorText(error)}`,
     );
     return { ...answer, content: [...answer.content, { type: "text" as const, text: outcome }] };
@@ -206,7 +214,7 @@ export async function supervisorDiffs(
     const log = brainstorm.log(name);
     const fromSeq = seen[name];
     const history = await log.since(0);
-    // A record's sessions are set on its add or by the edit that adopts it; read from the log, they outlive a remove.
+    // A record's sessions are set on its add, by the edit that adopts it or by a plan's handover; read from the log, they outlive a remove.
     const sessionsById = new Map(history.filter((action) => action.data?.sessions !== undefined).map((action) => [action.id, sessionsOf(action.data)]));
     const isSessionRecord = (action: Action) => sessionsById.get(action.id)?.includes(origin) ?? false;
     const changes = history.filter((action) => action.seq > fromSeq);

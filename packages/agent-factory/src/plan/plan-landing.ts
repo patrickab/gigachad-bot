@@ -57,7 +57,7 @@ import { waveFinal, waveLanding, type WaveFile } from "../wave/wave-record.ts";
 import { noteToSupervisor, planNameOf, storeDependencies } from "../wave/wave-store.ts";
 import { declareWave } from "../wave/wave-declare.ts";
 import { appendPlanEvent, clearLandingIntent, readPlanState, writeLandingIntent, type LandingIntent } from "./plan-state.ts";
-import { declareConflictWave, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
+import { declareConflictWave, fixWaveOrigin, fixWavesOf, withNextFixTag, type FixWave } from "./plan-fix-waves.ts";
 import { isLandedWith, landingLockPath, lastEndedWave, manualTargetMergeText, newlyCoveredWaves, planCentral, planConflictOf, planSpecifications, primaryRepo, syncConflictText, unfinishedLanding, WAVE_PLAN_STEPS, wavesOfPlan } from "./plan-store.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
@@ -372,7 +372,7 @@ async function handToFixWave(plan: PlanState, stop: string, fixWave: FixWave): P
 /**
  * Declares the plan's next fix wave for a landing stop: the central branch moves to the fix's markers commit first
  * (guarded `moveBranch`), then `waves.start` with one task `fix` after the plan's last merged wave (no sync, no proof),
- * reporting to the landing caller's origin. Answers `fixWave`.
+ * reporting to the plan's supervisor (`fixWaveOrigin`). Answers `fixWave`.
  */
 async function declareFixWave(plan: PlanState, slot: FixSlot, fix: LandingFix, caller: LandingCaller): Promise<PlanLanding> {
   const fixWave = await withNextFixTag(plan, (tag) => startFixWave(plan, tag, slot.after, fix, caller));
@@ -396,7 +396,7 @@ async function startFixWave(plan: PlanState, tag: string, after: string, fix: La
     after: [after],
     tasks: [{ key: "fix", title, request: fix.request }],
   };
-  const context = { cwd: undefined, env: env ?? process.env, origin };
+  const context = { cwd: undefined, env: env ?? process.env, origin: await fixWaveOrigin(plan, origin) };
   const declared = await startInRelease(await currentFactoryRoot(), "waves.start", params, context, () => declareWave(params, context, WAVE_PLAN_STEPS));
   return { id: declared.wave.id, tag };
 }

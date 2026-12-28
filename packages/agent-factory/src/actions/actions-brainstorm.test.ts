@@ -251,6 +251,20 @@ test("an approval stores the branch the session's workspace lands on, wherever t
   await expectError(edit(approved, { target: "release" }, "unbound-session"), "invalid");
 });
 
+test("the tool's approval names the plan's supervisor to another session only", async () => {
+  const approvalText = async (planName: string, approver: string): Promise<string> => {
+    const repo = await approvalRepo(planName);
+    const authored = await openBrainstorm(repo, "author-session");
+    await authored.logs.specification.add(specification(planName, "feat: a"), "user");
+    const plan = await authored.logs.plan.add({ plan_name: planName, approved: "no" }, "user");
+    const answer = await supervisorBrainstormTool(authored, approver).execute("call", { record: "plan", op: "edit", id: plan.id, based_on_seq: plan.seq, data: { approved: "yes" } });
+    expect(await planWaves(repo, `${basename(repo)}/${planName}`)).toHaveLength(1);
+    return JSON.stringify(answer.content);
+  };
+  expect(await approvalText("foreign", "approving-session")).toContain("author-session");
+  expect(await approvalText("own", "author-session")).not.toContain("author-session");
+});
+
 test("an edited specification changes its open wave's goal and title, and an edit is refused once its wave merged", async () => {
   const repo = await approvalRepo("edited");
   const brainstorm = await openBrainstorm(repo);

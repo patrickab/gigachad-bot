@@ -19,7 +19,7 @@
  * session's workspace is out of reach here.
  * A plan's specifications belong to it by name: the plan log's `edit` moves them with a new name, under that lock and
  * the specification log's; a name under which their links would be faulty is refused before either log is written.
- * `sessions` names the factory sessions a record belongs to, set on add: the writing session's own, else the union of
+ * `sessions` names the factory sessions a record belongs to, set on add (and by a plan's handover, `plan-approval.ts`): the writing session's own, else the union of
  * its `from` records'; absent on records older than the field until a session's edit adopts them. No role's schema shows
  * or writes it.
  * Every field's description starts with its value format, so the role tools' help names it; a write whose field has the
