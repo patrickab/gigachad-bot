@@ -547,6 +547,34 @@ function sendOnce(session: SessionId, text: string): Promise<{ turn: TurnId; isR
   return engine.sendOnce(session, { message: [{ type: "text", text }], key: KEY });
 }
 
+/** A Pi extension whose command `/self-start` starts a run with its arguments, without a user message. */
+const SELF_START_EXTENSION = `
+export default function selfStart(pi) {
+  pi.registerCommand("self-start", {
+    description: "Starts a run",
+    handler: (args) => pi.sendMessage({ customType: "turn-control.notice", content: args, display: false }, { triggerTurn: true }),
+  });
+}
+`;
+
+test(
+  "sendOnce of a command that starts a run answers while that run goes on",
+  async () => {
+    const extension = join(root, "self-start.ts");
+    await writeFile(extension, SELF_START_EXTENSION);
+    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const session = await createFakeSession(engine, { agent, workspace });
+
+    const { turn, isRepeat } = await sendOnce(session, `/self-start ${busyUntilAborted()}`);
+
+    expect(isRepeat).toBe(false);
+    expect((await engine.getSession(session)).status).toBe("running");
+    await engine.interrupt(session);
+    expect(await engine.awaitTurn(turn)).toEqual({ status: "interrupted" });
+  },
+  TURN_TIMEOUT_MS,
+);
+
 test(
   "two overlapping sendOnce calls with one key start one turn, whose key neither the agent nor the transcript sees",
   async () => {

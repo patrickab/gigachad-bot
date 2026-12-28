@@ -1,5 +1,5 @@
-// Operation group of keyed messages: `sendOnce` sends a message at most once per key, `sentTurn` answers the turn that
-// holds it. A key is held while its message is on the session's active branch.
+// Keyed messages of the Pi service: `sendOnce` sends a message at most once per key, `sentTurn` answers the turn that
+// holds it. The session file is the only record of a key, so a rewind past the message frees it.
 import { EngineError, type SendOnceResult, type SessionId, type TurnId } from "harness-bridge";
 
 import { isPlainObject } from "../../values";
@@ -69,7 +69,7 @@ class KeyedMessages {
     return { turn: storedTurn, isRepeat: storedTurn !== startedTurn };
   }
 
-  /** Starts a turn of `prompt`; answers once its message is stored, or the turn ended without one. */
+  /** Starts a turn of `prompt`; answers once the session holds its key, or the turn ended without it. */
   private async startTurn(id: SessionId, prompt: TurnPrompt & { messageKey: string }): Promise<TurnId> {
     const turnKey = newTurnKey();
     const messageEnded = Promise.withResolvers<void>();
@@ -81,8 +81,11 @@ class KeyedMessages {
       // Recorded in the synchronous step of `runTurn`; of another turn when that refused, which `accepted` tells
       const running = this.sessions.runningTurnOf(id);
       const turn = await accepted;
-      await Promise.race([messageEnded.promise, running?.result]);
-      await untilAppended(this.sessions.liveSessionOf(id));
+      // A handled command is recorded by now, while a run it started may go on without a user message
+      if ((await this.sentTurn(id, prompt.messageKey)) === null) {
+        await Promise.race([messageEnded.promise, running?.result]);
+        await untilAppended(this.sessions.liveSessionOf(id));
+      }
       return turn;
     } finally {
       this.messageListeners.delete(turnKey);

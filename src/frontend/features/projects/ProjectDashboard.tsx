@@ -1,5 +1,5 @@
 // A project's kanban board: cards drag between columns, click to advance, right-click to go back.
-// - A refused move puts the card back and shows the reason until a move succeeds
+// - A refused move puts the card back and shows the reason until a move started after it succeeds
 // - Remounted per project, so a late response never lands on another project
 "use client"
 
@@ -116,6 +116,7 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
   const [moveError, setMoveError] = useState("")
   // Newest board, so a change can read the card it replaces without a side effect inside a state updater.
   const latest = useRef<ProjectData | null>(null)
+  const refusedMoveCount = useRef(0)
 
   const change = useCallback((next: (data: ProjectData | null) => ProjectData | null) => {
     latest.current = next(latest.current)
@@ -133,12 +134,15 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
   const moveCard = useCallback(async (cardId: string, state: KanbanColumnId) => {
     // Optimistic move
     const original = latest.current?.kanban.find((c) => c.id === cardId)
+    const refusedMovesAtStart = refusedMoveCount.current
     change((prev) => patchCard(prev, cardId, (card) => ({ ...card, state })))
     try {
       const updated = await moveProjectCard(slug, cardId, state)
       change((prev) => patchCard(prev, cardId, () => updated))
-      setMoveError("")
+      // A move refused while this one ran stays told: the user may not have read it yet
+      if (refusedMoveCount.current === refusedMovesAtStart) setMoveError("")
     } catch (cause) {
+      refusedMoveCount.current += 1
       if (original) change((prev) => patchCard(prev, cardId, () => original))
       setMoveError(errorMessage(cause, "Could not move the card"))
     }
