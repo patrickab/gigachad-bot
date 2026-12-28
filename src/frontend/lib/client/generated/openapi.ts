@@ -4769,7 +4769,10 @@ export interface paths {
         put?: never;
         /**
          * Post Call
-         * @description Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result.
+         * @description Run the factory's *action* with *params*, for the Pi session *origin* if given, and answer its result.
+         *
+         *     - `tasks.start` without a tag gets the login as its tag
+         *     - `tasks.remove` also stops the task's preview and reverts its merged commit
          */
         post: operations["post_call_api_factory_call_post"];
         delete?: never;
@@ -4787,9 +4790,7 @@ export interface paths {
         };
         /**
          * Get Read
-         * @description The answer of one of the lists views read again on every factory change, *params* as JSON.
-         *
-         *     A GET, unlike `/call`, so an unchanged answer is a 304 without its megabytes.
+         * @description The answer of an action that changes nothing, with *params* as JSON; 304 while it is unchanged.
          */
         get: operations["get_read_api_factory_read_get"];
         put?: never;
@@ -4809,7 +4810,7 @@ export interface paths {
         };
         /**
          * Get Actions
-         * @description The core's actions: name -> `{summary, params (JSON schema), mutates}`.
+         * @description The factory's actions by name; `params` is a JSON schema.
          */
         get: operations["get_actions_api_factory_actions_get"];
         put?: never;
@@ -4831,7 +4832,7 @@ export interface paths {
         put?: never;
         /**
          * Post Image
-         * @description Store an image attached to a task's request or message, answer its absolute path.
+         * @description Store an image attached to a task's request or message and answer its path. At most 20 MB of png, jpg, gif or webp.
          */
         post: operations["post_image_api_factory_images_post"];
         delete?: never;
@@ -4849,7 +4850,7 @@ export interface paths {
         };
         /**
          * Get Task Diff
-         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base for *since*.
+         * @description The task's own changes, uncommitted ones included; a merged task's are those of its commit.
          */
         get: operations["get_task_diff_api_factory_tasks__task_id__diff_get"];
         put?: never;
@@ -4871,7 +4872,7 @@ export interface paths {
         put?: never;
         /**
          * Post Task Question
-         * @description A thread for one question about the task's changes: it can read the task's folder but not change it.
+         * @description Start a hidden thread for one question about the task's changes, which can read its folder but not change it.
          */
         post: operations["post_task_question_api_factory_tasks__task_id__questions_post"];
         delete?: never;
@@ -6054,7 +6055,7 @@ export interface components {
         };
         /**
          * FactoryActionSpec
-         * @description One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged.
+         * @description One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged.
          */
         FactoryActionSpec: {
             /** Summary */
@@ -6089,10 +6090,7 @@ export interface components {
             /** Origin */
             origin?: string | null;
         };
-        /**
-         * FactoryImage
-         * @description The stored image's absolute path.
-         */
+        /** FactoryImage */
         FactoryImage: {
             /** Path */
             path: string;
@@ -6458,7 +6456,7 @@ export interface components {
         };
         /**
          * GateTests
-         * @description What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share.
+         * @description How far the running gate is; `unit` is what it counts, `%` when it tells only a share.
          */
         GateTests: {
             /** Done */
@@ -8694,7 +8692,7 @@ export interface components {
         };
         /**
          * TaskDiff
-         * @description *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
+         * @description *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit.
          */
         TaskDiff: {
             /** Base */
@@ -9386,8 +9384,7 @@ export interface components {
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-         *     what stayed on the branch.
+         * @description The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch.
          */
         WorkspaceLanding: {
             /** Ok */
@@ -9457,7 +9454,7 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
+         * @description The workspace's review; `has_brief` when it was given the agent's brief.
          */
         WorkspaceReview: {
             /**

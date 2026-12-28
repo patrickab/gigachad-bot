@@ -88,7 +88,7 @@ from pydantic import BaseModel, Field
 
 from config import state_dir
 from lib.factory_client import factory_workspaces
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.factory_client.factory_workspaces import (
     ENDED_STATES,
     LANDABLE_STATES,
@@ -832,7 +832,7 @@ async def store_changelog(pool: ConnectionPool, thread_id: str, text: str) -> No
 async def _store_wording(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
     try:
         await factory_workspaces.store_changelog(workspace_id, text=text, author_thread_id=author_thread_id)
-    except (FactoryCallError, FactoryPluginMissing):
+    except (FactoryCallError, FactoryCliMissing):
         log.exception("Storing the wording of workspace %s's landing failed", workspace_id)
 
 

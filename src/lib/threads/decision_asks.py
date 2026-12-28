@@ -53,7 +53,7 @@ FACTORY_DECIDED_BY = "supervisor"
 # What a refused or unreachable delivery raises: the delivery records `failed`, the answer stays stored.
 DELIVERY_FAILURES = (
     factory_cli.FactoryCallError,
-    factory_cli.FactoryPluginMissing,
+    factory_cli.FactoryCliMissing,
     UpstreamUnavailable,
     UpstreamContractError,
     UpstreamRequestFailed,

@@ -1,13 +1,4 @@
-"""Where the factory records an agent's session: its own file and the engine threads it ran as.
-
-- Reads two files `packages/agent-factory/src/agents/agent-runs.ts` writes (change their format only with this module):
-  `<factory home>/agents/*.jsonl`, one launch per line with `session: {dir, id}`, and `<dir>/thread.json`,
-  `{factory session id: [engine session id, ...]}`, oldest first
-- A session's folder is remembered, a launch log is read again only when its size changed (they are append-only);
-  the thread list is read on every call, as a one-run role's session gains a thread per run
-
-Blocking file reads: call it in a thread.
-"""
+"""Finds the files and engine threads the factory recorded for an agent's session. Reads files: call it in a thread."""
 
 from __future__ import annotations
 
@@ -19,19 +10,17 @@ from pathlib import Path
 from lib.factory_client.factory_changes import factory_home
 
 _dir_by_session_id: dict[str, Path] = {}
+# The launch logs are append-only: one of the same size holds nothing new.
 _read_log_sizes: dict[str, int] = {}
 
 
 @dataclass(frozen=True)
 class RecordedSession:
-    """`own_file` is the session's file in its folder, None when the role writes none or not yet."""
-
-    own_file: Path | None
-    thread_ids: list[str]
+    own_file: Path | None  # None when the agent's role writes none, or not yet
+    thread_ids: list[str]  # oldest first
 
 
 def recorded_session(session_id: str) -> RecordedSession | None:
-    """The factory's session *session_id*, None when no launch records it."""
     if session_id not in _dir_by_session_id:
         _read_changed_launch_logs()
     folder = _dir_by_session_id.get(session_id)
@@ -57,12 +46,12 @@ def _read_changed_launch_logs() -> None:
 
 
 def _session_dirs(log: Path) -> dict[str, Path]:
-    """Session id -> folder of every launch in *log*; a line still being written is left out."""
+    """The session folder of every launch in *log*, by session id."""
     dirs: dict[str, Path] = {}
     for line in log.read_bytes().splitlines():
         try:
             session = json.loads(line)["session"]
-        except (json.JSONDecodeError, UnicodeDecodeError):
+        except (json.JSONDecodeError, UnicodeDecodeError):  # still being written
             continue
         dirs[session["id"]] = Path(session["dir"])
     return dirs

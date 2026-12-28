@@ -35,7 +35,7 @@ from psycopg.types.json import Jsonb
 
 from config import is_preview
 from lib.factory_client import factory_workspaces
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation import perf
 from lib.foundation.git import git_ok
 from lib.foundation.machine_settings import machine_settings
@@ -68,7 +68,7 @@ _NO_ROOM = (factory_workspaces.FactoryBusy, NoFreePreviewPort)
 _UPKEEP_LOCK = "spare-threads"
 _FAILURES = (
     engine.EngineRejected, engine.ThreadNotFound, UpstreamRequestFailed, UpstreamContractError, UpstreamUnavailable,
-    FactoryCallError, FactoryPluginMissing, PreviewError, thread_workspaces.WorkspaceEnded, thread_workspaces.SessionsAtWork,
+    FactoryCallError, FactoryCliMissing, PreviewError, thread_workspaces.WorkspaceEnded, thread_workspaces.SessionsAtWork,
 )
 
 _claimed = asyncio.Event()

@@ -20,7 +20,7 @@ import pytest
 import yaml
 
 from lib.factory_client import factory_cli
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import preview_cleanup, preview_runtime, workspace_preview
 from tests.support.database import database_url_fixture  # noqa: F401
@@ -263,7 +263,7 @@ def test_an_unreadable_state_does_not_keep_an_ended_workspaces_preview(server, s
     "answer",
     [
         FactoryCallError("refused", "The factory is stopping."),
-        FactoryPluginMissing("The factory is not installed."),
+        FactoryCliMissing("The factory is not installed."),
         None,
         [],
         {"version": 1},
@@ -286,7 +286,7 @@ def test_a_failed_or_malformed_answer_drops_nothing(server, state_root, monkeypa
 
     _fake_factory(monkeypatch, answered)
 
-    with pytest.raises((FactoryCallError, FactoryPluginMissing, UpstreamContractError, ValueError)):
+    with pytest.raises((FactoryCallError, FactoryCliMissing, UpstreamContractError, ValueError)):
         asyncio.run(preview_cleanup.sweep())
 
     assert server.ids() == {workspace_id}

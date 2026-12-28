@@ -45,7 +45,7 @@ from lib.assistant.agent_sandbox_adapter import SandboxRunner
 from lib.assistant.plot_image import FigureNotDrawable, PlotImageFailed
 from lib.assistant.plots import PlotFailed
 from lib.content.project_store import project_states
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation.git import main_checkout, repository_top
 from lib.host_programs import plugin_service, plugins
 from lib.host_programs.plugins import Plugin, PluginFailed, PluginNotFound
@@ -95,7 +95,7 @@ UNAUTHORIZED = "genai-host's bearer token is required"
 WORKSPACE_REFUSALS = (
     (NoThreadWorkspace, 409, "This session works in no workspace of its own: there is nothing to review or merge."),
     ((FollowUpPending, NoHeldMerge, NoMergePending, ReviewLimitReached, WorkspaceBusy, WorkspaceEnded, FactoryCallError), 409, None),
-    (FactoryPluginMissing, 503, None),
+    (FactoryCliMissing, 503, None),
 )
 NO_WORKTREE_NEEDED = "This session has no worktree of its own: make the change in the folder it works in, no other one opens."
 

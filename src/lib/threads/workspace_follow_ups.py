@@ -19,7 +19,7 @@ from typing import TYPE_CHECKING, Literal
 import psycopg
 
 from lib.factory_client import factory_workspaces
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.factory_client.factory_workspaces import LANDABLE_STATES, FactoryBusy, UnknownToFactory
 from lib.foundation import background
 from lib.foundation.git import git_ok, git_text
@@ -86,7 +86,7 @@ MESSAGE_INTERRUPTED = (
 _ENGINE_FAILURES = (engine.EngineRejected, engine.EngineUnavailable, engine.EngineBadResponse, engine.ThreadNotFound)
 # With `_ENGINE_CONFLICT`, the only failures that prove the engine did not take the text.
 _UNDELIVERED = (engine.EngineUnreached, engine.EngineOutdated)
-_FACTORY_FAILURES = (FactoryCallError, FactoryPluginMissing)
+_FACTORY_FAILURES = (FactoryCallError, FactoryCliMissing)
 _UNREADABLE_WORKSPACE = (*_FACTORY_FAILURES, UpstreamContractError, UpstreamRequestFailed)
 
 
