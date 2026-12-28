@@ -209,8 +209,8 @@ export async function runGates(list: readonly string[][], tree: GateTree): Promi
   return run;
 }
 
-/** The gates of a lone task's merge: `task_gates` alone where the repository keeps `gates` out of it and has any. */
-export function blockingGates(config: FactoryConfig): string[][] {
+/** The gates of a workspace's landing: `task_gates` alone with `gates_at_task_merge: false` where the repository has any, else `gates` too. */
+export function workspaceLandingGates(config: FactoryConfig): string[][] {
   const isTaskGatesAlone = !config.gates_at_task_merge && config.task_gates.length > 0;
   return isTaskGatesAlone ? config.task_gates : [...config.gates, ...config.task_gates];
 }

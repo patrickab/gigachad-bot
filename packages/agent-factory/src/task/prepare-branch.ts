@@ -3,7 +3,8 @@
  * acceptance tests. Saves the work of a stopped or dead task (`saveDeadTaskWork`, which the pi-slot pool runs).
  * - A wave's or plan's branch, and one with merge commits of its own, gets the target merged in, never rebased: other
  *   branches hold its commits, and resolved conflicts would return
- * - No git step leaves a checkout half merged: uncommitted changes that do not apply back reset it to before, restored
+ * - No git step leaves a checkout half merged: uncommitted changes that do not apply back reset it to before, restored.
+ *   A rebase that cannot be aborted throws, naming the folder it is open in
  * - A coder's scratch files (`createScratchFolder`) are ignored by git: no commit, diff or list of changed files holds them
  * - Work not to be committed is kept under `refs/factory/tasks/<task id>/unsaved/`; a failed save throws: keep the folder
  */
@@ -12,6 +13,7 @@ import { mkdir, readFile, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { loadTaskFiles } from "../base/config.ts";
 import {
+  abortLeftoverRebase,
   addAllArgs,
   assertCheckoutReady,
   git,
@@ -36,7 +38,7 @@ import { SCRATCH_FOLDER } from "../agents/prompts.ts";
 import { SCOUT_SNAPSHOT_REFS } from "../agents/scouts.ts";
 import { passed, rebuild, type Task } from "./state.ts";
 import { readTask } from "./tasks.ts";
-import { errorText, FactoryError, outputTail } from "../base/util.ts";
+import { attemptUndo, errorText, FactoryError, outputTail, withLeftovers } from "../base/util.ts";
 
 /** A task as a merge takes it, also a wave or a plan landing: its agents play no part in a merge. */
 export type MergedTask = Omit<Task, "agents">;
@@ -147,11 +149,11 @@ export async function rebaseWorktree(exec: Exec, cleanup: Exec, root: string, ma
       `the autostash did not apply after the rebase onto ${mainBranch}: ${branch} in ${root} was reset to ${headBefore} with its uncommitted changes restored, they conflict on ${unmerged.join(", ")}`,
     );
   }
-  const open = await rebaseInProgress(cleanup, root);
-  const conflicts = open ?? [];
-  if (open !== null || rebase.killed) await cleanup(["git", "rebase", "--abort"], { cwd: root });
-  if (conflicts.length > 0 && !rebase.killed) return conflicts;
-  throw new Error(`rebase onto ${mainBranch} failed: ${outputTail(rebase.output)}`);
+  const conflicts = (await rebaseInProgress(cleanup, root)) ?? [];
+  const leftovers: string[] = [];
+  await attemptUndo(leftovers, `a rebase still open in ${root}`, () => abortLeftoverRebase(cleanup, root));
+  if (conflicts.length > 0 && !rebase.killed && leftovers.length === 0) return conflicts;
+  throw withLeftovers(new Error(`rebase onto ${mainBranch} failed: ${outputTail(rebase.output)}`), leftovers);
 }
 
 /**

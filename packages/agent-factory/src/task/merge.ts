@@ -68,6 +68,18 @@ export type GateRequirement =
   /** None, and no turn in the queue: the target moves at once. */
   | { kind: "none" };
 
+/** The commands `required` stands for under `config`. */
+export function requiredGates(required: GateRequirement, config: FactoryConfig): string[][] {
+  switch (required.kind) {
+    case "full-suite":
+      return config.merge_gates;
+    case "change":
+      return required.list;
+    case "none":
+      return [];
+  }
+}
+
 export interface MergeInput {
   recordAs: MergeRecord;
   exec: Exec;
@@ -151,7 +163,7 @@ async function mergeWorktree(input: MergeInput, gates: GateData[]): Promise<Merg
   const treeOf = (commit: string): Promise<string> => git(exec, root, ["rev-parse", `${commit}^{tree}`]);
   /** The base and the tree the round's or the last attempt's gates passed on. */
   let gatedOn = { onto: await taskBase(exec, root, task), tree: await treeOf("HEAD") };
-  const mergeGates = required.kind === "full-suite" ? config.merge_gates : required.kind === "change" ? required.list : [];
+  const mergeGates = requiredGates(required, config);
   const roundGates = required.kind === "change" ? required.roundGates : config.gates;
   const sameGates = JSON.stringify(mergeGates) === JSON.stringify(roundGates);
   const provenCommit = required.kind === "full-suite" ? required.provenCommit : null;
