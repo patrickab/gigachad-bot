@@ -578,15 +578,17 @@ export async function ruleOnReview(fold: WaveFold, review: WaveTaskReview | Wave
   await appendWaveEvents(fold.id, [{ kind: "finding_ruling", key, round: review.round, rulings }]);
 }
 
-/** Whether a task of the wave merged into its branch after `at`. */
-async function hasTaskMergedSince(fold: WaveFold, at: string): Promise<boolean> {
+/** Whether a task that changes what the wave does, so not a conflict's, merged into its branch after `at`. */
+async function hasChangingTaskMergedSince(fold: WaveFold, at: string): Promise<boolean> {
   const { views } = await waveTaskViews(fold);
-  return [...views.values()].some((task) => task.state === "done" && task.at !== null && Date.parse(task.at) > Date.parse(at));
+  const conflictKeys = new Set(fold.conflicts.map(({ key }) => key));
+  return [...views].some(([key, task]) => !conflictKeys.has(key) && task.state === "done" && task.at !== null && Date.parse(task.at) > Date.parse(at));
 }
 
 /**
  * Has the orchestrator write the changelog entry of its reviewed wave and its summary for the user, the summary alone where
- * `factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch.
+ * `factory.yaml` keeps no changelog. Asked once, and again after a further task merged into the wave's branch, one that
+ * only resolved a conflict aside: the entry describes the wave's own change, and each turn costs the orchestrator's whole context.
  * - A failure is logged and never holds back the merge: the entry is then the one written before, else `waveLanding`'s
  *   fallback; the summary is absent
  * - Nothing for a wave without an orchestrator
@@ -597,7 +599,7 @@ export async function recordChangelog(fold: WaveFold, events: readonly WaveEvent
   const earlier = events.findLast((event): event is Extract<WaveEvent, { kind: "changelog" }> => event.kind === "changelog");
   let texts: WaveTexts | null;
   try {
-    if (earlier !== undefined && !(await hasTaskMergedSince(fold, earlier.at))) return;
+    if (earlier !== undefined && !(await hasChangingTaskMergedSince(fold, earlier.at))) return;
     const { config } = await targetConfig(fold, fold.repo);
     texts = await writeChangelog({ ...fold, plan }, turnDeps(fold.id), config.changelog);
   } catch (error) {
