@@ -12,7 +12,7 @@ import { callAction } from "../core.ts";
 import { actionView } from "./factory-tool.ts";
 import { ACTIONS } from "./namespaces.ts";
 import { commitSettings, expectError, failure, git, RUN, until } from "../base/base-test-kit.ts";
-import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, runnerHolding, setMachine, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { caseDir, fakeRecord, ID_1, ID_2, makeRepo, recordOf, runnerEnded, startCommandOf, runnerHolding, setMachine, stateEntry, stateOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, registeredRepo } from "./actions-test-kit.ts";
 import { sessionFile } from "../agents/agent-runs.ts";
 import { summarize } from "../task/task-views.ts";
@@ -492,7 +492,7 @@ describe("task actions", () => {
     expect([view.state, view.interrupted, view.actions.includes("tasks.retry")]).toEqual([null, true, true]);
     const startRunner = stubTaskRunners();
     await callAction("tasks.retry", { id: record.id });
-    expect(sentCommands(startRunner)).toEqual([[record.id, record.start]]);
+    expect(sentCommands(startRunner)).toEqual([[record.id, startCommandOf(record.id)]]);
   }, 30_000);
 });
 

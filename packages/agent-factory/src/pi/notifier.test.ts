@@ -85,7 +85,6 @@ async function taskOf(n: number, origin: string | null, state: string, fields: P
     tag: "team/a",
     plan: null,
     wave: null,
-    start: "",
     origin,
     ...fields,
   };

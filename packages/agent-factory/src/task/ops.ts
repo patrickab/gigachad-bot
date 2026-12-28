@@ -556,8 +556,8 @@ export async function cancelLeftTask(deps: RecordingDeps, taskRecord: TaskRecord
 }
 
 /** The task as its start would have recorded it. */
-async function unstartedTask({ session, cwd }: RecordingDeps, { id, start, branch }: TaskRecord): Promise<Task> {
-  const payload = await storedStartPayload({ id, start });
+async function unstartedTask({ session, cwd }: RecordingDeps, { id, branch }: TaskRecord): Promise<Task> {
+  const payload = await storedStartPayload({ id });
   const baseSha = await git(session.runner.cleanup, cwd, ["rev-parse", "--verify", `refs/heads/${branch}^{commit}`]);
   return startedTask(payload, { branch, mainBranch: payload.settings.branch, baseSha });
 }

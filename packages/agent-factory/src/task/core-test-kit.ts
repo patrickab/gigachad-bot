@@ -32,7 +32,7 @@ import { handLockFile, lockFile, lockHeld, lockHolderPid } from "../base/lock.ts
 import { toolServerPaths } from "../agents/tool-server.ts";
 import type { PiSlot } from "../pool/pi-slots.ts";
 import { stopProcesses } from "../base/spawn.ts";
-import { listTasks, writeTask, type TaskRecord } from "./tasks.ts";
+import { listTasks, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
 import { stopWaveRunners, listWaves, planNameOf } from "../wave/wave-store.ts";
 import { busyUntilAborted, fakePiPrompt, toolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -204,6 +204,7 @@ export function playedSettlements(prompt: string, isSettled = true): EarlierFind
 export async function writeRestingTask(repo: string, state: State = "blocked", fields: Partial<TaskRecord> = {}): Promise<TaskRecord> {
   const record = { ...fakeRecord(fields.id ?? crypto.randomUUID(), repo), ...fields };
   git(repo, "branch", record.branch, "main");
+  await writeTaskStart(record.id, startCommandOf(record.id));
   await writeTask(record);
   writeSession(record, [
     { type: "session", version: 3, id: record.sessionId, cwd: repo },
@@ -216,6 +217,11 @@ export async function writeRestingTask(repo: string, state: State = "blocked", f
 /** Fixed task ids of this run. */
 export const ID_1 = `abc10000-${RUN}-4000-8000-000000000001`;
 export const ID_2 = `abc20000-${RUN}-4000-8000-000000000002`;
+
+/** The start command of the fake task `id`, for a case that has it read (`writeTaskStart`). */
+export function startCommandOf(id: string): string {
+  return `/factory start ${JSON.stringify({ request: "r", title: `feat: task ${id.slice(0, 8)}`, settings: TASK_ENTRY.data.settings, agents: TASK_AGENTS })}`;
+}
 
 export function fakeRecord(id: string, repo: string): TaskRecord {
   return {
@@ -230,7 +236,6 @@ export function fakeRecord(id: string, repo: string): TaskRecord {
     plan: null,
     wave: null,
     origin: null,
-    start: `/factory start ${JSON.stringify({ request: "r", title: `feat: task ${id.slice(0, 8)}`, settings: TASK_ENTRY.data.settings, agents: TASK_AGENTS })}`,
   };
 }
 

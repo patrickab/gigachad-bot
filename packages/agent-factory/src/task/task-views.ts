@@ -319,7 +319,7 @@ export async function taskLook(record: TaskRecord, wave: TaskWave): Promise<Task
   const last = snapshot?.at ? snapshot : null;
   const isCoderWorking = running && last?.state === "running" && !waitingForSlot && turnEnded === null;
   const silentSince = isCoderWorking ? await lastActivity(session, threadActivityAt) : null;
-  const { sessionDir: _dir, contracts: _contracts, contractNotes: _notes, start: _start, ...fields } = record;
+  const { sessionDir: _dir, contracts: _contracts, contractNotes: _notes, start: _oldStart, ...fields } = record as TaskRecord & { start?: string }; // an old record may still hold `start`
   const view: Omit<TaskView, "actions"> = {
     ...fields,
     role: record.role ?? "coder",

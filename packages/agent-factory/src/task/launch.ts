@@ -62,7 +62,7 @@ function startCommand(payload: StartPayload): string {
 }
 
 /** What the task's stored start command would start it with. */
-export async function storedStartPayload(record: Pick<TaskRecord, "id" | "start">): Promise<StartPayload> {
+export async function storedStartPayload(record: Pick<TaskRecord, "id">): Promise<StartPayload> {
   return parseStartPayload((await taskStart(record)).slice(START_PREFIX.length));
 }
 

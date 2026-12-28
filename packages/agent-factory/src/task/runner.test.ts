@@ -91,7 +91,7 @@ describe("runner with a thread coder", () => {
     return { ...c, start: `/factory start ${JSON.stringify({ title: "feat: add b", request, settings, agents: CODER })}` };
   }
 
-  const run = (c: TaskRecord & { inbox: string }, message = c.start!) => runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
+  const run = (c: TaskRecord & { inbox: string; start?: string }, message = c.start!) => runTaskCommand(c.id, c.sessionDir, c.sessionId, c.inbox, "coder", message);
   const sessionOf = (c: TaskRecord) => ({ dir: c.sessionDir, id: c.sessionId });
   const workFile = (c: TaskRecord, name: string) => join(sessionFolder(sessionOf(c)), name);
   /** The texts of the thread's user messages. */

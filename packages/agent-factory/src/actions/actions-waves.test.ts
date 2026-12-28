@@ -11,7 +11,7 @@ import { basename, join } from "node:path";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { createPlanStore } from "../plan/plan-store.ts";
 import { caseTests, commitSettings, expectError, failure, git, noted, prompts, until } from "../base/base-test-kit.ts";
-import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
+import { approvedPlanStore, startPlanStore, caseDir, fakeRecord, makeRepo, recordById, reviewGate, runnerEnded, startCommandOf, runnerHolding, spec, stateOf, TAG, taskId, taskOf, TASK_ENTRY, useCoreFixture, waveId, writeSession, writeRestingTask } from "../task/core-test-kit.ts";
 import { sentCommands, stubTaskRunners, getWave, registeredRepo, startWave } from "./actions-test-kit.ts";
 import { pendingMessages, postMessage } from "../agents/message-client.ts";
 import { poolName, postAddress } from "../agents/messages.ts";
@@ -577,7 +577,7 @@ describe("waves", () => {
     expect([wave.stage, wave.interrupted, taskOf(wave, "a").interrupted]).toEqual(["building", true, true]);
     expect(((await callAction("waves.retry", { id: wave.id })) as { retried: string[] }).retried).toEqual([record.id]);
     await until(async () => (await stateOf(record)) !== undefined);
-    expect(prompts()).toEqual([record.start!]);
+    expect(prompts()).toEqual([startCommandOf(record.id)]);
   });
 
   test("tasks.start refuses the branch of a wave not merged or cancelled (invariant 13)", async () => {

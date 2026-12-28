@@ -3,7 +3,7 @@ import { appendFileSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFi
 import * as fsPromises from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { indexedTasks, listTasks, lockTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
+import { indexedTasks, listTasks, lockTask, readTask, removeTask, signalTaskChanged, taskLockPath, taskLogPath, tasksDir, taskStart, writeTask, writeTaskStart, type TaskRecord } from "./tasks.ts";
 import { tasksIn } from "./task-views.ts";
 import { unlockFile } from "../base/lock.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
@@ -40,7 +40,6 @@ function record(id: string, overrides: Partial<TaskRecord> = {}): TaskRecord {
     plan: null,
     wave: null,
     origin: null,
-    start: "",
     ...overrides,
   };
 }
@@ -137,18 +136,22 @@ describe("task index", () => {
 
 describe("task start command", () => {
   const command = '/factory start {"title":"feat: a"}';
-  const { start: _start, ...withoutStart } = record(ONE);
 
-  test("an old record with the inline field and a new one with a start file answer the same command", async () => {
-    await writeTask(record(uuid(2), { start: command }));
+  test("is read from the task's own file", async () => {
     await writeTaskStart(ONE, command);
-    await writeTask(withoutStart);
-    const starts = await Promise.all((await listTasks()).map(taskStart));
-    expect(starts).toEqual([command, command]);
+    await writeTask(record(ONE));
+    expect(await taskStart(record(ONE))).toBe(command);
   });
 
-  test("with neither it fails and names the task", async () => {
-    await expect(taskStart(withoutStart)).rejects.toThrow(ONE);
+  test("without that file it fails and names the task", async () => {
+    await expect(taskStart(record(ONE))).rejects.toThrow(ONE);
+  });
+
+  test("a finished record with the old inline field is still read", async () => {
+    const oldRecord = { ...record(ONE), start: command };
+    await writeTask(oldRecord);
+    expect(await listTasks()).toEqual([oldRecord]);
+    expect(await readTask(ONE)).toEqual(oldRecord);
   });
 });
 

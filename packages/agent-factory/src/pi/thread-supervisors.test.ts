@@ -62,7 +62,7 @@ async function taskOf(n: number, origin: string, entries: readonly object[]): Pr
   const sessionId = `session-${caseSerial()}-${n}`;
   mkdirSync(sessionDir, { recursive: true });
   writeFileSync(join(sessionDir, `2026-01-01T00-00-00-000Z_${sessionId}.jsonl`), [TASK_ENTRY, ...entries].map((entry) => `${JSON.stringify(entry)}\n`).join(""));
-  await writeTask({ id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, start: "", origin });
+  await writeTask({ id: taskId(n), repo: join(scratch, "repo"), branch: `task-${n}`, title: `task ${n}`, sessionId, sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "team/a", plan: null, wave: null, origin });
 }
 
 const blockedTaskOf = (n: number, origin: string): Promise<void> => taskOf(n, origin, [BLOCKED]);

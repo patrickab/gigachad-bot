@@ -23,8 +23,7 @@
  *   of the waves among its arguments, the factory's rule for a live runner (checked before the first look). Without it a
  *   look would retry them as interrupted, which launches agents
  * - The process that holds them waits on a pipe from this one, so it ends with it however that ends
- * - Records are written as files, with the start command inline; `scripts/migrate-task-starts.ts` of the root, where it
- *   exists, then rewrites them as a promotion does
+ * - Records and their start commands are written as files
  * - Every number of the store is fixed, so two roots are measured on the same store and the same activity. Sizes and
  *   the bursts of the transcripts follow a real store of December 2026
  * - The CPU of the looks is that of all child processes the notifier waited for. A look cut off by the end is in the CPU
@@ -55,7 +54,6 @@ const DEFAULT_IDLE_SECONDS = 60;
 const IDLE = "idle";
 const CHOICES = ["widget", "no-widget", IDLE];
 const KEPT_ENV = ["PATH", "LANG", "TMPDIR", "USER"];
-const MIGRATION = "scripts/migrate-task-starts.ts";
 
 /** `runningTag`: the tag above those of the running tasks and waves. */
 type StoreShape = { taskCount: number; waveCount: number; runningTaskCount: number; runningWaveCount: number; runningTag: string; hasThreadCoders: boolean };
@@ -171,12 +169,12 @@ function workEntries(count: number, time: number): object[] {
   return range(count).map((index) => ({ type: "message", timestamp: at(time), message: index % 2 === 0 ? call : result }));
 }
 
-/** Writes the record of `task` with its start command inline, and its transcript: at work (a thread's is the engine's), or finished long ago. */
+/** Writes the record of `task`, its start command and its transcript: at work (a thread's is the engine's), or finished long ago. */
 async function writeStoredTask(factory: Factory, shape: StoreShape, task: StoredTask, isRunning: boolean): Promise<void> {
   const { request, ...fields } = task;
   const title = `feat: task ${task.id.slice(0, 8)}`;
   const start = `/factory start ${JSON.stringify({ request, title, settings, agents })}`;
-  const record = { ...fields, branch: `task-${task.id}`, title, tag: `${isRunning ? shape.runningTag : "measure"}/task`, plan: null, start };
+  const record = { ...fields, branch: `task-${task.id}`, title, tag: `${isRunning ? shape.runningTag : "measure"}/task`, plan: null };
   const createdAt = Date.parse(task.createdAt);
   const isThread = isRunning && shape.hasThreadCoders;
   const runningEntries = isThread ? [] : workEntries(RUNNING_TRANSCRIPT_ENTRIES, createdAt);
@@ -194,6 +192,7 @@ async function writeStoredTask(factory: Factory, shape: StoreShape, task: Stored
     await utimes(transcriptPath(task), createdAt / 1000, createdAt / 1000);
     await writeFile(join(task.sessionDir, "thread.json"), JSON.stringify({ [task.sessionId]: [CODER_THREAD] }));
   }
+  await writeFile(join(factory.tasksDir(), `${task.id}.start`), start);
   await writeFile(join(factory.tasksDir(), `${task.id}.json`), `${JSON.stringify(record, null, 2)}\n`);
 }
 
@@ -563,9 +562,6 @@ async function withStore(root: string, shape: StoreShape, scratch: string, signa
   try {
     console.log(`factory root: ${root}`);
     console.log(`store: ${shape.taskCount} tasks, ${shape.waveCount} waves, ${tasks.length} running, all of one session`);
-    const migration = join(root, MIGRATION);
-    const migrated = (await Bun.file(migration).exists()) ? (await run([process.execPath, migration])).stdout.trim() : "none in this root, start commands stay inline";
-    console.log(`migration: ${migrated}`);
     signal.throwIfAborted();
     await measureOn(factory, tasks);
   } finally {

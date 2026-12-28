@@ -135,7 +135,7 @@ async function truthHome(): Promise<Home> {
   const stateAt = (timestamp: string, state: State) => ({ type: "custom", customType: "factory-state", timestamp, data: { state, round: 1, reason: "" } });
   const handedReview = (timestamp: string, cost: number) => ({ type: "custom", customType: "factory-review", timestamp, data: { round: 1, status: "ok", approved: true, findings: [], model: null, sessionFile: null, wallMs: 1000, usage: usageOf(cost) } });
   const taskEntry = (timestamp: string, lane?: "fast") => ({ ...TASK_ENTRY, timestamp, data: { ...TASK_ENTRY.data, settings: { ...TASK_ENTRY.data.settings, ...(lane === undefined ? {} : { lane }) } } });
-  const recordOf = (key: string, wave: string | null, plan: string | null, createdAt: string) => ({ id: crypto.randomUUID(), repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt, tag: "truth/t", plan, wave, origin, start: "" });
+  const recordOf = (key: string, wave: string | null, plan: string | null, createdAt: string) => ({ id: crypto.randomUUID(), repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt, tag: "truth/t", plan, wave, origin });
 
   /** Adds the wave's tasks, each with its session of `entries` (its first entry the task's start); answers each task's id and session file by key. */
   type TaskPlan = { key: string; role?: TaskRole; entries: object[] };
@@ -409,7 +409,7 @@ async function timedWave(): Promise<{ wave: string; path: string }> {
   const wave = crypto.randomUUID();
   await createWave({ id: wave, repo, tag: "truth/timed", plan: null, title: "feat: timed", request: "r", branch: "main-timed", target: "main", base: "abc", origin: "s", createdAt: at(0), overrides: {} });
   await appendWaveEvent(wave, { at: at(0), kind: "stage", stage: "building", reason: null });
-  const record = { id: crypto.randomUUID(), repo, branch: "task-t", title: "feat: t", sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt: at(0), tag: "truth/t", plan: null, wave, origin: "s", start: "" };
+  const record = { id: crypto.randomUUID(), repo, branch: "task-t", title: "feat: t", sessionId: `session-${crypto.randomUUID()}`, sessionDir: join(caseDir, "sessions"), createdAt: at(0), tag: "truth/t", plan: null, wave, origin: "s" };
   await appendWaveEvent(wave, { kind: "tasks", tasks: [{ key: "t", title: record.title, request: "do t", after: [], id: record.id }] });
   await writeTask(record);
   const path = writeSession(record, entries);

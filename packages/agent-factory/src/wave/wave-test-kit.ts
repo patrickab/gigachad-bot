@@ -74,7 +74,7 @@ export const taskId = (n: number): string => `40000000-${RUN}-4000-8000-${caseDi
 /** The record of the wave's task `key`, the `n`th: its branch `task-<key>` (not made). */
 export function taskRecord(repo: string, key: string, n: number): TaskRecord {
   const branch = `task-${key}`;
-  return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null, start: "" };
+  return { id: taskId(n), repo, branch, title: `feat: Task ${key}`, sessionId: `session-${RUN}-${caseSerial()}-${key}`, sessionDir: join(caseDir, "sessions"), createdAt: `2026-01-01T00:00:0${n}.000Z`, tag: TAG, plan: null, wave: WAVE(), origin: null };
 }
 
 /** The commits of a branch: `[file, text, message]` each. */

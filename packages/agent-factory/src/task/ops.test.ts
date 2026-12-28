@@ -514,7 +514,7 @@ describe("the task's signal in a Pi process", () => {
     process.env.PI_CODING_AGENT_DIR = join(scratch, `agent-${counter}`);
     const unassign = assignAgentValues({ [AGENT_VALUE.taskSession]: "1", [AGENT_VALUE.agentRole]: "coder", [AGENT_VALUE.taskId]: TASK_ID });
     try {
-      await writeTask({ id: TASK_ID, repo, branch: "task", title: "Add task file", sessionId: `session-${TASK_ID}`, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null, start: "" });
+      await writeTask({ id: TASK_ID, repo, branch: "task", title: "Add task file", sessionId: `session-${TASK_ID}`, sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t", plan: null, wave: null, origin: null });
       const worktree = addTaskWorktree();
       const { session, ctx, append, answer, call, lastState } = piProcess(worktree);
       const isSignalled = () => existsSync(taskChangedPath(TASK_ID));

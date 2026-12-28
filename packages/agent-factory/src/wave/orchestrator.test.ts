@@ -129,7 +129,7 @@ const prose = (text: string, timestamp = "2026-01-01T00:00:30.000Z") => ({ type:
 /** Adds to the wave `waveId` the started task `key`, resting `state`, its coder's report the entry `reported`; `later` entries follow in its session. */
 async function reportedTask(waveId: string, repo: string, key: string, reported: object, state: State, later: object[] = []): Promise<void> {
   const id = crypto.randomUUID();
-  const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null, start: "" };
+  const record = { id, repo, branch: `task-${key}`, title: `feat: ${key}`, sessionId: `session-${id}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: waveId, origin: null };
   await writeTask(record);
   const rested = { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:01:00.000Z", data: { state, round: 1, reason: null } };
   writeSession(record, [TASK_ENTRY, reported, rested, ...later]);
@@ -803,7 +803,7 @@ describe("a finding of a task's review its coder rejected and its reviewer keeps
     git(repo, "commit", "--quiet", "-m", "a");
     git(repo, "checkout", "--quiet", "main");
     const taskId = crypto.randomUUID();
-    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null, start: "" };
+    const record = { id: taskId, repo, branch: "task-a", title: "feat: a", sessionId: `session-${taskId}`, sessionDir: join(caseDir, "sessions"), createdAt: new Date().toISOString(), tag: "plan/w1", plan: null, wave: id, origin: null };
     await writeTask(record);
     const resting = (round: number) => ({ type: "custom", customType: "factory-state", timestamp: new Date().toISOString(), data: { state: "reviewing", round, reason: null } });
     const session = writeSession(record, [TASK_ENTRY, handOverEntry({ findings: [ANSWER] }), resting(2)]);

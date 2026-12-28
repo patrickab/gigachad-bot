@@ -192,7 +192,7 @@ test("the commit_message a coder calls when asked is the commit message, once it
     const worktree = addTaskWorktree();
     const pi = session(worktree);
     const { readTask, writeTask } = await import("../task/tasks.ts");
-    await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "Add task file", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/title", plan: null, wave, origin: null, start: "" });
+    await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "Add task file", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/title", plan: null, wave, origin: null });
     await pi.command(`start ${JSON.stringify({ request: "Add task.txt", title: "Add task file", settings: { branch: "main", maxRounds: 3 }, agents: TASK_AGENTS })}`);
     writeFileSync(join(worktree, "task.txt"), "done\n");
     expect(await pi.boundary()).toBe(true);
@@ -216,7 +216,7 @@ test("a message refused because the wave task is done becomes a note of its wave
   const createdAt = "2026-01-01T00:00:00.000Z";
   await createWave({ id: waveId, repo, tag: "t/done", plan: null, title: "feat: wave", request: "r", branch: "wave", target: "main", base: gitIn(repo, "rev-parse", "main"), origin: null, createdAt, overrides: {} });
   await appendWaveEvent(waveId, { kind: "tasks", tasks: [{ key: "a", id: taskId, title: "feat: add b", request: "do a", after: [], review: false }] });
-  await writeTask({ id: taskId, repo, branch: "task", title: "feat: add b", sessionId: "done-session", sessionDir: scratch, createdAt, tag: "t/done", plan: null, wave: waveId, origin: null, start: "" });
+  await writeTask({ id: taskId, repo, branch: "task", title: "feat: add b", sessionId: "done-session", sessionDir: scratch, createdAt, tag: "t/done", plan: null, wave: waveId, origin: null });
   const pi = session(addTaskWorktree(), [TASK_ENTRY, stateEntry("done")]);
   pi.sessionManager.getSessionId = () => "done-session";
   await pi.emit("session_start");
@@ -471,7 +471,7 @@ describe("how a run ends", () => {
       const worktree = addTaskWorktree();
       const sessionDir = join(factoryHome(), "sessions", "--each--");
       mkdirSync(sessionDir, { recursive: true });
-      await writeTask({ id, repo, branch: "task", title: "Each", sessionId: "test-session", sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/each", plan: null, wave, origin: null, start: "" });
+      await writeTask({ id, repo, branch: "task", title: "Each", sessionId: "test-session", sessionDir, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/each", plan: null, wave, origin: null });
       const pi = session(worktree);
       (pi.sessionManager as { getSessionDir?: () => string }).getSessionDir = () => sessionDir;
       await pi.start();
@@ -597,7 +597,7 @@ describe("a resumed task", () => {
     const { writeTask } = await import("../task/tasks.ts");
     // Null last: the other tests of this file share the session id and read its record.
     for (const [wave, answer] of [["typed-wave", { action: "handled" }], [null, undefined]] as const) {
-      await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "T", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/done", plan: null, wave, origin: null, start: "" });
+      await writeTask({ id: "43000000-0000-4000-8000-0000000000aa", repo, branch: "task", title: "T", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/done", plan: null, wave, origin: null });
       await pi.emit("session_start");
       expect(await pi.emit("input", { text: "one more thing" })).toEqual(answer);
     }
@@ -692,7 +692,7 @@ describe("a wave task's worktree syncs its wave's central branch at turn boundar
     gitIn(repo, "commit", "--quiet", "-m", "notes");
     const { writeTask } = await import("../task/tasks.ts");
     const worktree = addTaskWorktree();
-    await writeTask({ id: `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000002`, repo, branch: "task", title: "Sync", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/sync", plan: null, wave: "sync-wave", origin: null, start: "" });
+    await writeTask({ id: `43000000-${String(counter).padStart(4, "0")}-4000-8000-000000000002`, repo, branch: "task", title: "Sync", sessionId: "test-session", sessionDir: scratch, createdAt: "2026-01-01T00:00:00.000Z", tag: "t/sync", plan: null, wave: "sync-wave", origin: null });
     const pi = session(worktree);
     await pi.start();
     return { worktree, pi };
