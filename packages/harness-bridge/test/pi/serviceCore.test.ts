@@ -1,7 +1,7 @@
 import { afterAll, afterEach, describe, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { existsSync, statSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, rm, utimes, writeFile } from "node:fs/promises";
+import { mkdir, mkdtemp, readdir, readFile, rm, utimes, writeFile } from "node:fs/promises";
 import { createConnection } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -235,7 +235,7 @@ describe("event log", () => {
 });
 
 describe("Pi service core", () => {
-  test("A service start removes the log of a session begun after the change and idle for 7 days, keeps a log from before the change and a recently written one, and a resume from a removed cursor answers cursor_expired while later events are delivered", async () => {
+  test("A service start removes the logs of sessions idle for 7 days, one begun before removal first ran included, keeps a recently written one, and a resume from a removed cursor answers cursor_expired while later events are delivered", async () => {
     const launch = await throwawayLaunch();
     const logs = join(servicePaths(launch.stateDir).events, "sessions");
     const makeIdle = (session: string) => {
@@ -246,6 +246,9 @@ describe("Pi service core", () => {
     await mkdir(launch.stateDir);
     EventLog.open(servicePaths(launch.stateDir).events).append(turnStarted(old!, "1"));
     await makeIdle(old!);
+    // A crash tore its first record, so it holds no sequence number
+    await writeFile(join(logs, "torn.jsonl"), '{"seq');
+    await makeIdle("torn");
 
     const first = await connect(launch);
     await append(first, turnStarted(idle!, "1"));
@@ -255,7 +258,8 @@ describe("Pi service core", () => {
     await makeIdle(idle!);
     const second = await connect(launch);
 
-    expect((await readdir(logs)).sort()).toEqual(["fresh.jsonl", "old.jsonl"]);
+    expect((await readdir(logs)).sort()).toEqual(["fresh.jsonl"]);
+    expect(await readFile(join(servicePaths(launch.stateDir).events, "removed-up-to"), "utf8")).toMatch(/^\d+$/);
     const resumed = take(iterate(second, { session: idle! }, removedCursor), 1);
     expect((await rejection(resumed)).code).toBe("cursor_expired");
     const cursor = await second.call(SESSION_METHODS.currentCursor, { id: idle });
