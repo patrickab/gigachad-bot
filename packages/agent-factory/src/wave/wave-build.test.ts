@@ -17,6 +17,7 @@ import { runWave } from "./wave-runner.ts";
 import { choice } from "./wave-process.ts";
 import * as waveReview from "./wave-review.ts";
 import { handOverEntry } from "../task/core-test-kit.ts";
+import { findingText } from "../task/findings.ts";
 import { stackCommit } from "../task/launch.ts";
 import { requestCancel, writeTask } from "../task/tasks.ts";
 import { runCommand } from "../base/run.ts";
@@ -982,6 +983,15 @@ describe("a wave that stands still", () => {
     block("b", "max_rounds: gates");
     await runWave(WAVE());
     expect([await launchedTurns(), await recordedCauses()]).toEqual([["ruling"], ["task_blocked"]]);
+  }, 30_000);
+
+  test("a ruling on a task out of review rounds is given its recorded findings whole", async () => {
+    await builtWave(true);
+    const finding = { id: "0a1b2c3d", file: "src/a.ts", line: 3, severity: "major" as const, claim: "CLAIM", failing_scenario: "SCENARIO", fix: "FIX" };
+    await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: taskId(2), round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "rejected", status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 1 });
+    block("b", "max_rounds: review");
+    await runWave(WAVE());
+    expect(turnPrompts().join("\n")).toContain(findingText(finding));
   }, 30_000);
 
   test("not once all its tasks are done, plan_complete false: it goes to its review without a turn", async () => {

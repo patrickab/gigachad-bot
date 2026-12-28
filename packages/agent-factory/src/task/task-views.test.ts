@@ -115,6 +115,21 @@ test("the timeline shows a hand-over as the coder's words", async () => {
   expect(entries.at(-1)).toMatchObject({ kind: "coder", data: { text: expect.stringContaining("BUILT") } });
 });
 
+test("the timeline publishes a review's findings of both forms with text, id and claim", async () => {
+  const place = { file: "src/a.ts", line: 3, severity: "minor" };
+  const current = { ...place, id: "0a1b2c3d", claim: "NEW", failing_scenario: null, fix: "fix it" };
+  const older = { ...place, text: "OLD" };
+  const record = fakeRecord(ID_1, caseDir);
+  writeSession(record, [TASK_ENTRY, { type: "custom", customType: "factory-review", timestamp: "t", data: { round: 1, findings: [current, older] } }]);
+
+  const { entries } = await taskTimeline(record, 0);
+
+  expect(entries.at(-1)).toMatchObject({
+    kind: "review",
+    data: { findings: [{ id: "0a1b2c3d", claim: "NEW", text: "NEW\n\nFix: fix it" }, { id: expect.any(String), claim: "OLD", text: "OLD" }] },
+  });
+});
+
 test("a thread's activity is what it did or started on, not what the factory wrote into its log or its running turn", () => {
   const threadMessage = (turn: string, role: string, timestamp: string) => ({ type: "message", turn, timestamp, message: { role, content: [] } });
   const factoryEntry = (customType: string, data: object, timestamp: string) => ({ type: "custom", customType, data, timestamp });

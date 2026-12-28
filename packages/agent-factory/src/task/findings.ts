@@ -48,12 +48,15 @@ function contentText({ claim, failing_scenario, fix }: Finding): string {
   return [claim, ...scenarioPart, ...fixPart].join("\n\n");
 }
 
-const indented = (text: string): string => text.replace(/\n(?=[^\n])/g, "\n  ");
+/** Indents the further lines of `text`, so they stay within the Markdown list item it is written into. */
+export function indentedInItem(text: string): string {
+  return text.replace(/\n(?=[^\n])/g, "\n  ");
+}
 
 /** The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again. */
 export function findingText(finding: Finding): string {
   const place = finding.line === null ? finding.file : `${finding.file}:${finding.line}`;
-  return `- [${finding.severity}] ${place} (finding ${finding.id}): ${indented(contentText(finding))}`;
+  return `- [${finding.severity}] ${place} (finding ${finding.id}): ${indentedInItem(contentText(finding))}`;
 }
 
 /** Whether a ruling closed the finding: no review settles it again. */
@@ -68,7 +71,7 @@ function earlierFindingText({ finding, answer, reason, ruling }: FindingToSettle
   const answerText = answer === null ? "not answered" : `${answer}${reason === null ? "" : `: ${reason}`}`;
   const notes = [`Answer of whoever fixes: ${answerText}`];
   if (ruling !== null) notes.push(`Decision on the dispute: ${ruling.must_fix ? "it has to be fixed" : "closed, nothing to fix"}: ${ruling.reason}`);
-  return [findingText(finding), ...notes.map((note) => indented(`\n${note}`))].join("\n");
+  return [findingText(finding), ...notes.map((note) => indentedInItem(`\n${note}`))].join("\n");
 }
 
 /** The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling. */

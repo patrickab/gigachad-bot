@@ -17,6 +17,7 @@ import type { Item } from "memory-store";
 import type { Brainstorm, PointKind } from "./brainstorm.ts";
 import { storePlanRecord } from "./feedback.ts";
 import { errorText, FactoryError } from "../base/util.ts";
+import { indentedInItem } from "../task/findings.ts";
 import { minorFindings } from "../task/state.ts";
 import { sessionSummary } from "../task/task-views.ts";
 import { tasksWithIds } from "../task/tasks.ts";
@@ -152,7 +153,7 @@ function doneMinorsTasks(view: WaveView, events: readonly WaveEvent[]): { key: s
   return given.filter((task) => isDone(task.key));
 }
 
-const pointLine = (point: Point) => `- [${point.id}] ${point.file ?? ""}${point.line === null ? "" : `:${point.line}`}: ${point.text} (wave ${point.wave})`;
+const pointLine = (point: Point) => `- [${point.id}] ${point.file ?? ""}${point.line === null ? "" : `:${point.line}`}: ${indentedInItem(point.text)} (wave ${point.wave})`;
 
 /** The key of the minors task made for the wave `madeFor`. */
 const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
