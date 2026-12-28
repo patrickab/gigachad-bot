@@ -1,35 +1,37 @@
 # `src/frontend/packages/chat-ui/src/MarkmapDiagram.tsx`
 
-Draws a markmap code fence as a mind map the user can pan and zoom.
+Draws a markmap code fence as a mind map with foldable branches, in a frame that the host supplies.
 
-Markmap turns nested markdown into a mind map. The component works in chat messages and as an attachment on the canvas, where the host can move the map's camera so it follows the canvas zoom.
+Markmap turns nested markdown into a mind map. The component only draws the map: the host's frame decides its size, pan and zoom, and is told where the drawn map lies. Printing a diagram reuses this file's markmap loading, map bounds and color roles.
 
 Consumes:
-- The markmap libraries, loaded only when the first map appears because they are large
-- A `[data-canvas-attachment]` ancestor, which marks canvas use and gives the map its height
-- The host CSS variable `--markmap-height`, 400px when unset, outside the canvas
-- The wait before a changed source is drawn, shared with mermaid diagrams
-- The role colors on `<html>`, read at each draw through `themeColors.ts`: the `theme` prop must be the page's
+- A `Frame` component from the host (contract in `diagramFrame.ts`), which gets the markdown fence, the map's bounds and the svg, and owns size, pan and zoom
+- `code.css`, whose `gc-markmap` rules make the svg a 1px box at the map's origin with visible overflow
+- The role colors on `<html>`, read at each draw through `themeColors.ts`: the `theme` prop must be the page's, and `paletteKey` must change when colors change within a theme
+- The markmap libraries and KaTeX, loaded only when the first map is drawn because they are large
+- The wait before a changed source is drawn, shared with mermaid diagrams: none for the source the component mounted with
 
 Provides:
-- A camera handle for the host: read pan and zoom, or center on a world point
-- The original fence in `data-markdown-source`, so copying a selection yields the source
-- The source as a code block when rendering fails
+- A mind map with all branches open at first, whose bounds are reported to the frame after each layout: new content, a folded branch, a late-sized node
+- The source as a code block when loading or drawing fails
+- The markmap loader, the bounds with their margin and the color role table, which `diagramPrint.ts` uses to draw the same map for paper
 
 Invariants:
-- Only new content is fitted to the frame on the canvas, a resize or theme switch keeps the user's pan and zoom
-- Outside the canvas the map also refits on resize, until the wheel or a pointer press touches it; new content starts the refitting again
-- The frame carries `data-own-wheel`, the literal of the desktop platform's `OWN_WHEEL_ATTRIBUTE`, or Ctrl+wheel over the map zooms the desktop app too
+- Markmap's own fitting, zoom and pan stay off: the frame alone moves the picture
+- The svg stays a point at the map's origin that the map overflows, so the reported bounds are in the frame's picture coordinates and a layout change does not resize or move the svg
+- The frame must keep its child mounted: the markmap instance is created once and stays bound to that svg
+- Bounds equal to the previous ones keep the same object, so the frame does not react to a layout that changed nothing
 
 State:
-- The markmap instance and its svg live in refs, outside React's rendering
+- The markmap instance, its svg, the last reported bounds and the failed flag live in the mounted component; the instance is destroyed on unmount
 
 Facts:
-- A theme change draws the map again with the new role colors
-- The camera is read from the private `__zoom` property d3 stores on the svg
+- The instance's `renderData` is replaced to learn of layouts, because every layout goes through it (source comment)
+- `window.katex` is set on load, or markmap fetches its own KaTeX from a CDN (source comment)
+- `mapBounds` adds a margin for fold points and lines, which markmap's own rectangle does not count
 - A failure is permanent for the mounted component: later code is shown as a code block too
-- While the source grows the frame keeps the map drawn last, or stays empty, instead of showing the source
-- Fitting never zooms below 0.5, so a large map can overflow its frame
+- While a source grows the frame keeps the map drawn last, or gets no bounds yet, instead of showing the source
+- Keeping the camera still when a branch is folded is the host frame's job (`PictureFrame.tsx` does it on a click on a fold point)
 
 ## Directory
 

@@ -1,6 +1,18 @@
 # `src/frontend/lib/domain/factoryNotices.ts`
 
-Reads the factory's notices out of the text its tool server wakes a thread with, which is written for the agent.
+Reads the factory's notices out of the text that woke a thread, so people can read them.
+
+The factory tells a supervising thread its news as plain text, and transcripts store only that text. This file takes it apart into title, facts and body for the thread views, leaving out the lines meant for the agent.
+
+Consumes:
+- The notice format of `packages/agent-factory` (`src/notify/`), which builds the titles and fact labels
+
+Provides:
+- The notices of a transcript item, each with whether it needs attention
+
+Invariants:
+- Only a line's place tells the parts apart, since a verbatim text may hold the same words
+- A title not listed as merely informing needs attention, so a title the factory adds later is shown, never hidden
 
 ## Directory
 

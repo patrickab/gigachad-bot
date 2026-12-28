@@ -11,7 +11,7 @@ Provides:
 
 Facts:
 - The fit is measured from the main area's edges and collapsed widths, so it does not depend on the current fit
-- Besides resize observation it re-measures on DOM mutations, transition and animation ends, and again 400 ms after the last change
+- Besides resize observation it re-measures on DOM mutations, transition and animation ends, and when the bar is shown again
 
 ## Directory
 

@@ -19,6 +19,7 @@ Provides:
 - An announcement when the last tab holding a file lets go of it
 - Tab shortcuts: Alt+T opens, Alt+W closes, Tab and Shift+Tab cycle outside text fields and file trees
 - The start of `switch_tab` (which it also ends), `open_session`, `return_session`, `open_chat`, `open_file`, `open_diff` (a folder diff) and `open_board`; the views end all but the first
+- `onTabsRestored` once the saved tabs are in place
 
 Invariants:
 - The active tab id always names an open tab: tabs and active id are one store and are set together
@@ -27,6 +28,8 @@ Invariants:
 - Each tab's action set must stay stable while the tab shows the same chat: consumers use the actions as effect dependencies
 - A record starts before the state update that shows its content, never in a passive effect: a view with cached content marks its end in the same commit
 - Restoring saved tabs, removing a deleted file's tab and following a move or rename start no record
+- The first commit holds a placeholder tab: what opens something at startup waits for `onTabsRestored`, else it is lost when the stored tabs replace the placeholder
+- The effect that calls `onTabsRestored` stays below the one that calls `onActiveTabChange`, so the listener already knows the tab in front
 
 State:
 - Open tabs and the active tab in sessionStorage under `gigachad:tabs`, suffixed per preview
@@ -43,6 +46,7 @@ Facts:
 - The set of shown tabs grows while rendering, so a tab's content is in the commit that starts its dissolve
 - Saved tabs are restored in a layout effect, because the server renders the initial tab
 - A tab's subtree is keyed by its chat id
+- `MAIN_OPENED_EVENT` is sent for what the user opened in a tab, not for a rename or a first save
 
 ## Directory
 

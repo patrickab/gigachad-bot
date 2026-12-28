@@ -1,6 +1,16 @@
 # `src/frontend/lib/client/api/library.ts`
 
-What the store offers and the owner installed: agents, skills and connectors (contract library-http). Host access only.
+Calls to the store: find, read, install and remove agents, skills and connectors.
+
+Consumes:
+- The backend's `/api/library` routes, open to logins with host access
+
+Provides:
+- Typed item lists, details, install, connector install by URL and removal; a refusal's text can be shown as it is
+
+Facts:
+- The schema's `StoreEntry` only names an item (kind, catalogue, entry); it is not the store window's `StoreEntry` of `features/store`
+- Reading or installing an item that is not installed downloads it first, which can take over a minute
 
 ## Directory
 

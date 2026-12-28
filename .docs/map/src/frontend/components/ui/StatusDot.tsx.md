@@ -7,13 +7,15 @@ Provides:
 - A hollow variant that draws only the ring in the same colour
 - A large variant that marks a supervisor
 - An optional sign inside a dot, for places where colour alone must not tell the state
+- A progress arc around the dot
 
 Invariants:
 - The caller's `className` comes last in the merged classes, so that a size in it wins over the default and the large one
 
 Facts:
-- Hidden from screen readers: the state must also be given as text beside it
+- Hidden from screen readers unless given a `label`: without one the state must also be given as text beside it
 - At its default size a sign inside is too small to read: give a larger size with it
+- With a progress arc, the hollow variant and the sign have no effect
 
 ## Directory
 

@@ -31,7 +31,7 @@ A host view assembles a card for one question and its answer and keeps the open 
 | ------------------------------------------------------- | --- |
 | [`grammars/`](src/grammars.md)                          | Syntax-highlighting grammars for code languages that the app's highlighter does not ship itself. |
 | [`CodeBlock.tsx`](src/CodeBlock.tsx.md)                 | Shows a block of code with syntax colors, line numbers, its language and a copy button. |
-| [`MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md)       | Draws a markmap code fence as a mind map the user can pan and zoom. |
+| [`MarkmapDiagram.tsx`](src/MarkmapDiagram.tsx.md)       | Draws a markmap code fence as a mind map with foldable branches, in a frame that the host supplies. |
 | [`MermaidDiagram.tsx`](src/MermaidDiagram.tsx.md)       | Draws a mermaid code fence as a diagram in the app's colors. |
 | [`Turn.tsx`](src/Turn.tsx.md)                           | Building blocks of the chat's question-and-answer cards: collapsed preview, expanded view and action buttons. |
 | [`code.css`](src/code.css.md)                           | Styles of code blocks, mermaid diagrams and mind maps in chat and documents. |

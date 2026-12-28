@@ -1,6 +1,25 @@
 # `genai-host/src/logins.ts`
 
-The one sign-in flow for everything that needs a login (contracts sign-in, genai-host-routes). It knows no service:…
+HTTP routes that list, sign in to and sign out of everything that needs a login, through one flow of questions.
+
+Each kind of login, such as a model provider or a connector, plugs into the same flow, so the app needs one sign-in dialog. The flows under way are kept in memory only.
+
+Consumes:
+- harness-bridge's login kinds
+
+Provides:
+- The /logins routes: list, start a sign-in flow, read, answer and cancel it, and sign out
+
+Invariants:
+- No route, log or error may hold what the owner entered
+- An error of a login kind other than `SignInRefused` is neither shown nor logged with its text, because it can quote a login
+- One flow runs per login: a new one cancels the older ones and waits for them to end, since two would listen on the same port
+
+State:
+- Flows in memory; an ended one is forgotten after 10 minutes, a running one fails after 30 minutes
+
+Facts:
+- server.ts serves /logins/renew itself and puts every /logins route behind the full token
 
 ## Directory
 
