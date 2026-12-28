@@ -11,7 +11,7 @@
 - [`src/backend/http_plumbing.py`](../http_plumbing.py.md)
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/backend/routes/deps.py`](deps.py.md)
-- [`src/lib/model_access/genai_host.py`](../../lib/model_access/genai_host.py.md)
+- [`src/lib/foundation/upstream.py`](../../lib/foundation/upstream.py.md)
 - [`src/lib/threads/scheduled_tasks.py`](../../lib/threads/scheduled_tasks.py.md)
 - [`src/lib/threads/task_scheduler.py`](../../lib/threads/task_scheduler.py.md)
 

@@ -6,25 +6,28 @@ Entry: Detached process of one scout: `bun scout-runner.ts <scout dir>`
 A scout is a read-only agent that explores a repository for a caller; one of role scout writes the repository map as it goes, one of role explainer does not. Starting a scout spawns this process detached, so it outlives the caller's turn. It runs the agent on a snapshot of the caller's folder, or on the commit the request named, and ends the scout as done, failed or cancelled.
 
 Consumes:
-- The scout's declaration in its directory, its role among it
+- The scout's declaration in its directory, its role and the name of its answer's contract among it
 - The git ref holding the commit of the scout's folder: a snapshot of the caller's folder, uncommitted files included, or the named commit
 - The wave of the caller, itself or through its task, for the scout's run facts
+- The report the thread hands over with `submit_report`, which is required of both roles; where the declaration names a contract, the same call carries the `answer`
 
 Provides:
 - `report.md` with the agent's report and a MEMORY section listing the map entries it wrote
+- `answer.json` with the answer as handed over, where a contract was named
 - A final scout state, also when the run throws
 
 Invariants:
 - At most `SCOUT_LIMIT` scouts of one caller run at a time; counting and taking a place happen under the caller's queue lock
 - The runner deletes the snapshot ref when its work ends, after an error or a cancel too; a runner that is killed outright leaves the ref behind
 - The MEMORY section comes from the log of accepted map writes, never from the model
-- A run that settles without a report counts as failed
+- The answer and the report are written before the state becomes `done`
 
 State:
-- `prompt.md`, `report.md` and the session folder inside the scout's directory
+- `prompt.md`, `report.md`, `answer.json` and the session folder inside the scout's directory
 
 Facts:
-- The declaration's role picks the brief's parts from the role table, the agent's tools and the description of its answer
+- The declaration's role picks the brief's parts from the role table and the agent's tools
+- A settled run without an accepted report counts as failed, with the refusal or a changed folder named as the reason; final message text is not the report
 - A scout at a named commit is briefed to write the notes its concern asks for; one on a folder snapshot to write the note of every file it reads
 - A stop signal alone does not end the wait for a free place: the wait ends when the scout's state is final, which a cancel records first
 - The brief is sent as the message itself; `prompt.md` is only the record
@@ -44,7 +47,6 @@ Facts:
 - [`packages/agent-factory/src/agents/prompts.ts`](prompts.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](role-child.ts.md)
 - [`packages/agent-factory/src/agents/scouts.ts`](scouts.ts.md)
-- [`packages/agent-factory/src/agents/subagents.ts`](subagents.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/git.ts`](../base/git.ts.md)
@@ -58,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:44-54` |
+| [`scoutBrief`](#interface-scoutBrief) | function | ×0 | ×0 | The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the… | `packages/agent-factory/src/agents/scout-runner.ts:45-55` |
 
 <a id="interface-scoutBrief"></a>
 
-**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:44-54` · function · ×0 files · ×0 uses
+**`scoutBrief`** · `packages/agent-factory/src/agents/scout-runner.ts:45-55` · function · ×0 files · ×0 uses
 
 ```ts
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }>

@@ -7,6 +7,7 @@ Has agents examine a repository's folders for mixed concerns and missing boundar
 Consumes:
 - Coupling facts from imports and git history
 - The recorded scout runs, which survive an abort and retry missed folders once
+- The agents' answer contract `code_findings`, by which each scout's answer is asked and read
 - A started exploration that takes the findings
 - The rules on findings, among them those on findings already known
 
@@ -37,6 +38,7 @@ Facts:
 
 ## Imports
 
+- [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/coupling.ts`](coupling.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/findings.ts`](findings.ts.md)
 - [`packages/memory-store/ts/repo_map/explore/recorded-jobs.ts`](recorded-jobs.ts.md)
@@ -45,7 +47,6 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](../notes/snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/measure.ts`](../scouting/measure.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/pack.ts`](../scouting/pack.ts.md)
-- [`packages/memory-store/ts/repo_map/scouting/report-block.ts`](../scouting/report-block.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/report-lines.ts`](../scouting/report-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/scout-rounds.ts`](../scouting/scout-rounds.ts.md)
 - [`packages/memory-store/ts/repo_map/scouting/split.ts`](../scouting/split.ts.md)
@@ -60,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:44-51` |
+| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:45-52` |
 
 <a id="interface-decouplingPass"></a>
 
-**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:44-51` · constant · ×1 files · ×1 uses
+**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:45-52` · constant · ×1 files · ×1 uses
 
 ```ts
 export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome>

@@ -75,7 +75,7 @@ A launch first queues for a folder, or takes one at once when its parent waits f
 | [`pinnedSlot`](pool/pi-slots.ts.md#interface-pinnedSlot) | function | ×2 | ×2 | The slot pinned to `owner`; null when none. | `packages/agent-factory/src/pool/pi-slots.ts:198-201` |
 | [`stuckTests`](pool/test-streaks.ts.md#interface-stuckTests) | function | ×2 | ×2 | The open streaks of `commands` (any tasks, any order) that reached a report, one per task and test. | `packages/agent-factory/src/pool/test-streaks.ts:17-38` |
 | [`AGENT_BROWSER`](pool/app-claims.ts.md#interface-AGENT_BROWSER) | constant | ×1 | ×1 |  | `packages/agent-factory/src/pool/app-claims.ts:30` |
-| [`RunEnd`](pool/launch-record.ts.md#interface-RunEnd) | interface | ×1 | ×3 |  | `packages/agent-factory/src/pool/launch-record.ts:25-28` |
+| [`RunEnd`](pool/launch-record.ts.md#interface-RunEnd) | interface | ×1 | ×5 |  | `packages/agent-factory/src/pool/launch-record.ts:25-28` |
 | [`ThreadMeasurement`](pool/agent-usage.ts.md#interface-ThreadMeasurement) | interface | ×1 | ×1 |  | `packages/agent-factory/src/pool/agent-usage.ts:19-28` |
 | [`acquireReadingFolder`](pool/reading-folders.ts.md#interface-acquireReadingFolder) | function | ×1 | ×1 | A lease on a reading folder of `repo` whose files are exactly `commit`; null when `stop()` turned true while queued. A… | `packages/agent-factory/src/pool/reading-folders.ts:54-65` |
 | [`appLines`](pool/app-claims.ts.md#interface-appLines) | function | ×1 | ×2 |  | `packages/agent-factory/src/pool/app-claims.ts:65-67` |
@@ -242,7 +242,7 @@ The open streaks of `commands` (any tasks, any order) that reached a report, one
 export const AGENT_BROWSER
 ```
 
-**`RunEnd`** · `packages/agent-factory/src/pool/launch-record.ts:25-28` · interface · ×1 files · ×3 uses
+**`RunEnd`** · `packages/agent-factory/src/pool/launch-record.ts:25-28` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface RunEnd

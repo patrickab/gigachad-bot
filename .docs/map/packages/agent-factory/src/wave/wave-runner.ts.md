@@ -16,10 +16,11 @@ Provides:
 - Each look, whatever the stage, first completes the cancels asked for the wave's tasks whose caller died; a failed one is logged and stays asked for
 - A wave blocked by gates is retried once the first passing gate proof of its repository target's or its own target's tip ended after the block
 - The upstreams are read once per look and handed to the step; a cancelled or deleted one is noted to the supervisor once and never ends the wave
+- A final review's rejection that was recorded without a stage change gets the orchestrator's ruling on its disputed findings, and the look after it moves the stage by what is left, also in a new runner
 - Limits its steps ran into are recorded as timeout events in the wave's log
 - A report of its repository target as moved when that target or, while the wave takes merges, its own branch has another tip than at this runner's last report
 - One `plan_failed` note to the supervisor when the plan stage of a final wave misses a record, such as the plan's in the brainstorm
-- One note to the supervisor per block when a ruling on the wave waits only for the unreachable message pools; the runner looks again until it can rule
+- One note to the supervisor per stage event when a ruling on the wave waits only for the unreachable message pools; the runner looks again until it can rule
 - One hint to the message pools, on its first look at an ended orchestrated wave, that undelivered messages to its orchestrator go back now; a failure is only logged
 
 Invariants:
@@ -66,8 +67,10 @@ Facts:
 - [`packages/agent-factory/src/plan/plan-state.ts`](../plan/plan-state.ts.md)
 - [`packages/agent-factory/src/plan/plan-store.ts`](../plan/plan-store.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](../task/findings.ts.md)
 - [`packages/agent-factory/src/views/plan-answer.ts`](../views/plan-answer.ts.md)
 - [`packages/agent-factory/src/views/plan-card.ts`](../views/plan-card.ts.md)
+- [`packages/agent-factory/src/wave/finding-rulings.ts`](finding-rulings.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 - [`packages/agent-factory/src/wave/wave-build.ts`](wave-build.ts.md)
 - [`packages/agent-factory/src/wave/wave-links.ts`](wave-links.ts.md)
@@ -89,11 +92,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:305-340` |
+| [`runWave`](#interface-runWave) | function | ×0 | ×0 |  | `packages/agent-factory/src/wave/wave-runner.ts:321-356` |
 
 <a id="interface-runWave"></a>
 
-**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:305-340` · function · ×0 files · ×0 uses
+**`runWave`** · `packages/agent-factory/src/wave/wave-runner.ts:321-356` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runWave(id: string): Promise<number>

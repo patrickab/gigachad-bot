@@ -8,7 +8,7 @@
  */
 import { getMarkdownTheme, type ExtensionAPI, type Theme, type ToolRenderResultOptions } from "@earendil-works/pi-coding-agent";
 import { Markdown, Text, truncateToWidth, wrapTextWithAnsi, type Component } from "@earendil-works/pi-tui";
-import { readSeverity, SEVERITIES, type Severity } from "agent-definitions/contracts";
+import { findSeverity, SEVERITIES, type Severity } from "agent-definitions/contracts";
 import { BRAINSTORM_DIFF, type CardFinding, type CardTask, type FactoryCard } from "../base/card.ts";
 import { dollars, duration, splitTitle } from "../base/util.ts";
 
@@ -34,13 +34,16 @@ export interface CardRenderOptions {
   hint?: string;
 }
 
-/** A `FactoryCard` of version 1 in `value`, its severities read, else undefined: a renderer ignores what it does not know. */
+/** A `FactoryCard` of version 1 in `value`, else undefined: a renderer ignores what it does not know, also a finding of an unknown severity. */
 export function asCard(value: unknown): FactoryCard | undefined {
   if (typeof value !== "object" || value === null) return undefined;
   const card = value as Partial<FactoryCard>;
   const isKnownCard = card.v === 1 && typeof card.title === "string" && typeof card.kind === "string";
   if (!isKnownCard) return undefined;
-  const findings = card.findings?.map((finding) => ({ ...finding, severity: readSeverity(finding.severity) }));
+  const findings = card.findings?.flatMap((finding) => {
+    const severity = findSeverity(finding.severity);
+    return severity === undefined ? [] : [{ ...finding, severity }];
+  });
   return { ...(card as FactoryCard), ...(findings === undefined ? {} : { findings }) };
 }
 

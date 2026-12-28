@@ -43,6 +43,7 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/factory/AgentPage.tsx`](../../features/factory/AgentPage.tsx.md)
+- [`src/frontend/features/factory/panel/InsightHandOvers.tsx`](../../features/factory/panel/InsightHandOvers.tsx.md)
 - [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/mapAgentView.ts`](../../features/factory/panel/mapAgentView.ts.md)
 - [`src/frontend/features/factory/panel/useSessionWaves.ts`](../../features/factory/panel/useSessionWaves.ts.md)
@@ -53,16 +54,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:915-920` |
+| [`parseFactoryAnswer`](#interface-parseFactoryAnswer) | function | ×6 | ×6 | Checks a factory answer against the types this frontend knows; never throws. `waveListParts`: the `parts` a… | `src/frontend/lib/domain/factoryAnswers.ts:933-938` |
 | [`FactoryAnswers`](#interface-FactoryAnswers) | interface | ×3 | ×3 |  | `src/frontend/lib/domain/factoryAnswers.ts:19-23` |
-| [`FactoryInsights`](#interface-FactoryInsights) | type | ×1 | ×5 | The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. | `src/frontend/lib/domain/factoryAnswers.ts:18` |
+| [`FactoryInsights`](#interface-FactoryInsights) | type | ×2 | ×6 | The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. | `src/frontend/lib/domain/factoryAnswers.ts:18` |
 | [`FactoryAnswerAction`](#interface-FactoryAnswerAction) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:15-16` |
 | [`KNOWN_ANSWER_VERSIONS`](#interface-KNOWN_ANSWER_VERSIONS) | constant | ×0 | ×0 | The answer version this frontend understands, per action. | `src/frontend/lib/domain/factoryAnswers.ts:25-28` |
 | [`ParsedAnswer`](#interface-ParsedAnswer) | type | ×0 | ×0 |  | `src/frontend/lib/domain/factoryAnswers.ts:29` |
 
 <a id="interface-parseFactoryAnswer"></a>
 
-**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:915-920` · function · ×6 files · ×6 uses
+**`parseFactoryAnswer`** · `src/frontend/lib/domain/factoryAnswers.ts:933-938` · function · ×6 files · ×6 uses
 
 ```ts
 export function parseFactoryAnswer<A extends FactoryAnswerAction>(action: A, value: unknown, waveListParts?: readonly WavesListPart[]): ParsedAnswer<FactoryAnswers[A]>
@@ -80,7 +81,7 @@ export interface FactoryAnswers
 
 <a id="interface-FactoryInsights"></a>
 
-**`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:18` · type · ×1 files · ×5 uses
+**`FactoryInsights`** · `src/frontend/lib/domain/factoryAnswers.ts:18` · type · ×2 files · ×6 uses
 
 ```ts
 export type FactoryInsights

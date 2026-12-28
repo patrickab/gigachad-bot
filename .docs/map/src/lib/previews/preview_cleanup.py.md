@@ -27,6 +27,7 @@ Facts:
 
 - [`src/lib/factory_client/factory_cli.py`](../factory_client/factory_cli.py.md)
 - [`src/lib/factory_client/factory_workspaces.py`](../factory_client/factory_workspaces.py.md)
+- [`src/lib/factory_client/generated_models.py`](../factory_client/generated_models.py.md)
 - [`src/lib/foundation/background.py`](../foundation/background.py.md)
 - [`src/lib/previews/app_slots.py`](app_slots.py.md)
 - [`src/lib/previews/preview_runtime.py`](preview_runtime.py.md)
@@ -40,45 +41,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`APP_SLOTS_SECONDS`](#interface-APP_SLOTS_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:31` |
-| [`ListedTask`](#interface-ListedTask) | class | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:36-37` |
-| [`ListedTasks`](#interface-ListedTasks) | class | ×0 | ×0 | The factory's `tasks.list` answer. | `src/lib/previews/preview_cleanup.py:40-43` |
-| [`PREVIEW_MAX_AGE_SECONDS`](#interface-PREVIEW_MAX_AGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:33` |
-| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:30` |
-| [`clean_up_forever`](#interface-clean_up_forever) | function | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:131-132` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:28` |
-| [`maintain_app_slots_forever`](#interface-maintain_app_slots_forever) | function | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:140-141` |
-| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep. | `src/lib/previews/preview_cleanup.py:46-72` |
+| [`APP_SLOTS_SECONDS`](#interface-APP_SLOTS_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:30` |
+| [`PREVIEW_MAX_AGE_SECONDS`](#interface-PREVIEW_MAX_AGE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:32` |
+| [`SWEEP_SECONDS`](#interface-SWEEP_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:29` |
+| [`clean_up_forever`](#interface-clean_up_forever) | function | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:121-122` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:27` |
+| [`maintain_app_slots_forever`](#interface-maintain_app_slots_forever) | function | ×0 | ×0 |  | `src/lib/previews/preview_cleanup.py:130-131` |
+| [`sweep`](#interface-sweep) | function | ×0 | ×0 | Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep. | `src/lib/previews/preview_cleanup.py:35-62` |
 
 <a id="interface-APP_SLOTS_SECONDS"></a>
 
-**`APP_SLOTS_SECONDS`** · `src/lib/previews/preview_cleanup.py:31` · constant · ×0 files · ×0 uses
+**`APP_SLOTS_SECONDS`** · `src/lib/previews/preview_cleanup.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 APP_SLOTS_SECONDS
 ```
 
-<a id="interface-ListedTask"></a>
-
-**`ListedTask`** · `src/lib/previews/preview_cleanup.py:36-37` · class · ×0 files · ×0 uses
-
-```python
-class ListedTask(BaseModel)
-```
-
-<a id="interface-ListedTasks"></a>
-
-**`ListedTasks`** · `src/lib/previews/preview_cleanup.py:40-43` · class · ×0 files · ×0 uses
-
-```python
-class ListedTasks(BaseModel)
-```
-
-The factory's `tasks.list` answer.
-
 <a id="interface-PREVIEW_MAX_AGE_SECONDS"></a>
 
-**`PREVIEW_MAX_AGE_SECONDS`** · `src/lib/previews/preview_cleanup.py:33` · constant · ×0 files · ×0 uses
+**`PREVIEW_MAX_AGE_SECONDS`** · `src/lib/previews/preview_cleanup.py:32` · constant · ×0 files · ×0 uses
 
 ```python
 PREVIEW_MAX_AGE_SECONDS
@@ -86,7 +67,7 @@ PREVIEW_MAX_AGE_SECONDS
 
 <a id="interface-SWEEP_SECONDS"></a>
 
-**`SWEEP_SECONDS`** · `src/lib/previews/preview_cleanup.py:30` · constant · ×0 files · ×0 uses
+**`SWEEP_SECONDS`** · `src/lib/previews/preview_cleanup.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 SWEEP_SECONDS
@@ -94,7 +75,7 @@ SWEEP_SECONDS
 
 <a id="interface-clean_up_forever"></a>
 
-**`clean_up_forever`** · `src/lib/previews/preview_cleanup.py:131-132` · function · ×0 files · ×0 uses
+**`clean_up_forever`** · `src/lib/previews/preview_cleanup.py:121-122` · function · ×0 files · ×0 uses
 
 ```python
 async def clean_up_forever() -> None
@@ -102,7 +83,7 @@ async def clean_up_forever() -> None
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/previews/preview_cleanup.py:28` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/previews/preview_cleanup.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -110,7 +91,7 @@ log
 
 <a id="interface-maintain_app_slots_forever"></a>
 
-**`maintain_app_slots_forever`** · `src/lib/previews/preview_cleanup.py:140-141` · function · ×0 files · ×0 uses
+**`maintain_app_slots_forever`** · `src/lib/previews/preview_cleanup.py:130-131` · function · ×0 files · ×0 uses
 
 ```python
 async def maintain_app_slots_forever() -> None
@@ -118,7 +99,7 @@ async def maintain_app_slots_forever() -> None
 
 <a id="interface-sweep"></a>
 
-**`sweep`** · `src/lib/previews/preview_cleanup.py:46-72` · function · ×0 files · ×0 uses
+**`sweep`** · `src/lib/previews/preview_cleanup.py:35-62` · function · ×0 files · ×0 uses
 
 ```python
 async def sweep() -> int

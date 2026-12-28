@@ -727,7 +727,7 @@ async def start_review(
 
     After the landing the agent is woken with its notes *after_merge*: to go on in a fresh worktree with *new_worktree*, else
     to report from the main checkout. `ReviewLimitReached` after `MAX_REVIEWS` since the user last had a say,
-    `DisputeUndecided` while the user has to decide on a finding of the last review.
+    `DisputeUndecided` while the user has to decide on a finding of the last one.
     """
     binding = await _require_binding(pool, thread_id)
     number = await asyncio.to_thread(workspace_follow_up_store.review_rounds, pool, thread_id) + 1

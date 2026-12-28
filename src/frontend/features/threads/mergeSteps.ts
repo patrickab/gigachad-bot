@@ -56,16 +56,16 @@ function fixNote({ fix, findings }: ReviewRound): string {
   return counts.join(", ")
 }
 
-/** `isOver`: a later review or the merge came after the round, so neither its fix nor a decision on it is awaited any more. */
-function roundSteps(round: ReviewRound, isOver: boolean, isAgentWorking: boolean): RoundStep[] {
-  const undecidedIds = isOver ? [] : round.findings.filter((finding) => finding.is_disputed).map(({ id }) => id)
+/** `isFollowedByNextStep`: a later review or the merge came after the round, so neither its fix nor a decision on it is awaited any more. */
+function roundSteps(round: ReviewRound, isFollowedByNextStep: boolean, isAgentWorking: boolean): RoundStep[] {
+  const undecidedIds = isFollowedByNextStep ? [] : round.findings.filter((finding) => finding.is_disputed).map(({ id }) => id)
   const review: RoundStep = {
     key: `review-${round.number}`, kind: "review", name: "Review", round, undecidedIds, note: reviewNote(round, undecidedIds.length > 0), took: tookBetween(round.started_at, round.ended_at),
     state: round.state === "failed" ? "failed" : round.state,
   }
   const needsFix = round.state === "done" && round.verdict === "changes"
   if (!needsFix && !round.fix) return [review]
-  const state = round.fix || isOver ? "done" : isAgentWorking ? "running" : "waiting"
+  const state = round.fix || isFollowedByNextStep ? "done" : isAgentWorking ? "running" : "waiting"
   return [review, { key: `fix-${round.number}`, kind: "fix", name: "Fix", round, undecidedIds, state, note: fixNote(round), took: tookBetween(round.ended_at, round.fixed_at) }]
 }
 

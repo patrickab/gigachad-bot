@@ -25,21 +25,22 @@ At start, `server.ts` loads two access tokens, opens the tool server on a port o
 
 ## Contents
 
-| Name                                        | Description |
-| ------------------------------------------- | --- |
-| [`engine/`](src/engine.md)                  | Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events. |
-| [`gateway/`](src/gateway.md)                | Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota. |
-| [`memory/`](src/memory.md)                  | HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them. |
-| [`tools/`](src/tools.md)                    | The tools gigachad gives its agents (browser, terminal, web search, notes, memory and more) and the server for them. |
-| [`zettelkasten/`](src/zettelkasten.md)      | Stores and searches the user's notes (zettelkasten), Markdown files on disk, and serves them to the app. |
-| [`auth.ts`](src/auth.ts.md)                 | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
-| [`explainers.ts`](src/explainers.ts.md)     | Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings. |
-| [`explorations.ts`](src/explorations.ts.md) | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |
-| [`factoryCli.ts`](src/factoryCli.ts.md)     | Runs actions of the agent factory through its command line, for factory grants and finding explainers. |
-| [`json.ts`](src/json.ts.md)                 | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
-| [`library.ts`](src/library.ts.md)           | Serves the store over HTTP: searches, installs and removes agents, skills and connectors. |
-| [`logins.ts`](src/logins.ts.md)             | HTTP routes that list, sign in to and sign out of everything that needs a login, through one flow of questions. |
-| [`server.ts`](src/server.ts.md)             | Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory. |
+| Name                                            | Description |
+| ----------------------------------------------- | --- |
+| [`engine/`](src/engine.md)                      | Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events. |
+| [`gateway/`](src/gateway.md)                    | Serves language models to the app through an OpenAI-style HTTP API: chat completions, model list and provider quota. |
+| [`memory/`](src/memory.md)                      | HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them. |
+| [`tools/`](src/tools.md)                        | The tools gigachad gives its agents (browser, terminal, web search, notes, memory and more) and the server for them. |
+| [`zettelkasten/`](src/zettelkasten.md)          | Stores and searches the user's notes (zettelkasten), Markdown files on disk, and serves them to the app. |
+| [`answer-schemas.ts`](src/answer-schemas.ts.md) | The shapes of the answers genai-host gives the backend. `PYTHON_MODELS` names those the backend's Python models are… |
+| [`auth.ts`](src/auth.ts.md)                     | Access control of genai-host: creates its two bearer tokens and checks every request to its main port against them. |
+| [`explainers.ts`](src/explainers.ts.md)         | Lets genai-host wake the agent factory's finding explainer or request a clean-up of a repository's findings. |
+| [`explorations.ts`](src/explorations.ts.md)     | HTTP routes of the app's Findings panel, answered from memory-store's exploration library. |
+| [`factoryCli.ts`](src/factoryCli.ts.md)         | Runs actions of the agent factory through its command line, for factory grants and finding explainers. |
+| [`json.ts`](src/json.ts.md)                     | Shared helpers of genai-host for checking JSON values and keeping small state files safely on disk. |
+| [`library.ts`](src/library.ts.md)               | Serves the store over HTTP: searches, installs and removes agents, skills and connectors. |
+| [`logins.ts`](src/logins.ts.md)                 | HTTP routes that list, sign in to and sign out of everything that needs a login, through one flow of questions. |
+| [`server.ts`](src/server.ts.md)                 | Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory. |
 
 ## Entry points
 

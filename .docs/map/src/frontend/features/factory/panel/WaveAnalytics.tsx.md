@@ -38,6 +38,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightBlockers.tsx`](InsightBlockers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightCharts.tsx`](InsightCharts.tsx.md)
 - [`src/frontend/features/factory/panel/InsightContext.tsx`](InsightContext.tsx.md)
+- [`src/frontend/features/factory/panel/InsightHandOvers.tsx`](InsightHandOvers.tsx.md)
 - [`src/frontend/features/factory/panel/InsightRuntime.tsx`](InsightRuntime.tsx.md)
 - [`src/frontend/features/factory/panel/InsightSpecifications.tsx`](InsightSpecifications.tsx.md)
 - [`src/frontend/features/factory/panel/InsightStandstills.tsx`](InsightStandstills.tsx.md)
@@ -60,11 +61,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:61-91` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

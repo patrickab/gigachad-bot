@@ -64,7 +64,8 @@ Facts:
 - A change below genai-host/ or pi-extensions/ reaches types and genai-host; genai-host/test/noteLinkCases.json also reaches the frontend, whose test imports it, and genai-host/src/tools/chatTools.ts also python, whose test reads it
 - A change of a src/frontend/lib/__tests__/*Cases.json file or of features/chat/__tests__/attachedFilesCases.json, cases the frontend's and the Python tests share, reaches python besides lint, types and frontend
 - A change of src/frontend/components/content/HtmlFrame.tsx also reaches python, whose test compares its content policy with the widget page's
-- With --changed, a change under genai-host or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects; a change under pi-extensions alone type-checks only its own project
+- A change of src/c4/layout.ts also reaches the frontend, whose test compares its frame sizes with the diagram service's
+- With --changed, a change under genai-host, pi-extensions or packages, or of a .ts or .json file below perf/ or agents/, type-checks both the genai-host and the pi-extensions projects
 - --affected does not narrow the TypeScript projects and packages that types checks, unless the change reaches no step beside ty's baseline
 - The map explorer's page/zoom.ts and visualize/styles.css also reach the frontend, whose tests compare them with the web app's: a change of styles.css runs every frontend test with --changed, and one of zoom.ts type-checks the frontend
 

@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:50-190` |
+| [`BRAINSTORM`](#interface-BRAINSTORM) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-brainstorm.ts:50-188` |
 
 <a id="interface-BRAINSTORM"></a>
 
-**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:50-190` · constant · ×0 files · ×0 uses
+**`BRAINSTORM`** · `packages/agent-factory/src/actions/actions-brainstorm.ts:50-188` · constant · ×0 files · ×0 uses
 
 ```ts
 export const BRAINSTORM

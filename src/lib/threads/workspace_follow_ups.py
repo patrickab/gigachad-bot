@@ -1,6 +1,7 @@
 """Carries on by itself what a review, merge or worktree request started, until it is done or left to the user.
 
 - Hands a review's result, a failed merge or a conflict to the thread's agent
+- A rejection the reviewer did not accept is put to the user before the next review
 - Starts a scheduled merge once the worktree is idle, and wakes the agent after it
 - Keeps the open workspaces up with their target branches and parks unused ones
 """

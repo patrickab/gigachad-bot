@@ -9427,7 +9427,8 @@ export interface components {
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch.
+         * @description The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+         *     on the branch.
          */
         WorkspaceLanding: {
             /** Ok */

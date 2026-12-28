@@ -1,5 +1,6 @@
 // The tools with which a thread's agent has its own workspace reviewed and merged by the factory, or asks for a worktree.
 // Each returns at once: a review's result arrives later as context, a merge or a new worktree follows the agent's turn.
+// `report_fixes` answers each finding by its id and passes on the user's rulings on disputed ones.
 import { findingAnswer, findingRuling } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
 import { arr, obj, opt, str, type Static } from "harness-bridge/schema";

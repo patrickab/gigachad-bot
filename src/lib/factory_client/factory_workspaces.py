@@ -92,7 +92,8 @@ class WorkspaceConflict(BaseModel):
 
 
 class WorkspaceLanding(BaseModel):
-    """The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch."""
+    """The outcome of the workspace's last landing as one flat object; `detail` of a successful one says what stayed
+    on the branch."""
 
     ok: bool
     commit: str | None
@@ -181,7 +182,6 @@ def _finding_line_parts(line: str) -> dict[str, str | None]:
 
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
-    """The branches a workspace of the repository *repo* lies in can start from."""
     return factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
 
 

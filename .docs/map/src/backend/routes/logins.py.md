@@ -12,6 +12,7 @@
 - [`src/backend/identity.py`](../identity.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../../lib/machine_sync/login_sync.py.md)
 - [`src/lib/model_access/genai_host.py`](../../lib/model_access/genai_host.py.md)
+- [`src/lib/model_access/generated_models.py`](../../lib/model_access/generated_models.py.md)
 - [`src/lib/storage/postgres_pool.py`](../../lib/storage/postgres_pool.py.md)
 
 ## Imported by

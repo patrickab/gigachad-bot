@@ -7,19 +7,19 @@ When a workspace (a long-lived branch and folder for an agent outside the factor
 Consumes:
 - A reading folder (a leased folder for read-only agents) the caller holds, already at a detached checkout of the change
 - The repository's resolved model settings: the committer runs on the scout role's tier, it has no setting of its own
-- The role-child runner for the agent record, the rerun after a rate limit and the thread revoke
-- The caller's fallback title, used when the answer holds no valid commit message
+- The role-child runner for the agent record, the rerun after a rate limit, the thread revoke and the `commit_message` hand-over
+- The caller's fallback title, used when no message is accepted
 
 Provides:
 - One committer run per call: a commit message or null, plus the launch and usage for cost accounting
-- The message carries the change's changelog entry when the agent wrote one below it, also when the message itself was invalid and the fallback title stands in
+- The message carries the change's changelog entry when the agent handed one over
 
 Invariants:
 - A message is returned only from a run that settled, was not cancelled, edited no file and did not end on a rate limit
 
 Facts:
 - The diff in the prompt is cut at 100,000 characters, so the message for a larger change rests on part of it
-- The answer is the thread's handoff; a run without one gives the fallback
+- A handed-over message that breaks a rule is refused with the reason and can be corrected; without an accepted one a clean run gives the fallback title with an empty body
 - A null message is a normal outcome, not an error: usage is still reported, but only that of the last run after rate-limit reruns, and none when cancelled during the wait for a rerun
 
 ## Directory
@@ -48,13 +48,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:59-85` |
-| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:35-49` |
-| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:51-56` |
+| [`writeCommitMessage`](#interface-writeCommitMessage) | function | ×1 | ×1 | One run of the committer on `input.diff`: its message, the launch it ran with and the usage of its messages. | `packages/agent-factory/src/task/commit-writer.ts:53-79` |
+| [`CommitWriterLaunch`](#interface-CommitWriterLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:29-43` |
+| [`CommitWriterRun`](#interface-CommitWriterRun) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/commit-writer.ts:45-50` |
 
 <a id="interface-writeCommitMessage"></a>
 
-**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:59-85` · function · ×1 files · ×1 uses
+**`writeCommitMessage`** · `packages/agent-factory/src/task/commit-writer.ts:53-79` · function · ×1 files · ×1 uses
 
 ```ts
 export async function writeCommitMessage(input: CommitWriterLaunch): Promise<CommitWriterRun>
@@ -64,7 +64,7 @@ One run of the committer on `input.diff`: its message, the launch it ran with an
 
 <a id="interface-CommitWriterLaunch"></a>
 
-**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:35-49` · interface · ×0 files · ×0 uses
+**`CommitWriterLaunch`** · `packages/agent-factory/src/task/commit-writer.ts:29-43` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterLaunch
@@ -72,7 +72,7 @@ export interface CommitWriterLaunch
 
 <a id="interface-CommitWriterRun"></a>
 
-**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:51-56` · interface · ×0 files · ×0 uses
+**`CommitWriterRun`** · `packages/agent-factory/src/task/commit-writer.ts:45-50` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommitWriterRun

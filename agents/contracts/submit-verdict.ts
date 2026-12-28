@@ -11,9 +11,18 @@ const SUBMIT_VERDICT_SCHEMA = obj({
       severity,
       claim: str({ minLength: 1, description: "What is wrong, precise and technical: read by the agent that fixes it and by the next reviewer, and translated for the user" }),
       failing_scenario: opt(
-        str({ description: "How it fails, for the agent that fixes it: the executed scenario where there is one, for a structure finding its concrete cost. A finding that rejects is refused without it" }),
+        str({
+          description:
+            "How it fails, for the agent that fixes it: the executed scenario where there is one, for a structure or efficiency finding its concrete cost, " +
+            "for behaviour that fails in the preview the steps you took and what you saw. A finding that rejects is refused without it",
+        }),
       ),
-      fix: str({ description: "The smallest fix, for the agent that applies it. A blank one is refused" }),
+      fix: str({
+        description:
+          "The smallest fix, for the agent that applies it. A blank one is refused. A structure finding names what to use or change: the helper to reuse with its path, " +
+          "the abstraction and where it belongs, the module, the split, the better name, or what to remove. For an improvement that is not worth its complexity it is " +
+          "to remove it with its tests and docs, or, where only a part is not worth it, that part, naming what stays",
+      }),
       unchanged: opt(bool({ description: "true when this finding is that the file is missing from the change or unchanged: the factory checks it against the change's paths" })),
     }),
     { description: "Every problem found, an empty list when the change is fine" },
@@ -25,7 +34,7 @@ const SUBMIT_VERDICT_SCHEMA = obj({
         "One that is not settled stays open as it is and counts for the verdict: name it here alone, never again in findings",
     }),
   ),
-  report: opt(str({ description: "A report for the user in Markdown: only when the review asks for one" })),
+  report: opt(str({ description: "A report in Markdown for the user, not for whoever fixes: only when the review asks for one. It changes no finding and no approval" })),
   ui_checks: opt(
     arr(
       obj({
@@ -34,7 +43,7 @@ const SUBMIT_VERDICT_SCHEMA = obj({
         screenshot: opt(str({ description: "Absolute path of the screenshot of a failing check: required when result is failed, a verdict without it is refused" })),
         detail: opt(str({ description: "What was seen, or why it was not checked" })),
       }),
-      { description: "The UI checks run in the running preview; they never reject on their own: a failing one also needs a critical finding" },
+      { description: "Every UI check of the running preview, those the review lists and your own; they never reject on their own: each failing one also needs its critical finding" },
     ),
   ),
 });

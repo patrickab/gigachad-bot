@@ -31,7 +31,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | ------------------------------------------------- | --- |
 | [`.docs/`](agent-factory/.docs.md)                | Hand-written explanations of the agent factory's large features: planning, and the branches where work collects. |
 | [`protocol/`](agent-factory/protocol.md)          | ? |
-| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers, costs, measurements, a trial with real models, moving data. |
+| [`scripts/`](agent-factory/scripts.md)            | Developer commands of the agent factory: sample answers and generated models, costs, measurements, trials, data moves. |
 | [`src/`](agent-factory/src.md)                    | Source of the agent factory, which has coding agents build changes in the background, checks them and merges them. |
 | [`.gitignore`](agent-factory/.gitignore.md)       | Keeps installed packages and local run output of the agent factory package out of git. |
 | [`AGENTS.md`](agent-factory/AGENTS.md.md)         | The rules every change to the agent factory must keep: design, safety, tests, code layout and stored formats. |
@@ -40,7 +40,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`bunfig.toml`](agent-factory/bunfig.toml.md)     | Configures the Bun test runner to load the factory's shared test setup before every test file. |
 | [`defaults.yaml`](agent-factory/defaults.yaml.md) | Sets the default AI model of each tier, and the tier each factory agent role runs on. |
 | [`package.json`](agent-factory/package.json.md)   | Package manifest of the agent factory: its command, library entries, Pi extension, scripts and dependencies. |
-| [`tsconfig.json`](agent-factory/tsconfig.json.md) | TypeScript settings for type-checking the agent factory's source and scripts. |
+| [`tsconfig.json`](agent-factory/tsconfig.json.md) | TypeScript settings for type-checking the agent factory's source, its scripts and the code in the root's `agents/`. |
 
 ## Entry points
 
@@ -60,15 +60,15 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:37-43` |
-| [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:180` |
-| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:260` |
-| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:662-673` |
-| [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:23` |
+| [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
+| [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:218` |
+| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:276` |
+| [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:674-685` |
+| [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:28` |
 | [`TaskRecord`](agent-factory/src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:29-62` |
-| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:208` |
-| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:480-498` |
-| [`WaveTaskEntry`](agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:33` |
+| [`Usage`](agent-factory/src/answers.ts.md#interface-Usage) | type | ×1 | ×2 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
+| [`WaveReview`](agent-factory/src/answers.ts.md#interface-WaveReview) | type | ×1 | ×1 |  | `packages/agent-factory/src/answers.ts:492-510` |
+| [`WaveTaskEntry`](agent-factory/src/wave/wave-record.ts.md#interface-WaveTaskEntry) | type | ×1 | ×1 | A task spec as the `tasks` event stores it, its body (`TaskBody`) flat on it. `key` unique in the wave,… | `packages/agent-factory/src/wave/wave-record.ts:35` |
 | [`appendPlanEvent`](agent-factory/src/plan/plan-state.ts.md#interface-appendPlanEvent) | function | ×1 | ×1 | Appends one event under the log's lock; the Log steps its kept fold with it. `event` may be a function of the current… | `packages/agent-factory/src/plan/plan-state.ts:75-87` |
 | [`appendWaveEvents`](agent-factory/src/wave/wave-store.ts.md#interface-appendWaveEvents) | function | ×1 | ×1 | Appends events to an existing wave in one write under its log's lock. `events` may be a function of the wave's fold… | `packages/agent-factory/src/wave/wave-store.ts:276-291` |
 | [`create`](agent-factory/src/base/store.ts.md#interface-create) | function | ×1 | ×1 | Creates `store` when missing and declares `dirs` in it; idempotent. | `packages/agent-factory/src/base/store.ts:41-43` |
@@ -76,7 +76,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`factoryHome`](agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`handLockFile`](agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`openBrainstorm`](agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:461-466` |
+| [`openBrainstorm`](agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:474-479` |
 | [`registerRepo`](agent-factory/src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](agent-factory/src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`specificationMarkdown`](agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
@@ -84,7 +84,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | [`waveLockPath`](agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`writeTask`](agent-factory/src/task/tasks.ts.md#interface-writeTask) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:162-164` |
 
-**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:37-43` · interface · ×1 files · ×2 uses
+**`AgentLaunch`** · `packages/agent-factory/src/answers.ts:41-47` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface AgentLaunch
@@ -92,13 +92,13 @@ export interface AgentLaunch
 
 One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed.
 
-**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:180` · type · ×1 files · ×1 uses
+**`EntryDraft`** · `packages/agent-factory/src/task/state.ts:218` · type · ×1 files · ×1 uses
 
 ```ts
 export type EntryDraft
 ```
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:260` · type · ×1 files · ×3 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:276` · type · ×1 files · ×3 uses
 
 ```ts
 export type NewWaveEvent
@@ -106,7 +106,7 @@ export type NewWaveEvent
 
 An event to append; `at` defaults to now.
 
-**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:662-673` · interface · ×1 files · ×1 uses
+**`PlanSpecification`** · `packages/agent-factory/src/answers.ts:674-685` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PlanSpecification
@@ -114,7 +114,7 @@ export interface PlanSpecification
 
 One brainstorm specification of the plan, as stored on its record; ids `specification-<n>`.
 
-**`State`** · `packages/agent-factory/src/answers.ts:23` · type · ×1 files · ×1 uses
+**`State`** · `packages/agent-factory/src/answers.ts:28` · type · ×1 files · ×1 uses
 
 ```ts
 export type State
@@ -130,7 +130,7 @@ verdict comes as `/factory reviewed`.
 export interface TaskRecord
 ```
 
-**`Usage`** · `packages/agent-factory/src/answers.ts:208` · type · ×1 files · ×2 uses
+**`Usage`** · `packages/agent-factory/src/answers.ts:219` · type · ×1 files · ×2 uses
 
 ```ts
 export type Usage
@@ -138,13 +138,13 @@ export type Usage
 
 Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
-**`WaveReview`** · `packages/agent-factory/src/answers.ts:480-498` · type · ×1 files · ×1 uses
+**`WaveReview`** · `packages/agent-factory/src/answers.ts:492-510` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveReview
 ```
 
-**`WaveTaskEntry`** · `packages/agent-factory/src/wave/wave-record.ts:33` · type · ×1 files · ×1 uses
+**`WaveTaskEntry`** · `packages/agent-factory/src/wave/wave-record.ts:35` · type · ×1 files · ×1 uses
 
 ```ts
 export type WaveTaskEntry
@@ -205,7 +205,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:461-466` · function · ×1 files · ×1 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:474-479` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>

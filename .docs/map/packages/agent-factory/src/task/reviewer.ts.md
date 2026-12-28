@@ -1,34 +1,39 @@
 # `packages/agent-factory/src/task/reviewer.ts`
 
-Runs the reviewer agent on a diff and turns its answer into a checked verdict.
+Runs the reviewer agent on a diff and turns the verdict it hands over into the review's result.
 
-The reviewer is a read-only agent that judges a change before it merges. This file defines the form of its answer, writes the diff it may read, runs it and accepts only a verdict in that form; prose never counts. Whether the findings approve the change is decided elsewhere from their severities.
+The reviewer is a read-only agent that judges a change before it merges. This file writes the diff it may read, runs it and counts only a verdict handed over with the `submit_verdict` contract; prose never counts. Whether the findings approve the change is decided elsewhere from their severities.
 
 Consumes:
-- The shared launcher for read-only child agents, which handles worktree, rate limits, refused handoffs and undoing edits
-- The typed handoff of the reviewer's thread
+- The shared launcher for read-only child agents, which handles worktree, rate limits, the hand-over and undoing edits
+- The `submit_verdict` contract of `agents/contracts`, which holds the verdict's shape, and its rule for which severities reject
+- The findings of earlier reviews with their answers and rulings, as the caller puts them into the prompt and passes them here
 
 Provides:
-- The one verdict schema, the output schema of the reviewer's thread
-- A review run with status, findings, UI checks, report, usage and duration
+- A review run with status, findings, what was said of the earlier findings, UI checks, report, usage and duration; each new finding gets an id derived from the accepted hand-over and its position
+- An earlier finding the verdict does not settle stays among the run's findings, unchanged and with its old id
+- The receiver check of `submit_verdict`: a finding without a fix, a rejecting one without a failing scenario, a failed UI check without a screenshot path or a verdict that does not name each given earlier finding exactly once is refused
 - The diff text the reviewer reads, cut at a size limit with a list of what was left out
 - The prompt section on gates already passed, so the reviewer does not repeat them
 - The agent value naming the workspace a workspace's reviewer works for, from which `factory borrow` takes the owner
 - The sentence by which a review prompt tells the reviewer to finish
 
 Invariants:
-- Findings and UI checks are empty, and the report absent, unless the status is `ok`
+- Findings, earlier settlements and UI checks are empty, and the report absent, unless the status is `ok`
 - A run that was cancelled or failed never yields a verdict
 - A reviewer that edited its worktree has its verdict voided as `failed`
-- The report never decides approval: a verdict without one is valid, and an empty one is dropped
+- The report never decides approval: a verdict without one is valid, and a blank one is dropped
 
 State:
 - Each review's diff is written as `<diffName>.diff.json` in the review's directory
 
 Facts:
-- A handoff `parseVerdict` refuses goes back to the thread; still refused after the bounded rounds, the review is `malformed`
-- A failed UI check without a screenshot path makes the whole verdict malformed, as does a report that is no string
-- A finding that claims a file is missing or unchanged is lowered to minor when that file is in the change
+- A settled run without an accepted verdict is `malformed`, whether it never called the tool or its calls stayed refused
+- An earlier finding a ruling closed is not given to the check and need not be settled
+- A review launched by a release without earlier findings gives the check nothing to settle
+- A new finding that claims a file is missing or unchanged is lowered to minor when that file is in the change, with a note appended to its claim; carried-over ones are not checked again
+- A blank failing scenario or fix is recorded as null
+- A recorded UI check keeps its screenshot only when it failed
 - The reviewer has no time limit
 - The cut patch header lists at most 500 paths, while the marker after the cut names every left-out file
 
@@ -38,6 +43,7 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/hand-over.ts`](../agents/hand-over.ts.md)
 - [`packages/agent-factory/src/agents/role-child.ts`](../agents/role-child.ts.md)
 - [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
@@ -45,11 +51,12 @@ Facts:
 - [`packages/agent-factory/src/base/pi-events.ts`](../base/pi-events.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/task/diff-pages.ts`](diff-pages.ts.md)
+- [`packages/agent-factory/src/task/findings.ts`](findings.ts.md)
 
 ## Imported by
 
 - [`packages/agent-factory/src/actions/agent-tools.ts`](../actions/agent-tools.ts.md)
-- [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
+- [`packages/agent-factory/src/actions/hand-over-tool.ts`](../actions/hand-over-tool.ts.md)
 - [`packages/agent-factory/src/task/commit-writer.ts`](commit-writer.ts.md)
 - [`packages/agent-factory/src/wave/review-each.ts`](../wave/review-each.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
@@ -58,22 +65,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:185-202` |
-| [`VERDICT_ENDING`](#interface-VERDICT_ENDING) | constant | ×2 | ×3 | How a prompt tells the reviewer to finish. | `packages/agent-factory/src/task/reviewer.ts:183` |
-| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff. | `packages/agent-factory/src/task/reviewer.ts:215-243` |
-| [`VERDICT_TOOL`](#interface-VERDICT_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:24` |
-| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:262-267` |
-| [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:69-73` |
-| [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the committer's prompt holds it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:34-40` |
-| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:204-212` |
-| [`VERDICT_PARAMS`](#interface-VERDICT_PARAMS) | constant | ×0 | ×0 | The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema. | `packages/agent-factory/src/task/reviewer.ts:76-101` |
-| [`VerdictParams`](#interface-VerdictParams) | type | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:102` |
-| [`parseFindings`](#interface-parseFindings) | function | ×0 | ×0 | The findings of a `submit_verdict` call, or a string that says what is wrong with `value`. | `packages/agent-factory/src/task/reviewer.ts:105-122` |
-| [`parseVerdict`](#interface-parseVerdict) | function | ×0 | ×0 | A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with… | `packages/agent-factory/src/task/reviewer.ts:154-169` |
+| [`ReviewerRun`](#interface-ReviewerRun) | interface | ×2 | ×3 |  | `packages/agent-factory/src/task/reviewer.ts:143-162` |
+| [`VERDICT_ENDING`](#interface-VERDICT_ENDING) | constant | ×2 | ×3 | The line of a review's prompt that names the tool which ends it. | `packages/agent-factory/src/task/reviewer.ts:141` |
+| [`runReviewer`](#interface-runReviewer) | function | ×2 | ×2 | One run of a reviewer child: the diff behind `read_diff`, the verdict what it hands over. | `packages/agent-factory/src/task/reviewer.ts:177-207` |
+| [`checkSubmitVerdict`](#interface-checkSubmitVerdict) | constant | ×1 | ×1 | Each finding names its fix, a rejecting one also its failing scenario, each failed UI check its screenshot, and each… | `packages/agent-factory/src/task/reviewer.ts:91-108` |
+| [`gatesSection`](#interface-gatesSection) | function | ×1 | ×1 | The prompt lines on the gates the reviewed state passed (each step's command, time and output tail, which names a test… | `packages/agent-factory/src/task/reviewer.ts:232-237` |
+| [`readDiffText`](#interface-readDiffText) | function | ×1 | ×1 | `read_diff`'s text of the diff file `json` (`{paths, patch}`): one part of it (`diffPage`), of only `paths` when given. | `packages/agent-factory/src/task/reviewer.ts:70-74` |
+| [`reviewPatch`](#interface-reviewPatch) | function | ×1 | ×1 | The patch as the committer's prompt holds it: every changed path first, then the patch cut at `maxChars`. | `packages/agent-factory/src/task/reviewer.ts:35-41` |
+| [`ReviewerLaunch`](#interface-ReviewerLaunch) | interface | ×0 | ×0 |  | `packages/agent-factory/src/task/reviewer.ts:164-174` |
+| [`SubmitVerdictGiven`](#interface-SubmitVerdictGiven) | type | ×0 | ×0 | What a review gives its check: the ids of the earlier findings it has to settle. | `packages/agent-factory/src/task/reviewer.ts:85` |
 
 <a id="interface-ReviewerRun"></a>
 
-**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:185-202` · interface · ×2 files · ×3 uses
+**`ReviewerRun`** · `packages/agent-factory/src/task/reviewer.ts:143-162` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface ReviewerRun
@@ -81,35 +85,38 @@ export interface ReviewerRun
 
 <a id="interface-VERDICT_ENDING"></a>
 
-**`VERDICT_ENDING`** · `packages/agent-factory/src/task/reviewer.ts:183` · constant · ×2 files · ×3 uses
+**`VERDICT_ENDING`** · `packages/agent-factory/src/task/reviewer.ts:141` · constant · ×2 files · ×3 uses
 
 ```ts
 export const VERDICT_ENDING
 ```
 
-How a prompt tells the reviewer to finish.
+The line of a review's prompt that names the tool which ends it.
 
 <a id="interface-runReviewer"></a>
 
-**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:215-243` · function · ×2 files · ×2 uses
+**`runReviewer`** · `packages/agent-factory/src/task/reviewer.ts:177-207` · function · ×2 files · ×2 uses
 
 ```ts
 export async function runReviewer(input: ReviewerLaunch): Promise<ReviewerRun>
 ```
 
-One run of a reviewer child: the diff behind `read_diff`, the verdict its handoff.
+One run of a reviewer child: the diff behind `read_diff`, the verdict what it hands over.
 
-<a id="interface-VERDICT_TOOL"></a>
+<a id="interface-checkSubmitVerdict"></a>
 
-**`VERDICT_TOOL`** · `packages/agent-factory/src/task/reviewer.ts:24` · constant · ×1 files · ×3 uses
+**`checkSubmitVerdict`** · `packages/agent-factory/src/task/reviewer.ts:91-108` · constant · ×1 files · ×1 uses
 
 ```ts
-export const VERDICT_TOOL
+export const checkSubmitVerdict
 ```
+
+Each finding names its fix, a rejecting one also its failing scenario, each failed UI check its screenshot, and each
+given earlier finding is named once.
 
 <a id="interface-gatesSection"></a>
 
-**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:262-267` · function · ×1 files · ×1 uses
+**`gatesSection`** · `packages/agent-factory/src/task/reviewer.ts:232-237` · function · ×1 files · ×1 uses
 
 ```ts
 export function gatesSection(gates: GateData[]): string[]
@@ -120,7 +127,7 @@ test step's files): the reviewer reads them instead of running them again.
 
 <a id="interface-readDiffText"></a>
 
-**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:69-73` · function · ×1 files · ×1 uses
+**`readDiffText`** · `packages/agent-factory/src/task/reviewer.ts:70-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function readDiffText(json: string, paths?: readonly string[], part?: number): string
@@ -130,7 +137,7 @@ export function readDiffText(json: string, paths?: readonly string[], part?: num
 
 <a id="interface-reviewPatch"></a>
 
-**`reviewPatch`** · `packages/agent-factory/src/task/reviewer.ts:34-40` · function · ×1 files · ×1 uses
+**`reviewPatch`** · `packages/agent-factory/src/task/reviewer.ts:35-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewPatch(diff: Pick<TaskDiff, "paths" | "patch">, maxChars: number): string
@@ -143,46 +150,18 @@ The patch as the committer's prompt holds it: every changed path first, then the
 
 <a id="interface-ReviewerLaunch"></a>
 
-**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:204-212` · interface · ×0 files · ×0 uses
+**`ReviewerLaunch`** · `packages/agent-factory/src/task/reviewer.ts:164-174` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ReviewerLaunch extends RoleLaunch
 ```
 
-<a id="interface-VERDICT_PARAMS"></a>
+<a id="interface-SubmitVerdictGiven"></a>
 
-**`VERDICT_PARAMS`** · `packages/agent-factory/src/task/reviewer.ts:76-101` · constant · ×0 files · ×0 uses
-
-```ts
-export const VERDICT_PARAMS
-```
-
-The reviewer's answer format: `submit_verdict`'s parameters and a thread's output schema.
-
-<a id="interface-VerdictParams"></a>
-
-**`VerdictParams`** · `packages/agent-factory/src/task/reviewer.ts:102` · type · ×0 files · ×0 uses
+**`SubmitVerdictGiven`** · `packages/agent-factory/src/task/reviewer.ts:85` · type · ×0 files · ×0 uses
 
 ```ts
-export type VerdictParams
+export type SubmitVerdictGiven
 ```
 
-<a id="interface-parseFindings"></a>
-
-**`parseFindings`** · `packages/agent-factory/src/task/reviewer.ts:105-122` · function · ×0 files · ×0 uses
-
-```ts
-export function parseFindings(value: unknown): Finding[] | string
-```
-
-The findings of a `submit_verdict` call, or a string that says what is wrong with `value`.
-
-<a id="interface-parseVerdict"></a>
-
-**`parseVerdict`** · `packages/agent-factory/src/task/reviewer.ts:154-169` · function · ×0 files · ×0 uses
-
-```ts
-export function parseVerdict(value: unknown): Verdict | string
-```
-
-A verdict in `submit_verdict`'s parameters (a thread's handoff has the same), or a string that says what is wrong with it.
+What a review gives its check: the ids of the earlier findings it has to settle.

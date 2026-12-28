@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - A completion, or a chunk stream that never throws: a failure is its last value
+- Token usage with the total cost Pi counted for the call (`cost_usd`)
 - A final usage chunk with empty choices, only when asked for
 
 Invariants:
@@ -36,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toChunks`](#interface-toChunks) | function | ×1 | ×1 | Never throws: a failure is the last value, a `StreamFailure`. | `packages/completion-bridge/src/pi/response.ts:60-122` |
-| [`toCompletion`](#interface-toCompletion) | function | ×1 | ×1 |  | `packages/completion-bridge/src/pi/response.ts:28-57` |
+| [`toChunks`](#interface-toChunks) | function | ×1 | ×1 | Never throws: a failure is the last value, a `StreamFailure`. | `packages/completion-bridge/src/pi/response.ts:61-123` |
+| [`toCompletion`](#interface-toCompletion) | function | ×1 | ×1 |  | `packages/completion-bridge/src/pi/response.ts:29-58` |
 
 <a id="interface-toChunks"></a>
 
-**`toChunks`** · `packages/completion-bridge/src/pi/response.ts:60-122` · function · ×1 files · ×1 uses
+**`toChunks`** · `packages/completion-bridge/src/pi/response.ts:61-123` · function · ×1 files · ×1 uses
 
 ```ts
 export async function* toChunks(
@@ -56,7 +57,7 @@ Never throws: a failure is the last value, a `StreamFailure`.
 
 <a id="interface-toCompletion"></a>
 
-**`toCompletion`** · `packages/completion-bridge/src/pi/response.ts:28-57` · function · ×1 files · ×1 uses
+**`toCompletion`** · `packages/completion-bridge/src/pi/response.ts:29-58` · function · ×1 files · ×1 uses
 
 ```ts
 export function toCompletion(message: AssistantMessage, id: string, modelId: string): Completion

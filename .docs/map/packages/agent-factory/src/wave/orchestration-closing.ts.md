@@ -1,25 +1,26 @@
 # `packages/agent-factory/src/wave/orchestration-closing.ts`
 
-Defines the closing an orchestrator ends its turn with, checks it and stores its decisions.
+Checks the closing an orchestrator hands over after a turn and stores its decisions.
 
-A wave's orchestrator reports what it built, decided and left open in one structured answer, which the plan's report and later agents read. The wave runner records the thread's typed answer through here.
+A wave's orchestrator reports what it built, decided and left open in a closing, which the plan's report and later agents read. It hands it over with the `orchestration_done` tool, and the wave's orchestrator turn records an accepted one.
 
 Consumes:
+- The `orchestration_done` contract of `agents/contracts`, which defines the closing's schema, the audiences of its entries included
 - The wave's declaration and the plan's memory store
 
 Provides:
-- The closing's schema, used as a thread's output schema
-- The checks of a closing, and one `decisions` fact in the wave's own contract holding every decision in force
-- The decision schema and check the architect's answer shares, without keys
+- The check of a closing while its agent can still correct it, run by the hand-over tool
+- The recording of a closing: one `decisions` fact in the wave's own contract holding every decision in force, and the closing with its owner notes
+- A refusal (`invalid`), storing nothing, for a blank summary or decisions that cannot be applied
+- The check of a list of decisions that the architect's receiver check shares
 
 Facts:
-- A refused closing stores nothing and leaves the thread's turn unclosed
+- An entry's audience is not checked here: the contract's schema limits it to `owner` or `internal` when the closing is handed over
 - A closing states only new, changed and withdrawn decisions by key; one it does not mention still holds, a changed one keeps its place and new ones come last
+- The check refuses withdrawing a key that is not in force; recording ignores it, so applying a closing again changes nothing
 - A closing is refused when no decision would hold after it, so a first one needs decisions
 - All other fields of a closing are stated whole each time
 - Further facts under `decisions`, as an earlier release left them, are merged into one and retired
-- A closing that changes no decision changes no text, so nobody is told of a contract change, except that the first one over key-less entries stores their keys
-- `plan_complete` is required of every closing, as the last one decides whether handoffs with nothing open still wake the orchestrator
 
 ## Directory
 
@@ -27,6 +28,8 @@ Facts:
 
 ## Imports
 
+- [`packages/agent-factory/src/agents/hand-over.ts`](../agents/hand-over.ts.md)
+- [`packages/agent-factory/src/base/agent-values.ts`](../base/agent-values.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](contracts.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
@@ -35,6 +38,7 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/hand-over-tool.ts`](../actions/hand-over-tool.ts.md)
 - [`packages/agent-factory/src/plan/architecture-result.ts`](../plan/architecture-result.ts.md)
 - [`packages/agent-factory/src/wave/orchestrator.ts`](orchestrator.ts.md)
 
@@ -42,48 +46,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DECISION`](#interface-DECISION) | constant | ×1 | ×1 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:21` |
-| [`ORCHESTRATION_DONE_PARAMS`](#interface-ORCHESTRATION_DONE_PARAMS) | constant | ×1 | ×2 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:34-46` |
-| [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×7 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:16` |
-| [`OrchestrationDoneParams`](#interface-OrchestrationDoneParams) | type | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:47` |
-| [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws for none or naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:76-80` |
-| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers the… | `packages/agent-factory/src/wave/orchestration-closing.ts:121-127` |
+| [`checkOrchestrationDone`](#interface-checkOrchestrationDone) | constant | ×2 | ×2 | `checkOrchestration` for a hand-over: the wave and its plan are the thread's values. | `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` |
+| [`ORCHESTRATION_DONE_TOOL`](#interface-ORCHESTRATION_DONE_TOOL) | constant | ×1 | ×3 |  | `packages/agent-factory/src/wave/orchestration-closing.ts:18` |
+| [`decisionEntries`](#interface-decisionEntries) | function | ×1 | ×1 | `tool`'s decisions; throws for none or naming the first incomplete one. | `packages/agent-factory/src/wave/orchestration-closing.ts:48-52` |
+| [`recordOrchestration`](#interface-recordOrchestration) | function | ×1 | ×1 | `orchestration_done`'s effect: stores the closing's decisions in the wave's own contract and answers the closing. | `packages/agent-factory/src/wave/orchestration-closing.ts:109-113` |
+| [`checkOrchestration`](#interface-checkOrchestration) | function | ×0 | ×0 | `orchestration_done`'s check: throws `invalid` for a blank summary or decisions that cannot be applied to those in… | `packages/agent-factory/src/wave/orchestration-closing.ts:93-101` |
 
-<a id="interface-DECISION"></a>
+<a id="interface-checkOrchestrationDone"></a>
 
-**`DECISION`** · `packages/agent-factory/src/wave/orchestration-closing.ts:21` · constant · ×1 files · ×1 uses
-
-```ts
-export const DECISION
-```
-
-<a id="interface-ORCHESTRATION_DONE_PARAMS"></a>
-
-**`ORCHESTRATION_DONE_PARAMS`** · `packages/agent-factory/src/wave/orchestration-closing.ts:34-46` · constant · ×1 files · ×2 uses
+**`checkOrchestrationDone`** · `packages/agent-factory/src/wave/orchestration-closing.ts:104-106` · constant · ×2 files · ×2 uses
 
 ```ts
-export const ORCHESTRATION_DONE_PARAMS
+export const checkOrchestrationDone
 ```
+
+`checkOrchestration` for a hand-over: the wave and its plan are the thread's values.
 
 <a id="interface-ORCHESTRATION_DONE_TOOL"></a>
 
-**`ORCHESTRATION_DONE_TOOL`** · `packages/agent-factory/src/wave/orchestration-closing.ts:16` · constant · ×1 files · ×7 uses
+**`ORCHESTRATION_DONE_TOOL`** · `packages/agent-factory/src/wave/orchestration-closing.ts:18` · constant · ×1 files · ×3 uses
 
 ```ts
 export const ORCHESTRATION_DONE_TOOL
 ```
 
-<a id="interface-OrchestrationDoneParams"></a>
-
-**`OrchestrationDoneParams`** · `packages/agent-factory/src/wave/orchestration-closing.ts:47` · type · ×1 files · ×3 uses
-
-```ts
-export type OrchestrationDoneParams
-```
-
 <a id="interface-decisionEntries"></a>
 
-**`decisionEntries`** · `packages/agent-factory/src/wave/orchestration-closing.ts:76-80` · function · ×1 files · ×1 uses
+**`decisionEntries`** · `packages/agent-factory/src/wave/orchestration-closing.ts:48-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function decisionEntries(decisions: WaveDecision[], tool: string): WaveDecision[]
@@ -93,12 +82,21 @@ export function decisionEntries(decisions: WaveDecision[], tool: string): WaveDe
 
 <a id="interface-recordOrchestration"></a>
 
-**`recordOrchestration`** · `packages/agent-factory/src/wave/orchestration-closing.ts:121-127` · function · ×1 files · ×1 uses
+**`recordOrchestration`** · `packages/agent-factory/src/wave/orchestration-closing.ts:109-113` · function · ×1 files · ×1 uses
 
 ```ts
-export async function recordOrchestration(params: OrchestrationDoneParams, ids: { wave: string; plan: string }): Promise<OrchestrationClosing>
+export async function recordOrchestration(params: OrchestrationDone, ids: { wave: string; plan: string }): Promise<OrchestrationClosing>
 ```
 
-`orchestration_done`'s effect: checks the closing and stores its decisions in the wave's own contract; answers
-the closing. Throws `invalid`, storing nothing, for a blank summary, an entry without a valid audience or decisions
-that cannot be applied.
+`orchestration_done`'s effect: stores the closing's decisions in the wave's own contract and answers the closing.
+
+<a id="interface-checkOrchestration"></a>
+
+**`checkOrchestration`** · `packages/agent-factory/src/wave/orchestration-closing.ts:93-101` · function · ×0 files · ×0 uses
+
+```ts
+export async function checkOrchestration(params: OrchestrationDone, ids: { wave: string; plan: string }): Promise<void>
+```
+
+`orchestration_done`'s check: throws `invalid` for a blank summary or decisions
+that cannot be applied to those in force, the withdrawal of a key none of them has included. Writes nothing.

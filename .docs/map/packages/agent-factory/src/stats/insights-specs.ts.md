@@ -34,18 +34,19 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/scripts/quality-baseline.ts`](../../scripts/quality-baseline.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`roundsOf`](#interface-roundsOf) | function | ×1 | ×1 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:45-49` |
+| [`roundsOf`](#interface-roundsOf) | function | ×2 | ×2 | The task's rounds from its coder or documenter row; 0 without one. | `packages/agent-factory/src/stats/insights-specs.ts:45-49` |
 | [`specificationsOf`](#interface-specificationsOf) | function | ×1 | ×1 | One outcome per (plan, specification) served by `waves`, in the order of first appearance. | `packages/agent-factory/src/stats/insights-specs.ts:16-27` |
 
 <a id="interface-roundsOf"></a>
 
-**`roundsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:45-49` · function · ×1 files · ×1 uses
+**`roundsOf`** · `packages/agent-factory/src/stats/insights-specs.ts:45-49` · function · ×2 files · ×2 uses
 
 ```ts
 export function roundsOf(wave: InsightWave, taskId: string): number

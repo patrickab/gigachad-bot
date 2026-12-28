@@ -19,7 +19,7 @@ import { minorFindings, type Spent } from "../task/state.ts";
 import { tasksWithIds, type TaskRecord } from "../task/tasks.ts";
 import { addUsage, cacheHitRate, FactoryError, NO_USAGE } from "../base/util.ts";
 import { awaitsOrchestratorAnswer, openOrchestratorQuestion } from "./wave-questions.ts";
-import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { awaitsStandstillTurn, waveRests, waveAttention, waveFinal, waveClosed, waveSpentUntil, activeStages, type FoldedWave, type JudgedReview, type WaveEvent, type WaveFold } from "./wave-record.ts";
 import { isWaveId, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { listWaves, readWave, liveWaveRunners, waveLockPath } from "./wave-store.ts";
 import { openConflict, readyForReview, stackOf, standstillOf, startsTasks, unreachableKeys, waveTaskState, type StandstillJudgement, type TaskStates } from "./wave-tasks.ts";
@@ -63,6 +63,11 @@ export async function listedTasks(records: readonly TaskRecord[], readWaves: rea
     const { lastMessage: _message, review: _review, minors: _minors, notes: _notes, rounds: _rounds, ...listed } = (await taskLook(record, await wave)).view;
     return listed;
   }));
+}
+
+/** A wave's or its task's review as published: without what only its later steps read. */
+export function publishedReview<Review extends JudgedReview>({ answers: _answers, earlier: _earlier, ruled: _ruled, ...review }: Review) {
+  return answeredReview(review);
 }
 
 /** The wave actions whose allowance `WaveView.actions` lists. */
@@ -222,7 +227,7 @@ export async function lookWave(id: string, known?: readonly FoldedWave[]): Promi
     const time = Object.values(spents.get(task.key) ?? {}).reduce((total, ms) => total + ms, 0);
     return { key: task.key, title: task.title, after: task.after, stackedOn: isStacked ? stackOf(full, task.key, states) : [], model: task.model, role: task.role ?? "coder", taskId: task.started ? task.id : null, sessionId: task.sessionId, state, interrupted: taskView?.interrupted ?? false, usage: taskView?.usage ?? null, context: taskView?.context ?? null, time, id: task.id, merged: taskView?.merged ?? null };
   });
-  const reviews = fold.reviews.map(answeredReview);
+  const reviews = fold.reviews.map(publishedReview);
   const minors: MinorFinding[] = [
     ...fold.tasks.flatMap((task) => (views.get(task.key)?.minors ?? []).map((minor) => ({ ...minor, task: task.key }))),
     ...fold.reviews.flatMap((review) => minorFindings(review.round, review.findings)),

@@ -9,7 +9,7 @@ Scheduled tasks: prompts that go to an agent thread on a cron schedule, at an in
 ## Imports
 
 - [`src/lib/foundation/cron.py`](../foundation/cron.py.md)
-- [`src/lib/model_access/genai_host.py`](../model_access/genai_host.py.md)
+- [`src/lib/foundation/upstream.py`](../foundation/upstream.py.md)
 - [`src/lib/threads/engine.py`](engine.py.md)
 - [`src/lib/threads/thread_owners.py`](thread_owners.py.md)
 

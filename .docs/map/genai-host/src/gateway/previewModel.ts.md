@@ -27,6 +27,7 @@ Facts:
 
 ## Imports
 
+- [`genai-host/src/answer-schemas.ts`](../answer-schemas.ts.md)
 - [`genai-host/src/gateway/completionBridge.ts`](completionBridge.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 
@@ -44,10 +45,10 @@ Facts:
 | [`PreviewPin`](#interface-PreviewPin) | type | ×3 | ×5 |  | `genai-host/src/gateway/previewModel.ts:29-35` |
 | [`PREVIEW_PIN`](#interface-PREVIEW_PIN) | constant | ×2 | ×2 |  | `genai-host/src/gateway/previewModel.ts:64-65` |
 | [`PREVIEW_MODEL`](#interface-PREVIEW_MODEL) | constant | ×1 | ×1 | Read at load, so that a wrong model fails the start. | `genai-host/src/gateway/previewModel.ts:60` |
-| [`PREVIEW_MODEL_VARIABLE`](#interface-PREVIEW_MODEL_VARIABLE) | constant | ×0 | ×0 |  | `genai-host/src/gateway/previewModel.ts:10` |
-| [`PreviewModels`](#interface-PreviewModels) | type | ×0 | ×0 | What a preview's model calls run on: `model`, and the `picked` ones where they are asked for. | `genai-host/src/gateway/previewModel.ts:27` |
+| [`PREVIEW_MODEL_VARIABLE`](#interface-PREVIEW_MODEL_VARIABLE) | constant | ×0 | ×0 |  | `genai-host/src/gateway/previewModel.ts:11` |
+| [`PreviewModels`](#interface-PreviewModels) | type | ×0 | ×0 |  | `genai-host/src/gateway/previewModel.ts:27` |
 | [`createPreviewPin`](#interface-createPreviewPin) | function | ×0 | ×0 | A pin to `model` whose picks are kept in the JSON file `path`, in memory without one. | `genai-host/src/gateway/previewModel.ts:38-57` |
-| [`readPreviewModel`](#interface-readPreviewModel) | function | ×0 | ×0 | The pinned `&lt;provider>/&lt;model id>`, undefined when unset or empty; throws for a model `bridge` does not serve. | `genai-host/src/gateway/previewModel.ts:13-24` |
+| [`readPreviewModel`](#interface-readPreviewModel) | function | ×0 | ×0 | The pinned `&lt;provider>/&lt;model id>`, undefined when unset or empty; throws for a model `bridge` does not serve. | `genai-host/src/gateway/previewModel.ts:14-25` |
 
 <a id="interface-PreviewPin"></a>
 
@@ -77,7 +78,7 @@ Read at load, so that a wrong model fails the start.
 
 <a id="interface-PREVIEW_MODEL_VARIABLE"></a>
 
-**`PREVIEW_MODEL_VARIABLE`** · `genai-host/src/gateway/previewModel.ts:10` · constant · ×0 files · ×0 uses
+**`PREVIEW_MODEL_VARIABLE`** · `genai-host/src/gateway/previewModel.ts:11` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PREVIEW_MODEL_VARIABLE
@@ -91,8 +92,6 @@ export const PREVIEW_MODEL_VARIABLE
 export type PreviewModels
 ```
 
-What a preview's model calls run on: `model`, and the `picked` ones where they are asked for.
-
 <a id="interface-createPreviewPin"></a>
 
 **`createPreviewPin`** · `genai-host/src/gateway/previewModel.ts:38-57` · function · ×0 files · ×0 uses
@@ -105,7 +104,7 @@ A pin to `model` whose picks are kept in the JSON file `path`, in memory without
 
 <a id="interface-readPreviewModel"></a>
 
-**`readPreviewModel`** · `genai-host/src/gateway/previewModel.ts:13-24` · function · ×0 files · ×0 uses
+**`readPreviewModel`** · `genai-host/src/gateway/previewModel.ts:14-25` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readPreviewModel(

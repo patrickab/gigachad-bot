@@ -1,6 +1,7 @@
-"""Records every review of a workspace with what became of its findings, by their ids, and answers them for the UI.
+"""Records every review of a workspace with what became of its findings, and answers them for the UI.
 
-A cheap model translates the findings in the background. All that is not `async` here blocks on the database.
+Findings keep their ids across rounds (contract finding-answers); a rejection the reviewer did not accept is the user's to
+decide. A cheap model translates the findings in the background. All that is not `async` here blocks on the database.
 """
 
 from __future__ import annotations

@@ -67,12 +67,13 @@ The backend and its other libraries share these modules, so that rules such as h
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:29-34` |
-| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:21-22` |
-| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×16 | ×26 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:25-26` |
-| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
+| [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
+| [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×16 | ×24 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
+| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×12 | ×19 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that. | `src/lib/foundation/atomic_write.py:16-38` |
-| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
+| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×9 | ×22 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
+| [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×7 | ×139 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×5 | ×7 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
@@ -86,22 +87,22 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`load_json`](foundation/json_io.py.md#interface-load_json) | function | ×4 | ×8 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
 | [`main_checkout`](foundation/git.py.md#interface-main_checkout) | function | ×4 | ×6 | The clone whose worktree holds *directory*, the same for every worktree of a repository; None outside a work tree. | `src/lib/foundation/git.py:121-132` |
 | [`owned_environment`](foundation/process_owner.py.md#interface-owned_environment) | function | ×4 | ×4 | *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants. | `src/lib/foundation/process_owner.py:73-75` |
-| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:38-40` |
+| [`tls_context`](foundation/upstream.py.md#interface-tls_context) | function | ×4 | ×5 | The process's one TLS context. Building another reloads the CA bundle. | `src/lib/foundation/upstream.py:58-60` |
 | [`TextMergeConflict`](foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
-| [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:89-155` |
-| [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:48-56` |
+| [`UpstreamClient`](foundation/upstream.py.md#interface-UpstreamClient) | class | ×3 | ×3 | One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout. | `src/lib/foundation/upstream.py:112-178` |
+| [`error_message`](foundation/upstream.py.md#interface-error_message) | function | ×3 | ×7 | The upstream's own error text: `detail` or `error` of a JSON body, else the body's start, else the status. | `src/lib/foundation/upstream.py:68-76` |
 | [`file_lock`](foundation/file_lock.py.md#interface-file_lock) | function | ×3 | ×3 | Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop. | `src/lib/foundation/file_lock.py:25-28` |
-| [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:59-62` |
+| [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×3 | ×3 | `main_checkout` without starting git for a *directory* it answered before, while that belongs to the same git dir. | `src/lib/foundation/git.py:139-164` |
 | [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×4 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:134-137` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
-| [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:66-71` |
-| [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×3 | ×4 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad field when it does not fit. | `src/lib/foundation/upstream.py:79-86` |
+| [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:86-91` |
+| [`validate_answer`](foundation/upstream.py.md#interface-validate_answer) | function | ×3 | ×4 | *content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit. | `src/lib/foundation/upstream.py:99-109` |
 | [`IMAGE_SUFFIXES`](foundation/mime.py.md#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/foundation/mime.py:6` |
 | [`PREVIEW_PORTS`](foundation/addresses.py.md#interface-PREVIEW_PORTS) | constant | ×2 | ×5 |  | `src/lib/foundation/addresses.py:30` |
-| [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:17` |
+| [`TIMEOUT_SECONDS`](foundation/upstream.py.md#interface-TIMEOUT_SECONDS) | constant | ×2 | ×7 |  | `src/lib/foundation/upstream.py:18` |
 | [`TtlCache`](foundation/ttl_cache.py.md#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. Threads that miss at the same time each compute. | `src/lib/foundation/ttl_cache.py:12-29` |
 | [`git_ok`](foundation/git.py.md#interface-git_ok) | function | ×2 | ×2 |  | `src/lib/foundation/git.py:113-118` |
 | [`is_recording`](../../perf/recorder.py.md#interface-is_recording) | re-export | ×2 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
@@ -111,6 +112,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`snapshot_tree`](foundation/git.py.md#interface-snapshot_tree) | function | ×2 | ×2 | The git tree of the work tree *folder*'s files as they are, uncommitted and untracked ones included. | `src/lib/foundation/git.py:82-97` |
 | [`utc_now_iso`](foundation/clock.py.md#interface-utc_now_iso) | function | ×2 | ×3 |  | `src/lib/foundation/clock.py:6-7` |
 | [`Action`](../../perf/recorder.py.md#interface-Action) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:12` |
+| [`AnswerModel`](foundation/upstream.py.md#interface-AnswerModel) | class | ×1 | ×35 | An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:39-48` |
 | [`BackgroundJobs`](foundation/background.py.md#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:33-47` |
 | [`Cron`](foundation/cron.py.md#interface-Cron) | class | ×1 | ×1 |  | `src/lib/foundation/cron.py:29-67` |
 | [`CronInvalid`](foundation/cron.py.md#interface-CronInvalid) | class | ×1 | ×1 | The text is no cron expression, the message says why. | `src/lib/foundation/cron.py:24-25` |
@@ -138,9 +140,9 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`tailnet_port`](foundation/addresses.py.md#interface-tailnet_port) | function | ×1 | ×1 | The HTTPS port under which Tailscale Serve offers *entry*; an unknown name raises `KeyError`. | `src/lib/foundation/addresses.py:38-40` |
 | [`tally`](../../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
 | [`try_path_lock`](foundation/file_lock.py.md#interface-try_path_lock) | function | ×1 | ×1 | Hold the lock file *path* when it is free; yields whether it is held now. | `src/lib/foundation/file_lock.py:50-53` |
-| [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:43-45` |
+| [`upstream_url`](foundation/upstream.py.md#interface-upstream_url) | function | ×1 | ×1 | Base URL from environment variable *env*, else *default*, without a trailing slash. | `src/lib/foundation/upstream.py:63-65` |
 
-**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:29-34` · class · ×19 files · ×33 uses
+**`UpstreamRequestFailed`** · `src/lib/foundation/upstream.py:31-36` · class · ×19 files · ×33 uses
 
 ```python
 class UpstreamRequestFailed(Exception)
@@ -148,7 +150,7 @@ class UpstreamRequestFailed(Exception)
 
 The upstream service refused the request, `status` and `message` are its own.
 
-**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:21-22` · class · ×19 files · ×31 uses
+**`UpstreamUnavailable`** · `src/lib/foundation/upstream.py:23-24` · class · ×19 files · ×31 uses
 
 ```python
 class UpstreamUnavailable(Exception)
@@ -156,7 +158,7 @@ class UpstreamUnavailable(Exception)
 
 The upstream service does not answer.
 
-**`UpstreamContractError`** · `src/lib/foundation/upstream.py:25-26` · class · ×16 files · ×26 uses
+**`UpstreamContractError`** · `src/lib/foundation/upstream.py:27-28` · class · ×16 files · ×24 uses
 
 ```python
 class UpstreamContractError(Exception)
@@ -164,7 +166,7 @@ class UpstreamContractError(Exception)
 
 The upstream service answered in an unknown shape.
 
-**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×11 files · ×18 uses
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×12 files · ×19 uses
 
 ```python
 class GitError(RuntimeError)
@@ -184,7 +186,7 @@ Replace *path*, whose directory must exist, with *content*; False when *unless* 
 
 *mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×8 files · ×21 uses
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×9 files · ×22 uses
 
 ```python
 def git_text(
@@ -197,6 +199,14 @@ def git_text(
 ```
 
 What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
+
+**`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×7 files · ×139 uses
+
+```python
+class ContractModel(BaseModel)
+```
+
+A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
 
 **`machine_settings`** · `src/lib/foundation/machine_settings.py:40-43` · function · ×6 files · ×6 uses
 
@@ -315,7 +325,7 @@ def owned_environment(environment: Mapping[str, str]) -> dict[str, str]
 
 *environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants.
 
-**`tls_context`** · `src/lib/foundation/upstream.py:38-40` · function · ×4 files · ×5 uses
+**`tls_context`** · `src/lib/foundation/upstream.py:58-60` · function · ×4 files · ×5 uses
 
 ```python
 def tls_context() -> ssl.SSLContext
@@ -331,7 +341,7 @@ class TextMergeConflict(Exception)
 
 Both sides changed the same lines, or a file that is never merged.
 
-**`UpstreamClient`** · `src/lib/foundation/upstream.py:89-155` · class · ×3 files · ×3 uses
+**`UpstreamClient`** · `src/lib/foundation/upstream.py:112-178` · class · ×3 files · ×3 uses
 
 ```python
 class UpstreamClient
@@ -339,7 +349,7 @@ class UpstreamClient
 
 One upstream service: its URL (from *env*, else *default*), its *label* in errors and its default timeout.
 
-**`error_message`** · `src/lib/foundation/upstream.py:48-56` · function · ×3 files · ×7 uses
+**`error_message`** · `src/lib/foundation/upstream.py:68-76` · function · ×3 files · ×7 uses
 
 ```python
 def error_message(response: httpx.Response) -> str
@@ -355,7 +365,7 @@ def file_lock(name: str) -> Iterator[None]
 
 Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop.
 
-**`forwardable_headers`** · `src/lib/foundation/upstream.py:59-62` · function · ×3 files · ×3 uses
+**`forwardable_headers`** · `src/lib/foundation/upstream.py:79-82` · function · ×3 files · ×3 uses
 
 ```python
 def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[str] = frozenset()) -> list[tuple[str, str]]
@@ -408,7 +418,7 @@ The text to store when *content*, made from *base*, is written to the file *name
 Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content* or when the file
 is a canvas or notebook, which is never merged. Without *base* or *stored* it is *content*.
 
-**`unreachable`** · `src/lib/foundation/upstream.py:66-71` · function · ×3 files · ×5 uses
+**`unreachable`** · `src/lib/foundation/upstream.py:86-91` · function · ×3 files · ×5 uses
 
 ```python
 def unreachable(service: str) -> Iterator[None]
@@ -416,13 +426,13 @@ def unreachable(service: str) -> Iterator[None]
 
 Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*.
 
-**`validate_answer`** · `src/lib/foundation/upstream.py:79-86` · function · ×3 files · ×4 uses
+**`validate_answer`** · `src/lib/foundation/upstream.py:99-109` · function · ×3 files · ×4 uses
 
 ```python
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result
 ```
 
-*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad field when it does not fit.
+*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit.
 
 **`IMAGE_SUFFIXES`** · `src/lib/foundation/mime.py:6` · constant · ×2 files · ×2 uses
 
@@ -436,7 +446,7 @@ IMAGE_SUFFIXES
 PREVIEW_PORTS
 ```
 
-**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:17` · constant · ×2 files · ×7 uses
+**`TIMEOUT_SECONDS`** · `src/lib/foundation/upstream.py:18` · constant · ×2 files · ×7 uses
 
 ```python
 TIMEOUT_SECONDS
@@ -503,6 +513,14 @@ def utc_now_iso() -> str
 **`Action`** · `src/lib/foundation/perf.py:12` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../../perf/recorder.py.md#interface-Action)
+
+**`AnswerModel`** · `src/lib/foundation/upstream.py:39-48` · class · ×1 files · ×35 uses
+
+```python
+class AnswerModel(BaseModel)
+```
+
+An answer in camelCase that is written in snake_case: it reads both names and ignores unknown fields.
 
 **`BackgroundJobs`** · `src/lib/foundation/background.py:33-47` · class · ×1 files · ×2 uses
 
@@ -696,7 +714,7 @@ def try_path_lock(path: Path) -> Iterator[bool]
 
 Hold the lock file *path* when it is free; yields whether it is held now.
 
-**`upstream_url`** · `src/lib/foundation/upstream.py:43-45` · function · ×1 files · ×1 uses
+**`upstream_url`** · `src/lib/foundation/upstream.py:63-65` · function · ×1 files · ×1 uses
 
 ```python
 def upstream_url(env: str, default: str) -> str

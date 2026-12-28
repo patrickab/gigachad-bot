@@ -42,4 +42,5 @@ Facts:
 - [`packages/agent-factory/src/base/settings.ts`](../src/base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../src/base/util.ts.md)
 - [`packages/agent-factory/src/core.ts`](../src/core.ts.md)
+- [`packages/agent-factory/src/task/state.ts`](../src/task/state.ts.md)
 - [`packages/agent-factory/src/wave/contracts.ts`](../src/wave/contracts.ts.md)

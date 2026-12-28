@@ -4,7 +4,7 @@ The tools gigachad gives its agents (browser, terminal, web search, notes, memor
 
 Agent threads, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools; chat completions, which have no agent thread, get a few of them. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with the tool modules listed in `index.ts` and the `intercom`, through which sessions message each other. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token, and a chat's call passes through `chatTools.ts`. Modules are written against the dependencies in `deps.ts`, which the host fulfils through the engine connection, and register what outlives a call with its lifecycle hooks: started, session deleted and close. Close hooks run before anything a tool uses closes, and are waited for 3 seconds at most. Some results are shown to the user as a part named after the tool (`show_plot`, `show_widget`, `show_preview`), which the backend and frontend find by that name.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts` and the `intercom`, through which sessions message each other. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token that leaves out the tools marked for app threads only, and a chat's call passes through `chatTools.ts`. Modules are written against the dependencies in `deps.ts`, which the host fulfils through the engine connection, and register what outlives a call with its lifecycle hooks: started, session deleted and close. Close hooks run before anything a tool uses closes, and are waited for 3 seconds at most. Some results are shown to the user as a part named after the tool (`show_plot`, `show_widget`, `show_preview`), which the backend and frontend find by that name.
 
 Much of the work survives a restart or a failure through files. A terminal process's exit is reported again, also after a restart, until it reached the agent or the engine refused it for good; how far its log was searched for `notify` is kept in `<name>.notify-offset`, and a run counts as lost only when tmux answered that its window is gone. A `<name>.deleted` file under the browser profile root marks a deleted thread's browser still to be removed. A note under way when genai-host stops is finished at the next start; an entry left by an older genai-host without a role is reported as lost instead. Secrets the user typed in are held in memory and are lost with it. Browsers and terminals outlive genai-host where it can use systemd user scopes and are ended at its shutdown elsewhere.
 
@@ -91,10 +91,10 @@ Much of the work survives a restart or a failure through files. A terminal proce
 | [`browserSessions`](tools/browserSessions.ts.md#interface-browserSessions) | constant | ×1 | ×1 | The running app's browsers. | `genai-host/src/tools/browserSessions.ts:110-114` |
 | [`childEnv`](tools/childEnv.ts.md#interface-childEnv) | function | ×1 | ×1 |  | `genai-host/src/tools/childEnv.ts:35-44` |
 | [`createBrowserStream`](tools/browserStream.ts.md#interface-createBrowserStream) | function | ×1 | ×1 |  | `genai-host/src/tools/browserStream.ts:81-249` |
-| [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:111-118` |
+| [`runningTerminal`](tools/process.ts.md#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:112-119` |
 | [`startToolHost`](tools/host.ts.md#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:66-157` |
 | [`threadPath`](tools/backend.ts.md#interface-threadPath) | function | ×1 | ×2 |  | `genai-host/src/tools/backend.ts:67-69` |
-| [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:42` |
+| [`toolsStateDir`](tools/process.ts.md#interface-toolsStateDir) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:43` |
 
 **`BackendRequest`** · `genai-host/src/tools/backend.ts:36-40` · type · ×3 files · ×3 uses
 
@@ -183,7 +183,7 @@ export function childEnv(extraNames: string[], env: NodeJS.ProcessEnv = process.
 export function createBrowserStream(sessions: BrowserStreamSessions, { quietMs = DEFAULT_QUIET_MS } = {}): BrowserStream
 ```
 
-**`runningTerminal`** · `genai-host/src/tools/process.ts:111-118` · function · ×1 files · ×1 uses
+**`runningTerminal`** · `genai-host/src/tools/process.ts:112-119` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runningTerminal(session: SessionId, socketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<RunningTerminal | null>
@@ -212,7 +212,7 @@ export async function startToolHost({
 export function threadPath(threadId: string, route: string): string
 ```
 
-**`toolsStateDir`** · `genai-host/src/tools/process.ts:42` · constant · ×1 files · ×1 uses
+**`toolsStateDir`** · `genai-host/src/tools/process.ts:43` · constant · ×1 files · ×1 uses
 
 ```ts
 export const toolsStateDir

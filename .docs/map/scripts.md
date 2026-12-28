@@ -1,8 +1,8 @@
 # `scripts`
 
-Maintenance and helper scripts: databases, machine settings and jobs, the web UI and the factory's published types.
+Maintenance and helper scripts: databases, machine settings and jobs, the web UI and types generated from schemas.
 
-The database setup starts PostgreSQL in Docker; when no password is stored or set in the environment, it asks first and then creates one, but refuses if a development database already exists. `run.sh`, the development launcher, calls it when no development password is set. Refilling copies production's data into the development database, which it drops first without asking. The frontend keeps a committed copy of what the agent factory publishes (answer types, sample answers, detail texts and action lists), so that a build does not depend on what is installed. A sync script writes that copy from `packages/agent-factory` of the same checkout; the check pipeline runs it with `--check` to fail on a stale file. Two scripts serve production: a deploy compresses the freshly built web UI before switching to it, and stored canvases and chats from older versions can be shrunk once per database, which only reports what it would save unless told to apply it. A long job runs through `machine-job.sh` in a terminal session reserved on this or another machine; how reserved sessions are found lies in `machine-sessions.sh`, which the backend's machine reservation reads too.
+The database setup starts PostgreSQL in Docker; when no password is stored or set in the environment, it asks first and then creates one, but refuses if a development database already exists. `run.sh`, the development launcher, calls it when no development password is set. Refilling copies production's data into the development database, which it drops first without asking. A sync script first generates, from the answer schemas of the agent factory and genai-host and from the agents' contracts, the backend's Python models and the factory's published types. It then writes the frontend's committed copy of what `packages/agent-factory` of the same checkout publishes (answer types, sample answers, detail texts and action lists), so that a build does not depend on what is installed; the check pipeline runs it with `--check` to fail on a stale file. Two scripts serve production: a deploy compresses the freshly built web UI before switching to it, and stored canvases and chats from older versions can be shrunk once per database, which only reports what it would save unless told to apply it. A long job runs through `machine-job.sh` in a terminal session reserved on this or another machine; how reserved sessions are found lies in `machine-sessions.sh`, which the backend's machine reservation reads too.
 
 ## Parent
 
@@ -19,7 +19,7 @@ The database setup starts PostgreSQL in Docker; when no password is stored or se
 | [`machine-sessions.sh`](scripts/machine-sessions.sh.md)         | shellcheck shell=bash Finds the `tmux` and `screen` sessions gigachad reserves for jobs. `machine-job.sh` and… |
 | [`machine-settings.sh`](scripts/machine-settings.sh.md)         | Shell entry that prints this machine's settings, or whether it is short of CPU or memory, for other programs. |
 | [`setup-postgres.sh`](scripts/setup-postgres.sh.md)             | Sets up the local development database: creates its password if needed and starts PostgreSQL in Docker. |
-| [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Writes the frontend's copies of the factory's answer types, samples, detail texts and action lists, or checks them. |
+| [`sync-factory-answers.sh`](scripts/sync-factory-answers.sh.md) | Writes the files generated from the factory's and genai-host's answer sources, or checks that they are current. |
 
 ## Entry points
 
