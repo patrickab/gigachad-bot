@@ -134,12 +134,14 @@ export function useArchitectureView(slug: string, file: string) {
 
   // Save LikeC4's layout the first time an editable view is drawn, so later
   // model edits (which re-run that layout) never move what the user has already seen.
+  // A layout that cannot be read takes no positions, so it is left alone.
+  const hasUnreadableLayout = workspace?.model.unreadableLayouts?.some((layout) => layout.view === view?.id) ?? false
   const pinnedRef = useRef(new Set<string>())
   useEffect(() => {
-    if (!view?.editable || view.manual || pinnedRef.current.has(view.id)) return
+    if (!view?.editable || view.manual || hasUnreadableLayout || pinnedRef.current.has(view.id)) return
     pinnedRef.current.add(view.id)
     run([{ op: "layout", view: view.id, nodes: {}, edges: {} }])
-  }, [run, view])
+  }, [run, view, hasUnreadableLayout])
 
   return { workspace, entry, view, graph, error: error ?? loadError, onChange, run, mutate }
 }

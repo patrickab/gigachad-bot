@@ -2,14 +2,14 @@
 // Texts come from outside, long and uneven: everything here wraps, also a word without a break
 "use client"
 
-import { useEffect, useState, type ButtonHTMLAttributes, type ReactNode } from "react"
-import { Check, CircleArrowUp, Copy, ExternalLink } from "lucide-react"
+import type { ButtonHTMLAttributes, ReactNode } from "react"
+import { COPY_ICONS, useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
+import { Check, CircleArrowUp, ExternalLink } from "lucide-react"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { IconButton } from "@/components/ui/IconButton"
 import { copyText } from "@/lib/copyText"
 import { cn } from "@/lib/utils"
 import type { StoreEntry } from "./defineStoreTab"
-
-const COPIED_MS = 1500
 
 /** A count in short form, e.g. `12K`. */
 export function compactNumber(count: number): string {
@@ -100,22 +100,15 @@ export function StoreButton({ primary = false, type = "button", ...props }: { pr
 
 /** A line of code to copy, with what it is before it; `copyLabel` names the copy button. */
 export function CopyRow({ label, text, copyLabel }: { label: string; text: string; copyLabel: string }) {
-  const [isCopied, setIsCopied] = useState(false)
-  useEffect(() => {
-    if (!isCopied) return
-    const timer = setTimeout(() => setIsCopied(false), COPIED_MS)
-    return () => clearTimeout(timer)
-  }, [isCopied])
-  const copy = () => {
-    copyText(text)
-    setIsCopied(true)
-  }
+  const { outcome, run } = useActionFeedback()
+  const hasFailed = outcome === "failed"
 
   return (
     <div className="flex items-center gap-2 text-xs">
       <span className="w-14 shrink-0 text-ink-muted">{label}</span>
       <code className="min-w-0 flex-1 break-all rounded-md bg-surface-elevated px-2.5 py-1.5 font-mono text-[11px] text-ink">{text}</code>
-      <IconButton icon={isCopied ? Check : Copy} label={copyLabel} onClick={copy} />
+      <IconButton icon={COPY_ICONS[outcome]} label={copyLabel} danger={hasFailed} onClick={() => run(() => copyText(text))} />
+      <ErrorText className="sr-only">{hasFailed && "Could not copy"}</ErrorText>
     </div>
   )
 }

@@ -1,7 +1,7 @@
 // Applies a batch of operations all or nothing, checking each edited model
 // before moving on and carrying saved positions along.
 import { mapPrefix } from '../fqn.ts'
-import type { Pins } from '../layout.ts'
+import type { SavedLayouts } from '../layout.ts'
 import { renderModel } from '../payload.ts'
 import { Workspace, type Sources } from '../workspace.ts'
 import { PlanContext } from './context.ts'
@@ -62,26 +62,26 @@ async function commit(workspace: Workspace, edits: TextEdit[], renames: Record<s
 
 interface State {
   workspace: Workspace
-  pins: Pins
+  layouts: SavedLayouts
 }
 
 /** Plans and commits one operation, returning what it created. */
 async function step(state: State, operation: Operation, home: string | null): Promise<string | null> {
-  const { edits, renames = {}, repin, created = null } = await plan(new PlanContext(state.workspace, home), operation)
+  const { edits, renames = {}, repin, created = null } = await plan(new PlanContext(state.workspace, home, state.layouts.unreadable), operation)
   if (edits.length > 0) state.workspace = await commit(state.workspace, edits, renames)
-  state.pins = renamePins(state.pins, renames)
-  if (repin) state.pins = repin(state.pins)
+  const pins = renamePins(state.layouts.pins, renames)
+  state.layouts = { ...state.layouts, pins: repin ? repin(pins) : pins }
   return created
 }
 
 /**
  * Applies `operations` in order, all or nothing. `home` is the file new
  * top-level elements are written into (the window's file). Saved positions
- * (`pins`) follow renames, take `layout` operations, and come back as the
- * snapshot files of every pinned view.
+ * follow renames, take `layout` operations, and come back as the snapshot files
+ * to store; an unreadable one comes back unchanged.
  */
-export async function applyOperations(sources: Sources, pins: Pins, operations: Operation[], home: string | null): Promise<ApplyResult> {
-  const state: State = { workspace: await Workspace.open(sources), pins }
+export async function applyOperations(sources: Sources, layouts: SavedLayouts, operations: Operation[], home: string | null): Promise<ApplyResult> {
+  const state: State = { workspace: await Workspace.open(sources), layouts }
   const created: Array<string | null> = []
   try {
     for (const operation of operations) {
@@ -91,7 +91,7 @@ export async function applyOperations(sources: Sources, pins: Pins, operations: 
       const extra = await followUp(state.workspace, operation, made)
       if (extra) await step(state, extra, home)
     }
-    const { model, snapshots } = await renderModel(state.workspace, state.pins)
+    const { model, snapshots } = await renderModel(state.workspace, state.layouts)
     return { sources: state.workspace.sources, snapshots, model, created }
   } finally {
     await state.workspace.dispose()

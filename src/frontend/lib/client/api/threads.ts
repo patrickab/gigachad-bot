@@ -155,8 +155,10 @@ export async function fetchThreadHistory(threadId: ThreadId, signal?: AbortSigna
   return { items: withImagesOnApiBase(items as unknown as ThreadItem[]), complete }
 }
 
-export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode): Promise<void> {
-  return dataOf(apiClient.POST("/api/threads/{thread_id}/send", { params: { path: { thread_id: threadId } }, body: { text, images, mode } }))
+/** Send a message; one with a `messageKey` can be sent again with it, in mode `prompt` only, without arriving twice. */
+export function sendToThread(threadId: ThreadId, text: string, images: OutgoingImage[], mode: SendMode, messageKey?: string): Promise<void> {
+  const body = { text, images, mode, message_key: messageKey }
+  return dataOf(apiClient.POST("/api/threads/{thread_id}/send", { params: { path: { thread_id: threadId } }, body }))
 }
 
 /** A finished `!`/`!!` command; `exitCode` is null when it was killed for its timeout. */

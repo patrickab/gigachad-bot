@@ -3,12 +3,14 @@
 "use client"
 
 import { useCallback, useState } from "react"
-import { Copy, Link2 } from "lucide-react"
+import { COPY_ICONS, useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
+import { Link2 } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { useLoadWhile } from "@/hooks/useLoadWhile"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { createShare, readShareAccess, revokeShare, shareLinkUrl, type ShareAccess, type ShareTarget } from "@/lib/client"
+import { copyText } from "@/lib/copyText"
 import { cn } from "@/lib/utils"
 
 /** A live link. Its URL is known only right after creating it: the backend keeps just a hash of the secret. */
@@ -30,6 +32,8 @@ function SharePanel({ target }: { target: ShareTarget }) {
   // undefined while loading, null without a link
   const [link, setLink] = useState<Link | null | undefined>(undefined)
   const [failed, setFailed] = useState(false)
+  const { outcome: copyOutcome, run: runCopy } = useActionFeedback()
+  const hasCopyFailed = copyOutcome === "failed"
 
   const load = useCallback(() => readShareAccess({ kind, key }), [kind, key])
   useLoadWhile(true, load, (access) => setLink(access && { access }), () => setFailed(true))
@@ -41,7 +45,7 @@ function SharePanel({ target }: { target: ShareTarget }) {
   const create = () => run(async () => {
     const { secret, access } = await createShare(target)
     const url = shareLinkUrl(secret)
-    await copy(url)
+    runCopy(() => copyText(url))
     return { access, url }
   })
   const revoke = () => run(async () => {
@@ -58,9 +62,10 @@ function SharePanel({ target }: { target: ShareTarget }) {
           {link.url && (
             <div className="flex items-center gap-1">
               <input readOnly aria-label="Share link" value={link.url} onFocus={(event) => event.target.select()} className="min-w-0 flex-1 rounded-md bg-paper px-2 py-1 text-ink outline-none" />
-              <IconButton icon={Copy} label="Copy link" onClick={() => void copy(link.url!)} />
+              <IconButton icon={COPY_ICONS[copyOutcome]} label="Copy link" danger={hasCopyFailed} onClick={() => runCopy(() => copyText(link.url!))} />
             </div>
           )}
+          <ErrorText className="px-2">{link.url && hasCopyFailed && "Could not copy. Select the link instead."}</ErrorText>
           <div className="flex justify-end gap-1">
             {!link.url && <button type="button" onClick={create} className={ACTION_CLASS}>New link</button>}
             <button type="button" onClick={revoke} className={cn(ACTION_CLASS, "hover:text-danger")}>Revoke</button>
@@ -70,9 +75,4 @@ function SharePanel({ target }: { target: ShareTarget }) {
       <ErrorText className="px-2">{failed && "Sharing failed. Try again."}</ErrorText>
     </div>
   )
-}
-
-/** Best effort: the URL stays selectable in the panel when the clipboard is unavailable. */
-async function copy(url: string): Promise<void> {
-  await navigator.clipboard?.writeText(url).catch(() => {})
 }

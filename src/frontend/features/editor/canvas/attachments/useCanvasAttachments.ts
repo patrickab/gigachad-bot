@@ -6,9 +6,10 @@
 
 import { useCallback, useEffect, useState } from "react"
 import { onFileMove, onFileRemoval, renameDocument } from "@/lib/client"
-import { isInside } from "@/lib/paths"
+import { baseName, isInside } from "@/lib/paths"
 import { attachmentTraits } from "@/lib/domain/canvasAttachments"
 import { A4_ASPECT, FALLBACK_ASPECT, omitKey, type AttachmentPatch, type CanvasAttachment, type CanvasDocument, type CanvasFrame } from "@/lib/domain/canvasDocument"
+import type { BeginCanvasAction, CanvasActionPlace } from "../canvasFailures"
 
 interface CanvasAttachmentsOptions {
   liveRef: { readonly current: { doc: CanvasDocument } }
@@ -17,6 +18,7 @@ interface CanvasAttachmentsOptions {
   applyOutsideChange: (next: CanvasDocument) => void
   slug?: string
   isGuest: boolean
+  beginAction: BeginCanvasAction
 }
 
 /** `entities` with every file path passed through `follow`, where null drops the entity. The same array when nothing changed. */
@@ -31,8 +33,8 @@ function followPaths<Entity extends { path?: string }>(entities: Entity[], follo
   return hasChanged ? followed : entities
 }
 
-/** Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their files and the add menu's deletes. */
-export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest }: CanvasAttachmentsOptions) {
+/** Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles, and the renames and deletes of files, the add menu's included. */
+export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction }: CanvasAttachmentsOptions) {
   // Aspect cache (image frames + pdf attachments), keyed by element id
   const [aspects, setAspects] = useState<Record<string, number>>({})
   const setAspect = useCallback((id: string, r: number) => {
@@ -75,16 +77,28 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsid
     return all.map((a) => a.id === id ? { ...a, ...patch } : a)
   }), [editAttachments])
 
+  /** Renames the file at `path`; a refusal is told at `place` and resolves to null. */
+  const renameFile = useCallback(async (place: CanvasActionPlace, path: string, name: string) => {
+    const report = beginAction(place)
+    try {
+      const renamed = await renameDocument(slug ?? "", path, name)
+      report.succeeded()
+      return renamed
+    } catch (cause) {
+      report.failed(`Could not rename ${baseName(path)} to ${name}`, cause)
+      return null
+    }
+  }, [slug, beginAction])
+  const renameFromMenu = useCallback((path: string, name: string) => { void renameFile("add-menu", path, name) }, [renameFile])
+
   const retitleAttachment = useCallback(async (id: string, nextTitle: string) => {
     const attachment = liveRef.current.doc.attachments.find((a) => a.id === id)
     const title = nextTitle.trim()
     if (!attachment || !title || attachment.title === title) return
     if (!attachment.path || !attachmentTraits[attachment.kind].renamesFile) { patchAttachment(id, { title }); return }
-    try {
-      const renamed = await renameDocument(slug ?? "", attachment.path, title)
-      patchAttachment(id, { path: renamed.path, title })
-    } catch { /* the stored name stays authoritative when rename fails */ }
-  }, [liveRef, patchAttachment, slug])
+    const renamed = await renameFile({ attachmentId: id }, attachment.path, title)
+    if (renamed) patchAttachment(id, { path: renamed.path, title })
+  }, [liveRef, patchAttachment, renameFile])
 
   const dropDeletedDocument = useCallback((path: string) => {
     const gone = liveRef.current.doc.attachments.filter((a) => a.path === path).map((a) => a.id)
@@ -112,6 +126,6 @@ export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsid
 
   return {
     setAspect, aspectOf, frameAspect, removeFrame, removeAttachment, fullscreenId, toggleFullscreen,
-    patchAttachment, retitleAttachment, dropDeletedDocument,
+    patchAttachment, retitleAttachment, renameFromMenu, dropDeletedDocument,
   }
 }

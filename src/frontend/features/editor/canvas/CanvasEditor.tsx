@@ -6,6 +6,7 @@
 import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type RefObject } from "react"
 import { emptyCanvasDoc, type CanvasDocument, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import { LoadFailure, LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
+import { useMenuPopover } from "@/components/ui/MenuPopover"
 import { inkColor } from "@/lib/drawing"
 import { useInkSettings } from "@/features/editor/canvas/ink/InkTools"
 import { useInkSurface } from "@/features/editor/canvas/ink/useInkSurface"
@@ -32,6 +33,7 @@ import { CanvasDotGrid } from "@/features/editor/canvas/camera/CanvasDotGrid"
 import { CanvasFrameView } from "@/features/editor/canvas/attachments/CanvasFrameView"
 import { CanvasLassoTrace, CanvasScreenshotBox, CanvasSelectionActions, CanvasSelectionOutline } from "@/features/editor/canvas/selection/CanvasSelectionOverlay"
 import { CanvasStrokeLayer } from "@/features/editor/canvas/ink/CanvasStrokeLayer"
+import { CanvasFailureLine, useCanvasFailures } from "./canvasFailures"
 import { CanvasTextNote } from "./CanvasTextNote"
 import { CanvasToolbar } from "./CanvasToolbar"
 import { useCanvasPointer } from "./useCanvasPointer"
@@ -94,10 +96,11 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const { beginDrag, startDrag } = useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture })
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
   const { clear: clearSelection, select } = selection
-  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget })
-  const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest })
+  const { failure, beginAction, dismiss: dismissFailure } = useCanvasFailures()
+  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget, beginAction })
+  const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction })
   const shownName = useDisplayName()
-  const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas })
+  const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction })
 
   // Selections hold stroke ids, but a restore can still resurrect or drop strokes under the highlight — both directions drop it.
   const undo = useCallback(() => { if (undoHistory()) clearSelection() }, [undoHistory, clearSelection])
@@ -135,8 +138,16 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   ), [slug, depth, isGuest, patchAttachment])
   const pdfPen = useMemo(() => ({ color: inkStrokeColor, width: inkWidth, highlight: highlighting }), [inkStrokeColor, inkWidth, highlighting])
 
+  // A failure whose place is not on screen is told on the canvas instead
+  const addMenuPopover = useMenuPopover({ escape: false })
+  const menuFailure = addMenuPopover.open && failure?.place === "add-menu" ? failure : null
+  const failedAttachmentId = typeof failure?.place === "object" ? failure.place.attachmentId : null
+  const isToldAtItsPlace = menuFailure !== null || doc.attachments.some(({ id }) => id === failedAttachmentId)
+  const isInkGestureRunning = isDrawing || isErasing || band !== null
+
   const addMenu = (
     <CanvasAddMenu
+      popover={addMenuPopover}
       slug={slug}
       depth={depth}
       docPath={docPath}
@@ -147,6 +158,9 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
       onAddArchitecture={insert.addArchitecture}
       onAddNewCanvas={insert.addNewCanvas}
       onAddCanvasFile={insert.addCanvasFile}
+      onRenameDocument={attachments.renameFromMenu}
+      failure={menuFailure}
+      onDismissFailure={dismissFailure}
       onDocumentDeleted={attachments.dropDeletedDocument}
     />
   )
@@ -246,6 +260,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                 onRemove={() => attachments.removeAttachment(att.id)}
                 onPatch={patchAttachment}
                 onRetitle={(title) => { void attachments.retitleAttachment(att.id, title) }}
+                failure={att.id === failedAttachmentId ? failure : null}
+                onDismissFailure={dismissFailure}
                 onPdfAspect={attachments.setAspect}
                 pdfPen={pdfPen}
                 renderNestedCanvas={renderNestedCanvas}
@@ -274,6 +290,15 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
             />
           ))}
         </div>
+
+        {/* Only its button takes the pointer, and it steps aside while the pen is down */}
+        {failure && !isToldAtItsPlace && (
+          <CanvasFailureLine
+            failure={failure}
+            onDismiss={dismissFailure}
+            className={cn("pointer-events-none absolute inset-x-2 top-2 z-30 mx-auto w-fit max-w-md rounded-lg border border-divider shadow-[var(--shadow-lg)]", isInkGestureRunning && "invisible")}
+          />
+        )}
       </div>
     </div>
   )

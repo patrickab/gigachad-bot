@@ -8,6 +8,13 @@ import { addFileView, createModule, createSystem, createView } from './plan-file
 import { reparent } from './plan-move.ts'
 import { includeInView, removeFromView } from './plan-views.ts'
 
+/** Positions are saved, not written into source. */
+function layout(c: PlanContext, op: Op<'layout'>): Plan {
+  const unreadable = c.unreadableLayout(op.view)
+  if (unreadable) throw new OperationError(`Cannot save positions: ${unreadable.file} cannot be read (${unreadable.reason}). Repair or delete that file first.`)
+  return { edits: [], repin: (pins) => patchPins(pins, op) }
+}
+
 type Planner<K extends OperationName> = (c: PlanContext, op: Op<K>) => Plan | Promise<Plan>
 
 const planners: { [K in OperationName]: Planner<K> } = {
@@ -26,8 +33,7 @@ const planners: { [K in OperationName]: Planner<K> } = {
   reparent,
   includeInView,
   removeFromView,
-  // Positions are saved, not written into source.
-  layout: (_c, op) => ({ edits: [], repin: (pins) => patchPins(pins, op) }),
+  layout,
 }
 
 export async function plan(c: PlanContext, op: Operation): Promise<Plan> {

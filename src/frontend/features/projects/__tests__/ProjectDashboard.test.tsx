@@ -1,5 +1,5 @@
-// The kanban board's add-card dialog: what happens to the typed text when the backend refuses the card.
-import { fireEvent, render, screen, waitFor } from "@testing-library/react"
+// The kanban board when the backend refuses a change: a new card's typed text and a moved card.
+import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { UndoDeleteProvider } from "@/contexts/UndoDeleteContext"
 import { ProjectDashboard } from "@/features/projects/ProjectDashboard"
@@ -7,8 +7,26 @@ import { ProjectDashboard } from "@/features/projects/ProjectDashboard"
 const api = vi.hoisted(() => ({
   loadProject: vi.fn(async () => ({ slug: "proj", name: "Proj", kanban: [] })),
   addProjectCard: vi.fn(async (_slug: string, title: string, description: string, state: string) => ({ id: "card-1", title, description, state })),
+  moveProjectCard: vi.fn(async (_slug: string, cardId: string, state: string) => ({ id: cardId, title: "Outline", description: "", state })),
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<typeof import("@/lib/client/api")>(), ...api }))
+
+/** The column that the "Add card" button of `label` heads. */
+const column = (label: string) => screen.getByRole("button", { name: `Add card to ${label}` }).parentElement!.parentElement!
+
+it("puts a refused move back and shows why until a move succeeds", async () => {
+  api.loadProject.mockResolvedValueOnce({ slug: "proj", name: "Proj", kanban: [{ id: "card-1", title: "Outline", description: "", state: "backlog" }] } as never)
+  api.moveProjectCard.mockRejectedValueOnce(new Error("Storage unavailable"))
+  render(<UndoDeleteProvider><ProjectDashboard slug="proj" onClose={() => {}} /></UndoDeleteProvider>)
+
+  fireEvent.click(await screen.findByText("Outline"))
+  expect(await screen.findByRole("alert")).toHaveTextContent("Storage unavailable")
+  expect(within(column("Backlog")).getByText("Outline")).toBeInTheDocument()
+
+  fireEvent.click(screen.getByText("Outline"))
+  await waitFor(() => expect(screen.queryByRole("alert")).not.toBeInTheDocument())
+  expect(within(column("Doing")).getByText("Outline")).toBeInTheDocument()
+})
 
 it("keeps the typed card when adding it fails and closes once a retry succeeds", async () => {
   api.addProjectCard.mockRejectedValueOnce(new Error("Storage unavailable"))

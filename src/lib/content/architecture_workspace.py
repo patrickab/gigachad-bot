@@ -234,9 +234,10 @@ class ArchitectureStore:
         """Write what changed since *snapshot* in one transaction; StorageConflictError when a changed file moved on.
 
         Changed files are revision-checked, new sources only if nothing appeared meanwhile.
-        New layouts overwrite whatever appeared. The *deleted* sources and the layouts of
-        views that no longer exist are deleted afterwards, one by one and unchecked. A
-        leftover layout is harmless, as nothing reads one without its view.
+        New layouts overwrite whatever appeared. The *deleted* sources and every layout missing
+        from *snapshots* are deleted afterwards, one by one and unchecked: the C4 service leaves
+        a layout out only when its view is gone from a model without errors. A leftover layout
+        is harmless, as nothing reads one without its view.
         """
         gone = [self.source_key(relative) for relative in sorted(deleted)]
         gone += [self.key(relative) for relative in sorted(set(snapshot.snapshots) - set(snapshots))]
