@@ -218,7 +218,7 @@ describe("role tools", () => {
       expect((await notify("contract api lacks the error case")).isError).toBe(false);
       const { tasks, waves } = await noticeInputs(ORIGIN);
       // Only the note: the wave's other notice (interrupted: no runner drives it in this test) is not the reviewer's.
-      const notices = pendingNotices(tasks, waves).filter((notice) => notice.key.includes(":note:"));
+      const notices = pendingNotices(tasks, waves, {}, null, () => []).filter((notice) => notice.key.includes(":note:"));
       expect(notices.map((notice) => [notice.origin, notice.card.tone])).toEqual([[ORIGIN, "quiet"]]);
       expect((await notify(" ")).isError).toBe(true);
     } finally {

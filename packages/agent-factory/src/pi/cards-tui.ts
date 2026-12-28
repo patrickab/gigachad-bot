@@ -1,6 +1,6 @@
 /**
  * Factory cards in Pi's TUI: the readable form of every factory notice and `factory` tool result. The only module
- * that draws a card; the card itself comes from `../cards.ts`, never from the agent's text.
+ * that draws a card; the card itself comes from `../views/cards.ts`, never from the agent's text.
  * - Collapsed: at most `ROWS` rows, findings as counts, `TEXT_LINES` lines of text; Pi's expand key shows all. A merged
  *   wave's summary, written for the user, is whole also there
  * - The switch (Alt+V) shows every card as the agent's text, read at render time, so a toggle redraws the cards shown
@@ -267,7 +267,8 @@ type NoticeEntry = { key: string; card: FactoryCard; text: string; brief: string
  * The notice and `brainstorm-diff` renderers and the Alt+V switch; answers the switch the `factory` tool's renderers share.
  * A notice's message renderer draws the notices from before their entries, which were shown messages.
  */
-export function registerCardRenderers(pi: ExtensionAPI, view: CardSwitch = { agentText: false }): CardSwitch {
+export function registerCardRenderers(pi: ExtensionAPI): CardSwitch {
+  const view: CardSwitch = { agentText: false };
   const renderCard: Parameters<ExtensionAPI["registerMessageRenderer"]>[1] = (message, options, theme) => {
     const card = detailsCard(message.details);
     // An old notice, from before cards: Pi's own rendering, as before.

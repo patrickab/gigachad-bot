@@ -1,11 +1,12 @@
 /**
- * Adds pool messages to the user's Pi session and tells when each one is safe there: once the stored session holds it.
+ * What the factory says in the user's Pi session: a word to the user (`tellUser`), a notice to user and model
+ * (`addNotice`), and pool messages, telling when each one is safe there: once the stored session holds it.
  * - A message for a running agent waits in Pi's memory until its next step. The user's interrupt clears that queue and a
  *   dying Pi loses it, and Pi reports neither: the entries are looked at every `STORED_CHECK_INTERVAL_MS`, and what a
  *   settled run did not take is given again, after an interrupt without starting a turn
  * - `/compact` interrupts a run without clearing the queue: the copy left there becomes a short note (`withoutRepeat`)
  * - The notice key in the entry's details tells a message again, also in a resumed session
- * Consumes Pi's session entries. Provides `supervisor-session.ts` the notifier's `send` for messages.
+ * Consumes Pi's session entries. Provides `supervisor-session.ts` the notifier's `send`, and the parts of the extension `tellUser`.
  */
 import { existsSync } from "node:fs";
 import type { AgentSettledEvent, ExtensionAPI, ExtensionContext, MessageEndEvent } from "@earendil-works/pi-coding-agent";
@@ -20,6 +21,23 @@ const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
 const MESSAGE_ENTRY_TYPES: readonly string[] = [NOTICE_TYPE, INJECTED_CONTEXT_TYPE];
 
 type SessionManager = ExtensionContext["sessionManager"];
+
+/** Shows `text` to the user, on stderr in a session without a UI. */
+export function tellUser({ hasUI, ui }: Pick<ExtensionContext, "hasUI" | "ui">, text: string, level: "warning" | "error"): void {
+  if (hasUI) ui.notify(text, level);
+  else console.error(text);
+}
+
+/** Hands the model the notice's brief as a hidden message. */
+function giveBrief(pi: ExtensionAPI, brief: string, notice: ClaimedNotice, triggerTurn: boolean): void {
+  pi.sendMessage({ customType: NOTICE_TYPE, content: brief, display: false, details: { key: notice.key, card: notice.card } }, { triggerTurn });
+}
+
+/** Adds the whole notice as a transcript entry, which Pi never sends to the model, and hands the model its `brief`. */
+export function addNotice(pi: ExtensionAPI, brief: string, notice: ClaimedNotice, triggerTurn: boolean): void {
+  pi.appendEntry(NOTICE_TYPE, { key: notice.key, card: notice.card, text: notice.text, brief });
+  giveBrief(pi, brief, notice, triggerTurn);
+}
 
 export interface SessionMessages {
   /** Resolves once the stored session holds the message; rejects when the session ends before. */
@@ -54,15 +72,11 @@ export function createSessionMessages(pi: ExtensionAPI, ctx: ExtensionContext): 
 
   return {
     add(text, notice, startsTurn) {
-      const give = (triggerTurn: boolean) => {
-        const details = { key: notice.key, card: notice.card };
-        pi.sendMessage({ customType: NOTICE_TYPE, content: text, display: false, details }, { triggerTurn });
-      };
+      const give = (triggerTurn: boolean) => giveBrief(pi, text, notice, triggerTurn);
       const stored = Promise.withResolvers<void>();
       if (!holdsMessage(sessionManager, notice.key)) {
-        pi.appendEntry(NOTICE_TYPE, { key: notice.key, card: notice.card, text: notice.text, brief: text });
         // To a running agent only a message that asks for a turn comes at its next step, not at its turn's end.
-        give(startsTurn || !ctx.isIdle());
+        addNotice(pi, text, notice, startsTurn || !ctx.isIdle());
       }
       waiting.set(notice.key, { give, stored });
       checks ??= setInterval(checkStored, STORED_CHECK_INTERVAL_MS);

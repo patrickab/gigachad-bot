@@ -20,6 +20,7 @@
  *   and nearly all of its answer.
  *   Notices, retries and shared folders never depend on it; only the watch of the brainstorm does, whose edits the tree shows
  * - A plan with a wave this release cannot read counts as not landed: its failed landing is told, the look goes on
+ * - A scout whose view cannot be read stays open work until its runner is gone; then its end is told with the reason
  * - A planner run is told to the session that started it, from the planner's own job records (`plannerRunsOf`)
  * - Pool messages come first among the notices, each with the `claim` of its own (`supervisor-inbox.ts`) instead of
  *   sendings. When they cannot be fetched the look goes on without them and says why (`messagesFailure`)
@@ -32,21 +33,22 @@ import { messageMarksDir } from "../base/home.ts";
 import { proofsDir, proofsOf } from "../central-worktree/central.ts";
 import { landHooksDir, landHooksOf } from "../task/land-hook.ts";
 import { claimSendings, readDelivered, type Claimed, type Sending } from "./notified.ts";
-import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, messageNotice, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, undeliveredNotices, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
+import { foldedNotices, groupBlockedTasks, heldBlocksUntil, isFoldable, messageNotice, openWork, peerNotices, pendingNotices, reportsStuckTests, scoutNoticeKey, undeliveredNotices, unreadableScoutNotice, type NamespaceNotices, type Notice, type NoticeWave } from "./notify.ts";
 import { claimMessages, type Deliverer } from "./supervisor-inbox.ts";
 import { architectsDir } from "../plan/architect.ts";
 import { brainstormSession, findBrainstorm } from "../plan/brainstorm.ts";
 import { isPlanLanded } from "../plan/plan-store.ts";
 import { plannerRunsOf, plannersDir } from "../plan/planner.ts";
 import { architectNoticePlans, sessionPlanViews } from "../plan/plan-views.ts";
-import { scoutDirs, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
+import { scoutDirs, scoutLockPath, scoutsDir, scoutView, type ScoutView } from "../agents/scouts.ts";
+import { lockHeld } from "../base/lock.ts";
 import { isFinal } from "../task/state.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { readCommands } from "../base/run-facts.ts";
 import { stuckTests, type StuckTest } from "../pool/test-streaks.ts";
 import type { TaskView } from "../answers.ts";
 import { tasksDir } from "../task/tasks.ts";
-import { errorText, short } from "../base/util.ts";
+import { errorText, short, unlessRemoved } from "../base/util.ts";
 import type { TreeInput } from "../views/view-rows.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { sessionWaveFolds, UnreadableWave, wavesDir } from "../wave/wave-store.ts";
@@ -163,9 +165,24 @@ function foldedClaims(origin: string, claimed: readonly Claimed<Notice>[]): Clai
   });
 }
 
+/** A scout not reported yet: its view, or why that cannot be read. */
+type OpenScout = { id: string; dir: string } & ({ view: ScoutView } | { failure: string; isRunning: boolean });
+
+/** The scout in `dir`, null without a record. */
+async function openScout(dir: string): Promise<OpenScout | null> {
+  const id = basename(dir);
+  try {
+    const view = await unlessRemoved(scoutView(dir));
+    return view && { id, dir, view };
+  } catch (error) {
+    // The lock, not the record, which may be what cannot be read: a runner gives it up once it wrote its end.
+    return { id, dir, failure: errorText(error), isRunning: await lockHeld(scoutLockPath(dir)) };
+  }
+}
+
 /** The origin's scouts not skipped; `reported` those whose report was delivered already. */
-async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: ReadonlyMap<string, Sending>): Promise<{ open: { view: ScoutView; dir: string }[]; reported: string[] }> {
-  const open: { view: ScoutView; dir: string }[] = [];
+async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: ReadonlyMap<string, Sending>): Promise<{ open: OpenScout[]; reported: string[] }> {
+  const open: OpenScout[] = [];
   const reported: string[] = [];
   for (const dir of await scoutDirs({ kind: "session", id: origin })) {
     const id = basename(dir);
@@ -174,8 +191,8 @@ async function scoutsOf(origin: string, skip: ReadonlySet<string>, delivered: Re
       reported.push(id);
       continue;
     }
-    const view = await scoutView(dir).catch(() => undefined);
-    if (view !== undefined) open.push({ view, dir });
+    const scout = await openScout(dir);
+    if (scout !== null) open.push(scout);
   }
   return { open, reported };
 }
@@ -232,11 +249,12 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const architectPlans = tree?.plans ?? (await sessionPlanViews(origin));
   const open = openWork(tasks, waves);
   const landHooks = await landHooksOf(origin);
-  const looked = { scouts: scouts.open.map((scout) => scout.view), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), planner: await plannerRunsOf(origin) };
+  const looked = { scouts: scouts.open.flatMap((scout) => ("view" in scout ? [scout.view] : [])), gates: await proofsOf(origin), plans: landHooks.ended, brainstorm: architectNoticePlans(architectPlans, origin), landedPlans, stuckTests: await dueStuckTests(tasks, waves), planner: await plannerRunsOf(origin) };
   const ownWork = [tasks, waves, settled, architectPlans, scouts.open, scouts.reported, looked.gates, looked.plans, looked.planner];
   const hasOwnWork = ownWork.some((items) => items.length > 0) || landHooks.isRunning || hasBrainstorm(origin) || (await hasEndedWave(origin));
+  const unreadableScouts = scouts.open.flatMap((scout) => ("failure" in scout && !scout.isRunning ? [unreadableScoutNotice(scout.id, scout.dir, scout.failure, origin)] : []));
   // First: a look's last message starts its turn, a peer note never does.
-  const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices)];
+  const all = [...peerNotices(origin, open, waves, peers), ...pendingNotices(tasks, noticedWaves, looked, origin, namespaceNotices), ...unreadableScouts];
   const undelivered = undeliveredNotices(all, delivered);
   const now = Date.now();
   const heldUntil = heldBlocksUntil(undelivered, tasks, now);
@@ -246,7 +264,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
   const complete = claimed.filter((claim) => !folded.includes(claim)).map(({ notice, sendings }) => ({ ...notice, sendings }));
   const keys = new Set(all.map((notice) => notice.key));
   // Claimed here or by a racing session: delivered either way.
-  const newlyReported = scouts.open.filter((scout) => keys.has(scoutNoticeKey(scout.view.id))).map((scout) => scout.view.id);
+  const newlyReported = scouts.open.filter((scout) => keys.has(scoutNoticeKey(scout.id))).map((scout) => scout.id);
   // The last step that can fail: a look that fails leaves no message claimed.
   const messages = await claimedMessages(origin, request.deliverer);
   const isOwn = (work: { origin: string | null }) => work.origin === origin;
@@ -267,7 +285,7 @@ export async function lookNotices(request: LookRequest, namespaceNotices: Namesp
     tree,
     tasks: taskFiles,
     settled: { waves: [...finalWaves, ...settled], peers: peers.tasks.filter(isTaskFinal).map((task) => task.id) },
-    scouts: { open: scouts.open.map((scout) => ({ id: scout.view.id, dir: scout.dir })), reported: [...scouts.reported, ...newlyReported] },
+    scouts: { open: scouts.open.map(({ id, dir }) => ({ id, dir })), reported: [...scouts.reported, ...newlyReported] },
     watch: watchFor(hasOwnWork),
     lookAgainAt: heldUntil === null ? null : new Date(heldUntil).toISOString(),
     hasOpenWork,

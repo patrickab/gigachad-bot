@@ -30,7 +30,7 @@
 import { mkdirSync, watch } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { basename } from "node:path";
-import { EngineError, type Engine, type InjectedContext, type SessionId } from "harness-bridge";
+import { EngineError, type Engine, type SessionId } from "harness-bridge";
 import type { PoolMessage, PostAddress } from "harness-bridge/message-pools";
 import type { WakeContext } from "harness-bridge/tools";
 import { pendingMessages } from "../agents/message-client.ts";
@@ -52,11 +52,9 @@ const MESSAGE_GRACE_MS = 5_000;
 /** Finds what no arrival tells: another supervisor, a record dropped while a message waited, an arrival that was lost. */
 const MESSAGE_LOOK_INTERVAL_MS = 60_000;
 
-/** `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. */
-export type KeyedWake = WakeContext & Pick<InjectedContext, "key">;
-
 export interface ThreadSupervisorsOptions {
-  wake(session: string, context: KeyedWake): Promise<void>;
+  /** `context.key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. */
+  wake(session: string, context: WakeContext): Promise<void>;
   onError(error: unknown): void;
 }
 
@@ -78,7 +76,7 @@ export interface MessageReactions {
 }
 
 /** What the tool server's process adds to a wake it gives the engine itself. */
-export const wakeOrigin = { outcome: "info", source: { kind: "toolServer", server: TOOL_SERVER_NAME } } as const;
+const wakeOrigin = { outcome: "info", source: { kind: "toolServer", server: TOOL_SERVER_NAME } } as const;
 
 /** The briefs for the transcript: one line of at most `MAX_WAKE_LINE_CHARS`. */
 function wakeLine(briefs: readonly string[]): string {
@@ -108,7 +106,7 @@ async function repositoryOf(workspace: string, onError: (error: unknown) => void
  * that none overtakes one that failed; then its notices together, starting a turn when one of them does. Each notice
  * gets the promise of the wake it is in.
  */
-function collected(wake: (context: KeyedWake) => Promise<void>): NotifierOptions["send"] {
+function collected(wake: (context: WakeContext) => Promise<void>): NotifierOptions["send"] {
   let look: { briefs: string[]; startsTurn: boolean; noticesTold: Promise<void> | undefined; messagesTold: Promise<void> } | undefined;
   const beginLook = () => {
     // The notifier sends synchronously, so what it sends before the next microtask is of one look.
@@ -190,7 +188,7 @@ export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptio
     const binding = await readSupervisorBinding(session);
     if (binding === null) return null;
     const send = collected((context) => wake(session, context));
-    return { origin: session, repo: await repositoryOf(binding.workspace, onError), send, isTaskSession: () => false, onError, lastTurnAt: null };
+    return { origin: session, repo: await repositoryOf(binding.workspace, onError), send, onError, lastTurnAt: null };
   };
   return serveSessionFiles(supervisorBindingsDir(), optionsFor, onError);
 }
@@ -269,7 +267,7 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
   };
 
   /** Rejects where a repeat tells nothing twice: with a `key`, or for a `conflict` (another program has the session open). */
-  const wake = async (session: string, context: KeyedWake): Promise<void> => {
+  const wake = async (session: string, context: WakeContext): Promise<void> => {
     try {
       await engine.injectContext(session as SessionId, { ...context, ...wakeOrigin });
     } catch (error) {
@@ -283,7 +281,6 @@ export function startEngineSessionDelivery({ engine, onError }: EngineSessionDel
   const optionsFor = async (session: string): Promise<NotifierOptions> => ({
     origin: session,
     send: collected((context) => wake(session, context)),
-    isTaskSession: () => false,
     canDeliver: () => canDeliver(session),
     onOpenWork: (hasOpenWork) => {
       if (!hasOpenWork) dropDeliveryRecord(session).catch(onError);

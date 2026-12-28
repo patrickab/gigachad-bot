@@ -82,7 +82,7 @@ describe("the wave runner", () => {
   test("all tasks of a plan's wave cancelled: its session gets the notice of its end", async () => {
     await waveRepo(undefined, "cancelled", {}, "plan-store", "deliver b and c");
     await runWave(WAVE());
-    const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session");
+    const notices = pendingNotices([], [await lookWave(WAVE())], {}, "supervisor-session", () => []);
     expect(notices.map((notice) => notice.key)).toEqual([expect.stringContaining(`wave:${WAVE()}:cancelled:`)]);
   });
 

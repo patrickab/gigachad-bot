@@ -301,6 +301,9 @@ async function cpuSecondsOf(pid: number): Promise<{ own: number; reapedChildren:
   return { own: (user + system) / CLOCK_TICKS_PER_SECOND, reapedChildren: (childrenUser + childrenSystem) / CLOCK_TICKS_PER_SECOND };
 }
 
+/** What the notifier of an older release calls in every look. */
+const REMOVED_OPTIONS = { isTaskSession: () => false };
+
 type MeasuredNotifier = { stop(): Promise<void>; look(): Promise<void>; lookCount(): number; failures: unknown[]; noticeKeys: string[] };
 
 /** Starts the notifier of the session `origin`. Its `stop` ends with the look under way. */
@@ -312,11 +315,12 @@ function startNotifier(factory: Factory, scratch: string, origin: string, hasWid
     origin,
     repo: join(scratch, "repo-0"),
     send: (_text, notice) => void noticeKeys.push(notice.key, ...(notice.covers ?? [])),
-    // Asked once at the start of every look, drawn or not.
-    isTaskSession: () => {
+    // Asked once in every look, drawn or not.
+    canDeliver: async () => {
       lookCount++;
-      return false;
+      return true;
     },
+    ...REMOVED_OPTIONS,
     onError: (error) => failures.push(error),
     onWaves: hasWidget ? () => undefined : undefined,
     lastTurnAt: null,

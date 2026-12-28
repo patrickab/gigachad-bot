@@ -1,6 +1,6 @@
 /**
  * Notifications: what the factory tells the Pi session that started a task or declared a wave, without being asked.
- * Pure: no I/O. Claimed in `actions-notices.ts` (`notified.ts`), delivered by `actions/notifier.ts`.
+ * Pure: no I/O. Claimed in `notice-look.ts` (`notified.ts`), delivered by `actions/notifier.ts`.
  * - A key names one event: the same event never gets a second key, a new one always does (a coder may ask twice)
  * - A wave's task notifies only while its wave builds; past `building`, and while the wave is interrupted, the wave's
  *   notice covers it
@@ -363,6 +363,13 @@ export function scoutNoticeKey(id: string): string {
   return `scout:${id}:report`;
 }
 
+/** The end of `origin`'s scout whose view cannot be read, in place of its report; `dir` holds what it left. */
+export function unreadableScoutNotice(id: string, dir: string, failure: string, origin: string): Notice {
+  const title = `scout ${short(id)} ended, but its result cannot be read`;
+  const rows = [{ label: "error", text: failure }, { label: "report", text: dir }];
+  return notice(scoutNoticeKey(id), origin, title, () => card("scout", "quiet", title, { id: short(id), rows }));
+}
+
 /** The tasks that hold a wave that stands still; none of an interrupted one, whose own notice covers them. */
 function standstillTasks({ view, standstillKeys }: NoticeWave, tasks: readonly TaskView[]): TaskView[] {
   if (view.interrupted) return [];
@@ -382,16 +389,16 @@ export function undeliveredNotices(notices: readonly Notice[], delivered: Readon
 
 /**
  * The notices of the events in `tasks`, `waves` and the items of the namespaces (`looked`, by namespace name: `scouts`,
- * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests, `messages` the due messages to the receiver's plans, oldest first), delivered or not: waves first, then tasks, then
- * the messages, then each namespace's by `namespaceNotices` (none without it).
+ * `gates` the gate proofs, `plans` the ended `hooks.after_land` runs, `landedPlans` the stores of plans that landed: their failed-landing notes, those without a card, need no answer, `stuckTests` the due reports of repeated tests), delivered or not: waves first, then tasks, then
+ * each namespace's by `namespaceNotices`.
  * `receiver`: the session the notices of origin-less waves and tasks go to (a plan's, contract supervisor-notice-routing); null: they go to nobody.
  */
 export function pendingNotices(
   tasks: readonly TaskView[],
   waves: readonly NoticeWave[],
-  looked: LookedItems = {},
-  receiver: string | null = null,
-  namespaceNotices: NamespaceNotices = () => [],
+  looked: LookedItems,
+  receiver: string | null,
+  namespaceNotices: NamespaceNotices,
 ): Notice[] {
   const notices: Notice[] = [];
   const openTaskIds = new Set(tasks.filter((task) => task.state === null || !isFinal(task.state)).map((task) => task.id));

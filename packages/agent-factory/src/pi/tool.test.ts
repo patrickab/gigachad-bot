@@ -17,6 +17,7 @@ import { installStandInRunners } from "../wave/stand-in-runners-test-kit.ts";
 import { callCli } from "../base/release-call.ts";
 import { FactoryError } from "../base/util.ts";
 import { registerFactoryTool } from "./register-factory-tool.ts";
+import { createScoutTracker } from "../actions/spawn-subagent-tool.ts";
 import { factoryCall } from "../actions/factory-call.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { ASSIGNMENT_ENV } from "../base/thread-record.ts";
@@ -31,7 +32,8 @@ type Execute = (id: string, params: unknown, signal: AbortSignal | undefined, on
 /** The registered factory tool, called from a session `sessionId` in `cwd` whose branch is `branch`. */
 function factoryTool(cwd: string, sessionId = "test-session", branch: unknown[] = []) {
   let execute: Execute | undefined;
-  registerFactoryTool({ registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI);
+  const pi = { registerTool: (tool: { execute: Execute }) => (execute = tool.execute) } as unknown as ExtensionAPI;
+  registerFactoryTool(pi, createScoutTracker({ isCoder: () => false }), { agentText: false });
   const ctx = { cwd, sessionManager: { getSessionId: () => sessionId, getBranch: () => branch } };
   return (params: unknown, signal?: AbortSignal) => execute!("call", params, signal, undefined, ctx);
 }
