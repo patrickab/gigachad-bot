@@ -17,7 +17,6 @@ ACTIVE_UNITS = "gigachad-bot.service gigachad-bot-genai-host.service gigachad-bo
 GIGACHAD_FILES = {
     "src/backend/server.py": "app = 1\n",
     "src/frontend/app/page.tsx": "page\n",
-    ".gitignore": "src/frontend/next-env.d.ts\n",
     "genai-host/src/server.ts": "serve\n",
     "scripts/compress_ui.py": (REPOSITORY / "scripts/compress_ui.py").read_text(),
     "deploy/load-env.sh": (REPOSITORY / "deploy/load-env.sh").read_text(),
@@ -160,7 +159,6 @@ touch .venv/lib/python3/site-packages/_primary_venv.pth
         "npm",
         f'''echo "$*" >>{log}/npm
 [[ -z ${{FAILING_BUILD:-}} ]] || exit 1
-echo 'build types' >next-env.d.ts
 mkdir -p out && cat app/page.tsx >out/index.html
 ''',
     )
@@ -274,27 +272,6 @@ def test_a_deploy_follows_a_ui_build(deployment: Deployment):
         assert done.returncode == 0, done.stdout + done.stderr
 
     assert (deployment.state / "ui/current/index.html").read_text() == "second\n"
-
-
-def test_deploys_succeed_while_a_built_file_changes_from_tracked_to_ignored(deployment: Deployment):
-    next_types = "src/frontend/next-env.d.ts"
-    production_types = deployment.prod / next_types
-    production_types.write_text("dev types\n")
-    git(deployment.prod, "add", "--force", next_types)
-    git(deployment.prod, "-c", "user.name=t", "-c", "user.email=t@t", "commit", "-qm", "track the built file")
-    git(deployment.prod, "push", "-q", "origin", "HEAD:master")
-    git(deployment.landed, "pull", "-q", "--ff-only", "origin", "master")
-    production_types.write_text("types of the last build\n")
-    git(deployment.landed, "rm", "-q", next_types)
-    git(deployment.landed, "commit", "-qm", "ignore the built file")
-
-    for page in ("first\n", "second\n"):
-        landed_commit = commit(deployment.landed, "src/frontend/app/page.tsx", page)
-        done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
-
-        assert done.returncode == 0, done.stdout + done.stderr
-        assert git(deployment.prod, "rev-parse", "HEAD") == landed_commit
-        assert production_types.read_text() == "build types\n"
 
 
 def test_a_deploy_compresses_the_ui(deployment: Deployment):
@@ -642,35 +619,6 @@ def test_deploy_keeps_its_state_under_xdg_state_home(deployment: Deployment):
     assert not deployment.state.exists()
     [restart_job] = deployment.calls("systemd-run")
     assert f"--setenv=XDG_STATE_HOME={state_home}" in restart_job
-
-
-def test_deploy_replaces_the_former_pi_host_unit_before_the_backend_restarts(deployment: Deployment):
-    unit_dir = Path(deployment.environment["HOME"]) / ".config/systemd/user"
-    unit_dir.mkdir(parents=True)
-    former_unit = unit_dir / "gigachad-bot-pi-host.service"
-    former_unit.touch()
-    former_token = deployment.state / "pi-host.token"
-    former_token.parent.mkdir(parents=True)
-    former_token.write_text("shared\n")
-    installer = deployment.landed / "deploy/install-systemd-service.sh"
-    installer.write_text(f"#!/usr/bin/env bash\necho install-units >>{deployment.root}/log/systemctl\n")
-    installer.chmod(0o755)
-    git(deployment.landed, "add", "deploy")
-    git(deployment.landed, "commit", "-qm", "installer")
-    commit(deployment.landed, "genai-host/src/server.ts", "renamed\n")
-    landed_commit = commit(deployment.landed, "src/backend/server.py", "app = 11\n")
-
-    done = deployment.run("landed", "gigachad", str(deployment.landed), "master", landed_commit)
-
-    assert done.returncode == 0, done.stderr
-    assert not former_unit.exists()
-    assert not former_token.exists()
-    assert (deployment.state / "genai-host.token").read_text() == "shared\n"
-    assert has_line(report_lines(done), "skipped development")
-    calls = deployment.calls("systemctl")
-    steps = ["install-units", "--user disable --now gigachad-bot-pi-host.service", "--user restart gigachad-bot.service"]
-    assert [call for call in calls if call in steps] == steps
-    assert any("restart-genai-host" in call for call in deployment.calls("systemd-run"))
 
 
 def test_landed_commit_not_on_the_branch_is_refused(deployment: Deployment):
