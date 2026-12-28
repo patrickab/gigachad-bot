@@ -9,7 +9,7 @@
  * - Versions (contract `answer-version`): each answer carries `version` from `ANSWER_VERSIONS`; one without it counts as 1,
  *   and a removed or retyped key path raises it (`answer-shapes.json` holds the committed shapes)
  */
-import type { Finding, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
+import type { EarlierFinding, Finding, Severity, WorkGraph, WorkNode, WorkspaceView } from "./generated-answers.ts";
 
 export type * from "./generated-answers.ts";
 
@@ -146,6 +146,8 @@ export interface ReviewData {
   error?: string;
   approved: boolean;
   findings: AnsweredFinding[];
+  /** What the reviewer said of the earlier findings; absent when it was asked for none. */
+  earlier?: EarlierFinding[];
   /** The review's UI checks; absent when it ran no UI review. */
   uiChecks?: UiCheck[];
   model: string | null;

@@ -1023,7 +1023,7 @@ export async function cancelWithoutRunner(taskRecord: TaskRecord): Promise<void>
     },
     taskRecord: async () => taskRecord,
     // Nothing merges here: only whether the task has a wave counts.
-    wave: async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan, pointIds: [] }),
+    wave: async () => (wave === null ? null : { id: wave, mergeRefusal: null, testFiles: [], key: null, plan, pointIds: [], rejectedFindingIds: [] }),
   };
   await cancelLeftTask(deps, taskRecord);
   await endLeftTurn(session);

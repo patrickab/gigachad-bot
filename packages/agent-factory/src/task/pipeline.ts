@@ -236,6 +236,6 @@ export function reviewedDrafts(snapshot: Snapshot, review: RecordedReview | null
     return { entries: [...entries, stateDraft("blocked", round, `review_${review.status}${why}`)], continue: false };
   }
   if (review.approved) return { entries: [...entries, stateDraft("merging", round, "approved")], continue: false };
-  const next = nextRound(snapshot, "review", reviewFeedback(round, findings));
+  const next = nextRound(snapshot, "review", reviewFeedback(round, findings, review.earlier));
   return { entries: [...entries, ...next.entries], continue: next.continue };
 }
