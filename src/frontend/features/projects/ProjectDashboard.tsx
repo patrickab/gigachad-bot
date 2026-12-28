@@ -1,11 +1,12 @@
 // A project's kanban board: cards drag between columns, click to advance, right-click to go back.
+// - A refused move puts the card back and shows the reason until a move succeeds
 // - Remounted per project, so a late response never lands on another project
 "use client"
 
 import { useCallback, useState, useRef } from "react"
 import { motion } from "framer-motion"
 import { LayoutDashboard, Plus, X } from "lucide-react"
-import { cn } from "@/lib/utils"
+import { cn, errorMessage } from "@/lib/utils"
 import { loadProject, addProjectCard, moveProjectCard, deleteProjectCard } from "@/lib/client"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
@@ -112,6 +113,7 @@ function AddCardModal({ open, onClose, onAdd, defaultState }: AddCardModalProps)
 /** Load one project's board and apply card changes to it. Remount per `slug` (via `key`) so a late response never lands on another project. */
 function useProjectBoard(slug: string, onLoadFailed: () => void) {
   const [projectData, setProjectData] = useState<ProjectData | null>(null)
+  const [moveError, setMoveError] = useState("")
   // Newest board, so a change can read the card it replaces without a side effect inside a state updater.
   const latest = useRef<ProjectData | null>(null)
 
@@ -129,14 +131,16 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
   }, [slug, change])
 
   const moveCard = useCallback(async (cardId: string, state: KanbanColumnId) => {
-    // Optimistic move; a failed call restores the card as it was.
+    // Optimistic move
     const original = latest.current?.kanban.find((c) => c.id === cardId)
     change((prev) => patchCard(prev, cardId, (card) => ({ ...card, state })))
     try {
       const updated = await moveProjectCard(slug, cardId, state)
       change((prev) => patchCard(prev, cardId, () => updated))
-    } catch {
+      setMoveError("")
+    } catch (cause) {
       if (original) change((prev) => patchCard(prev, cardId, () => original))
+      setMoveError(errorMessage(cause, "Could not move the card"))
     }
   }, [slug, change])
 
@@ -145,12 +149,12 @@ function useProjectBoard(slug: string, onLoadFailed: () => void) {
     change((prev) => prev ? { ...prev, kanban: prev.kanban.filter((c) => c.id !== cardId) } : prev)
   }, [slug, change])
 
-  return { projectData, addCard, moveCard, deleteCard }
+  return { projectData, addCard, moveCard, moveError, deleteCard }
 }
 
 /** Kanban board for the project `slug`. Cards drag between columns, click to advance, right-click to go back. */
 export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () => void }) {
-  const { projectData, addCard, moveCard, deleteCard } = useProjectBoard(slug, onClose)
+  const { projectData, addCard, moveCard, moveError, deleteCard } = useProjectBoard(slug, onClose)
   const { schedule, pending } = useUndoDelete()
   const [addModalState, setAddModalState] = useState<KanbanColumnId | null>(null)
   const [draggedCardId, setDraggedCardId] = useState<string | null>(null)
@@ -175,6 +179,7 @@ export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () 
 
       <FloatingWindow onClose={onClose} title={`${projectData.name || slug} Dashboard`} icon={LayoutDashboard}>
         <ElevationProvider base={1}>
+          <ErrorText className="px-10 pt-4">{moveError}</ErrorText>
           <div className="flex-1 p-10 pt-8 flex gap-6 overflow-hidden">
             {COLUMNS.map((col) => {
               const cards = cardsByColumn(col.id)

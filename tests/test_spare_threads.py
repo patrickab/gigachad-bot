@@ -336,7 +336,7 @@ def test_a_turn_without_room_for_its_worktree_gets_the_spares_place(start, fake,
     failures = [FactoryBusy("busy", "every slot is in use")]
 
     @asynccontextmanager
-    async def place_for_turn(_pool, _thread_id, _starter):
+    async def place_for_turn(_pool, _thread_id, _starter, _message_key):
         if failures:
             raise failures.pop()
         yield None

@@ -6,6 +6,7 @@
 "use client"
 
 import { useState, type ReactNode } from "react"
+import { useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
 import { LogIn } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -32,11 +33,14 @@ function LinkedText({ text }: { text: string }) {
   return parts.map((part, index) => WEB_ADDRESS.test(part) ? <WebLink key={index} url={part}>{part}</WebLink> : part)
 }
 
+/** Mounted anew for each text, so `Copied` never stands for an earlier one. */
 function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState<string>()
-  return <button type="button" onClick={() => { copyText(text); setCopied(text) }} className={QUIET_BUTTON_CLASS}>
-    {copied === text ? "Copied" : label}
-  </button>
+  const { outcome, run } = useActionFeedback()
+  const shownLabel = { idle: label, succeeded: "Copied", failed: "Could not copy" }[outcome]
+  return <>
+    <button type="button" onClick={() => run(() => copyText(text))} className={QUIET_BUTTON_CLASS}>{shownLabel}</button>
+    <ErrorText className="sr-only">{outcome === "failed" && shownLabel}</ErrorText>
+  </>
 }
 
 /** The page to approve on: opened here, or its link taken to a private window or another machine. */
@@ -44,7 +48,7 @@ function PageLink({ url }: { url: string }) {
   if (!WHOLE_WEB_ADDRESS.test(url)) return <ErrorText>The service named a page that is not a web address</ErrorText>
   return <div className="flex items-center justify-between gap-3">
     <WebLink url={url}>Open the sign-in page</WebLink>
-    <CopyButton text={url} label="Copy link" />
+    <CopyButton key={url} text={url} label="Copy link" />
   </div>
 }
 
@@ -53,7 +57,7 @@ function DeviceCode({ code, url, expiresAt }: NonNullable<SignInFlow["deviceCode
     <PageLink url={url} />
     <div className="flex items-center justify-between gap-3">
       <span aria-label="Code" className="select-all font-mono text-base tracking-wider text-ink">{code}</span>
-      <CopyButton text={code} label="Copy code" />
+      <CopyButton key={code} text={code} label="Copy code" />
     </div>
     {expiresAt && <p className="text-ink-subtle">
       Valid until {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}

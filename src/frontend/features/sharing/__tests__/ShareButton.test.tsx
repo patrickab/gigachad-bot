@@ -1,3 +1,4 @@
+// The share panel: creating, copying, replacing and revoking a link.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -41,6 +42,20 @@ describe("ShareButton", () => {
     fireEvent.click(screen.getByRole("button", { name: "Revoke" }))
     expect(await screen.findByRole("button", { name: "Create link" })).toBeInTheDocument()
     expect(api.revokeShare).toHaveBeenCalledWith(TARGET)
+  })
+
+  it("says that a new link could not be copied and leaves it to select", async () => {
+    api.readShareAccess.mockResolvedValue(null)
+    api.createShare.mockResolvedValue({ secret: "s3cret", access: "view" })
+    writeText.mockRejectedValue(new Error("refused"))
+    open()
+
+    fireEvent.click(await screen.findByRole("button", { name: "Create link" }))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not copy")
+    const link = screen.getByRole<HTMLInputElement>("textbox", { name: "Share link" })
+    link.focus()
+    expect(link.value.slice(link.selectionStart!, link.selectionEnd!)).toBe("https://app.test/share#s3cret")
   })
 
   it("offers to replace a live link whose secret this page never saw", async () => {

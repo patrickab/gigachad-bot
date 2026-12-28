@@ -2,6 +2,7 @@
 // - The target is the caller's: the factory task view sends `tasks.message`, an agent thread target posts it to the thread
 // - A sent review clears the notes it sent; a clipboard copy keeps them
 import { useMemo, useState } from "react"
+import { copyText } from "@/lib/copyText"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
 import { formatReview, useReviewNotes, type NoteAnchor, type ReviewNote } from "./review"
@@ -67,7 +68,7 @@ export function useReviewSession(root: string, review: ReviewTarget | undefined,
         await review.send(text)
         updateNotes((current) => current.filter((note) => !sent.has(note)))
       } else {
-        await navigator.clipboard.writeText(text)
+        await copyText(text)
         setCopied(true)
       }
     } catch (error) {

@@ -34,6 +34,8 @@ class FakeEngine:
         self.is_read_only = False
         self.sent_texts: list[str] = []
         self.send_failure: Exception | None = None
+        self.sent_keys: set[str] = set()
+        self.does_sent_turn_know_keys = True
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         return engine.ThreadSummary(
@@ -56,12 +58,24 @@ class FakeEngine:
             raise failure
         self.sent_texts.append(text)
 
+    async def send_once(self, thread_id: str, text: str, images: list[Any], message_key: str) -> engine.SentOnce:
+        is_repeat = message_key in self.sent_keys
+        if not is_repeat:
+            self.sent_keys.add(message_key)
+            self.sent_texts.append(text)
+        return engine.SentOnce(turn="turn-1", is_repeat=is_repeat)
+
+    async def sent_turn(self, thread_id: str, message_key: str) -> str | None:
+        return "turn-1" if self.does_sent_turn_know_keys and message_key in self.sent_keys else None
+
 
 @pytest.fixture
 def fake(monkeypatch, tmp_path: Path) -> FakeEngine:
     fake = FakeEngine(tmp_path)
     monkeypatch.setattr(engine, "get_thread", fake.get_thread)
     monkeypatch.setattr(engine, "send", fake.send)
+    monkeypatch.setattr(engine, "send_once", fake.send_once)
+    monkeypatch.setattr(engine, "sent_turn", fake.sent_turn)
     return fake
 
 
@@ -86,8 +100,9 @@ def _shell(user_id: UUID, command: str, context: bool, thread_id: str = THREAD):
     return _client(user_id).post(f"/api/threads/{thread_id}/shell", json={"command": command, "context": context})
 
 
-def _send(user_id: UUID, text: str) -> None:
-    response = _client(user_id).post(f"/api/threads/{THREAD}/send", json={"text": text, "mode": "prompt"})
+def _send(user_id: UUID, text: str, message_key: str | None = None) -> None:
+    body = {"text": text, "mode": "prompt", "message_key": message_key}
+    response = _client(user_id).post(f"/api/threads/{THREAD}/send", json=body)
     assert response.status_code == 204
 
 
@@ -155,6 +170,22 @@ def test_a_refused_send_keeps_the_context_for_the_next_one(fake, user):
 
     assert refused.status_code == 503
     assert fake.sent_texts == ["Ran `echo kept`\n```\nkept\n\n```\n\nretry"]
+
+
+@pytest.mark.parametrize("does_sent_turn_know_keys", [True, False], ids=["known-to-sentTurn", "known-to-sendOnce-only"])
+def test_a_repeated_send_leaves_the_context_to_the_next_one(fake, user, does_sent_turn_know_keys):
+    fake.does_sent_turn_know_keys = does_sent_turn_know_keys
+    _shell(user, "echo first", context=True)
+    _send(user, "explain", "key-1")
+    _shell(user, "echo second", context=True)
+
+    _send(user, "explain", "key-1")
+    _send(user, "next", "key-2")
+
+    assert fake.sent_texts == [
+        "Ran `echo first`\n```\nfirst\n\n```\n\nexplain",
+        "Ran `echo second`\n```\nsecond\n\n```\n\nnext",
+    ]
 
 
 def test_long_output_keeps_its_last_2000_lines(fake, user):

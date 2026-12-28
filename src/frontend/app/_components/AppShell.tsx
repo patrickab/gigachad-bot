@@ -49,10 +49,11 @@ import { fileItem, newPiItem, piThreadOf, showingItem, threadItem, type Tab, typ
 import { useKernelShutdown } from "@/features/notebook/useKernelShutdown"
 import { fetchPiRepositories, markThreadRead, onFileMove, watchDocumentLists } from "@/lib/client"
 import type { ThreadSummary } from "@/lib/domain/threads"
+import { describeError } from "@/lib/utils"
 import { AmbientBackdrop } from "@/features/ambient/AmbientBackdrop"
 import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer"
 import { AppChrome } from "./AppChrome"
-import { TabContent } from "./TabContent"
+import { TabContent, type NewChatNotice } from "./TabContent"
 import { parseOpenParam, withoutOpenParam } from "./deepLink"
 
 /** Whether `ids` already lists the ids of `tabs` in order, so a tab update that keeps them re-renders nothing. */
@@ -66,6 +67,7 @@ export function AppShell() {
   const lastProjectTabs = useRef(new Map<string, string>())
   const activeTabRef = useRef<Tab | null>(null)
   const [reveal, setReveal] = useState<ChatReveal>({ historyFile: null, qaIndex: null, seq: 0 })
+  const [newChatNotice, setNewChatNotice] = useState<NewChatNotice | null>(null)
   // Project whose dashboard is showing; set from the current tab and never read back as "the" project.
   const [dashboardSlug, setDashboardSlug] = useState<string | null>(null)
   // What the shells (one per tab) need: the frontmost tab and which tabs still exist
@@ -223,9 +225,12 @@ export function AppShell() {
   const openHandoff = useEffectEvent(async () => {
     const handoff = takeHostHandoff()
     if (!handoff) return
-    const repositories = handoff.repo ? await fetchPiRepositories().catch(() => []) : []
-    const repository = repositories.find(({ name }) => name === handoff.repo)
     const tab = nextTab(settings.tabDefaults)
+    const repositories = handoff.repo ? await fetchPiRepositories().catch((reason) => {
+      setNewChatNotice({ tabId: tab.id, text: `Not opened in the project ${handoff.repo}: this host's projects could not be read (${describeError(reason)})` })
+      return []
+    }) : []
+    const repository = repositories.find(({ name }) => name === handoff.repo)
     appendComposerDraft(repository ? piDraftKey(newThreadSessionKey(repository.path)) : newChatDraftKey(tab.id), handoff.text)
     tabManagerRef.current?.openTab(repository ? { ...tab, ...showingItem(newPiItem(repository.path, null)) } : tab)
   })
@@ -297,7 +302,7 @@ export function AppShell() {
             )}
           >
             <OpenItemProvider value={handleOpenItem}>
-              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} />
+              <TabContent onOpenChat={handleOpenBranch} onOpenItem={handleOpenItem} onOpenInWorkbench={openInWorkbench} reveal={reveal} newChatNotice={newChatNotice} />
             </OpenItemProvider>
           </TabManager>
           {dashboardSlug && <LazyProjectDashboard key={dashboardSlug} slug={dashboardSlug} onClose={closeDashboard} />}

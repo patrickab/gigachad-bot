@@ -20,6 +20,9 @@
   transcript folds a skill only at a message's start. A name the library lacks goes out as typed, the harness may know it
 - When the engine refuses the send, `!` output counts as not told and goes with the next one; so does the `!`
   output of a message taken back before the agent read it
+- A send with a message key may be repeated: once the thread holds a message with that key it raises `MessageAlreadySent`
+  and changes nothing. The engine is asked before the first change and again under the thread's lock, where an earlier
+  attempt has ended; a repeat only the send itself recognises gives back the `!` output it took
 - Send and take-back hold the thread's continuation lock while they pause a merge, so that a paused merge without the lock
   is known to have lost its worker (`lib.threads.workspace_follow_ups`)
 - Failures escape as the engine's and the factory's own exceptions
@@ -66,12 +69,20 @@ async def send(
     text: str,
     images: Iterable[engine.ImageRef] = (),
     mode: engine.SendMode = "prompt",
+    message_key: str | None = None,
 ) -> str:
-    """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn."""
+    """Send *text* after what the agent was not told yet of its workspace and the pending `!` output; the id of its turn.
+
+    With a *message_key*, which only mode `prompt` takes, `MessageAlreadySent` when the thread holds that message.
+    """
+    if message_key is not None:
+        if mode != "prompt":
+            raise ValueError(f"a message key needs mode 'prompt', got {mode!r}")
+        await thread_workspaces.refuse_repeat(thread_id, message_key)
     # Before anything is changed: a library that cannot be read refuses the send.
     skill_block, text = await _expanded_skill(text)
-    async with spare_threads.place_for_turn(pool, thread_id, "message") as place:
-        return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block)
+    async with spare_threads.place_for_turn(pool, thread_id, "message", message_key) as place:
+        return await _send_from(place, pool, thread_id, text, images, mode, skill_block=skill_block, message_key=message_key)
 
 
 async def run_command(pool: ConnectionPool, thread_id: str, name: str, args: str) -> None:
@@ -155,6 +166,7 @@ async def _send_from(
     mode: engine.SendMode,
     *,
     skill_block: str | None,
+    message_key: str | None,
 ) -> str:
     """Send after the notes of the *place* the turn runs in, None for a thread without a workspace; its worktree is synced first."""
     worktree = None if place is None or place.is_reading else place
@@ -170,9 +182,9 @@ async def _send_from(
         message = f"{skill_block}\n\n{message}" if message else skill_block
     try:
         if worktree is None:
-            turn = await engine.send(thread_id, message, images, mode)
+            turn = await _send_to_engine(thread_id, message, images, mode, message_key)
         else:
-            turn = await _send_before_merge(pool, thread_id, message, images, mode)
+            turn = await _send_before_merge(pool, thread_id, message, images, mode, message_key)
     except Exception:
         taken_call_ids = [part.call_id for part in shell_context]
         await asyncio.to_thread(ui_parts.restore_pending_context, thread_id, taken_call_ids)
@@ -217,8 +229,24 @@ def _request_message(request: WorktreeRequest) -> str:
     )
 
 
+async def _send_to_engine(
+    thread_id: str, message: str, images: Iterable[engine.ImageRef], mode: engine.SendMode, message_key: str | None
+) -> str:
+    if message_key is None:
+        return await engine.send(thread_id, message, images, mode)
+    sent = await engine.send_once(thread_id, message, images, message_key)
+    if sent.is_repeat:
+        raise thread_workspaces.MessageAlreadySent
+    return sent.turn
+
+
 async def _send_before_merge(
-    pool: ConnectionPool, thread_id: str, message: str, images: Iterable[engine.ImageRef], mode: engine.SendMode
+    pool: ConnectionPool,
+    thread_id: str,
+    message: str,
+    images: Iterable[engine.ImageRef],
+    mode: engine.SendMode,
+    message_key: str | None,
 ) -> str:
     """Send *message*; a merge that is to follow by itself waits for its turn, and the agent is told how to hold it."""
     turn = None
@@ -226,7 +254,7 @@ async def _send_before_merge(
         # Paused only now, right before the send: no merge starts in between.
         if await thread_workspaces.pause_merge(pool, thread_id):
             message = f"{message}\n\n{MERGE_FOLLOWS}"
-        turn = await engine.send(thread_id, message, images, mode)
+        turn = await _send_to_engine(thread_id, message, images, mode, message_key)
     finally:
         await workspace_follow_up_store.resume_merge(pool, thread_id, turn)
     return turn
