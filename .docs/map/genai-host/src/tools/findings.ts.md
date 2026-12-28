@@ -1,6 +1,29 @@
 # `genai-host/src/tools/findings.ts`
 
-The `report_finding` tool of gigachad's MCP tool server: a chat reports what it noticed while working.
+The agent tool by which a thread's agent reports a problem it noticed, stored with the repository's findings.
+
+It uses the same library the factory's agents report with, without the backend.
+
+Consumes:
+- memory-store's exploration library and report-tool definitions
+- The finding categories committed in factory.yaml on the default branch, plus the role's own
+- The explainer wake of explainers.ts
+
+Provides:
+- The `report_finding` tool, listed with the categories of the thread's repository
+
+Invariants:
+- Only `categories_findings` of factory.yaml is checked; a mistake in another key is left for the factory to refuse
+- The listing must never fail, or the thread loses every tool of the server: unreadable categories are logged and the defaults shown
+- A call is checked against the categories its session was last listed, kept on disk for the last 1000 sessions; other sessions get the current ones
+- The finding's session is the engine session, never taken from the agent
+- The explainer is woken after the finding is stored; the answer neither waits for it nor fails with it
+
+State:
+- finding-categories.json in the tool state folder
+
+Facts:
+- A dismissed outcome wakes no explainer
 
 ## Directory
 

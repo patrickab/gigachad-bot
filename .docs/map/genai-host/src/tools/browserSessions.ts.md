@@ -2,11 +2,11 @@
 
 Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
 
-Both the agent's browser tool and the user's live Browser panel work on the same browser of a thread. This adapter starts it on first use, tracks whether agent or user is in control, and closes browsers nobody uses, because a rendering headless Chrome costs whole CPU cores.
+Both the agent's browser tool and the user's live Browser panel work on the same browser of a thread. This adapter starts it on first use, tracks who is in control and closes browsers nobody uses, because a rendering headless Chrome costs whole CPU cores.
 
 Consumes:
 - The agent-browser command line, version 0.45.0 or newer, and its JSON answers
-- systemd-run where available, so browsers outlive a restart of genai-host and use at most 2 cores each in a shared slice
+- systemd-run where available, for a shared browser slice with a CPU limit
 - A render device under /dev/dri the user can open; without one Chrome draws on the CPU
 
 Provides:
@@ -16,23 +16,23 @@ Provides:
 - Release of idle browsers, keeping the profile: after 10 minutes unused and unwatched, or after 5 minutes unused while the machine is scarce even when watched
 
 Invariants:
-- This is the only code in genai-host that starts agent-browser and names its sessions
+- An agent-browser session is named from a hash of the thread id, so a restarted genai-host finds a running browser again
+- An open panel calls `runningStreamPort` and `setViewport` by itself, so neither may start a browser
+- The stream port changes with every start of the daemon, so it is never cached
+- The agent acting or a human in control keeps a browser from idle release, even while the machine is scarce
 - An action command is refused while a person holds control
-- A browser with a running agent action or a person in control is not released as idle
 - Releasing keeps the Chrome profile; only closing for a deleted thread removes it
 
 State:
-- Control, viewer counts, viewports and last-use times in memory
-- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>
+- Control, viewer counts, viewports and last-use times in memory; the viewport is remembered per session, so that a start running meanwhile does not reset it to the default
+- Persistent Chrome profiles in $GIGACHAD_TOOLS_STATE_DIR/browser/<session name>; a `<name>.deleted` file beside one is a pending deletion
 
 Facts:
-- The exit code of `close` is not checked; after closing for a deleted thread the profile is gone, so a browser that failed to close is not found as a leftover again
-- --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied
-- Read the stream port anew for every connection
-- Session names are a hash of the thread id, so a restarted genai-host finds a running browser again
+- Removing a `.deleted` file by hand leaves its browser and profile behind
+- agent-browser's own idle timer is not enough (a browser ran on for hours), hence `releaseIdle`
+- A close that fails, or leaves Chrome running, rejects and is tried again
 - Development and production share agent-browser's session list: only a profile under this instance's own root marks a leftover as ours
-- The idle window starts when the last viewer leaves
-- agent-browser's own idle timer is not enough: a browser ran on for hours with it
+- --screenshot-dir points into the profile because agent-browser's default screenshot folder is shared and never emptied
 
 ## Directory
 

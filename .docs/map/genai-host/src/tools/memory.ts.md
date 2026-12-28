@@ -11,11 +11,11 @@ Provides:
 - The memory tools with names, descriptions and input shapes exactly as the package defines them
 
 Invariants:
-- It adds no validation, formatting or memory rule of its own
-- Every change is recorded with the calling session as actor (`thread:<session>`)
+- It passes no `root` on purpose: the library default (~/.pi/memory_store or MEMORY_STORE_ROOT) stays the host's one user memory
+- Arguments go to the library unchanged, without validation or memory rules of gigachad's own
 
 Facts:
-- The store is the library default, ~/.pi/memory_store or MEMORY_STORE_ROOT: one user memory per host
+- Every change records the caller as actor: `thread:<session>`, or `chat:<session>` for a chat
 
 ## Directory
 

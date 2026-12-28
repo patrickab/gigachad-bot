@@ -1,36 +1,37 @@
 # `genai-host/src/tools/host.ts`
 
-Starts the MCP tool server that gives agent threads gigachad's own tools, and ends the sessions' browsers and terminals.
+Starts the MCP tool server that gives agent threads gigachad's own tools, and runs the tools' lifecycle hooks.
 
-One server runs for genai-host's lifetime and serves every registered tool. Threads reach it with a token bound to their session and role; a Pi in a terminal uses one fixed token. The host answers what the tools need from the engine connection and the backend, owns the life of the browsers and terminal processes the tools start, and keeps the message pool of the sessions open.
+One server runs for genai-host's lifetime and serves every registered tool. Threads reach it with a token bound to their session and role; a Pi in a terminal uses one fixed token. The host answers what the tools need from the engine connection and the backend, and keeps the message pool of the sessions open.
 
 Consumes:
-- The engine bridge's existing connection
+- The engine bridge's connection
 - The backend's internal routes through `backend.ts`
+- The tool factories named by its caller
 - GIGACHAD_TOOLS_PORT, GIGACHAD_TOOLS_TOKEN and optional roles/<role>.secrets files
-- The browsers and terminals it may end, named by its caller
 
 Provides:
 - The running server, on which the engine bridge issues each thread's tool grant
 - UI-only parts, status lines and notices of tools are published to the backend, repeated while it refuses the connection
-- Idle browsers released, looked for once a minute until the host closes
-- The end of a deleted session's browser and terminals, in the background; a failure of either is only logged
+- The tools' hooks for the start, a deleted session and the shutdown; one that rejects is logged and stops no other
 - The `intercom` tool beside those of the given factories; a deleted session's undelivered messages are looked at at once
 
 Invariants:
+- `close` calls every `onClose` hook before anything a tool uses closes, else work under way is recorded as failed
+- Closing waits 3 seconds at most for the hooks, because a preview is killed 5 seconds after its SIGTERM
+- Publishes go out one at a time per session, because the backend keeps whatever arrives last
+- No secret value or handle may enter a log or error message
 - Status lines and notices for a session the backend does not know (404) are dropped, and UI-only parts too unless the tool requires a thread
 - A role with a secrets file may use only the names listed there; `supervisor` may use all
-- A session's publishes are sent one at a time in order
-- Browsers and terminals have no default: a test's host with the real ones would end those of the running app
-- Nothing is awaited between the server's start and the return: the server delivers stored messages at once, and its caller first has to set up what a turn needs
-- The start fails when the intercom's state cannot be opened, also while another genai-host holds the same directory
+- Tool factories have no default: a test's host with the real ones would end the browsers and terminals of the running app
 
 State:
 - Bound tokens in $GIGACHAD_TOOLS_STATE_DIR/tool-server.json; the intercom's messages and callers in the same directory
 - Publishes waiting for the backend, in memory per session
 
 Facts:
-- Closing leaves browsers and terminals running in their systemd scopes; where no scope can be had (a preview) it ends them first, waiting at most 3 seconds, because a preview is killed 5 seconds after its SIGTERM
+- The server delivers stored messages as soon as it runs, before `startToolHost` returns
+- Only one genai-host can hold the intercom's store open; the start fails when its state cannot be opened
 
 ## Directory
 

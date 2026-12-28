@@ -31,6 +31,7 @@ Facts:
 - Read marks belong to the installation, not the account
 - The warm prompt-cache time is an estimate: 5 minutes after the last change
 - Side-question forks never appear
+- The thread socket may be followed only with host access: for other logins it would reconnect forever and show the app as reconnecting
 
 ## Directory
 

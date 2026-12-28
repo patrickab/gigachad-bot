@@ -13,6 +13,7 @@ State:
 
 Facts:
 - A tab-owned content's host is removed one task after its last owner unmounts, so a strict-mode remount keeps it
+- React events of a view's content bubble to this layer, not to its window, so the content raises the window itself on a press
 
 ## Directory
 

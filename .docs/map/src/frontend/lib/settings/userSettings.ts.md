@@ -14,7 +14,7 @@ Provides:
 - Another tab's change at once, another device's when the page becomes visible, for any page with a subscribed reader and no wiring of its own
 - A load that runs only on the first call of an app start, for UIs without a settings provider
 - A ready flag, false only on a browser's first visit until a value arrives
-- The cache key the app layout's startup script reads before hydration
+- A browser cache of the settings, under a key that the page's startup script (`lib/theme/startupTheme.ts`) reads before hydration
 
 Invariants:
 - Defaults live only here: the server never knows them
@@ -36,6 +36,7 @@ Facts:
 - Old keys are read only on a browser without a cache and removed after a successful load
 - A setting changed before the first load succeeds writes the cache, so if that load fails the next page visit no longer uploads the old keys' values
 - Resetting the in-memory copy, which tests do between cases, keeps the subscribed listeners and lets the load at start run again
+- This is a "use client" file, so the root layout cannot read constants from it: keys the inline script needs belong in `lib/theme/startupTheme.ts`
 
 ## Directory
 

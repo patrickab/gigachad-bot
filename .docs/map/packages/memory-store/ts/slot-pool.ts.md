@@ -17,8 +17,9 @@ State:
 - The pool folder on disk
 
 Facts:
-- A marker is written only after a first try found nothing free, and looking at the queue removes markers of dead processes
-- A marker is written beside `waiting/` as `<name>.tmp` and renamed in; a process that dies in between leaves it, and nothing reads or removes it
+- A marker is written only after a first try found nothing free
+- A marker is written beside `waiting/` as `<name>.tmp` and renamed in, so it appears whole; one that does not parse is skipped, since older releases write theirs in place
+- Looking at the queue removes the markers and marker drafts of dead processes; a draft is a `.tmp` file of the pool folder whose name starts with digits and a dash, other temp files are left
 
 ## Directory
 

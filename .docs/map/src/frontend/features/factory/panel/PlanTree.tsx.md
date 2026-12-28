@@ -8,7 +8,8 @@ Consumes:
 - The agent window host, to open an agent's row
 
 Provides:
-- The plan card's tree with collapsible plan and branches, a finished one closed at first
+- The plan card's tree with collapsible plan and branches; a finished one is closed at first, unless a focus is given (plan) or lies in it (branch)
+- A header drawn from the caller's card head data, or a plain title without it; an editor passed by the caller takes its place
 
 Invariants:
 - `unloadedPart` loads the plan by being mounted, so it is mounted only while the plan is open

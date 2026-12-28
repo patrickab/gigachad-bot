@@ -15,7 +15,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 
 - Change how markdown or formulas are rendered or edited in place: `src/frontend/components/content/LaTeXMarkdown.tsx`, `src/frontend/components/content/markdown`
 - Change PDF page rendering, zoom or jumping to a spot: `src/frontend/components/content/PdfViewer.tsx`, `src/frontend/components/content/pdf`
-- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/ContentArea.tsx`, `src/frontend/components/ui/Dialog.tsx`, `src/frontend/components/ui/FloatingWindow.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
+- Change where dialogs and floating windows are centered or how they close: `src/frontend/components/ui/Dialog.tsx`, `src/frontend/components/ui/FloatingWindow.tsx`, `src/frontend/components/ui/ModalBackdrop.tsx`
 - Change how the searchable pickers open, filter or preview entries: `src/frontend/components/ui/CommandPicker.tsx`, `src/frontend/components/ui/PillPopover.tsx`
 - Change the background shades of nested cards and columns: `src/frontend/components/ui/ElevatedContainer.tsx`
 - Change the indentation, guide lines or row look of trees: `src/frontend/components/ui/TreeGuides.tsx`, `src/frontend/components/ui/file-tree`

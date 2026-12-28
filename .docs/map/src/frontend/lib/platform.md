@@ -4,11 +4,12 @@ Hides the differences between web browser and Linux desktop app from the rest of
 
 The same frontend runs in a normal browser and inside the desktop app, a native window around the page built with Tauri. External links, the server address and the production or development mode work differently in each. The rest of the frontend asks one platform object for the address and the mode, and for the file chooser of workspace uploads; external links need no call, since the desktop version catches link clicks and `window.open` itself. The object also offers notifications, but the notifications about agent runs in `src/frontend/features/pi/notifications.ts` use the Notification API directly.
 
-The object is chosen once, when the module loads: the desktop version if Tauri's injected globals are present, otherwise the browser version, which also serves the static prerender. Choosing the desktop version starts work at once: it takes over external links and page zoom, moves an old stored server address to its new place if none is set there, and checks for an app update if a server address is set. Ctrl+wheel zooms the desktop app except over an element that marks itself as zooming on its own. Setting the server address or mode restarts the desktop app, so the caller can count on an answer only for a refusal; in the browser these calls fail, so callers check the platform first.
+The object is chosen once, when the module loads: the desktop version if Tauri's injected globals are present, otherwise the browser version, which also serves the static prerender. The desktop version takes the server address and mode from the settings the app injects into the page, and fails if there are none. Choosing it starts work at once: it takes over external links and, except on Android, page zoom, moves an old stored server address to its new place if none is set there, and checks for an app update if a server address is set. Ctrl+wheel zooms the desktop app except over an element that marks itself as zooming on its own. Setting the server address or mode restarts the desktop app, so the caller can count on an answer only for a refusal; in the browser these calls fail, so callers check the platform first.
 
 ## Boundaries
 
-- Outside this directory eslint refuses Tauri packages and globals; the theme stylesheet script in `src/frontend/app/layout.tsx`, a string eslint does not check, reads the Tauri globals itself
+- Outside this directory eslint refuses Tauri packages and globals
+- The theme stylesheet script of the page head (`themeStylesheetScript` in `lib/clientSetup.ts`) runs the source of `injectedSettings` of `desktop.ts` inline, so that function may use only its parameter
 - Any part of the frontend except the data layer `src/frontend/lib/client` and the libraries in `src/frontend/packages` may use the platform object; the device settings registry and the wheel hook also read constants of the desktop version
 
 ## Where to change
@@ -25,7 +26,7 @@ The object is chosen once, when the module loads: the desktop version if Tauri's
 | Name                                   | Description |
 | -------------------------------------- | --- |
 | [`browser.ts`](platform/browser.ts.md) | The web-browser version of the platform layer, plus the notification and file-picker helpers the desktop app reuses. |
-| [`desktop.ts`](platform/desktop.ts.md) | The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update. |
+| [`desktop.ts`](platform/desktop.ts.md) | The native app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update. |
 | [`index.ts`](platform/index.ts.md)     | The frontend's shared entry point for things that differ between the web browser and the Linux desktop app. |
 
 ## Imported by
