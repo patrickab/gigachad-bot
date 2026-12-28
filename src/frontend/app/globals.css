@@ -687,7 +687,7 @@ code {
   }
 }
 
-/* Overlay entrance, mount only. A MenuPopover menu (the element after its trigger) fades and rises
+/* Overlay entrance, mount only. A MenuPopover menu fades and rises
    4px from the trigger: up for a `bottom-full` menu, down otherwise. `backwards` hands the settled
    state back to the element, so a menu also animated by framer-motion keeps its own exit.
    .motion-fade-in: plain fade, e.g. a side panel mounting.
@@ -710,11 +710,11 @@ code {
 }
 
 @media (prefers-reduced-motion: no-preference) {
-  [data-menu-popover] > :not(:first-child) {
+  [data-menu-popover] > * {
     transform-origin: top;
     animation: motion-popover 160ms ease-out backwards;
   }
-  [data-menu-popover] > .bottom-full:not(:first-child) {
+  [data-menu-popover] > .bottom-full {
     --motion-popover-shift: 4px;
     transform-origin: bottom;
   }
