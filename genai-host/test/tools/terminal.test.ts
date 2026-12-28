@@ -5,6 +5,7 @@ import { chmod, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { createProcessTools, runningTerminal } from "../../src/tools/process";
+import { setEnvironment } from "../support/fixtures";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, restartTerminal, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
@@ -34,11 +35,7 @@ async function wrapTmux(directory: string, { before = ":", after = ":" }: { befo
   const wrapper = join(wrapperDirectory, "tmux");
   await Bun.write(wrapper, `#!/bin/sh\n${before}\n'${Bun.which("tmux")}' "$@" || exit\n${after}\n`);
   await chmod(wrapper, 0o755);
-  const originalPath = process.env.PATH;
-  process.env.PATH = `${wrapperDirectory}:${originalPath}`;
-  onCleanUp(async () => {
-    process.env.PATH = originalPath;
-  });
+  setEnvironment("PATH", `${wrapperDirectory}:${process.env.PATH}`);
   return wrapperDirectory;
 }
 
@@ -365,10 +362,7 @@ describe("terminal", () => {
   });
 
   test("a process gets the child allowlist, not genai-host's tokens and keys", async () => {
-    process.env.GIGACHAD_TOOLS_TOKEN = "tools-token-must-not-leak";
-    onCleanUp(async () => {
-      delete process.env.GIGACHAD_TOOLS_TOKEN;
-    });
+    setEnvironment("GIGACHAD_TOOLS_TOKEN", "tools-token-must-not-leak");
     const harness = await startTerminal();
     await callTerminal(harness, { op: "start", name: "env", command: 'echo "home=$HOME"; env; echo end of environment; sleep 100' });
     await logContaining(harness, "env", "end of environment");

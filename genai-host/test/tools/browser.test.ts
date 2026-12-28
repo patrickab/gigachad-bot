@@ -1,13 +1,15 @@
+// The `browser` tool over a fake agent-browser: screenshots, the thread's own browser, its sessions and Chrome settings.
 import { Glob } from "bun";
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { beforeEach, describe, expect, test } from "bun:test";
 import type { Json, SessionId } from "harness-bridge";
 import type { Tool, ToolContext, ToolResult } from "harness-bridge/tools";
 import { existsSync } from "node:fs";
-import { mkdir, mkdtemp, readdir, rm, symlink, writeFile } from "node:fs/promises";
-import { hostname, tmpdir } from "node:os";
+import { mkdir, readdir, symlink, writeFile } from "node:fs/promises";
+import { hostname } from "node:os";
 import { basename, dirname, join } from "node:path";
 import { PhotonImage } from "@silvia-odwyer/photon-node";
 import { createBrowserTools } from "../../src/tools/browser";
+import { temporaryFolder } from "../support/fixtures";
 import { type AgentBrowser, type BrowserCommandOutput, createBrowserSessions, chromeSettings } from "../../src/tools/browserSessions";
 
 const TEST_SESSION = "browser-test-session" as SessionId;
@@ -112,7 +114,7 @@ function startSessions(profileRoot: string): AgentBrowser {
 }
 
 beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "browser-tool-"));
+  directory = temporaryFolder();
   agentBrowser = new FakeAgentBrowser(directory);
   nowMs = 0;
   sessions = startSessions("profiles");
@@ -123,10 +125,6 @@ beforeEach(async () => {
     openedPreviews.push(url);
     return { error: previewError };
   });
-});
-
-afterEach(async () => {
-  await rm(directory, { recursive: true, force: true });
 });
 
 async function callBrowser(input: { [key: string]: Json }): Promise<ToolResult> {
@@ -494,10 +492,9 @@ describe("idle release", () => {
 
 describe("Chrome settings", () => {
   let devices: string;
-  beforeEach(async () => {
-    devices = await mkdtemp(join(tmpdir(), "gpu-devices-"));
+  beforeEach(() => {
+    devices = temporaryFolder();
   });
-  afterEach(() => rm(devices, { recursive: true, force: true }));
 
   test("Chrome always asks pages for reduced motion", async () => {
     expect(chromeSettings(devices).AGENT_BROWSER_ARGS).toContain("--force-prefers-reduced-motion");

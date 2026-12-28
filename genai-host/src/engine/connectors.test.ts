@@ -1,11 +1,12 @@
 /** Connectors in the engine bridge and the sign-in routes, over a fake engine and temporary folders. */
-import { afterEach, expect, test } from "bun:test";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { connectorKinds, openLibrary, type AgentDefinition, type Connector, type Engine, type SessionId } from "harness-bridge";
 import { piConnectorLogins } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import { callBridge, requestRoute, temporaryFolder } from "../../test/support/fixtures.ts";
+import { NO_RECORDS } from "../../test/support/toolServer.ts";
 import { createLogins, type SignInFlow } from "../logins.ts";
 import { createEngineBridge } from "./index.ts";
 
@@ -19,18 +20,6 @@ const TRACKER = {
   connection: { type: "http", url: "http://127.0.0.1:9/mcp" },
   signIn: { type: "key", header: "Authorization", prefix: "Bearer " },
 } satisfies Connector;
-
-const temporaryFolders: string[] = [];
-
-afterEach(() => {
-  for (const folder of temporaryFolders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
-
-function temporaryFolder(): string {
-  const folder = mkdtempSync(join(tmpdir(), "engine-connectors-"));
-  temporaryFolders.push(folder);
-  return folder;
-}
 
 async function startWithAgentNamingTracker() {
   const library = openLibrary({ directory: temporaryFolder() });
@@ -64,20 +53,18 @@ async function startWithAgentNamingTracker() {
   });
   const toolServer = { notice: () => undefined, latestGrant: () => undefined } as unknown as RunningToolServer;
   const record = { role: "coding", deviations: {}, agent: { id: "own:triage", version: null, name: "Triage" } };
-  bridge.serveTools({ server: toolServer }, {
-    records: { threadConfig: async () => record, createThreadConfig: async () => true, hasPlugins: async () => false },
-  });
+  bridge.serveTools({ server: toolServer }, { records: { ...NO_RECORDS, threadConfig: async () => record } });
   const logins = createLogins([connectors.loginKind]);
 
   async function answer<Body>(handle: typeof bridge.handle, path: string, body?: object): Promise<Body> {
-    const url = new URL(`http://genai-host${path}`);
-    const init = body && { method: "POST", body: JSON.stringify(body) };
-    const response = (await handle(new Request(url, init), url))!;
+    const response = await requestRoute(handle, path, body);
     expect(response.ok).toBe(true);
     return (response.status === 204 ? undefined : await response.json()) as Body;
   }
 
-  const engineCall = (method: string, ...args: unknown[]) => answer(bridge.handle, "/engine/call", { method, args });
+  async function engineCall(method: string, ...args: unknown[]): Promise<void> {
+    expect((await callBridge(bridge, method, args)).ok).toBe(true);
+  }
 
   async function agentIssues(): Promise<object[]> {
     const [agent] = await answer<{ issues: object[] }[]>(bridge.handle, "/engine/agents");

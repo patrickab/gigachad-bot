@@ -1,22 +1,13 @@
 /** The Findings routes: the panel, finding details, dismissal, reopening and clean-up, and their refusals. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { addFindings, applyExplainerReport, readFindings, reportFinding, startExploration } from "memory-store/exploration";
-import { chmod, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
 import { handleExplorations } from "../src/explorations.ts";
+import { fakeFactoryCommand, missingFactoryCommand, temporaryFolder } from "./support/fixtures.ts";
 
 let root: string;
-let configuredCli: string | undefined;
 beforeEach(async () => {
-  configuredCli = process.env.AGENT_FACTORY_CLI;
-  root = await mkdtemp(join(tmpdir(), "genai-host-explorations-"));
+  root = temporaryFolder();
   await startExploration("shop/explorations/locking", { goal: "Find lost writes", yardstick: "data loss", repository: "shop" }, { root });
-});
-afterEach(async () => {
-  if (configuredCli === undefined) delete process.env.AGENT_FACTORY_CLI;
-  else process.env.AGENT_FACTORY_CLI = configuredCli;
-  await rm(root, { recursive: true, force: true });
 });
 
 async function get(path: string): Promise<{ status: number; body: Record<string, unknown> }> {
@@ -83,29 +74,20 @@ test("reopen opens a finding the explainer closed as not real", async () => {
   expect(body).toMatchObject({ important: { refs: [reported] }, closedByExplainer: { refs: [] } });
 });
 
-async function useFakeFactory(answer: object): Promise<{ argumentsFile: string }> {
-  const command = join(root, "factory");
-  const argumentsFile = join(root, "arguments");
-  await Bun.write(command, `#!/bin/sh\nprintf '%s\\n' "$@" > '${argumentsFile}'\necho '${JSON.stringify(answer)}'\n`);
-  await chmod(command, 0o755);
-  process.env.AGENT_FACTORY_CLI = command;
-  return { argumentsFile };
-}
-
 test("clean-up asks the factory for one of the directory's repository", async () => {
-  const { argumentsFile } = await useFakeFactory({ result: { repo: "/work/shop" } });
+  const calledArguments = fakeFactoryCommand({ result: { repo: "/work/shop" } });
 
   expect(await post("/explorations/clean-up", { repository: "shop", directory: "/work/shop" })).toEqual({ status: 200, body: {} });
-  const [action, params] = (await Bun.file(argumentsFile).text()).split("\n");
+  const [action, params] = await calledArguments();
   expect([action, JSON.parse(params!)]).toEqual(["explainers.cleanUp", { repo: "/work/shop" }]);
 });
 
 test("clean-up answers the factory's refusal with 409, a factory that cannot be started with 503", async () => {
   const refusal = { code: "refused", message: "the clean-up is not finished" };
-  await useFakeFactory({ error: refusal });
+  fakeFactoryCommand({ error: refusal });
   expect(await post("/explorations/clean-up", { repository: "shop", directory: "/work/shop" })).toEqual({ status: 409, body: refusal });
 
-  process.env.AGENT_FACTORY_CLI = join(root, "missing");
+  missingFactoryCommand();
   expect(await post("/explorations/clean-up", { repository: "shop", directory: "/work/shop" })).toEqual({
     status: 503, body: { code: "unavailable", message: expect.stringContaining("cannot start") },
   });

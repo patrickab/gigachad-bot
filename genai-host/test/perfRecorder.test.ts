@@ -1,10 +1,10 @@
 // What a recording process writes, including the line of each record case both recorders are held to.
-import { afterEach, beforeEach, expect, test } from "bun:test";
+import { beforeEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
-import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { existsSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { PerfRecord } from "perf";
+import { temporaryFolder } from "./support/fixtures.ts";
 
 interface RecordCase {
   name: string;
@@ -18,11 +18,7 @@ const recordCases = JSON.parse(readFileSync(recordCasesFile, "utf8")) as RecordC
 let perfDir: string;
 
 beforeEach(() => {
-  perfDir = mkdtempSync(join(tmpdir(), "perf-recorder-"));
-});
-
-afterEach(() => {
-  rmSync(perfDir, { recursive: true });
+  perfDir = temporaryFolder();
 });
 
 // A process per script: recording starts once per process.

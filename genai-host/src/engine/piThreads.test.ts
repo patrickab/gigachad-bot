@@ -1,8 +1,6 @@
 /** The engine genai-host serves, over an in-memory fake Pi engine and a threads store in a temp directory. */
-import { afterEach, expect, test } from "bun:test";
-import { createHash } from "node:crypto";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import {
   EngineError,
@@ -18,7 +16,7 @@ import {
   type TurnId,
   type TurnUsage,
 } from "harness-bridge";
-import { writeAtomically } from "../json.ts";
+import { hashed, rejectionCode, temporaryFolder as storeDirectory, writeJson } from "../../test/support/fixtures.ts";
 import { PiThreadsEngine } from "./piThreads.ts";
 import { openThreadsStore, type ThreadsStore } from "./threadsStore.ts";
 
@@ -125,29 +123,11 @@ function summary(id: string, fields: Partial<SessionSummary> = {}): SessionSumma
   };
 }
 
-const directories: string[] = [];
-
-afterEach(() => {
-  for (const directory of directories.splice(0)) rmSync(directory, { recursive: true, force: true });
-});
-
-function storeDirectory(): string {
-  const directory = mkdtempSync(join(tmpdir(), "pi-threads-"));
-  directories.push(directory);
-  return directory;
-}
-
 const id = (value: string) => value as SessionId;
 const CLAUDE_TRANSCRIPT: TranscriptItem[] = [
   { id: "item-1", turn: "turn-1" as TurnId, at: AT, type: "user", content: [{ type: "text", text: "Look at this" }] },
   { id: "item-2", turn: "turn-1" as TurnId, at: AT, type: "assistant", text: "Claude's answer" },
 ];
-
-const hashed = (name: string) => createHash("sha256").update(name).digest("hex");
-
-function writeJson(path: string, content: object): Promise<void> {
-  return writeAtomically(path, JSON.stringify({ version: 1, ...content }));
-}
 
 /**
  * Moved threads `old-planning` (served by `pi-planning`) and `old-gone` (its Pi session deleted), frozen threads
@@ -186,12 +166,6 @@ async function collected(events: AsyncIterable<EngineEvent>): Promise<EngineEven
   const all: EngineEvent[] = [];
   for await (const event of events) all.push(event);
   return all;
-}
-
-async function rejectionCode(promise: Promise<unknown>): Promise<string> {
-  const error = await promise.then(() => undefined, (failure: unknown) => failure);
-  if (!(error instanceof EngineError)) throw new Error(`expected an EngineError, got ${String(error)}`);
-  return error.code;
 }
 
 async function listedIds(engine: Engine): Promise<string[]> {

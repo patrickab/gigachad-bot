@@ -1,13 +1,14 @@
+// The secret tools, and how terminal processes get a role's secrets without showing them.
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, type Engine, type Json } from "harness-bridge";
 import type { ToolDeps } from "../../src/tools/deps.ts";
 import { startToolHost } from "../../src/tools/host.ts";
 import { createProcessTools } from "../../src/tools/process.ts";
 import { secretTools } from "../../src/tools/secrets.ts";
+import { temporaryFolder } from "../support/fixtures.ts";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer.ts";
 
 let running: TestToolServer | undefined;
@@ -79,8 +80,7 @@ describe("a role's secrets file", () => {
 
   /** The secret and terminal tools of `role`, where `worker.secrets` names A_KEY and B_KEY. */
   async function serveRole(role: string): Promise<RoleTools> {
-    const folder = await mkdtemp(join(tmpdir(), "role-secrets-"));
-    cleanups.push(() => rm(folder, { recursive: true, force: true }));
+    const folder = temporaryFolder();
     await writeFile(join(folder, "worker.secrets"), "A_KEY\n\n  B_KEY  \nNOT_ALLOW_LISTED\n");
     const engine = {
       getSession: async () => {

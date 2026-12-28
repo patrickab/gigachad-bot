@@ -1,27 +1,26 @@
 // web_search and web_fetch through the MCP endpoint, with every request off loopback answered by a stub (no network)
 // and the configuration in a temporary PI_CODING_AGENT_DIR.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ToolContext } from "harness-bridge/tools";
 import { webTools } from "../../src/tools/web";
+import { setEnvironment, temporaryFolder } from "../support/fixtures";
 import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
 type Stub = (request: Request) => Response | Promise<Response>;
 
 const KEY_VARIABLES = ["OPENAI_API_KEY", "EXA_API_KEY", "BRAVE_API_KEY", "PI_CODING_AGENT_DIR"] as const;
 const realFetch = globalThis.fetch;
-const savedEnvironment = Object.fromEntries(KEY_VARIABLES.map((name) => [name, process.env[name]]));
 
 let configDir: string;
 let toolServer: TestToolServer | undefined;
 let externalRequests: Request[];
 
 beforeEach(async () => {
-  configDir = await mkdtemp(join(tmpdir(), "web-tools-"));
-  for (const name of KEY_VARIABLES) delete process.env[name];
-  process.env.PI_CODING_AGENT_DIR = configDir;
+  configDir = temporaryFolder();
+  for (const name of KEY_VARIABLES) setEnvironment(name, undefined);
+  setEnvironment("PI_CODING_AGENT_DIR", configDir);
   externalRequests = [];
 });
 
@@ -29,11 +28,6 @@ afterEach(async () => {
   await toolServer?.close();
   toolServer = undefined;
   globalThis.fetch = realFetch;
-  for (const name of KEY_VARIABLES) {
-    if (savedEnvironment[name] === undefined) delete process.env[name];
-    else process.env[name] = savedEnvironment[name];
-  }
-  await rm(configDir, { recursive: true, force: true });
 });
 
 async function writeConfig(config: object): Promise<void> {

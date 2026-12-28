@@ -1,23 +1,16 @@
 /** The zettelkasten's store on a temp folder. */
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { beforeEach, expect, test } from "bun:test";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { listNotes, readNote, searchNotes, ZettelkastenError } from "../src/zettelkasten/store.ts";
 import linkCases from "./noteLinkCases.json";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
-const previousRoot = process.env.ZK_ROOT;
 let root: string;
 
-beforeEach(async () => {
-  root = await mkdtemp(join(tmpdir(), "zettelkasten-store-"));
-  process.env.ZK_ROOT = root;
-});
-
-afterEach(async () => {
-  if (previousRoot === undefined) delete process.env.ZK_ROOT;
-  else process.env.ZK_ROOT = previousRoot;
-  await rm(root, { recursive: true, force: true });
+beforeEach(() => {
+  root = temporaryFolder();
+  setEnvironment("ZK_ROOT", root);
 });
 
 const TOO_SLOW = { code: "invalid", message: expect.stringContaining("Simplify") };

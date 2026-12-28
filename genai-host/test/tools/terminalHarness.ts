@@ -1,11 +1,12 @@
 /** Test support for the `terminal` tool: a tool server over it with fake dependencies, its own tmux socket and state folder, and runs recorded on disk without a process. */
 import { spawnSync } from "node:child_process";
 import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
+import { mkdir, rename, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { createProcessTools, type ProcessTools, type ProcessToolsOptions } from "../../src/tools/process";
+import { temporaryFolder } from "../support/fixtures";
 import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDeps, type TestToolServer, type ToolDepsOverrides } from "../support/toolServer";
 
 export const POLL_INTERVAL_MS = 100;
@@ -65,16 +66,13 @@ export async function endRecordedRun(stateDirectory: string, name: string, exit:
   await rename(`${path}.exit-draft`, `${path}.exit`);
 }
 
-/** Options of a `terminal` tool in a folder of its own; `cleanUpTerminals` ends its tmux server and removes the folder. */
+/** Options of a `terminal` tool in a temporary folder of its own; `cleanUpTerminals` ends its tmux server. */
 export async function temporaryTerminalOptions(): Promise<{ options: ProcessToolsOptions; workspace: string }> {
-  const root = await mkdtemp(join(tmpdir(), "terminal-test-"));
+  const root = temporaryFolder();
   const workspace = join(root, "workspace");
   await mkdir(workspace);
   const tmuxSocketPath = join(root, "tmux.sock");
-  onCleanUp(async () => {
-    spawnSync("tmux", ["-S", tmuxSocketPath, "kill-server"]);
-    await rm(root, { recursive: true, force: true });
-  });
+  onCleanUp(async () => void spawnSync("tmux", ["-S", tmuxSocketPath, "kill-server"]));
   const options = { stateDirectory: join(root, "state"), tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false };
   return { options, workspace };
 }

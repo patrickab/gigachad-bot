@@ -1,7 +1,6 @@
 // genai-host's server as a caller meets it: its sockets, who may open which route, and the login routes.
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { EngineError, SignInRefused, type Engine, type SessionId } from "harness-bridge";
 import { CALL_PATH, createEngineBridge, EVENTS_PATH } from "../src/engine/index.ts";
@@ -10,6 +9,7 @@ import { startServer, storeClaudeAccount } from "../src/server.ts";
 import { createBackendRequest } from "../src/tools/backend.ts";
 import { BROWSER_STREAM_PATH, type BrowserStreamSessions } from "../src/tools/browserStream.ts";
 import type { ToolHost } from "../src/tools/host.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const TOKENS = { full: "full-token", gateway: "gateway-token" };
 
@@ -235,21 +235,17 @@ test("a slow engine call is logged once by its method, never with arguments; awa
 
 describe("POST /logins/renew", () => {
   const realFetch = globalThis.fetch;
-  const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
   let agentDir: string;
 
   beforeEach(async () => {
-    agentDir = await mkdtemp(join(tmpdir(), "genai-host-logins-"));
-    process.env.PI_CODING_AGENT_DIR = agentDir;
+    agentDir = temporaryFolder();
+    setEnvironment("PI_CODING_AGENT_DIR", agentDir);
     const login = { type: "oauth", access: "sk-ant-oat-old", refresh: "refresh-old", expires: Date.now() + 40 * 60_000 };
     await writeFile(join(agentDir, "auth.json"), JSON.stringify({ anthropic: login }));
   });
 
-  afterEach(async () => {
+  afterEach(() => {
     globalThis.fetch = realFetch;
-    if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-    else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
-    await rm(agentDir, { recursive: true, force: true });
   });
 
   /** The route's answer while the provider's token endpoint answers `renewal`. */
