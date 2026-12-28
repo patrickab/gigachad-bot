@@ -5,15 +5,11 @@
 import { useState, type ReactNode } from "react"
 import type { SpecificationOutcome } from "agent-factory/answers"
 import { formatRecorded, NOT_RECORDED } from "./InsightCharts"
-import { sortedByValue } from "./sortedByValue"
+import { CELL, FIGURE_CELL, SortableHead, sortedRows, type Sort, type SortValue } from "./sortableTable"
 import { formatCost, formatDuration, formatTokens } from "@/lib/domain/factory"
 
-type SortValue = string | number | null
 type Column = { key: string; label: string; sortValue: (row: SpecificationOutcome) => SortValue; text: (row: SpecificationOutcome) => string }
-type Sort = { key: string; direction: "asc" | "desc" } | null
 
-const CELL = "whitespace-nowrap px-1.5 py-0.5 text-left font-sans"
-const FIGURE_CELL = "whitespace-nowrap px-1.5 py-0.5 text-right font-mono tabular-nums"
 const formatCount = (count: number): string => String(count)
 
 function figureColumn(key: string, label: string, value: (row: SpecificationOutcome) => number | null, format: (value: number) => string): Column {
@@ -38,45 +34,15 @@ const FIGURE_COLUMNS: Column[] = [
 
 const COLUMNS = [ID_COLUMN, ...FIGURE_COLUMNS]
 
-/** Ascending, then descending, then the answer's order. */
-function nextSort(sort: Sort, key: string): Sort {
-  if (sort?.key !== key) return { key, direction: "asc" }
-  return sort.direction === "asc" ? { key, direction: "desc" } : null
-}
-
-function sortedRows(rows: readonly SpecificationOutcome[], sort: Sort): SpecificationOutcome[] {
-  const column = COLUMNS.find((candidate) => candidate.key === sort?.key)
-  if (sort === null || column === undefined) return [...rows]
-  return sortedByValue(rows, column.sortValue, sort.direction)
-}
-
 export function SpecificationsTable({ specifications }: { specifications: SpecificationOutcome[] | null }): ReactNode {
   const [sort, setSort] = useState<Sort>(null)
   if (specifications === null || specifications.length === 0) return null
-  const rows = sortedRows(specifications, sort)
+  const rows = sortedRows(specifications, COLUMNS, sort, (row, column) => column.sortValue(row))
 
   return (
     <div className="overflow-x-auto text-[10px]">
       <table aria-label="Specifications" className="border-collapse">
-        <thead>
-          <tr>
-            {COLUMNS.map((column) => {
-              const direction = sort?.key === column.key ? sort.direction : null
-              return (
-                <th
-                  key={column.key}
-                  scope="col"
-                  aria-sort={direction === null ? undefined : direction === "asc" ? "ascending" : "descending"}
-                  onClick={() => setSort((latest) => nextSort(latest, column.key))}
-                  className={`${CELL} cursor-pointer select-none font-normal text-ink-faint hover:bg-hover`}
-                >
-                  {column.label}
-                  {direction !== null && (direction === "asc" ? " ▲" : " ▼")}
-                </th>
-              )
-            })}
-          </tr>
-        </thead>
+        <SortableHead columns={COLUMNS} sort={sort} setSort={setSort} />
         <tbody>
           {rows.map((row) => (
             <tr key={`${row.plan}/${row.id}`}>

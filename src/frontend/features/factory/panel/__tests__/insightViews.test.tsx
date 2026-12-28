@@ -9,7 +9,7 @@ import type {
 import { CAPTURED_INSIGHTS_ALL } from "@/lib/domain/__tests__/insightsCaptured"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { BlockerViews, ErrorLogView } from "../InsightBlockers"
-import { BarChart, DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
+import { DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
 import { ContextViews } from "../InsightContext"
 import { RuntimeViews } from "../InsightRuntime"
 import { SpecificationsTable } from "../InsightSpecifications"
@@ -32,19 +32,17 @@ function rowLine(label: string): HTMLElement {
   return screen.getByRole("group", { name: label })
 }
 
-describe("BarChart", () => {
+describe("DistributionChart", () => {
+  const box = { min: 1, q1: 2, median: 3, q3: 4, max: 9, low: 1, high: 5 }
+
   it("shows a null value as unknown and draws no bar for it", () => {
-    const { container } = render(<BarChart title="Cost" rows={[chartRow("coder", 4), chartRow("reviewer", null)]} formatValue={formatValue} />)
+    const { container } = render(<DistributionChart title="Cost" rows={[chartRow("coder", 4), chartRow("reviewer", null)]} formatValue={formatValue} />)
 
     expect(within(rowLine("reviewer")).getByText("unknown")).toBeTruthy()
     expect(rowLine("reviewer").querySelector('[data-chart="bar"]')).toBeNull()
     expect(within(rowLine("coder")).getByText("4s")).toBeTruthy()
     expect(container.querySelectorAll('[data-chart="bar"]')).toHaveLength(1)
   })
-})
-
-describe("DistributionChart", () => {
-  const box = { min: 1, q1: 2, median: 3, q3: 4, max: 9, low: 1, high: 5 }
 
   it("toggles one chart alone between bars and box plots, whose outlier points call onSelect", () => {
     const onSelect = vi.fn()

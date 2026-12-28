@@ -11,7 +11,7 @@ vi.mock("@/lib/client/api", () => api)
 
 import { AgentWindowContext } from "../agentWindow"
 import { WaveAnalytics } from "../WaveAnalytics"
-import { nextWaveSort, roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveColumn } from "../waveAnalytics"
+import { roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveColumn } from "../waveAnalytics"
 
 const SAMPLE_ALL: Insights = { ...ANSWER_SAMPLES.insights, summary: undefined }
 const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
@@ -145,6 +145,33 @@ describe("WaveAnalytics", () => {
     expect(api.callFactory).toHaveBeenCalledWith("waves.table", { wave: WAVE_ID })
     const agentRows = [...table.querySelectorAll("tbody tr")].map((agentRow) => [...agentRow.children].slice(0, 3).map((cell) => cell.textContent))
     expect(agentRows).toEqual(SAMPLE.rows.map(({ role, name, id }) => [role, name, id]))
+  })
+
+  it("returns the agents table to the answer's order on a column's third press, unknown values last while sorted", async () => {
+    api.callFactory.mockImplementation(async (action, params) => {
+      if (action === "waves.table") return SAMPLE
+      return params.wave ? SAMPLE_WAVE : SAMPLE_ALL
+    })
+    renderAnalytics()
+    fireEvent.click(screen.getByRole("button", { name: "Scope" }))
+    fireEvent.click(screen.getByRole("option", { name: "factory/w1" }))
+    fireEvent.click(screen.getByText("Agents of factory/w1"))
+    const table = await screen.findByRole("table", { name: "Agents of analytics/x" })
+    const costHeader = within(table).getByRole("columnheader", { name: "cost" })
+    const pressCost = () => {
+      fireEvent.click(costHeader)
+      const shownIds = [...table.querySelectorAll("tbody tr")].map((agentRow) => agentRow.children[2].textContent)
+      return { order: costHeader.getAttribute("aria-sort"), shownIds }
+    }
+
+    expect(pressCost()).toEqual({ order: "ascending", shownIds: ["orchestrator:w1", "coder:a", "coder:b", "reviewer:w1"] })
+    expect(pressCost()).toEqual({ order: "descending", shownIds: ["coder:b", "coder:a", "orchestrator:w1", "reviewer:w1"] })
+    expect(pressCost()).toEqual({ order: null, shownIds: ids(SAMPLE.rows) })
+
+    pressCost()
+    fireEvent.click(within(table).getByRole("columnheader", { name: "name" }))
+    expect(within(table).getByRole("columnheader", { name: /^name/ }).getAttribute("aria-sort")).toBe("ascending")
+    expect(costHeader.getAttribute("aria-sort")).toBeNull()
   })
 
   it.each([
@@ -287,16 +314,6 @@ describe("sortedWaveRows", () => {
 
   it("keeps the answer's order without a sort", () => {
     expect(ids(sortedWaveRows(SAMPLE.rows, COLUMNS, null))).toEqual(SAMPLE.rows.map((sampleRow) => sampleRow.id))
-  })
-})
-
-describe("nextWaveSort", () => {
-  it("starts ascending, then flips on the same column", () => {
-    const first = nextWaveSort(null, "cost")
-    expect(first).toEqual({ key: "cost", direction: "asc" })
-    expect(nextWaveSort(first, "cost")).toEqual({ key: "cost", direction: "desc" })
-    expect(nextWaveSort(nextWaveSort(first, "cost"), "cost")).toEqual({ key: "cost", direction: "asc" })
-    expect(nextWaveSort(first, "name")).toEqual({ key: "name", direction: "asc" })
   })
 })
 

@@ -1,8 +1,9 @@
-// Charts for the factory's analytics page: horizontal bars, box plots, stacked bars and a small trend, in ink tones.
+// Charts and the small parts the views of the factory's analytics page share, in ink tones: horizontal bars, box plots,
+// stacked bars, a trend, and the row, axis, figure, text toggle and note style they are built from.
 // A null value reads "unknown" ("not recorded" in the stacked chart) and never draws as 0.
 "use client"
 
-import { useState, type ReactNode } from "react"
+import { useState, type ComponentProps, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
 export interface BoxSummary { min: number; q1: number; median: number; q3: number; max: number }
@@ -16,7 +17,9 @@ export interface StackedSegment { key: string; label: string; value: number }
 /** `figure` is the text right of the bar. */
 export interface StackedRow { key: string; label: string; segments: StackedSegment[] | null; figure?: string }
 
+export const UNKNOWN = "unknown"
 export const NOT_RECORDED = "not recorded"
+export const NOTE = "font-sans text-[9px] text-ink-faint"
 
 export function formatRecorded(value: number | null, format: (value: number) => string): string {
   return value === null ? NOT_RECORDED : format(value)
@@ -31,37 +34,25 @@ export function presentEntries<K extends string, V>(record: Partial<Record<K, V>
 
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`
 
-const UNKNOWN = "unknown"
+const isMissing = (figure: string): boolean => figure === UNKNOWN || figure === NOT_RECORDED
+
 const INK_STEPS = ["bg-ink", "bg-ink-muted", "bg-ink-faint", "bg-divider"]
 // Fainter repeats of the ink steps keep up to twelve segments apart
 const SEGMENT_TONES = [...INK_STEPS, ...INK_STEPS.map((step) => `${step} opacity-60`), ...INK_STEPS.map((step) => `${step} opacity-30`)]
-const LABEL_CLASS = "w-24 shrink-0 truncate font-sans text-[10px] text-ink-muted"
-const FIGURE_CLASS = "w-16 shrink-0 text-right font-mono text-[12px] tabular-nums"
-const TRACK_CLASS = "relative h-3 min-w-0 flex-1"
+const LABEL_WIDTH = "w-24 shrink-0"
+const FIGURE_WIDTH = "w-16 shrink-0"
+export const CHART_LINE = "flex items-center gap-2"
 const TREND_WIDTH = 240
 const TREND_HEIGHT = 48
 const TREND_INSET = 4
-
-export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode {
-  return (
-    <ChartFrame title={title}>
-      <BarRows rows={rows} formatValue={formatValue} />
-    </ChartFrame>
-  )
-}
 
 /** Bars, switchable to box plots on one shared axis: whiskers at min and max, outliers as points. */
 export function DistributionChart({ title, rows, formatValue }: ChartProps): ReactNode {
   const [isBoxMode, setBoxMode] = useState(false)
   const toggle = (
-    <button
-      type="button"
-      aria-pressed={isBoxMode}
-      onClick={() => setBoxMode((wasBoxMode) => !wasBoxMode)}
-      className="rounded px-1 font-sans text-[10px] text-ink-faint hover:bg-hover"
-    >
+    <TextToggle aria-pressed={isBoxMode} onClick={() => setBoxMode((wasBoxMode) => !wasBoxMode)}>
       {isBoxMode ? "Bars" : "Box plots"}
-    </button>
+    </TextToggle>
   )
   return (
     <ChartFrame title={title} action={toggle}>
@@ -145,7 +136,7 @@ export function StackedBarChart({ title, rows, formatValue, note }: {
           </ChartLine>
         )
       })}
-      <div className="flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5 font-sans text-[9px] text-ink-faint">
+      <div className={cn(NOTE, "flex flex-wrap gap-x-2 gap-y-0.5 pt-0.5")}>
         {legend.map((entry) => (
           <span key={entry.key} className="flex items-center gap-1">
             <span className={cn("size-2 rounded-sm", toneOf(entry.key))} />
@@ -153,7 +144,7 @@ export function StackedBarChart({ title, rows, formatValue, note }: {
           </span>
         ))}
       </div>
-      {note && <div className="font-sans text-[9px] text-ink-faint">{note}</div>}
+      {note && <div className={NOTE}>{note}</div>}
     </ChartFrame>
   )
 }
@@ -178,12 +169,48 @@ function ChartFrame({ title, action, children }: { title: string; action?: React
   )
 }
 
-function ChartLine({ label, figure, children }: { label: string; figure: string; children: ReactNode }) {
+/** A button of plain small text that switches a view; the caller gives its `aria-pressed` or `aria-expanded`. */
+export function TextToggle({ className, ...props }: Omit<ComponentProps<"button">, "type">): ReactNode {
+  return <button type="button" className={cn("rounded px-1 font-sans text-[10px] text-ink-faint hover:bg-hover", className)} {...props} />
+}
+
+/** A figure under its label. */
+export function Figure({ label, value, isLarge = false }: { label: string; value: string; isLarge?: boolean }): ReactNode {
+  const figureClass = isMissing(value) ? "font-sans text-ink-faint" : "font-mono tabular-nums text-ink"
   return (
-    <div role="group" aria-label={label} className="flex items-center gap-2">
-      <span className={LABEL_CLASS}>{label}</span>
-      <div className={TRACK_CLASS}>{children}</div>
-      <span className={cn(FIGURE_CLASS, figure === UNKNOWN || figure === NOT_RECORDED ? "font-sans text-ink-faint" : "text-ink")}>{figure}</span>
+    <div className="flex flex-col">
+      <span className="text-[10px] text-ink-faint">{label}</span>
+      <span aria-label={label} className={`${figureClass} ${isLarge ? "text-[15px]" : "text-[12px]"}`}>{value}</span>
+    </div>
+  )
+}
+
+/** Label, track and figure of one line; the element around them has the class `CHART_LINE`, `children` lie on the track. */
+export function ChartLineCells({ label, figure, children }: { label: string; figure: string; children: ReactNode }): ReactNode {
+  return (
+    <>
+      <span className={cn(LABEL_WIDTH, "truncate font-sans text-[10px] text-ink-muted")}>{label}</span>
+      <span className="relative h-3 min-w-0 flex-1">{children}</span>
+      <span className={cn(FIGURE_WIDTH, "text-right font-mono text-[12px] tabular-nums", isMissing(figure) ? "font-sans text-ink-faint" : "text-ink")}>
+        {figure}
+      </span>
+    </>
+  )
+}
+
+function ChartLine({ label, ...cells }: { label: string; figure: string; children: ReactNode }) {
+  return <div role="group" aria-label={label} className={CHART_LINE}><ChartLineCells label={label} {...cells} /></div>
+}
+
+/** The ticks below chart lines, spread evenly over the width of their tracks. */
+export function ChartAxis({ ticks }: { ticks: string[] }): ReactNode {
+  return (
+    <div className={cn(CHART_LINE, "font-mono text-[9px] tabular-nums text-ink-faint")}>
+      <span className={LABEL_WIDTH} />
+      <div className="flex min-w-0 flex-1 justify-between">
+        {ticks.map((tick, index) => <span key={index}>{tick}</span>)}
+      </div>
+      <span className={FIGURE_WIDTH} />
     </div>
   )
 }
@@ -214,16 +241,7 @@ function BoxRows({ rows, formatValue }: { rows: ChartRow[]; formatValue: (value:
           </ChartLine>
         )
       })}
-      {axis && (
-        <div className="flex items-center gap-2 font-mono text-[9px] tabular-nums text-ink-faint">
-          <span className="w-24 shrink-0" />
-          <div className="flex min-w-0 flex-1 justify-between">
-            <span>{formatValue(axis.start)}</span>
-            <span>{formatValue(axis.end)}</span>
-          </div>
-          <span className="w-16 shrink-0" />
-        </div>
-      )}
+      {axis && <ChartAxis ticks={[formatValue(axis.start), formatValue(axis.end)]} />}
     </>
   )
 }

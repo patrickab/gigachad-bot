@@ -6,7 +6,7 @@ import type { ReactNode } from "react"
 import {
   CONTEXT_PART_KINDS, type AgentType, type ContextPartKind, type OrchestrationOverhead, type RoleContext, type ToolInputShare,
 } from "agent-factory/answers"
-import { formatRecorded, formatShare, NOT_RECORDED, presentEntries, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
+import { formatRecorded, formatShare, NOT_RECORDED, NOTE, presentEntries, StackedBarChart, type StackedRow, type StackedSegment } from "./InsightCharts"
 import { formatDuration, formatTokens } from "@/lib/domain/factory"
 
 const TOOLS_WITH_OWN_SEGMENT = 3
@@ -95,7 +95,7 @@ function OverheadFigures({ overhead, isAllWaves }: { overhead: OrchestrationOver
         <Figure label="Cost share" value={formatRecorded(overhead.costShare, formatShare)} detail={`output ${formatRecorded(overhead.outputShare, formatShare)}`} />
         <Figure label={firstTaskLabel} value={formatRecorded(overhead.firstTask.median, formatDuration)} />
       </dl>
-      <div className="font-sans text-[9px] text-ink-faint">orchestrators, architects and scouts</div>
+      <div className={NOTE}>orchestrators, architects and scouts</div>
     </figure>
   )
 }
