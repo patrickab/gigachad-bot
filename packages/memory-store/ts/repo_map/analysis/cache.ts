@@ -12,7 +12,7 @@ import { packageVersions } from "./grammars.ts";
 import type { LanguageUnit } from "./languages/unit.ts";
 
 /** Bump whenever ./extract.ts changes what an extraction holds. */
-export const CORE_EXTRACTION_VERSION = 3;
+export const CORE_EXTRACTION_VERSION = 4;
 
 export const CACHE_DIRECTORY = ".repo-map-cache";
 // Bump the number when the layout of an entry changes

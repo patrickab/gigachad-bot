@@ -168,6 +168,14 @@ export default { test: { environment: "jsdom", globals: true, setupFiles: ["./pr
     expect((await affectedBy(root, ["web/matchers.ts"])).tests).toEqual(WEB_TESTS);
   });
 
+  test.each([
+    ["by a package's name", 'import type { Folder } from "shared/folder";\n'],
+    ["by its path", 'export type { Folder } from "../shared/src/folder.ts";\n'],
+  ])("a type-only import of a module %s loads nothing", async (_case, content) => {
+    const root = createConfiguredRepository({ "tool/before.ts": content });
+    expect((await affectedBy(root, ["shared/src/leaf.ts"])).tests).toEqual([]);
+  });
+
   test("a test that imports vitest without a vitest configuration runs with the bun preload", async () => {
     const root = createConfiguredRepository({ "tool/cli.test.ts": 'import { test } from "vitest";\nvoid test;\n' });
     expect((await affectedBy(root, ["tool/before.ts"])).tests).toEqual(TOOL_TESTS);
