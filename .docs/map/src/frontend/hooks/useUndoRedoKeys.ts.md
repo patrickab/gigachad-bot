@@ -1,6 +1,9 @@
 # `src/frontend/hooks/useUndoRedoKeys.ts`
 
-React hook that binds the usual undo and redo keyboard shortcuts on the window
+React hook that binds the usual undo and redo keyboard shortcuts for a view
+
+Consumes:
+- The surrounding key scope, which limits which presses the view hears
 
 Provides:
 - Undo and redo callbacks on the Ctrl or Cmd shortcuts, with the browser's own action prevented
@@ -10,7 +13,7 @@ Invariants:
 - Presses inside inputs, textareas and contenteditable elements stay with that field
 
 Facts:
-- The listener is on the window, so several enabled users at once all react unless each passes a check that accepts only its own event targets
+- The listener is on the window, so several enabled users in one key scope all react unless each passes a check that accepts only its own event targets
 
 ## Directory
 

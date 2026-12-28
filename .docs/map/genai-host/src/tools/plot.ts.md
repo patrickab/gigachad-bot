@@ -11,16 +11,19 @@ Provides:
 - A shown plot as a UI-only part, or as structured result for a chat
 
 Invariants:
-- Showing a draft neither runs its script again nor redraws it
-- A chat passes only a script
+- Showing a draft must not run its script again: random numbers or the time would draw a plot the agent has not seen
+- The published part `{title, script, figure}` under the tool name `show_plot` is read by lib.threads.thread_ui_parts (`PLOT_TOOL`) and by the frontend's ThreadWidgets.tsx
+- Role `chat` gets no `file` and publishes no part: its caller reads the draft and the shown plot from the result's `structured` content
+- `DRAWING_WIDTH` and `ROW_HEIGHT` must equal `_WIDTH` and `_ROW_HEIGHT` of src/lib/assistant/plot_image.py
 
 State:
 - Drafts per session in memory, at most 64 MB over all, oldest dropped; lost on restart
 
 Facts:
-- A figure over 8 MB is refused
+- Draft images reach the user too: a thread draws every image a tool answers, and lib.assistant.chat_tools stores them for a chat
+- The description's rules for a plot's style are the owner's: change their wording only on the owner's word
+- A figure over 16 MB is refused
 - A failed script still gets a number so it can be repaired by edits
-- The tool tolerates models filling every field with null or passing numbers as text
 
 ## Directory
 

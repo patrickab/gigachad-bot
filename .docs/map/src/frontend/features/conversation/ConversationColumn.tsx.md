@@ -26,7 +26,8 @@ State:
 
 Facts:
 - At most the newest 20 turns mount at first
-- Until the reader first interacts (wheel, touch, pointer or key on the scroller), a resize observer keeps it at the end; a synthetic wheel event counts
+- Until the reader first interacts (wheel, touch, pointer or key on the scroller), a resize observer keeps it at the end
+- A scroll made for the reader where the pointer cannot reach the column, through `lib/readerScroll`, counts as such an interaction
 - The cards are clipped only while the top bar's controls cover the column, by `roundedPageClip`, which the workbench's PDF pane uses too
 - Jumping to a turn re-reads its position every frame and holds it after landing
 - The clip also clips hit-testing, so wheel events on the parent are forwarded

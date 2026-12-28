@@ -20,6 +20,7 @@ Invariants:
 - `window.MathJax` must be set with `typeset: false` before the import, otherwise it typesets the whole page
 - The config object and the empty trace list must stay module-level: a new identity redraws the chart
 - The chart is not mounted until the host has a width above zero
+- react-plotly redraws when `data`, `layout` or `config` changes identity, so all three stay the same objects while figure, theme and size do
 
 State:
 - The measured host size and the fullscreen flag live in React state

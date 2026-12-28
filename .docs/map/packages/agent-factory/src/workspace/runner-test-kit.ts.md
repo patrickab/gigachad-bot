@@ -56,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InProcessRunners`](#interface-InProcessRunners) | interface | ×0 | ×0 |  | `packages/agent-factory/src/workspace/runner-test-kit.ts:60-65` |
-| [`useInProcessRunners`](#interface-useInProcessRunners) | function | ×0 | ×0 | Registers the hooks; call it BEFORE the file's fixture: its runners end before the fixture restores the environment. | `packages/agent-factory/src/workspace/runner-test-kit.ts:68-128` |
+| [`InProcessRunners`](#interface-InProcessRunners) | interface | ×0 | ×0 |  | `packages/agent-factory/src/workspace/runner-test-kit.ts:61-66` |
+| [`useInProcessRunners`](#interface-useInProcessRunners) | function | ×0 | ×0 | Registers the hooks; call it BEFORE the file's fixture: its runners end before the fixture restores the environment. | `packages/agent-factory/src/workspace/runner-test-kit.ts:69-131` |
 
 <a id="interface-InProcessRunners"></a>
 
-**`InProcessRunners`** · `packages/agent-factory/src/workspace/runner-test-kit.ts:60-65` · interface · ×0 files · ×0 uses
+**`InProcessRunners`** · `packages/agent-factory/src/workspace/runner-test-kit.ts:61-66` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface InProcessRunners
@@ -69,7 +69,7 @@ export interface InProcessRunners
 
 <a id="interface-useInProcessRunners"></a>
 
-**`useInProcessRunners`** · `packages/agent-factory/src/workspace/runner-test-kit.ts:68-128` · function · ×0 files · ×0 uses
+**`useInProcessRunners`** · `packages/agent-factory/src/workspace/runner-test-kit.ts:69-131` · function · ×0 files · ×0 uses
 
 ```ts
 export function useInProcessRunners(): InProcessRunners

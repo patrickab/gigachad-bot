@@ -2,7 +2,7 @@
 
 The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
 
-The model sends commands in the style of the agent-browser command line, one or a batch. This file decides which commands are allowed and shapes their results for the model; the browser sessions module runs them.
+The model sends commands in the style of the agent-browser command line, one or a batch. This file decides which commands are allowed and shapes their results; the browser sessions module runs them.
 
 Consumes:
 - The browser sessions adapter, which starts the thread's browser and refuses actions while the user holds control
@@ -11,21 +11,23 @@ Consumes:
 - The photon image library, to scale and encode screenshots
 
 Provides:
-- Screenshots as JPEG images (quality 80) scaled to the pixel budget of the requested level and never enlarged
+- Screenshots as JPEG images scaled to the pixel budget of the requested level
 - Text output capped at 6000 characters, with the full text retrievable by an id
 - A failed command answers with the page as it is now
 
 Invariants:
-- The flags and commands on the refusal lists, which would name another session, profile or browser or change launch settings, are refused before agent-browser is called
+- Flags and commands that would name another session, profile or browser or change launch settings are refused before agent-browser is called
 - A command not known as read-only counts as an action, so it is refused while the user holds control
-- A batch stops at its first failing command
+- The backend decides whether an opened local address is the thread's preview and starts it; for an agent this is what starts it
 
 State:
 - The last truncated outputs per session, in memory
 
 Facts:
-- A new agent-browser flag or command that reaches beyond the thread's browser has to be added to the refusal lists: they are deny lists
-- Only `open`, `goto`, `navigate` and `tab` with a localhost or 127.0.0.1 address start the workspace preview
+- Browsers outlive genai-host only in systemd user scopes; without one the close hook ends them, as nobody else would
+- The refusal lists are deny lists: a new agent-browser flag or command that reaches beyond the thread's browser has to be added
+- Only `open`, `goto`, `navigate` and `tab` with a localhost or 127.0.0.1 address ask for the workspace preview
+- A batch stops at its first failing command
 - Full-page screenshots taller than two viewports are refused above level low
 
 ## Directory

@@ -1,8 +1,8 @@
 # `src/frontend/lib/platform/desktop.ts`
 
-The Linux desktop app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
+The native app's version of the platform layer: server choice, prod/dev mode, external links, zoom, self-update.
 
-The desktop app is a Tauri shell (Rust host with a WebKitGTK webview) around the same frontend. When the page loads inside it, this file connects the page to the Rust side and adds what a browser would otherwise supply: opening links in the system browser, page zoom and app updates.
+The native app is a Tauri shell (a Rust host with a system webview) around the same frontend. When the page loads inside it, this file connects the page to the Rust side and adds what a browser would otherwise supply: opening links in the system browser, page zoom and app updates.
 
 Consumes:
 - Tauri's injected internals global, called directly instead of through an `@tauri-apps/*` package
@@ -15,12 +15,13 @@ Provides:
 - Clicks and `window.open` calls to http(s) URLs of another origin open in the system browser
 - The localStorage key names of zoom and old server origin, which the device-settings registry lists
 - The attribute name by which an element that zooms itself keeps Ctrl+wheel from zooming the app
+- A page served over https accepts only an https server origin, loopback excepted
 
 Invariants:
 - The opener plugin's own link handler stays off in Rust, or every external link opens twice
 - The page writes mode and server origin only through `desktop_settings_set`; the Rust side also stores the mode itself when its dev menu or error view switches to prod
 - `desktop_settings_set` answers success after asking for the app's restart, so code after a successful call must not be relied on
-- The update check runs once per page load and only with a stored server origin; the app relaunches when the download is done, without asking, also when the user has started working by then
+- The update check runs once per page load and only with a stored server origin; the app downloads and installs without asking, then relaunches, on Android once the app is left
 - A surface that zooms itself carries `OWN_WHEEL_ATTRIBUTE`: the wheel handler runs before the surface's own, so it cannot go by `defaultPrevented`
 
 State:
@@ -28,7 +29,7 @@ State:
 - The current zoom key and wheel handlers on the window object, so a module reload replaces them instead of adding a second pair
 
 Facts:
-- Creating the platform has side effects (link handler, zoom, migration, update); importing this file alone has none, which lets the device-settings registry and the wheel hook import its constants
+- Creating the platform has side effects (link handler, zoom except on Android, migration, update); importing this file alone has none, which lets the device-settings registry and the wheel hook import its constants
 - The link handler listens in the bubbling phase and skips prevented events, so links React handles stay in the app
 - Zoom handlers listen in the capture phase, so an editor that stops the event cannot swallow them; xterm prevents and stops every wheel
 - Over a marked element the wheel handler still prevents the default
@@ -36,6 +37,8 @@ Facts:
 - An intercepted `window.open` returns null: callers get no window handle for external URLs
 - An invalid old server origin is dropped silently during migration
 - A failed update only warns in the console and removes the "Updating…" pill
+- The update check runs only as the page loads, because the relaunch would end a running turn
+- `injectedSettings` also runs inline in the page, so it may use only its parameter
 
 ## Directory
 

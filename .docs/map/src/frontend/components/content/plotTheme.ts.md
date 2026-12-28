@@ -8,16 +8,19 @@ Consumes:
 
 Provides:
 - A merged layout in which sizing, transparent backgrounds, text style and axis line colors come from the app
-- Hardcoded blacks, whites and neutrals of a figure replaced by the app's colors; color scales stay
+- On a dark theme a figure's hardcoded colors are turned around to the same contrast against the card, and pure black, white and Plotly's template ink become the app's; color scales and what is drawn over a heatmap-like field keep their colors
 - A chart height that grows with the number of stacked subplot rows
 
 Invariants:
 - The model's width, height and autosize are dropped: size comes from the measured host
+- The report look (`REPORT_THEME`) is meant to match `_paper_layout` in `src/lib/assistant/plot_image.py`, which draws the image the model sees: change both together
+- `reportFigure` finds the user's changes by comparing the drawn figure with what Plotly was given, so it needs the theme and size the plot was drawn with
 
 Facts:
 - Trace colors are computed from fixed hues, with lightness clamped into the theme's range
 - The layout's `hovermode` is always off
 - 3D walls stay off because WebGL composites translucent walls on a transparent scene as near-white
+- On a dark card one contrast rule turns every color around: a rule for a single color would make a label and its box no longer fit together
 
 ## Directory
 
