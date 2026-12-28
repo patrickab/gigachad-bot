@@ -65,8 +65,10 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
         task: scenarios.listServerTools(SERVER_NAME),
         toolServers: [server!],
       });
-      const listedTools = JSON.parse(await run.handoff) as Json;
-      return { session: run.session.id, listedTools };
+      expect(await run.handoff).toMatchObject({ status: "completed" });
+      const items = await transcriptOf(engine(), run.session.id);
+      const answer = items.findLast((item) => item.type === "assistant");
+      return { session: run.session.id, listedTools: JSON.parse(answer!.text) as Json };
     };
 
     const callTool = async (session: SessionId, tool: string, input: { [key: string]: Json }): Promise<TurnId> => {
@@ -147,18 +149,16 @@ function hasToolScenarios(scenarios: ConformanceScenarios): scenarios is Conform
 type ToolResultItem = Extract<TranscriptItem, { type: "tool_result" }>;
 type UserItem = Extract<TranscriptItem, { type: "user" }>;
 
-function toolUserRole(subject: ConformanceSubject): Role<string> {
+function toolUserRole(subject: ConformanceSubject): Role {
   return {
     name: ROLE_NAME,
     path: join(tmpdir(), `${ROLE_NAME}.md`),
     defaults: { harness: subject.harness, model: subject.model },
-    hasHandoff: false,
     systemPrompt: "",
     tools: [],
     mcpServers: [],
     skills: [],
     contextFiles: [],
-    handoffSchema: null,
     harnessExtras: {},
     serverTools: { [SERVER_NAME]: [GRANTED_TOOL] },
   };

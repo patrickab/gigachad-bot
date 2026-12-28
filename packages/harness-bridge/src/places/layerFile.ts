@@ -8,7 +8,6 @@ import {
   type BuiltinTool,
   type HarnessId,
   type Json,
-  type JsonSchema,
   type McpServer,
   type ModelId,
   type ThinkingLevel,
@@ -46,7 +45,7 @@ export const THINKING_LEVELS: Record<ThinkingLevel, true> = {
 
 const SHARED_FIELDS = ["worktree", "tools", "mcpServers", "serverTools", "skills", "contextFiles", "defaults", "harness", "hide"];
 const CATEGORIES_FIELD = "categories_findings_additional";
-const ROLE_FILE_FIELDS = ["name", "handoff", "include", CATEGORIES_FIELD, ...SHARED_FIELDS];
+const ROLE_FILE_FIELDS = ["name", "include", CATEGORIES_FIELD, ...SHARED_FIELDS];
 const PLACE_FILE_FIELDS = ["role", ...SHARED_FIELDS];
 const DEFAULTS_FIELDS = ["harness", "model", "thinking"];
 const HIDE_FIELDS = ["tools", "mcpServers", "serverTools", "skills", "contextFiles", "harness"];
@@ -66,7 +65,6 @@ type RoleFile = {
   layer: PlaceLayer;
   path: string;
   name: string;
-  handoffSchema: JsonSchema | null;
   categoriesFindingsAdditional?: FindingCategories;
   /** Absolute path of the base role. */
   include?: string;
@@ -79,8 +77,6 @@ export type RoleChain = {
   /** `name` and `path` of the role asked for. */
   name: string;
   path: string;
-  /** The one nearest to the role asked for. */
-  handoffSchema: JsonSchema | null;
   /** Those of all files. */
   categoriesFindingsAdditional?: FindingCategories;
   /** Each file's text as read, in the order of `layers`. */
@@ -135,14 +131,12 @@ export async function readRoleChain(
   const files = filesChildFirst.toReversed();
   const layers = files.map((file) => file.layer);
   const askedFile = filesChildFirst[0]!;
-  const nearestHandoff = filesChildFirst.find((file) => file.handoffSchema !== null);
   const categories = addUpFindingCategories(files);
   return {
     ...(categories === undefined ? {} : { categoriesFindingsAdditional: categories }),
     layers,
     name: askedFile.name,
     path: askedPath,
-    handoffSchema: nearestHandoff?.handoffSchema ?? null,
     texts: files.map((file) => file.text),
   };
 }
@@ -193,7 +187,6 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
   const name = readName(frontmatter.name, path, issues);
   const hasInclude = frontmatter.include !== undefined && frontmatter.include !== null;
   const include = readFilePath(frontmatter.include, "include", directory, issues);
-  const handoffSchema = await readHandoffSchema(frontmatter.handoff, directory, issues);
   const categories = readFindingCategories(frontmatter[CATEGORIES_FIELD], issues);
   const readDefaults = hasInclude ? readPartialDefaults : readRequiredDefaults;
   const defaults = readDefaults(frontmatter.defaults, issues);
@@ -201,7 +194,7 @@ async function parseRoleFile(text: string, path: string): Promise<RoleFile> {
 
   if (issues.length > 0) throw invalid(issues);
   const layer: PlaceLayer = { source: { place: "role", path, name }, ...defaults, ...fields };
-  const roleFile: RoleFile = { layer, path, name, handoffSchema, categoriesFindingsAdditional: categories, text };
+  const roleFile: RoleFile = { layer, path, name, categoriesFindingsAdditional: categories, text };
   return include === undefined ? roleFile : { ...roleFile, include };
 }
 
@@ -424,28 +417,6 @@ function readDefaultsFields(value: Record<string, unknown>, issues: string[]): P
   if (isNonEmptyString(model)) defaults.model = model as ModelId;
   if (isThinkingLevel(thinking)) defaults.thinking = thinking;
   return defaults;
-}
-
-async function readHandoffSchema(value: unknown, directory: string, issues: string[]): Promise<JsonSchema | null> {
-  if (value === undefined || value === null) return null;
-  if (isPlainObject(value)) return value as JsonSchema;
-  if (typeof value !== "string") {
-    issues.push("handoff: must be a JSON Schema object or the path of a JSON file holding one");
-    return null;
-  }
-  const path = resolvePath(directory, value);
-  let schema: unknown;
-  try {
-    schema = JSON.parse(await readFile(path, "utf8"));
-  } catch (error) {
-    issues.push(`handoff: cannot read a JSON schema from ${path}: ${errorMessage(error)}`);
-    return null;
-  }
-  if (!isPlainObject(schema)) {
-    issues.push(`handoff: ${path} must hold a JSON object`);
-    return null;
-  }
-  return schema as JsonSchema;
 }
 
 async function readHarnessBlocks(value: unknown, directory: string, issues: string[]): Promise<HarnessBlocks> {

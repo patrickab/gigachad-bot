@@ -64,11 +64,11 @@ describe("nearest wins", () => {
     {
       name: "a non-list extras key",
       layers: [
-        layer(GLOBAL, { harness: PI, model: MODEL, harnessExtras: { [PI]: { idleCommand: "global" } } }),
-        layer(PROJECT, { harnessExtras: { [PI]: { idleCommand: "project" } } }),
+        layer(GLOBAL, { harness: PI, model: MODEL, harnessExtras: { [PI]: { slice: "global.slice" } } }),
+        layer(PROJECT, { harnessExtras: { [PI]: { slice: "project.slice" } } }),
       ],
       read: (place: Resolved) => place.definition.extras,
-      expected: { idleCommand: "project" },
+      expected: { slice: "project.slice" },
     },
   ];
   test.each(cases)("$name", async ({ layers, read, expected }) => {
@@ -378,7 +378,7 @@ test("provenance holds one entry per value and per hidden item", async () => {
       tools: ["read", "bash"],
       serverTools: { memory: ["recall", "store"] },
       contextFiles: [{ root: "workspace", path: "AGENTS.md" }],
-      harnessExtras: { [PI]: { extensions: ["~/ext/a.ts"], idleCommand: "idle" } },
+      harnessExtras: { [PI]: { extensions: ["~/ext/a.ts"], slice: "threads.slice" } },
     }),
     layer(ROLE, {
       thinking: "high",
@@ -411,7 +411,7 @@ test("provenance holds one entry per value and per hidden item", async () => {
     { field: "skills", item: "review", from: ROLE },
     { field: "contextFiles", item: join(workspace, "AGENTS.md"), from: GLOBAL, hiddenBy: PROJECT },
     { field: "extras.extensions", item: join(homedir(), "ext/a.ts"), from: GLOBAL, hiddenBy: PROJECT },
-    { field: "extras.idleCommand", from: GLOBAL },
+    { field: "extras.slice", from: GLOBAL },
   ]);
 });
 

@@ -1,11 +1,10 @@
-import { afterEach, beforeEach, describe, expect, test } from "bun:test";
+import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   awaitHandoff,
   EngineError,
-  RoleRunError,
   runRole,
   type AgentDefinition,
   type HarnessId,
@@ -13,7 +12,9 @@ import {
   type ModelId,
   type Role,
   type SessionId,
+  type TurnId,
   type TurnResult,
+  type TurnUsage,
 } from "../../src/index";
 import { loadRole } from "../../src/roles/loadRole";
 import type { ToolGrant, ToolServer } from "../../src/tools/types";
@@ -23,27 +24,18 @@ const PI = "pi" as HarnessId;
 const CODEX = "codex" as HarnessId;
 const HANDOFF_SCHEMA = { type: "object", properties: { summary: { type: "string" } }, required: ["summary"] };
 
-const plainRole: Role<string> = {
+const plainRole: Role = {
   name: "coder",
   path: "/roles/coder.role.md",
   defaults: { harness: PI, model: "pi-model" as ModelId, thinking: "high" },
-  hasHandoff: false,
   systemPrompt: "You write code.",
   tools: ["read", "edit"],
   mcpServers: [{ name: "memory", command: "memory-store", args: ["serve"] }],
   skills: [{ name: "review", path: "/skills/review" }],
   contextFiles: [{ root: "role", path: "/roles/guide.md" }],
-  handoffSchema: null,
   harnessExtras: { [PI]: { extensions: ["factory"] } },
   serverTools: {},
 };
-
-const handoffRole = {
-  ...plainRole,
-  name: "reviewer",
-  hasHandoff: true,
-  handoffSchema: HANDOFF_SCHEMA,
-} as Role<{ summary: string }>;
 
 function engineWithAllCapabilities(): FakeEngine {
   return new FakeEngine([
@@ -67,7 +59,6 @@ describe("the agent definition", () => {
     await runRole(engine, plainRole, {
       workspace,
       task: "second task",
-      briefing: "the briefing",
     });
 
     const [first, second] = engine.createSessionCalls;
@@ -83,12 +74,7 @@ describe("the agent definition", () => {
     });
     expect(engine.sendCalls.map((call) => call.input)).toEqual([
       { message: [{ type: "text", text: "first task" }] },
-      {
-        message: [
-          { type: "text", text: "the briefing" },
-          { type: "text", text: "second task" },
-        ],
-      },
+      { message: [{ type: "text", text: "second task" }] },
     ]);
   });
 
@@ -180,102 +166,23 @@ describe("the agent definition", () => {
     });
   });
 
-  test("a role with a handoff sends its schema as the turn's output schema", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.scriptTurn({ result: { status: "completed", output: { summary: "ok" }, usage: null } });
-    await runRole(engine, handoffRole, { workspace, task: "t" });
-
-    expect(engine.sendCalls[0]!.input.outputSchema).toEqual(HANDOFF_SCHEMA);
-  });
 });
 
 describe("the handoff", () => {
-  test("is the turn's output for a role with a handoff schema", async () => {
+  const endedTurns: TurnResult[] = [
+    { status: "completed", usage: null },
+    { status: "interrupted" },
+    { status: "failed", reason: "error", message: "boom" },
+  ];
+  test.each(endedTurns)("settles with the result of a first turn that ended $status and reads no transcript", async (result) => {
     const engine = engineWithAllCapabilities();
-    engine.scriptTurn({ result: { status: "completed", output: { summary: "done" }, usage: null } });
-    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
+    const transcript = spyOn(engine, "transcript");
+    engine.scriptTurn({ result, assistantTexts: ["the answer"] });
+    const run = await runRole(engine, plainRole, { workspace, task: "t" });
 
     expect(run.session.id).toBe(engine.sendCalls[0]!.session);
-    expect(await run.handoff).toEqual({ summary: "done" });
-  });
-
-  test("is the turn's last assistant text for a role without a handoff, across transcript pages", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.transcriptPageSize = 1;
-    engine.scriptTurn({ result: { status: "completed", usage: null }, assistantTexts: ["draft", "middle", "final"] });
-    const run = await runRole(engine, plainRole, { workspace, task: "t" });
-
-    expect(await run.handoff).toBe("final");
-  });
-
-  test("is empty text when the turn has no assistant item", async () => {
-    const engine = engineWithAllCapabilities();
-    const run = await runRole(engine, plainRole, { workspace, task: "t" });
-
-    expect(await run.handoff).toBe("");
-  });
-
-  const failingTurns: { result: TurnResult; code: RoleRunError["code"] }[] = [
-    { result: { status: "interrupted" }, code: "interrupted" },
-    { result: { status: "failed", reason: "error", message: "boom" }, code: "failed" },
-    { result: { status: "failed", reason: "output_invalid", message: "bad output" }, code: "handoff_invalid" },
-    { result: { status: "failed", reason: "output_missing", message: "no output" }, code: "handoff_invalid" },
-  ];
-  test.each(failingTurns)("a turn ending $result.status rejects RoleRunError $code", async ({ result, code }) => {
-    const engine = engineWithAllCapabilities();
-    engine.scriptTurn({ result });
-    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
-
-    const error = await run.handoff.catch((rejection: unknown) => rejection);
-    expect(error).toBeInstanceOf(RoleRunError);
-    expect(error).toMatchObject({ code, session: run.session.id });
-    if (result.status === "failed") expect((error as RoleRunError).message).toBe(result.message);
-  });
-
-  const ASKED_USAGE = { inputTokens: 4, outputTokens: 9, cacheReadTokens: 900, cacheWriteTokens: 0, costUsd: 0.01 };
-  const invalidTurn: TurnResult = { status: "failed", reason: "output_invalid", message: "bad output" };
-
-  test("a turn without a valid handoff is asked for it, its usage handed to the caller", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.scriptTurn({ result: invalidTurn });
-    engine.handoffResult = { status: "completed", output: { summary: "asked" }, usage: ASKED_USAGE };
-    const usages: unknown[] = [];
-    const run = await runRole(engine, handoffRole, { workspace, task: "t", onHandoffUsage: (usage) => void usages.push(usage) });
-
-    expect(await run.handoff).toEqual({ summary: "asked" });
-    expect(engine.handoffCalls).toEqual([{ session: run.session.id, input: { schema: HANDOFF_SCHEMA } }]);
-    expect(usages).toEqual([ASKED_USAGE]);
-  });
-
-  test("a handoff not given when asked keeps the turn's failure, and a valid or broken turn is never asked", async () => {
-    const engine = engineWithAllCapabilities();
-    engine.handoffResult = { status: "failed", reason: "tool_call", message: "called bash", usage: ASKED_USAGE };
-    const handoffOf = async (result: TurnResult) => {
-      engine.scriptTurn({ result });
-      return (await runRole(engine, handoffRole, { workspace, task: "t" })).handoff;
-    };
-    await expect(handoffOf(invalidTurn)).rejects.toMatchObject({ code: "handoff_invalid", message: "bad output" });
-    expect(engine.handoffCalls).toHaveLength(1);
-
-    await handoffOf({ status: "completed", output: { summary: "ok" }, usage: null });
-    await expect(handoffOf({ status: "failed", reason: "error", message: "boom" })).rejects.toMatchObject({ code: "failed" });
-    expect(engine.handoffCalls).toHaveLength(1);
-  });
-
-  const failedRequests = [
-    { error: new EngineError("unavailable", "connection closed"), expected: expect.stringMatching(/bad output.*connection closed/) },
-    { error: new EngineError("unsupported", "no handoff here", "handoff"), expected: "bad output" },
-  ];
-  test.each(failedRequests)("asking for it that fails with $error.code leaves the turn failed, saying why unless the harness cannot", async ({ error, expected }) => {
-    const engine = engineWithAllCapabilities();
-    engine.scriptTurn({ result: invalidTurn });
-    engine.handoff = () => Promise.reject(error);
-    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
-
-    await expect(run.handoff).rejects.toMatchObject({ code: "handoff_invalid", message: expected });
-    const turn = await engine.send(run.session.id, { message: [] });
-    engine.awaitTurn = async () => invalidTurn;
-    expect(await awaitHandoff(engine, run.session.id, turn, HANDOFF_SCHEMA)).toEqual({ ...invalidTurn, message: expected });
+    expect(await run.handoff).toEqual(result);
+    expect(transcript).not.toHaveBeenCalled();
   });
 
   test("an engine error while waiting rejects the handoff unchanged", async () => {
@@ -293,15 +200,65 @@ describe("the handoff", () => {
     process.on("unhandledRejection", recordUnhandled);
     try {
       const engine = engineWithAllCapabilities();
-      engine.scriptTurn({ result: { status: "interrupted" } });
+      const unavailable = new EngineError("unavailable", "connection closed");
+      engine.scriptTurn({ result: { status: "interrupted" }, awaitError: unavailable });
       const run = await runRole(engine, plainRole, { workspace, task: "t" });
       await Bun.sleep(20);
 
       expect(unhandled).toEqual([]);
-      await expect(run.handoff).rejects.toBeInstanceOf(RoleRunError);
+      await expect(run.handoff).rejects.toBe(unavailable);
     } finally {
       process.off("unhandledRejection", recordUnhandled);
     }
+  });
+});
+
+describe("awaitHandoff", () => {
+  /** Awaits the handoff of a turn that ended with `result`. */
+  async function handoffOf(engine: FakeEngine, result: TurnResult, onUsage?: (usage: TurnUsage) => void): Promise<TurnResult> {
+    engine.scriptTurn({ result });
+    const { session } = await runRole(engine, plainRole, { workspace, task: "t" });
+    const turn = `turn-${engine.sendCalls.length}` as TurnId;
+    return awaitHandoff(engine, session.id, turn, HANDOFF_SCHEMA, onUsage);
+  }
+
+  const ASKED_USAGE = { inputTokens: 4, outputTokens: 9, cacheReadTokens: 900, cacheWriteTokens: 0, costUsd: 0.01 };
+  const invalidTurn: TurnResult = { status: "failed", reason: "output_invalid", message: "bad output" };
+
+  test("a turn without a valid handoff is asked for it, its usage handed to the caller", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.handoffResult = { status: "completed", output: { summary: "asked" }, usage: ASKED_USAGE };
+    const usages: unknown[] = [];
+
+    const result = await handoffOf(engine, invalidTurn, (usage) => void usages.push(usage));
+
+    expect(result).toEqual({ status: "completed", output: { summary: "asked" }, usage: null });
+    expect(engine.handoffCalls).toEqual([{ session: engine.sendCalls[0]!.session, input: { schema: HANDOFF_SCHEMA } }]);
+    expect(usages).toEqual([ASKED_USAGE]);
+  });
+
+  test("a handoff not given when asked keeps the turn's failure, and a valid or broken turn is never asked", async () => {
+    const engine = engineWithAllCapabilities();
+    engine.handoffResult = { status: "failed", reason: "tool_call", message: "called bash", usage: ASKED_USAGE };
+    expect(await handoffOf(engine, invalidTurn)).toEqual(invalidTurn);
+    expect(engine.handoffCalls).toHaveLength(1);
+
+    const validTurn: TurnResult = { status: "completed", output: { summary: "ok" }, usage: null };
+    const brokenTurn: TurnResult = { status: "failed", reason: "error", message: "boom" };
+    expect(await handoffOf(engine, validTurn)).toEqual(validTurn);
+    expect(await handoffOf(engine, brokenTurn)).toEqual(brokenTurn);
+    expect(engine.handoffCalls).toHaveLength(1);
+  });
+
+  const failedRequests = [
+    { error: new EngineError("unavailable", "connection closed"), expected: expect.stringMatching(/bad output.*connection closed/) },
+    { error: new EngineError("unsupported", "no handoff here", "handoff"), expected: "bad output" },
+  ];
+  test.each(failedRequests)("asking for it that fails with $error.code leaves the turn failed, saying why unless the harness cannot", async ({ error, expected }) => {
+    const engine = engineWithAllCapabilities();
+    engine.handoff = () => Promise.reject(error);
+
+    expect(await handoffOf(engine, invalidTurn)).toEqual({ ...invalidTurn, message: expected });
   });
 });
 
@@ -343,7 +300,7 @@ function fakeToolServer(name: string, sendCount: () => number, issueError?: Erro
 }
 
 describe("tool servers", () => {
-  const toolRole: Role<string> = { ...plainRole, serverTools: { factory: ["await_review"], memory: ["recall", "store"] } };
+  const toolRole: Role = { ...plainRole, serverTools: { factory: ["await_review"], memory: ["recall", "store"] } };
 
   function setUp(issueError?: Error) {
     const engine = engineWithAllCapabilities();
@@ -465,17 +422,13 @@ describe("tool servers", () => {
 });
 
 describe("rejections before any session", () => {
-  const refusedRuns: { name: string; role: Role<unknown>; code: string; capability?: string }[] = [
-    { name: "an unknown harness", role: { ...plainRole, defaults: { ...plainRole.defaults, harness: "nope" as HarnessId } }, code: "invalid_input" },
-    { name: "a handoff without structuredOutput", role: handoffRole, code: "unsupported", capability: "structuredOutput" },
-  ];
-  test.each(refusedRuns)("$name rejects $code", async ({ role, code, capability }) => {
+  test("an unknown harness rejects invalid_input", async () => {
     const engine = new FakeEngine([fakeHarness(PI)]);
-    const run = runRole(engine, role, { workspace, task: "t" });
+    const run = runRole(engine, plainRole, { workspace, task: "t", harness: "nope" as HarnessId });
 
     const error = await run.catch((rejection: unknown) => rejection);
     expect(error).toBeInstanceOf(EngineError);
-    expect(error).toMatchObject({ code, capability });
+    expect(error).toMatchObject({ code: "invalid_input" });
     expect(engine.createSessionCalls).toEqual([]);
   });
 

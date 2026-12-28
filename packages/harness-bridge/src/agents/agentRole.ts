@@ -25,13 +25,11 @@ export function agentRole(agent: GeneralAgent, { path, defaults, serverTools = {
     name: agent.name,
     path,
     defaults,
-    hasHandoff: false,
     systemPrompt: agent.prompt,
     tools,
     mcpServers: [],
     skills: [],
     contextFiles: [],
-    handoffSchema: null,
     harnessExtras: {},
     serverTools,
   };

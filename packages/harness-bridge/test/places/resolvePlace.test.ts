@@ -3,7 +3,6 @@ import { afterAll, describe, expect, test } from "bun:test";
 import { rm } from "node:fs/promises";
 import { dirname, join } from "node:path";
 import {
-  EngineError,
   PlaceError,
   resolvePlace,
   type AgentId,
@@ -137,33 +136,6 @@ describe("merge across places", () => {
     expect(roleLayers).toEqual([{ place: "role", path: rolePath(expected), name: expected }]);
   });
 
-  test("a thread's harnessBlocks reach the definition for the resolved harness only", async () => {
-    const { cwd, globalFile } = await plainPlace();
-    const ownGuide = join(cwd, "own.md");
-    const workspaceGuide = join(cwd, "PI.md");
-    const codexGuide = join(cwd, "codex.md");
-    for (const guide of [ownGuide, workspaceGuide, codexGuide]) await writeText(guide, "rules");
-    const harnessBlocks: ThreadDeviations["harnessBlocks"] = {
-      pi: { contextFiles: [ownGuide, "workspace:PI.md"], extras: { extensions: ["factory"] } },
-      codex: { contextFiles: [codexGuide], extras: { profile: "other" } },
-    };
-
-    const { definition } = await resolvePlace(cwd, { harnessBlocks }, { globalFile });
-
-    expect(definition.contextFiles).toEqual([{ path: ownGuide }, { path: workspaceGuide }]);
-    expect(definition.extras).toEqual({ extensions: ["factory"] });
-  });
-
-  test.each([["../outside"], ["/etc/passwd"], [42]])("a thread's agentDirCopies entry %p is refused", async (entry) => {
-    const { cwd, globalFile } = await plainPlace();
-    const deviations = { harnessBlocks: { pi: { extras: { agentDirCopies: ["prune", entry] } } } };
-
-    const error = await rejection(resolvePlace(cwd, deviations, { globalFile }));
-
-    expect(error).toBeInstanceOf(EngineError);
-    expect(error).toMatchObject({ code: "invalid_input" });
-  });
-
   test("provenance names the place of a nearest-wins value, an additive item and a hidden item", async () => {
     const globalFile = await globalPlaceFile(["defaults: { harness: pi, model: m }", "tools: [read, bash]"]);
     const repository = await newRepository();
@@ -183,22 +155,19 @@ describe("merge across places", () => {
 describe("the worktree setting", () => {
   type WorktreeCase = {
     name: string;
-    global?: boolean;
     role?: boolean;
     project?: boolean;
-    thread?: ThreadDeviations;
     expected: boolean;
     setBy: PlaceSource["place"][];
   };
   const cases: WorktreeCase[] = [
     { name: "a project place's `false` wins over the picked role's `true`", role: true, project: false, expected: false, setBy: ["project"] },
     { name: "a picked role's `true` reaches the result when no higher layer sets it", role: true, expected: true, setBy: ["role"] },
-    { name: "no layer setting it resolves to false without a provenance entry", thread: {}, expected: false, setBy: [] },
-    { name: "a thread deviation wins over the files", global: false, thread: { worktree: true }, expected: true, setBy: ["thread"] },
+    { name: "no layer setting it resolves to false without a provenance entry", expected: false, setBy: [] },
   ];
 
-  test.each(cases)("$name", async ({ global, role, project, thread, expected, setBy }) => {
-    const globalFields = global === undefined ? [] : [`worktree: ${global}`];
+  test.each(cases)("$name", async ({ role, project, expected, setBy }) => {
+    const globalFields: string[] = [];
     if (role !== undefined) {
       const rolePath = join(await temporaryDirectory(), "coder.role.md");
       await writeText(rolePath, fileText(["name: coder", `worktree: ${role}`, "defaults: { harness: pi, model: m }"]));
@@ -208,7 +177,7 @@ describe("the worktree setting", () => {
     const repository = await newRepository();
     if (project !== undefined) await commitFile(repository, PLACE_FILE, fileText([`worktree: ${project}`]));
 
-    const place = await resolvePlace(repository, thread, { globalFile });
+    const place = await resolvePlace(repository, undefined, { globalFile });
 
     expect(place.worktree).toBe(expected);
     const worktreeEntries = place.provenance.filter((entry) => entry.field === "worktree");

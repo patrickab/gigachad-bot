@@ -62,7 +62,7 @@ describe("parsePlaceFile", () => {
       "  pi-bare:",
       '    contextFiles: ["role:pi.md"]',
       "    extensions: [~/.pi/agent/extensions/x.ts]",
-      "    idleCommand: /compact",
+      "    slice: threads.slice",
       "  claude-bare: opaque",
       "hide:",
       "  tools: [web_fetch]",
@@ -95,7 +95,7 @@ describe("parsePlaceFile", () => {
       ],
       harnessContextFiles: { "pi-bare": [{ root: "role", path: piContext }] },
       harnessExtras: {
-        "pi-bare": { extensions: ["~/.pi/agent/extensions/x.ts"], idleCommand: "/compact" },
+        "pi-bare": { extensions: ["~/.pi/agent/extensions/x.ts"], slice: "threads.slice" },
         "claude-bare": "opaque",
       },
       hide: {
@@ -121,7 +121,6 @@ describe("parsePlaceFile", () => {
     const placeText = [
       "---",
       "name: global",
-      "handoff: { type: object }",
       "include: base.role.md",
       "tools: [teleport]",
       "defaults: { harness: '' }",
@@ -134,15 +133,15 @@ describe("parsePlaceFile", () => {
 
     expect([error.code, error.path]).toEqual(["invalid", source.path]);
     expect(issueFields(error).toSorted()).toEqual(
-      ["name", "handoff", "include", "tools[0]", "defaults.harness", "hide.skills"].toSorted(),
+      ["name", "include", "tools[0]", "defaults.harness", "hide.skills"].toSorted(),
     );
   });
 });
 
 describe("readRoleChain", () => {
-  test("a chain answers its layers base first, the asked name, the nearest handoff and the texts read", async () => {
-    const baseText = roleFile("base", `${VALID_DEFAULTS}handoff: { type: object, title: base }\ntools: [read]\n`, "Base prompt");
-    const middleText = roleFile("middle", "include: ../base.role.md\nhandoff: { type: object, title: middle }\n");
+  test("a chain answers its layers base first, the asked name and the texts read", async () => {
+    const baseText = roleFile("base", `${VALID_DEFAULTS}tools: [read]\n`, "Base prompt");
+    const middleText = roleFile("middle", "include: ../base.role.md\n");
     const childText = roleFile("child", "include: templates/middle.role.md\ndefaults: { thinking: high }\n", "");
     const basePath = await writeFileIn("chain/base.role.md", baseText);
     const middlePath = await writeFileIn("chain/templates/middle.role.md", middleText);
@@ -156,7 +155,6 @@ describe("readRoleChain", () => {
       { place: "role", path: childPath, name: "child" },
     ]);
     expect([chain.name, chain.path]).toEqual(["child", childPath]);
-    expect(chain.handoffSchema).toEqual({ type: "object", title: "middle" });
     expect(chain.texts).toEqual([baseText, middleText, childText]);
     const [base, middle, child] = chain.layers;
     expect([base!.harness, base!.model, base!.systemPrompt, base!.tools]).toEqual(["pi", "claude-opus", "Base prompt", ["read"]]);

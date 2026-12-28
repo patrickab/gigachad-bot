@@ -28,8 +28,6 @@ const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 // These make Pi load resources beyond the definition.
 const RESOURCE_SETTINGS_KEYS: ReadonlySet<string> = new Set(["packages", "extensions", "skills", "prompts", "themes"]);
 
-const IDLE_COMMAND_PATTERN = /^[^/\s]\S*$/;
-
 // Each dash nests a slice one level, so no part between dashes is empty.
 const SLICE_NAME_PATTERN = /^[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*\.slice$/;
 
@@ -43,7 +41,6 @@ export type ResolvedPiDefinition = {
   mcpServers: McpServer[];
   extensions: string[];
   isCodemodeEnabled: boolean;
-  idleCommand?: string;
   slice?: string;
   agentDirEntries: string[];
   agentDirFiles: { [relativePath: string]: string };
@@ -128,7 +125,7 @@ function isHomeRelative(value: string): boolean {
 
 type ResolvedPiExtras = Pick<
   ResolvedPiDefinition,
-  "extensions" | "isCodemodeEnabled" | "idleCommand" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
+  "extensions" | "isCodemodeEnabled" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
@@ -143,7 +140,6 @@ function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
     agentDirEntries,
     agentDirFiles: validAgentDirFiles(extras.agentDirFiles, agentDirEntries),
   };
-  if (extras.idleCommand !== undefined) resolved.idleCommand = validIdleCommand(extras.idleCommand);
   if (extras.slice !== undefined) resolved.slice = validSlice(extras.slice);
   if (extras.settingsKeys !== undefined) resolved.settingsKeys = validSettingsKeys(extras.settingsKeys);
   return resolved;
@@ -166,14 +162,6 @@ function validCodemode(codemode: Json | undefined): boolean {
     throw new EngineError("invalid_input", `extras.codemode must be a boolean, got ${JSON.stringify(codemode)}`);
   }
   return codemode;
-}
-
-function validIdleCommand(idleCommand: Json): string {
-  if (typeof idleCommand !== "string" || !IDLE_COMMAND_PATTERN.test(idleCommand)) {
-    const expected = "a command name without a leading / or whitespace";
-    throw new EngineError("invalid_input", `extras.idleCommand must be ${expected}, got ${JSON.stringify(idleCommand)}`);
-  }
-  return idleCommand;
 }
 
 function validSlice(slice: Json): string {

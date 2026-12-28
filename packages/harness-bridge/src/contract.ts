@@ -92,8 +92,6 @@ export type UnappliedDefinitionField = {
 export type PiExtras = {
   /** Absolute paths of Pi extensions, in load order. */
   extensions: string[];
-  /** An extension command sent as `/<idleCommand>` to an idle session. */
-  idleCommand?: string;
   /**
    * Entries of the user's Pi agent dir (`~/.pi/agent`) linked into the thread's agent dir, so the thread shares them;
    * relative, no `..`, never `settings.json`.
@@ -245,7 +243,7 @@ export type AgentDefinition = {
    * Which of the session's tools (built in, of MCP servers, of the extras) its agent gets, by the names of `tool_call`
    * items; absent: all. A tool outside the limit is not declared to the model and cannot be called, from a script of
    * another tool either. A name no tool has is ignored. Capability `toolLimit`; an engine service too old to know the
-   * field rejects `outdated`.
+   * field ignores it.
    */
   toolLimit?: { only: string[] } | { except: string[] };
 };

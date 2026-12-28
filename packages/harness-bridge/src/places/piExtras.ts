@@ -49,7 +49,7 @@ export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Rec
 }
 
 /** The `agentDirCopies` of `extras`; throws `invalid_input` when one leaves the agent dir or is no path a copy may have. */
-export function checkedAgentDirCopies(extras: Json | undefined): string[] {
+function checkedAgentDirCopies(extras: Json | undefined): string[] {
   if (!isPlainObject(extras)) return [];
   const issues: string[] = [];
   const copies = readAgentDirCopies(extras, "extras", issues);
