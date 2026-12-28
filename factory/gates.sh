@@ -452,6 +452,8 @@ set_reached_steps() {
         src/frontend/*) reached_steps="lint types frontend" ;;
         # tests/test_prompt_store.py reads the tools a chat offers.
         genai-host/src/tools/chatTools.ts) reached_steps="types genai-host python" ;;
+        # The cases of note links, which a frontend test reads too.
+        genai-host/test/noteLinkCases.json) reached_steps="types frontend genai-host" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
@@ -579,9 +581,9 @@ if [[ $changed_mode -eq 1 ]]; then
             type_projects=()
             # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
             grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(genai-host|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
-            # The extensions compile against genai-host's packages and types.
-            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
+            # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
+            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" &&
+                type_projects+=(genai-host pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()

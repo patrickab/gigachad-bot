@@ -99,6 +99,59 @@ test("a provider error is a tool error that never shows the key", async () => {
   expect(result.text).not.toContain("brave-secret-key");
 });
 
+type Reply = () => Response;
+
+const failureKinds = ["auth", "invalid-request", "quota", "transient", "network", "invalid-response", "unknown"];
+const httpError = (status: number, body = ""): Reply => () => new Response(body, { status });
+const streamError = (code: string, message: string): Reply => () =>
+  new Response(`data: ${JSON.stringify({ type: "error", error: { code, message } })}\n\n`);
+const throwing = (error: Error): Reply => () => {
+  throw error;
+};
+
+test.each<[string, Reply, string, string?]>([
+  ["status 400", httpError(400), "invalid-request"],
+  ["status 401", httpError(401), "auth"],
+  ["status 402", httpError(402), "quota"],
+  ["status 403", httpError(403), "auth"],
+  ["status 408", httpError(408), "transient"],
+  ["status 422", httpError(422), "invalid-request"],
+  ["status 425", httpError(425), "transient"],
+  ["status 429", httpError(429), "quota"],
+  ["status 500", httpError(500), "transient"],
+  ["status 503", httpError(503), "transient"],
+  ["status 404", httpError(404), "unknown"],
+  ["a quota problem under another status", httpError(409, '{"code":"insufficient_quota"}'), "quota"],
+  ["a login problem under another status", httpError(404, "Unauthorized"), "auth"],
+  ["an invalid request under another status", httpError(404, '{"type":"invalid_request_error"}'), "invalid-request"],
+  ["a rate limit inside a stream", streamError("rate_limit_exceeded", "Slow down"), "quota"],
+  ["a bad key inside a stream", streamError("invalid_api_key", "Wrong key"), "auth"],
+  ["a server error inside a stream", streamError("server_error", "Try again"), "transient"],
+  ["a status named inside a stream", streamError("failed", "Upstream status 429"), "quota"],
+  ["a timeout", throwing(new DOMException("The operation timed out.", "TimeoutError")), "network"],
+  ["a lost connection", throwing(new TypeError("Unable to connect")), "network"],
+  ["an answer that is not JSON", () => new Response("{oops"), "invalid-response"],
+  ["an answer without output", () => new Response("data: [DONE]\n"), "invalid-response"],
+  ["an answer without a search", () => Response.json({ output: [] }), "invalid-response"],
+  ["a failed stream that says nothing", () => new Response('data: {"type":"response.failed"}\n'), "invalid-response"],
+  ["an Exa answer that is not JSON", () => new Response("<html>"), "unknown", "exa"],
+])("%s decides whether the next provider is asked", async (_name, reply, kind, first = "openai") => {
+  Object.assign(process.env, { OPENAI_API_KEY: "openai-key", EXA_API_KEY: "exa-key", BRAVE_API_KEY: "brave-key" });
+  stubNetwork((request) => request.url.startsWith("https://api.search.brave.com") ? Response.json({}) : reply());
+  const server = await startWebTools();
+  const searchFallingBackOn = async (fallbackOn: string[]) => {
+    await writeConfig({ searchRouting: { providers: [first, "brave"], fallbackOn } });
+    return server.callTool("web_search", { query: "bun" });
+  };
+
+  const listed = await searchFallingBackOn([kind]);
+  const unlisted = await searchFallingBackOn(failureKinds.filter((other) => other !== kind));
+
+  expect(listed.text).toContain("**Provider:** brave");
+  expect(unlisted.text).toContain(`${first} search failed (${kind})`);
+  expect(externalRequests).toHaveLength(3);
+});
+
 test("a fetch returns the page as readable text", async () => {
   const article = "<p>Bun ships a bundler, a test runner and a package manager in one binary.</p>".repeat(5);
   const html = `<html><head><title>Bun</title><script>trackVisitor()</script></head>

@@ -1,81 +1,6 @@
 /**
- * Engine bridge: serves harness-bridge's `Engine` to the backend over HTTP and WS.
- *
- * - Consumes: by default harness-bridge's Pi engine (`connectPi` on its default dirs) with the moved and frozen threads of
- *   the threads store (`piThreads.ts`, `threadsStore.ts`, contract pi-only-engine); tests pass their own `connect`
- * - Provides: `POST /engine/call`, `GET /engine/images/{imageId}`, `WS /engine/events` (contract engine-host-api);
- *   `POST /engine/resolve` (contract thread-config); `GET /engine/agents`, the agents a thread can be with their issues
- *   (contract thread-agents), which asks the engine only for the models agents name (`modelAliases.ts`); `GET /engine/skills` and `GET /engine/skills/{name}`, the user's
- *   skill library (`listSkills`, `readSkill`), which needs no engine; `server.ts` mounts them behind the full token and the Origin check
- *
- * Calls pass through unreshaped apart from the contract's JSON
- * forms: base64 image data in and out, `ReadonlySet` out as an array, `undefined` out as `null`. The engine connects on first
- * use; all threads share that connection. A failed call or event stream keeps it, whatever its code: closing it would fail
- * the other threads' calls and streams. Only a failed connect is tried anew on the next use; a lost socket is reopened by
- * the engine's client at the next call or event subscription. It never starts or replaces the
- * engine service, whose turns would end with genai-host's next restart: the keeper (`piService.ts`) does, and a call made
- * while no service runs waits for it.
- * Engine of its own (contract claimed-app): while `GIGACHAD_ENGINE_DIR` names an absolute folder, the bridge starts an engine
- * service of its own there instead, with the sessions of `<folder>/sessions` and the state of `<folder>/state`; logins,
- * models and settings stay those of Pi's agent dir. The service runs in genai-host's process group and must end with it:
- * whoever ends genai-host signals the group, as the previews do. Its Pi processes reach this genai-host's gateway. The
- * threads store holds the shared engine's threads, so it is not served there.
- * Every method passes through: a harness lacking a capability is refused `unsupported` by the engine itself. An error
- * body carries `capability`, `field` and `harness` when the `EngineError` has them.
- *
- * Role threads (contract thread-config): `createSession` with a `role` name and optional `deviations` starts on the
- * resolved place (`roleDefinition.ts`: global place file, `roles/<role>.role.md`, the workspace repository's project
- * place file, the deviations): its harness, model, thinking and definition; a top-level harness, model or thinking is
- * refused `invalid_input`. It stores the place's config version for the new thread; `deleteSession` forgets it.
- * `role: null` keeps the explicit form: the caller's harness, model and thinking, the empty definition.
- * An `agent` `{id, version?}` beside the role (`agents.ts`) adds that agent's layers above the project file; without a
- * version it is the agent's current one. An unknown agent is `not_found`, a broken one `invalid_input`; neither creates
- * a session. `role: null` takes no agent.
- * `POST /engine/resolve` `{workspace, role, deviations?, agent?}` answers a place read-only: what a new thread starts on and
- * why (provenance, layers, version), the agent used with its issues, and whether it asks for its own worktree (`worktree`, contract places-worktree:
- * the backend opens the workspace, this bridge never does); a place or role file problem is `invalid_input`.
- *
- * Tool server (contract gigachad-tool-server, "Threads get their tools"): once `serveTools` named genai-host's tool server,
- * `createSession` with a place listing `serverTools` issues the thread's grant, binds it to the new session or revokes
- * it when `createSession` fails; a failed bind also deletes the new session, which would run without its tools.
- * `deleteSession` revokes the thread's token. `connection` is this bridge's lazy connection as an `Engine` for the tool server and its tools: no second connection. It also serves `image` and `setAgent`,
- * which `POST /engine/call` refuses.
- *
- * Factory grants (contract thread-supervisor, section 3): a place listing `serverTools.factory` gets agent-factory's grant
- * through the `factory` CLI (`factoryGrants.ts`) the same way at `createSession`: issued before the engine call (a failed issue creates no session), bound to the new session with the Pi session id serving
- * it (contract factory-pi-engine), revoked by grant when the call fails. A successful `deleteSession` revokes by session only a thread this process bound a factory grant to.
- *
- * Preview model pin (contract preview-model-pin): while `GIGACHAD_PREVIEW_MODEL` is set (`../gateway/previewModel.ts`),
- * every `createSession`, every `setModel` naming a model or a thinking level and every model
- * the turn-start refresh applies reach the engine with the pinned model, unless the model the place or caller asks for was picked
- * in the preview; the harness stays as it would be. An idle thread on a model neither pinned nor picked moves to the pinned one
- * before a call that starts its process. A thinking level the model lacks becomes its nearest one (`threadSetup.ts`, `runnableThinking`).
- *
- * Own threads (contract own-threads): while `GIGACHAD_OWN_THREADS_FILE` is set, every engine call, through
- * `POST /engine/call` and `connection` alike, passes `ownThreads.ts`'s guard first: a change to a thread this genai-host did
- * not create is refused `conflict` before the refresh and the engine.
- *
- * Turn-start refresh: once `serveTools` also named the backend's thread
- * records, every `send`, `sendOnce`, `injectContext`, `runCommand` and `commands` (each may start the thread's agent process; `commands` lists them
- * from a short-lived one) first awaits `threadSetup.ts`'s refresh, also when the tool server calls them through
- * `connection`: the thread's place is resolved again and applied through `Engine.setAgent` only when its config
- * version changed. The refresh never fails the call. A definition reaches the engine only through `createSession` and
- * `setAgent`: genai-host reads none back and writes no engine-private file.
- *
- * Events socket (contract engine-events-resume): the cursor never travels in the URL, a `from` query is refused 400.
- * With `resume=1` the engine iteration starts only after the client's first frame `{type: "resume", from}`; an
- * invalid first frame gets an `invalid_input` error frame and a close. Without it the iteration starts at once from
- * now. Every other client frame is ignored. `server.ts` routes the engine sockets' frames to `websocket.message`.
- *
- * Slow calls: a call through `POST /engine/call` or `connection` that takes longer than `SLOW_REQUEST_MS` is logged once,
- * with its method and outcome and never its arguments, which hold user text. `server.ts` therefore leaves `CALL_PATH`
- * out of its own slow-request log. Each of these calls is also recorded as perf area `engine.call` under its method
- * (contract perf-records), but for `btw` and `handoff`: they wait for a model, which the Pi service records.
- * `awaitTurn` is neither logged nor recorded.
- *
- * Thread deletion (contract session-browser): each `deleteSession` that succeeded is told to the one listener
- * `onSessionDeleted` set, after the tokens were revoked: the tool host (`../tools/host.ts`) closes the thread's browser
- * session and ends its terminals there.
+ * Serves the agent engine to the backend over HTTP and a websocket, and to genai-host's own tools as a connection. It
+ * turns a role, an agent and deviations into a new thread's setup and brings a thread's setup up to date before a turn.
  */
 import type { Server, ServerWebSocket, WebSocketHandler } from "bun";
 import { isAbsolute, join } from "node:path";
@@ -98,21 +23,18 @@ import { openThreadsStore } from "./threadsStore.ts";
 /** Engine methods that may start a thread's agent process, which loads the thread's current definition. */
 const PROCESS_STARTING_METHODS: ReadonlySet<string> = new Set(["send", "sendOnce", "injectContext", "runCommand", "commands", "btw", "handoff"]);
 
-/**
- * Engine methods served by `POST /engine/call`: all but `events`, `image` and `close`, which have their own routes.
- * Typed as `Engine` keys so the types gate fails when the pinned harness-bridge lacks one.
- */
-const CALLABLE_METHOD_NAMES: readonly (keyof Engine)[] = [
+/** Engine methods served by `POST /engine/call`. */
+const CALLABLE_METHOD_NAMES = [
   "harnesses", "createSession", "getSession", "list", "search", "archive", "pin", "setVisibility", "rename", "send", "interrupt",
   "awaitTurn", "sessionUsage", "transcript", "contextUsage", "checkpoints", "rewind", "fork", "setModel", "commands", "runCommand",
   "pendingDialogs", "answerDialog", "deleteSession", "requireDeletable", "pendingMessages", "takeBackPending", "steerPending", "removeTurn", "contextBreakdown", "moveSession",
   "injectContext", "btw", "handoff", "sendOnce", "sentTurn",
-];
+] as const satisfies readonly (keyof Engine)[];
 const CALLABLE_METHODS: ReadonlySet<string> = new Set(CALLABLE_METHOD_NAMES);
 
-/** Engine methods only genai-host's own code reaches, through `connection`: never served by `POST /engine/call`. */
-const CONNECTION_ONLY_METHOD_NAMES: readonly (keyof Engine)[] = ["image", "setAgent"];
-const CONNECTION_METHODS: ReadonlySet<string> = new Set([...CALLABLE_METHOD_NAMES, ...CONNECTION_ONLY_METHOD_NAMES]);
+/** Engine methods `connection` serves and `POST /engine/call` refuses. */
+const CONNECTION_ONLY_METHOD_NAMES = ["image", "setAgent"] as const satisfies readonly (keyof Engine)[];
+const CONNECTION_METHOD_NAMES = [...CALLABLE_METHOD_NAMES, ...CONNECTION_ONLY_METHOD_NAMES];
 
 /** Waits for a turn to end by design, so its duration says nothing about a stall. */
 const TURN_WAITING_METHOD: keyof Engine = "awaitTurn";
@@ -123,7 +45,6 @@ const MODEL_WAITING_METHODS: ReadonlySet<string> = new Set(["btw", "handoff"]);
 /** A request or engine call answered slower than this is logged, so a stall names its route or method. */
 const SLOW_REQUEST_MS = 5_000;
 
-/** The definition `role: null` stands for. */
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 /** `createSession`'s fields a role thread takes from its place, never from the caller. */
@@ -152,38 +73,45 @@ export const EVENTS_PATH = "/engine/events";
 type EventScope = Parameters<Engine["events"]>[0];
 type EventCursor = Parameters<Engine["events"]>[1];
 
-/**
- * The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
- * engine iteration, `drained` goes on with a relay that waits for the reader.
- */
 export type EngineSocketData = {
-  engineEvents: { scope: EventScope; isAwaitingResume: boolean; stop?: () => void; drained?: () => void; isClosed: boolean };
+  engineEvents: {
+    scope: EventScope;
+    /** Until the client's first frame named the cursor to go on from. */
+    isAwaitingResume: boolean;
+    stop?: () => void;
+    /** Goes on with a relay that waits for a slow reader. */
+    drained?: () => void;
+    isClosed: boolean;
+  };
 };
 
 type SocketUpgrader = Pick<Server<EngineSocketData>, "upgrade">;
 
+/** The engine as genai-host's own code reaches it: each call connects when needed, and a deletion also cleans up after the thread. */
+export type EngineConnection = Pick<Engine, (typeof CONNECTION_METHOD_NAMES)[number]>;
+
+/** The tool server threads get their tools from, and what its host wants to hear of. */
+export type ServedTools = {
+  server: RunningToolServer;
+  /** Called once turns can start. */
+  started?(): void;
+  /** Called after each deletion. */
+  sessionDeleted?(session: SessionId): void;
+};
+
 export type EngineBridge = {
-  /** Answer `/engine/call` and `/engine/images/*`, undefined for any other path. */
+  /** Undefined for a path that is not the bridge's. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
-  /** Upgrade an `/engine/events` request; undefined once upgraded. */
+  /** Upgrades an `/engine/events` request; undefined once upgraded. */
   upgrade(request: Request, url: URL, server: SocketUpgrader): Response | undefined;
   websocket: Pick<WebSocketHandler<EngineSocketData>, "open" | "message" | "drain" | "close">;
-  /**
-   * The bridge's connection as an `Engine`: each call connects on first use, and again after connecting failed.
-   * Only the methods of `POST /engine/call` and `image`; `events`, `capabilities` and `close` are absent.
-   */
-  connection: Engine;
-  /**
-   * Issue, bind and revoke threads' tool grants on `server` from now on; with `setup`, refresh role threads' place
-   * from their backend `records` before a call that may start their agent process.
-   */
-  serveTools(server: RunningToolServer, setup?: { records: ThreadRecords }): void;
-  /** Learn each session `deleteSession` deleted, from now on; a later listener replaces the earlier one. */
-  onSessionDeleted(listener: (session: SessionId) => void): void;
+  /** A call that can start a turn waits here until `serveTools` was called. */
+  connection: EngineConnection;
+  /** From now on threads get their grants on `tools`, and their setup is refreshed from `records` before a turn. */
+  serveTools(tools: ServedTools, setup: { records: ThreadRecords }): void;
   close(): Promise<void>;
 };
 
-/** What a request says of a thread's place; the unchecked fields are checked when the place is resolved. */
 type PlaceRequest = { workspace: string; role: unknown; deviations: unknown; agent: unknown };
 
 /** What `ServerWebSocket.send` answers besides the bytes sent. */
@@ -193,13 +121,13 @@ const SEND_DROPPED = 0;
 /** How long a call waits for the keeper to bring the engine service back; below the backend's 10 s request timeout. */
 const ENGINE_SERVICE_WAIT_MS = 8_000;
 
-/** The Pi engine with the threads store's moved and frozen threads, read afresh on each connect. */
 async function connectPiThreads(): Promise<Engine> {
+  // Never starts the service itself: its turns would end with genai-host's next restart
   const pi = await connectPi({ runningServiceOnly: { waitMs: ENGINE_SERVICE_WAIT_MS } });
   return new PiThreadsEngine({ pi, store: openThreadsStore() });
 }
 
-/** Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. */
+/** Where this genai-host listens. */
 export function listenAddress(): { hostname: string; port: number } {
   const { host, port } = addresses.development.genaiHost;
   return {
@@ -208,10 +136,7 @@ export function listenAddress(): { hostname: string; port: number } {
   };
 }
 
-/**
- * The Pi engine whose service and sessions lie in `directory`, started on connect when it does not run;
- * `perfInstance` turns on the service's perf recording.
- */
+/** The engine whose service and sessions lie in `directory`, started when it does not run. */
 async function connectOwnEngine(directory: string, perfInstance?: string): Promise<Engine> {
   if (!isAbsolute(directory)) throw new Error(`GIGACHAD_ENGINE_DIR must be an absolute folder, got ${directory}`);
   const { hostname, port } = listenAddress();
@@ -227,31 +152,34 @@ async function connectOwnEngine(directory: string, perfInstance?: string): Promi
   });
 }
 
-/**
- * A bridge over `connect`, called lazily on first use and again after it failed;
- * roles are read from `rolesDirectory`; `globalPlaceFile` is the global place file (undefined: harness-bridge's default, null: none);
- * `previewPin` decides the model of every thread start and model change, with a thinking level it has (default: this genai-host's, null: none);
- * `factoryGrants` holds agent-factory's grants; `configVersions` each thread's last applied config version
- * (default: in memory); `ownThreadsFile` lists the only threads that may be changed (unset or empty: every thread may);
- * `engineDirectory` holds an engine of this genai-host's own (unset or empty: the machine's shared one), which the default `connect` reaches;
- * `skillLibrary`, `agentsDirectory` and `promptsDirectory` are the folders of the user's skills, agents and the prompts
- * agents name (default: harness-bridge's); `installed` is the source of the installed agents (default: the machine's
- * library). `connectorLayer` gives agents the connectors they name. `perfInstance` is handed to an engine of its own.
- */
 export interface EngineBridgeOptions {
+  /** Opens the engine; called on first use, and again after it failed. */
   connect?: () => Promise<Engine>;
+  /** Folder of the `<name>.role.md` files. */
   rolesDirectory?: string;
+  /** undefined -> `~/.config/agents/place.md`, null -> none */
   globalPlaceFile?: string | null;
+  /** Decides the model of every thread start, turn and model change; null -> none, undefined -> this genai-host's */
   previewPin?: PreviewPin | null;
+  /** Issues, binds and revokes threads' access to the agent factory's tools. */
   factoryGrants?: FactoryGrants;
+  /** The setup version last applied to each thread; left out: kept in memory. */
   configVersions?: ConfigVersions;
+  /** File listing the only threads that may be changed; unset or empty: every thread may. */
   ownThreadsFile?: string;
+  /** Absolute folder of an engine of this genai-host's own; unset or empty: the machine's shared engine. */
   engineDirectory?: string;
+  /** Folder of the user's skills. */
   skillLibrary?: string;
+  /** Folder of the user's agents. */
   agentsDirectory?: string;
+  /** Folder of the prompts agents name. */
   promptsDirectory?: string;
+  /** The installed agents; left out: the machine's library. */
   installed?: AgentSource;
+  /** Gives agents the connectors they name. */
   connectorLayer?: LayerKind;
+  /** Turns on performance recording in an engine of its own, under this instance name. */
   perfInstance?: string;
 }
 
@@ -273,11 +201,10 @@ export function createEngineBridge({
 }: EngineBridgeOptions = {}): EngineBridge {
   const previewPin = givenPin ?? undefined;
   const ownThreadsGuard = ownThreadsFile ? createOwnThreadsGuard(ownThreadsFile) : undefined;
-  const placeOptions: PlaceOptions = { rolesDirectory, globalPlaceFile };
+  const newThreadPlaces: PlaceOptions = { rolesDirectory, globalPlaceFile, hasPlugins: hasReachablePlugins };
   let connection: Promise<Engine> | undefined;
-  let toolServer: RunningToolServer | undefined;
-  let threadSetup: ThreadSetup | undefined;
-  let sessionDeleted: ((session: SessionId) => void) | undefined;
+  let served: { tools: ServedTools; records: ThreadRecords; threadSetup: ThreadSetup } | undefined;
+  const toolsServed = Promise.withResolvers<void>();
   const agents = createThreadAgents({
     agentsDirectory,
     promptsDirectory,
@@ -285,9 +212,19 @@ export function createEngineBridge({
     installed,
     connectorLayer,
     engine,
-    // Asked at each resolution: the tool server starts after this bridge
-    serverTools: () => (toolServer ? { [toolServer.name]: toolServer.toolNames } : {}),
+    serverTools: () => (served ? { [served.tools.server.name]: served.tools.server.toolNames } : {}),
   });
+
+  /** A lookup that fails counts as no plugins: a silent backend must keep no new thread from starting. */
+  async function hasReachablePlugins(workspace: string): Promise<boolean> {
+    if (served === undefined) return false;
+    try {
+      return await served.records.hasPlugins(workspace);
+    } catch (error) {
+      console.error(`genai-host: looking up the plugins of ${workspace} failed, taken as none: ${String(error)}`);
+      return false;
+    }
+  }
 
   function engine(): Promise<Engine> {
     if (connection) return connection;
@@ -310,11 +247,11 @@ export function createEngineBridge({
 
   async function call(request: Request): Promise<Response> {
     const { method, args } = parseCall(await readJson(request));
-    const result = await loggedWhenSlow(method, () => (method === "createSession" ? createSession(args) : callEngine(method, args)));
+    const result = await loggedWhenSlow(method, () => (method === "createSession" ? createSession(args) : callAsRequested(method, args)));
     return new Response(encodeJson({ result: result ?? null }), { headers: { "content-type": "application/json" } });
   }
 
-  /** `input` on the model the pin lets `requested` run on, with a thinking level that model has; unchanged without a pin. */
+  /** `input` with the model the pin allows for `requested` and a thinking level that model has. */
   async function withPinnedModel(input: Record<string, unknown>, requested = input.model): Promise<Record<string, unknown>> {
     if (previewPin === undefined) return input;
     const model = await previewPin.runs(requested);
@@ -323,7 +260,6 @@ export function createEngineBridge({
     return { ...unchanged, model, ...(thinking === undefined ? {} : { thinking }) };
   }
 
-  /** A `setModel` naming a model or a level asks for the model the pin allows and a level it has; other calls pass unchanged. */
   async function pinnedArguments(method: string, args: unknown[]): Promise<unknown[]> {
     const change = args[1];
     const isModelOrThinkingChange =
@@ -334,62 +270,58 @@ export function createEngineBridge({
     return [args[0], await withPinnedModel(change, requested), ...args.slice(2)];
   }
 
-  /** Refresh the setup of the thread a process-starting call names; any other call, and a frozen thread, passes at once. */
   async function refreshedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
     const session = args[0];
-    if (!threadSetup || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
+    if (served === undefined || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
     if (connected instanceof PiThreadsEngine && (await connected.isFrozen(session as SessionId))) return;
-    await threadSetup.refresh(connected, session as SessionId);
+    await served.threadSetup.refresh(connected, session as SessionId);
   }
 
-  /**
-   * Move the idle thread a call is about to run a model on to the pinned one, unless its model was picked: it may be older than the pin. A failure fails the
-   * call. `commands` runs no model and leaves the thread as it is. A running thread keeps its model, also for a message queued
-   * behind that turn: only a turn started before the pin can be on another one.
-   */
+  /** Moves the idle thread a call is about to run a model on to the pinned one: it may be older than the pin. */
   async function pinnedBeforeStart(connected: Engine, method: string, args: unknown[]): Promise<void> {
     const session = args[0];
     if (previewPin === undefined || method === "commands" || !PROCESS_STARTING_METHODS.has(method) || typeof session !== "string") return;
     const { model, status, thinking } = await connected.getSession(session as SessionId);
+    // A running thread keeps its model: only a turn started before the pin can be on another one
     if (status === "running" || model === (await previewPin.runs(model))) return;
     const change = await withPinnedModel(thinking === null ? {} : { thinking }, model);
     await connected.setModel(session as SessionId, change as Parameters<Engine["setModel"]>[1]);
   }
 
-  /** Call an engine method for `/engine/call` or `connection`: behind the own-threads guard, after the turn-start refresh. */
-  async function reachEngine(method: string, args: unknown[]): Promise<unknown> {
+  /** The one way to the engine: refuses changes to foreign threads, refreshes the setup before a turn, cleans up after a deletion. */
+  async function callEngine(method: string, args: unknown[]): Promise<unknown> {
     const run = async () => {
       const connected = await engine();
       await refreshedBeforeStart(connected, method, args);
       await pinnedBeforeStart(connected, method, args);
       return invoke(connected, method, args);
     };
-    return ownThreadsGuard ? ownThreadsGuard({ method, args, engine, run }) : run();
-  }
-
-  async function callEngine(method: string, args: unknown[]): Promise<unknown> {
-    const result = await reachEngine(method, decodeArguments(method, await pinnedArguments(method, args)));
-    if (method === "deleteSession") {
-      await toolServer?.revoke(args[0] as SessionId);
-      await factoryGrants.revokeSession(args[0] as SessionId);
-      await configVersions.delete(args[0] as SessionId).catch((error: unknown) => {
-        console.error(`genai-host: forgetting the config version of deleted thread ${String(args[0])} failed: ${String(error)}`);
-      });
-      sessionDeleted?.(args[0] as SessionId);
-    }
+    const result = await (ownThreadsGuard ? ownThreadsGuard({ method, args, engine, run }) : run());
+    if (method === "deleteSession") await cleanUpAfterDeletion(args[0] as SessionId);
     return result;
   }
 
-  /**
-   * `createSession` on its role's resolved place: harness, model, thinking and definition; its tool grants are bound
-   * to the new session, revoked on failure, and the place's version is stored for it. `role: null` keeps the explicit form.
-   */
+  async function cleanUpAfterDeletion(session: SessionId): Promise<void> {
+    await served?.tools.server.revoke(session);
+    await factoryGrants.revokeSession(session);
+    await configVersions.delete(session).catch((error: unknown) => {
+      console.error(`genai-host: forgetting the config version of deleted thread ${session} failed: ${String(error)}`);
+    });
+    served?.tools.sessionDeleted?.(session);
+  }
+
+  /** Calls the engine with the arguments of a request: images decoded, a model change pinned. */
+  async function callAsRequested(method: string, args: unknown[]): Promise<unknown> {
+    return callEngine(method, decodeArguments(method, await pinnedArguments(method, args)));
+  }
+
+  /** Starts a thread on its role's place, with its tool grants; with `role: null` on the caller's harness, model and thinking alone. */
   async function createSession(args: unknown[]): Promise<unknown> {
     const input = args[0];
     if (!isRecord(input)) throw new EngineError("invalid_input", "createSession expects an object");
     const { role, deviations, agent: agentInput, ...request } = input;
     const start = (sessionInput: Record<string, unknown>) => async () =>
-      reachEngine("createSession", [await withPinnedModel(sessionInput), ...args.slice(1)]);
+      callEngine("createSession", [await withPinnedModel(sessionInput), ...args.slice(1)]);
     if (role === null) {
       if (agentInput !== undefined && agentInput !== null) throw new EngineError("invalid_input", "createSession with role null takes no agent");
       return start(emptyDefinitionInput(request))();
@@ -401,6 +333,7 @@ export function createEngineBridge({
     }
     if (typeof request.workspace !== "string") throw new EngineError("invalid_input", "createSession expects a workspace string");
     const { place } = await requestedPlace({ workspace: request.workspace, role, deviations, agent: agentInput });
+    const toolServer = served?.tools.server;
     const { agent, grants } = await grantedAgent(await placeSetup(place, toolServer), role as string, toolServer, factoryGrants);
     const { harness, model, thinking } = place;
     const sessionInput = { ...request, harness, model, ...(thinking === undefined ? {} : { thinking }), agent };
@@ -409,15 +342,14 @@ export function createEngineBridge({
     return session;
   }
 
-  /** The place a request names, and the ref of its agent. */
   async function requestedPlace(request: PlaceRequest): Promise<{ place: ResolvedPlace; agentRef: AgentRef | undefined }> {
     const agentRef = await requestedAgent(request.agent, agents);
     const agent = agentRef && { ref: agentRef, registry: agents };
-    const place = await resolveThreadPlace(request.workspace, request.role, parseDeviations(request.deviations), placeOptions, agent);
+    const place = await resolveThreadPlace(request.workspace, request.role, parseDeviations(request.deviations), newThreadPlaces, agent);
     return { place, agentRef };
   }
 
-  /** Store a new thread's config version; a failure only costs one rebuild at the thread's next turn. */
+  /** A failure is only logged: it costs one rebuild at the thread's next turn. */
   async function storedVersion(session: SessionId, version: string): Promise<void> {
     try {
       await configVersions.set(session, version);
@@ -426,7 +358,7 @@ export function createEngineBridge({
     }
   }
 
-  /** The session `start` creates, with `grants` bound to it; when `start` or a bind fails they are revoked and no session stays. */
+  /** The session `start` creates, with `grants` bound to it; when either fails, no session and no grant stays. */
   async function grantedSession(grants: readonly ThreadGrant[], start: () => Promise<unknown>): Promise<SessionSummary> {
     let session: SessionSummary;
     try {
@@ -446,7 +378,7 @@ export function createEngineBridge({
     throw failedBind.reason;
   }
 
-  /** Delete a new session that got no tools; a failure is logged, the caller learns why the start failed. */
+  /** A failure is only logged: the caller learns why the start failed. */
   async function deleteUngrantedSession(session: SessionId): Promise<void> {
     try {
       await callEngine("deleteSession", [session]);
@@ -455,7 +387,7 @@ export function createEngineBridge({
     }
   }
 
-  /** `POST /engine/resolve`: the place of a thread with `role`, `deviations` and `agent` in `workspace`, read-only. */
+  /** What a new thread would start on, and why. */
   async function resolveRoute(request: Request): Promise<Response> {
     const body = await readJson(request);
     if (!isRecord(body) || typeof body.workspace !== "string") {
@@ -468,19 +400,20 @@ export function createEngineBridge({
     return Response.json({ harness, model, thinking: thinking ?? null, worktree, serverTools, provenance, layers, version, agent, issues });
   }
 
-  /** `GET /engine/agents`: the agents a thread can be. */
   async function listAgentsRoute(): Promise<Response> {
     const listed = await agents.list();
     return Response.json(listed.map(({ ref, ...agent }) => ({ ...ref, ...agent })));
   }
 
-  const lazyEngine = new Proxy({} as Engine, {
-    get(_target, method) {
-      const isServed = typeof method === "string" && CONNECTION_METHODS.has(method);
-      if (!isServed) return undefined;
-      return (...args: unknown[]) => loggedWhenSlow(method, () => reachEngine(method, args));
-    },
-  });
+  const engineConnection = Object.fromEntries(
+    CONNECTION_METHOD_NAMES.map((method) => [method, (...args: unknown[]) => callFromConnection(method, args)]),
+  ) as unknown as EngineConnection;
+
+  async function callFromConnection(method: string, args: unknown[]): Promise<unknown> {
+    // The tool server delivers stored messages as soon as it runs, before the bridge got it
+    if (PROCESS_STARTING_METHODS.has(method)) await toolsServed.promise;
+    return loggedWhenSlow(method, () => callEngine(method, args));
+  }
 
   async function serveImage(imageId: string, url: URL): Promise<Response> {
     const bytes = await (await engine()).image(imageId as Parameters<Engine["image"]>[0]);
@@ -510,7 +443,6 @@ export function createEngineBridge({
     if (!stream.isClosed) ws.close();
   }
 
-  /** Start relaying from the cursor of the socket's first frame; any later frame is ignored. */
   function resumeEvents(ws: ServerWebSocket<EngineSocketData>, message: string | Buffer): void {
     const stream = ws.data.engineEvents;
     if (!stream.isAwaitingResume) return;
@@ -574,44 +506,39 @@ export function createEngineBridge({
       },
     },
 
-    connection: lazyEngine,
+    connection: engineConnection,
 
-    serveTools(server, setup) {
-      toolServer = server;
-      if (!setup) return;
-      placeOptions.hasPlugins = (workspace) => setup.records.hasPlugins(workspace);
-      threadSetup = createThreadSetup({
-        toolServer: server,
-        records: setup.records,
+    serveTools(tools, { records }) {
+      const threadSetup = createThreadSetup({
+        toolServer: tools.server,
+        records,
         versions: configVersions,
-        places: placeOptions,
+        places: { rolesDirectory, globalPlaceFile },
         agents,
         factoryGrants,
         previewPin,
       });
-    },
-
-    onSessionDeleted(listener) {
-      sessionDeleted = listener;
+      served = { tools, records, threadSetup };
+      toolsServed.resolve();
+      tools.started?.();
     },
 
     async close() {
       const open = connection;
       connection = undefined;
-      // A connection that never opened has nothing to close.
       const opened = await open?.catch(() => undefined);
       await opened?.close();
     },
   };
 }
 
-/** Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. */
+/** Logs `label` when it took long; `started` is a `performance.now()` time. */
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void {
   const elapsed = performance.now() - started;
   if (elapsed > SLOW_REQUEST_MS) console.warn(`genai-host: ${label} took ${(elapsed / 1000).toFixed(1)} s (${outcome})`);
 }
 
-/** Run one engine call, record it unless it waits for a model, and log it when slow, never with its arguments. */
+/** Runs one engine call, records it and logs it when slow, never with its arguments: they hold user text. */
 async function loggedWhenSlow(method: string, run: () => Promise<unknown>): Promise<unknown> {
   if (method === TURN_WAITING_METHOD) return run();
   const started = performance.now();
@@ -630,7 +557,6 @@ function sendError(ws: ServerWebSocket<EngineSocketData>, error: EngineError): v
   ws.send(JSON.stringify({ type: "error", error: { code: error.code, message: error.message } }));
 }
 
-/** The cursor of a resume frame `{"type": "resume", "from": "<cursor>"}`; never echoes the frame, which holds it. */
 function resumeCursor(message: string | Buffer): EventCursor | EngineError {
   if (typeof message !== "string") return new EngineError("invalid_input", "the resume frame must be a text frame");
   let frame: unknown;
@@ -671,11 +597,9 @@ function parseCall(body: unknown): { method: string; args: unknown[] } {
   return { method: body.method, args: body.args };
 }
 
-/** Call `method` on `engine` with `args`; an engine without it is a broken install and fails loudly, never `unsupported`. */
 function invoke(engine: Engine, method: string, args: unknown[]): Promise<unknown> {
-  const operation = (engine as unknown as Record<string, unknown>)[method];
-  if (typeof operation !== "function") throw new Error(`the engine has no method ${method}: harness-bridge is not the pinned version`);
-  return operation.apply(engine, args);
+  const operations = engine as unknown as Record<string, (...args: unknown[]) => Promise<unknown>>;
+  return operations[method]!(...args);
 }
 
 /** The engine's arguments from their JSON forms: base64 image data becomes bytes. */
@@ -684,7 +608,6 @@ function decodeArguments(method: string, args: unknown[]): unknown[] {
   return args;
 }
 
-/** `createSession`'s input for `role: null`: the caller's harness, model and thinking with the empty definition. */
 function emptyDefinitionInput(request: Record<string, unknown>): Record<string, unknown> {
   if (typeof request.harness !== "string") {
     throw new EngineError("invalid_input", "createSession with role null needs a harness: no role defaults to take it from");
@@ -710,7 +633,7 @@ function eventScope(url: URL): EventScope | EngineError {
   return new EngineError("invalid_input", "expected ?session=<id> or ?all=1");
 }
 
-/** JSON with every `Set` as an array. */
+/** JSON with every `Set` as an array and bytes as base64. */
 function encodeJson(value: unknown): string {
   return JSON.stringify(value, (_key, field) => (field instanceof Set ? [...field] : field instanceof Uint8Array ? Buffer.from(field).toString("base64") : field));
 }

@@ -1,14 +1,10 @@
-/**
- * The browser stream route (contract session-browser, "genai-host stream route") over a fake `BrowserSessions` and a fake
- * agent-browser stream server: no Chrome, no agent-browser.
- */
 import { afterEach, expect, test } from "bun:test";
 import type { Server, ServerWebSocket } from "bun";
 import type { SessionId } from "harness-bridge";
+import type { BrowserControl } from "../../src/tools/browserSessions.ts";
 import {
   BROWSER_STREAM_PATH,
   createBrowserStream,
-  type BrowserControl,
   type BrowserStreamSessions,
   type BrowserStreamSocketData,
 } from "../../src/tools/browserStream.ts";
@@ -23,7 +19,6 @@ afterEach(() => {
   for (const server of servers.splice(0)) server.stop(true);
 });
 
-/** Sessions whose control lives in memory, as the contract describes it. */
 function fakeSessions(port: number): BrowserStreamSessions & { holder?: string; viewports: [number, number][]; viewerCount: number } {
   const listeners = new Set<(session: SessionId, control: BrowserControl) => void>();
   const sessions = {
@@ -115,7 +110,6 @@ async function connect(address: string): Promise<Client> {
   return { socket, messages, next, closed };
 }
 
-/** Wait until `condition` holds, polling on the event loop. */
 async function until(condition: () => boolean): Promise<void> {
   while (!condition()) await Bun.sleep(5);
 }

@@ -1,7 +1,4 @@
-// The `show_preview` tool of gigachad's MCP tool server: a file of the thread's working directory in the user's file panel.
-// - Publishes a UI-only part `{title, file}` with the resolved absolute path; `ThreadWidgets.tsx` shows it in a tab that
-//   follows the file on disk, so a later change needs no second call
-// - Only files inside the working directory, symlinks resolved before the check
+// The `show_preview` tool: shows the user a file of the thread's working directory in a tab that follows it on disk.
 import { realpath, stat } from "node:fs/promises";
 import { relative, resolve, sep } from "node:path";
 import type { Tool, ToolResult } from "harness-bridge/tools";
@@ -13,7 +10,7 @@ const MAX_TITLE_LENGTH = 80;
 
 const refusal = (text: string): ToolResult => ({ text, isError: true });
 
-/** The real path of `file` in the session's working directory, else the refusal its agent gets. */
+/** The real path of `file`, or a refusal when it is no file inside the working directory once symlinks are resolved. */
 export async function workspaceFile(deps: ToolDeps, session: SessionId, file: string): Promise<{ path: string } | ToolResult> {
   const workspace = await deps.sessionWorkspace(session);
   if (workspace === undefined) return refusal("This session has no working directory to show files from.");

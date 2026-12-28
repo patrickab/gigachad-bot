@@ -153,11 +153,11 @@ class FakeEngine:
         self.is_outdated = False
         self.on_move: "Callable[[str], None]" = lambda _thread_id: None
         self.send_failure: Exception | None = None
-        self.delete_refusal: Exception | None = None
-        self.deleted: list[str] = []
         self.sent_keys: set[str] = set()
         self.asked_keys: list[str] = []
         self.on_send_once: Callable[[], Awaitable[None]] | None = None
+        self.delete_refusal: Exception | None = None
+        self.deleted: list[str] = []
         self.cwd_by_thread: dict[str, str] = {}
         self.reading: set[str] = set()
 

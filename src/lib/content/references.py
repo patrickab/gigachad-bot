@@ -325,6 +325,9 @@ class References:
             return
         reachable = self._usage(holders, gone).reachable
         dropped = [folder for folder in sorted(folders) if not any(_inside(Path(key), folder) for key in reachable if _is_host(key))]
+        if dropped:
+            # Before the folders go: a refused links file then stops the release with nothing lost.
+            ThreadLinks(self._docs).forget_inside(dropped)
         for folder in dropped:
             if folder.is_symlink() or folder.is_file():
                 folder.unlink(missing_ok=True)
@@ -333,8 +336,6 @@ class References:
             with suppress(OSError):  # the slug folder still holds other documents
                 folder.parent.rmdir()
             gone.add(str(folder))
-        if dropped:
-            ThreadLinks(self._docs).forget_inside(dropped)
 
     def orphans(self) -> list[str]:
         """The derived keys nothing uses any more."""

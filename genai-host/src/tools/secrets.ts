@@ -1,7 +1,4 @@
-// The `request_secret` and `list_secrets` tools of gigachad's MCP tool server (contract gigachad-tool-server),
-// over `deps.secrets`.
-// - Neither tool ever returns a secret value: `request_secret` returns the request handle, `list_secrets` names
-// - A rejected `request` (a session that is no gigachad thread) becomes an error result, not a protocol error
+// The `request_secret` and `list_secrets` tools: an agent gets a handle or names to use a secret, never its value.
 import type { Json } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import type { ToolDeps, ToolFactory } from "./deps";

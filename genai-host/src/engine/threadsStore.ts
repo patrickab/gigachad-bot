@@ -1,23 +1,6 @@
 /**
- * The store of what the retired engine leaves behind for genai-host: moved threads (an old thread id kept as an alias of
- * the Pi session that continues it) and frozen threads (read-only listing, transcripts and images of every other one).
- *
- * - Consumes: harness-bridge's engine types and `EngineError`; `stateDir` of `../auth.ts` for the default directory;
- *   the file reads and writes of `../json.ts`
- * - Provides: `openThreadsStore`, read by genai-host's engine, which at runtime writes only a renamed thread's title; nothing
- *   else knows its files
- *
- * Files under the store directory, each written whole (temp file, then rename):
- * - `moved-threads.json`: `{ version: 1, moved }`, old thread id -> `MovedThread`
- * - `frozen-threads/index.json`: `{ version: 1, harnesses, threads }`
- * - `frozen-threads/transcripts/<sha256 of thread id>.json`: `{ version: 1, transcript }`
- * - `frozen-threads/images/<sha256 of image id>`: the image's bytes; hashed names keep any id a safe file name
- *
- * Invariants:
- * - An alias is never removed and never points to another Pi session once written; a record only replaces its title
- * - A missing moved file is an empty map; a broken one rejects `unavailable`. The frozen reads reject `unavailable` on
- *   their own failures (missing index, transcript or directory) and never touch the moved file, and vice versa
- * - Writes of one store are serialised, so concurrent records never lose an alias
+ * The files of the retired engine's threads: which of them a Pi session continues ("moved") and read-only copies of the
+ * others ("frozen"). Reading a lost or broken file rejects `unavailable`.
  */
 import { createHash } from "node:crypto";
 import { stat } from "node:fs/promises";
@@ -33,28 +16,22 @@ import {
 import { stateDir } from "../auth.ts";
 import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
 
-/** One store for every genai-host of the host. */
+/** Shared by every genai-host of the host. */
 export const THREADS_STORE_DIRECTORY = `${stateDir}/threads`;
 
-/** `title`: blank once the thread was renamed, its Pi session's own title then counts. */
+/** A blank `title` leaves the Pi session's own title in place. */
 export type MovedThread = { piSession: SessionId; title: string };
 export type FrozenHarness = { id: HarnessId; label: string };
 export type FrozenIndex = { harnesses: FrozenHarness[]; threads: SessionSummary[] };
-export type FrozenThread = { summary: SessionSummary; transcript: TranscriptItem[]; images: ReadonlyMap<ImageId, Uint8Array> };
 
 export type ThreadsStore = {
-  /** Old thread id -> its moved thread. `{}` when the file is missing. */
+  /** By old thread id. */
   movedThreads(): Promise<Record<string, MovedThread>>;
-  /** Adds or updates one alias: an existing entry keeps its `piSession`, its title is replaced. Answers whether the entry is new. */
-  recordMovedThread(threadId: string, moved: MovedThread): Promise<boolean>;
-  /** Replaces one frozen thread's transcript and images. Not listed before `writeFrozenIndex` names it. */
-  writeFrozenThread(thread: FrozenThread): Promise<void>;
-  /** Replaces the list of frozen threads and their harnesses, atomically. */
-  writeFrozenIndex(index: FrozenIndex): Promise<void>;
+  blankMovedTitle(threadId: string): Promise<void>;
+  /** Empty on a machine that froze no threads. */
   frozenIndex(): Promise<FrozenIndex>;
-  /** The whole transcript, oldest first. */
+  /** Oldest item first. */
   frozenTranscript(threadId: string): Promise<TranscriptItem[]>;
-  /** undefined: no frozen thread has this image. */
   frozenImage(image: ImageId): Promise<Uint8Array | undefined>;
 };
 
@@ -71,13 +48,7 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
   const transcriptPath = (threadId: string) => join(frozenDirectory, "transcripts", `${fileName(threadId)}.json`);
   const imagePath = (image: ImageId) => join(frozenDirectory, "images", fileName(image));
 
-  let pendingWrites: Promise<unknown> = Promise.resolve();
-  /** Runs `write` after every earlier write of this store, whatever their outcome. */
-  function serialised<T>(write: () => Promise<T>): Promise<T> {
-    const result = pendingWrites.then(write, write);
-    pendingWrites = result.catch(() => undefined);
-    return result;
-  }
+  let pendingWrite: Promise<void> = Promise.resolve();
 
   async function movedThreads(): Promise<Record<string, MovedThread>> {
     const text = await readText(movedPath, "the moved threads");
@@ -85,69 +56,57 @@ export function openThreadsStore(directory: string = THREADS_STORE_DIRECTORY): T
     return parseStoreFile(text, movedPath, isMovedFile).moved;
   }
 
-  async function frozenText(path: string, what: string): Promise<string> {
-    const text = await readText(path, what);
-    if (text === undefined) throw unavailable(`${what} are missing (${path})`);
-    return text;
+  async function blankTitle(threadId: string): Promise<void> {
+    const moved = await movedThreads();
+    const thread = moved[threadId];
+    if (thread === undefined) throw unavailable(`thread ${threadId} is missing from ${movedPath}`);
+    moved[threadId] = { ...thread, title: "" };
+    await writeAtomically(movedPath, JSON.stringify({ version: STORE_VERSION, moved } satisfies MovedFile));
   }
 
   return {
     movedThreads,
 
-    recordMovedThread: (threadId, moved) =>
-      serialised(async () => {
-        const movedByThread = await movedThreads();
-        const known = movedByThread[threadId];
-        movedByThread[threadId] = { piSession: known?.piSession ?? moved.piSession, title: moved.title };
-        await writeAtomically(movedPath, JSON.stringify({ version: STORE_VERSION, moved: movedByThread } satisfies MovedFile));
-        return known === undefined;
-      }),
-
-    writeFrozenThread: ({ summary, transcript, images }) =>
-      serialised(async () => {
-        for (const [image, bytes] of images) await writeAtomically(imagePath(image), bytes);
-        const file: TranscriptFile = { version: STORE_VERSION, transcript };
-        await writeAtomically(transcriptPath(summary.id), JSON.stringify(file));
-      }),
-
-    writeFrozenIndex: (index) =>
-      serialised(() => {
-        const file: FrozenIndexFile = { version: STORE_VERSION, harnesses: index.harnesses, threads: index.threads };
-        return writeAtomically(frozenIndexPath, JSON.stringify(file));
-      }),
+    blankMovedTitle(threadId) {
+      // One write at a time: each rewrites the whole file
+      const write = pendingWrite.then(() => blankTitle(threadId));
+      pendingWrite = write.catch(() => undefined);
+      return write;
+    },
 
     async frozenIndex() {
-      const text = await frozenText(frozenIndexPath, "the frozen threads");
+      const text = await readText(frozenIndexPath, "the frozen threads");
+      if (text === undefined) {
+        if (await isMissing(frozenDirectory)) return { harnesses: [], threads: [] };
+        throw unavailable(`the frozen threads are missing (${frozenIndexPath})`);
+      }
       const { harnesses, threads } = parseStoreFile(text, frozenIndexPath, isFrozenIndexFile);
       return { harnesses, threads };
     },
 
     async frozenTranscript(threadId) {
       const path = transcriptPath(threadId);
-      const text = await frozenText(path, `the transcript of frozen thread ${threadId}`);
+      const what = `the transcript of frozen thread ${threadId}`;
+      const text = await readText(path, what);
+      if (text === undefined) throw unavailable(`${what} is missing (${path})`);
       return parseStoreFile(text, path, isTranscriptFile).transcript;
     },
 
     async frozenImage(image) {
-      let bytes: Uint8Array | undefined;
       try {
-        bytes = await readIfPresent(imagePath(image), "bytes");
+        return await readIfPresent(imagePath(image), "bytes");
       } catch (error) {
         throw unavailable(`the frozen image ${image} cannot be read: ${messageOf(error)}`);
       }
-      if (bytes !== undefined) return bytes;
-      await assertFrozenStoreExists(frozenDirectory);
-      return undefined;
     },
   };
 }
 
-/** A file name for any id: ids may hold characters a path cannot. */
+// Hashed: an id may hold characters a file name cannot
 function fileName(id: string): string {
   return createHash("sha256").update(id).digest("hex");
 }
 
-/** The file's text, undefined when it does not exist; any other failure rejects `unavailable`. */
 async function readText(path: string, what: string): Promise<string | undefined> {
   try {
     return await readIfPresent(path);
@@ -156,11 +115,13 @@ async function readText(path: string, what: string): Promise<string | undefined>
   }
 }
 
-async function assertFrozenStoreExists(frozenDirectory: string): Promise<void> {
+async function isMissing(directory: string): Promise<boolean> {
   try {
-    await stat(frozenDirectory);
+    await stat(directory);
+    return false;
   } catch (error) {
-    throw unavailable(`the frozen threads are missing (${frozenDirectory}): ${messageOf(error)}`);
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return true;
+    throw unavailable(`the frozen threads cannot be read (${directory}): ${messageOf(error)}`);
   }
 }
 

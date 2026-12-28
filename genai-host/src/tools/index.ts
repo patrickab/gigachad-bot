@@ -1,6 +1,4 @@
-// The registry of gigachad's tool modules (contract gigachad-tool-server): every `ToolFactory` listed here serves its
-// tools through genai-host's tool server (`host.ts`). A tool a role lists must come from a factory listed here, but for
-// `intercom`: its message pool has to be opened and closed, which the host does (`intercom.ts`).
+/** The tool modules genai-host's tool server serves; the host adds only the `intercom` itself. */
 import { browserTools } from "./browser.ts";
 import type { ToolFactory } from "./deps.ts";
 import { findingTools } from "./findings.ts";

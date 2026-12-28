@@ -1,8 +1,4 @@
-/**
- * Connectors as genai-host wires them: one `connectorKinds` over a library and Pi's connector logins, its layer kind in the
- * engine bridge (`index.ts`) and its login kind in the sign-in routes (`../logins.ts`), over a fake engine. Library,
- * agent files and Pi agent dir are temporary folders.
- */
+/** Connectors in the engine bridge and the sign-in routes, over a fake engine and temporary folders. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -36,7 +32,6 @@ function temporaryFolder(): string {
   return folder;
 }
 
-/** genai-host's wiring of connectors, with a thread of an agent naming the library's `tracker`. */
 async function startWithAgentNamingTracker() {
   const library = openLibrary({ directory: temporaryFolder() });
   const origin = { catalogue: "address", entry: "tracker", version: "1", label: "127.0.0.1", url: null };
@@ -69,7 +64,7 @@ async function startWithAgentNamingTracker() {
   });
   const toolServer = { notice: () => undefined, latestGrant: () => undefined } as unknown as RunningToolServer;
   const record = { role: "coding", deviations: {}, agent: { id: "own:triage", version: null, name: "Triage" } };
-  bridge.serveTools(toolServer, {
+  bridge.serveTools({ server: toolServer }, {
     records: { threadConfig: async () => record, createThreadConfig: async () => true, hasPlugins: async () => false },
   });
   const logins = createLogins([connectors.loginKind]);

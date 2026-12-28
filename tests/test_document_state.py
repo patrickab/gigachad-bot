@@ -584,6 +584,16 @@ def test_deleting_a_renamed_workbench_tex_removes_its_folder_and_chat_link(alice
     assert json.loads(alice.docs.read_bytes(WORKBENCH_CHATS)[0]) == {"/elsewhere/a.md": "s3"}
 
 
+def test_a_malformed_links_file_keeps_the_workbench_folder(alice, workbench):
+    slug = alice.projects.create_project("Thesis")["slug"]
+    source = workbench_document(alice, workbench, slug, "paper", "paper.tex")
+    alice.docs.write_bytes(WORKBENCH_CHATS, b"[]")
+
+    remove(alice, slug, source)
+
+    assert source.is_file() and alice.docs.read_bytes(WORKBENCH_CHATS)[0] == b"[]"
+
+
 def test_deleting_a_promoted_folder_entry_removes_the_workbench_folder(alice, workbench):
     slug = alice.projects.create_project("Thesis")["slug"]
     source = workbench_document(alice, workbench, slug, "paper", "paper.tex")
