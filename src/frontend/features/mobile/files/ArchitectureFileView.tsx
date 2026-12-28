@@ -2,17 +2,19 @@
 // workspace once; the desktop's editor needs a mouse, so it is not used here.
 "use client"
 
-import { useId, useRef, useState, type PointerEvent, type RefObject } from "react"
+import { useId, useRef, useState } from "react"
 import { Minus, Plus, Scan } from "lucide-react"
 import { readArchitecture } from "@/lib/client"
 import type { ArchitectureView, ArchitectureViewNode, ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { architectureSlug, architectureSource, defaultArchitectureEntry } from "@/lib/domain/architecturePaths"
+import { zoomOffsetCamera, type OffsetCamera } from "@/lib/domain/viewport"
 import { errorMessage } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useLoaded } from "@/hooks/useLoaded"
+import { useTouchCamera } from "../canvas/useTouchCamera"
 import { AlertNote, useFilePainted } from "../ui"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
-import { clampScale, connectionPath, fitCamera, MAX_SCALE, MIN_SCALE, type Camera, type Point } from "./architectureGeometry"
+import { clampScale, connectionPath, fitCamera, MAX_SCALE, MIN_SCALE, type Point } from "./architectureGeometry"
 import { ViewControlButton, ViewControls } from "./ViewControls"
 
 const BUTTON_ZOOM_FACTOR = 1.5
@@ -36,16 +38,14 @@ export function ArchitectureFileView({ path }: { path: string }) {
 function ArchitectureDiagram({ view }: { view: ArchitectureView }) {
   const hostRef = useRef<HTMLDivElement>(null)
   const size = useElementSize(hostRef)
-  const [camera, setCamera] = useState<Camera>({ x: 0, y: 0, scale: 1 })
-  const gesture = useTouchCamera(hostRef, camera, setCamera)
+  const [camera, setCamera] = useState<OffsetCamera>({ x: 0, y: 0, scale: 1 })
+  const gesture = useTouchCamera(hostRef, { camera, setCamera, clampScale })
   const arrowId = useId()
 
   const fit = () => setCamera(fitCamera(view.nodes, size.width, size.height))
   const zoomAtCentre = (factor: number) => {
-    const scale = clampScale(camera.scale * factor)
-    const ratio = scale / camera.scale
     const centre = { x: size.width / 2, y: size.height / 2 }
-    setCamera({ x: centre.x - (centre.x - camera.x) * ratio, y: centre.y - (centre.y - camera.y) * ratio, scale })
+    setCamera(zoomOffsetCamera(camera, clampScale(camera.scale * factor), centre))
   }
 
   // Fit once per view, as soon as the host has a size; later resizes keep the camera the user chose
@@ -137,52 +137,4 @@ function EdgeLabel({ text, at }: { text: string; at: Point }) {
       </div>
     </foreignObject>
   )
-}
-
-interface GestureStart { camera: Camera; centre: Point; distance: number }
-
-function useTouchCamera(hostRef: RefObject<HTMLDivElement | null>, camera: Camera, setCamera: (camera: Camera) => void) {
-  const pointers = useRef(new Map<number, Point>())
-  const start = useRef<GestureStart | null>(null)
-
-  const hostPoint = (event: PointerEvent): Point => {
-    const rect = hostRef.current?.getBoundingClientRect()
-    return { x: event.clientX - (rect?.left ?? 0), y: event.clientY - (rect?.top ?? 0) }
-  }
-  const measure = () => {
-    const points = [...pointers.current.values()]
-    const centre = { x: points.reduce((sum, point) => sum + point.x, 0) / points.length, y: points.reduce((sum, point) => sum + point.y, 0) / points.length }
-    const [first, second] = points
-    const distance = first && second ? Math.hypot(first.x - second.x, first.y - second.y) : 0
-    return { centre, distance }
-  }
-  // A new pointer count restarts the gesture from the current camera
-  const restart = () => {
-    start.current = pointers.current.size === 0 ? null : { camera, ...measure() }
-  }
-
-  const onPointerDown = (event: PointerEvent) => {
-    event.currentTarget.setPointerCapture(event.pointerId)
-    pointers.current.set(event.pointerId, hostPoint(event))
-    restart()
-  }
-  const onPointerMove = (event: PointerEvent) => {
-    if (!pointers.current.has(event.pointerId) || !start.current) return
-    pointers.current.set(event.pointerId, hostPoint(event))
-    const { centre, distance } = measure()
-    const begun = start.current
-    const isPinch = distance > 0 && begun.distance > 0
-    const scale = isPinch ? clampScale(begun.camera.scale * distance / begun.distance) : begun.camera.scale
-    const ratio = scale / begun.camera.scale
-    setCamera({
-      x: centre.x - (begun.centre.x - begun.camera.x) * ratio,
-      y: centre.y - (begun.centre.y - begun.camera.y) * ratio,
-      scale,
-    })
-  }
-  const onPointerEnd = (event: PointerEvent) => {
-    pointers.current.delete(event.pointerId)
-    restart()
-  }
-  return { onPointerDown, onPointerMove, onPointerUp: onPointerEnd, onPointerCancel: onPointerEnd }
 }
