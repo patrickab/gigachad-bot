@@ -55,10 +55,10 @@
 | --- | --- | --- | --- | --- | --- |
 | [`defineSnapView`](snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×9 | ×19 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:37-40` |
 | [`navigateView`](snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:171-175` |
-| [`showContent`](snap-view/content.ts.md#interface-showContent) | function | ×7 | ×10 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
+| [`showContent`](snap-view/content.ts.md#interface-showContent) | function | ×7 | ×11 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
 | [`closeView`](snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×5 | Close the view's window or panel; what it shows stays. | `src/frontend/components/ui/snap-view/openViews.ts:183-187` |
 | [`useIsContentShown`](snap-view/content.ts.md#interface-useIsContentShown) | function | ×5 | ×5 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel,… | `src/frontend/components/ui/snap-view/content.ts:49-58` |
-| [`useIsToolShown`](snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front, where it need not… | `src/frontend/components/ui/snap-view/sidebarTools.ts:28-33` |
+| [`useIsToolShown`](snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front, where it need not… | `src/frontend/components/ui/snap-view/sidebarTools.ts:33-38` |
 | [`openSnapView`](snap-view/defineSnapView.ts.md#interface-openSnapView) | function | ×4 | ×4 | Show the view as a window on top, wherever it was open before; `rect` places it. Returns its id. | `src/frontend/components/ui/snap-view/defineSnapView.ts:60-62` |
 | [`openViews`](snap-view/openViews.ts.md#interface-openViews) | constant | ×4 | ×6 |  | `src/frontend/components/ui/snap-view/openViews.ts:50` |
 | [`useShownContent`](snap-view/content.ts.md#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:21-24` |
@@ -70,7 +70,7 @@
 | [`SnapSlot`](snap-view/SnapContent.tsx.md#interface-SnapSlot) | function | ×2 | ×2 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:53-70` |
 | [`floatViewsOfTab`](snap-view/openViews.ts.md#interface-floatViewsOfTab) | function | ×2 | ×2 | Show the views docked in tab `tabId` as windows, for one that goes without the user closing it; its own view goes with… | `src/frontend/components/ui/snap-view/openViews.ts:201-204` |
 | [`frontTab`](snap-view/content.ts.md#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one. | `src/frontend/components/ui/snap-view/content.ts:13` |
-| [`openSidebarTool`](snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×2 | ×2 | Show the tool at `path`: where it is open already, else in the sidebar, which it opens. | `src/frontend/components/ui/snap-view/sidebarTools.ts:74-82` |
+| [`openSidebarTool`](snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×2 | ×2 | Show the tool at `path`: where it is open already, else in the sidebar, which it opens. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79-87` |
 | [`ownedViewId`](snap-view/openViews.ts.md#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:93-95` |
 | [`returnView`](snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:190-192` |
 | [`BarButton`](snap-view/SnapBar.tsx.md#interface-BarButton) | function | ×1 | ×1 | A button of the bar, drawn like the delete button of an image on the canvas. | `src/frontend/components/ui/snap-view/SnapBar.tsx:11-17` |
@@ -90,7 +90,7 @@
 | [`SnapWindows`](snap-view/SnapWindows.tsx.md#interface-SnapWindows) | function | ×1 | ×1 | Every floating view. `activeTabId` is the tab whose side panel takes a dropped one, `onDockInSidebar` also opens the… | `src/frontend/components/ui/snap-view/SnapWindows.tsx:207-249` |
 | [`TabView`](snap-view/TabView.tsx.md#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:34-39` |
 | [`closeViewsOfTab`](snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | Close the views docked in tab `tabId` and its own one, for a tab the user closes. | `src/frontend/components/ui/snap-view/openViews.ts:207-210` |
-| [`dockInSidebar`](snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar, in place of what it shows. | `src/frontend/components/ui/snap-view/sidebarTools.ts:55-61` |
+| [`dockInSidebar`](snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar, in place of what it shows. | `src/frontend/components/ui/snap-view/sidebarTools.ts:60-66` |
 | [`dockView`](snap-view/openViews.ts.md#interface-dockView) | function | ×1 | ×1 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:120-126` |
 | [`findView`](snap-view/openViews.ts.md#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:70-72` |
 | [`floatOwnView`](snap-view/openViews.ts.md#interface-floatOwnView) | function | ×1 | ×1 | Take the view tab `owner` renders itself out of it into a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:98-104` |
@@ -98,8 +98,9 @@
 | [`isSidebarTool`](snap-view/sidebarTools.ts.md#interface-isSidebarTool) | function | ×1 | ×1 | Whether the open view is one of the sidebar's tools. | `src/frontend/components/ui/snap-view/sidebarTools.ts:23-25` |
 | [`relocateViewProject`](snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:213-219` |
 | [`returnClosedView`](snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays… | `src/frontend/components/ui/snap-view/openViews.ts:195-198` |
-| [`toggleToolByKey`](snap-view/sidebarTools.ts.md#interface-toggleToolByKey) | function | ×1 | ×1 | What a tool's shortcut does: shows the tool, also in a shut or covered sidebar, or closes it when it is on screen. | `src/frontend/components/ui/snap-view/sidebarTools.ts:85-98` |
+| [`toggleToolByKey`](snap-view/sidebarTools.ts.md#interface-toggleToolByKey) | function | ×1 | ×1 | What a tool's shortcut does: shows the tool, also in a shut or covered sidebar, or closes it when it is on screen. | `src/frontend/components/ui/snap-view/sidebarTools.ts:90-103` |
 | [`useFrontContent`](snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | Of several `kinds` one overview opens: the view on screen that came to the front last, null without one. | `src/frontend/components/ui/snap-view/content.ts:30-37` |
+| [`useIsInSidebar`](snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 | Whether the view `id` lies in the left sidebar, where it is slim. | `src/frontend/components/ui/snap-view/sidebarTools.ts:28-30` |
 | [`useOpenItem`](snap-view/SnapContent.tsx.md#interface-useOpenItem) | function | ×1 | ×1 | Shows an item in the tabs, for a view's content, which lies outside of them. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-160` |
 | [`useReportCovered`](snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | The side panel tells whether it covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:40-46` |
 | [`useSidebarView`](snap-view/SidebarView.tsx.md#interface-useSidebarView) | function | ×1 | ×1 | The view docked in the left sidebar, null without one. | `src/frontend/components/ui/snap-view/SidebarView.tsx:18-20` |
@@ -120,7 +121,7 @@ export function navigateView(id: string, params: Partial<SnapParams>)
 
 Point the view at something else of its kind; its content stays mounted.
 
-**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×10 uses
+**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×11 uses
 
 ```ts
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string
@@ -144,7 +145,7 @@ export function useIsContentShown(id: string): boolean
 
 Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel, where it need not refresh.
 
-**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:28-33` · function · ×5 files · ×5 uses
+**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:33-38` · function · ×5 files · ×5 uses
 
 ```ts
 export function useIsToolShown(id: string): boolean
@@ -235,7 +236,7 @@ export const frontTab
 
 Id of the tab in front, null before there is one.
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:74-82` · function · ×2 files · ×2 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:79-87` · function · ×2 files · ×2 uses
 
 ```ts
 export function openSidebarTool(tool: SnapViewKind, path: string)
@@ -394,7 +395,7 @@ export function closeViewsOfTab(tabId: string)
 
 Close the views docked in tab `tabId` and its own one, for a tab the user closes.
 
-**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:55-61` · function · ×1 files · ×1 uses
+**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:60-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function dockInSidebar(id: string)
@@ -458,7 +459,7 @@ export function returnClosedView(owner: string)
 
 Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays there.
 
-**`toggleToolByKey`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:85-98` · function · ×1 files · ×1 uses
+**`toggleToolByKey`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:90-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function toggleToolByKey(tool: SnapViewKind)
@@ -473,6 +474,14 @@ export function useFrontContent(kinds: readonly string[]): OpenView | null
 ```
 
 Of several `kinds` one overview opens: the view on screen that came to the front last, null without one.
+
+**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:28-30` · function · ×1 files · ×1 uses
+
+```ts
+export function useIsInSidebar(id: string): boolean
+```
+
+Whether the view `id` lies in the left sidebar, where it is slim.
 
 **`useOpenItem`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:158-160` · function · ×1 files · ×1 uses
 

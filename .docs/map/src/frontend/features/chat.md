@@ -42,13 +42,13 @@ A message starts in the shared message box, which hands text and attachments to 
 | [`tokenPacer.ts`](chat/tokenPacer.ts.md)                   | Smooths streamed reply text, so it appears at a steady pace instead of in bursts. |
 | [`toolRenderers.tsx`](chat/toolRenderers.tsx.md)           | Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files. |
 | [`toolRun.tsx`](chat/toolRun.tsx.md)                       | Converts a chat's tool call into the form agent sessions use, so both share one tool row. |
-| [`tools.ts`](chat/tools.ts.md)                             | The table of tools a chat can offer the model, with their labels, icons and which are on by default. |
+| [`tools.ts`](chat/tools.ts.md)                             | Defines how chat tools look and start: their labels, icons and whether they are on by default. |
 | [`useChatConfig.ts`](chat/useChatConfig.ts.md)             | Gives every tab the available models and system prompts, and saves changes to the model setup. |
 | [`useChatPersistence.ts`](chat/useChatPersistence.ts.md)   | Saves a tab's chat to its history file: save-as, quick save and the save after each turn. |
 | [`useChatPicker.ts`](chat/useChatPicker.ts.md)             | Loads the chat picker's data: the login's listed chats and search hits in their content. |
 | [`useChatSkills.ts`](chat/useChatSkills.ts.md)             | The plain chat's own skills as the composer's `$&lt;name>` suggestions. The backend runs a call when its message is sent… |
 | [`useChatTurns.ts`](chat/useChatTurns.ts.md)               | Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments. |
-| [`useEnabledTools.ts`](chat/useEnabledTools.ts.md)         | Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats. |
+| [`useEnabledTools.ts`](chat/useEnabledTools.ts.md)         | Keeps which tools the model may call in each tab's chat, starting new chats with the user's last choice. |
 | [`useFilePicker.ts`](chat/useFilePicker.ts.md)             | Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one. |
 | [`useProjectDocuments.ts`](chat/useProjectDocuments.ts.md) | Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message. |
 | [`useSeedModel.ts`](chat/useSeedModel.ts.md)               | The model a tab's chat starts with: the user's most recently used one (`last_model`). Never hardcode a fallback name… |

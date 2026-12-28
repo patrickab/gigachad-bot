@@ -156,33 +156,34 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×95 | ×298 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
-| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×34 | ×67 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
+| [`ErrorText`](ui/ErrorText.tsx.md#interface-ErrorText) | function | ×96 | ×300 | Small alert paragraph for an error message, nothing when there is none. | `src/frontend/components/ui/ErrorText.tsx:5-8` |
+| [`IconButton`](ui/IconButton.tsx.md#interface-IconButton) | function | ×34 | ×68 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
+| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×30 | ×39 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:52-84` |
 | [`LoadingPlaceholder`](ui/DocumentLoadState.tsx.md#interface-LoadingPlaceholder) | function | ×29 | ×38 | Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still… | `src/frontend/components/ui/DocumentLoadState.tsx:23-27` |
-| [`StatusDot`](ui/StatusDot.tsx.md#interface-StatusDot) | function | ×29 | ×37 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:50-79` |
 | [`FloatingWindow`](ui/FloatingWindow.tsx.md#interface-FloatingWindow) | function | ×16 | ×34 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:175-177` |
+| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×12 | ×15 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
 | [`StyledSelect`](ui/StyledSelect.tsx.md#interface-StyledSelect) | function | ×12 | ×15 | Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. | `src/frontend/components/ui/StyledSelect.tsx:27-77` |
 | [`LoadFailure`](ui/DocumentLoadState.tsx.md#interface-LoadFailure) | function | ×11 | ×13 | Load error with a Retry button. | `src/frontend/components/ui/DocumentLoadState.tsx:8-20` |
-| [`StatusTone`](ui/StatusDot.tsx.md#interface-StatusTone) | type | ×11 | ×14 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×10 | ×15 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
 | [`Disclosure`](ui/Disclosure.tsx.md#interface-Disclosure) | function | ×9 | ×28 | A row that opens and closes the content below it: a chevron that turns, `aria-expanded`, a keyboard focus ring. The… | `src/frontend/components/ui/Disclosure.tsx:52-91` |
 | [`defineSnapView`](ui/snap-view/defineSnapView.ts.md#interface-defineSnapView) | function | ×9 | ×19 |  | `src/frontend/components/ui/snap-view/defineSnapView.ts:37-40` |
 | [`InTopBar`](ui/top-bar/TopBarSlots.tsx.md#interface-InTopBar) | function | ×8 | ×26 | Renders `children` into the `name` slot, or nothing while that slot is not mounted. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:53-56` |
 | [`InlineConfirm`](ui/InlineConfirm.tsx.md#interface-InlineConfirm) | function | ×8 | ×10 | One-line yes/no question: Enter on the question answers yes, Escape no, both answers are also buttons. | `src/frontend/components/ui/InlineConfirm.tsx:12-34` |
 | [`LIBRARY_CLASS`](ui/Library.tsx.md#interface-LIBRARY_CLASS) | constant | ×8 | ×8 | The box around a library: the container its parts measure themselves by, on the sidebar's surface also in a window,… | `src/frontend/components/ui/Library.tsx:13` |
 | [`MenuPopover`](ui/MenuPopover.tsx.md#interface-MenuPopover) | function | ×8 | ×16 | A trigger and its popover menu inside one `relative` wrapper, closed by an outside press or Escape, which puts the… | `src/frontend/components/ui/MenuPopover.tsx:99-145` |
-| [`ViewSwitch`](ui/ViewSwitch.tsx.md#interface-ViewSwitch) | function | ×8 | ×14 | A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`. | `src/frontend/components/ui/ViewSwitch.tsx:11-36` |
 | [`PRIMARY_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-PRIMARY_BUTTON_CLASS) | constant | ×7 | ×8 |  | `src/frontend/components/ui/controlClasses.ts:5` |
 | [`SidePanelScroll`](ui/SidePanel.tsx.md#interface-SidePanelScroll) | function | ×7 | ×14 | The vertical scroll area of a sidebar, without the native scrollbar. | `src/frontend/components/ui/SidePanel.tsx:207-286` |
 | [`navigateView`](ui/snap-view/openViews.ts.md#interface-navigateView) | function | ×7 | ×9 | Point the view at something else of its kind; its content stays mounted. | `src/frontend/components/ui/snap-view/openViews.ts:171-175` |
-| [`showContent`](ui/snap-view/content.ts.md#interface-showContent) | function | ×7 | ×10 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
+| [`showContent`](ui/snap-view/content.ts.md#interface-showContent) | function | ×7 | ×11 | Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. | `src/frontend/components/ui/snap-view/content.ts:16-18` |
 | [`Collapse`](ui/Collapse.tsx.md#interface-Collapse) | function | ×6 | ×12 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
 | [`CommandPicker`](ui/CommandPicker.tsx.md#interface-CommandPicker) | function | ×6 | ×6 | Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the… | `src/frontend/components/ui/CommandPicker.tsx:449-480` |
 | [`ErrorBoundary`](ui/ErrorBoundary.tsx.md#interface-ErrorBoundary) | class | ×6 | ×14 | Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. | `src/frontend/components/ui/ErrorBoundary.tsx:16-46` |
 | [`FileTreeItem`](ui/file-tree/FileTree.tsx.md#interface-FileTreeItem) | interface | ×6 | ×26 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:44-101` |
 | [`PillTabs`](ui/PillTabs.tsx.md#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:49-116` |
 | [`usePillPopover`](ui/PillPopover.tsx.md#interface-usePillPopover) | function | ×6 | ×6 | Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the… | `src/frontend/components/ui/PillPopover.tsx:50-72` |
-| [`LIBRARY_ICON_CLASS`](ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×11 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:17` |
+| [`LIBRARY_ICON_CLASS`](ui/Library.tsx.md#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×12 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:17` |
 | [`LibraryNote`](ui/Library.tsx.md#interface-LibraryNote) | function | ×5 | ×20 | A quiet line in place of cards, e.g. "No matches". | `src/frontend/components/ui/Library.tsx:41-43` |
+| [`LibraryPageHead`](ui/Library.tsx.md#interface-LibraryPageHead) | function | ×5 | ×5 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:118-125` |
 | [`PickerGroup`](ui/CommandPicker.tsx.md#interface-PickerGroup) | interface | ×5 | ×7 | Headed section of a picker list, `label` omitted for a list without headings. | `src/frontend/components/ui/CommandPicker.tsx:32` |
 | [`PillPopover`](ui/PillPopover.tsx.md#interface-PillPopover) | function | ×5 | ×10 | Pill trigger toggling an animated panel above or below it, `children` fill the panel. | `src/frontend/components/ui/PillPopover.tsx:102-183` |
 | [`QUIET_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-QUIET_BUTTON_CLASS) | constant | ×5 | ×9 |  | `src/frontend/components/ui/controlClasses.ts:7` |
@@ -191,16 +192,16 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`TopBarSlotProvider`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlotProvider) | function | ×5 | ×10 | A scope of top-bar slots: consumers below see only the slots registered inside it, so a nested provider hides the outer… | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:24-32` |
 | [`closeView`](ui/snap-view/openViews.ts.md#interface-closeView) | function | ×5 | ×5 | Close the view's window or panel; what it shows stays. | `src/frontend/components/ui/snap-view/openViews.ts:183-187` |
 | [`useIsContentShown`](ui/snap-view/content.ts.md#interface-useIsContentShown) | function | ×5 | ×5 | Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel,… | `src/frontend/components/ui/snap-view/content.ts:49-58` |
-| [`useIsToolShown`](ui/snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front, where it need not… | `src/frontend/components/ui/snap-view/sidebarTools.ts:28-33` |
+| [`useIsToolShown`](ui/snap-view/sidebarTools.ts.md#interface-useIsToolShown) | function | ×5 | ×5 | Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front, where it need not… | `src/frontend/components/ui/snap-view/sidebarTools.ts:33-38` |
 | [`Field`](ui/Field.tsx.md#interface-Field) | function | ×4 | ×14 | Labelled form control: a small caption above `children`. | `src/frontend/components/ui/Field.tsx:11-19` |
 | [`FileTree`](ui/file-tree/FileTree.tsx.md#interface-FileTree) | function | ×4 | ×6 | Render every hierarchy level with the same indentation, disclosure, selection and action rules. | `src/frontend/components/ui/file-tree/FileTree.tsx:199-466` |
 | [`FloatingPicker`](ui/CommandPicker.tsx.md#interface-FloatingPicker) | function | ×4 | ×4 | Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See… | `src/frontend/components/ui/CommandPicker.tsx:537-546` |
 | [`ICON_BUTTON_CLASS`](ui/controlClasses.ts.md#interface-ICON_BUTTON_CLASS) | constant | ×4 | ×5 |  | `src/frontend/components/ui/controlClasses.ts:9` |
-| [`LibraryPageHead`](ui/Library.tsx.md#interface-LibraryPageHead) | function | ×4 | ×4 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:118-125` |
 | [`LibraryScroll`](ui/Library.tsx.md#interface-LibraryScroll) | function | ×4 | ×10 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:36-38` |
 | [`LibrarySearch`](ui/Library.tsx.md#interface-LibrarySearch) | function | ×4 | ×4 | The search line with the library's `actions` at its right. | `src/frontend/components/ui/Library.tsx:25-33` |
 | [`LibrarySection`](ui/Library.tsx.md#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:46-62` |
 | [`PopoverSelector`](ui/PopoverSelector.tsx.md#interface-PopoverSelector) | function | ×4 | ×4 |  | `src/frontend/components/ui/PopoverSelector.tsx:75-168` |
+| [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×4 | ×4 | The look of a switch in the row of a sidebar: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:4-8` |
 | [`SEPARATOR`](ui/ToolbarButtons.tsx.md#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
 | [`TopBarPill`](ui/top-bar/TopBar.tsx.md#interface-TopBarPill) | function | ×4 | ×41 | Group controls on a raised surface: the composer's fill and depth, no outline. Hidden when empty. `ref` serves as a… | `src/frontend/components/ui/top-bar/TopBar.tsx:194-198` |
 | [`TopBarSlot`](ui/top-bar/TopBarSlots.tsx.md#interface-TopBarSlot) | function | ×4 | ×44 | Registers the element `children` puts `ref` on as the `name` slot of the nearest provider. | `src/frontend/components/ui/top-bar/TopBarSlots.tsx:35-39` |
@@ -244,7 +245,6 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`Meter`](ui/Meter.tsx.md#interface-Meter) | function | ×2 | ×2 | Hairline bar filled to `percent`, in muted ink. | `src/frontend/components/ui/Meter.tsx:2-6` |
 | [`Placement`](ui/TreeGuides.tsx.md#interface-Placement) | interface | ×2 | ×7 | Where a row sits in the tree: its depth, whether it is its parent's last child, and which guides of the levels above… | `src/frontend/components/ui/TreeGuides.tsx:30` |
 | [`ROOT_PLACEMENT`](ui/TreeGuides.tsx.md#interface-ROOT_PLACEMENT) | constant | ×2 | ×3 |  | `src/frontend/components/ui/TreeGuides.tsx:32` |
-| [`ROW_SWITCH_CLASSES`](ui/ViewSwitch.tsx.md#interface-ROW_SWITCH_CLASSES) | constant | ×2 | ×3 | The look of a switch in the row of a sidebar: text alone, the chosen option brighter. | `src/frontend/components/ui/ViewSwitch.tsx:4-8` |
 | [`ResizeEdges`](ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be… | `src/frontend/components/ui/columnResize.tsx:72-82` |
 | [`ResizeStart`](ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:13` |
 | [`RowAction`](ui/ListRow.tsx.md#interface-RowAction) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ListRow.tsx:15-21` |
@@ -268,7 +268,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`frontTab`](ui/snap-view/content.ts.md#interface-frontTab) | constant | ×2 | ×2 | Id of the tab in front, null before there is one. | `src/frontend/components/ui/snap-view/content.ts:13` |
 | [`isRemoveRowKey`](ui/CommandPicker.tsx.md#interface-isRemoveRowKey) | function | ×2 | ×2 | A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted… | `src/frontend/components/ui/CommandPicker.tsx:185-189` |
 | [`neighbourKey`](ui/CommandPicker.tsx.md#interface-neighbourKey) | function | ×2 | ×2 | The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. | `src/frontend/components/ui/CommandPicker.tsx:192-195` |
-| [`openSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×2 | ×2 | Show the tool at `path`: where it is open already, else in the sidebar, which it opens. | `src/frontend/components/ui/snap-view/sidebarTools.ts:74-82` |
+| [`openSidebarTool`](ui/snap-view/sidebarTools.ts.md#interface-openSidebarTool) | function | ×2 | ×2 | Show the tool at `path`: where it is open already, else in the sidebar, which it opens. | `src/frontend/components/ui/snap-view/sidebarTools.ts:79-87` |
 | [`ownedViewId`](ui/snap-view/openViews.ts.md#interface-ownedViewId) | function | ×2 | ×2 | Id of the view of `kind` tab `owner` renders itself, open or not. | `src/frontend/components/ui/snap-view/openViews.ts:93-95` |
 | [`returnView`](ui/snap-view/openViews.ts.md#interface-returnView) | function | ×2 | ×3 | Give the view back to the tab that owns it, which shows it in full again. | `src/frontend/components/ui/snap-view/openViews.ts:190-192` |
 | [`roundedPageClip`](ui/top-bar/TopBarFit.tsx.md#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:61-64` |
@@ -334,7 +334,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`WorktreesIcon`](ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Hierarchy glyph: one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
 | [`closeViewsOfTab`](ui/snap-view/openViews.ts.md#interface-closeViewsOfTab) | function | ×1 | ×1 | Close the views docked in tab `tabId` and its own one, for a tab the user closes. | `src/frontend/components/ui/snap-view/openViews.ts:207-210` |
 | [`continueListOrBreakLine`](ui/composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | The line break of a markdown field: the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` |
-| [`dockInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar, in place of what it shows. | `src/frontend/components/ui/snap-view/sidebarTools.ts:55-61` |
+| [`dockInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-dockInSidebar) | function | ×1 | ×1 | Show the open view in the left sidebar, in place of what it shows. | `src/frontend/components/ui/snap-view/sidebarTools.ts:60-66` |
 | [`dockView`](ui/snap-view/openViews.ts.md#interface-dockView) | function | ×1 | ×1 | Show the open view in front in the side panel of tab `dock`, or in the left sidebar (`SIDEBAR_DOCK`), whose view before… | `src/frontend/components/ui/snap-view/openViews.ts:120-126` |
 | [`findView`](ui/snap-view/openViews.ts.md#interface-findView) | function | ×1 | ×1 | The open view of `kind` that shows `params`. | `src/frontend/components/ui/snap-view/openViews.ts:70-72` |
 | [`floatOwnView`](ui/snap-view/openViews.ts.md#interface-floatOwnView) | function | ×1 | ×1 | Take the view tab `owner` renders itself out of it into a window on top. Returns its id. | `src/frontend/components/ui/snap-view/openViews.ts:98-104` |
@@ -343,10 +343,11 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`mathRanges`](ui/composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | Every math range of the document, outside code. | `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` |
 | [`relocateViewProject`](ui/snap-view/openViews.ts.md#interface-relocateViewProject) | function | ×1 | ×1 | Point the views of project `oldSlug` at `newSlug`, also where the slug is part of the path. | `src/frontend/components/ui/snap-view/openViews.ts:213-219` |
 | [`returnClosedView`](ui/snap-view/openViews.ts.md#interface-returnClosedView) | function | ×1 | ×2 | Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays… | `src/frontend/components/ui/snap-view/openViews.ts:195-198` |
-| [`toggleToolByKey`](ui/snap-view/sidebarTools.ts.md#interface-toggleToolByKey) | function | ×1 | ×1 | What a tool's shortcut does: shows the tool, also in a shut or covered sidebar, or closes it when it is on screen. | `src/frontend/components/ui/snap-view/sidebarTools.ts:85-98` |
+| [`toggleToolByKey`](ui/snap-view/sidebarTools.ts.md#interface-toggleToolByKey) | function | ×1 | ×1 | What a tool's shortcut does: shows the tool, also in a shut or covered sidebar, or closes it when it is on screen. | `src/frontend/components/ui/snap-view/sidebarTools.ts:90-103` |
 | [`toolButton`](ui/ToolbarButtons.tsx.md#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 | [`uncoverSidebar`](ui/SidebarTakeover.tsx.md#interface-uncoverSidebar) | function | ×1 | ×1 | Opens a claimed sidebar on what lies under the claimed content, e.g. for a view just docked there. | `src/frontend/components/ui/SidebarTakeover.tsx:44-46` |
 | [`useFrontContent`](ui/snap-view/content.ts.md#interface-useFrontContent) | function | ×1 | ×1 | Of several `kinds` one overview opens: the view on screen that came to the front last, null without one. | `src/frontend/components/ui/snap-view/content.ts:30-37` |
+| [`useIsInSidebar`](ui/snap-view/sidebarTools.ts.md#interface-useIsInSidebar) | function | ×1 | ×1 | Whether the view `id` lies in the left sidebar, where it is slim. | `src/frontend/components/ui/snap-view/sidebarTools.ts:28-30` |
 | [`useOffersSidebar`](ui/SidebarTakeover.tsx.md#interface-useOffersSidebar) | function | ×1 | ×1 | Says that the app's sidebar is there to be claimed, for the component that draws it. | `src/frontend/components/ui/SidebarTakeover.tsx:49-54` |
 | [`useOpenItem`](ui/snap-view/SnapContent.tsx.md#interface-useOpenItem) | function | ×1 | ×1 | Shows an item in the tabs, for a view's content, which lies outside of them. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-160` |
 | [`useReportCovered`](ui/snap-view/content.ts.md#interface-useReportCovered) | function | ×1 | ×1 | The side panel tells whether it covers the view `id` docked in it. | `src/frontend/components/ui/snap-view/content.ts:40-46` |
@@ -355,7 +356,7 @@ Larger parts are layered on smaller ones. Dialogs sit on `ModalBackdrop.tsx`, wh
 | [`viewTabItem`](ui/snap-view/defineSnapView.ts.md#interface-viewTabItem) | function | ×1 | ×1 | What a tab shows for the view, null for one only its own tab renders. | `src/frontend/components/ui/snap-view/defineSnapView.ts:43-47` |
 | [`watchOpenViews`](ui/snap-view/openViews.ts.md#interface-watchOpenViews) | function | ×1 | ×1 | Bring back the views open before a reload and follow renamed and deleted files until the returned function runs. | `src/frontend/components/ui/snap-view/openViews.ts:237-255` |
 
-**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×95 files · ×298 uses
+**`ErrorText`** · `src/frontend/components/ui/ErrorText.tsx:5-8` · function · ×96 files · ×300 uses
 
 ```tsx
 export function ErrorText({ children, className }: { children?: ReactNode; className?: string })
@@ -363,7 +364,7 @@ export function ErrorText({ children, className }: { children?: ReactNode; class
 
 Small alert paragraph for an error message, nothing when there is none.
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×34 files · ×67 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×34 files · ×68 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
@@ -371,15 +372,7 @@ export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled
 
 Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.
 
-**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:23-27` · function · ×29 files · ×38 uses
-
-```tsx
-export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
-```
-
-Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still missing.
-
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:50-79` · function · ×29 files · ×37 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:52-84` · function · ×30 files · ×39 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {
@@ -389,7 +382,15 @@ export function StatusDot({ tone, hollow = false, large = false, share = 0, labe
 })
 ```
 
-Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. `share` (0 to 1) puts a slowly turning arc of that length around the dot, in its colour.
+Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. `share` (0 to 1) puts a slowly turning arc of that length right around the dot, in its colour; both grow and shrink together.
+
+**`LoadingPlaceholder`** · `src/frontend/components/ui/DocumentLoadState.tsx:23-27` · function · ×29 files · ×38 uses
+
+```tsx
+export function LoadingPlaceholder({ size = "panel" }: { size?: LoadStateSize })
+```
+
+Placeholder while a document loads; its data attribute tells the app shell's performance record that content is still missing.
 
 **`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:175-177` · function · ×16 files · ×34 uses
 
@@ -405,6 +406,12 @@ Modal overlay with a panel centered in the app window. Backdrop click and Escape
 - Takes focus on open unless a child already focused itself, so Escape and keys reach it
 - The panel fades and grows in, instantly under reduced motion
 - Text fields inside are filled by the window: give one a background only to make it seamless (search bar, inline editor)
+
+**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×12 files · ×15 uses
+
+```tsx
+export type StatusTone
+```
 
 **`StyledSelect`** · `src/frontend/components/ui/StyledSelect.tsx:27-77` · function · ×12 files · ×15 uses
 
@@ -422,11 +429,22 @@ export function LoadFailure({ message, onRetry, size = "panel" }: { message: Rea
 
 Load error with a Retry button.
 
-**`StatusTone`** · `src/frontend/components/ui/StatusDot.tsx:6` · type · ×11 files · ×14 uses
+**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×10 files · ×15 uses
 
 ```tsx
-export type StatusTone
+export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
+  label?: string
+  value: T
+  onChange: (value: T) => void
+  options: readonly (readonly [T, string])[]
+  className?: string
+  buttonClass?: string
+  activeClass?: string
+  inactiveClass?: string
+})
 ```
+
+A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
 
 **`Disclosure`** · `src/frontend/components/ui/Disclosure.tsx:52-91` · function · ×9 files · ×28 uses
 
@@ -489,23 +507,6 @@ A trigger and its popover menu inside one `relative` wrapper, closed by an outsi
 - On close the menu stays mounted for a short fade and sink back towards the trigger (`children` still gets `true` meanwhile), instantly under reduced motion
 - A downward menu without room below in its scroll container or the viewport opens upward instead
 
-**`ViewSwitch`** · `src/frontend/components/ui/ViewSwitch.tsx:11-36` · function · ×8 files · ×14 uses
-
-```tsx
-export function ViewSwitch<T extends string | boolean>({ label = "Show as", value, onChange, options, className = "flex gap-px rounded-md bg-surface p-0.5", buttonClass = "rounded px-2 py-0.5 text-xs transition-colors", activeClass = "bg-surface-elevated text-ink", inactiveClass = "text-ink-subtle hover:text-ink" }: {
-  label?: string
-  value: T
-  onChange: (value: T) => void
-  options: readonly (readonly [T, string])[]
-  className?: string
-  buttonClass?: string
-  activeClass?: string
-  inactiveClass?: string
-})
-```
-
-A segmented switch: one `aria-pressed` button per option, the one matching `value` styled `activeClass`.
-
 **`PRIMARY_BUTTON_CLASS`** · `src/frontend/components/ui/controlClasses.ts:5` · constant · ×7 files · ×8 uses
 
 ```ts
@@ -539,7 +540,7 @@ export function navigateView(id: string, params: Partial<SnapParams>)
 
 Point the view at something else of its kind; its content stays mounted.
 
-**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×10 uses
+**`showContent`** · `src/frontend/components/ui/snap-view/content.ts:16-18` · function · ×7 files · ×11 uses
 
 ```ts
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string
@@ -622,7 +623,7 @@ export function usePillPopover(onClose: () => void = closeNothing): PillPopoverS
 
 Open state of a `PillPopover`: a press outside its trigger and panel or Escape closes it, closing puts focus inside the panel back on the trigger, then runs `onClose`.
 
-**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:17` · constant · ×5 files · ×11 uses
+**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:17` · constant · ×5 files · ×12 uses
 
 ```tsx
 export const LIBRARY_ICON_CLASS
@@ -637,6 +638,14 @@ export function LibraryNote({ children }: { children: ReactNode })
 ```
 
 A quiet line in place of cards, e.g. "No matches".
+
+**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:118-125` · function · ×5 files · ×5 uses
+
+```tsx
+export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
+```
+
+The top row of a card's page: where the page belongs and its actions.
 
 **`PickerGroup`** · `src/frontend/components/ui/CommandPicker.tsx:32` · interface · ×5 files · ×7 uses
 
@@ -762,7 +771,7 @@ export function useIsContentShown(id: string): boolean
 
 Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel, where it need not refresh.
 
-**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:28-33` · function · ×5 files · ×5 uses
+**`useIsToolShown`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:33-38` · function · ×5 files · ×5 uses
 
 ```ts
 export function useIsToolShown(id: string): boolean
@@ -799,14 +808,6 @@ Picker opened without a trigger (a shortcut): the list docks under the top bar's
 ```ts
 export const ICON_BUTTON_CLASS
 ```
-
-**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:118-125` · function · ×4 files · ×4 uses
-
-```tsx
-export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
-```
-
-The top row of a card's page: where the page belongs and its actions.
 
 **`LibraryScroll`** · `src/frontend/components/ui/Library.tsx:36-38` · function · ×4 files · ×10 uses
 
@@ -847,6 +848,14 @@ export function PopoverSelector<T>({
   onReorderCategories, footer, switcher, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
 }: PopoverSelectorProps<T>)
 ```
+
+**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:4-8` · constant · ×4 files · ×4 uses
+
+```tsx
+export const ROW_SWITCH_CLASSES
+```
+
+The look of a switch in the row of a sidebar: text alone, the chosen option brighter.
 
 **`SEPARATOR`** · `src/frontend/components/ui/ToolbarButtons.tsx:8` · constant · ×4 files · ×9 uses
 
@@ -1251,14 +1260,6 @@ Where a row sits in the tree: its depth, whether it is its parent's last child, 
 export const ROOT_PLACEMENT: Placement
 ```
 
-**`ROW_SWITCH_CLASSES`** · `src/frontend/components/ui/ViewSwitch.tsx:4-8` · constant · ×2 files · ×3 uses
-
-```tsx
-export const ROW_SWITCH_CLASSES
-```
-
-The look of a switch in the row of a sidebar: text alone, the chosen option brighter.
-
 **`ResizeEdges`** · `src/frontend/components/ui/columnResize.tsx:72-82` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -1467,7 +1468,7 @@ export function neighbourKey(list: PickerKeyContext, key: string): string | unde
 
 The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed.
 
-**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:74-82` · function · ×2 files · ×2 uses
+**`openSidebarTool`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:79-87` · function · ×2 files · ×2 uses
 
 ```ts
 export function openSidebarTool(tool: SnapViewKind, path: string)
@@ -2065,7 +2066,7 @@ export function continueListOrBreakLine(view: EditorView): boolean
 
 The line break of a markdown field: the next item in a list, else a new line.
 
-**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:55-61` · function · ×1 files · ×1 uses
+**`dockInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:60-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function dockInSidebar(id: string)
@@ -2137,7 +2138,7 @@ export function returnClosedView(owner: string)
 
 Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays there.
 
-**`toggleToolByKey`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:85-98` · function · ×1 files · ×1 uses
+**`toggleToolByKey`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:90-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function toggleToolByKey(tool: SnapViewKind)
@@ -2166,6 +2167,14 @@ export function useFrontContent(kinds: readonly string[]): OpenView | null
 ```
 
 Of several `kinds` one overview opens: the view on screen that came to the front last, null without one.
+
+**`useIsInSidebar`** · `src/frontend/components/ui/snap-view/sidebarTools.ts:28-30` · function · ×1 files · ×1 uses
+
+```ts
+export function useIsInSidebar(id: string): boolean
+```
+
+Whether the view `id` lies in the left sidebar, where it is slim.
 
 **`useOffersSidebar`** · `src/frontend/components/ui/SidebarTakeover.tsx:49-54` · function · ×1 files · ×1 uses
 

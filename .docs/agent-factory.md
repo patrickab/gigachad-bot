@@ -642,8 +642,9 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A flat overview (`brainstormOverview.ts`, contract brainstorm-overview): one card per idea and per plan, shown once,
     in the groups Planning (Needs you, Ideas, Parked), Building and Landed; above them the Decide section with all that waits on the owner
   - Idea and plan refer to each other by name, never by nesting; a click on a reference opens that card's document
-  - A plan's card holds its tree (`PlanTree.tsx`): specifications, their tasks and agents with time and cost; an agent's row opens its page
-  - A card's title opens its document (`BrainstormDocument.tsx`) beside the tab: texts, questions, decisions, points, feedback
+  - A plan's card holds its tree (`PlanTree.tsx`); in the sidebar without token figures and timeline (`SlimTreeContext`)
+  - A press on a started plan or a part of it opens the plan's page (`FactoryItemPage.tsx`) there as Tree (`PlanTree.tsx`) or Graph (`planGraph/`, per device, Graph first). The graph also draws the plans linked to it
+    - An idea or a plan not yet started opens as its document (`BrainstormDocument.tsx`), the page's Details: texts, questions, decisions, points, feedback
     and the chain of records a plan came from
   - The accent dot only marks what needs the owner
   - The owner renames, edits texts in place, deletes (cards and question, decision, specification lines) and parks or
@@ -652,11 +653,9 @@ A task keeps the settings it started with; a wave resolves its settings once at 
   - A Local/Global switch lists the session's own work (default) or every session's in the repo, also records without an
     owner; the core refuses changes to another session's record, except parking and unparking
     an idea or plan, and deleting an idea, which stays with its session
-  - A Tree/Graph switch (per device, Graph first) shows the plans in scope as this list or as a graph (`planGraph/`) that opens
-    plans into waves and tasks; an answer without `work` (older release) has only the list
+  - An icon at the top opens the graph of all plans in scope (`FactoryGraphPage.tsx`): a first press on a card lights its links, the next opens its page; an answer without `work` (older release) has no graph
     - A wave's link to a wave of another plan is drawn between the two, and ends at the plan's card where that plan is closed
   - A card's page (`FactoryItemPage.tsx`) also tells its state, links and agents and answers its open decisions; a figure the factory does not know reads "unknown"
-  - In Graph the Decide section starts closed, with its count; ideas and fast-lane tasks are only in Tree
   - Every open question has an `Answer` field: Enter records a decision by the user from the question and its ideas
     (first line the title, the rest the text), Shift+Enter a newline, Esc clears, blur keeps the draft
   - A plan not yet started has an `Approve` button and an `architect` switch; once approved the switch is fixed and

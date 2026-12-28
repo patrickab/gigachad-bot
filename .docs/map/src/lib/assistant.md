@@ -1,8 +1,8 @@
 # `src/lib/assistant`
 
-Gives the plain chat its tools, such as web search, research and plots, and the sandbox they run code in.
+Gives the plain chat its tools and skills, and draws the plots that chats and agent threads show.
 
-This is for chats with a language model, as opposed to agent threads, which run in the agent engine. A turn may call at most one tool and then answers with its result; the package also releases what deleted chats leave behind.
+A plain chat is a conversation with a language model, as opposed to an agent thread, which runs in the agent engine. Its tools are gigachad's agent tools: `chat_tools.py` lists and calls them over genai-host's chat route, and `toolcalling.py` offers them to the model, runs the calls it makes, up to a fixed number per answer, and lets it answer in text. `plots.py` runs a model-written script in a disposable sandbox to get a Plotly figure and `plot_image.py` draws a figure or a diagram as a still image or PDF, both also for the agent threads' routes. `sandbox_files.py` stores a chat's plot files, and `chat_cleanup.py` releases what deleted chats leave behind.
 
 ## Parent
 

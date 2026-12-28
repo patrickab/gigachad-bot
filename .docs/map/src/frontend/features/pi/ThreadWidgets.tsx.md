@@ -21,7 +21,7 @@ State:
 
 Facts:
 - A panel tab draws only the newest version of a widget
-- A part opens by itself only when its timestamp is later than the mount and the user is looking at the thread
+- A widget version or file opens by itself only when it arrives after the parts the thread was loaded with, while its app tab is active and the page visible
 - A failed error report is dropped silently
 - The file preview is loaded on demand, which keeps Neovim and the notebook sync out of the start page's bundle
 

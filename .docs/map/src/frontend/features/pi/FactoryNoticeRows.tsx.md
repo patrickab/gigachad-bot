@@ -1,6 +1,19 @@
 # `src/frontend/features/pi/FactoryNoticeRows.tsx`
 
-The factory's notices that woke a thread (`contextInjected` items of its tool server, read by…
+The one transcript row for factory notices that arrived together, opening to what each of them says.
+
+Consumes:
+- Factory notices already parsed into title, facts, rows and body
+- Holding the row's place on screen, shared with the pruned-context rows
+
+Provides:
+- A merged wave's summary shows below the row without a click
+
+State:
+- Whether a row of one notice was opened, so its first notice stays open
+
+Facts:
+- One notice and several share the outer `Disclosure`, so a notice being read stays open when the next one joins
 
 ## Directory
 

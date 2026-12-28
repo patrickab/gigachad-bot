@@ -2,7 +2,7 @@
 
 GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
 
-The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in a Linux desktop window or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code, and `perf/` records how long the app's work takes and reports where time goes.
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in its native app on Linux, Windows or Android, or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code, as do the contracts, the schemas by which an agent hands over its result; `perf/` records how long the app's work takes and reports where time goes.
 
 One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
@@ -36,15 +36,15 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── .gitattributes                                The Windows app build runs these from its checkout, where Git would turn the line ends into CRLF
 ├── .githooks/                                    Git hooks of the repository: stops a commit whose generated frontend API types lag behind the backend.
 │   └── pre-commit                                Git hook that refuses a commit whose generated frontend API types lag behind the backend's API schema.
-├── .github/                                      GitHub's settings for this repository: publishing the Linux desktop app and weekly dependency updates.
+├── .github/                                      GitHub's settings for this repository: publishing the app for Linux, Windows and Android and dependency updates.
 │   ├── actions/                                  ?
 │   │   └── app-toolchain/                        ?
 │   │       └── action.yml                        What each app build of .github/workflows/desktop.yml needs beside its system packages: Rust and the Tauri CLI in the…
 │   ├── dependabot.yml                            Schedules weekly dependency update pull requests for the Python projects, the frontend and the bun workspace.
 │   ├── scripts/                                  ?
 │   │   └── publish-app.sh                        Publishes one built app to the rolling release: publish-app.sh <built file> <asset name> <manifest> <built file>.sig…
-│   └── workflows/                                GitHub automation that builds and publishes the Linux desktop app whenever its code or the frontend changes on master.
-│       └── desktop.yml                           Builds the Linux desktop app as a signed AppImage and publishes it as the update installed apps pick up.
+│   └── workflows/                                GitHub automation that builds the app for Linux, Windows and Android and publishes the updates installed apps fetch.
+│       └── desktop.yml                           Builds the desktop and phone apps for Linux, Windows and Android and publishes them as updates for installed apps.
 ├── .gitignore                                    Lists what git leaves out: local data, credentials, dependencies, build output and tool state.
 ├── .gitmodules                                   Declares the repository's one git submodule: the ambient backdrop package the frontend uses.
 ├── .python-version                               Pins the Python version used for the repository's virtual environment to 3.12.
@@ -199,7 +199,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── memory/                               HTTP access for the app's Memory window, where the user browses and edits what the assistant remembers about them.
 │   │   │   └── routes.ts                         HTTP routes of the app's Memory window: browse, read and edit the user's long-term memory topics.
 │   │   ├── server.ts                             Starts genai-host, the local service that gives the backend models, agent threads, agent tools and memory.
-│   │   ├── tools/                                The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
+│   │   ├── tools/                                The tools gigachad gives its agents (browser, terminal, web search, notes, memory and more) and the server for them.
 │   │   │   ├── backend.ts                        The one authenticated request function by which genai-host calls the Python backend, and the store of typed-in secrets.
 │   │   │   ├── browser.ts                        The agent tool that drives a thread's own Chrome browser: navigate, click, read pages and take screenshots.
 │   │   │   ├── browserSessions.ts                Runs one headless Chrome per agent thread through agent-browser: start, control hand-over, idle release, clean-up.
@@ -241,11 +241,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── index.ts                          The entry of agent-catalogues: finds and downloads what the store offers, for genai-host to install into…
 │   │   │   ├── marketplaces.ts                   The agent and skill catalogues read from marketplace repositories on GitHub, cached below `cacheDirectory`.
 │   │   │   ├── marketplaces/                     ?
-│   │   │   │   ├── download.ts                   Puts what a marketplace offers into a folder of its own below the system's temp folder, ready for the library.
-│   │   │   │   ├── git.ts                        Runs git for the marketplace catalogues and reads what it answers.
-│   │   │   │   ├── marketplace.ts                Reads `.claude-plugin/marketplace.json` of one repository copy: which plugins and skills it offers, and where each lies.
-│   │   │   │   └── repositoryCache.ts            Keeps a local copy of a GitHub repository's present state, shared by all processes that use one cache directory.
-│   │   │   ├── mcpRegistry.ts                    The searched catalogue of the connectors in the MCP registry (registry.modelcontextprotocol.io, API v0.1).
+│   │   │   │   ├── download.ts                   Puts an offered agent or skill into a temp folder for the library, refusing what is incomplete or unsafe.
+│   │   │   │   ├── git.ts                        Runs git on repositories of strangers, cut off from the user's and machine's settings and limited to https.
+│   │   │   │   ├── marketplace.ts                Reads a marketplace repository's plugin list into the agents and skills it offers, refusing unusable ones.
+│   │   │   │   └── repositoryCache.ts            Keeps a local copy of a GitHub repository's present state, shared by all processes using one cache folder.
+│   │   │   ├── mcpRegistry.ts                    The searchable catalogue of connectors from the public MCP registry.
 │   │   │   ├── types.ts                          Public types of agent-catalogues: what a source of the store offers (`CatalogueEntry`), the content it delivers for…
 │   │   │   └── vendorConnectors.ts               The hand-picked catalogue of connectors: remote MCP servers that the vendor of a service runs itself and that programs…
 │   │   └── tsconfig.json                         ?
@@ -381,7 +381,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── store-test-kit.ts             Test helper that fills and reads memory stores directly on disk.
 │   │   │   │   ├── store.ts                      The factory's access to memory stores, where plans, briefs and their facts are kept.
 │   │   │   │   ├── thread-record.ts              Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's…
-│   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums.
+│   │   │   │   └── util.ts                       Small helpers shared by the whole factory: its error type, undo reporting, id lookup, text formats and usage sums.
 │   │   │   ├── central-worktree/                 ?
 │   │   │   │   ├── central-test-kit.ts           Makes a central branch of any kind in a test's temporary repository, for rule cases that run against all three…
 │   │   │   │   ├── central.ts                    Defines what a central branch is and how the kinds that use one (plan, wave, chat workspace) differ.
@@ -588,19 +588,19 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── workspace-turns.ts            Marks which agent sessions work in a workspace right now, so no sync, landing or release interferes with them.
 │   │   │       └── workspaces.ts                 Stores, opens, renames and releases workspaces: long-lived worktrees for agents outside the factory.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking the agent factory's source and scripts.
-│   ├── completion-bridge/                        Package that runs the app's chat completions through Pi or OMP, and its model list and provider quota through Pi.
-│   │   ├── README.md                             Guide to the completion-bridge package: its entries, routing, how the two adapters differ and how to add one.
+│   ├── completion-bridge/                        Package that runs the app's chat completions, model list and provider quota through Pi's model library and logins.
+│   │   ├── README.md                             Guide to the completion-bridge package: its entries, how to call a bridge and how to add an adapter.
 │   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          Package manifest of completion-bridge: its four public entries, dependencies and check scripts.
-│   │   ├── src/                                  Runs chat completions for genai-host behind one interface, whichever engine (Pi or OMP) answers the model call.
+│   │   ├── src/                                  Runs chat completions for genai-host behind one interface, through Pi's model library and logins.
 │   │   │   ├── conformance/                      Shared test suite that every chat-completion adapter must pass, so that adapters stay interchangeable.
 │   │   │   │   ├── index.ts                      Shared test suite that every chat-completion adapter must pass, run against a scripted fake provider.
 │   │   │   │   └── subject.ts                    Defines the fake-provider setup an adapter must supply to run the shared adapter test suite.
-│   │   │   ├── contract.ts                       Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
-│   │   │   ├── index.ts                          Main entry of completion-bridge: the engine-neutral contract and the router between the adapters.
+│   │   │   ├── contract.ts                       Defines what a chat-completion adapter must offer: request and answer shapes, operations and the error type.
+│   │   │   ├── index.ts                          Main entry of completion-bridge: passes on the engine-neutral contract of chat completions and nothing else.
 │   │   │   └── pi/                               Adapter that serves chat completions, the model list and subscription quotas through Pi's model library and logins.
 │   │   │       ├── apiCreditsExtension.ts        Pi extension of gigachad's agents (chat threads and factory agents): a call refused for its limit goes on, on another…
-│   │   │       ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library.
+│   │   │       ├── completions.ts                Runs one chat completion, streamed or whole, through Pi's model library and repeats it past a used-up allowance.
 │   │   │       ├── index.ts                      Adapter that serves completions, the model list and provider quotas through Pi's own runtime and logins.
 │   │   │       ├── models.ts                     Lists and looks up the models the app may use through Pi, limited to the allowed providers.
 │   │   │       ├── pi-usage-meters.d.ts          Hand-written types for the two quota helpers taken from the plain-JavaScript package pi-usage-meters.
@@ -691,8 +691,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── agentDir.ts                   Builds a private Pi config directory per session, so Pi loads only what the session's agent definition allows.
 │   │   │   │   ├── catalogue.ts                  Index of all Pi sessions on disk: finds each session's file and reads its title, model, times and last turn state.
 │   │   │   │   ├── client.ts                     Client of the background Pi service: connects by unix socket, starts or replaces the service, calls it, reads events.
-│   │   │   │   ├── connectorLogins.ts            The connector logins of Pi (contract `wave-agent-library-specification-237`): `ConnectorLogins` for the program that…
-│   │   │   │   ├── connectorSignIn.ts            Signs the owner in to a connector and answers the login, which `connectorLogins.ts` stores: with a key, or in the…
+│   │   │   │   ├── connectorLogins.ts            Keeps the sign-ins to MCP servers in the login file shared with Pi and sends requests with them.
+│   │   │   │   ├── connectorSignIn.ts            Obtains a new login for an MCP server from the owner, by a key or in the browser.
 │   │   │   │   ├── contextEdits.ts               Turns Pi's records of folded or pruned context into transcript items that show what was summarized away.
 │   │   │   │   ├── definition.ts                 Checks whether Pi can run an agent definition exactly as written and resolves it into the parts a launch needs.
 │   │   │   │   ├── engine.ts                     The Pi implementation of the common agent engine interface, forwarding every operation to the background Pi service.
@@ -701,18 +701,18 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ids.ts                        Encodes and decodes the Pi engine's ids for turns, checkpoints and images, and makes the ids of message items.
 │   │   │   │   ├── index.ts                      Public entry of the Pi adapter: connects a program to the Pi service and offers Pi's logins.
 │   │   │   │   ├── launch.ts                     Works out the command line, environment and folder for starting a session's Pi process with only its allowed resources.
-│   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived or pinned, in one file of the service's state dir.
-│   │   │   │   ├── mcpAuthFile.ts                Pi's store of MCP logins, `mcp-auth.json` in the user's agent dir, shared with every Pi of that dir.
+│   │   │   │   ├── marks.ts                      Stores which Pi sessions are archived, pinned or hidden, in one file of the service's state dir.
+│   │   │   │   ├── mcpAuthFile.ts                Reads and writes the file of MCP logins that is shared with every Pi of the user's agent dir.
 │   │   │   │   ├── piExtension.ts                Pi extension the service loads into its Pi processes to mark turns, inject context, rewind and ask side questions.
 │   │   │   │   ├── piProcess.ts                  Runs one Pi process: sends it JSON commands, passes on its events, measures its resource use and shuts it down.
 │   │   │   │   ├── properLockfile.d.ts           The part of `proper-lockfile` that `mcpAuthFile.ts` uses: the package ships no types.
-│   │   │   │   ├── providerLogins.ts             The login kinds over Pi's model providers (contracts `sign-in`, `pi-provider-logins`, `claude-account`): `provider`,…
+│   │   │   │   ├── providerLogins.ts             Signs the owner in to Pi's model providers, and to a further Claude subscription whose login goes to the caller.
 │   │   │   │   ├── runHooks.ts                   Runs a program's callbacks on a Pi session: at a run's end, as usage grows, before tool calls and between steps.
 │   │   │   │   ├── service/                      The background service that runs Pi agent sessions and serves them to applications over a local socket.
 │   │   │   │   │   ├── btw.ts                    Asks a Pi session's model a side question with the session's whole context, without adding to its conversation.
 │   │   │   │   │   ├── checkpoints.ts            Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn.
 │   │   │   │   │   ├── commands.ts               Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name.
-│   │   │   │   │   ├── connectorRelay.ts         The connector relay of the Pi service: one loopback HTTP server through which sessions reach every MCP server with a…
+│   │   │   │   │   ├── connectorRelay.ts         Lets agent sessions reach MCP servers that need a login without any session holding the login.
 │   │   │   │   │   ├── contextEdits.ts           Declares that Pi sessions report folded and pruned context as transcript items.
 │   │   │   │   │   ├── contextUsage.ts           Answers how full a session's context window is and what fills it, and announces changes.
 │   │   │   │   │   ├── dialogs.ts                Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers.
@@ -745,9 +745,9 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── stepHooks.ts              Holds an agent's run after each tool step until a connected client decides whether it continues or stops.
 │   │   │   │   │   ├── structuredOutput.ts       Declares that Pi sessions can answer a message in a requested output schema.
 │   │   │   │   │   ├── toolHooks.ts              Holds an agent's tool calls until a client allows or denies them.
-│   │   │   │   │   ├── toolLimit.ts              Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and…
+│   │   │   │   │   ├── toolLimit.ts              Takes the sessions and setups whose agent definition limits its tools.
 │   │   │   │   │   ├── turnControl.ts            Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt.
-│   │   │   │   │   ├── visibility.ts             Operation group of a session's visibility (capability `visibility`): the calls that bring one into the service.
+│   │   │   │   │   ├── visibility.ts             Sets a session's visibility, and creates, forks and lists sessions with one.
 │   │   │   │   │   └── writerLock.ts             Makes those who write a session file under its lock take turns and refuses sessions open in another Pi.
 │   │   │   │   ├── sessionFile.ts                Parses a Pi session file into its header and entries and picks out the conversation branch that is active.
 │   │   │   │   ├── shellDescriptionExtension.ts  Adds a short description input to the shell tool of engine sessions, so clients can title each command.
@@ -755,11 +755,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── toolHookExtension.ts          Pi extension that holds a session's tool calls until the service allows them, for sessions with an approval hook.
 │   │   │   │   ├── transcriptItems.ts            Turns a Pi conversation into turns, transcript items and model requests, alike for stored files and live streaming.
 │   │   │   │   └── wire/                         What the Pi client and the background Pi service agree on: operations, message format, socket path and launch settings.
-│   │   │   │       ├── operations.ts             The operations a Pi service answers, declared once for both sides: per operation group its service methods, each with…
-│   │   │   │       ├── paths.ts                  Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
+│   │   │   │       ├── operations.ts             Declares every method the Pi service answers, with its input, output and the abilities it gives.
+│   │   │   │       ├── paths.ts                  Where the Pi service keeps its files and where its socket lies.
 │   │   │   │       ├── protocol.ts               Defines the message format between the background Pi service and its clients: one JSON frame per line on a socket.
-│   │   │   │       ├── serviceLaunch.ts          How a client starts a Pi service: the JSON argument `client.ts` passes to `service/main.ts`. Types only. Resolved paths…
-│   │   │   │       └── sourceFingerprint.ts      The fingerprint of the sources a Pi service runs: `service/main.ts` takes it at the service's start, `client.ts`…
+│   │   │   │       ├── serviceLaunch.ts          The settings a client passes to start a Pi service.
+│   │   │   │       └── sourceFingerprint.ts      Fingerprints the sources a Pi service runs, to tell a service from other sources apart.
 │   │   │   ├── places/                           Works out an agent thread's full setup by merging global, role, project, agent and per-thread settings.
 │   │   │   │   ├── expandHome.ts                 Expands a leading `~` in a path to the home directory.
 │   │   │   │   ├── layer.ts                      Defines the common in-memory shape every source of agent settings is read into before the sources are merged.
@@ -789,16 +789,16 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── types.ts                      Types of the tool server kit: how a consumer defines tools, starts the server and grants threads access.
 │   │   │   └── values.ts                         Small shared helpers of harness-bridge: checking values, lenient JSON parsing and paging through lists.
 │   │   └── tsconfig.json                         TypeScript settings for type-checking harness-bridge's source and tests.
-│   ├── machine-settings/                         Package that answers what differs per machine, such as its name and core limits, from one optional settings file.
+│   ├── machine-settings/                         Package that answers what differs per machine, such as its core limits, and whether it is short of CPU or memory.
 │   │   ├── README.md                             ?
 │   │   ├── bunfig.toml                           A temp folder of the run's own, removed with it.
 │   │   ├── package.json                          ?
 │   │   ├── src/                                  Source of the machine settings reader and its command, plus the temp-folder preload of the repository's bun tests.
-│   │   │   ├── command.ts                        The command behind `scripts/machine-settings.sh`: prints this machine's effective settings.
-│   │   │   ├── entries.ts                        The one declaration of the machine file's entries: what each accepts and what it is when the file leaves it out.
+│   │   │   ├── command.ts                        The command shell and Python callers use to read this machine's settings and whether it is scarce.
+│   │   │   ├── entries.ts                        Declares every setting of the machine file: what it accepts and its value when the file leaves it out.
 │   │   │   ├── index.ts                          What TypeScript callers get of this machine's settings: the values, their sources and the error of a refused file.…
 │   │   │   ├── reader.ts                         Reads the machine file and answers every entry's effective value and source.
-│   │   │   └── test-run-folder.ts                Preload of every `bun test` run (the `bunfig.toml` of each folder with bun tests, and the root's): the run gets a…
+│   │   │   └── test-run-folder.ts                Preload of `bun test` that gives each run its own temp folder and removes it with the processes left behind.
 │   │   └── tsconfig.json                         ?
 │   ├── memory-store/                             Package for what agents remember: file-based memory, repository map, memory about the user, exploration findings.
 │   │   ├── .gitignore                            Keeps run output and installed dependencies of the memory-store package out of git.
@@ -835,7 +835,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── records.ts                    Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep.
 │   │   │   │   ├── report-tool.ts                Defines the `report_finding` tool: its categories, parameter schema and the checks of a call's arguments.
 │   │   │   │   ├── report.ts                     Renders the findings of a repository search as a Markdown report and as a short overview to decide from.
-│   │   │   │   └── reported.ts                   The rules for findings that agents report while working on something else, kept in one log per repository: what a…
+│   │   │   │   └── reported.ts                   Decides what a finding reported during other work does to those already held, and which findings are outdated.
 │   │   │   ├── index.ts                          Public entry of the memory-store library: memory stores, logs, rendering, page sync and file locks.
 │   │   │   ├── lock.ts                           File locks that let only one process at a time write to a memory store or log.
 │   │   │   ├── log/                              Append-only logs for data several agents edit: keeps who changed what and why, and replays the current state.
@@ -879,7 +879,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── repository.ts             Decides which repository a repo-map command means when given a name or a path.
 │   │   │   │   │   ├── test-support.ts           Test helpers that run the `repo-map` command, as a separate process or inside the test, and capture its output.
 │   │   │   │   │   └── visualize.ts              The default `repo-map` command: serves the map viewer in the browser or exports it as a static copy.
-│   │   │   │   ├── deploy/                       Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
+│   │   │   │   ├── deploy/                       Service and launch script that keep the map viewer running permanently on a host, reachable over Tailscale.
 │   │   │   │   │   ├── repo-map-explorer.service  systemd user service that keeps the map viewer running for access over the Tailscale network.
 │   │   │   │   │   └── run-repo-map-explorer.sh  Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
 │   │   │   │   ├── explore/                      Runs agents that explore a repository for problems and check what was found, and remembers their jobs across aborts.
@@ -925,10 +925,10 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── pages.ts                  Builds the text of every markdown page of a repository's rendered map: the module map, one per directory and file.
 │   │   │   │   │   └── render.ts                 Writes a repository's map as markdown files into an output directory, by default the repository's `.docs`.
 │   │   │   │   ├── scouting/                     The shared kit for giving work to scouts, the read-only agents that write, check and explore a repository's map.
-│   │   │   │   │   ├── directory-views.ts        What a scout that writes or checks overviews is shown of a directory: its view text, the text's estimated tokens and…
+│   │   │   │   │   ├── directory-views.ts        Prepares what a scout that writes or checks overviews is shown of each directory, and groups directories by size.
 │   │   │   │   │   ├── job-log.ts                The append-only log of agent jobs in a map's store, each open until its result is filled in.
-│   │   │   │   │   ├── measure.ts                Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
-│   │   │   │   │   ├── pack.ts                   Packs a group's files for a scout: a header of each file's repo-map content hash, then Repomix's xml pack, delivered as…
+│   │   │   │   │   ├── measure.ts                Measures how many tokens each file takes, to group files for scouts, and applies a run's path scope.
+│   │   │   │   │   ├── pack.ts                   Writes the files a scout (read-only agent) is to read as parts small enough for one read each.
 │   │   │   │   │   ├── report-block.ts           Reads the JSON block a map scout ends its report with and checks the values in it.
 │   │   │   │   │   ├── report-lines.ts           The lines every scouting pass words alike in the listing of a dry run and in the report of a run (pure).
 │   │   │   │   │   ├── scout-rounds.ts           Starts the factory's scouts for a pass, waits for them, checks what each did and retries missed work once.
@@ -968,7 +968,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │       ├── server.ts                 The map viewer's local web server: serves the page, its assets and the map data of every known, available repository.
 │   │   │   │       ├── styles.css                The map viewer's base stylesheet: light and dark design tokens, page layout, top bar, start page and messages.
 │   │   │   │       └── types.ts                  Defines the data shapes the map viewer's server, static copy and browser code exchange.
-│   │   │   ├── slot-pool.ts                      The one slot queue (`memory-store/slot-pool`): the factory's pi-slots and reading folders and the merge queues are…
+│   │   │   ├── slot-pool.ts                      A queue through which processes share a limited number of slots, coordinated by files in one folder.
 │   │   │   ├── store/                            Library that keeps agents' memories as files on disk: finds, checks, reads and changes them safely.
 │   │   │   │   ├── index.ts                      Public surface of the memory store: which reading, listing and writing operations the rest of the package may use.
 │   │   │   │   ├── memory.ts                     Defines the memory file format: strict parsing, stable JSON output, fact ids, timestamps and which facts are live.
@@ -1042,7 +1042,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ├── run-pi-engine.sh                              Starts the Pi engine: the long-lived service that holds the running coding-agent process of every thread.
 ├── run-preview-gate.sh                           Starts the shared preview gate, through which a browser reaches the app previews of factory tasks and sessions.
 ├── run.sh                                        Starts the whole development stack with one command: agent engine, genai-host, preview gate, backend, frontend.
-├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI, copied types, test temp folders.
+├── scripts/                                      Maintenance and helper scripts: databases, machine settings and jobs, the web UI and the factory's published types.
 │   ├── compact_stored_data.py                    Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 │   ├── compress_ui.py                            Prepares a freshly built web UI for transfer by writing compressed copies of its files before a deploy serves it.
 │   ├── dev-db-from-prod.sh                       Replaces the development database with a copy of production's, to try things on real data.
@@ -1075,7 +1075,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── SKILL.md                              ?
 │   └── gigachad-plugin/                          Skill that teaches coding agents to write a gigachad plugin: a page with live data for one project.
 │       └── SKILL.md                              Instructions for agents on writing a gigachad plugin: a page with live data for one project.
-├── src/                                          The app's source: Python backend and its libraries, web frontend, Linux desktop app and the diagram service.
+├── src/                                          The app's source: Python backend and its libraries, web frontend, native app and the diagram service.
 │   ├── backend/                                  The Python web server behind the app: its web API, access checks, live sync and helper processes.
 │   │   ├── __init__.py                           Empty file that makes the backend folder an importable Python package.
 │   │   ├── http_plumbing.py                      Shared HTTP helpers of the backend: error mapping, event streams, image decoding, content policy, caching, compression.
@@ -1160,7 +1160,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── tsconfig.json                         TypeScript settings of the diagram service, type-check only since Node runs the sources directly.
 │   │   └── workspace.ts                          Loads a diagram workspace from in-memory sources and links each element and view to its place in the source.
 │   ├── config.py                                 Backend settings from the environment: storage folders, allowed browser origins, deployment mode and model keys.
-│   ├── desktop/                                  The Linux desktop app: a native window around the web frontend, with notifications and self-updates.
+│   ├── desktop/                                  The app for Linux, Windows and Android: a native window around the web frontend, with notifications and self-updates.
 │   │   ├── .gitignore                            Keeps the desktop app's build output and generated Tauri schemas and permissions out of git.
 │   │   ├── Cargo.toml                            Rust package manifest of the app for Linux, Windows and Android: Tauri, its plugins and the release profile.
 │   │   ├── build-appimage.sh                     Builds the AppImage with the GStreamer plugins WebKitGTK needs: build-appimage.sh <tauri CLI command> mise exec --…
@@ -1219,13 +1219,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── gradlew.bat                   ?
 │   │   │       └── settings.gradle               ?
 │   │   ├── mise.toml                             Pins the Rust and Tauri CLI versions the desktop app is built with, installed by `mise install`.
-│   │   ├── src/                                  The native program of the Linux desktop app: one window around the web frontend, with app updates and a dev/prod mode.
+│   │   ├── src/                                  The native program of the app for Linux, Windows and Android: one window around the web frontend, with app updates.
 │   │   │   ├── android.rs                        ! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update. !…
 │   │   │   ├── dev_mode.rs                       ! Dev mode's window: it loads the server origin itself, after a probe of its root (contract desktop-mode; desktop…
 │   │   │   ├── lib.rs                            ! The app on Linux, Windows and Android: opens its one window in the stored mode and registers the plugins and app !…
-│   │   │   ├── main.rs                           Starts the Linux desktop app: registers native plugins and commands and opens its one window.
-│   │   │   ├── mode.rs                           Decides whether the desktop app shows its bundled frontend or a server's live page, and stores that choice.
-│   │   │   └── updates.rs                        Lets the desktop app check for a newer release and install it, on request of the frontend.
+│   │   │   ├── main.rs                           Entry point of the app's desktop program, which only starts the app defined in the crate's library.
+│   │   │   ├── mode.rs                           Stores whether the app shows its bundled frontend or a server's live page, and opens its window accordingly.
+│   │   │   └── updates.rs                        Lets the app check for a newer release and install it, on request of the frontend.
 │   │   ├── tauri.android.conf.json               ?
 │   │   ├── tauri.conf.json                       Main configuration of the desktop app: window, bundled frontend, update source and Linux packages.
 │   │   └── tauri.windows.conf.json               ?
@@ -1263,7 +1263,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── file/                         The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/file` that shows one file full screen: a canvas attachment or a file of a mounted folder
 │   │   │   │   ├── files/                        ?
-│   │   │   │   │   └── page.tsx                  The phone's files channel `/m/files` (contract mobile-ui): the mounted folders and projects, with `?path=` one folder,…
+│   │   │   │   │   └── page.tsx                  The phone's files page: the mounted folders and projects, one folder or one project's documents
 │   │   │   │   ├── layout.tsx                    The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs it to the home screen.
 │   │   │   │   ├── new/                          ?
 │   │   │   │   │   └── page.tsx                  The phone page `/m/new` that starts a new agent session, chat or factory task.
@@ -1271,11 +1271,11 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── sessions/                     The phone page `/m/sessions`: the phone UI's start screen, listing agent sessions and chats together, with search.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/sessions` that lists agent sessions and chats together, with search.
 │   │   │   │   ├── task/                         ?
-│   │   │   │   │   └── page.tsx                  The phone's factory task `/m/task?repo=<path>&id=<task id>` (contract mobile-ui): one task in `TaskScreen`.
+│   │   │   │   │   └── page.tsx                  The phone page that shows one factory task
 │   │   │   │   ├── thread/                       The phone page `/m/thread`: shows one agent session as a live conversation.
 │   │   │   │   │   └── page.tsx                  The phone page `/m/thread` that shows one agent session as a live conversation.
 │   │   │   │   ├── wave/                         ?
-│   │   │   │   │   └── page.tsx                  The phone's factory wave `/m/wave?repo=<path>&id=<wave id>` (contract mobile-ui): one wave in `WaveScreen`.
+│   │   │   │   │   └── page.tsx                  The phone page that shows one factory wave
 │   │   │   │   └── workbench/                    The phone page `/m/workbench`: lists each active project's Markdown and LaTeX documents to open.
 │   │   │   │       └── page.tsx                  The phone page `/m/workbench` that lists each project's Markdown and LaTeX documents to open.
 │   │   │   ├── page.tsx                          The main page `/`: connects the frontend to its backend and shows the whole app.
@@ -1449,7 +1449,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── eslint.config.mjs                     Lint rules of the web frontend, including which folders may import from which.
 │   │   ├── features/                             The web app's screens and tools, one directory per feature: chat, coding agents, editors, phone UI and more.
 │   │   │   ├── ambient/                          The desktop UI's animated background: a night ocean behind every view, or if off in the dark theme a plain grain.
-│   │   │   │   └── AmbientBackdrop.tsx           Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain when animation is turned off.
+│   │   │   │   └── AmbientBackdrop.tsx           Draws the animated night ocean behind the desktop UI, or in the dark theme a plain grain where it is not animated.
 │   │   │   ├── chat/                             The chat with a language model: conversation view, chat tools, what the model reads of attachments, saved chats.
 │   │   │   │   ├── ChatContainer.tsx             The chat view: the conversation's question and answer pairs, the floating composer and attachment previews.
 │   │   │   │   ├── ChatPair.tsx                  Draws one question and answer of a chat, open as a full card or collapsed as a short preview.
@@ -1466,13 +1466,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── tokenPacer.ts                 Smooths streamed reply text, so it appears at a steady pace instead of in bursts.
 │   │   │   │   ├── toolRenderers.tsx             Draws a chat's tool call: its row and, below it, the result such as a plot, diagram, sources or files.
 │   │   │   │   ├── toolRun.tsx                   Converts a chat's tool call into the form agent sessions use, so both share one tool row.
-│   │   │   │   ├── tools.ts                      The table of tools a chat can offer the model, with their labels, icons and which are on by default.
+│   │   │   │   ├── tools.ts                      Defines how chat tools look and start: their labels, icons and whether they are on by default.
 │   │   │   │   ├── useChatConfig.ts              Gives every tab the available models and system prompts, and saves changes to the model setup.
 │   │   │   │   ├── useChatPersistence.ts         Saves a tab's chat to its history file: save-as, quick save and the save after each turn.
 │   │   │   │   ├── useChatPicker.ts              Loads the chat picker's data: the login's listed chats and search hits in their content.
 │   │   │   │   ├── useChatSkills.ts              The plain chat's own skills as the composer's `$<name>` suggestions. The backend runs a call when its message is sent…
 │   │   │   │   ├── useChatTurns.ts               Runs a chat's turns: sending a message, editing an earlier question, and changing its attachments.
-│   │   │   │   ├── useEnabledTools.ts            Which tools the model may call in a tab's chat: `config.tools` of the tab, the last choice saved per user for new chats.
+│   │   │   │   ├── useEnabledTools.ts            Keeps which tools the model may call in each tab's chat, starting new chats with the user's last choice.
 │   │   │   │   ├── useFilePicker.ts              Runs the chat's picker for files on the host: opens the file from an empty chat, attaches it to a started one.
 │   │   │   │   ├── useProjectDocuments.ts        Runs the chat's document picker (Alt+X): attaches documents, canvases or the project's architecture to a message.
 │   │   │   │   └── useSeedModel.ts               The model a tab's chat starts with: the user's most recently used one (`last_model`). Never hardcode a fallback name…
@@ -1488,7 +1488,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── attachments.ts                What the message box and message views do with an attachment: re-reading a live reference from its source and saving…
 │   │   │   │   ├── composer/                     ?
 │   │   │   │   │   ├── AttachmentChip.tsx        The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off.
-│   │   │   │   │   ├── ChatInput.tsx             The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments,…
+│   │   │   │   │   ├── ChatInput.tsx             The message box shared by chats and agent threads: draft, attachments, chips, comments, completions and pickers.
 │   │   │   │   │   ├── CompletionMenu.tsx        The menu above a message draft: suggestions while typing, or a choice the draft filters, with its keyboard handling.
 │   │   │   │   │   ├── ComposerControls.tsx      The composer's "+" menu for attaching, and the panel look its action menus share.
 │   │   │   │   │   ├── DrawingAttach.tsx         Lets the user draw something for a message, attached as an image or turned into text by OCR first.
@@ -1497,7 +1497,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── TextChip.tsx              One staged text chip of the message box, with its peek and editor.
 │   │   │   │   │   ├── composerChips.ts          Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer` and…
 │   │   │   │   │   ├── useComposerDraft.ts       The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`.
-│   │   │   │   │   └── useDraftAttachments.ts    The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
+│   │   │   │   │   └── useDraftAttachments.ts    Keeps the files a composer sends along: uploads, references and previews, stored with the conversation's draft.
 │   │   │   │   ├── preview/                      ?
 │   │   │   │   │   ├── AttachmentHoverCard.tsx   The peek card shown when hovering an attachment: a small scrollable preview above it.
 │   │   │   │   │   ├── AttachmentPreview.tsx     Opens the full preview of an attachment: images in a floating window, PDFs and text in the tab's file panel.
@@ -1517,7 +1517,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── tools.css                 Styles for tool call rows, their expanded details and diffs, and the folded "Process details" line.
 │   │   │   │   │   └── types.ts                  Defines the shape of a tool call and its result that tool rows in the chat and agent transcripts read.
 │   │   │   │   ├── useAttachmentLabel.ts         The name an attachment is shown under, on chips, message tiles and previews.
-│   │   │   │   ├── useConversationRecording.ts   What the performance records learn from a conversation in front (`@/lib/perf`): its surface, whether an answer streams,…
+│   │   │   │   ├── useConversationRecording.ts   Reports the conversation in front to the performance records, including how long a sent message and its answer take.
 │   │   │   │   └── useTextHighlights.ts          Highlights search hits in a conversation's rendered text and scrolls to the one being shown.
 │   │   │   ├── editor/                           Shared views and editors for files and documents in the desktop app: text, canvas, architecture, PDF, diffs, terminals.
 │   │   │   │   ├── AssistedConsoleEditor.tsx     Plain code editor with inline AI edits: Ctrl+I on a selection opens an edit panel between the lines.
@@ -1636,17 +1636,17 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── terminalTheme.ts              Derives terminal colours and fonts from the app theme, for the Neovim and shell terminals.
 │   │   │   │   ├── useEditorView.ts              Decides whether a text document opens as source or rendered, and follows file links in a rendered preview.
 │   │   │   │   ├── useOcrStream.ts               Streams the LaTeX a model reads from an image into editable text.
-│   │   │   │   ├── usePreviewEdits.ts            Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor…
+│   │   │   │   ├── usePreviewEdits.ts            Stores edits made in the rendered Markdown preview beside Neovim, and says what the preview shows meanwhile.
 │   │   │   │   └── useWorkbenchEditor.ts         Edits several files in one Neovim session, keeping its buffers in step with the disk, renames and the shown file.
 │   │   │   ├── factory/                          Desktop screens of the agent factory: follow, review and steer a repository's background coding tasks and plans.
-│   │   │   │   ├── AgentPage.tsx                 A factory agent's page, opened by its handle `<role>:<id>` (contract agent-window): first the agent's overview, then on…
+│   │   │   │   ├── AgentPage.tsx                 The page of one factory agent: its overview, and on request the transcript of one of its sessions
 │   │   │   │   ├── AgentPanel.tsx                Side panel of a factory task: what its coding agent did, and a box to send that agent a message
 │   │   │   │   ├── ChangelogView.tsx             Shows a repository's changelog: what each factory merge into its default branch changed, newest first.
 │   │   │   │   ├── FactoryBoard.tsx              Board of a repository's factory tasks and waves in the columns Working, Merging and Finished
 │   │   │   │   ├── FactorySettingsDialog.tsx     Dialog that shows a repository's factory settings read-only and edits the user's list of factory models
 │   │   │   │   ├── FactorySurface.tsx            The factory tab of a repository: shows its task board, or one task's screen when the tab names a task
 │   │   │   │   ├── LazyFactory.ts                Loads the factory tab, the changelog and the agent window only when first shown, outside the start page's bundle
-│   │   │   │   ├── NewTaskDialog.tsx             Dialog that starts a single factory task from a title, a request, images and an optional model choice
+│   │   │   │   ├── NewTaskDialog.tsx             Dialog that starts a single factory task from a title, a request, images and an optional model
 │   │   │   │   ├── PreviewPane.tsx               Pane that starts, stops and shows a running preview of the app as a factory task changed it
 │   │   │   │   ├── ReviewStep.tsx                One code review as a timeline row with its findings, plus the row styles the factory timelines share
 │   │   │   │   ├── TaskHandoff.tsx               Pane with a coder's closing message on its task and the list of files it changed
@@ -1658,29 +1658,30 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── factoryDetail.ts              Writes the markdown overviews that the agent windows show for orchestrators, reviewers, scouts and plans
 │   │   │   │   ├── items.ts                      Defines how a workspace tab names a factory board or one of its tasks, and reads that name back
 │   │   │   │   ├── panel/                        ?
-│   │   │   │   │   ├── AgentLine.tsx             One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent's window on click.
+│   │   │   │   │   ├── AgentLine.tsx             One-line row for a factory agent (role, name, tier, tokens, cost) that opens the agent on click
 │   │   │   │   │   ├── BrainstormCards.tsx       Draws the Plans view's idea and plan cards and the editable record pieces that brainstorm documents reuse.
-│   │   │   │   │   ├── BrainstormDocument.tsx    Full page for one brainstorm idea or plan, shown in the factory panel in place of the card list.
+│   │   │   │   │   ├── BrainstormDocument.tsx    Full page for one brainstorm idea or plan, with its texts, questions, specifications and work
 │   │   │   │   │   ├── DecideInbox.tsx           Inbox in the factory panel of what waits on the owner; a row expands to its answer control or a link to the plan.
 │   │   │   │   │   ├── DecidedForYou.tsx         List of decisions agents took on the owner's behalf, each of which the owner can overrule once with a correction.
 │   │   │   │   │   ├── FactoryDocs.tsx           The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map…
+│   │   │   │   │   ├── FactoryGraphPage.tsx      The graph of a repository's plans with the links between them, opened from the factory overview's head.
 │   │   │   │   │   ├── FactoryItemPage.tsx       The page of one entry of the factory overview (./FactorySidebar): a plan's or idea's document with where the plan…
-│   │   │   │   │   ├── FactoryRelease.tsx        Indicator in the factory panel that the running factory is behind its master branch, with a button to promote it.
-│   │   │   │   │   ├── FactorySidebar.tsx        The factory panel of a session, with the Plans view: the brainstorm as cards or graph, its documents and Decide inbox.
+│   │   │   │   │   ├── FactoryRelease.tsx        Shows that the running factory is behind its master branch, with a button to promote it
+│   │   │   │   │   ├── FactorySidebar.tsx        The factory overview of a session: plans as a list or graph, what to decide and what was decided
 │   │   │   │   │   ├── InsightBlockers.tsx       Analytics views of what holds the agent factory up: failed tool calls, waiting time per role and the error log
-│   │   │   │   │   ├── InsightCharts.tsx         Graphical charts for the factory's analytics page: horizontal bars, bars switchable to box plots, stacked bars and a…
+│   │   │   │   │   ├── InsightCharts.tsx         Small charts of the factory's analytics page: bars, box plots, stacked bars and a trend
 │   │   │   │   │   ├── InsightContext.tsx        Analytics views of what fills each agent role's context and what orchestrating the work costs
 │   │   │   │   │   ├── InsightRuntime.tsx        Analytics views of where the factory's running time went and how many agents worked in parallel
 │   │   │   │   │   ├── InsightSpecifications.tsx  Sortable Analytics table comparing each specification's size and inputs with what it cost and how long it took
 │   │   │   │   │   ├── InsightStandstills.tsx    The analytics page's view of standstills: how often and how long waves stood still while nobody was asked (contract…
-│   │   │   │   │   ├── InsightSummary.tsx        The top of the factory's analytics page: the answer's `summary` of the recent waves against those before.
+│   │   │   │   │   ├── InsightSummary.tsx        The top of the factory's analytics page: what got better or worse in the recent waves
 │   │   │   │   │   ├── InsightSwimlanes.tsx      Timeline of one wave's agents: one bar per agent on a shared time axis, grouped by role
-│   │   │   │   │   ├── PlanTree.tsx              A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and…
-│   │   │   │   │   ├── UnloadedPlan.tsx          What a view shows of an ended plan it opens before the plan's waves, agents, points and feedback are loaded (contract…
-│   │   │   │   │   ├── WaveAnalytics.tsx         Analytics tab of the Factory sidebar: where the factory's money and time went, for all waves or a single one
-│   │   │   │   │   ├── agentWindow.ts            Opens an agent's page by its factory handle (`coder:<taskId>`, `orchestrator:<waveId>`, ...).
+│   │   │   │   │   ├── PlanTree.tsx              Draws the tree of a plan card: its header, branches, tasks and agents with figures or a timeline
+│   │   │   │   │   ├── UnloadedPlan.tsx          Loads an ended plan once a view opens it, and shows the loading state or the failure in its place
+│   │   │   │   │   ├── WaveAnalytics.tsx         The factory's analytics page: where money and time went, for all waves or a single one
+│   │   │   │   │   ├── agentWindow.ts            The context through which any view below the app shell opens a factory agent's page
 │   │   │   │   │   ├── brainstormDocument.ts     Builds the readable page of one brainstorm idea or plan: its tabs, headings and merged question and decision lists
-│   │   │   │   │   ├── brainstormOverview.ts     The Brainstorm tab's flat model (contract brainstorm-overview): every idea and plan once, as a card in one of the…
+│   │   │   │   │   ├── brainstormOverview.ts     The model of the factory overview: every idea and plan of a brainstorm as a card in one section
 │   │   │   │   │   ├── cardRuns.ts               Runs the owner's changes of a brainstorm card and keeps a failed one's message with its card, until it is dismissed or…
 │   │   │   │   │   ├── decideInbox.ts            Collects everything waiting for the owner's decision into one ordered inbox for the Factory sidebar
 │   │   │   │   │   ├── decisionsByNodeId.ts      The owner's open decisions by the node of the plan graph they belong to, for the overview (./FactorySidebar) and a…
@@ -1691,12 +1692,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   │   ├── PlanGraph.tsx         The plan graph of the factory panel: the drawing of plans, waves and tasks with a details panel for the selected card.
 │   │   │   │   │   │   ├── PlanGraphCard.tsx     Draws one card of the plan graph: a plan, wave or task with its state, title, what goes on in it, progress and figures.
 │   │   │   │   │   │   ├── PlanGraphDetails.tsx  What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in…
-│   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a selected card depends on.
+│   │   │   │   │   │   ├── PlanGraphSurface.tsx  The plan graph's drawing: shows plans left to right, opens them in place, highlights what a card depends on
 │   │   │   │   │   │   ├── StateDot.tsx          The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
 │   │   │   │   │   │   ├── planGraphCrossings.ts  Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while…
 │   │   │   │   │   │   ├── planGraphLayout.ts    Computes where each card of the plan graph lies: dependencies run left to right, an open card frames its contents.
-│   │   │   │   │   │   └── planGraphModel.ts     The plan graph's model: what of the factory's `work` graph (`WorkGraph` of the brainstorm answer) is drawn, and what…
-│   │   │   │   │   ├── planTree.ts               A plan card's tree: the model between the brainstorm graph and the plan card's view (contract plan-tree-model).
+│   │   │   │   │   │   └── planGraphModel.ts     Turns the factory's work graph into the plan graph's cards, connections, facts and words
+│   │   │   │   │   ├── planTree.ts               Builds the tree of a plan card from the brainstorm graph: branches, tasks, agents and their figures
 │   │   │   │   │   ├── setup/                    ?
 │   │   │   │   │   │   ├── FactorySetupDialog.tsx  The setup form of a repository over the page: at the first session of a repository without a `factory.yaml`, and from…
 │   │   │   │   │   │   ├── FactorySetupForm.tsx  The form of a repository's `factory.yaml` (`config.form`, `config.save`): every key the factory knows, the main ones…
@@ -1706,6 +1707,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── sortedByValue.ts          Sorts table rows by one value, ascending or descending, for the Factory sidebar's tables.
 │   │   │   │   │   ├── useBrainstorm.ts          Loads a factory session's brainstorm, keeps it current and sends the owner's additions, edits and deletions.
 │   │   │   │   │   ├── useFastLaneTasks.ts       Gives the Plans tab a repository's fast-lane factory tasks and the time they were read.
+│   │   │   │   │   ├── usePlanPages.ts           What the pages of the factory (./FactoryItemPage, ./FactoryGraphPage) read of a repository's brainstorm: its cards, the…
 │   │   │   │   │   ├── useSessionWaves.ts        Loads the factory work of one agent session: its waves as rows, active agents, cost and brainstorm reference.
 │   │   │   │   │   └── waveAnalytics.ts          Defines the columns, cell texts and sorting of the table showing what each agent of a factory wave used and cost.
 │   │   │   │   ├── requestImages.tsx             Attaching images to a factory request or message: picking, pasting, listing and sending them
@@ -1749,7 +1751,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   └── useMemoryLibrary.ts           State of the Memory window: reads topics and facts and writes the user's hand edits back in order.
 │   │   │   ├── mobile/                           The phone UI's screens: agent sessions, chats, files, documents, canvases and factory work, built for touch.
 │   │   │   │   ├── MobileComposer.tsx            The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages.
-│   │   │   │   ├── MobileScreen.tsx              The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation.
+│   │   │   │   ├── MobileScreen.tsx              The frame of the phone's screens: header with back link and title, scrolling body and bottom navigation
 │   │   │   │   ├── ModelSheet.tsx                The phone's model picker: a button showing the current model that opens a searchable sheet of models.
 │   │   │   │   ├── PhoneOffer.tsx                Banner on the desktop start page that offers the phone layout on phone-sized touch screens.
 │   │   │   │   ├── canvas/                       Drawing canvases on the phone: a list of canvases, without archived projects, and a read-only viewer with pan and zoom.
@@ -1781,7 +1783,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   │   ├── architectureGeometry.ts   Geometry of the phone's architecture diagram: fitting it on screen and drawing connections between boxes.
 │   │   │   │   │   └── index.ts                  The phone's full-screen file views offered to its pages: architecture, Markdown and PDF.
 │   │   │   │   ├── new/                          ?
-│   │   │   │   │   └── NewSession.tsx            The phone screen that starts a new agent session, chat or factory task and sends its first message.
+│   │   │   │   │   └── NewSession.tsx            The phone screen that starts a new agent session, chat or factory task and sends its first message
 │   │   │   │   ├── review/                       ?
 │   │   │   │   │   └── DiffView.tsx              A branch's changes at phone width: one card per file that opens to its unified diff, lines wrapped instead of scrolled…
 │   │   │   │   ├── routes.ts                     The addresses of the phone UI's pages and the query parameters they carry.
@@ -1862,7 +1864,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── BtwPanel.tsx                  File panel tab for `/btw` side questions: the current question with its answer and follow-ups, earlier ones collapsed.
 │   │   │   │   ├── ContextUsagePopover.tsx       Popover on the top bar's context readout that breaks down what fills a thread's context window.
 │   │   │   │   ├── FactoryCard.tsx               Draws a factory card, the collapsible event the agent factory posts into a transcript about a task, wave or plan.
-│   │   │   │   ├── FactoryNoticeRows.tsx         The factory's notices that woke a thread (`contextInjected` items of its tool server, read by…
+│   │   │   │   ├── FactoryNoticeRows.tsx         The one transcript row for factory notices that arrived together, opening to what each of them says.
 │   │   │   │   ├── FactoryNotices.tsx            Shows the agent factory's notices in a session's transcript, as a factory event card or as plain text.
 │   │   │   │   ├── FactoryTool.tsx               Shows an agent's calls to the agent factory in the transcript as readable rows or cards.
 │   │   │   │   ├── FoldedContext.tsx             Works out which conversation turns an agent folded out of its context and draws the row that stands in for them
@@ -1890,7 +1892,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── ThreadTranscript.tsx          Draws an agent thread's conversation as turn cards: prompts, answers, tool calls and notices, for every harness.
 │   │   │   │   ├── ThreadView.tsx                The complete view of one agent thread on any harness: header, conversation and composer, in a tab or a side panel.
 │   │   │   │   ├── ThreadWidgets.tsx             Shows the HTML widgets and files an agent presents to the user, as transcript rows and tabs of the file panel.
-│   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows where the session is, its workspace's state and review, merge, rename.
+│   │   │   │   ├── ThreadWorkspaceControls.tsx   Branch button in a thread's composer row: shows where the session is and how its work gets to the target branch.
 │   │   │   │   ├── VideoPreview.tsx              Shows the video frames a model was given for a pasted video, with their times and the file's metadata
 │   │   │   │   ├── WorktreeNote.tsx              The note in the composer row of a session that works in the main checkout because its repository gives no worktrees:…
 │   │   │   │   ├── ZettelkastenEdit.tsx          The link below a file change in a Pi transcript whose file is a zettelkasten note: a new note is shown by its card…
@@ -1953,7 +1955,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── PromptEditor.tsx              Window for managing system prompts: edit, create, reorder and delete them, and insert reusable text blocks.
 │   │   │   │   ├── ReasoningSelector.tsx         The control for how much a model should reason, and the rule for which effort level a model actually gets.
 │   │   │   │   ├── ServerAddress.tsx             The desktop app's server settings: the first-start prompt for the server address and the rows to change it or dev mode.
-│   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
+│   │   │   │   ├── SettingsMenu.tsx              The settings menu in the sidebar: system prompt, web search guidance, theme, display switches and host actions.
 │   │   │   │   ├── ThemeSection.tsx              The settings menu's theme section: presets, accent and surface levels, shown on the whole app while they change.
 │   │   │   │   ├── ThemeToggle.tsx               The button that switches the app between light and dark theme.
 │   │   │   │   └── useModelSettings.tsx          Holds the state of the "Manage models" view and saves its changes, with the line showing a failed save.
@@ -1970,7 +1972,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── LibraryDetail.tsx             The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and…
 │   │   │   │   ├── StoreDetail.tsx               Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what…
 │   │   │   │   ├── StoreTabView.tsx              One tab of the store window: a search row, the list of entries and the selected entry's details.
-│   │   │   │   ├── StoreWindow.tsx               The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window).
+│   │   │   │   ├── StoreWindow.tsx               The store's window: everything that can be browsed and installed, each kind in a tab.
 │   │   │   │   ├── defineStoreTab.ts             What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry.
 │   │   │   │   ├── libraryItems.ts               The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and…
 │   │   │   │   ├── libraryTabs.tsx               The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data.
@@ -1980,7 +1982,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── threads/                          Gives desktop and phone views the live state of agent threads and the actions a user can take on them.
 │   │   │   │   ├── PendingMessages.tsx           The list of messages an agent has not read yet, shown above the message box, each to edit, remove or send now.
 │   │   │   │   ├── SecretRequestCard.tsx         The card in which a user answers or declines an agent's request for a secret such as a password or token.
-│   │   │   │   ├── WorkspaceProgress.tsx         How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list…
+│   │   │   │   ├── WorkspaceProgress.tsx         Shows how far a workspace's merge or full run is: the share done, the time left and the list of checks.
 │   │   │   │   ├── WorkspaceSteps.tsx            Draws a workspace's review, fix, merge and full-run steps as an expandable chain, on desktop and phone
 │   │   │   │   ├── mergeSteps.ts                 Turns a workspace's record into the steps to its target: review and fix rounds, merge and full run
 │   │   │   │   ├── renderers.ts                  The registry through which features add their own rendering for special items in an agent thread's transcript.
@@ -2186,7 +2188,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   ├── models.ts                         Helpers for model selectors: translate model ids, name models and group the catalog for every model picker.
 │   │   │   ├── palette.ts                        Gives code that cannot use CSS, such as canvas drawing and exports, the active theme's colours
 │   │   │   ├── pathTree.ts                       Turns a flat list of file paths into a folder tree that opens where the paths first branch
-│   │   │   ├── paths.ts                          Path helpers for the whole frontend: split, shorten, compare and classify file paths
+│   │   │   ├── paths.ts                          Path helpers for the whole frontend: split, shorten, compare and classify file paths.
 │   │   │   ├── perf/                             Measures what the user waits for in the web app and sends the timings to the backend as performance records.
 │   │   │   │   ├── index.ts                      Records what the user waits for in the page (contract browser-records): views import this entry to mark their places.
 │   │   │   │   ├── interactions.ts               Times user interactions from the input event to the paint of each of their steps.
@@ -2255,12 +2257,12 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── vitest.config.ts                      Configures the frontend's unit tests: simulated browser, workers shared between test files, compile cache, aliases.
 │   │   ├── vitest.runner.ts                      Test runner that lets frontend test files share a worker by undoing what each file changed before the next.
 │   │   └── vitest.setup.ts                       Prepares every frontend test: sets up the data layer, settles animations, resets shared state, fills jsdom gaps
-│   ├── heavy_jobs/                               Programs for PDF parsing and deep research, with a Python environment apart from the app's.
+│   ├── heavy_jobs/                               The PDF parsing program, with a Python environment apart from the app's.
 │   │   ├── .python-version                       ?
 │   │   ├── parse_pdf.py                          Parses one PDF with MinerU in the heavy jobs' own Python environment.
 │   │   └── pyproject.toml                        The environment of the programs in this folder, apart from the app's, so that the pins of MinerU never hold the app's…
 │   └── lib/                                      The backend's logic behind its routes: storage, model calls, agent threads, factory access, previews and documents.
-│       ├── assistant/                            Gives the plain chat its tools, such as web search, research and plots, and the sandbox they run code in.
+│       ├── assistant/                            Gives the plain chat its tools and skills, and draws the plots that chats and agent threads show.
 │       │   ├── __init__.py                       ?
 │       │   ├── agent_sandbox_adapter.py          Lets async backend code run Python scripts in the blocking native sandbox.
 │       │   ├── chat_cleanup.py                   Release what deleted chats leave behind once a store deletion committed: uploads, derived data, sandbox state.
@@ -2509,7 +2511,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 ## Entry points
 
 - [`.githooks/pre-commit`](map/.githooks/pre-commit.md) — Git runs it before each commit
-- [`.github/workflows/desktop.yml`](map/.github/workflows/desktop.yml.md) — Desktop app release build
+- [`.github/workflows/desktop.yml`](map/.github/workflows/desktop.yml.md) — App release builds
 - [`AGENTS.md`](map/AGENTS.md.md) — Working rules and documentation index for agents
 - [`README.md`](map/README.md.md) — Introduction and local setup for people
 - [`deploy/gigachad-bot-genai-host.service`](map/deploy/gigachad-bot-genai-host.service.md) — Production genai-host service
@@ -2542,7 +2544,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`packages/agent-factory/src/workspace/workspace-land-runner.ts`](map/packages/agent-factory/src/workspace/workspace-land-runner.ts.md) — Detached process of one workspace landing
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](map/packages/agent-factory/src/workspace/workspace-review-runner.ts.md) — Detached process of one workspace review
 - [`packages/completion-bridge/src/conformance/index.ts`](map/packages/completion-bridge/src/conformance/index.ts.md) — Package entry `completion-bridge/conformance`: the suite an adapter's tests run
-- [`packages/completion-bridge/src/index.ts`](map/packages/completion-bridge/src/index.ts.md) — Package entry `completion-bridge`: contract and routing
+- [`packages/completion-bridge/src/index.ts`](map/packages/completion-bridge/src/index.ts.md) — Package entry `completion-bridge`: the contract
 - [`packages/completion-bridge/src/pi/index.ts`](map/packages/completion-bridge/src/pi/index.ts.md) — Package entry `completion-bridge/pi`: creates the Pi bridge
 - [`packages/harness-bridge/src/conformance/index.ts`](map/packages/harness-bridge/src/conformance/index.ts.md) — `harness-bridge/conformance`: the test kit an engine adapter's own tests run
 - [`packages/harness-bridge/src/index.ts`](map/packages/harness-bridge/src/index.ts.md) — Main entry of the package: engine contract, agents, roles, places, skills, connectors, library and login kinds
@@ -2585,7 +2587,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 - [`src/backend/preview_gate.py`](map/src/backend/preview_gate.py.md) — Preview gate, run with uvicorn on port 30185
 - [`src/backend/server.py`](map/src/backend/server.py.md) — Backend app
 - [`src/c4/server.ts`](map/src/c4/server.ts.md) — The diagram service process (`node server.ts`), called by the Python backend
-- [`src/desktop/src/main.rs`](map/src/desktop/src/main.rs.md) — The Linux desktop app
+- [`src/desktop/src/main.rs`](map/src/desktop/src/main.rs.md) — The desktop program
 - [`src/frontend/app/layout.tsx`](map/src/frontend/app/layout.tsx.md) — Root layout: the document every page of the frontend is rendered into
 - [`src/frontend/app/m/canvas/page.tsx`](map/src/frontend/app/m/canvas/page.tsx.md) — Phone canvas page `/m/canvas?key=`
 - [`src/frontend/app/m/canvases/page.tsx`](map/src/frontend/app/m/canvases/page.tsx.md) — Phone canvas list `/m/canvases`

@@ -24,6 +24,7 @@ State:
 - The draft on its way to the launcher, the images on their way back and the notice for the empty chat, in the component
 
 Facts:
+- A new prop that `TabContent` hands `TabChat` also belongs in `ChatOfTab` in `__tests__/chatStreamingRenders.test.tsx`, whose render test must wire it as the app does
 - The messages on screen can lag behind the chat store in a hidden tab: code that needs the current ones reads the store
 - The active tab registers a fallback anchor for the background scene, measured from the main area
 - In an empty chat a harness other than Pi needs a folder: sending without one is refused with a notice

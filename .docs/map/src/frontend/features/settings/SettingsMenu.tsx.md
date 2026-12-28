@@ -1,26 +1,24 @@
 # `src/frontend/features/settings/SettingsMenu.tsx`
 
-The settings menu in the sidebar: system prompt, Deep Research and web search options, display switches, host actions.
+The settings menu in the sidebar: system prompt, web search guidance, theme, display switches and host actions.
 
 Consumes:
-- The current tab's configuration (system prompt, research and search options, image downscaling), changed through the owner's callback
-- Which of Deep Research and web search the front tab's chat has enabled, from the owner
+- The current tab's configuration (system prompt, search domain and instructions, image downscaling), changed through the owner's callback
+- Whether the front tab's chat has web search enabled, from the owner
 - Per-user settings for the glass look and the animated background
 - What the backend reports about host access and Neovim, through the settings context
-- The picker groups of the model catalog, flattened for the Deep Research model selects
 
 Provides:
 - Starting a redeploy of the app, for logins with host access
 - The ways into the prompt editor and, with host access, the store and the gigachad network window
-- Deep Research model selects that offer served models only
 
 Invariants:
 - The Neovim and host-access rows appear only once the backend has reported them; server address and dev mode appear only in the desktop app
-- The Deep Research and Web Search sections each show only while their own tool is enabled
+- The web search section shows only while that tool is enabled
 
 Facts:
-- Prompt choice, research and search options and image downscaling belong to the tab's config, not to the stored user settings; glass, animated background and Neovim are user settings
-- The domain filter and system instructions belong to web search: the backend's Deep Research tool does not read them
+- The domain filter and system instructions reach only the chat's web search tool (`src/lib/assistant/chat_tools.py`)
+- Prompt choice, search options and image downscaling belong to the tab's config, not to the stored user settings; glass, animated background and Neovim are user settings
 - Once started, the redeploy button stays disabled for as long as the component lives
 
 ## Directory

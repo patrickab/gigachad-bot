@@ -5,6 +5,7 @@ Keyboard copy, paste and duplicate for the selected cards of the architecture di
 Consumes:
 - The selection flags of the live diagram nodes, and the nodes themselves from the graph
 - A `selectCopies` callback that selects the copies once the emitted graph is drawn, since their diagram nodes do not exist yet
+- The key scope around the surface, which says whose a key press is
 
 Provides:
 - Copies added to the graph and named to the surface for selection
@@ -19,7 +20,7 @@ State:
 Facts:
 - A paste works after the originals were edited or deleted
 - Each paste that adds cards becomes the next one's source, so repeated pastes walk diagonally instead of stacking
-- The listener is on the window, so it is not limited to key presses inside the diagram
+- The listener is on the window and takes the presses that belong to the surface's key scope (a box with its own keys, or the app outside every box), not only presses inside the diagram
 
 ## Directory
 

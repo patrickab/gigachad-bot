@@ -1,13 +1,13 @@
 # `src/heavy_jobs`
 
-Programs for PDF parsing and deep research, with a Python environment apart from the app's.
+The PDF parsing program, with a Python environment apart from the app's.
 
-MinerU, which turns PDFs into Markdown, and GPT-Researcher, which writes web research reports, pin many packages; an environment and lockfile of their own keep those pins from holding the app's back. Each program is made to run as a process: it takes its input as arguments or on standard input and leaves its result in a file. The backend's launcher and the production deploy install the environment into this folder.
+MinerU, which turns PDFs into Markdown, pins many packages; an environment and lockfile of their own keep those pins from holding the app's back. The backend runs the program as a process of its own, with the input as arguments, and reads what it wrote. The backend's launcher and the production deploy install the environment into this folder.
 
 ## Boundaries
 
-- The programs import nothing of lib, backend or config, and the app never imports them
-- No member of the root's uv workspace; worktrees of tasks, sessions and previews get no environment here
+- The program imports nothing of lib, backend or config, and the app never imports it
+- No member of the root's uv workspace; worktrees of tasks, sessions and previews get no environment here and use the main checkout's
 
 ## Parent
 

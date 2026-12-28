@@ -1,6 +1,20 @@
 # `packages/memory-store/ts/exploration/reported.ts`
 
-The rules for findings that agents report while working on something else, kept in one log per repository: what a…
+Decides what a finding reported during other work does to those already held, and which findings are outdated.
+
+Consumes:
+- The finding records
+- Git, for comparing evidence files with HEAD
+
+Provides:
+- The decision to store a report, count it as a sighting or keep a dismissed finding closed, and the answer the agent gets
+- Numbers per category and the set of outdated findings
+
+Facts:
+- A finding of status `duplicate` stands for its original when a report repeats it, and counts nowhere in the category numbers
+- The first sighting is written with the report, because the log's `at` moves with every edit
+- Outdated compares file contents, not ancestry, because the factory squashes commits on landing; a file in neither tree does not make a finding outdated
+- A repeat of a fixed finding is stored as new
 
 ## Directory
 

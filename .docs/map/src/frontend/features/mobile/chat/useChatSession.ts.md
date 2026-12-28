@@ -17,7 +17,7 @@ Provides:
 - A turn whose save failed stays on screen and goes out with the next save while the screen is mounted
 
 Invariants:
-- The stream's abort handle is set before the first wait; it is what refuses a second send
+- A sending flag, set before the first wait and cleared when preparation fails or the reply ends, is what refuses a second send
 - Saves run one after another, and a save's messages are built when it starts: each needs the messages and revision the one before it answered
 - The read before a send replaces the base while a save may run, so saved turns are removed from the unsaved ones by identity, not by count
 - A read is repeated when a save answered while it ran, so an older read never replaces what that save stored

@@ -5,7 +5,7 @@ The complete view of one agent thread on any harness: header, conversation and c
 Connects a live thread to the Pi tab's components, so every harness (the agent program that runs a thread) is used through the same interface. What the user submits is sorted here into messages, commands, shell runs and side questions. Owners such as the Pi tab or a workbench chat add their extras through optional props.
 
 Consumes:
-- The thread's live state and actions; the command list is fetched here
+- The thread's live state and actions, and its slash commands, read only when asked for
 - The thread's held follow-ups, through which messages are sent, and its deferred compaction
 - The harness list, for the model, thinking and harness controls
 - The composer draft store
@@ -22,8 +22,8 @@ Invariants:
 - While the thread runs in a tab that is not shown, the transcript child keeps the transcript it had
 - A lead text goes out with one prompt only; commands never carry it
 - The first message is submitted once per mounted view, after the thread is loaded
-- Showing a thread requests no command list: fetching it starts the thread's harness process
-- A sent text opening with / waits for the command list
+- Showing a thread requests no command list, as reading it starts the thread's harness process: it is requested at the first typed edit or such a send
+- A sent text opening with / or calling a `$` skill waits for the command list
 
 State:
 - The notice, returned message, sent lead, command list request and the wait for a sent message, in the component; the draft in the shared draft store
@@ -36,7 +36,7 @@ Facts:
 - A shown transcript asks for its older items in the background
 - A turn waiting for an answer counts as running
 - Escape on a text input dialog cancels it through an escape layer registered here
-- A command call carries no images
+- A command call cannot carry images, so with images a prompt or skill command goes as a message and an extension command is refused
 - /compact sent with Alt+Enter during a turn waits for the turn's end
 - Interrupting puts unread messages back into the composer as one insertion
 - A failed edit gives its text back only when the draft is empty
