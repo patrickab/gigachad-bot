@@ -1,5 +1,3 @@
-// A factory task or wave opened by its address on the phone: a task's session is read once the task list arrived, never
-// without an id, a finished task opens on the core's last message, and a wave shows its row before its detail.
 import { act, render, screen, waitFor } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import type { FactoryTask, FactoryWave } from "@/lib/domain/factory"

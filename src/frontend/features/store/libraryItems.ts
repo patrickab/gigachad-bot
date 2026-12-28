@@ -1,7 +1,5 @@
-// The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and removals under way.
-// - Both outlive the view: an install takes up to a minute and a half, and an item opened again meanwhile still shows it and
-//   offers no second one
-// - Every success also renews the agents the composer offers: a skill or connector can settle an agent's issue too
+// Details of agents, skills and connectors, and the installs, updates and removals under way.
+// Both outlive the view: an install takes up to 90 s, and an item opened again still shows it and offers no second one.
 import { useSyncExternalStore } from "react"
 import {
   agentsResource, fetchStoreItem, installConnectorAt, installStoreItem, refresh, removeStoreItem, resourceFamily,
@@ -14,21 +12,19 @@ export type LibraryAction = "install" | "update" | "remove"
 
 export interface LibraryActionState {
   running: LibraryAction | null
-  /** Why the latest action failed, until the next one starts. */
   error: string | null
 }
 
 const IDLE: LibraryActionState = { running: null, error: null }
 const actionStates = createStore<ReadonlyMap<string, LibraryActionState>>(new Map())
 
-/** An item's identity as one string, from which its detail is read. */
 export function libraryItemId({ kind, catalogue, entry }: StoreItemIdentity): string {
   return JSON.stringify({ kind, catalogue, entry })
 }
 
-/** Details by `libraryItemId`. */
 export const libraryItemResource = resourceFamily((id, signal) => fetchStoreItem(JSON.parse(id) as StoreItemIdentity, signal))
 
+// Also after a skill or connector changes: that can settle an agent's issue
 export function renewComposerAgents(): void {
   void refresh(agentsResource)
 }
@@ -54,7 +50,7 @@ function keepDetail(installed: StoreItemDetail): void {
   libraryItemResource(libraryItemId(installed)).set(installed)
 }
 
-/** Run `action` on `item` unless one is under way, then call `onChanged`. A failure is kept in the item's action state. */
+/** Does nothing while an action on `item` is under way. A failure is kept in its action state, not thrown. */
 export async function runLibraryAction(item: StoreItem, action: LibraryAction, onChanged: () => void): Promise<void> {
   const id = libraryItemId(item)
   if (actionStates.get().get(id)?.running) return
@@ -71,7 +67,6 @@ export async function runLibraryAction(item: StoreItem, action: LibraryAction, o
   onChanged()
 }
 
-/** Install the MCP server at `url`; rejects with the refusal to show. */
 export async function addConnector(url: string, name: string | undefined): Promise<void> {
   keepDetail(await installConnectorAt(url, name))
   renewComposerAgents()

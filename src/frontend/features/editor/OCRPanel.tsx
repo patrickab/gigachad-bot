@@ -1,6 +1,5 @@
-// The LaTeX OCR panel: an image's streamed LaTeX (useOcrStream.ts) to edit, its preview and an AI edit chat (EditorSidebar.tsx).
-// - The image is seeded from the prop once; Alt+R clears it and waits for a pasted one
-// - A failed recognition or an unreadable pasted image shows its error above the text, never in it; without text nothing can be confirmed
+// The LaTeX OCR panel: the text recognised in an image, to edit with its preview and an AI chat, then confirm.
+// Alt+R clears it and waits for a pasted image.
 "use client"
 
 import { useRef, useState, useCallback } from "react"
@@ -20,26 +19,21 @@ import { blobToDataUrl, errorMessage, isModKey } from "@/lib/utils"
 interface OCRPanelProps {
   image: string
   model: string
-  /** Called once with the final text. The panel stops streaming only when the parent unmounts it, so unmount it here. */
   onComplete: (output: string) => void
   onClose: () => void
 }
 
 export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
-  // The image lives in state (seeded from the prop) so the panel can be reset
-  // in place: Alt+R clears everything and waits for a newly pasted image.
   const [img, setImg] = useState<string | null>(image)
-  const { output, setOutput, streaming: isStreaming, error: recognitionError } = useOcrStream(img, model)
+  const { output, setOutput, streaming: isStreaming, error: recognitionError, stop: stopRecognition } = useOcrStream(img, model)
   const [pasteError, setPasteError] = useState<string | null>(null)
   const hasText = output.trim() !== ""
   const recognitionFailure = hasText ? "Text recognition failed, the text may be incomplete" : "Text recognition failed"
   const shownError = recognitionError === null ? pasteError : `${recognitionFailure}: ${recognitionError}`
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useDeviceSetting(DEVICE_SETTINGS.ocrSidebarWidth)
-  // Set once confirmed so a second confirm cannot call onComplete again
   const confirmedRef = useRef(false)
 
-  // Clearing the image aborts its stream through the hook's effect cleanup
   const reset = () => {
     setImg(null)
     setOutput("")
@@ -47,7 +41,6 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
   }
 
   const isOwnKeyTarget = useIsOwnKeyTarget()
-  // While awaiting a new image, a pasted image restarts OCR
   useEventListener("window", "paste", (e) => {
     const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"))
     const blob = item?.getAsFile()
@@ -57,12 +50,13 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
     blobToDataUrl(blob).then(setImg).catch((cause) => setPasteError(`Could not read the pasted image: ${errorMessage(cause, "unknown reason")}`))
   }, { active: !img })
 
-  // Guard against double confirm (key repeat, click plus shortcut)
+  // The ref holds off a second confirm (key repeat, click plus shortcut)
   const doConfirm = useCallback(() => {
     if (confirmedRef.current || !hasText) return
     confirmedRef.current = true
+    stopRecognition()
     onComplete(output)
-  }, [output, hasText, onComplete])
+  }, [output, hasText, onComplete, stopRecognition])
 
   useEventListener("document", "keydown", (e) => {
     if (!isOwnKeyTarget(e.target)) return

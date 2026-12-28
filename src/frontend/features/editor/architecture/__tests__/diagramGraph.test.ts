@@ -1,7 +1,8 @@
 // The architecture diagram's graph: what changed between two versions, and where a view's nodes are drawn.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { diffGraph, graphFromView, growFrames, type DiagramEdge, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
+import { COMPOUND_PADDING, COMPOUND_TITLE } from "../../../../../c4/layout"
+import { diffGraph, FRAME_PADDING, FRAME_TITLE, graphFromView, growFrames, type DiagramEdge, type DiagramGraph, type DiagramNode } from "@/features/editor/architecture/diagramGraph"
 
 const KINDS = ["actor", "component", "container", "database", "system"]
 
@@ -32,7 +33,6 @@ describe("diffGraph", () => {
 
     const named = diffGraph({ ...base, nodes: [...base.nodes, drawn] }, { ...base, nodes: [...base.nodes, { ...drawn, title: "Ledger", bullets: ["books", "audits"] }] }, "index", KINDS)
     expect(named.drafts).toEqual([])
-    // A drawn node is a component unless a kind was chosen.
     expect(named.ops).toEqual([{
       op: "addElement", parent: "shop", kind: "component", title: "Ledger", description: "books\naudits",
       layout: { view: "index", x: 100, y: 200, width: 240, height: 160 },
@@ -103,6 +103,10 @@ describe("the graph drawn", () => {
 
     const placement = (n: { id: string, width: number, height: number }, x: number, y: number) => ({ id: n.id, x, y, width: n.width, height: n.height })
     expect(drawn.map((n) => placement(n, n.position.x, n.position.y))).toEqual(nodes.map((n) => placement(n, n.x, n.y)))
+  })
+
+  it("leaves the same room in a grown frame as the diagram service", () => {
+    expect({ padding: FRAME_PADDING, title: FRAME_TITLE }).toEqual({ padding: COMPOUND_PADDING, title: COMPOUND_TITLE })
   })
 
   it("grows every frame up the tree around a child that lies outside it", () => {

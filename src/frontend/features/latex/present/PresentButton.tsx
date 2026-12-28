@@ -1,3 +1,4 @@
+// The "Present" button: opens the presenter window of a PDF.
 "use client"
 
 import { useState } from "react"
@@ -5,7 +6,7 @@ import { Presentation } from "lucide-react"
 import { IconButton } from "@/components/ui/IconButton"
 import { openPresentWindow } from "./presentParams"
 
-/** Opens the presenter window on a fresh channel, the presenter opens the audience window from there. Turns red when the browser blocks the popup. */
+/** Turns red when the browser blocks the popup. */
 export function PresentButton({ pdfUrl }: { pdfUrl: string | null }) {
   const [blocked, setBlocked] = useState(false)
 

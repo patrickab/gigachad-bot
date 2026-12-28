@@ -1,5 +1,4 @@
-// Stable sort of table rows by one sortable value; shared by the factory overview's tables.
-// - A null value sorts last in both directions
+// Sorts the factory tables' rows by one value of each.
 
 export type SortDirection = "asc" | "desc"
 

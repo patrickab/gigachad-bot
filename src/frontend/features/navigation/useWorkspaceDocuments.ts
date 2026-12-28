@@ -1,14 +1,11 @@
 // The sidebar's loose notes and project documents, with the actions that create, move, upload and delete them.
-// - The lists are shared resources every tab reads; creating, uploading and importing refresh them here, `deleteDocument`,
-//   `moveDocument` and `moveDocumentToFolder` of `@/lib/client` refresh and announce their own changes
-// - Uploads pick files through the platform module (`@/lib/platform`), the browser's or the desktop app's chooser
 "use client"
 
 import { useMemo, useState } from "react"
 import { fileItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import type { FileTreeCreateChoice } from "@/components/ui/file-tree/FileTree"
-import { useResource, useResourceFamily } from "@/hooks/useResource"
+import { useResource, useResourceFamily, useResourceState } from "@/hooks/useResource"
 import {
   addRootFilesToProject, createArchitectureSource, createDocument, createWorkbenchDocument, deleteDocument, moveDocument,
   moveDocumentToFolder, promoteToTexProject, writeBinaryDocument, notesResource, projectDocumentsResource,
@@ -19,19 +16,16 @@ import type { ProjectDocument, ProjectListItem } from "@/lib/domain/projects"
 import { platform } from "@/lib/platform"
 import { errorMessage } from "@/lib/utils"
 
-/** The notes while they load. */
 const NO_NOTES: ProjectDocument[] = []
 
-/** Whether `path` is a file stored in a project (not a canvas or a file on disk), the kind that can move into a folder. */
+/** Whether `path` is a file stored in a project, neither a canvas nor a file on disk. */
 export const isStoredProjectFile = (path: string) => /^project\/[^/]+\/document\//.test(path) && !path.endsWith(".canvas")
 
-/** Kinds the files folder's `+` creates. */
 const FILE_KINDS = ["Markdown", "LaTeX"]
 
-/** The LaTeX template choice for a plain `.tex` file, listed before the server's template sets. */
+/** The template choice for a plain `.tex` file. */
 const BLANK_TEMPLATE = "Blank"
 
-/** `name` as a LaTeX file name: `.tex` appended unless it has it. */
 const latexName = (name: string) => (name.toLowerCase().endsWith(".tex") ? name : `${name}.tex`)
 
 /** `name` as a Markdown file name: `.md` appended unless it names its own extension. */
@@ -45,7 +39,6 @@ interface WorkspaceDocumentsOptions {
   onItemOpen?: (item: WorkspaceItem) => void
 }
 
-/** Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists, `watchDocumentLists` keeps them current. */
 export function useWorkspaceDocuments({
   projects, moveHistory, workbench = false, onItemOpen,
 }: WorkspaceDocumentsOptions) {
@@ -54,31 +47,33 @@ export function useWorkspaceDocuments({
   const notes = useResource("Sidebar notes", notesResource) ?? NO_NOTES
   const [fileError, setFileError] = useState("")
 
-  // The LaTeX templates come from the template sets on the server, none when they fail to load. The next tab switch tries again.
-  const templateSets = useResource(null, templateSetsResource, workbench)
+  const { value: templateSets, error: templatesError } = useResourceState(null, templateSetsResource, workbench)
   const templateNames = useMemo(() => new Map((templateSets ?? []).map((set) => [set.label, set.name])), [templateSets])
-  /** The `+` choice of the files folder: the file type, then the template for LaTeX. Absent without the workbench, files are Markdown then. */
+  /** File type and LaTeX template of a new file. Undefined without the workbench, where every new file is Markdown. */
   const newFileChoice = useMemo((): FileTreeCreateChoice | undefined => {
     if (!workbench) return undefined
-    const templates = { label: "Template", options: [BLANK_TEMPLATE, ...templateNames.keys()], initial: BLANK_TEMPLATE, floating: true }
-    return { label: "File type", options: FILE_KINDS, initial: "Markdown", floating: true, then: templateNames.size ? { LaTeX: templates } : undefined }
-  }, [workbench, templateNames])
+    const templates = {
+      label: "Template", options: [BLANK_TEMPLATE, ...templateNames.keys()], initial: BLANK_TEMPLATE, floating: true,
+      error: templatesError === null ? undefined : `Could not load the templates: ${templatesError}`,
+    }
+    const hasTemplateStep = templateNames.size > 0 || templatesError !== null
+    return { label: "File type", options: FILE_KINDS, initial: "Markdown", floating: true, then: hasTemplateStep ? { LaTeX: templates } : undefined }
+  }, [workbench, templateNames, templatesError])
 
-  /** Create `name` in `scope`, read its list again and hand the new path to `open`. Rejects when the name is taken. */
+  /** Rejects when the name is taken. */
   const createAndOpen = async (scope: string, name: string, open: (path: string) => void) => {
     const { path } = await createDocument(scope, name)
     await refreshProjectDocuments(scope)
     open(path)
   }
 
-  /** Open project file `path`: a workbench file (`.tex .bib .sty .cls`, `.md`) in the workbench where available, notes and the rest in the document editor. */
   const selectDocument = (path: string, scope: string) => onItemOpen?.(fileItem(path, scope || null, workbench))
 
   /**
-   * Create a `kind` file `name` in project `scope` and open it, a LaTeX file from the template set labelled `template`.
+   * Create a file in project `scope` and open it.
    *
-   * - LaTeX lives on disk: a plain `.tex` for `BLANK_TEMPLATE` or no template, a folder with `main.tex` for a template set
-   * - Markdown and unknown kinds live in the project until the workbench opens them
+   * - LaTeX: a folder with `main.tex` from the template set labelled `template`, a plain `.tex` for `BLANK_TEMPLATE` or none
+   * - Every other `kind`, and all without the workbench: Markdown
    */
   const createFile = async (scope: string, name: string, kind: string, template?: string) => {
     if (workbench && kind === "LaTeX") {
@@ -90,7 +85,7 @@ export function useWorkspaceDocuments({
     }
   }
 
-  /** Move a canvas, stored project file or chat history `path` into `scope`; architecture sources stay. */
+  /** Move the canvas, stored project file or chat `path` into project `scope`, "" for none. An architecture source stays. */
   const move = async (path: string, scope: string) => {
     if (isArchitecturePath(path)) return
     if (path.endsWith(".canvas") || isStoredProjectFile(path)) {
@@ -101,7 +96,7 @@ export function useWorkspaceDocuments({
     }
   }
 
-  /** Turn project `scope`'s workbench `.tex` at `path` into its LaTeX project folder, which the list then shows as a folder. */
+  /** Turn the `.tex` at `path` into a LaTeX project folder. */
   const promote = async (path: string, scope: string) => {
     setFileError("")
     try {
@@ -112,7 +107,7 @@ export function useWorkspaceDocuments({
     await refreshProjectDocuments(scope)
   }
 
-  /** Pick files from this device and store them as new documents of project `scope`, naming the ones refused. */
+  /** Let the user pick files and store them in project `scope`. `fileError` names the refused ones. */
   const uploadFiles = async (scope: string) => {
     const files = await platform.pickFiles({ multiple: true })
     if (files.length === 0) return
@@ -125,7 +120,7 @@ export function useWorkspaceDocuments({
     await refreshProjectDocuments(scope)
   }
 
-  /** Delete `document` after the undo window, with the `alsoRemove` documents that hang under it (a PDF's extraction). */
+  /** Delete the document and the `alsoRemove` ones after the undo window. */
   const remove = ({ path, name }: ProjectDocument, scope: string, alsoRemove: ProjectDocument[] = []) => {
     schedule(`document:${scope}:${path}`, name, async () => {
       for (const target of [path, ...alsoRemove.map((extra) => extra.path)]) await deleteDocument(scope, target)

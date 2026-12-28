@@ -32,7 +32,7 @@ import { readJob, startJob, stopJob, type JobKind } from "../base/job.ts";
 import { lockHeld } from "../base/lock.ts";
 import { choice, json, line, lines, Log, record, StaleEdit, text, type Item } from "memory-store";
 import { compile, obj, type Properties } from "harness-bridge/schema";
-import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
+import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, type ScoutView, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
 import { agentSessions, callerKey, readAgentRecords, type AgentCaller } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runCommand } from "../base/run.ts";
@@ -102,23 +102,7 @@ export interface ScoutDeclaration {
 /** A scout to be stored: a parameter not given is left out. */
 export type NewScout = Omit<ScoutDeclaration, "params"> & { params: SubagentTaskParams };
 
-/** A scout as clients see it, its parameters beside its other fields. `running`: its runner lives. `interrupted`: not final, its runner gone. */
-export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params">, ScoutParams {
-  state: ScoutState;
-  error: string | null;
-  running: boolean;
-  interrupted: boolean;
-  usage: Usage | null;
-  runningSince: string | null;
-  endedAt: string | null;
-  /** The report, null before the scout is done. */
-  report: string | null;
-  reportPath: string | null;
-  /** The directories whose overview it wrote so far, in order, each once. */
-  written: string[];
-  /** Its `contexts.get` handle. */
-  contextHandle: string;
-}
+export type { ScoutView };
 
 export function scoutsDir(): string {
   return join(factoryHome(), "scouts");

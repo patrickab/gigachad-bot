@@ -1,5 +1,4 @@
-// The phone's factory task `/m/task?repo=<path>&id=<task id>` (contract mobile-ui): one task in `TaskScreen`.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's factory task `/m/task?repo=<path>&id=<task id>` .
 "use client"
 
 import { Suspense } from "react"

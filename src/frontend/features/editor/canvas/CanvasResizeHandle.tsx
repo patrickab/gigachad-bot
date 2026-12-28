@@ -1,10 +1,9 @@
-// The corner grip of HTML elements on the canvas (text notes, attachment windows); it hands its press to the canvas drag.
+// The resize grip in the bottom-right corner of text notes and attachment windows.
 "use client"
 
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { cn } from "@/lib/utils"
 
-/** Bottom-right corner grip of an HTML canvas element; dragging it resizes. */
 export function CanvasResizeHandle({ onDragStart, className }: {
   onDragStart: (mode: "resize", press: DragPress) => void
   className?: string

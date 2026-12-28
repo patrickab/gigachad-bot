@@ -1,4 +1,3 @@
-// The guarantees the plan graph's view draws by, on a table of graph shapes.
 import { describe, expect, it } from "vitest"
 import {
   CARD_SIZE, FRAME_HEADER_HEIGHT, layoutPlanGraph, type LayoutCard, type LayoutConnection, type PlacedCard,

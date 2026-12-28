@@ -1,13 +1,11 @@
-// A thread's `!`/`!!` run in the transcript (contract pi-tab-threads, "Shell commands"), as the Pi tab showed Pi's `!` output.
-// - Reads the `shell` UI-only part the backend records: `{command, output, exitCode, truncated, context, contextPending}`
-// - Importing this module registers the renderer; a part without a command falls back to the caller's default rendering
+// Shows a thread's `!`/`!!` run in the transcript: its command, output, exit and whether the model gets the output.
+// Importing this module registers it.
 "use client"
 
 import { TerminalSquare } from "lucide-react"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { SHELL_UI_PART_TOOL, shellRunOf, type ShellRun } from "@/lib/domain/threads"
 
-/** The quiet notes under a run: how it ended when not cleanly, a cut output, and what the model gets of it. */
 function runNotes(run: ShellRun): string[] {
   const outcome = run.exitCode === null ? "timed out" : run.exitCode !== 0 ? `exit ${run.exitCode}` : null
   const contextNote = !run.context ? "not sent to the model" : run.contextPending ? "goes with the next message" : null

@@ -1,9 +1,5 @@
-// Saving a tab's chat: explicit save-as, quick save and autosaves once it has a history file.
-// - All saves are chained, so an older write never lands after a newer one
-// - A save looks up its chat's file when it is written: a chat named while its reply streams gets the whole reply
-// - A saved chat is written over the base this tab last read or saved (`saveOverBase`). Turns another device stored are put into
-//   the shown chat and into the saves that wait behind, which were made without them
-// - Every failed save rejects, the caller tells the reader; a failed save-as leaves the tab on its own file
+// Saving a tab's chat: save-as, quick save and autosaves once it has a history file, keeping turns another device stored.
+// Every failed save rejects, and a failed save-as leaves the tab on its own file.
 "use client"
 
 import { useCallback, useEffect, useRef } from "react"
@@ -17,7 +13,6 @@ import { buildHistoryFile, parseHistoryFile } from "@/lib/domain/historyFile"
 import type { Message, Usage } from "@/lib/domain/types"
 import { describeError } from "@/lib/utils"
 
-/** Where a chat is saved and the title it has there. */
 interface ChatFile { historyFile: string; title: string | null }
 
 /** Put other devices' turns into messages made without them; null for messages that changed what those turns follow. */
@@ -26,10 +21,9 @@ type TurnsMerge = (messages: Message[]) => Message[] | null
 /** What a chat's file held when this tab last read or saved it, and the merges its saves led to, oldest first. */
 interface SavedState { base: ChatBase; merges: TurnsMerge[] }
 
-/** A chat's usage as saved: none before its first reply. */
 const savedUsage = (usage: Usage) => usage.total_tokens > 0 ? usage : undefined
 
-/** The merge of a save that stored turns added to `base` behind `foreign`, the messages another device had stored. */
+/** For a save that stored the turns added to `base` behind `foreign`, another device's messages. */
 function mergeBehind(foreign: Message[], base: Message[]): TurnsMerge {
   // The tab's own copies of the turns both hold stay: views and undo find messages by identity
   const keptCount = startsWithConversation(foreign, base) ? base.length : 0
@@ -38,14 +32,13 @@ function mergeBehind(foreign: Message[], base: Message[]): TurnsMerge {
     : null
 }
 
-/** Why saving under `name` failed. The backend answers 409 when the file holds another chat. */
+// The backend answers 409 when the file holds another chat
 function saveAsFailure(name: string, reason: unknown): string {
   const isNameTaken = reason instanceof ApiError && reason.status === 409
   if (isNameTaken) return `The chat was not saved: another chat is already named “${name}”.`
   return `The chat could not be saved as “${name}”: ${describeError(reason)}`
 }
 
-/** Save a tab's chat: explicit save-as, quick save, and autosaves once it has a history file. */
 export function useChatPersistence({
   tab,
   projectSlug,
@@ -64,7 +57,8 @@ export function useChatPersistence({
   setTitle: (title: string) => void
 }) {
   const lastSave = useRef(Promise.resolve())
-  // By the tab's chat id: a running turn keeps the save functions it was sent with, and must find its own chat's file
+  // By the tab's chat id: a running turn keeps the save functions it was sent with, and must find its own chat's file.
+  // Looked up when the save is written, so a chat named while its reply streams gets the whole reply
   const chatFiles = useRef(new Map<string, ChatFile>())
   const savedStates = useRef(new Map<string, SavedState>())
   const shownChatId = useRef<string | null>(null)
@@ -86,7 +80,6 @@ export function useChatPersistence({
     savedStates.current.set(tabChatId, { base, merges: [] })
   }, [tabChatId])
 
-  // Saved histories retain their own project scope.
   const saveHistory = useCallback(async ({ historyFile, title }: ChatFile, state: SavedState, messagesToSave: Message[], usageToSave: Usage) => {
     const { slug, filename } = parseHistoryFile(historyFile)
     const target = { historyFile, projectSlug, chatId, title: title ?? filename.replace(".json", ""), usage: savedUsage(usageToSave) }
@@ -104,7 +97,7 @@ export function useChatPersistence({
     await refreshAll().catch(() => {})
   }, [projectSlug, chatId, tabChatId, chat, refreshAll])
 
-  /** Run `write` after every earlier save, whether that succeeded or not. */
+  // Saves are chained, so an older write never lands after a newer one
   const enqueue = useCallback((write: () => Promise<void>) => {
     const queued = lastSave.current.catch(() => {}).then(write)
     lastSave.current = queued
@@ -112,9 +105,9 @@ export function useChatPersistence({
   }, [])
 
   /**
-   * Save the shown chat's messages to the file the chat has once earlier saves are done; a no-op for an unnamed chat.
+   * Save to the chat's file once earlier saves are done; a no-op for an unnamed chat.
    *
-   * - Call it as soon as the messages are taken from the chat: only merges after the call are applied to them
+   * - Call it as soon as `messages` are taken from the chat: only turns merged in after the call are added to them
    * - `onlyUnsaved` writes nothing when the file holds the same turns as far as this tab knows
    */
   const enqueueSave = useCallback((messages: Message[], usage: Usage, { onlyUnsaved = false }: { onlyUnsaved?: boolean } = {}) => {
@@ -156,12 +149,11 @@ export function useChatPersistence({
       } catch (reason) {
         throw new Error(saveAsFailure(name, reason), { cause: reason })
       }
-      // Known before the tab renders with it: the next save in the chain may be the reply that ended meanwhile
+      // Set before the tab renders with it: the next save in the chain may be the reply that ended meanwhile
       chatFiles.current.set(tabChatId, { historyFile, title: name })
     })
     const isChatStillShown = shownChatId.current === tabChatId
     if (isChatStillShown) {
-      // The tab keeps its messages under the new file (see useTabChat), so it takes the title the file holds
       // The composer keeps its text and comments by the chat's file
       moveComposerDraft(tabDraftKey(tabId, projectSlug, tabHistoryFile), tabDraftKey(tabId, projectSlug, historyFile))
       setTitle(name)

@@ -124,23 +124,23 @@ describe("PdfViewer annotations", () => {
 
 describe("PdfViewer url swap", () => {
   it("keeps the shown pages until the new url's pages near the viewport have drawn", async () => {
-    const onPageRendered = vi.fn()
-    const { rerender } = render(<PdfViewer url="a.pdf" documentKey="paper" onPageRendered={onPageRendered} />)
+    const onPageRenderSettled = vi.fn()
+    const { rerender } = render(<PdfViewer url="a.pdf" documentKey="paper" onPageRenderSettled={onPageRenderSettled} />)
     await load("a.pdf")
     await draw("a.pdf", 1)
-    expect(onPageRendered).toHaveBeenLastCalledWith("a.pdf")
+    expect(onPageRenderSettled).toHaveBeenLastCalledWith("a.pdf")
 
-    rerender(<PdfViewer url="b.pdf" documentKey="paper" onPageRendered={onPageRendered} />)
+    rerender(<PdfViewer url="b.pdf" documentKey="paper" onPageRenderSettled={onPageRenderSettled} />)
     await load("b.pdf")
     await draw("b.pdf", 1)
     expect(screen.getByTestId("a.pdf#1")).toBeInTheDocument()
     expect(screen.getByTestId("b.pdf#1").closest("[inert]")).not.toBeNull()
-    expect(onPageRendered).not.toHaveBeenCalledWith("b.pdf")
+    expect(onPageRenderSettled).not.toHaveBeenCalledWith("b.pdf")
 
     await draw("b.pdf", 2)
     await waitFor(() => expect(screen.queryByTestId("a.pdf#1")).toBeNull())
     expect(screen.getByTestId("b.pdf#1").closest("[inert]")).toBeNull()
-    expect(onPageRendered).toHaveBeenLastCalledWith("b.pdf")
+    expect(onPageRenderSettled).toHaveBeenLastCalledWith("b.pdf")
   })
 
   it("replaces a pending url with a newer one", async () => {

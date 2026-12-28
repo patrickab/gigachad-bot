@@ -1,5 +1,4 @@
-// Opens one changed file of a root in Neovim against HEAD, from the diff view.
-// A change of that file on disk is pushed into the session and kept as the document's content, so a restart of a stopped session opens it.
+// Edits one changed file of a diff in Neovim against HEAD, following changes made to it on disk.
 import { useCallback, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { fetchRootDiffContent, loadFileViewerText, writeRootFile } from "@/lib/client"
@@ -7,12 +6,12 @@ import { baseName } from "@/lib/paths"
 import { errorMessage } from "@/lib/utils"
 import { useNeovimTerminal, type NeovimDocument } from "@/features/editor/NeovimEditor"
 
-/** Edit one changed file of `root` in Neovim against HEAD; `onReturn` runs when the editor closes. */
+/** `onReturn` runs when the editor closes. */
 export function useDiffNeovim(root: string, onReturn: () => void) {
   const [editing, setEditing] = useState<NeovimDocument | null>(null)
   const [openingPath, setOpeningPath] = useState<string | null>(null)
   const [editError, setEditError] = useState("")
-  // The file's text as last read or written, so the echo of this editor's own save is not pushed back
+  // As last read or written, so the echo of this editor's own save is not pushed back
   const diskText = useRef<string | null>(null)
   const session = useNeovimTerminal(editing, async (text, _path, base) => {
     if (!editing) throw new Error("No file selected")
@@ -42,7 +41,6 @@ export function useDiffNeovim(root: string, onReturn: () => void) {
   const editFile = useCallback((path: string) => void openEditor(path), [openEditor])
   const clearEditError = useCallback(() => setEditError(""), [])
 
-  // A change of the edited file on disk, by anyone, is merged into the buffer
   useFollowFiles(editing ? [editing.path] : [], (path) => {
     void loadFileViewerText(path).then((text) => {
       if (text === diskText.current) return

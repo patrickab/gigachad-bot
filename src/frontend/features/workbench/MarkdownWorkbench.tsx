@@ -1,6 +1,4 @@
-// The workbench of one Markdown file: Neovim, its rendered preview and the agent chat.
-// - The preview's edits go to the file through `usePreviewEdits`, which names the text each was made from
-// - The page is keyed by path: an edit not yet answered belongs to the file it was made in
+// The workbench of one Markdown file: Neovim, its rendered preview, which can be edited, and the chat drawer.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -21,7 +19,7 @@ import { writeRootFile } from "@/lib/client"
 import { baseName, dirName } from "@/lib/paths"
 import { cn } from "@/lib/utils"
 import { InsertIntoDocument } from "./InsertIntoDocument"
-import { FRAMED_PAGE, PREVIEW_PAGE } from "./pages"
+import { FRAMED_PAGE, PREVIEW_PAGE } from "@/components/ui/pages"
 import { useWorkbenchNotice, type ReportNotice } from "./useWorkbenchNotice"
 import { Workbench, type WorkbenchPane, type WorkbenchProps } from "./Workbench"
 
@@ -35,11 +33,11 @@ interface MarkdownWorkbenchProps extends Omit<WorkbenchProps, "renderPane" | "st
 
 const linesIn = (place: SourcePlace | null): LineRange | null => place && { start: place.start, end: place.end }
 
-/** Lets the last lines scroll clear of the comments' bar. */
+// Lets the last lines scroll clear of the comments' bar
 const TRAY_ROOM_PX = 56
 const CENTERED_NOTE = "flex h-full items-center justify-center text-xs text-ink-faint"
 
-/** The rendered Markdown on a page like a PDF page, lined up with the editor. Pages longer than the pane scroll, artifacts fill the page. */
+/** The rendered Markdown, lined up with the editor. */
 function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, refresh, onNavigate, onNotice, showPassage, saveUnsaved, comments }: WorkbenchPane & {
   path: string
   onNavigate: (path: string) => void
@@ -108,15 +106,6 @@ function MarkdownPage({ path, layout, text, unsaved, editUnsaved, loadError, ref
   )
 }
 
-/**
- * One `.md` file in the workbench: Neovim, its rendered preview and the Pi chat drawer.
- *
- * - The preview renders what Neovim holds: unsaved typing shows at once, and every save and agent edit
- * - An edit in the preview is written to the file, merged with changes made there meanwhile; Neovim takes it like any change from outside, merged into unsaved edits
- * - An edit refused because the same lines changed is told in the notice
- * - Mermaid and markmap documents fill the page height
- * - `#file:` links in the preview go to `onNavigate`, the file's shown name to `onModeLabel`
- */
 export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...props }: MarkdownWorkbenchProps) {
   const shownName = useDisplayName()(projectSlug, props.path) ?? baseName(props.path)
   useModeLabel(shownName, true, onModeLabel)
@@ -124,6 +113,7 @@ export function MarkdownWorkbench({ projectSlug, onNavigate, onModeLabel, ...pro
   return (
     <Workbench
       {...props}
+      // Keyed by path: an edit not yet answered belongs to the file it was made in
       renderPane={(pane) => <MarkdownPage key={props.path} path={props.path} onNavigate={onNavigate} onNotice={notices.report} {...pane} />}
       notices={notices}
       quoteLanguage="markdown"

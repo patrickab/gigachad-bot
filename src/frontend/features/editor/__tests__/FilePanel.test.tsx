@@ -2,7 +2,7 @@ import { useState } from "react"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { ListChecks } from "lucide-react"
 import { afterEach, expect, it, vi } from "vitest"
-import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useOpenFile } from "../FilePanel"
+import { FilePanel, FilePanelProvider, FilePanelSlot, FilePanelToggle, PanelLauncher, PinnedPanel, useBarePanel, useOpenFile, useRevealPanelTab } from "../FilePanel"
 
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 vi.mock("@/contexts/TabContext", () => ({ useTabId: () => "tab-1", useTabActive: () => true }))
@@ -80,14 +80,45 @@ it("opens an .ipynb link in the notebook view and other files in the editor", as
   expect(screen.getByText(/editor \/repo\/x\.py/)).toBeInTheDocument()
 })
 
+/** A held tab in front, and a chat and a preview that the user or the app opens. */
+function HeldTab({ isChatOpenFromStart }: { isChatOpenFromStart: boolean }) {
+  const [isChatOpen, setChatOpen] = useBarePanel(isChatOpenFromStart)
+  const revealTab = useRevealPanelTab()
+  return (
+    <>
+      {isChatOpen && <FilePanel label="Chat" bare onClose={() => setChatOpen(false)}>chat body</FilePanel>}
+      <PinnedPanel id="canvas" label="Canvas" icon={ListChecks} place="view" isHeld revealKey="1">drawing</PinnedPanel>
+      <PinnedPanel id="preview" label="Preview" icon={ListChecks} place="preview">the app</PinnedPanel>
+      <button onClick={() => setChatOpen(true)}>user opens chat</button>
+      <button onClick={() => revealTab("preview", "user")}>user opens preview</button>
+      <button onClick={() => revealTab("preview", "app")}>app opens preview</button>
+      <FilePanelSlot />
+    </>
+  )
+}
+const isInFront = (text: string) => screen.getByText(text).closest(".hidden") === null
+const press = (name: string) => fireEvent.click(screen.getByRole("button", { name }))
+
+it.each([
+  { opening: "app opens preview", isChatOpenFromStart: false, front: "drawing" },
+  { opening: "user opens preview", isChatOpenFromStart: false, front: "the app" },
+  { opening: null, isChatOpenFromStart: true, front: "drawing" },
+  { opening: "user opens chat", isChatOpenFromStart: true, front: "chat body" },
+  { opening: "user opens chat", isChatOpenFromStart: false, front: "chat body" },
+])("$front is in front of a held tab after: $opening, chat open from the start: $isChatOpenFromStart", ({ opening, isChatOpenFromStart, front }) => {
+  render(<FilePanelProvider><HeldTab isChatOpenFromStart={isChatOpenFromStart} /></FilePanelProvider>)
+  if (opening) press(opening)
+  expect(["drawing", "the app", "chat body"].filter((text) => screen.queryByText(text) && isInFront(text))).toEqual([front])
+})
+
 /** A panel launched from the bar, beside a file link. */
 function LaunchedTab() {
   const [isOpen, setOpen] = useState(false)
   const openFile = useOpenFile()
   return (
     <>
-      <PanelLauncher id="findings" label="Findings" icon={ListChecks} order={0} onOpen={() => setOpen(true)} />
-      {isOpen && <PinnedPanel id="findings" label="Findings" icon={ListChecks} order={0} onClose={() => setOpen(false)}>findings body</PinnedPanel>}
+      <PanelLauncher id="findings" label="Findings" icon={ListChecks} place="view" onOpen={() => setOpen(true)} />
+      {isOpen && <PinnedPanel id="findings" label="Findings" icon={ListChecks} place="view" onClose={() => setOpen(false)}>findings body</PinnedPanel>}
       <button onClick={() => openFile("/repo/plot.png")}>open file</button>
       <FilePanelToggle />
       <FilePanelSlot />

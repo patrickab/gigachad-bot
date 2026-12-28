@@ -1,43 +1,32 @@
-// Places the cards of the plan graph (plans, their waves, their tasks): dependencies run left to right, an open card frames its children.
-// Pure, no React and no measuring: every size follows from the constants below and the connections, so the first frame is final.
-// - Siblings joined by connections form a group, drawn in layers; the groups stack, the unconnected siblings follow in a compact block
-// - Columns line up across the groups of a frame; their gap is the same for all and grows with the lines that run in it
-// - Layers and order derive from ids and connections, never from sizes: opening a card pushes its siblings away but does not reorder them
-// - A connection between cards of different frames orders the frames: the one waiting lies right of the other as a whole
-// - Expects the visible cards only, a parent before its children; a connection to an absent card is ignored
-// - A connection that closes a loop orders nothing: links of waves have none, but a goal moved to another plan can leave its
-//   earlier wave behind, and the frames then wait for each other
-// Works with ./planGraphModel, which finds the frames a connection runs between; ./planGraphCrossings leads it through their borders.
+// Places the plan graph's cards: dependencies run left to right and an open card frames its children.
+// Every size follows from constants, so nothing is measured and the first frame is final.
 
 import { RIGHTWARD_ROUTING } from "@/lib/domain/edgeRouting"
 import { partingPaths, reachableFrom } from "./planGraphModel"
 
 export interface LayoutCard { id: string; parent: string | null; isOpen: boolean }
 export interface LayoutConnection { source: string; target: string }
-/** Absolute position; same shape the shared diagram parts nest. */
+/** Absolute position. */
 export interface PlacedCard { id: string; parent: string | null; position: { x: number; y: number }; width: number; height: number }
 
 interface Size { width: number; height: number }
 interface Position { x: number; y: number }
-/** Cards placed relative to the top left corner of the area they fill. */
+/** Offsets from the area's top left corner. */
 interface Arrangement extends Size { offsets: Map<string, Position> }
-/** Ids by the id of the card they are connected to. */
 interface SiblingLinks { before: Map<string, string[]>; after: Map<string, string[]> }
-/** A card in its layer, or (`cardId` null) the lane a connection takes through a layer it skips. */
+/** `cardId` null: the lane of a connection through a layer it skips. */
 interface LayerItem { cardId: string | null; order: number; before: LayerItem[]; after: LayerItem[] }
 
-/** A closed card, the same for plans, waves and tasks: its state, a title of up to two lines, one line on what goes on and one with figures. */
 export const CARD_SIZE: Size = { width: 256, height: 112 }
-/** An open card keeps its title and one line with the rest in this strip, its children sit below. */
 export const FRAME_HEADER_HEIGHT = 56
 
-/** Free on all four sides of an open card's children, also below its header: connections around the outer cards run here. */
+// Connections around the outer cards of a frame run in it
 export const FRAME_PADDING = 24
 const MIN_COLUMN_GAP = 48
-/** Wide enough for a connection to pass between two cards. */
+// Wide enough for a connection to pass between two cards
 const SIBLING_GAP = 24
 const GROUP_GAP = 32
-/** As tall as a card, so a straight connection past a single card runs through the gap below it instead of behind it. */
+// As tall as a card, so a straight connection past one card runs through the gap below it instead of behind it
 const LANE_HEIGHT = CARD_SIZE.height
 const ORDERING_ROUNDS = 4
 

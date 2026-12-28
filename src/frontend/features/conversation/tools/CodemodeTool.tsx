@@ -1,7 +1,4 @@
-// The `codemode` tool's row (contract codemode-calls): the default tool row with the script as highlighted JavaScript
-// in place of its JSON arguments; the output and the calls the script made show as on every row (`ToolCallRow.tsx`).
-// - Registered on import, by the Pi thread transcript (`features/pi/ThreadTranscript.tsx`)
-// - A call without a script (`{ code }`) gets the default row
+// The `codemode` tool's row, registered on import: the default row with the script as highlighted JavaScript.
 "use client"
 
 import { Code2 } from "lucide-react"

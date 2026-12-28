@@ -1,4 +1,4 @@
-// Tells failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it.
+// Failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
@@ -6,7 +6,6 @@ import { X } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { cn, errorMessage } from "@/lib/utils"
 
-/** Where an action was taken: in the add menu, at an attachment window, or on the canvas itself. */
 export type CanvasActionPlace = "canvas" | "add-menu" | { attachmentId: string }
 
 export interface CanvasFailure {
@@ -14,7 +13,6 @@ export interface CanvasFailure {
   message: string
 }
 
-/** Takes the outcome of one started action. */
 interface CanvasActionReport {
   succeeded: () => void
   failed: (whatFailed: string, cause: unknown) => void
@@ -44,7 +42,6 @@ export function useCanvasFailures() {
   return { failure, beginAction, dismiss }
 }
 
-/** A failure's message with a button to dismiss it. */
 export function CanvasFailureLine({ failure, onDismiss, className }: { failure: CanvasFailure; onDismiss: () => void; className?: string }) {
   return (
     <div className={cn("flex items-start gap-2 bg-surface px-3 py-1.5 font-sans", className)} onPointerDown={(e) => e.stopPropagation()}>

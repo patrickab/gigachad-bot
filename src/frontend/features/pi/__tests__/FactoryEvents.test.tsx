@@ -1,5 +1,3 @@
-// Tests of the factory's cards where they show: in a notice, in a tool result, and in a transcript with its tab-wide switch
-// to the agent's text.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -118,13 +116,12 @@ describe("factory events in a Pi tab", () => {
     unmount()
     const again = render(inTab(transcript))
     expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(1)
-    // A card's own switch flips just that card
     fireEvent.click(within(again.container.querySelector("[data-factory-notice]")!).getByRole("button", { name: "Show the card" }))
     expect(again.container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
   })
 
   it("Alt+V leaves a terminal's keys alone", () => {
-    const { container } = render(<>{inTab(transcript)}<div data-terminal tabIndex={0} data-testid="term" /></>)
+    const { container } = render(<>{inTab(transcript)}<div data-owns-keys tabIndex={0} data-testid="term" /></>)
     act(() => { fireEvent.keyDown(screen.getByTestId("term"), { key: "v", code: "KeyV", altKey: true }) })
     expect(container.querySelectorAll("[data-agent-text]")).toHaveLength(0)
   })

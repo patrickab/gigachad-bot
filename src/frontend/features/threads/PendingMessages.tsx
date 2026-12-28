@@ -1,8 +1,5 @@
-// The messages an agent has not read yet, above a composer: the steers it takes next as one block, then the follow-ups in
-// the order they run, each to change, drop or (a follow-up) give to the running turn. Used by the Pi tab and the phone.
-// - Changing takes a message off the queue and hands its content to the composer (`onEdit`), so nothing goes out while
-//   it is being changed; one the agent took meanwhile cannot be changed any more, and says so
-// - `held` are texts the browser still holds because the engine could not take them; they are shown only
+// The messages an agent has not read yet, shown above a composer: each can be changed, dropped or, a follow-up, sent at once.
+// One the agent took meanwhile cannot be changed any more, and says so.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -14,14 +11,14 @@ import { useThreadActions, useThreadSelector } from "./useThread"
 
 interface PendingMessagesProps {
   threadId: string
+  /** Texts the browser still holds, shown without actions. */
   held?: readonly string[]
-  /** Take the content of a message to change into the composer. */
+  /** Gets a message to change, which is off the queue by then. */
   onEdit: (message: TakenBackMessage) => void
   /** Finger-sized buttons. */
   touch?: boolean
 }
 
-/** The rows are gone by then, so nothing else would take the line away. */
 const REFUSAL_SHOWN_MS = 6_000
 const ALREADY_READ = "The agent has already taken this message"
 const selectPending = (state: LiveThreadState) => state.thread.pending
@@ -40,13 +37,12 @@ export function PendingMessages({ threadId, held = [], onEdit, touch = false }: 
   const followUps = pending.filter(({ delivery }) => delivery === "queue")
   if (pending.length === 0 && held.length === 0 && refusal === null) return null
 
-  /** Runs `change` on a message; `isDone` false or null: the agent was faster. */
-  const change = async (message: PendingMessage, run: () => Promise<unknown>) => {
+  const change = async (message: PendingMessage, changeIfUnread: () => Promise<boolean>) => {
     setBusyId(message.id)
     setRefusal(null)
     try {
-      const outcome = await run()
-      if (outcome === null || outcome === false) setRefusal(ALREADY_READ)
+      const wasUnread = await changeIfUnread()
+      if (!wasUnread) setRefusal(ALREADY_READ)
     } catch (reason) {
       setRefusal(describeError(reason))
     } finally {
@@ -56,8 +52,9 @@ export function PendingMessages({ threadId, held = [], onEdit, touch = false }: 
   const edit = async (message: PendingMessage) => {
     const taken = await takeBack(message.id)
     if (taken) onEdit(taken)
-    return taken
+    return taken !== null
   }
+  const remove = async (message: PendingMessage) => await takeBack(message.id) !== null
 
   const row = (message: PendingMessage) => (
     <li key={message.id} className="group flex items-start gap-1">
@@ -66,7 +63,7 @@ export function PendingMessages({ threadId, held = [], onEdit, touch = false }: 
         <RowButton icon={CornerDownRight} label="Send now, into the running turn" touch={touch} disabled={busyId !== null} onClick={() => void change(message, () => steerNow(message.id))} />
       )}
       <RowButton icon={Pencil} label="Edit" touch={touch} disabled={busyId !== null} onClick={() => void change(message, () => edit(message))} />
-      <RowButton icon={X} label="Remove" touch={touch} disabled={busyId !== null} onClick={() => void change(message, () => takeBack(message.id))} />
+      <RowButton icon={X} label="Remove" touch={touch} disabled={busyId !== null} onClick={() => void change(message, () => remove(message))} />
     </li>
   )
 

@@ -1,8 +1,8 @@
+// Loads the workbench kinds and the file chat on demand, to keep them out of the start page's bundle.
 "use client"
 
 import dynamic from "next/dynamic"
 
-// Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start page's bundle.
 export const LazyMarkdownWorkbench = dynamic(
   () => import("./MarkdownWorkbench").then((m) => ({ default: m.MarkdownWorkbench })),
   { ssr: false },

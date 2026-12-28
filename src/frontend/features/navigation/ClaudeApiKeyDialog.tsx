@@ -10,7 +10,6 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { claudeApiKeysResource, refresh, removeClaudeApiKey, saveClaudeApiKey, type ApiCredit } from "@/lib/client"
 import { describeError } from "@/lib/utils"
 
-/** `stored`: the account's present key, undefined without one. */
 export function ClaudeApiKeyDialog({ account, stored, onClose }: { account: string; stored: ApiCredit | undefined; onClose: () => void }) {
   const [key, setKey] = useState("")
   const [monthlyUsd, setMonthlyUsd] = useState(stored ? String(stored.monthly_usd) : "")

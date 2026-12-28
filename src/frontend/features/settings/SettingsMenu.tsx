@@ -1,8 +1,5 @@
-// The sidebar's settings popover: system prompt, web search guidance, the theme (`ThemeSection.tsx`), display switches, the
-// desktop app's server address, and the host-access actions (store, machines, redeploy).
-// - The domain filter and system instructions are read by the web search tool alone (`src/lib/assistant/chat_tools.py`)
-// - Rows that depend on the backend (host access, Neovim, Pi resume) show only once `SettingsContext` knows them
-// - The server-address and dev-mode rows show only in the desktop app (`@/lib/platform`, `ServerAddress.tsx`)
+// The sidebar's settings popover: system prompt, web search guidance, theme, display switches, the desktop app's server
+// settings, and the host-access actions (store, machines, redeploy).
 "use client"
 
 import { useState } from "react"
@@ -26,11 +23,8 @@ interface SettingsMenuProps {
   config: TabConfig
   onConfigChange: (config: Partial<TabConfig>) => void
   onEditPrompts: () => void
-  /** Opens the store; its row only shows with host access. */
   onOpenStore: () => void
-  /** Opens the list of machines; its row only shows with host access. */
   onOpenMachines: () => void
-  /** Whether the Web Search tool is on; its settings only show then. */
   searchEnabled: boolean
 }
 

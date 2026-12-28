@@ -34,9 +34,9 @@ function threadRow(threadId: string, cwd: string, ageMs: number): SessionRow {
 }
 
 const REPOSITORIES: PiRepository[] = [
-  { name: "alpha", path: "/home/u/git/alpha" },
-  { name: "beta", path: "/home/u/git/beta" },
-  { name: "gamma", path: "/home/u/git/gamma" },
+  { name: "alpha", path: "/home/u/git/alpha", worktrees_path: "/home/u/git/worktrees/alpha" },
+  { name: "beta", path: "/home/u/git/beta", worktrees_path: "/home/u/git/worktrees/beta" },
+  { name: "gamma", path: "/home/u/git/gamma", worktrees_path: "/home/u/git/worktrees/gamma" },
 ]
 
 afterEach(() => {
@@ -47,7 +47,6 @@ afterEach(() => {
   resetResources()
 })
 
-/** The picker opened by its trigger, once its file mounts are read. */
 async function openPicker(folder: string | null = null, onChange = vi.fn(), onOpenThread = vi.fn()) {
   render(<PiWorkspacePicker folder={folder} onChange={onChange} onOpenThread={onOpenThread} />)
   await act(async () => fireEvent.click(screen.getByRole("button", { name: `Project: ${folder === null ? "none" : folder.split("/").at(-1)}` })))

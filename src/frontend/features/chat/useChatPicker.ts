@@ -1,4 +1,4 @@
-// Data of the chat picker: every chat of the login, and debounced full-text search over them.
+// Data of the chat picker: every chat of the login, and full-text search over them.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -7,9 +7,10 @@ import { listAllChats, searchChats, type ChatListing, type ChatSearchHit } from 
 import { errorMessage } from "@/lib/utils"
 
 /** Longest query the backend searches for. */
-export const QUERY_MAX_LENGTH = 200
+const QUERY_MAX_LENGTH = 200
+const MAX_FOUND_CHATS = 20
 
-/** Every chat of the login, read on mount; null until the read answers. */
+/** `chats` is null until they are read. */
 export function useAllChats(): { chats: ChatListing[] | null; error: string } {
   const [state, setState] = useState<{ chats: ChatListing[] | null; error: string }>({ chats: null, error: "" })
   useEffect(() => {
@@ -23,9 +24,13 @@ export function useAllChats(): { chats: ChatListing[] | null; error: string } {
   return state
 }
 
-const searchChatHits = (query: string, signal: AbortSignal) => searchChats(query, 20, signal)
+const searchChatHits = (query: string, signal: AbortSignal) => searchChats(query, MAX_FOUND_CHATS, signal)
 
-/** Content hits of `query`, read once typing pauses; a superseded request is aborted. `hits` is null while they are read. */
-export function useChatSearch(query: string): { hits: ChatSearchHit[] | null; error: string } {
-  return useDebouncedSearch(query.trim().slice(0, QUERY_MAX_LENGTH), searchChatHits)
+/**
+ * Content hits of `query`, searched once typing pauses; `hits` is null until they are read.
+ * The answered `query` is the one searched for: trimmed and cut to the longest the backend takes.
+ */
+export function useChatSearch(query: string): { query: string; hits: ChatSearchHit[] | null; error: string } {
+  const searchedQuery = query.trim().slice(0, QUERY_MAX_LENGTH)
+  return { query: searchedQuery, ...useDebouncedSearch(searchedQuery, searchChatHits) }
 }

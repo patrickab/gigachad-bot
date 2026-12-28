@@ -1,6 +1,4 @@
-// The adapter that makes a memory-store plugin a tool of the left sidebar, and the user's memory, the first of them.
-// - A plugin fits when its content reads as topics with facts (`MemoryStoreSource`); with `edit` it can be changed by hand
-// - Other tools need none of this: a sidebar tool is any view with `sidebarTool` (components/ui/snap-view), e.g. the zettelkasten
+// Makes a memory-store plugin, whose content reads as topics with facts, a tool of the left sidebar, and the user's memory one.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -15,7 +13,7 @@ import { topicTitle } from "./memoryUtils"
 const LazyMemoryLibrary = dynamic(() => import("./MemoryLibrary").then((m) => ({ default: m.MemoryLibrary })), { ssr: false })
 const LazyMemoryTopic = dynamic(() => import("./MemoryLibrary").then((m) => ({ default: m.MemoryTopic })), { ssr: false })
 
-/** What a memory-store plugin answers. Must stay the same object: a new one reads everything again. */
+/** Must stay the same object: a new one reads everything again. */
 export interface MemoryStoreSource {
   tree: () => Promise<TopicNode[]>
   read: (topic: string) => Promise<Topic>
@@ -23,7 +21,6 @@ export interface MemoryStoreSource {
   edit?: (edits: TopicEdit[]) => Promise<EditResult[]>
 }
 
-/** An overview of the plugin behind `source` with a button in the sidebar's head; a topic opens beside the tab as content of its own kind. */
 export function defineMemoryStoreView({ kind, noun, title, icon, source, order }: {
   /** Stored with the open view: never rename it. */
   kind: string

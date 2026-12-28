@@ -1,5 +1,4 @@
-// The menu above a composer's draft and its keyboard state: suggestions while typing (`useCompletions`) or a choice
-// the draft filters (`useDraftPicker`). Both take keys from `ComposerEditor`'s `onKeyDown`, before the editor's own bindings.
+// The menu above a composer's draft: suggestions while typing, or a choice the draft filters, both driven by keyboard and mouse.
 import { useCallback, useEffect, useMemo, useRef, useState, type RefObject } from "react"
 import type { ComposerEditorHandle } from "@/components/ui/ComposerEditor"
 import type { LucideIcon } from "lucide-react"
@@ -8,7 +7,6 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useLatestRequest } from "@/hooks/useLatestRequest"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
-/** One row of the menu above the composer. */
 export interface MenuItem {
   label: string
   detail?: string
@@ -17,7 +15,7 @@ export interface MenuItem {
   mono?: boolean
 }
 
-/** One suggestion for the draft. Applying it replaces `text.slice(from, to)` with `insert`, caret at `from + caretOffset`. */
+/** Applying it replaces `from` to `to` of the draft with `insert`, caret at `from + caretOffset`. */
 export interface ComposerCompletion extends MenuItem {
   from: number
   to: number
@@ -25,20 +23,17 @@ export interface ComposerCompletion extends MenuItem {
   caretOffset: number
 }
 
-/** Suggestions for `text` with the caret at `caret`, empty for none. */
 export type CompleteDraft = (text: string, caret: number) => Promise<ComposerCompletion[]>
 
 const REQUEST_DELAY_MS = 80
 const NO_ANSWER: { items: ComposerCompletion[]; note?: string } = { items: [] }
 
 /**
- * Suggestion state for a composer's draft editor.
+ * Suggestions for a draft: `request` them after every edit, only the latest answer shows.
  *
- * - `request` after every edit, debounced, only the latest answer shows
- * - `handleKey` drives the open menu (arrows, Enter/Tab apply) and reports whether it took the key; Escape closes it through an escape layer
- * - Applying edits the draft like typing, so the owner's `onChange` asks again: a directory keeps the menu open for its contents
- * - A new `complete` or `noteFor` (its source loaded more) answers the open query again; without a `complete` no menu shows
- * - `noteFor` gives a line shown under the suggestions for a draft, also when there are none
+ * - `handleKey` drives the open menu and reports whether it took the key; Escape closes it
+ * - A new `complete` or `noteFor` answers the open request again
+ * - `noteFor` gives a line under the suggestions, also when there are none
  */
 export function useCompletions(complete: CompleteDraft | undefined, editorRef: RefObject<ComposerEditorHandle | null>, noteFor?: (text: string) => string | undefined) {
   const [answered, setAnswered] = useState<{ items: ComposerCompletion[]; note?: string }>(NO_ANSWER)
@@ -46,7 +41,6 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
   const [activeIndex, setActiveIndex] = useState(0)
   const { run: runCompletion, cancel: dropCompletion } = useLatestRequest()
   const timerRef = useRef<number | undefined>(undefined)
-  /** Draft of the latest request, null once closed. */
   const openQueryRef = useRef<{ text: string; caret: number } | null>(null)
 
   useEffect(() => () => window.clearTimeout(timerRef.current), [])
@@ -61,7 +55,7 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
   const request = useCallback((text: string, caret: number) => {
     if (!complete) return
     openQueryRef.current = { text, caret }
-    // An answer still on its way is dropped from now on, not only once the next request goes out
+    // From now on, not only once the next request goes out
     dropCompletion()
     window.clearTimeout(timerRef.current)
     timerRef.current = window.setTimeout(() => {
@@ -98,34 +92,21 @@ export function useCompletions(complete: CompleteDraft | undefined, editorRef: R
   return { items, note, activeIndex, setActiveIndex, request, close, apply, handleKey }
 }
 
-/** A row of a `DraftPicker`, `key` identifies the pick. */
 export interface PickerItem extends MenuItem {
   key: string
 }
 
-/**
- * A choice the draft filters, shown in the menu instead of suggestions, e.g. a Pi extension's `select`.
- *
- * Attributes
- * ----------
- * label : string
- *     Accessible name of the menu.
- * items : (query: string) => PickerItem[]
- *     Rows matching the draft, best first.
- */
+/** A choice the draft filters, shown instead of suggestions. */
 export interface DraftPicker {
+  /** Accessible name of the menu. */
   label: string
+  /** Rows matching the draft, best first. */
   items: (query: string) => PickerItem[]
   onPick: (key: string) => void
   onCancel: () => void
 }
 
-/**
- * Keyboard state of a `DraftPicker` over the draft `text`: arrows move, Enter picks, Escape cancels, `onSettled` follows either.
- *
- * - Takes every Enter while open, so the draft (the picker's query) is never sent
- * - Focuses the draft when the picker opens: the send that triggered it may have disabled, and so blurred, the editor
- */
+/** Keyboard state of `picker` over the draft `text`: arrows move, Enter picks, Escape cancels, `onSettled` follows either. While open it takes every Enter, so the draft is never sent. */
 export function useDraftPicker(picker: DraftPicker | undefined, text: string, focusDraft: () => void, onSettled: () => void) {
   const items = useMemo(() => picker?.items(text) ?? [], [picker, text])
   const [activeIndex, setActiveIndex] = useState(0)
@@ -133,6 +114,7 @@ export function useDraftPicker(picker: DraftPicker | undefined, text: string, fo
   useResetOnChange(picker, () => setActiveIndex(0))
 
   const open = picker !== undefined
+  // The send that opened the picker may have disabled, and so blurred, the editor
   useEffect(() => { if (open) focusDraft() }, [open, focusDraft])
 
   const pick = (key: string) => {
@@ -160,7 +142,7 @@ export function useDraftPicker(picker: DraftPicker | undefined, text: string, fo
   return { items, activeIndex, setActiveIndex, pick, handleKey }
 }
 
-/** List above the composer, keyboard state from `useCompletions` or `useDraftPicker`. `emptyText` or `note` keep it open without rows. */
+/** The list above the composer; `emptyText` or `note` keep it open without rows. */
 export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHover, onApply, label = "Suggestions", emptyText, note }: {
   items: Item[]
   activeIndex: number
@@ -168,7 +150,6 @@ export function CompletionMenu<Item extends MenuItem>({ items, activeIndex, onHo
   onApply: (item: Item) => void
   label?: string
   emptyText?: string
-  /** A status line under the rows, visible however far they scroll. */
   note?: string
 }) {
   const listRef = useRef<HTMLDivElement>(null)

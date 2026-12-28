@@ -1,5 +1,4 @@
-// The chat column with the real message rendering (`ChatContainer.test.tsx` mocks it): collapsed previews and revealed search
-// hits with reasoning, and the question actions, which while a reply streams are the same as in Pi.
+// The chat column with real message rendering: collapsed previews, revealed search hits with reasoning and question actions.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { fireEvent, render, screen, within } from "@testing-library/react"
 import type { Message } from "@/lib/domain/types"
@@ -76,7 +75,6 @@ describe("a chat's question actions", () => {
   const chat = (isStreaming: boolean) => (
     <ChatContainer chatId="c1" messages={messages} isStreaming={isStreaming} onSend={() => {}} onCancel={() => {}} onEditPair={() => {}} />
   )
-  /** The question actions of every open pair. */
   const questionActions = () => screen.queryAllByRole("group", { name: "Question actions" }).map((group) => within(group).getAllByRole("button").map((button) => button.getAttribute("aria-label")))
 
   it("offers no edit on any pair while a reply streams, and again once it ends", () => {

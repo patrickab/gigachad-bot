@@ -1,18 +1,11 @@
-/* What a zoomed out card shows of its text, the title's line limit and the controls around an architecture card. The selectors outweigh React Flow's stylesheet, whichever loads first. */
+/* The text and the controls of an architecture card, whose sizes come as variables from ArchitectureNodeCard.tsx.
+   The selectors outweigh React Flow's stylesheet, whichever loads first. */
 .architecture-card {
-  /* The square that takes the pointer around a control's small dot; it lies mostly outside the card, to leave the text free.
-     --control-scale comes from the card and keeps the controls at their size on the screen when zoomed out. */
-  --hit-size: calc(28px * var(--control-scale));
-  --hit-inside: calc(8px * var(--control-scale));
-  --hit-outside: calc(var(--hit-size) - var(--hit-inside));
-  /* From the middle of that square back to the card's edge. */
+  /* From the middle of a control's hit square back to the card's edge. */
   --hit-shift: calc(var(--hit-size) / 2 - var(--hit-inside));
 }
-@media (pointer: coarse) {
-  .architecture-card { --hit-size: calc(44px * var(--control-scale)); --hit-inside: calc(10px * var(--control-scale)); }
-}
 
-/* React Flow draws children above their frame; an open kind list has to lie above both. It sets its own z-index inline. */
+/* An open kind list lies above the frame and its children; React Flow sets their z-index inline. */
 .react-flow__node:has(> .architecture-card [role="listbox"]) { z-index: 2000 !important; }
 
 /* Cut to whole lines, with an ellipsis. */
@@ -22,13 +15,15 @@
   -webkit-box-orient: vertical;
   -webkit-line-clamp: var(--title-line-count);
 }
-/* Zoomed out: the title alone, larger the further out, so that an overview can be read. Not while useCardFit measures the full text. */
-.architecture-card-text:not([data-detail="full"], [data-measuring]) { padding-block: 4px; }
+/* Zoomed out the larger title stands alone, except while the full text is measured. */
+.architecture-card-text:not([data-detail="full"], [data-measuring]) { padding-block: var(--overview-padding-block); }
 .architecture-card-text:not([data-detail="full"], [data-measuring]) > :not(:first-child) { display: none; }
-.architecture-card-text[data-detail="compact"]:not([data-measuring]) > :first-child { font-size: 24px; line-height: 28px; }
-.architecture-card-text[data-detail="minimal"]:not([data-measuring]) > :first-child { font-size: 40px; line-height: 44px; }
+.architecture-card-text:not([data-detail="full"], [data-measuring]) > :first-child {
+  font-size: var(--overview-title-font-size);
+  line-height: var(--overview-title-line-height);
+}
 
-/* While useCardFit measures, the text takes the room it needs. */
+/* Measured, the text takes the room it needs. */
 .architecture-card-text[data-measuring] { height: auto; }
 .architecture-card-text[data-measuring] .architecture-card-title { display: block; }
 
@@ -93,9 +88,8 @@
 .architecture-card .react-flow__resize-control.handle.top { --grip-y: calc(-1 * var(--hit-shift)); --dot-y: var(--corner-shift); }
 .architecture-card .react-flow__resize-control.handle.bottom { --grip-y: var(--hit-shift); --dot-y: calc(-1 * var(--corner-shift)); }
 
-/* The corner X lies above the top right resize grip. For a finger it reaches past the corner, to leave the title free. */
+/* The corner X lies above the top right resize grip. */
 .architecture-card-remove {
-  --remove-outside: 0px;
   position: absolute;
   z-index: 3;
   top: calc(-1 * var(--remove-outside));
@@ -106,8 +100,5 @@
   width: var(--hit-size);
   height: var(--hit-size);
   outline: none;
-}
-@media (pointer: coarse) {
-  .architecture-card-remove { --remove-outside: calc(12px * var(--control-scale)); }
 }
 .architecture-card-remove-icon { transform: scale(var(--control-scale)); }

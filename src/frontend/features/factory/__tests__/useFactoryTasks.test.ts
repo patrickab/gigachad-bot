@@ -1,13 +1,12 @@
-// Tests of the shared task and wave lists of a repository with the factory calls stubbed: when they are read, and what stays after a failure.
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest"
 import { act, renderHook, waitFor } from "@testing-library/react"
 import type { FactoryTask, FactoryTaskDetail, FactoryTaskStart, FactoryWave, FactoryWaveRow } from "@/lib/domain/factory"
 import { factoryTask as task, factoryWave } from "./factoryTask"
 
 const core = vi.hoisted(() => ({
-  /** What the `waves.list` answer holds beside the listed waves. */
+  /** Of `waves.list`, beside the listed waves. */
   answer: {} as Record<string, unknown>,
-  /** Whether the factory knows `rows` and the fields of `waveRows` the board shows. */
+  /** An older factory: its `waveRows` lack what the board shows. */
   isOlder: false,
   getTask: vi.fn<(id: string) => Promise<Partial<FactoryTaskDetail>>>(),
   listTasks: vi.fn<(repo: string) => Promise<FactoryTask[]>>(),
@@ -26,7 +25,6 @@ const api = vi.hoisted(() => ({
     return { tasks: await core.listTasks(params.repo as string) }
   }),
 }))
-/** The row of `wave` as a factory before the board's rows answers it. */
 const olderRowOf = ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks }: FactoryWave): FactoryWaveRow =>
   ({ id, tag, repo, title, stage, reason, running, interrupted, attention, counts, tasks })
 const changes = vi.hoisted(() => ({ listeners: new Set<() => void>() }))
@@ -43,7 +41,6 @@ import { launchTask, RETRY_FAILED_DETAIL_MS, useFactoryLaunches, useFactoryTasks
 import { useFastLaneTasks } from "@/features/factory/panel/useFastLaneTasks"
 import { FACTORY_VIEWS } from "@/lib/client"
 
-/** A factory change notice, or a reopened notice socket: both run every listener. */
 function notify() {
   for (const listener of changes.listeners) listener()
 }
@@ -268,7 +265,6 @@ describe("launchTask", () => {
 })
 
 describe("useOpenedTask", () => {
-  /** The detail of `listed` as `tasks.get` answers it. */
   const detailOf = (listed: ReturnType<typeof task>, lastMessage: string) => ({ ...listed, lastMessage })
 
   it("reads the detail and last message in one tasks.get per revision, and none for a listed row", async () => {

@@ -1,9 +1,5 @@
-// What blocks the factory, for its analytics page: failed calls, waiting share per role and the error log (contract insights-metrics-ui).
-// - Reads `failures`, `waiting` and `errors` of the `insights` answer; computes no figure, only formats and scales the answer's
-//   shares onto bars (the error count is the length of its rows, which hold every event in scope)
-// - `failures` or `errors` null (no tool-failure log or no recorded wave covers the scope) reads NOT_RECORDED
-// - Unknown error kinds show their raw name; agent handles open their window through ./agentWindow, inert without a window host
-// - Placed by WaveAnalytics inside its own sections: no section heading here
+// What blocks the factory, for its analytics page: failed calls, the waiting share per role and the error log.
+// Null failures or errors read "not recorded"; with a window host an agent opens its page.
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -128,7 +124,6 @@ function WaitingShares({ waiting, openAgentWindow }: { waiting: [AgentType, Role
   )
 }
 
-/** A share above 1 (waiting counted over overlapping sessions) fills the bar. */
 function WaitingBar({ role, waiting }: { role: AgentType; waiting: RoleWaiting }) {
   const { share } = waiting
   const tooltip = `${formatDuration(waiting.waitingMs)} waiting of ${formatDuration(waiting.wallMs)}`
@@ -136,6 +131,7 @@ function WaitingBar({ role, waiting }: { role: AgentType; waiting: RoleWaiting }
     <div className="flex items-center gap-2" title={tooltip}>
       <span className={cn(LABEL, "w-24 shrink-0 truncate")}>{role}</span>
       <div className="relative h-3 min-w-0 flex-1">
+        {/* Waiting is counted over overlapping sessions, so a share can exceed 1 */}
         {share !== null && (
           <div data-chart="bar" className="absolute inset-y-0.5 left-0 rounded-sm bg-ink-muted" style={{ width: `${Math.min(share, 1) * 100}%` }} />
         )}
@@ -167,7 +163,6 @@ function AgentLink({ handle, name, openAgentWindow, children }: {
   )
 }
 
-/** The error log, collapsed: its summary counts by kind and provider, expanded it lists the events, oldest first. */
 export function ErrorLogView({ errors, openAgentWindow }: { errors: ErrorLog | null; openAgentWindow: OpenAgentWindow | null }): ReactNode {
   if (errors === null) return <NotRecorded title="Errors" />
   return (
@@ -229,7 +224,6 @@ function ErrorRows({ errors, openAgentWindow }: { errors: ErrorLog; openAgentWin
   )
 }
 
-/** An ISO time as local date and time of day. */
 function formatTime(at: string): string {
   return new Date(at).toLocaleString(undefined, { month: "short", day: "numeric", hour: "2-digit", minute: "2-digit", second: "2-digit" })
 }

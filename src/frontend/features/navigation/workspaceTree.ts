@@ -1,5 +1,4 @@
-// The sidebar's rows: projects with their chats, canvases, files and plugins, and the mounted code folders. Keeps no state of its own.
-// - A Markdown the backend marks as a listed PDF's extraction (`extraction_of`) has no row and is deleted with the PDF
+// The sidebar's rows: projects with their chats, canvases, files and plugins, and the mounted code folders. Pure, keeps no state.
 import { Archive, Blocks, FileText, FolderPlus, GitCompare, History, MessageSquare, Shapes, Upload } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
 import { DEFAULT_DRAG_KIND, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
@@ -15,29 +14,27 @@ import type { ArchiveEntry } from "./ArchiveSelector"
 import type { useBranches } from "./BranchContext"
 import type { useCodeMounts } from "./useCodeMounts"
 import type { useProjectActions } from "./useProjectActions"
-import type { useFileRename } from "./useFileRename"
 import { isStoredProjectFile, type useWorkspaceDocuments } from "./useWorkspaceDocuments"
 
 type CodeMounts = ReturnType<typeof useCodeMounts>
-type Renames = Pick<ReturnType<typeof useInlineRename>, "renameOf"> & Pick<ReturnType<typeof useFileRename>, "renameFile">
 
-/** What the rows of a folder on disk do, shared by mounted folders and a project's promoted LaTeX folders. */
+/** What the rows of a folder on disk do, a mounted one or a project's LaTeX folder. */
 type FolderRowContext =
-  & Renames
+  & Pick<ReturnType<typeof useInlineRename>, "renameOf">
   & {
+    /** Rename a file of project `scope`, "" for a mounted file. Rejects with the reason, e.g. a taken name. */
+    renameFile: (scope: string, path: string, name: string) => Promise<void>
     activeDocumentPath?: string | null
     onFileSelect?: (path: string) => void
-    /** Move the project file `path` dropped on a directory into `folder`. */
     moveToFolder: (path: string, folder: string) => Promise<void>
     /** Create `name` in the LaTeX project folder `folder` and open it. */
     createLatexFile: (folder: string, name: string) => Promise<void>
-    /** Whether the folder `id` is open: the rows of a closed folder are not built. */
+    /** The rows of a closed folder are not built. */
     isExpanded: (id: string) => boolean
     /** Git mark of a file or folder on disk, undefined when clean or outside a repository. */
     gitOf?: (path: string) => FileTreeItem<string>["git"]
   }
 
-/** Everything the Projects tree shows and does. */
 type ProjectTreeContext =
   & Pick<ReturnType<typeof useWorkspaceDocuments>, "documents" | "notes" | "move" | "createAndOpen" | "selectDocument" | "createFile" | "newFileChoice" | "remove" | "promote" | "importFiles" | "uploadFiles" | "hasArchitecture" | "openArchitecture">
   & Pick<ReturnType<typeof useProjectActions>, "renameProjectTo" | "removeProject" | "changeArchive">
@@ -62,7 +59,6 @@ type ProjectTreeContext =
     onProjectSelect?: (slug: string) => void
   }
 
-/** Everything the Code tree shows and does: the Pi parts are session folders and extra actions of directory rows. */
 type CodeTreeContext =
   & Pick<CodeMounts, "rootTreeData" | "unmounted" | "unused" | "mountRepository" | "folder" | "archived" | "setArchived" | "removeMount">
   & FolderRowContext
@@ -73,19 +69,19 @@ type CodeTreeContext =
     onItemOpen?: (item: WorkspaceItem) => void
   }
 
-/** Drag kind of a stored project file: it moves into another project's files or a Code folder, never among chats or canvases. */
+/** What a dragged project file carries, so that only files sections and folders on disk accept it. */
 const PROJECT_FILE_DRAG_KIND = "project-file"
 
-/** Whether the sidebar can rename the project file `path`: a stored file or one on disk, not a library PDF. */
+/** False for a library PDF. */
 const isRenamableFile = (path: string) => isStoredProjectFile(path) || path.startsWith("/")
 
-/** Whether `path` is a `.tex` directly inside a project's workbench folder `<root>/workbench/latex/<slug>/<folder>/`, which can become a LaTeX project folder. */
+/** Whether `path` is a `.tex` directly inside `<root>/workbench/latex/<slug>/<folder>/`, which can become a LaTeX project folder. */
 function isPromotableLatex(path: string, slug: string): boolean {
   const [workbench, kind, owner, folder, file] = path.split("/").slice(-5)
   return workbench === "workbench" && kind === "latex" && owner === slug && Boolean(folder) && file?.toLowerCase().endsWith(".tex") === true
 }
 
-/** Slug of the project the file `path` belongs to: the one listing it (as an entry or inside a folder entry), else the one whose folder holds it, null when none does. */
+/** The slug of the project that lists the file `path` or a folder around it, else of the one whose own folder holds it. */
 export function owningProject(path: string, documents: Record<string, ProjectDocument[]>, projects: ProjectListItem[]): string | null {
   const lister = projects.find((project) => documents[project.slug]?.some((doc) => isInside(path, doc.path)))
   if (lister) return lister.slug
@@ -95,14 +91,7 @@ export function owningProject(path: string, documents: Record<string, ProjectDoc
 /** Project roots followed by the shared "general" root. */
 export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[] {
   const { projects, pending, hasArchitecture, move, importFiles } = context
-  // Chats by their project's slug, the first segment of their path
-  const chats = new Map<string, [string, BranchMeta][]>()
-  for (const entry of Object.entries(context.branchMeta)) {
-    const slug = entry[0].split("/", 1)[0]
-    const list = chats.get(slug)
-    if (list) list.push(entry)
-    else chats.set(slug, [entry])
-  }
+  const chatsBySlug = Map.groupBy(Object.entries(context.branchMeta), ([path]) => path.split("/", 1)[0])
   return [
     ...projects.filter((project) => !project.archived && !pending(`project:${project.slug}`)).map((project): FileTreeItem<string> => ({
       id: project.slug, label: project.name, type: "root", isActive: context.activeProjectSlug === project.slug,
@@ -118,7 +107,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
       onMoveHere: (path) => move(path, project.slug),
       accepts: [DEFAULT_DRAG_KIND, PROJECT_FILE_DRAG_KIND],
       onDropFiles: (paths) => importFiles(project.slug, paths),
-      sections: categoryItems(context, project, chats.get(project.slug) ?? []),
+      sections: categoryItems(context, project, chatsBySlug.get(project.slug) ?? []),
       children: [],
     })),
     {
@@ -130,7 +119,7 @@ export function projectItems(context: ProjectTreeContext): FileTreeItem<string>[
   ]
 }
 
-/** The chats, canvases and (for a project) files and, once it has one, plugins folders of `project`, or of the general scope when null. */
+/** The Chats, Canvases, Files and Plugins folders of `project`; only the first two of the general scope (null). */
 function categoryItems(context: ProjectTreeContext, project: ProjectListItem | null, projectMeta: [string, BranchMeta][] = []): FileTreeItem<string>[] {
   const { branchMeta, pending, appMode, move, createAndOpen, remove } = context
   const scope = project?.slug ?? ""
@@ -141,7 +130,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
     .filter((doc) => !pending(`document:${scope}:${doc.path}`))
   const files = docs.filter((doc) => !doc.path.endsWith(".canvas") && !isArchitecturePath(doc.path))
   const listed = new Set(files.map((doc) => doc.path))
-  /** The Markdown of an extracted PDF is its text view in the PDF's top bar, so it has no row of its own. */
+  /** The text extracted from a PDF shows in the PDF's own view, so it has no row and is deleted with the PDF. */
   const isShownByItsPdf = (doc: ProjectDocument) => Boolean(doc.extraction_of) && listed.has(doc.extraction_of!)
   const extractionsOf = (pdf: ProjectDocument) => files.filter((doc) => doc.extraction_of === pdf.path)
   const chats = project ? projectChats(project, projectMeta) : context.visibleRootFiles.map((path) => ({ path, label: path.replace(/\.json$/, "") }))
@@ -187,7 +176,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
       onMoveHere: (path: string) => move(path, scope),
       accepts: [PROJECT_FILE_DRAG_KIND],
       children: files.filter((doc) => !isShownByItsPdf(doc)).map((doc): FileTreeItem<string> => doc.children ? {
-        // A promoted LaTeX project: its folder on disk, shown and edited like a mounted folder.
+        // A LaTeX project folder on disk
         id: doc.path, label: doc.name, type: "folder",
         onDelete: () => remove(doc, scope),
         create: createFileAction(context, doc.path, doc.name),
@@ -203,7 +192,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
           ? [{ label: "Make LaTeX project", icon: FolderPlus, onClick: () => context.promote(doc.path, scope) }]
           : undefined,
         rename: isRenamableFile(doc.path)
-          ? context.renameOf(`file:${scope}:${doc.path}`, (name) => context.renameFile({ path: doc.path, name: doc.name, scope }, name), true)
+          ? context.renameOf(`file:${scope}:${doc.path}`, (name) => context.renameFile(scope, doc.path, name), true)
           : undefined,
       }),
     }] : []),
@@ -219,7 +208,7 @@ function categoryItems(context: ProjectTreeContext, project: ProjectListItem | n
   ]
 }
 
-/** Root chats of `project` from its branch metadata, labelled by their project tab. */
+/** The chats of `project` that are no branches, by the name of their project tab. */
 function projectChats(project: ProjectListItem, projectMeta: [string, BranchMeta][]): { path: string; label: string }[] {
   const prefix = `${project.slug}/`
   const tabs = new Map((project.tabs ?? []).map((tab) => [tab.filename, tab]))
@@ -233,9 +222,9 @@ function projectChats(project: ProjectListItem, projectMeta: [string, BranchMeta
 }
 
 /**
- * One tree of projects and code: `projectRoots` (projects, then "general") with the mount, unmounted and unused rows.
- * - A project whose folder is mounted is one root: its Chats, Canvases, Files, then the mount's Worktrees, Sessions and files
- * - Mounts without a visible project sit between the projects and "general"
+ * The whole tree: projects, mounts without a visible project, "general", checkouts outside every mount, unused ones.
+ *
+ * - A project whose folder is mounted is one root with the sections and files of both
  */
 export function workspaceItems(projectRoots: FileTreeItem<string>[], context: CodeTreeContext): FileTreeItem<string>[] {
   const mountRoots = new Map(mountItems(context).map((root) => [root.id, root]))
@@ -259,7 +248,6 @@ export function workspaceItems(projectRoots: FileTreeItem<string>[], context: Co
   ]
 }
 
-/** Mounts keep their registered path as id, so switching worktrees keeps them expanded. */
 function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
   const { sessions, projects, archived } = context
   return context.rootTreeData
@@ -268,10 +256,11 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
       const mount = mountOf(node)
       const code = sessions.directoryCode(mount, node.name, projects.find((project) => project.folder === mount)?.slug ?? null)
       return {
+        // Not `node.path`, which changes with the worktree and would collapse the row
         id: mount,
         label: node.name,
         type: "folder",
-        // Dragging a mount adds its path, only unambiguous while it shows the clone itself.
+        // Dragging a mount adds its path, which names another folder while it shows a worktree
         multiSelect: node.path === mount,
         actions: [
           { label: `Open changelog of ${node.name}`, menuLabel: "Open changelog", icon: History, inline: true, onClick: () => context.onItemOpen?.({ kind: "changelog", path: node.path, projectSlug: null }) },
@@ -288,18 +277,15 @@ function mountItems(context: CodeTreeContext): FileTreeItem<string>[] {
     })
 }
 
-/** Whether a folder directly holds a `.tex` file, so it takes new LaTeX project files. */
 const holdsTex = (folder: FileTreeNode) => folder.has_tex || !!folder.children?.some((child) => !isFolderNode(child) && /\.tex$/i.test(child.name))
 
-/** The `+` of the LaTeX project folder `folder`: a new file in it. */
 function createFileAction(context: FolderRowContext, folder: string, name: string): NonNullable<FileTreeItem<string>["create"]> {
   return { label: `New file in ${name}`, placeholder: "File name", onSubmit: (file) => context.createLatexFile(folder, file) }
 }
 
-/** The children of a folder that is closed or whose entries are still being read. */
 const NO_ROWS: FileTreeItem<string>[] = []
 
-/** Rows of the files and folders of a folder on disk. */
+/** Rows of the files and folders of a folder on disk. A folder that is closed or still being read gets no rows. */
 function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTreeItem<string>[] {
   return nodes.map((node) => ({
     id: node.path,
@@ -313,13 +299,13 @@ function rootFileItems(context: FolderRowContext, nodes: FileTreeNode[]): FileTr
     onSelect: node.type === "file" ? () => context.onFileSelect?.(node.path) : undefined,
     create: isFolderNode(node) && holdsTex(node) ? createFileAction(context, node.path, node.name) : undefined,
     rename: node.type === "file"
-      ? context.renameOf(`code:${node.path}`, (name) => context.renameFile({ path: node.path, name: node.name, scope: "" }, name), true)
+      ? context.renameOf(`code:${node.path}`, (name) => context.renameFile("", node.path, name), true)
       : undefined,
     children: isFolderNode(node) ? (node.children && context.isExpanded(node.path) ? rootFileItems(context, node.children) : NO_ROWS) : undefined,
   }))
 }
 
-/** Checkouts with Pi sessions outside every mount: a directory row holding only its sessions. */
+/** The checkouts with sessions outside every mount, each a row holding only its sessions. */
 function unmountedItems({ unmounted, archived, sessions, setArchived }: CodeTreeContext): FileTreeItem<string>[] {
   return unmounted
     .filter((workspace) => !archived.has(workspace.path))
@@ -339,7 +325,7 @@ function unmountedItems({ unmounted, archived, sessions, setArchived }: CodeTree
     })
 }
 
-/** Checkouts never used: one chevron folder, each a row to mount (files, sessions) or open the factory of. */
+/** One folder of the checkouts that are neither mounted nor hold a session; picking one mounts it. */
 function unusedItems({ unused, archived, sessions, mountRepository }: CodeTreeContext): FileTreeItem<string>[] {
   const shown = unused.filter((repository) => !archived.has(repository.path))
   if (shown.length === 0) return []
@@ -361,7 +347,7 @@ function unusedItems({ unused, archived, sessions, mountRepository }: CodeTreeCo
   }]
 }
 
-/** Every mount and unmounted workspace of the Code section, with its archive state. */
+/** Every mount and every checkout with sessions outside them, with its archive state. */
 export function directoryEntries({ rootTreeData, unmounted, pending, archived }: CodeTreeContext): ArchiveEntry[] {
   return [
     ...rootTreeData.filter((node) => !pending(`root:${mountOf(node)}`)).map((node) => ({ key: mountOf(node), name: node.name })),

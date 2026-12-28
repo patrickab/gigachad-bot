@@ -1,7 +1,4 @@
-// The desktop root page's offer of the phone UI: a bottom banner linking to `/m`, shown only on a phone-sized screen
-// (narrow viewport with a coarse pointer) until dismissed; the dismiss is remembered in `localStorage`.
-// - Renders nothing at desktop sizes and in the prerendered export (the media query's server snapshot is false), so the
-//   root page stays as it was there
+// A bottom banner offering the phone UI, shown on a phone-sized screen until dismissed.
 "use client"
 
 import Link from "next/link"
@@ -22,7 +19,6 @@ function isPhoneScreen(): boolean {
   return window.matchMedia(PHONE_QUERY).matches
 }
 
-/** Banner offering the phone UI on phone-sized screens, until dismissed. */
 export function PhoneOffer() {
   const isPhone = useSyncExternalStore(subscribePhoneQuery, isPhoneScreen, () => false)
   const [isDismissed, setIsDismissed] = useDeviceSetting(DEVICE_SETTINGS.phoneOfferDismissed)

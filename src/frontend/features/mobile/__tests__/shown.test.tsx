@@ -1,4 +1,3 @@
-// What a phone session shows: the transcript's card opens it full screen above the chat, an edit updates it, and closing keeps the page.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { useSyncExternalStore } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"

@@ -1,6 +1,5 @@
-// The phone's model picker: the current model as a button of the composer row, opening a searchable sheet of the models
-// grouped as the caller lists them, with the thinking levels of the current model on top where it has any.
-// - Values are opaque to it: `ThreadModelPicker` and `ChatModelPicker` bring their catalogs and read the pick back
+// The phone's model picker: a button naming the current model, opening a searchable sheet of model groups, with the thinking
+// levels on top where given.
 "use client"
 
 import { useEffect, useRef, useState } from "react"

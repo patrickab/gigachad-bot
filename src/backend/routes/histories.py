@@ -54,6 +54,8 @@ class BranchMeta(BaseModel):
     children: list[BranchChild]
     # None when the chat's messages are malformed.
     qa_count: int | None
+    # The parent went on past the branch point, so merging this branch is refused.
+    has_parent_diverged: bool
 
 
 class UnreadableChatMeta(BaseModel):
@@ -113,6 +115,8 @@ class CascadeDeleted(StatusResponse):
 
 class MovedChat(StatusResponse):
     new_path: str
+    # The new path of every moved chat, descendants included, by its old one.
+    new_paths: dict[str, str]
 
 
 class CreatedBranch(StatusResponse):
@@ -192,7 +196,7 @@ async def delete_chat_history(
 
 
 @router.post("/move", response_model=MovedChat)
-def move_history(req: MoveRequest, store: ChatStore = Depends(get_chat_store)) -> dict[str, str]:
+def move_history(req: MoveRequest, store: ChatStore = Depends(get_chat_store)) -> dict[str, Any]:
     with http_errors((FileNotFoundError, 404, "Source not found"), (ValueError, 400, None)):
         return store.move(req.filename, req.target_dir)
 

@@ -1,11 +1,11 @@
 /**
- * `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator and its
- * reviews, shared by Pi's detail pages (`views/task-detail.ts`) and gigachad-bot's frontend (contract
+ * `agent-factory/detail-text`: the markdown a person reads about a task's messages, a wave's orchestrator, its
+ * reviews and a plan's stage, shared by the factory's own views and gigachad-bot's frontend (contract
  * `factory-answers-copy`). Pure: no I/O.
  * - Published like `answers.ts` and copied into the frontend: it imports only that (`answers.test.ts`)
  * - Page titles, facts lines and cost formats are the caller's
  */
-import type { Finding, OrchestratorView, TaskRole, TimelineKind, UiCheck, WaveReview } from "./answers.ts";
+import type { Finding, OrchestratorView, PlanStageFields, TaskRole, TimelineKind, UiCheck, WaveReview } from "./answers.ts";
 
 /** Lines of a failed gate's output shown. */
 const GATE_TAIL_LINES = 15;
@@ -53,6 +53,13 @@ export function orchestratorText({ contracts, tasks, questions }: Pick<Orchestra
     section("Tasks", tasks.map(({ key, title }) => `- **${key}** ${title}`), "\n"),
     section("Questions", questions.map(({ task, question, answer }) => `**← task ${task} asks**\n\n${question.trim()}\n\n**→ answer**\n\n${answer.trim() || "_none yet_"}`)),
   ].join("\n\n");
+}
+
+/** The plan's stage in one line. */
+export function planStageText({ stage, landed, landingFailure }: Pick<PlanStageFields, "stage" | "landed" | "landingFailure">): string {
+  if (stage === "landed" && landed !== null) return `landed ${landed.commit.slice(0, 8)} on ${landed.target}`;
+  if (stage === "landing_failed" && landingFailure !== null) return `landing failed: ${landingFailure.reason}`;
+  return "open";
 }
 
 /** A timeline entry as these texts read it: its data may be an older factory's, so each field is looked up. */

@@ -1,5 +1,4 @@
-// One note of the zettelkasten to read or edit (`NoteEditor`), the content beside the overview.
-// - It names its tags and the notes that link to it; opening it marks it as read
+// One note of the zettelkasten to read or edit, with its tags and the notes that link to it.
 "use client"
 
 import { useState, type MouseEvent } from "react"
@@ -15,7 +14,7 @@ import { linkedNote, linkingTo, withNoteImages, withNoteLinks } from "./noteLink
 import { hasDraft, NoteEditor } from "./NoteEditor"
 import { useRefreshed, useZettelkasten } from "./useZettelkasten"
 
-/** The note, marked as read once it is there: read again each time, so a revision that arrives meanwhile counts as read too. */
+/** Also marks the note as read. */
 async function openedNote(name: string, signal: AbortSignal): Promise<ZettelkastenNote> {
   const note = await zettelkastenNote(name, signal)
   // Failing to note it only leaves the note marked as unread.
@@ -23,12 +22,11 @@ async function openedNote(name: string, signal: AbortSignal): Promise<Zettelkast
   return note
 }
 
-/** The note `name` to read or edit. `onOpen` follows a link to another one, `onOpenTag` shows a tag's notes, `onDeleted` hears that it is gone. */
 export function Note({ name, isShown, onOpen, onOpenTag, onDeleted }: { name: string; isShown: boolean; onOpen: (name: string) => void; onOpenTag: (tag: string) => void; onDeleted: () => void }) {
   const library = useZettelkasten("", isShown)
   const { value: note, error } = useRefreshed(name, (signal) => openedNote(name, signal), isShown, library.version)
   const [isEditing, setIsEditing] = useState(() => hasDraft(name))
-  // The list follows a move at once, the note only with its next read
+  // The list shows a move at once, the note only with its next read
   const entry = library.notes?.find((listed) => listed.name === name) ?? note
 
   const linking = linkingTo(name, library.notes ?? [])

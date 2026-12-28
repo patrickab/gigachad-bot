@@ -1,5 +1,3 @@
-// Tests of the transcript over neutral thread items: factory notices, a factory call's card, the diff of a file edit, codemode calls, UI parts, folded and pruned context, the
-// skill fold of a prompt, the row of an ended background process, and the run a tool row keeps while its call is unchanged.
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { registerToolRenderer } from "@/features/conversation/tools/renderers"

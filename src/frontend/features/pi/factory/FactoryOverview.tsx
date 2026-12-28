@@ -1,6 +1,5 @@
-// The factory overview (`FactorySidebar`) for the thread in front: its repository's plans, narrowed to what the thread owns.
-// - A thread that does not plan yet sees all plans of the repository; "Plan in this chat" makes it a planning session (`brainstorm.open`),
-//   never the mere look at the overview
+// The factory overview for the thread in front: its repository's plans, narrowed to what a planning thread owns.
+// Only "Plan in this chat" makes a thread a planning session, never a look at the overview.
 "use client"
 
 import { useLayoutEffect } from "react"
@@ -31,7 +30,6 @@ interface OverviewProps {
 
 const PAGE_KINDS = [factoryItemView.kind, AGENT_VIEW.kind]
 
-/** The node or record whose page is in front beside the tab, null without one. */
 function useOpenItemId(): string | null {
   const page = useFrontContent(PAGE_KINDS)
   if (page === null) return null

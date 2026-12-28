@@ -1,12 +1,4 @@
-// One saved chat at phone width: its messages with the thread view's transcript parts, and the composer with the model picker.
-// - Tool calls of a reply show as one line each, above its text, and open their arguments and result on tap;
-//   a plot and its drafts are drawn below their line
-// - The reasoning inside a reply's content (`lib/answerSegments.ts`) folds as in agent threads, in the order it was written
-// - A message on its way shows dimmed until its files arrived and the reply begins
-// - While a reply streams the composer offers only Stop: chats have no steer or follow-up
-// - Follows the bottom while the reader is there; scrolled up, streamed text does not move the view
-// - Fills its parent (`h-full`)
-// - Marks in the performance records what it has painted of the chat (`useChatMarks`)
+// One chat at phone width: its messages with their tool calls and reasoning, and the composer with the model picker.
 "use client"
 
 import { Fragment, memo, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
@@ -19,29 +11,26 @@ import { modelsResource, type Json } from "@/lib/client"
 import type { Message, ToolCallRecord } from "@/lib/domain/types"
 import { cancelInteraction, handOutTrace, interactionPainted, setStreaming } from "@/lib/perf"
 import { rememberLastModel, useUserSetting } from "@/lib/settings/userSettings"
-import { submitDraft, useDraft, type DraftMessage } from "../drafts"
+import { readDraft, submitDraft, updateDraft, useDraft, type DraftMessage } from "../drafts"
 import { MobileComposer, type ComposerSendMode } from "../MobileComposer"
 import { AssistantMessage, ReasoningBlock, ToolCallRow, UserMessage } from "../thread/transcriptParts"
 import { useShownSurface } from "../ui"
 import { servedModel } from "@/lib/models"
 import { ChatModelPicker } from "./ChatModelPicker"
-import { chatDraftKey, takeFirstModel } from "./newChat"
+import { chatDraftKey } from "./newChat"
 import type { ChatSession } from "./useChatSession"
 
-/** How close to the bottom (px) still counts as reading the newest message. */
 const BOTTOM_SLACK_PX = 48
 
 function isNearBottom(scroller: HTMLElement): boolean {
   return scroller.scrollHeight - scroller.scrollTop - scroller.clientHeight < BOTTOM_SLACK_PX
 }
 
-/** A tool call's result as text: its error, else its summary; absent while it runs. */
 function toolOutput(call: ToolCallRecord): string | undefined {
   if (call.status === "running") return undefined
   return call.error ?? call.summary ?? ""
 }
 
-/** A reply's reasoning and text; before its first token the empty streaming answer. */
 function AnswerContent({ content, isStreaming }: { content: string; isStreaming: boolean }) {
   const segments = splitAnswer(content, isStreaming)
   if (segments.length === 0) return isStreaming ? <AssistantMessage text="" streaming /> : null
@@ -117,7 +106,6 @@ function ChatMessages({ messages, isStreaming, outgoing }: { messages: Message[]
   )
 }
 
-/** Marks what the conversation has painted of its chat; each mark is a no-op unless its interaction runs. */
 function useChatMarks({ historyFile, chat, messages, isStreaming, error }: ChatSession) {
   const isLoaded = chat !== null
   const messageCount = messages.length
@@ -135,7 +123,7 @@ function useChatMarks({ historyFile, chat, messages, isStreaming, error }: ChatS
     cancelInteraction("new_session")
   }, [isUnreadable])
 
-  // Its request went out: only now, so that it carries the trace of `send`
+  // Marked once the request is out, so that it carries the trace of `send`
   const key = chatDraftKey(historyFile)
   useEffect(() => {
     if (isStreaming) interactionPainted("send", "own_message", { key })
@@ -154,10 +142,12 @@ function useChatMarks({ historyFile, chat, messages, isStreaming, error }: ChatS
 
 export function ChatConversation({ session }: { session: ChatSession }) {
   const { historyFile, chat, messages, isStreaming, error, send, interrupt } = session
+  const draftKey = chatDraftKey(historyFile)
+  const { outgoing, model: draftModel } = useDraft(draftKey)
   const catalog = useResourceOnMount(modelsResource)
   const [pickedModel, setPickedModel] = useState<string | null>(null)
   const [lastModel] = useUserSetting("last_model")
-  const model = pickedModel ?? servedModel(catalog.value, lastModel)
+  const model = pickedModel ?? servedModel(catalog.value, draftModel ?? lastModel)
   useChatMarks(session)
 
   const sendWithModel = async (text: string, _mode: ComposerSendMode, files: readonly File[]) => {
@@ -171,13 +161,11 @@ export function ChatConversation({ session }: { session: ChatSession }) {
     return { text: "", files: [] }
   }
 
-  const draftKey = chatDraftKey(historyFile)
-  const { outgoing } = useDraft(draftKey)
-  // The first message of a chat begun on the new-session screen waits as this chat's draft
   const sendFirst = useEffectEvent(() => {
-    const firstModel = takeFirstModel(historyFile)
-    if (!firstModel) return
-    // The chat's creation carried the trace of `new_session`: the message carries that of `send`
+    const { isSentOnOpen, model: firstModel } = readDraft(draftKey)
+    if (!isSentOnOpen || !firstModel) return
+    updateDraft(draftKey, { isSentOnOpen: false })
+    // Before the send: the chat's creation took the trace of `new_session`, the message carries that of `send`
     handOutTrace("send")
     void submitDraft(draftKey, (first) => send(first.text, firstModel, first.files))
   })

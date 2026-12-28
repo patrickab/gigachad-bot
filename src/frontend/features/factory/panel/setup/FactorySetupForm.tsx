@@ -1,7 +1,5 @@
-// The form of a repository's `factory.yaml` (`config.form`, `config.save`): every key the factory knows, the main ones first, the others
-// in collapsed groups. Saving changes only the fields the user changed and commits the file on the default branch.
-// - A repository without the file starts from the factory's draft: saving it unchanged commits that draft
-// - An error of one field shows there and opens its group
+// The form of a repository's `factory.yaml`: the main keys first, the others in collapsed groups; a field's error opens its group.
+// Saving changes only the edited fields and commits the file on the default branch; without a file it commits the factory's draft.
 "use client"
 
 import { useState } from "react"
@@ -19,8 +17,12 @@ import { changeOf, fieldKey, isTooComplex, shownInput, valueAt, type FieldInput 
 interface FactorySetupFormProps {
   repo: string
   onSaved: () => void
-  /** The quiet button beside Save; left out, the form has none. */
   dismiss?: { label: string; run: () => void }
+}
+
+interface SaveFailure {
+  field?: string
+  message: string
 }
 
 const loadForm = (repo: string) => callFactory<ConfigForm>("config.form", { repo })
@@ -38,10 +40,18 @@ export function FactorySetupForm({ repo, onSaved, dismiss }: FactorySetupFormPro
 
 function LoadedForm({ form, onSaved, dismiss }: { form: ConfigForm } & Omit<FactorySetupFormProps, "repo">) {
   const [inputs, setInputs] = useState<Record<string, FieldInput>>({})
-  const [failure, setFailure] = useState<{ field?: string; message: string } | null>(null)
+  const [failure, setFailure] = useState<SaveFailure | null>(null)
+  const [openGroups, setOpenGroups] = useState<Record<string, boolean>>({})
   const [isSaving, setSaving] = useState(false)
   const groups = [...new Set(form.fields.filter(({ isMain }) => !isMain).map(({ group }) => group))]
   const canSave = form.blocked === null && form.values !== null
+
+  const setGroupOpen = (group: string, isOpen: boolean) => setOpenGroups((current) => ({ ...current, [group]: isOpen }))
+  const showFailure = (shownFailure: SaveFailure) => {
+    setFailure(shownFailure)
+    const failedField = form.fields.find((field) => fieldKey(field) === shownFailure.field)
+    if (failedField && !failedField.isMain) setGroupOpen(failedField.group, true)
+  }
 
   const save = async () => {
     const changes: FormChange[] = []
@@ -51,7 +61,7 @@ function LoadedForm({ form, onSaved, dismiss }: { form: ConfigForm } & Omit<Fact
       try {
         changes.push(changeOf(field, inputs[key]))
       } catch (reason) {
-        return setFailure({ field: key, message: describeError(reason) })
+        return showFailure({ field: key, message: describeError(reason) })
       }
     }
     setFailure(null)
@@ -61,7 +71,7 @@ function LoadedForm({ form, onSaved, dismiss }: { form: ConfigForm } & Omit<Fact
       onSaved()
     } catch (reason) {
       const detail = reason instanceof ApiError ? (reason.detail as { field?: string } | undefined) : undefined
-      setFailure({ field: detail?.field, message: describeError(reason) })
+      showFailure({ field: detail?.field, message: describeError(reason) })
     } finally {
       setSaving(false)
     }
@@ -82,16 +92,11 @@ function LoadedForm({ form, onSaved, dismiss }: { form: ConfigForm } & Omit<Fact
         {form.values === null && <p role="alert" className="text-xs text-danger">factory.yaml is no valid YAML. Repair it in the file first.</p>}
         {form.hasUncommitted && <p className="text-xs text-ink-muted">factory.yaml has changes that are not committed. Saving commits them too.</p>}
         {shown(form.fields.filter(({ isMain }) => isMain))}
-        {groups.map((group) => {
-          const fields = form.fields.filter((field) => !field.isMain && field.group === group)
-          const hasFailed = fields.some((field) => fieldKey(field) === failure?.field)
-          return (
-            // Mounted anew with a failure inside, so it opens on it
-            <Disclosure key={`${group}:${hasFailed}`} summary={group} defaultOpen={hasFailed}>
-              <div className="flex flex-col gap-5 py-3">{shown(fields)}</div>
-            </Disclosure>
-          )
-        })}
+        {groups.map((group) => (
+          <Disclosure key={group} summary={group} open={openGroups[group] ?? false} onOpenChange={(isOpen) => setGroupOpen(group, isOpen)}>
+            <div className="flex flex-col gap-5 py-3">{shown(form.fields.filter((field) => !field.isMain && field.group === group))}</div>
+          </Disclosure>
+        ))}
       </div>
       <div className="flex items-center gap-2 border-t border-divider px-5 py-3">
         <div className="min-w-0 flex-1">

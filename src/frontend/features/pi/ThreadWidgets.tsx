@@ -1,15 +1,5 @@
-// What a thread's agent shows the user, each a row in the transcript and a tab of the file panel: widgets (tool `show_widget`,
-// HTML pages kept with the thread) and files of its working directory (tool `show_preview`)
-// - A file part is `{title, file}`; its tab reads the file itself and follows it on disk
-// - A version is a UI-only part `{widget, title, html}`; a tab always shows the newest one, so an edit updates an open tab
-// - A new version opens and comes to the front by itself only when it arrives live in the thread the user is looking at;
-//   loaded ones and those of a background tab wait for a click on their row. A canvas over the panel stays there until that click
-// - A plot (tool `show_plot`) is drawn in the transcript itself (`ThreadPlot.tsx`)
-// - A zettelkasten note (tool `zettelkasten_write`) is a row too, `{name, title}`, that opens the zettelkasten instead of a tab
-// - A script error of an open widget goes to the backend, which hands it to the agent with the next message; its row says so
-// - Untrusted pages: framed by `HtmlFrame`, and as a browser tab of their own served in a sandbox (`threadWidgetPageUrl`)
-// - `PiTab.tsx` wraps its thread in `ThreadWidgets`; a transcript outside it shows the rows without the button.
-//   Importing this module registers the row
+// What a thread's agent shows the user: a row each in the transcript, and widgets and files also as tabs of the file panel.
+// Importing this module registers the rows; outside `ThreadWidgets` they show without their actions.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -17,7 +7,7 @@ import { createContext, useCallback, useContext, useEffect, useEffectEvent, useM
 import { ExternalLink, FileText, LibraryBig, PanelsTopLeft, TriangleAlert, type LucideIcon } from "lucide-react"
 import { useTabActive } from "@/contexts/TabContext"
 import { HtmlFrame } from "@/components/content/HtmlFrame"
-import { PinnedPanel, useRevealPanelTab, useFreePanelFront } from "@/features/editor/FilePanel"
+import { PinnedPanel, useRevealPanelTab, type PanelOpener } from "@/features/editor/FilePanel"
 import { registerUiPartRenderer } from "@/features/threads/renderers"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { liveThread, reportWidgetError, threadWidgetPageUrl, type LiveThreadState } from "@/lib/client"
@@ -37,8 +27,6 @@ const LazyFilePreview = dynamic(
   { ssr: false },
 )
 
-/** The panel's pinned tabs after the preview (3). */
-const WIDGET_TAB_ORDER = 4
 const ROW_ACTION_CLASS = "rounded p-0.5 text-ink-subtle hover:text-ink"
 
 interface WidgetActions {
@@ -61,20 +49,25 @@ function tabOf(part: UiPart): string | null {
   return preview && fileTab(preview.file)
 }
 
-/** Call `onArrived` with the tab of each widget version or file that arrives in the loaded thread after mounting. */
+/** Call `onArrived` with the tab of each widget version or file that comes after those the thread was loaded with. */
 function useArrivingTabs(threadId: string, onArrived: (tab: string) => void): void {
   const arrived = useEffectEvent(onArrived)
   useEffect(() => {
     const { store } = liveThread(threadId)
-    // Parts are read apart from the thread's items, so "loaded" alone does not tell an old part from a new one: its time does
-    const mountedAt = Date.now()
-    const handled = new Set<string>()
+    let knownCallIds: Set<string> | null = null
     const checkParts = () => {
-      for (const part of selectUiParts(store.get())) {
-        const tab = handled.has(part.callId) ? null : tabOf(part)
-        if (tab === null) continue
-        handled.add(part.callId)
-        if (Date.parse(part.at) > mountedAt) arrived(tab)
+      const state = store.get()
+      if (!state.hasLoadedUiParts) return
+      const parts = selectUiParts(state)
+      if (knownCallIds === null) {
+        knownCallIds = new Set(parts.map((part) => part.callId))
+        return
+      }
+      for (const part of parts) {
+        if (knownCallIds.has(part.callId)) continue
+        knownCallIds.add(part.callId)
+        const tab = tabOf(part)
+        if (tab !== null) arrived(tab)
       }
     }
     checkParts()
@@ -82,7 +75,7 @@ function useArrivingTabs(threadId: string, onArrived: (tab: string) => void): vo
   }, [threadId])
 }
 
-/** `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. */
+/** `children` (the thread's view) with the tabs of its widgets and files. One that arrives while the user looks at the thread opens by itself. */
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode }) {
   const parts = useThreadSelector(threadId, selectUiParts)
   const widgets = useMemo(() => newestWidgets(parts), [parts])
@@ -90,25 +83,24 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   const [openTabs, setOpenTabs] = useState<readonly string[]>([])
   const isActive = useTabActive()
   const revealTab = useRevealPanelTab()
-  const freePanelFront = useFreePanelFront()
 
-  const open = useCallback((tab: string) => {
+  const open = useCallback((tab: string, openedBy: PanelOpener) => {
     setOpenTabs((tabs) => (tabs.includes(tab) ? tabs : [...tabs, tab]))
-    revealTab(tab)
+    revealTab(tab, openedBy)
   }, [revealTab])
   // Losing a report only costs the agent the hint, the user sees the broken page either way
   const reportError = (widget: string, message: string) => void reportWidgetError(threadId, widget, message).catch(() => {})
   const close = (closed: string) => setOpenTabs((tabs) => tabs.filter((tab) => tab !== closed))
   useArrivingTabs(threadId, (tab) => {
-    if (isActive && document.visibilityState === "visible") open(tab)
+    if (isActive && document.visibilityState === "visible") open(tab, "app")
   })
 
-  const actions = useMemo(() => ({ threadId, open: (tab: string) => { freePanelFront(); open(tab) } }), [threadId, open, freePanelFront])
+  const actions = useMemo(() => ({ threadId, open: (tab: string) => open(tab, "user") }), [threadId, open])
   return (
     <WidgetContext.Provider value={actions}>
       <VisualOutputs>{children}</VisualOutputs>
       {[...widgets.values()].filter((widget) => openTabs.includes(widgetTab(widget.widget))).map(({ widget, title, html }) => (
-        <PinnedPanel key={widget} id={widgetTab(widget)} label={title} icon={PanelsTopLeft} order={WIDGET_TAB_ORDER} onClose={() => close(widgetTab(widget))}>
+        <PinnedPanel key={widget} id={widgetTab(widget)} label={title} icon={PanelsTopLeft} place="result" onClose={() => close(widgetTab(widget))}>
           <HtmlFrame html={html} title={title} isFilling onScriptError={(message) => reportError(widget, message)} />
         </PinnedPanel>
       ))}
@@ -119,7 +111,6 @@ export function ThreadWidgets({ threadId, children }: { threadId: string; childr
   )
 }
 
-/** A file the agent showed, as a tab that can be taken out into a window. */
 function FileTab({ file, title, onClose }: { file: string; title: string; onClose: () => void }) {
   const float = (rect?: SnapRect) => {
     onClose()
@@ -127,7 +118,7 @@ function FileTab({ file, title, onClose }: { file: string; title: string; onClos
   }
   const drag = useDetachDrag({ subject: file }, float)
   return (
-    <PinnedPanel id={fileTab(file)} label={title} icon={FileText} order={WIDGET_TAB_ORDER} onClose={onClose} detach={{ label: "Float file", onClick: () => float(), onPress: drag }}>
+    <PinnedPanel id={fileTab(file)} label={title} icon={FileText} place="result" onClose={onClose} detach={{ label: "Float file", onClick: () => float(), onPress: drag }}>
       <LazyFilePreview path={file} title={title} />
     </PinnedPanel>
   )

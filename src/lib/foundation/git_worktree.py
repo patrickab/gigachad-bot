@@ -227,6 +227,11 @@ def worktree_name(name: str) -> str:
     return re.sub(r"[^a-z0-9]+", "-", name.lower()).strip("-")
 
 
+def factory_worktrees_folder(checkout: Path) -> Path:
+    """Where the factory places a checkout's worktrees; the backend's own go to `WORKTREES_HOME`, also outside `~/git`."""
+    return checkout.parent / "worktrees" / checkout.name
+
+
 def default_worktree(repository: Path) -> Worktree:
     """Reuse or check out the default branch without fetching or changing another checkout."""
     branch = default_branch(repository)
