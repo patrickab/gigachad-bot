@@ -25,8 +25,8 @@ const OPEN: ThreadWorkspace = {
 const FIXED: ThreadWorkspace["review_rounds"] = [{
   number: 1, state: "done", verdict: "changes", started_at: "2026-01-01T10:00:00Z", ended_at: "2026-01-01T10:03:07Z", summary: "One dialog bug.", is_summarizing: false,
   findings: [
-    { severity: "major", place: "src/app/page.tsx:32", text: "The dialog calls `close` before the save ended", problem: "The dialog closes too early", implications: ["Input is lost"] },
-    { severity: "minor", place: "src/app/page.tsx:80", text: "Typo in header", problem: null, implications: [] },
+    { id: "f1", severity: "major", file: "src/app/page.tsx", line: 32, claim: "The dialog calls `close` before the save ended", failing_scenario: "Save, then close", fix: "Wait for it", problem: "The dialog closes too early", implications: ["Input is lost"] },
+    { id: "f2", severity: "minor", file: "src/app/page.tsx", line: null, claim: "Typo in header", failing_scenario: null, fix: null, problem: null, implications: [] },
   ],
   fix: { summary: "The dialog waits.", outcomes: [{ finding: 1, is_fixed: true, note: "It waits for the save" }, { finding: 2, is_fixed: false, note: "The name is right" }] },
   fixed_at: "2026-01-01T10:05:07Z",
@@ -100,6 +100,10 @@ describe("ThreadWorkspaceControls", () => {
     {
       name: "changes requested, no fix reported", workspace: { review_rounds: [{ ...FIXED[0], fix: null, fixed_at: null }] },
       steps: ["done | Review | 1 major, 1 minor | 3:07", "waiting | Fix", "waiting | Review", "waiting | Merge"],
+    },
+    {
+      name: "review failed", steps: ["failed | Review | Could not run | 3:07", "waiting | Merge"], details: ["The reviewer gave no verdict"],
+      workspace: { review_rounds: [{ number: 1, state: "failed", failure: "The reviewer gave no verdict", verdict: null, started_at: FIXED[0].started_at, ended_at: FIXED[0].ended_at, is_summarizing: false, findings: [] }] },
     },
     {
       name: "merge scheduled", workspace: { review_rounds: FIXED, follow_up: { kind: "merge", attempt: null, waits_for: [] } },
@@ -183,6 +187,8 @@ describe("ThreadWorkspaceControls", () => {
     expect(finding).toHaveTextContent(/The dialog calls close before the save ended\s*src\/app\/page.tsx:32$/)
     fireEvent.click(screen.getByRole("button", { name: "Details of finding 1" }))
     expect(finding).toHaveTextContent(/Input is lost$/)
+    fireEvent.click(screen.getByRole("button", { name: "Details of finding 2" }))
+    expect(screen.getByText("Typo in header").closest("[data-finding]")).toHaveTextContent(/^Typo in header\s*src\/app\/page.tsx$/)
   })
 
   it.each<{ name: string; workspace: ThreadWorkspace; label: string; color: string | null }>([

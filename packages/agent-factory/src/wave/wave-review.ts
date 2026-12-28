@@ -45,7 +45,7 @@ import { contractsSection, fitFix, judgedReviews, reviewFit, type SinceApproval 
 import { CONFLICT_TASKS } from "../task/state.ts";
 import { errorText, ifMissing, NO_USAGE, oneLine } from "../base/util.ts";
 import { recordRunFact } from "../base/run-facts.ts";
-import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
+import { givenTaskCount, hasClosingMinorsTask, waveCentral, waveLanding, type NewWaveEvent, type WaveEvent, type WaveFinalReview, type WaveFold } from "./wave-record.ts";
 import { waveDir, appendWaveEvents, noteToSupervisor, readWave } from "./wave-store.ts";
 import { testFiles } from "../task/task-shape.ts";
 import type { PointsSummary, WaveDeclaration, WaveMerge, WaveReason, WaveView } from "../answers.ts";
@@ -141,7 +141,7 @@ async function changeSinceApproval(fold: WaveFold, central: CentralBranch, tip: 
   return { approval: { ...approval, commit }, diff: await treeDiff(runner.run, fold.repo, base, tree) };
 }
 
-type FinalReviewEvent = Extract<NewWaveEvent, { kind: "review" }>;
+type FinalReviewEvent = { kind: "review" } & Omit<WaveFinalReview, "at">;
 
 /** The `review` event that lets `approval` hold for `tip` too, whose own change is the approved one: no reviewer ran. */
 function approvedAgain({ contracts, sessionId, agent, status, findings }: SinceApproval["approval"], round: number, tip: string): FinalReviewEvent {

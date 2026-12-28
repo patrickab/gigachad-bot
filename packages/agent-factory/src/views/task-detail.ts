@@ -12,9 +12,8 @@
  * - A plan's architect (`architectDetail`, its log): its turns, the last done turn's decisions and per specification its contracts
  */
 import type { TaskView, TimelineEntry } from "../answers.ts";
-import type { AgentLaunch, OrchestratorView, WaveView } from "../answers.ts";
+import type { AgentLaunch, OrchestratorView, WaveReview, WaveView } from "../answers.ts";
 import type { ArchitectEvent } from "../plan/architect.ts";
-import type { WaveTaskReview } from "../wave/wave-record.ts";
 import { isFinal } from "../task/state.ts";
 import { selectionText } from "../task/gates.ts";
 import { dollars, kiloTokens } from "../base/util.ts";
@@ -43,7 +42,7 @@ export function orchestratorDetail(view: OrchestratorView): string {
   ].join("\n\n");
 }
 
-export function reviewerDetail(wave: Pick<WaveView, "tag" | "reviews"> & { taskReviews: readonly WaveTaskReview[] }): string {
+export function reviewerDetail(wave: Pick<WaveView, "tag" | "reviews"> & { taskReviews: readonly (WaveReview & { key: string })[] }): string {
   const all = [...wave.taskReviews, ...wave.reviews];
   return [
     `# Reviewer of wave ${wave.tag}`,

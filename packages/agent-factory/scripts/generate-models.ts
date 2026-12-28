@@ -1,6 +1,6 @@
 /**
- * Generates the Python models and the published TypeScript types from the schemas of `answer-schemas.ts` (contract
- * generated-models). `scripts/sync-factory-answers.sh` runs it; `--check` writes nothing, names each stale file and exits 1.
+ * Generates the Python models and the published TypeScript types from the schemas of the `answer-schemas.ts` files and
+ * of the agents' contracts (contract generated-models). `scripts/sync-factory-answers.sh` runs it; `--check` writes nothing, names each stale file and exits 1.
  * A schema it cannot say in both languages fails with the place of the schema, never with a loose type.
  */
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
@@ -25,8 +25,8 @@ interface PythonModule {
 const PYTHON_MODULES: PythonModule[] = [
   {
     output: "src/lib/factory_client/generated_models.py",
-    holds: "What the agent factory answers",
-    sources: ["packages/agent-factory/src/answer-schemas.ts"],
+    holds: "What the agent factory answers and its agents hand over",
+    sources: ["packages/agent-factory/src/answer-schemas.ts", "agents/contracts/index.ts"],
     baseClass: "AnswerModel",
     writes: "attribute names",
   },

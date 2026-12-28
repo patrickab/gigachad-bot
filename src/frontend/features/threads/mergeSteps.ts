@@ -1,13 +1,13 @@
 // The way of a workspace's work into its target as a chain of steps, for desktop and phone: Review, Fix, as many rounds as it took, Merge, Full run.
 // - Built from the workspace alone (`review_rounds`, `gate_progress`, `last_land`, `follow_up`, `full_run`) and whether the agent works, which tells a fix under way
 // - No steps before the first review or merge
+import { SEVERITIES } from "@/lib/domain/severities"
 import type { ThreadWorkspace } from "@/lib/domain/threads"
 import { LANDING_FAILURES } from "./threadWorkspace"
 import { clockLabel, progressLabel } from "./WorkspaceProgress"
 
 export type ReviewRound = ThreadWorkspace["review_rounds"][number]
 export type ReviewFinding = ReviewRound["findings"][number]
-export type Severity = NonNullable<ReviewFinding["severity"]>
 
 /** `merging` shows the session's dot with its arc, `running` is an agent at work, `failed` needs the user. */
 export type StepState = "waiting" | "running" | "merging" | "done" | "failed"
@@ -28,7 +28,6 @@ export type WorkspaceStep = RoundStep | OtherStep
 /** Fix turns the backend tries per merge (contract workspace-follow-ups). */
 const MAX_FIX_ATTEMPTS = 2
 const SHORT_COMMIT_LENGTH = 7
-export const SEVERITIES: readonly Severity[] = ["blocker", "major", "minor"]
 
 function tookBetween(start: string | null | undefined, end: string | null | undefined): string | null {
   return start && end ? clockLabel(Date.parse(end) - Date.parse(start)) : null
@@ -41,8 +40,6 @@ function reviewNote({ state, verdict, findings }: ReviewRound): string {
     const count = findings.filter((finding) => finding.severity === severity).length
     return count > 0 ? [`${count} ${severity}`] : []
   })
-  const unrated = findings.filter((finding) => finding.severity === null).length
-  if (unrated > 0) counts.push(`${unrated} ${counts.length > 0 ? "other" : unrated === 1 ? "finding" : "findings"}`)
   if (verdict === "approve") return ["Approved", ...counts].join(", ")
   return counts.join(", ") || "Changes requested"
 }

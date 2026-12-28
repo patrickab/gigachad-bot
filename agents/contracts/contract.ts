@@ -11,6 +11,8 @@ export interface AgentContract<T> {
   readonly description: string;
   /** Plain JSON Schema of type object, every object closed (additionalProperties: false); each field's description documents it. */
   readonly schema: Schema<T>;
+  /** Rewrites a stored value of an older form into today's and returns any other as it is. Only `readStored` calls it. */
+  readonly readOlderForm?: (stored: unknown) => unknown;
 }
 
 /** Strict: unknown fields are refused. `fault` names each place (`goal_conflicts.0.goals`) and what is wrong there. */
@@ -24,9 +26,10 @@ export function checkWritten<T>(contract: AgentContract<T>, value: unknown): { o
   return { ok: false, fault: faults.join("; ") };
 }
 
-/** Tolerant: drops unknown fields. Throws when the rest does not fit the contract. */
+/** Tolerant: translates older forms and drops unknown fields. Throws when the rest does not fit the contract. */
 export function readStored<T>(contract: AgentContract<T>, value: unknown): T {
-  const result = checkWritten(contract, withoutUnknownFields(contract.schema, value));
+  const current = contract.readOlderForm === undefined ? value : contract.readOlderForm(value);
+  const result = checkWritten(contract, withoutUnknownFields(contract.schema, current));
   if (!result.ok) throw new Error(`the stored ${contract.name} does not fit its contract: ${result.fault}`);
   return result.value;
 }

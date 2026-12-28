@@ -7910,18 +7910,28 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding.
-         *
-         *     - `place`: file with its line
-         *     - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
+         * @description One finding; `problem` and `implications` are it in short, None and empty until the cheap model wrote them.
          */
         ReviewFinding: {
-            /** Severity */
-            severity: ("blocker" | "major" | "minor") | null;
-            /** Place */
-            place: string | null;
-            /** Text */
-            text: string;
+            /** Id */
+            id: string;
+            /** File */
+            file: string;
+            /** Line */
+            line: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blocker" | "major" | "minor";
+            /** Claim */
+            claim: string;
+            /** Failing Scenario */
+            failing_scenario: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Unchanged */
+            unchanged?: true | null;
             /** Problem */
             problem: string | null;
             /** Implications */
@@ -7938,7 +7948,7 @@ export interface components {
          * ReviewRound
          * @description One review with the fix that followed it.
          *
-         *     - `state`: `failed` when the review broke off
+         *     - `state`: `failed` when the review judged nothing; `failure` says why, None when it broke off without a reason
          *     - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
          *     - `fix`: None until the agent reported it, for good when it never does
          *     - Times are None for a review of before rounds were recorded
@@ -7957,6 +7967,8 @@ export interface components {
             started_at: string | null;
             /** Ended At */
             ended_at: string | null;
+            /** Failure */
+            failure?: string | null;
             /** Summary */
             summary?: string | null;
             /**
@@ -9386,6 +9398,31 @@ export interface components {
             target: string;
         };
         /**
+         * WorkspaceFinding
+         * @description A finding of a workspace's review; `file` is empty when an older factory's line named none.
+         */
+        WorkspaceFinding: {
+            /** Id */
+            id: string;
+            /** File */
+            file: string;
+            /** Line */
+            line: number | null;
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "blocker" | "major" | "minor";
+            /** Claim */
+            claim: string;
+            /** Failing Scenario */
+            failing_scenario: string | null;
+            /** Fix */
+            fix: string | null;
+            /** Unchanged */
+            unchanged?: true | null;
+        };
+        /**
          * WorkspaceFixTask
          * @description The factory task that repairs the target after a failed full run.
          */
@@ -9484,7 +9521,10 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
+         * @description The workspace's review: running, or done with its verdict and findings.
+         *
+         *     - `failure`: why a done review failed; nothing was judged then, so it has no verdict and no findings
+         *     - `has_brief`: the agent's brief went with it
          */
         WorkspaceReview: {
             /**
@@ -9495,7 +9535,9 @@ export interface components {
             /** Verdict */
             verdict: ("approve" | "changes") | null;
             /** Findings */
-            findings: string[];
+            findings: components["schemas"]["WorkspaceFinding"][];
+            /** Failure */
+            failure?: string | null;
             /** Has Brief */
             has_brief: boolean;
         };

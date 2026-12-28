@@ -9,9 +9,11 @@
  * - A `gate` event stores the `GateStep`s of its run as `gates.ts` gives them; the fold maps them to `WaveGate`
  * - A change of `applyWaveEvent` or `WaveFold` raises `WAVE_FOLD.version` in `wave-store.ts`
  */
+import type { Finding } from "agent-definitions/contracts";
 import { entryText, type Landing } from "memory-store/changelog";
 import { type AgentLaunch, type DecisionAsk, type PointsSummary, type Standstill, type StandstillCause, type State, type TaskRole, type ThinkingLevel, type Tier, type Timeout, type WaveDeclaration, type WaveGate, type WaveMerge, type WaveReason, type WaveReview, type WaveStage, type WaveUpdate } from "../answers.ts";
 import { RULES, type CentralBranch, type SyncConflict } from "../central-worktree/central.ts";
+import { readFindings, type RecordedFinding } from "../task/findings.ts";
 import { gateStepPassed } from "../task/gates.ts";
 import type { GateStep } from "../answers.ts";
 import { OUTPUT_LIMIT_REASON } from "../task/output-limits.ts";
@@ -93,18 +95,22 @@ export function milestoneEnded(stages: readonly WaveStage[]): boolean {
 /** The level of a wave whose declaration names none. */
 export const DEFAULT_THINKING: ThinkingLevel = "medium";
 
+/** A review as the fold holds it. */
+export type JudgedReview = Omit<WaveReview, "findings"> & { findings: Finding[] };
+/** A `Review` as its event holds it: its findings in the form of the release that wrote it. */
+type RecordedJudgement<Review extends JudgedReview> = Omit<Review, "findings"> & { findings: readonly RecordedFinding[] };
 /**
  * One review of a task of a wave (`review-each.ts`): `key`/`taskId` the task, `round` the task's round
  * judged, `tree` the task worktree's tree it judged on `base` (the next review's diff starts there while the base stays),
  * `contracts` the hash of the contracts' text in its prompt (null: none), `change` the patch id of `tree` against
  * `base`: a later round with the same change takes an approval over unreviewed. `error`: why a failed run failed.
  */
-export type WaveTaskReview = WaveReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
+export type WaveTaskReview = JudgedReview & { key: string; taskId: string; tree: string; base: string; change: string; contracts: string | null; error?: string };
 /**
  * One final review of the wave. `contracts`: the hash of the contracts it was given under, without the wave's own
  * `decisions` (null: none; absent: recorded by an earlier release, unknown).
  */
-export type WaveFinalReview = WaveReview & { contracts?: string | null };
+export type WaveFinalReview = JudgedReview & { contracts?: string | null };
 /** A passed `round` of a task without a review of its own: `tree` on `base` goes on to its merge as it is, and tasks stack on it. */
 export type WaveTaskPass = { at: string; key: string; taskId: string; round: number; tree: string; base: string };
 /**
@@ -150,8 +156,8 @@ export type WaveEvent =
   | { at: string; kind: "changelog"; text: string; summary?: string }
   /** The `GateStep`s of a suite (`review`, on `commit`) or a merge's gates. */
   | { at: string; kind: "gate"; phase: WaveGate["phase"]; steps: GateStep[]; commit?: string }
-  | ({ kind: "review" } & WaveFinalReview)
-  | ({ kind: "task_review" } & WaveTaskReview)
+  | ({ kind: "review" } & RecordedJudgement<WaveFinalReview>)
+  | ({ kind: "task_review" } & RecordedJudgement<WaveTaskReview>)
   | ({ kind: "task_pass" } & WaveTaskPass)
   | ({ kind: "merge" } & WaveMerge)
   /** The counts of the wave's points, written with its merge once they are on the plan's list. */
@@ -491,7 +497,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "review": {
       const { kind: _kind, ...review } = event;
-      fold.reviews.push({ ...review, findings: review.findings.map((finding) => ({ ...finding })) });
+      fold.reviews.push({ ...review, findings: readFindings(review.round, review.findings) });
       break;
     }
     case "merge": {
@@ -528,7 +534,7 @@ export function applyWaveEvent(fold: WaveFold, declaration: WaveDeclaration, eve
     }
     case "task_review": {
       const { kind: _kind, ...review } = event;
-      fold.taskReviews.push({ ...review, findings: review.findings.map((finding) => ({ ...finding })) });
+      fold.taskReviews.push({ ...review, findings: readFindings(review.round, review.findings) });
       break;
     }
     case "task_pass": {

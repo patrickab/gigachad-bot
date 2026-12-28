@@ -106,8 +106,8 @@ export const write = (path: string, content: string): ToolCall => ({ name: "writ
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
 /** A question of a coder in no orchestrated wave to its supervisor that pauses the task. */
 export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TOOL_NAME, args: { action: "ask", to: "post:supervisor", message: question } });
-export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; text: string }[]): Reply => [
-  { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, ...finding })) } },
+export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; claim: string }[]): Reply => [
+  { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, failing_scenario: "the check fails", fix: "correct it", ...finding })) } },
 ];
 
 /** An orchestrator's closing of a wave of one task. */

@@ -10,7 +10,8 @@ import { Factory } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { Disclosure } from "@/components/ui/Disclosure"
 import { compactStateLabel, formatCost, formatDuration } from "@/lib/domain/factory"
-import { SEVERITIES, cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask, type FindingSeverity } from "./factoryCard"
+import { SEVERITIES, severityCountLabel, type Severity } from "@/lib/domain/severities"
+import { cardBody, splitConventionalTitle, cardPoints, type FactoryCard as Card, type FactoryCardPoints, type FactoryCardChange, type FactoryCardFinding, type FactoryCardRow, type FactoryCardSection, type FactoryCardSpecification, type FactoryCardTask } from "./factoryCard"
 import { WaveSummary } from "./FactoryNoticeRows"
 
 interface FactoryCardProps {
@@ -21,8 +22,6 @@ interface FactoryCardProps {
   actions?: ReactNode
   className?: string
 }
-
-const countLabel = (severity: FindingSeverity, count: number) => `${count} ${severity === "blocker" && count !== 1 ? "blockers" : severity}`
 
 /** The title row's facts at its right: tag, state, `done/total`, cost, time. */
 function meta(card: Card): string {
@@ -65,9 +64,9 @@ function FindingItem({ finding, onOpenFile }: { finding: FactoryCardFinding; onO
 }
 
 /** The findings of one severity behind a collapsed count. */
-function FindingGroup({ severity, findings, onOpenFile }: { severity: FindingSeverity; findings: FactoryCardFinding[]; onOpenFile?: FactoryCardProps["onOpenFile"] }) {
+function FindingGroup({ severity, findings, onOpenFile }: { severity: Severity; findings: FactoryCardFinding[]; onOpenFile?: FactoryCardProps["onOpenFile"] }) {
   return (
-    <Disclosure summary={<span>{countLabel(severity, findings.length)}</span>} summaryClassName={severity === "blocker" ? "text-warning" : undefined}>
+    <Disclosure summary={<span>{severityCountLabel(severity, findings.length)}</span>} summaryClassName={severity === SEVERITIES[0] ? "text-warning" : undefined}>
       <ul aria-label={`${severity} findings`} className="flex flex-col gap-0.5 pb-1 pl-5 text-xs text-ink-faint">
         {findings.map((finding, index) => <FindingItem key={index} finding={finding} onOpenFile={onOpenFile} />)}
       </ul>
