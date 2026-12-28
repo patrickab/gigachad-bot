@@ -1,7 +1,7 @@
-/** The hand-over tools of the agent tool table as a planner's thread calls them, against a brainstorm of the case's own. */
+/** The hand-over tools of the agent tool table as a planner's and a coder's thread call them, against stores of the case's own. */
 import { beforeEach, expect, test } from "bun:test";
 import { join } from "node:path";
-import { PLANNER_DONE, type AgentContract } from "agent-definitions/contracts";
+import { CODER_DONE, PLANNER_DONE, type AgentContract } from "agent-definitions/contracts";
 import type { SessionId } from "harness-bridge";
 import { obj, str } from "harness-bridge/schema";
 import type { AgentSession } from "../agents/agent-contexts.ts";
@@ -78,6 +78,32 @@ test("a thread is listed and checked with the contract of its start, also after 
   expect((await call({ ...DONE, other: "t" })).isError).toBe(true);
   expect((await call({ ...DONE, retired: "t" })).isError).toBe(false);
   expect(await read()).toEqual({ kind: "accepted", id: expect.any(String), value: DONE });
+});
+
+const CODER_TOOL = AGENT_TOOLS.find(({ name }) => name === CODER_DONE.name)!;
+const GIVEN_IDS = ["f-1", "f-2"];
+const REPORT = { done: "built", open_points: [] };
+const fixed = (finding: string) => ({ finding, answer: "fixed", reason: "holds now" });
+
+async function callCoderDone(params: Record<string, unknown>, isStopped = false) {
+  const coderThread = "coder-thread" as SessionId;
+  await writeThreadRecord(coderThread, { ...record, role: "coder", session, contracts: [CODER_DONE] });
+  await openHandOver(session, { contract: CODER_DONE, expect: "required", given: { findings: GIVEN_IDS, isStopped } });
+  return CODER_TOOL.execute(params, { cwd: repo, sessionId: coderThread, signal: new AbortController().signal });
+}
+
+test.each([
+  { fault: "a finding id that was not given", params: { ...REPORT, findings: [fixed("f-3")] }, isStopped: false, named: "f-3 was not given; the valid ids are f-1, f-2" },
+  { fault: "a finding named twice", params: { ...REPORT, findings: [fixed("f-1"), fixed("f-1")] }, isStopped: false, named: "findings.1.finding: f-1 is named twice" },
+  { fault: "a stopped round without unfinished", params: REPORT, isStopped: true, named: "unfinished: required" },
+])("coder_done with $fault is refused", async ({ params, isStopped, named }) => {
+  expect(await callCoderDone(params, isStopped)).toMatchObject({ isError: true, text: expect.stringContaining(named) });
+});
+
+test("coder_done that leaves out a given id is accepted", async () => {
+  const report = { ...REPORT, findings: [fixed("f-2")] };
+  expect((await callCoderDone(report)).isError).toBe(false);
+  expect(await readHandOver(session, CODER_DONE)).toMatchObject({ kind: "accepted", value: report });
 });
 
 test("a thread of a release before the contracts cannot call the tool", async () => {

@@ -1,5 +1,6 @@
+/** Which commit messages are taken from a model's answer, a hand-over and the user, and how a changelog entry is split off. */
 import { expect, test } from "bun:test";
-import { agreedCommitMessage, changelogText, commitAnswerMessage, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, commitMessageFallback, parseCommitMessage } from "./commitmsg.ts";
+import { agreedCommitMessage, changelogText, commitAnswerMessage, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, commitMessageFallback, parseCommitMessage, requireCommitMessage } from "./commitmsg.ts";
 
 const bullets = (count: number, chars = 10) => Array.from({ length: count }, () => `- ${"x".repeat(chars)}`).join("\n");
 
@@ -21,6 +22,29 @@ test("a valid answer is title and bullets, a fenced one too; anything else is nu
   ];
   for (const answer of invalid) expect(parseCommitMessage(answer), answer).toBeNull();
   expect(commitMessageFallback("Add a button")).toEqual({ title: "Add a button", body: "" });
+});
+
+test.each([
+  ["bullets", { title: "feat: a", body: "- b\n- c" }],
+  ["an empty body", { title: "feat: a", body: "" }],
+])("a handed-over message passes: %s", (_case, message) => {
+  expect(() => requireCommitMessage(message)).not.toThrow();
+});
+
+test.each([
+  ["an unconventional title", { title: "Add a button", body: "" }, "title"],
+  ["a title over the limit", { title: `feat: ${"x".repeat(COMMIT_TITLE_MAX_CHARS)}`, body: "" }, "title"],
+  ["a title of two lines", { title: "feat: a\nb", body: "" }, "title"],
+  ["prose in the body", { title: "feat: a", body: "prose" }, "body"],
+  ["a body of too many lines", { title: "feat: a", body: bullets(COMMIT_BODY_MAX_LINES + 1) }, "body"],
+  ["a body of too many characters", { title: "feat: a", body: bullets(2, COMMIT_BODY_MAX_CHARS) }, "body"],
+  ["a control character in the body", { title: "feat: a", body: "- b\tc" }, "body"],
+])("a handed-over message is refused: %s", (_case, message, field) => {
+  expect(() => requireCommitMessage(message)).toThrow(expect.objectContaining({ code: "invalid", message: expect.stringContaining(`${field}:`) }));
+});
+
+test("every fault of a handed-over message is named", () => {
+  expect(() => requireCommitMessage({ title: "Add", body: "prose" })).toThrow(/title:.*body:/);
 });
 
 test("an agreed message is kept as given, whatever its form", () => {

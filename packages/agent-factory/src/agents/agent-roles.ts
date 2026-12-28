@@ -83,7 +83,7 @@ const TASK_READS = ["tasks.get", "tasks.diff", "waves.get"] as const;
 // A user extension's tool stays visible to the roles that edit files
 const EDITING_TOOLS = {
   actions: [...TASK_READS] as const,
-  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"],
+  factoryTools: ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser", "coder_done", "commit_message"],
   otherTools: "every-loaded",
 } satisfies RoleTools;
 const SCOUT_TOOLS = {
@@ -112,7 +112,7 @@ const ORCHESTRATOR_TOOLS = {
 // The diff is in its prompt: it only reads, and has no shell
 const COMMITTER_TOOLS = {
   actions: [],
-  factoryTools: [],
+  factoryTools: ["commit_message"],
   get otherTools(): string[] {
     return agentDefinition("committer").layers.tools;
   },

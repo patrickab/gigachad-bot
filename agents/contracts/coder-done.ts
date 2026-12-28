@@ -1,0 +1,63 @@
+/** What a coder or documenter ends its work with: what it did and what is left, for its orchestrator, code and the next reviewer. */
+import { arr, obj, opt, str, type Static } from "harness-bridge/schema";
+import type { AgentContract } from "./contract.ts";
+import { findingAnswer } from "./shapes.ts";
+
+const CODER_DONE_SCHEMA = obj({
+  done: str({ description: "What you changed and achieved, with the relevant numbers; your orchestrator reads it" }),
+  found: opt(arr(str(), { description: "What you found that the request did not say, one each; your orchestrator reads them" })),
+  answers: opt(
+    arr(
+      obj({
+        question: str({ description: "The fact the request asked you to report" }),
+        answer: str({ description: 'The fact, also "not found" or "not measured"' }),
+      }),
+      { description: "The facts your request asked for, one each; your orchestrator reads them" },
+    ),
+  ),
+  deviations: opt(
+    arr(
+      obj({
+        text: str({ description: "Where you left the request or a contract" }),
+        reason: str({ description: "Why" }),
+      }),
+      { description: "Your deviations from the request or a contract; your orchestrator reads them" },
+    ),
+  ),
+  not_verified: opt(arr(str(), { description: "What you did not check, one each; your orchestrator reads them" })),
+  open_points: arr(str(), {
+    description:
+      "Whatever someone still has to know, decide or do, also a deviation or unverified part that matters; [] when nothing is open. " +
+      "An entry wakes your orchestrator, which reads it",
+  }),
+  findings: opt(
+    arr(findingAnswer, {
+      description:
+        "What became of the findings or points your request lists, read by code and the next reviewer. " +
+        "Name only ids you were given, each once; one you leave out counts as open. An answer holds until a later call answers that id again",
+    }),
+  ),
+  unfinished: opt(
+    obj(
+      {
+        files: arr(
+          obj({
+            path: str({ description: "The file, relative to the repository's root" }),
+            state: str({ description: "How far it is" }),
+          }),
+          { description: "The state of each file you worked on" },
+        ),
+        next_steps: arr(str(), { description: "What remains to be done, in order" }),
+      },
+      { description: "Give it when your work was stopped before it was done, required after a stop at the output limit; code and your orchestrator read it" },
+    ),
+  ),
+});
+
+export type CoderDone = Static<typeof CODER_DONE_SCHEMA>;
+
+export const CODER_DONE: AgentContract<CoderDone> = {
+  name: "coder_done",
+  description: "Hand over the report of your work. Call it once your work is finished, or when you are stopped at your output limit, as the last thing you do.",
+  schema: CODER_DONE_SCHEMA,
+};

@@ -4,6 +4,7 @@
  * - A task title that is a conventional commit title is the message as it is. Else the coder is asked once the last
  *   round passed (`COMMIT_MESSAGE_PROMPT`); its answer is checked by `parseCommitMessage`, an invalid one falls back to
  *   the task title (`commitMessageFallback`)
+ * - A message handed over as `commit_message` is held to the same rules by `requireCommitMessage`; its body may be empty
  * - The committer role (`commit-writer.ts`) is asked for the same format (`COMMIT_MESSAGE_FORMAT`) for a change no
  *   coder made; an invalid answer of it falls back to the title its caller gives
  * - Both also write the change's changelog entry below the message (`CHANGELOG_HEADING`): it goes to the changelog, never
@@ -12,25 +13,15 @@
  *   (`agreedCommitMessage`): the format rules above are for messages a model writes unasked
  */
 
+import { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "agent-definitions/contracts";
 import { entryText } from "memory-store/changelog";
 import { COMMIT_TITLE_RE } from "../answers.ts";
 import { FactoryError } from "../base/util.ts";
 
-/** The longest commit title taken from a coder, the committer or an agreed message. */
-export const COMMIT_TITLE_MAX_CHARS = 72;
-/** The longest commit body taken from any of them: it goes to `git commit -m` as one argument. */
-export const COMMIT_BODY_MAX_CHARS = 4096;
-export const COMMIT_BODY_MAX_LINES = 50;
+export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_TITLE_MAX_CHARS, type CommitMessage };
+
 /** Control characters but the newline (tab included); a NUL cannot even pass as an argument. */
 const CONTROL_CHAR_RE = /[\u0000-\u0009\u000b-\u001f\u007f]/;
-
-export interface CommitMessage {
-  title: string;
-  /** Empty for a title-only message; `- ` bullet lines when a model wrote it, free text when the user agreed to it. */
-  body: string;
-  /** The change's changelog entry; absent when none was written. */
-  changelog?: string;
-}
 
 export function isConventionalTitle(title: string): boolean {
   return COMMIT_TITLE_RE.test(title);
@@ -48,13 +39,6 @@ export function commitMessageFallback(taskTitle: string): CommitMessage {
 
 /** The line that parts a model's commit message from its changelog entry. */
 const CHANGELOG_HEADING = "## Changelog";
-
-/** What a changelog entry holds, for every writer of one: the coder, the committer, the wave's orchestrator and a workspace's agent. */
-export const CHANGELOG_FORMAT =
-  "- at most 5 short `- ` bullets on what the user can do or notice now, in plain words; one bullet for a small change\n" +
-  "- technical changes only when a maintainer needs them: a few bullets inside `<details><summary>What changed</summary>` and `</details>`, a blank line after the one and before the other\n" +
-  "- a table or a ```mermaid diagram only when it replaces text\n" +
-  "- no headings, no commit title";
 
 /** The message format `parseCommitMessage` reads, as a model is asked for it: the coder and the committer role. */
 export const COMMIT_MESSAGE_FORMAT =
@@ -90,6 +74,28 @@ export function changelogText(message: CommitMessage): string {
   return message.changelog ?? entryText(message.body);
 }
 
+/** What keeps a commit from carrying a model's `title` and `body`, one text per fault. */
+function commitMessageFaults(title: string, body: string): string[] {
+  const bodyLines = body === "" ? [] : body.trimEnd().split("\n");
+  const isBullet = (line: string) => line.startsWith("- ") && line.trimEnd().length > 2;
+  const faults: [boolean, string][] = [
+    [!isConventionalTitle(title), 'title: no conventional commit title like "feat(scope): summary"'],
+    [title.length > COMMIT_TITLE_MAX_CHARS, `title: ${title.length} characters, at most ${COMMIT_TITLE_MAX_CHARS} are taken`],
+    [title.includes("\n") || CONTROL_CHAR_RE.test(title), "title: holds a line break or another control character"],
+    [bodyLines.length > COMMIT_BODY_MAX_LINES, `body: ${bodyLines.length} lines, at most ${COMMIT_BODY_MAX_LINES} are taken`],
+    [body.length > COMMIT_BODY_MAX_CHARS, `body: ${body.length} characters, at most ${COMMIT_BODY_MAX_CHARS} are taken`],
+    [CONTROL_CHAR_RE.test(body), "body: holds a control character (a tab or carriage return counts)"],
+    [!bodyLines.every(isBullet), 'body: every line must be a "- " bullet with text, or the body ""'],
+  ];
+  return faults.flatMap(([isFaulty, fault]) => (isFaulty ? [fault] : []));
+}
+
+/** Refuses a handed-over message that a commit may not carry, naming every fault. */
+export function requireCommitMessage({ title, body }: CommitMessage): void {
+  const faults = commitMessageFaults(title, body);
+  if (faults.length > 0) throw new FactoryError("invalid", faults.join("; "));
+}
+
 /**
  * The coder's answer as a commit message, or null when it is not one: a title matching `COMMIT_TITLE_RE` of at most
  * `COMMIT_TITLE_MAX_CHARS` characters, a blank line, and one or more lines each starting with `- `, at most
@@ -100,11 +106,9 @@ export function parseCommitMessage(answer: string): CommitMessage | null {
   const { message: text, changelog } = answerParts(answer);
   const lines = text.split("\n").map((line) => line.trimEnd());
   const [title, blank, ...body] = lines;
-  if (title === undefined || title.length > COMMIT_TITLE_MAX_CHARS || !isConventionalTitle(title)) return null;
-  if (blank !== "" || body.length === 0 || body.length > COMMIT_BODY_MAX_LINES || !body.every((line) => line.startsWith("- ") && line.length > 2)) return null;
+  if (title === undefined || blank !== "" || body.length === 0) return null;
   const message: CommitMessage = { title, body: body.join("\n"), ...(changelog === undefined ? {} : { changelog }) };
-  if (message.body.length > COMMIT_BODY_MAX_CHARS || CONTROL_CHAR_RE.test(message.title) || CONTROL_CHAR_RE.test(message.body)) return null;
-  return message;
+  return commitMessageFaults(message.title, message.body).length === 0 ? message : null;
 }
 
 /**
