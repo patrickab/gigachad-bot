@@ -13,12 +13,12 @@ const READING_TOOLS = ["symbol_search", "module_report", "read_symbol", "read_en
 const HIDDEN_TOOLS = ["pi_lens_activate_tools", "agent_browser_web_search"];
 const TODAYS_TOOLS: Record<string, string[]> = {
   reviewer: ["read", "grep", "find", "ls", "bash", "read_diff", "app", "browser", "report_finding", "notify_supervisor", "submit_verdict"],
-  scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding"],
+  scout: ["read", "grep", "find", "ls", "bash", "git", "map_read", "map_write", "report_finding", "submit_report"],
   orchestrator: ["read", "grep", "find", "ls", "bash", "factory", "spawn_subagent", "report_finding", "contract_write", "map_read", "factory_message", "app", "browser", "orchestration_done"],
   architect: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "contract_write", "report_finding", "architect_done"],
   planner: ["read", "grep", "find", "ls", "bash", "factory", "map_read", "factory_message", "planner_done"],
   committer: ["read", "grep", "find", "ls"],
-  explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read"],
+  explainer: ["read", "grep", "find", "ls", "bash", "git", "map_read", "submit_report"],
 };
 const EDITING_ROLES = ["coder", "documenter"];
 const EDITING_FACTORY_TOOLS = ["factory", "report_finding", "map_read", "map_write", "factory_message", "app", "browser"];
@@ -115,7 +115,7 @@ test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is 
 });
 
 test.each([...AGENT_ROLES])("a thread of %s is granted its factory tools but the turn endings without a contract, each one served", (role) => {
-  const endingsWithoutContract = ["orchestration_done", "architect_done"];
+  const endingsWithoutContract = ["orchestration_done"];
   const granted = threadServerTools(role);
   expect(granted).toEqual(ROLES[role].tools.factoryTools.filter((name) => !endingsWithoutContract.includes(name)));
   expect([...AGENT_TOOLS.map((tool) => tool.name), MESSAGE_TOOL_NAME]).toEqual(expect.arrayContaining(granted));

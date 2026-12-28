@@ -9,8 +9,9 @@
  *   `FAKE_REVIEW_WRITE` (its `reviewed` note holds the `diff` and `base` too). It refuses every other role but the
  *   architect and the planner
  * - Plays its architect too, noting `architecting`: with `$FAKE_ARCHITECT` it writes the contracts through the real
- *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands off
- *   `done`; a list gives one handoff per turn (the last repeats). Without it, it hands off nothing
+ *   effect of `contract_write`, applies its `changes` with `graph.apply` as its thread's record names it, and hands over
+ *   `done` through the real `architect_done` tool; a list gives the calls of one turn, noting each refusal as
+ *   `architect_refused`. Without `done` it calls nothing, also when it is asked for it
  * - Plays a planner, noting `planning`: it applies the `changes` of `$FAKE_PLANNER` as the architect does and hands over
  *   `done` through the real `planner_done` tool; without `done` it calls nothing, also when it is asked for it
  * - An orchestrator's closing goes through the real `orchestration_done` effect, so it holds one decision and an incomplete plan
@@ -246,7 +247,7 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
     note("rate_limited", { sessionId: thread, role });
     return { result: { status: "failed", reason: "error", message: "429 rate_limit_error" } };
   }
-  if (role === "architect") return playArchitect(thread, prompt, values);
+  if (role === "architect") return playArchitect(thread, workspace, prompt, values);
   if (role === "planner") return playPlanner(thread, workspace, prompt, values);
   const key = /Review task (\S+)/.exec(prompt)?.[1] ?? "wave";
   note("reviewing", key);
@@ -271,15 +272,16 @@ async function play(thread: SessionId, record: toolServer.ThreadRecord, prompt: 
 }
 
 /** The architect's turn: its contracts written, then the turn's handoff; see the header. */
-async function playArchitect(thread: SessionId, prompt: string, values: Values): Promise<Answer> {
-  const turnIndex = noted("architecting").length;
+async function playArchitect(thread: SessionId, workspace: string, prompt: string, values: Values): Promise<Answer> {
   note("architecting", { prompt });
-  if (values.FAKE_ARCHITECT === undefined) return { result: { status: "failed", reason: "output_missing", message: NO_OUTPUT } };
-  const { contracts, changes, done } = JSON.parse(values.FAKE_ARCHITECT) as { contracts: { name: string; op: unknown }[]; changes?: Json[]; done: Json };
+  const { contracts = [], changes, done = [] } = JSON.parse(values.FAKE_ARCHITECT ?? "{}") as { contracts?: { name: string; op: unknown }[]; changes?: Json[]; done?: Json };
   for (const { name, op } of contracts) await writePlanContract(values[AGENT_VALUE.architectPlan]!, name, op);
   if (changes !== undefined) await applyGraphAs(thread, changes);
-  const output = Array.isArray(done) ? done[Math.min(turnIndex, done.length - 1)]! : done;
-  return { result: { status: "completed", output, usage: USAGE } };
+  for (const call of [done].flat()) {
+    const answer = await callHandOverTool("architect_done", thread, workspace, call);
+    if (answer.isError) note("architect_refused", answer.text);
+  }
+  return { result: { status: "completed", usage: USAGE }, text: "done" };
 }
 
 /** `graph.apply` as the agent of `thread`: its values are read from the thread's record. */
@@ -306,9 +308,9 @@ async function playPlanner(thread: SessionId, workspace: string, prompt: string,
 }
 
 /** Calls the hand-over tool `name` as the agent of `thread` does. */
-export async function callHandOverTool(name: string, thread: SessionId, workspace: string, params: Json): Promise<void> {
+export async function callHandOverTool(name: string, thread: SessionId, workspace: string, params: Json) {
   const tool = HAND_OVER_TOOLS.find((each) => each.name === name)!;
-  await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
+  return await tool.execute(params as Record<string, unknown>, { cwd: workspace, sessionId: thread, signal: new AbortController().signal });
 }
 
 /** The findings of the next verdict in `$FAKE_VERDICT_<key>`, the last one repeating. */

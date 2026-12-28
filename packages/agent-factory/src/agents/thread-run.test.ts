@@ -14,7 +14,7 @@ import { expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { fileURLToPath } from "node:url";
-import { busyUntilAborted, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
+import { busyUntilAborted, callServerTool, fakePiNativeCommand, fakePiPrompt, loadedDefinition, outsideReply, readFileToolCall, reply, toolCall, writeFileToolCall } from "../../../harness-bridge/test/support/fakePi.ts";
 import type { SessionId, SessionVisibility } from "harness-bridge";
 import { lockHeld } from "../base/lock.ts";
 import { sessionFolder } from "../base/session-move.ts";
@@ -41,7 +41,10 @@ import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { SUBAGENTS } from "./subagents.ts";
+import { SUBMIT_REPORT } from "agent-definitions/contracts";
+import { obj, str } from "harness-bridge/schema";
+import { readHandOver } from "./hand-over.ts";
+import { checkSubmitReport } from "./scouts.ts";
 import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
 
 useCoreFixture();
@@ -60,7 +63,7 @@ const THREAD_SHELL_EXTENSION = join(ownFactoryRoot, "src", "pi", "thread-shell.t
 const API_CREDITS_EXTENSION = fileURLToPath(import.meta.resolve("completion-bridge/api-credits-extension"));
 
 /** The run of the scout `name` in a slot of `repo` and the session it left. */
-async function runScout(name: string, repo: string, prompt: string) {
+async function runScout(name: string, repo: string, prompt: string, answer: Pick<RoleLaunch, "handOver" | "outputSchema">) {
   const session = { dir: join(caseDir, `${name}-session`), id: `${name}-session-id` };
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "scout" as const, id: SCOUT_ID }, child: false, session, cancelled: () => false };
   let slotDir = "";
@@ -75,7 +78,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
-    outputSchema: SUBAGENTS.scout.report,
+    ...answer,
     log: () => {},
     cancelled: () => false,
   });
@@ -83,7 +86,7 @@ async function runScout(name: string, repo: string, prompt: string) {
     slotDir = slot.dir;
     return runRoleChild("scout", launch(slot));
   });
-  return { run: run!, slotDir, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
+  return { run: run!, slotDir, session, thread: (await sessionThread(session))!, sessionFile: await sessionFile(session), entries: await agentSessionEntries(session) };
 }
 
 async function stopToolServer(): Promise<void> {
@@ -98,7 +101,7 @@ const EXTENSION_TOOLS = ["hashline_edit", "extension_reader", "extension_hidden"
 /** Pi's built-in tools a thread has too; `powershell` is none of harness-bridge's. */
 const BUILTIN_TOOLS = ["read", "write", "edit", "bash", "grep", "find", "ls"];
 /** Submit an answer without a contract: a thread hands off by its output schema. */
-const SUBMIT_TOOLS = ["orchestration_done", "architect_done"];
+const SUBMIT_TOOLS = ["orchestration_done"];
 const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';
@@ -254,12 +257,15 @@ async function runScouts() {
     toolCall({ name: "bash", input: { command: PRINT_SCOUT_ID }, output: SCOUT_ID }),
     toolCall({ name: "bash", input: { command: WRITE_FROM_SHELL }, output: "" }),
     writeFileToolCall("stray.txt", "an edit"),
-    reply(JSON.stringify({ report: "THREAD REPORT" })),
+    callServerTool("factory", "submit_report", { report: "THREAD REPORT" }),
   );
   const asked = fakePiPrompt(outsideReply(JSON.stringify({ report: "ASKED REPORT" })), reply("no JSON"));
-  const edited = await runScout("editing", makeRepo(true, "edited"), editing);
+  const handOver = { contract: SUBMIT_REPORT, expect: "required" as const, check: checkSubmitReport };
+  const edited = await runScout("editing", makeRepo(true, "edited"), editing, { handOver });
   const bashCalls = readFileSync(join(caseDir, BASH_LOG), "utf8").trim().split("\n").map((line) => JSON.parse(line) as unknown);
-  return { editing: { ...edited, bashCalls }, asked: await runScout("asked", makeRepo(true, "asked"), asked) };
+  // A role without a contract answers by its output schema.
+  const textAnswer = { outputSchema: obj({ report: str() }) };
+  return { editing: { ...edited, bashCalls }, asked: await runScout("asked", makeRepo(true, "asked"), asked, textAnswer) };
 }
 
 /** A read-only role: its thread and a second run of it, the record's release removed between them. */
@@ -389,12 +395,14 @@ let runs: ReturnType<typeof runThreads> | undefined;
 const threadRuns = () => (runs ??= runThreads());
 
 test(
-  "with an engine the scout runs as a thread: typed handoff, Pi-shaped events, no session file, its edit put back",
+  "with an engine the scout runs as a thread: hands over by the tool, Pi-shaped events, no session file, its edit put back",
   async () => {
-    const { run, slotDir, sessionFile, entries } = (await threadRuns()).editing;
+    const { run, slotDir, session, sessionFile, entries } = (await threadRuns()).editing;
 
     expect(run.end).toEqual({ kind: "settled", error: null });
-    expect(run.handoff).toEqual({ report: "THREAD REPORT" });
+    expect(await readHandOver(session, SUBMIT_REPORT)).toMatchObject({ kind: "accepted", value: { report: "THREAD REPORT" } });
+    // Nothing of a run that changed its folder is applied.
+    expect(run.handOver).toEqual({ kind: "missing" });
     const answered = run.events.filter((event) => event.type === "message_end" && (event.message as { role: string }).role === "assistant");
     expect(answered.some((event) => (event.message as { usage: { output: number } }).usage.output > 0)).toBe(true);
 

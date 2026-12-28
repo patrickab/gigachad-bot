@@ -4,7 +4,7 @@
  * - The closing's lists hold every entry's text, its `owner_notes` only the owner's (contract owner-notes)
  * - A closing states only the decisions that changed, by key; it is applied to those the wave's own contract holds
  *   (contract closing-changes), so one it does not mention still holds. Every other field is stated whole
- * - `DECISION` and `decisionEntries` serve the architect's answer too (`plan/architecture-result.ts`)
+ * - `decisionEntries` serves the architect's check too (`plan/architecture-result.ts`)
  */
 import { arr, bool, obj, oneOf, opt, str, type Static } from "harness-bridge/schema";
 import { FactoryError } from "../base/util.ts";
@@ -18,7 +18,6 @@ const AUDIENCES = ["owner", "internal"] as const;
 /** The closing's audience-marked lists, each with its owner-notes section, in the order `owner_notes` lists them. */
 const OWNER_NOTE_SECTIONS = { owner_changes: "can_do", deviations: "differs", limits: "limits", follow_ups: "open" } as const satisfies Record<string, OwnerNoteSection>;
 
-export const DECISION = obj({ decision: str(), reason: str() });
 const KEYED_DECISION = obj({
   key: str({ description: "Your short name for the decision, kept for it: a-z 0-9 -, at most 40, e.g. sync-wakes-on-conflict" }),
   decision: str(),
