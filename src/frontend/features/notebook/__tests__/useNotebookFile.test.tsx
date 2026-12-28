@@ -267,6 +267,24 @@ describe("save", () => {
     expect(hook.result.current.saveError).toMatch(/changed on disk/)
   })
 
+  it("saves the last edits of a model that goes away with two saves waiting for the read of a reformatted file", async () => {
+    const { hook, model } = await open()
+    world.files.set(PATH, JSON.stringify(START))
+    const saves: Promise<boolean>[] = []
+    act(() => {
+      world.changed?.(PATH)
+      model.edit(0, "a = 2")
+      saves.push(hook.result.current.save())
+      model.edit(1, "b = 2")
+      saves.push(hook.result.current.save())
+      hook.result.current.bindModel(null)
+    })
+    await settle()
+    expect(await Promise.all(saves)).toEqual([true, true])
+    expect(JSON.parse(world.files.get(PATH) as string)).toEqual(notebook(code("a", "a = 2"), code("b", "b = 2")))
+    expect(hook.result.current.saveError).toBeNull()
+  })
+
   it("saves edits made during an open save when the model goes away", async () => {
     const write = Promise.withResolvers<void>()
     world.hold = () => write.promise
