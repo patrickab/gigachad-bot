@@ -1,5 +1,5 @@
 // Floating per-tab login shells on the backend host (xterm over the terminal WebSocket), opened by `t` or `openAgentTerminal`.
-// - Offered only where the platform hosts a terminal (`platform.hasFeature`) and the login has host access
+// - Offered only to a login with host access
 // - Works with `terminalSlot` (the xterm instance and its socket) and `tabWorkingDirectory` (where a shell starts)
 "use client"
 
@@ -11,7 +11,6 @@ import { usePlainKeys } from "@/hooks/usePlainKeys"
 import { tabWorkingDirectory } from "@/contexts/tabWorkingDirectory"
 import { terminalSessionUrl } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
-import { platform } from "@/lib/platform"
 import { retryImport } from "@/lib/retryImport"
 import { TERMINAL_FONT_SIZE, shellTheme } from "./terminalTheme"
 import { POLICY_VIOLATION, openWhenVisible, useTerminalSlot, type TerminalHandle } from "./terminalSlot"
@@ -197,7 +196,7 @@ interface TabShellState {
   threadId: string | null
 }
 
-/** Floating login shells on the backend host, one per tab, for logins with host access on a platform that hosts a terminal.
+/** Floating login shells on the backend host, one per tab, for logins with host access.
  *
  * - A shell starts in the tab's working directory (`useTabWorkingDirectory`: the Pi session, factory task or workbench file the tab shows), else in the home directory
  * - `t` outside a text field opens the active tab's shell, 2/3 of the screen wide and high. Another tab shows its own shell, or none
@@ -207,7 +206,7 @@ interface TabShellState {
  * - `openAgentTerminal(threadId)` replaces it with the thread's running processes (their tmux session), `t` then shows them again
  */
 export function ShellTerminals({ activeTabId, tabIds }: { activeTabId: string | null; tabIds: readonly string[] }) {
-  const isTerminalOffered = useHostAccess() && platform.hasFeature("terminal")
+  const isTerminalOffered = useHostAccess()
   const [shells, setShells] = useState<ReadonlyMap<string, TabShellState>>(new Map())
   // Shells of closed tabs leave the state here, their windows already unmounted with the tab
   const update = useCallback((tabId: string, change: (shell: TabShellState | undefined) => TabShellState | undefined) => {

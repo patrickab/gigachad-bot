@@ -1,5 +1,4 @@
 // App-wide settings from the backend config: tab defaults, the Neovim editor setting, host access; loads the per-user settings.
-// - Neovim is available only where the platform hosts it (`platform.hasFeature`) and the backend runs it (`neovim_available`)
 // - The hooks other than `useSettings` fall back to "unavailable" outside a `SettingsProvider`
 "use client"
 
@@ -8,7 +7,6 @@ import { backendConfigResource } from "@/lib/client"
 import { loadUserSettings, useUserSetting, useUserSettingsReady } from "@/lib/settings/userSettings"
 import { useRequiredContext } from "@/hooks/useRequiredContext"
 import { useResource } from "@/hooks/useResource"
-import { platform } from "@/lib/platform"
 
 export interface TabConfig {
   selectedModel: string
@@ -34,7 +32,7 @@ export const DEFAULT_TAB_CONFIG: TabConfig = {
 }
 
 export interface NeovimSetting {
-  /** The platform hosts Neovim and the backend runs it for this user: allow-listed, `nvim` installed, config present. */
+  /** The backend runs Neovim for this user: allow-listed, `nvim` installed, config present. */
   available: boolean
   /** Edit text documents in Neovim: chosen by the user and available. */
   enabled: boolean
@@ -81,7 +79,7 @@ export function SettingsProvider({ children }: { children: ReactNode }) {
   const defaultModel = lastModel ?? ""
   const tabDefaults = useMemo(() => ({ ...DEFAULT_TAB_CONFIG, selectedModel: defaultModel }), [defaultModel])
   const ocrModel = config?.vision_model ?? ""
-  const neovimAvailable = platform.hasFeature("neovim") && (config?.neovim_available ?? false)
+  const neovimAvailable = config?.neovim_available ?? false
   const hostAccess = config?.host_access ?? false
   const [neovimPreferred, setNeovimPreferred] = useUserSetting("neovim")
   useEffect(() => { void loadUserSettings().catch(() => {}) }, [])

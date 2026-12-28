@@ -6,7 +6,6 @@
  * - The item's kind alone picks the surface: a `canvas` item its document editor
  * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
  * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file or an architecture
- * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
  */
 "use client"
 
@@ -62,7 +61,6 @@ import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import type { PiView } from "@/lib/domain/types"
 import { isDiskPath, isNotebookPath } from "@/lib/paths"
 import { cancelInteraction, type InteractionName } from "@/lib/perf"
-import { platform } from "@/lib/platform"
 
 /** Model picker props shared by the chat, document and Pi top bars. */
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect">
@@ -147,12 +145,6 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawe
   return workbenchKindOf(item.path) === "latex"
     ? <LazyLatexWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} texFolder={item.texFolder} onTexFolder={(texFolder) => onItemChange({ ...item, texFolder })} />
     : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
-}
-
-/** `item` as this platform shows it: a LaTeX workbench item is a document where the platform hosts no LaTeX workbench. */
-function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
-  const isUnhostedLatex = item?.kind === "workbench" && workbenchKindOf(item.path) === "latex" && !platform.hasFeature("latex")
-  return isUnhostedLatex ? { ...item, kind: "document" } : item
 }
 
 /** A key that does something on its own: no lone modifier, no Space outside a text field (the canvas's pan, the tab picker). */
@@ -254,7 +246,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
   }, [freePanelFront])
-  const shown = itemForPlatform(shownItem(tab))
+  const shown = shownItem(tab)
   // The document of the tab's workbench in a window or panel: the tab shows its chat like an agent's
   const isWorkbench = shown?.kind === "workbench"
   const ownView = useStore(openViews, (views) => isWorkbench ? views.find((view) => view.owner === tab.id) : undefined)
@@ -360,8 +352,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
       case "document": case "diff": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
-        const isHostedNotebook = shown.kind === "document" && isNotebookPath(shown.path) && platform.hasFeature("jupyter")
-        if (isHostedNotebook) return {
+        const isNotebook = shown.kind === "document" && isNotebookPath(shown.path)
+        if (isNotebook) return {
           ...workbenchBar,
           runsUnderTopBar: true,
           body: <LazyNotebookWorkbench

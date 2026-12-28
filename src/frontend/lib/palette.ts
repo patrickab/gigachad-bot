@@ -1,9 +1,7 @@
-/**
- * The active theme's name, and its role colors for code that paints them itself (canvas fills, exports).
- *
- * - The values live in `packages/chat-ui/src/palette.css`, mapped onto the role tokens by `app/globals.css`
- * - Where no stylesheet applies, `readToken` answers a neutral foreground or background, not the palette's color
- */
+// The active theme's name, and its role colors for code that paints them itself (canvas fills, exports).
+
+/** The dark theme's paper, for the browser's and phone's own bars, which read no CSS variable. */
+export const DARK_PAPER_HEX = "#030201"
 
 const NEUTRALS = {
   dark:  { foreground: "rgb(230, 230, 230)", background: "rgb(18, 18, 18)" },
@@ -24,7 +22,7 @@ export function activeThemeName(): ThemeName {
   return document.documentElement.classList.contains("light") ? "light" : "dark"
 }
 
-/** The role color as the active stylesheet declares it, else the theme's neutral. */
+/** The role's color in the active theme; a neutral one where no stylesheet applies. */
 export function readToken(name: ColorToken): string {
   const neutrals = NEUTRALS[activeThemeName()]
   const fallback = name === "ink" ? neutrals.foreground : neutrals.background

@@ -1,21 +1,15 @@
 // The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.
-// - Provides `themeColors` (one mode's colors), `applyCustomTheme` (shows a theme on `<html>`) and the presets
-// - A theme overrides the `--gc-<mode>-*` variables of `packages/chat-ui/src/palette.css` for both modes at once, so the
-//   `.light` class alone still switches modes. No theme (null) overrides nothing: the app's own look is the stylesheet's
-// - Text, status and code colors move away from the surfaces until they read on the hardest one
-// - Everything is computed in OKLCH and kept inside sRGB, so the contrast computed is the contrast drawn
+// Text, status and code colors stay readable on every surface of the theme.
 import type { UserSettingsData } from "@/lib/client"
 import type { ThemeName } from "@/lib/palette"
 import { removeStorage, writeStorage } from "@/lib/storage"
+import { CUSTOM_THEME_CACHE_KEY, showDerivedTheme, type DerivedTheme } from "./startupTheme"
 
 export type CustomTheme = NonNullable<UserSettingsData["custom_theme"]>
 /** Lightness in percent, chroma, hue in degrees. */
 export type Oklch = readonly [lightness: number, chroma: number, hue: number]
 
-/** Browser key of the active theme's derived variables; `app/layout.tsx` sets them before the first paint. */
-export const CUSTOM_THEME_CACHE_KEY = "custom-theme-variables"
-
-/** Range of both surface levels. The middle grays between the modes are left out: no text color reads well on them. */
+/** Range of both surface levels in percent, without the middle grays: no text color reads well on them. */
 export const LEVEL_RANGE: Record<ThemeName, { min: number; max: number }> = { dark: { min: 0, max: 45 }, light: { min: 65, max: 100 } }
 
 /** The app's own look, as the values the controls start from. */
@@ -62,7 +56,7 @@ interface ModePalette {
   roles: Record<FittedRole, Oklch>
 }
 
-/** The values of `palette.css` a theme is derived from; `customTheme.test.ts` holds the two together. */
+/** The values of `packages/chat-ui/src/palette.css` a theme is derived from. */
 export const BASE: Record<ThemeName, ModePalette> = {
   dark: {
     surfaceHue: 70, surfaceChroma: [0.006, 0.007, 0.008], split: 0.7, overlayStep: 1.5, overlayChroma: 0.005,
@@ -165,7 +159,7 @@ function surfacesOf(theme: CustomTheme, mode: ThemeName): Surfaces {
   return [level(low, surfaceChroma[0]), level(low + (high - low) * split, surfaceChroma[1]), level(high, surfaceChroma[2])]
 }
 
-/** What each role must reach on every surface: readable text at least 4.5, roles that are fainter on purpose what they have in the app's own look. */
+/** The contrast each role reaches on every surface; roles fainter on purpose keep that of the app's own look. */
 const FLOORS = Object.fromEntries((["dark", "light"] as const).map((mode) => {
   const surfaces = surfacesOf(DEFAULT_THEME, mode)
   const own = (role: FittedRole) => weakestContrast(BASE[mode].roles[role], surfaces)
@@ -178,7 +172,7 @@ const FLOORS = Object.fromEntries((["dark", "light"] as const).map((mode) => {
   }]
 })) as Record<ThemeName, Record<FittedRole, number>>
 
-/** What code comments reach at least; the scheme sets them back on purpose. */
+/** Contrast of code comments, which the scheme sets back on purpose. */
 const QUIET_CODE = 2.6
 /** About the most vivid color of the code scheme. */
 const VIVID_CODE_CHROMA = 0.2
@@ -257,9 +251,9 @@ export function themeVariables(theme: CustomTheme): Record<string, string> {
   return variables
 }
 
-/** The lightness, 0 to 1, from which code of any hue reaches `ratio` on every surface: at one lightness, vivid colors read worse in some hues than gray. */
+/** The lightness, 0 to 1, from which code of any hue reaches `ratio` on every surface. */
 function codeLimit(ratio: number, chroma: number, surfaces: Surfaces, mode: ThemeName): string {
-  // The surface that text of this mode reads worst on: the search leaves it towards the text's side
+  // The surface that text of this mode reads worst on
   const hardest = mode === "dark" ? surfaces[2] : surfaces[0]
   const step = mode === "dark" ? 0.5 : -0.5
   let lightness = hardest[0]
@@ -268,29 +262,22 @@ function codeLimit(ratio: number, chroma: number, surfaces: Surfaces, mode: Them
   return (lightness / 100).toFixed(3)
 }
 
-/** How long a theme must rest before consumers that redraw expensively follow it. */
+const derivedTheme = (theme: CustomTheme): DerivedTheme => ({ variables: themeVariables(theme), accent: theme.chroma > 0 })
+
 const SETTLE_MS = 150
 let settling: ReturnType<typeof setTimeout> | undefined
 
-/**
- * Shows `theme` on `<html>`, null the app's own look. The stylesheet follows at once.
- *
- * `data-palette` changes only once the colors rest: diagrams, plots and terminals redraw on it (`hooks/usePaletteKey.ts`).
- */
+/** Shows `theme` on `<html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that redraw expensively. */
 export function applyCustomTheme(theme: CustomTheme | null) {
   if (typeof document === "undefined") return
   const root = document.documentElement
-  const variables = theme ? themeVariables(theme) : {}
-  for (const name of Array.from(root.style)) if (name.startsWith("--gc-") && !(name in variables)) root.style.removeProperty(name)
-  for (const [name, value] of Object.entries(variables)) root.style.setProperty(name, value)
-  root.toggleAttribute("data-custom-theme", theme !== null)
-  root.toggleAttribute("data-accent", theme !== null && theme.chroma > 0)
+  showDerivedTheme(root, theme && derivedTheme(theme))
   clearTimeout(settling)
   settling = setTimeout(() => { root.dataset.palette = theme ? JSON.stringify(theme) : "" }, SETTLE_MS)
 }
 
-/** Keeps the derived variables in this browser, for the startup script. */
+/** Keeps `theme` in this browser for the next start, null forgets it. */
 export function rememberCustomTheme(theme: CustomTheme | null) {
-  if (theme) writeStorage(CUSTOM_THEME_CACHE_KEY, JSON.stringify({ variables: themeVariables(theme), accent: theme.chroma > 0 }))
+  if (theme) writeStorage(CUSTOM_THEME_CACHE_KEY, JSON.stringify(derivedTheme(theme)))
   else removeStorage(CUSTOM_THEME_CACHE_KEY)
 }

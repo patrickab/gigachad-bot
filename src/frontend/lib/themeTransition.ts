@@ -1,12 +1,9 @@
-// Color switches share one document, even when several workspace tabs are mounted.
+// Switches the app's colors with an animation: the new palette reveals itself from the viewport's center.
 let activeTransition: ViewTransition | undefined
 let queuedSwitches: Promise<void> = Promise.resolve()
 
-/** Run `callback` once the running color switch shows its reveal, at once without one. Returns the cancel.
- *
- * - For cross-origin frames: Chrome paints their updates while it holds the page for the switch, so they recolor
- *   only once the old snapshot (with their old colors) covers them
- */
+/** Run `callback` once the running color switch shows its reveal, at once without one. Returns the cancel. */
+// For cross-origin frames: Chrome paints them while it holds the page, so recolored earlier they would show too soon
 export function afterColorReveal(callback: () => void): () => void {
   const transition = activeTransition
   if (!transition) {
@@ -20,11 +17,10 @@ export function afterColorReveal(callback: () => void): () => void {
   return () => { isCancelled = true }
 }
 
-/** Apply a color change through the theme bloom: the new palette reveals from the viewport center.
+/**
+ * Apply a color change with the reveal, after one still running; at once without View Transitions or with reduced motion.
  *
- * - `applyColors` must update the DOM synchronously (wrap React state in `flushSync`)
- * - A switch during a running bloom waits for it to finish, instead of skipping it to its end state
- * - Falls back to an instant change without View Transitions or with reduced motion
+ * `applyColors` must update the DOM synchronously (wrap React state in `flushSync`).
  */
 export function switchColors(applyColors: () => void) {
   if (!document.startViewTransition || window.matchMedia("(prefers-reduced-motion: reduce)").matches) {
