@@ -1,6 +1,7 @@
 /**
  * Selects the test files that a set of changed paths can affect through the import graph and the bun and vitest
- * configurations, or answers `all` with a reason where they cannot tell; documentation affects nothing. Runs no test.
+ * configurations, or answers `all` with a reason where they cannot tell. Documentation and type-only imports affect
+ * nothing. Runs no test.
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
