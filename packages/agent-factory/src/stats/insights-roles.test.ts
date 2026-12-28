@@ -75,7 +75,6 @@ const FACTS: RunFacts = {
   gates: [],
   providerEvents: [],
   specInputs: [],
-  merges: [],
   waves: [],
   contextChanges: [],
   orchestratorTurns: [],

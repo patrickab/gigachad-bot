@@ -85,7 +85,7 @@ const mergeQueue = (): Pool<string> => pool<string>({ dir: join(repo(), ".git", 
 function input(root: string, task: Task, config: FactoryConfig, round = 1): MergeInput {
   const lands = { kind: "committed-worktree" as const, message: commitMessageFallback(task.title) };
   const gates = { kind: "change" as const, list: config.merge_gates, ownTests: false, roundGates: config.gates };
-  return { recordAs: { kind: "merge", wave: null, plan: null, task: null, taskId: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands, gates, intent: () => undefined };
+  return { recordAs: { kind: "merge", wave: null, plan: null, task: null }, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands, gates, intent: () => undefined };
 }
 
 type CentralLandingKind = Pick<MergeInput, "lands" | "gates">;
@@ -264,29 +264,6 @@ describe("mergeTask", () => {
 
     expect(result).toEqual({ kind: "conflict_markers", files: ["README.md"] });
     expect(gitIn(repo(), "rev-parse", "main")).toBe(before);
-  });
-
-  test("a merged task leaves one merge fact: the landed commit and the lines added and removed per file, null for a binary file", async () => {
-    const worktree = addWorktree("task-facts");
-    const task = await taskIn(worktree, "Change files");
-    writeFileSync(join(worktree, "README.md"), "new readme\nsecond line\n");
-    writeFileSync(join(worktree, "blob.bin"), Buffer.from([0, 1, 2, 0, 255]));
-    const wave = crypto.randomUUID();
-    const recordAs = { kind: "merge" as const, wave, plan: "plan-a", task: "key-a", taskId: "task-id-a" };
-
-    mergeData(await mergeTask({ ...input(worktree, task, noGates), recordAs }));
-
-    const { merges } = await readRunFacts({ wave });
-    expect(merges).toHaveLength(1);
-    const [fact] = merges;
-    expect(fact).toMatchObject({ wave, plan: "plan-a", task: "key-a", taskId: "task-id-a", commit: gitIn(repo(), "rev-parse", "HEAD") });
-    expect(fact.files).toHaveLength(2);
-    expect(fact.files).toEqual(
-      expect.arrayContaining([
-        { path: "README.md", added: 2, removed: 1 },
-        { path: "blob.bin", added: null, removed: null },
-      ]),
-    );
   });
 
   // The user's uncommitted change to `lines.txt` in the primary checkout, the task's change to it (or none).
@@ -1062,8 +1039,8 @@ describe("a batch of the merge queue", () => {
   test("is recorded with its merges and verdict, one of wave landings (full suites) told from one of task merges", async () => {
     const wave = `wave-${caseSerial()}`;
     const taskKey = `task-${caseSerial()}`;
-    const landWave = (name: string) => change(name, { [`${name}.txt`]: name }, { ...waveLanding(name), recordAs: { kind: "landing", wave, plan: null, task: null, taskId: null } });
-    const taskMerge = (name: string, file = `${name}.txt`) => change(name, { [file]: name }, { recordAs: { kind: "merge", wave: null, plan: null, task: taskKey, taskId: null } });
+    const landWave = (name: string) => change(name, { [`${name}.txt`]: name }, { ...waveLanding(name), recordAs: { kind: "landing", wave, plan: null, task: null } });
+    const taskMerge = (name: string, file = `${name}.txt`) => change(name, { [file]: name }, { recordAs: { kind: "merge", wave: null, plan: null, task: taskKey } });
 
     expect(await runQueued([await landWave("one"), await landWave("two")])).toEqual(["merged", "merged"]);
     expect(await runQueued([await taskMerge("three"), await taskMerge("broken", "bad.txt")])).toEqual(["merged", "gate_failed"]);

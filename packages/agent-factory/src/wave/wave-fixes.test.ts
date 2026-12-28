@@ -132,7 +132,7 @@ describe("waves", () => {
       git(repo, "worktree", "add", "--quiet", "-b", "resolving", folder, start);
       writeFileSync(join(folder, "g.txt"), "both\n");
       const outcome = await mergeTask({
-        recordAs: { kind: "merge", wave: id, plan: null, task: "conflict-1", taskId: null },
+        recordAs: { kind: "merge", wave: id, plan: null, task: "conflict-1" },
         exec: runCommand,
         cleanup: runCommand,
         root: folder,

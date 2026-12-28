@@ -552,8 +552,7 @@ function insightRunFacts(): RunFacts {
     ],
     providerEvents: [{ ...rateLimit, kind: "stop_reason" }, { ...rateLimit, kind: "rate_limit" }],
     specInputs: [{ plan: PLAN, at: "2025-01-02T09:55:00.000Z", repo: { sourceFiles: 120, sourceChars: 480_000, map: { unexplored: 10, stale: 5, check: 3, current: 102 } }, specifications: [{ id: SPECIFICATION.id, requirements: 1, textChars: 900, estimate: "one wave" }] }],
-    merges: [],
-    waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master", factoryYaml: null }],
+    waves: [{ at: "2025-01-02T10:00:00.000Z", wave: WAVE_ID, plan: PLAN, repo: "/home/me/git/app", base: "master" }],
     contextChanges: [],
     orchestratorTurns: [
       { at: "2025-01-02T10:00:00.000Z", endedAt: "2025-01-02T10:04:00.000Z", wave: WAVE_ID, plan: PLAN, session: SESSION, reason: "started", outcome: "settled", usage: { input: 100, output: 6000, cacheRead: 40_000, cacheWrite: 9000, cost: 0.9 }, acted: true },

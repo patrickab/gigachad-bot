@@ -50,7 +50,8 @@ import { publishLanding, targetMoved } from "../central-worktree/central.ts";
 import { refreshTarget } from "./upstream.ts";
 import { confirmCarriedNotes, headerlessFiles } from "./map-gaps.ts";
 import { needsAfterMerge } from "./after-merge.ts";
-import { mergeTask, type GateRequirement, type MergeRecord } from "./merge.ts";
+import type { GateRecord } from "./gates.ts";
+import { mergeTask, type GateRequirement } from "./merge.ts";
 import { prepareTaskBranch, rebaseWorktree } from "./prepare-branch.ts";
 import { commitAnswerDrafts, messageRoundDrafts, reviewedDrafts, runMerge, runRound, type PipelineSteps, type RoundResult } from "./pipeline.ts";
 import { CommandRunner, runCommand, type Exec } from "../base/run.ts";
@@ -285,10 +286,9 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
     if (liveness) deps.setStatus(LIVENESS_KEY, text);
   };
   /** Whose this task's gate runs and merge are in the run facts: a wave's task by its key, any other by its id. */
-  const scope = async (): Promise<Omit<MergeRecord, "kind">> => {
+  const scope = async (): Promise<Omit<GateRecord, "kind">> => {
     const [wave, record] = await Promise.all([deps.wave(), deps.taskRecord()]);
-    const taskId = record?.id ?? null;
-    return { wave: wave?.id ?? null, plan: wave?.plan ?? null, task: wave?.key ?? taskId, taskId };
+    return { wave: wave?.id ?? null, plan: wave?.plan ?? null, task: wave?.key ?? record?.id ?? null };
   };
   return {
     status,
@@ -310,7 +310,7 @@ export function pipelineSteps(deps: OpsDeps, task: Task, taskFilesNow: TaskFiles
       };
       const message = session.snapshot?.commitMessage ?? commitMessageFallback(task.title);
       const gates = taskMergeGates(config, task.settings, wave !== null);
-      const recordAs: MergeRecord = { ...(await scope()), kind: "merge" };
+      const recordAs: GateRecord = { ...(await scope()), kind: "merge" };
       const changelog = [{ title: message.title, text: changelogText(message), origin: "Factory task" }];
       const render = wave === null && renderFailed ? { renderFailed, changelog, refreshTarget: refreshTarget(root, task.mainBranch, config) } : {};
       const outcome = await mergeTask({ recordAs, exec: runner.run, cleanup: runner.cleanup, root, round, task, config, lands: { kind: "committed-worktree", message }, gates, intent, status: mergeStatus, stop: () => runner.cancelled, ...render });

@@ -22,7 +22,7 @@ import { contextPart, type ContextPartRecord } from "./agent-contexts.ts";
 import { agentConfig, agentConfigPath } from "../base/settings.ts";
 import type { Settings } from "../answers.ts";
 import type { ContextPartKind } from "../answers.ts";
-import type { PromptPartInput } from "../base/run-facts.ts";
+import type { PromptPart } from "../base/run-facts.ts";
 import { ifMissing } from "../base/util.ts";
 
 /** The text of `~/.agents/prompts/story-format.md`, null when the file is missing. */
@@ -142,8 +142,8 @@ function partKind(part: ContextPartRecord): ContextPartKind {
 }
 
 /** Recorded context parts as run-fact parts, each in exactly one kind. */
-export function factParts(parts: readonly ContextPartRecord[]): PromptPartInput[] {
-  return parts.map((part) => ({ name: part.name, kind: partKind(part), text: part.text }));
+export function factParts(parts: readonly ContextPartRecord[]): PromptPart[] {
+  return parts.map((part) => ({ name: part.name, kind: partKind(part), chars: part.text.length }));
 }
 
 /** The `role`'s system prompt and first message from `inputs`, and their parts. */

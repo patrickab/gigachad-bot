@@ -15,7 +15,7 @@ import { contextPart, readAgentContexts } from "./agent-contexts.ts";
 import { notedWaitEnd } from "./rate-limit-wait.ts";
 import { runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch } from "./role-child.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
-import { readPromptText, readRunFacts } from "../base/run-facts.ts";
+import { readRunFacts } from "../base/run-facts.ts";
 import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { sessionThreads } from "./agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
@@ -543,8 +543,7 @@ describe("role children in reading folders", () => {
       const [recorded] = await readAgentContexts({ dir: join(caseDir, "reviews"), id: "wave-session" });
       const systemChars = recorded.parts.filter((part) => part.stable).reduce((sum, part) => sum + part.chars, 0);
       expect(limited.chars.systemPrompt).toBe(systemChars);
-      const requestPart = limited.parts.find((part) => part.name === "request");
-      expect(await readPromptText(requestPart!.hash)).toBe("review it");
+      expect(recorded.parts.find((part) => part.name === "request")?.text).toBe("review it");
 
       const spans = facts.spans.map(({ kind, agent }) => ({ kind, agent }));
       expect(spans).toContainEqual({ kind: "slot_wait", agent: "reviewer:w1" });

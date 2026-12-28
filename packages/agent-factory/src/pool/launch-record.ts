@@ -10,7 +10,7 @@ import type { AgentLaunch, AgentType, ProviderEventKind } from "../answers.ts";
 import { isAssistantEnd, RATE_LIMIT_PATTERN, type PiEvent } from "../base/pi-events.ts";
 import { splitModelId } from "../base/models.ts";
 import { releaseOfPath } from "../base/release-roots.ts";
-import { recordRunFact, type PromptPartInput, type RuntimeSpan } from "../base/run-facts.ts";
+import { recordRunFact, type PromptPart, type RuntimeSpan } from "../base/run-facts.ts";
 
 export interface Assignment {
   /** The agent's role (`AgentRole` of `agents/agent-roles.ts`). */
@@ -95,7 +95,7 @@ function providerTrouble(event: PiEvent): ProviderTrouble[] {
  * Records the `launch` fact of `assignment` (awaited: call it before the agent's first turn) and the slot wait before it;
  * the answer records the provider events of the agent's events and, at its exit, its agent span. Never throws.
  */
-export async function recordLaunch(subject: LaunchSubject, assignment: Assignment, parts: PromptPartInput[], slotWait: SlotWait | null): Promise<LaunchRecord> {
+export async function recordLaunch(subject: LaunchSubject, assignment: Assignment, parts: PromptPart[], slotWait: SlotWait | null): Promise<LaunchRecord> {
   const launchedAt = new Date().toISOString();
   const { agent, wave } = subject;
   const { provider, model } = splitModelId(assignment.agent.model);

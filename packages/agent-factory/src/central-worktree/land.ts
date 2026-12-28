@@ -79,7 +79,7 @@ export async function landCentral(central: CentralBranch, landing: CentralLandin
   const renderFailed = landing.renderFailed ?? ((reason: string) => console.error(`${branch}: ${reason}`));
   const isMapRendered = await isAmong(rules.rendersMap, central);
   const outcome = await mergeTask({
-    recordAs: { ...recordAs, taskId: null },
+    recordAs,
     exec: landing.exec ?? runCommand,
     cleanup: landing.cleanup ?? runCommand,
     root,
