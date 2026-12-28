@@ -507,7 +507,8 @@ any writer -> WS /api/files/watch -> every open view follows -> Neovim merges
 - An edit reads the workspace, applies it in the LikeC4 service, parses again and commits only what changed, retrying on a lost race (`lib/content/architecture_service.py`).
 - Only changed files that already existed are revision-checked. Two devices creating or deleting the same file can overwrite each other; accepted, as one user edits one workspace.
 - On disk, files are replaced one by one: a batch is not atomic there.
-- Layouts are LikeC4's own files in `.likec4/`. An invalid one falls back to automatic layout.
+- Layouts are LikeC4's own files in `.likec4/`. An unreadable one is reported and never overwritten: its view falls back to automatic layout, and saving positions for it is refused.
+- A layout is deleted only when its view is gone from a model that parses without errors.
 - A project's `linked_root` names its clone. Only a project without one is matched by a mount folder named like its slug. Switching the mount's worktree does not move the source.
 
 ## Git

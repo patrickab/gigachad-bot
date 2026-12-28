@@ -123,8 +123,8 @@ const TURN_SETTLED_WITHOUT_RESULT: TurnResult = {
 /** What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. */
 export type PromptDisposition = "started" | "queued" | "handled";
 
-/** What a user message gives Pi: its text and its images. */
-export type TurnPrompt = { text: string; images: PiImageBlock[] };
+/** What a user message gives Pi: its text and its images. `messageKey` goes into the turn's marker, never to the model. */
+export type TurnPrompt = { text: string; images: PiImageBlock[]; messageKey?: string };
 
 /** Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. */
 export function piPromptCommand(prompt: TurnPrompt): PiRecord {
@@ -404,7 +404,8 @@ export class LiveSession {
     };
     this.activeTurn = turn;
     try {
-      await this.request({ type: "prompt", message: `/${TURN_MARKER_COMMAND} ${key}` });
+      const messageKey = prompt.messageKey === undefined ? "" : ` ${JSON.stringify(prompt.messageKey)}`;
+      await this.request({ type: "prompt", message: `/${TURN_MARKER_COMMAND} ${key}${messageKey}` });
       const { disposition } = await this.request<{ disposition: PromptDisposition }>(piPromptCommand(prompt));
       turn.isPromptAccepted = true;
       listener.promptTaken();

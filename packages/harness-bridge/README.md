@@ -770,6 +770,17 @@ const result = await engine.injectContext(session.id, {
 - `injectContext`: `injectContext` works on the harness's sessions
 - `idleContext`: `react: false` adds context to an idle session without a turn; it also keeps an injection an interrupt overtakes
 
+### Send a message at most once (`sendOnce`)
+
+For a sender that cannot know whether a send without an answer arrived: it repeats the call with the same `key` and compares nothing.
+
+- `engine.sendOnce(session.id, { message, key })` answers `{ turn, isRepeat }`: a repeat adds nothing and answers the turn the first call started, whatever its message says and whether that turn still runs
+- `engine.sentTurn(session.id, key)` answers that turn, or `null` while the conversation holds no message with the key; it changes nothing
+- The key is held as long as the message is in the session's conversation, also across a restart of the engine; a rewind past the message frees it. A fork that holds the message holds its key and answers its own turn
+- A rejected call may be repeated with the same key. A turn that ends before its message is stored, e.g. by an interrupt right at its start, rejects `unavailable` where `send` would answer an interrupted turn
+- Needs no capability; a running engine service from before it rejects `outdated`
+- On Pi the key lies in the turn marker of the session file (`data.messageKey`), so neither the conversation nor the model sees it
+
 ### Ask on the side (`btw`)
 
 `btw` reuses the agent's entire context to create output on cached input, without adding to its conversation.
@@ -869,7 +880,7 @@ const engine = await connectPi({
 - `createSession` writes a new file where Pi would: a folder per workspace below the sessions dir
 - A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
-- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
+- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`, with the key of a `sendOnce`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
 - The engine's own Pi extensions are copied to `<stateDir>/extensions/` when the service starts, and every session loads those copies: changing the source files under a running service (a deploy) never mixes versions. They reach sessions with the next service start
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
@@ -907,6 +918,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | --- | --- | --- |
 | `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages`, `takeBackPending`, `steerPending` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
 | `liveProgress` | `liveProgress.ts` | The live events `activity` and `tool.output` of `events`: never stored, a subscription starts with the current values |
+| none | `sendOnce.ts` | `sendOnce`, `sentTurn` (see "Send a message at most once") |
 | `images` | `images.ts` | images in `send`, `image` |
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
@@ -1301,6 +1313,7 @@ import { runConformance } from "harness-bridge/conformance";
 runConformance({
   name: "pi",                                   // prefixes the suites' names
   connect: () => connectMyEngine(),             // one engine per suite, closed after it
+  stopEngine: () => stopMyService(),            // the next connect starts it anew
   harness: "pi-bare" as HarnessId,
   model: "fake/model" as ModelId,
   workspace: createWorkspace,                   // a fresh git repository with one commit, per call
@@ -1318,7 +1331,7 @@ runConformance({
 - A limit the contract allows a harness is a declared subject field, never a check of the implementation's name
 
 **What a subject provides** (the fields' meanings are the doc comments of `src/conformance/subject.ts`)
-- Always: `name`, `connect`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
+- Always: `name`, `connect`, `stopEngine`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
   - A scenario is the text of one user message that makes the subject's harness run a scripted turn
 - Optional, each needed by the suite or capability its doc comment names (e.g. `readFile` with `toolHooks`, `commands` with `commands`); without one that suite's checks are skipped
   - The Pi subject is typed to provide every optional part, so one lost by accident fails the type check

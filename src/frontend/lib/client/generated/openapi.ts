@@ -3408,6 +3408,8 @@ export interface paths {
         /**
          * Post Send
          * @description Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
+         *
+         *     A repeat of a `message_key` the thread holds answers the same and changes nothing.
          */
         post: operations["post_send_api_threads__thread_id__send_post"];
         delete?: never;
@@ -8168,6 +8170,8 @@ export interface components {
              * @enum {string}
              */
             mode: "prompt" | "steer" | "followUp";
+            /** Message Key */
+            message_key?: string | null;
         };
         /**
          * SettingChange

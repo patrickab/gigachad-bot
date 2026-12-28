@@ -1,5 +1,5 @@
 /**
- * The model switch, commands, dialogs, thread deletion, pending messages, turn removal, the context breakdown and a
+ * The model switch, commands, keyed messages, dialogs, thread deletion, pending messages, turn removal, the context breakdown and a
  * thread's usage reach the engine through `POST /engine/call` (contract engine-host-api), over a fake `Engine` in place
  * of the Pi engine: no capability placeholder answers them, and an engine lacking one (an outdated harness-bridge
  * install) is a server fault. The pin having them is checked by the types gate through the bridge's `keyof Engine`
@@ -24,6 +24,8 @@ const OPERATIONS: { method: string; args: unknown[]; answer: unknown }[] = [
   { method: "setModel", args: ["session-1", { model: "m2", thinking: "high" }], answer: { id: "session-1", model: "m2" } },
   { method: "commands", args: ["session-1"], answer: [{ name: "compact", description: "Compact", source: "builtin" }] },
   { method: "runCommand", args: ["session-1", { name: "compact", args: "" }], answer: "turn-2" },
+  { method: "sendOnce", args: ["session-1", { message: [{ type: "text", text: "hi" }], key: "message-1" }], answer: { turn: "turn-3", isRepeat: true } },
+  { method: "sentTurn", args: ["session-1", "message-1"], answer: "turn-3" },
   { method: "pendingDialogs", args: ["session-1"], answer: [{ requestId: "dialog-1", kind: "confirm" }] },
   { method: "answerDialog", args: ["dialog-1", { confirmed: true }], answer: null },
   { method: "deleteSession", args: ["session-1"], answer: null },

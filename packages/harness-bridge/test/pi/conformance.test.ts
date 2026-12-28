@@ -69,6 +69,12 @@ function connectEngine() {
   return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
 }
 
+/** Stops the service and starts the next one, quiet as the first: a `connect` would start an ordinary one. */
+async function replaceService(): Promise<void> {
+  await stopService(stateDir);
+  await startQuietService({ agentDir, stateDir });
+}
+
 /** The git repository with one initial commit every workspace is a copy of. */
 async function createRepository(): Promise<void> {
   await mkdir(repository);
@@ -101,6 +107,7 @@ async function closeIdleProcess(session: SessionId): Promise<void> {
 const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<ConformanceScenarios> } = {
   name: "pi",
   connect: connectEngine,
+  stopEngine: replaceService,
   harness: "pi-bare" as HarnessId,
   model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
   workspace: createWorkspace,

@@ -26,8 +26,8 @@ export async function addElement(c: PlanContext, op: Op<'addElement'>): Promise<
     ? [`${declaration} {`, ...`${INDENT_UNIT}description ${descriptionValue(description, INDENT_UNIT)}`.split('\n'), '}']
     : [declaration]
   const edits = [c.appendChildren(parent, lines)]
-  if (!op.layout) return { edits, created }
-  // Drawn at a position: the new element is saved there.
+  // Drawn at a position, the new element is saved there, unless that would replace a layout that cannot be read.
+  if (!op.layout || c.unreadableLayout(op.layout.view)) return { edits, created }
   const { view, ...pin } = op.layout
   return { edits, created, repin: (pins) => patchPins(pins, { op: 'layout', view, nodes: { [created]: pin }, edges: {} }) }
 }

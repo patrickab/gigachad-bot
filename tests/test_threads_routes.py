@@ -94,6 +94,8 @@ class FakeEngine:
         self.interrupt_failure: Exception | None = None
         self.create_failure: Exception | None = None
         self.resolve_failure: Exception | None = None
+        self.sent_keys: set[str] = set()
+        self.sent_turn_failure: Exception | None = None
 
     async def create_thread(self, cwd, model, role=None, title=None, agent=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (cwd, model, role, title, agent)))
@@ -123,6 +125,19 @@ class FakeEngine:
 
     async def send(self, thread_id, text, images, mode) -> None:
         self.calls.append(("send", (thread_id, text, images, mode)))
+
+    async def send_once(self, thread_id, text, images, message_key) -> engine.SentOnce:
+        self.calls.append(("send_once", (thread_id, text, images, message_key)))
+        self.sent_keys.add(message_key)
+        return engine.SentOnce(turn="t1", is_repeat=False)
+
+    async def sent_turn(self, thread_id, message_key) -> str | None:
+        if self.sent_turn_failure is not None:
+            raise self.sent_turn_failure
+        return "t1" if message_key in self.sent_keys else None
+
+    async def list_sessions(self) -> list[engine.ThreadSummary]:
+        return []
 
     async def interrupt(self, thread_id: str) -> None:
         self.calls.append(("interrupt", (thread_id,)))
@@ -210,6 +225,9 @@ def fake(monkeypatch) -> FakeEngine:
         "get_thread",
         "list_threads",
         "send",
+        "send_once",
+        "sent_turn",
+        "list_sessions",
         "interrupt",
         "set_archived",
         "require_deletable",
@@ -750,6 +768,34 @@ def test_send_decodes_base64_images_and_passes_the_mode(fake, alice):
 
     assert response.status_code == 204
     assert fake.calls == [("send", ("mine", "look", [engine.ImageRef(mime_type="image/png", data=b"png")], "steer"))]
+
+
+def test_a_keyed_prompt_is_sent_once_and_its_repeat_answers_the_same(fake, alice):
+    body = {"text": "go", "message_key": "k" * 100}
+
+    first, repeat = (_client(alice).post("/api/threads/mine/send", json=body) for _ in range(2))
+
+    assert (first.status_code, first.content) == (repeat.status_code, repeat.content) == (204, b"")
+    assert fake.calls == [("send_once", ("mine", "go", [], "k" * 100))]
+
+
+@pytest.mark.parametrize(
+    ("mode", "message_key"), [("steer", "key-1"), ("followUp", "key-1"), ("prompt", ""), ("prompt", "k" * 101)]
+)
+def test_a_key_of_another_mode_or_length_is_refused(fake, alice, mode, message_key):
+    body = {"text": "go", "mode": mode, "message_key": message_key}
+
+    response = _client(alice).post("/api/threads/mine/send", json=body)
+
+    assert (response.status_code, fake.calls) == (422, [])
+
+
+def test_an_engine_without_keyed_sends_refuses_the_message_as_outdated(fake, alice):
+    fake.sent_turn_failure = engine.EngineOutdated("no such operation")
+
+    response = _client(alice).post("/api/threads/mine/send", json={"text": "go", "message_key": "key-1"})
+
+    assert (response.status_code, response.json()["detail"]["code"], fake.calls) == (503, "engine_outdated", [])
 
 
 @pytest.mark.parametrize(

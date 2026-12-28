@@ -1,33 +1,43 @@
 // Streams the LaTeX OCR of an image with a model; a new image or model restarts it, unmount aborts it.
 // - The text shows at the pace of the assistants (`createFlush`, `lib/chatTurn.ts`); a stream that was replaced or unmounted changes nothing any more
-// - A failure is the text's last line, an abort is silent
+// - A failure is told apart from the text, which keeps what was recognised before it; an abort is silent
 "use client"
 
 import { useEffect, useState } from "react"
 import { createFlush } from "@/lib/chatTurn"
 import { createOCRStream } from "@/lib/client"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { answerText, appendAnswerLine } from "@/lib/answerSegments"
+import { answerText } from "@/lib/answerSegments"
 import { errorMessage } from "@/lib/utils"
+
+const UNKNOWN_FAILURE = "The model call failed"
+const CUT_OFF = "The answer ended early"
 
 /**
  * Stream the LaTeX OCR of `image` with `model` into `output`.
  *
  * - A new image or model restarts the stream, the effect cleanup aborts the running one (also on unmount)
  * - `streaming` holds while there is an image and its stream has not ended
+ * - `error` says why the stream failed or was cut off, null otherwise; `output` then holds the text up to there
  * - `output` leaves out a reasoning model's `<thought>` blocks
  * - Callers may edit `output` with `setOutput`, text still arriving overwrites it, an ended stream no longer does
  */
 export function useOcrStream(image: string | null, model: string) {
   const [output, setOutput] = useState("")
   const [ended, setEnded] = useState(false)
-  useResetOnChange(image, () => setEnded(false))
-  useResetOnChange(model, () => setEnded(false))
+  const [error, setError] = useState<string | null>(null)
+  const restart = () => {
+    setEnded(false)
+    setError(null)
+  }
+  useResetOnChange(image, restart)
+  useResetOnChange(model, restart)
 
   useEffect(() => {
     if (!image) return
     const stream = createOCRStream(image, model)
     let text = ""
+    let failure: string | null = CUT_OFF
     let isCurrent = true
     const { schedule, final: flush } = createFlush(() => { if (isCurrent) setOutput(text) })
 
@@ -38,20 +48,22 @@ export function useOcrStream(image: string | null, model: string) {
             text += event.data
             schedule()
           } else if (event.event === "done") {
+            failure = null
             break
           } else if (event.event === "error") {
-            text = appendAnswerLine(text, `Error: ${event.data}`)
-            schedule()
+            failure = event.data || UNKNOWN_FAILURE
             break
           }
         }
-      } catch (error) {
-        if ((error as Error).name === "AbortError") return
-        text = appendAnswerLine(text, `Error: ${errorMessage(error, "The model call failed")}`)
-        schedule()
+      } catch (cause) {
+        const isAbort = (cause as Error).name === "AbortError"
+        failure = isAbort ? null : errorMessage(cause, UNKNOWN_FAILURE)
       } finally {
         flush()
-        if (isCurrent) setEnded(true)
+        if (isCurrent) {
+          setError(failure)
+          setEnded(true)
+        }
       }
     }
     read()
@@ -63,5 +75,5 @@ export function useOcrStream(image: string | null, model: string) {
   }, [image, model])
 
   const streaming = image !== null && !ended
-  return { output: answerText(output, streaming), setOutput, streaming }
+  return { output: answerText(output, streaming), setOutput, streaming, error }
 }

@@ -11,14 +11,14 @@ from dataclasses import asdict, dataclass
 from datetime import datetime
 from pathlib import Path
 import re
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
 from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, Request, Response, WebSocket
 from fastapi.responses import HTMLResponse, JSONResponse
 from fastapi.routing import APIRoute
 from psycopg_pool import ConnectionPool
-from pydantic import Base64Bytes, JsonValue, SecretStr, model_validator
+from pydantic import Base64Bytes, Field, JsonValue, SecretStr, model_validator
 from starlette import status
 from starlette.websockets import WebSocketState
 from websockets.asyncio.client import ClientConnection
@@ -71,7 +71,7 @@ from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
 from lib.threads.thread_secrets import SecretReferenceRefused, SecretRequest, SecretRequestNotFound
 from lib.threads.thread_tool_status import StatusLine
 from lib.threads.thread_ui_parts import UiPart
-from lib.threads.thread_workspaces import SessionsAtWork, WorkspaceEnded
+from lib.threads.thread_workspaces import MessageAlreadySent, SessionsAtWork, WorkspaceEnded
 
 READ_ONLY_THREAD = "read-only imported thread"
 NOT_IMPORTED = "Thread was not imported"
@@ -154,6 +154,14 @@ class SendBody(ContractModel):
     text: str
     images: tuple[OutgoingImage, ...] = ()
     mode: engine.SendMode = "prompt"
+    # The alias keeps the contract's name, which the class would turn into camelCase.
+    message_key: str | None = Field(default=None, alias="message_key", min_length=1, max_length=100)
+
+    @model_validator(mode="after")
+    def _only_a_prompt_has_a_key(self) -> Self:
+        if self.message_key is not None and self.mode != "prompt":
+            raise ValueError("message_key needs mode prompt")
+        return self
 
 
 class ModelBody(ContractModel):
@@ -631,12 +639,17 @@ async def get_image(
 
 @http_router.post("/{thread_id}/send", status_code=204)
 async def post_send(thread_id: EngineThread, body: SendBody, pool: Pool) -> None:
-    """Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace."""
+    """Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
+
+    A repeat of a `message_key` the thread holds answers the same and changes nothing.
+    """
     images = [engine.ImageRef(mime_type=image.mime_type, data=image.data) for image in body.images]
     try:
         with http_errors((WorkspaceEnded, 409, None)):
-            await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode))
+            await factory_result(thread_sends.send(pool, thread_id, body.text, images, body.mode, body.message_key))
         await asyncio.to_thread(spare_threads.note_use, pool, thread_id)
+    except MessageAlreadySent:
+        return
     except engine.EngineOutdated as exc:
         detail = {"code": ENGINE_OUTDATED, "message": await _engine_update_message()}
         raise HTTPException(status_code=503, detail=detail) from exc

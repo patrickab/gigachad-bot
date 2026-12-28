@@ -218,7 +218,8 @@
   transition: opacity 150ms;
 }
 .gc-turn:hover .gc-turn-actions,
-.gc-turn-actions:focus-within {
+.gc-turn-actions:focus-within,
+.gc-turn-actions:has([data-tone="failed"]) {
   opacity: 1;
 }
 @media (hover: none) {
@@ -262,6 +263,7 @@
   background: var(--surface-elevated);
   color: var(--ink);
 }
+.gc-turn-action[data-tone="failed"],
 .gc-turn-action[data-tone="danger"]:hover {
   color: var(--danger);
 }

@@ -332,6 +332,13 @@ class _InjectResult(ContractModel):
     turn: str
 
 
+class SentOnce(ContractModel):
+    """The turn a keyed message started; `is_repeat` when an earlier call with its key had started it."""
+
+    turn: str
+    is_repeat: bool
+
+
 class _TurnResult(ContractModel):
     status: TurnStatus
 
@@ -832,14 +839,28 @@ async def delete_thread(thread_id: ThreadId) -> None:
 
 async def send(thread_id: ThreadId, text: str, images: Iterable[ImageRef] = (), mode: SendMode = "prompt") -> str:
     """Send a user message and return the id of its turn."""
+    turn_input: dict[str, JsonValue] = {"message": _user_content(text, images), "delivery": DELIVERY_BY_MODE[mode]}
+    return await _call_as(str, "send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def send_once(thread_id: ThreadId, text: str, images: Iterable[ImageRef], message_key: str) -> SentOnce:
+    """Send a user message to an idle thread unless it holds one with *message_key*; `EngineOutdated` when it knows no keys."""
+    keyed_input: dict[str, JsonValue] = {"message": _user_content(text, images), "key": message_key}
+    return await _call_as(SentOnce, "sendOnce", thread_id, keyed_input, timeout=HARNESS_TIMEOUT_SECONDS)
+
+
+async def sent_turn(thread_id: ThreadId, message_key: str) -> str | None:
+    """The turn `send_once` started with *message_key*, None while the thread holds no such message; `EngineOutdated` as there."""
+    turn = await _call("sentTurn", thread_id, message_key)
+    return None if turn is None else _validated(str, turn, "sentTurn")
+
+
+def _user_content(text: str, images: Iterable[ImageRef]) -> list[JsonValue]:
+    """A message as harness-bridge's `UserContent[]`."""
     image_contents: list[JsonValue] = [
         {"type": "image", "mimeType": image.mime_type, "data": base64.b64encode(image.data).decode()} for image in images
     ]
-    turn_input: dict[str, JsonValue] = {
-        "message": [{"type": "text", "text": text}, *image_contents],
-        "delivery": DELIVERY_BY_MODE[mode],
-    }
-    return await _call_as(str, "send", thread_id, turn_input, timeout=HARNESS_TIMEOUT_SECONDS)
+    return [{"type": "text", "text": text}, *image_contents]
 
 
 async def inject(thread_id: ThreadId, text: str, summary: str, outcome: InjectionOutcome = "info") -> str:

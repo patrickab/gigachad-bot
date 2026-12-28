@@ -218,7 +218,8 @@ class ArchitectureStore:
         """Save the *sources* and *snapshots* that differ from *snapshot*, then delete the *deleted* sources and dropped layouts.
 
         Raises `StorageConflictError` and saves nothing when a file to write changed meanwhile or a new source exists by now.
-        New layouts and deletions are not checked.
+        New layouts and deletions are not checked. A layout is dropped when *snapshots* lacks it, which the C4 service does
+        only for a view gone from a model without errors.
         """
         gone = [self.source_key(relative) for relative in sorted(deleted)]
         gone += [self.key(relative) for relative in sorted(set(snapshot.snapshots) - set(snapshots))]
