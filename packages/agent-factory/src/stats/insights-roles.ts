@@ -128,7 +128,8 @@ function roleContext(rows: readonly ScopedRow[], launches: readonly LaunchFact[]
   };
 }
 
-function launchComposition(launches: readonly LaunchFact[]): LaunchComposition {
+/** What the first contexts of `launches` were made of, summed. */
+export function launchComposition(launches: readonly LaunchFact[]): LaunchComposition {
   const charsOf = (kind: ContextPartKind) => launches.reduce((sum, launch) => sum + launch.chars[kind], 0);
   const chars = Object.fromEntries(CONTEXT_PART_KINDS.map((kind) => [kind, charsOf(kind)])) as Record<ContextPartKind, number>;
   const allChars = CONTEXT_PART_KINDS.reduce((sum, kind) => sum + chars[kind], 0);

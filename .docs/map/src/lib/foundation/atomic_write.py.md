@@ -27,6 +27,7 @@ Facts:
 
 ## Imported by
 
+- [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`src/lib/content/architecture_workspace.py`](../content/architecture_workspace.py.md)
 - [`src/lib/host_files/file_roots.py`](../host_files/file_roots.py.md)
 - [`src/lib/host_programs/jupyter.py`](../host_programs/jupyter.py.md)
@@ -40,11 +41,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
+| [`write_atomically`](#interface-write_atomically) | function | ×9 | ×9 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×8 files · ×8 uses
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×9 files · ×9 uses
 
 ```python
 def write_atomically(
