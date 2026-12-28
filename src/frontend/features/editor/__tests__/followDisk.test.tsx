@@ -315,7 +315,7 @@ it.each([
   ["replaces the saved text", null, "stored"],
   ["leaves text typed meanwhile", "typed later", "typed later"],
 ])("the read-back after an architecture save %s", async (_case, typedMeanwhile, shown) => {
-  api.writeArchitectureSource.mockResolvedValue({ created: [], model: { errors: [], kinds: [], elements: [], views: [], tree: [] } })
+  api.writeArchitectureSource.mockResolvedValue({ created: [], model: { errors: [], unreadableLayouts: [], kinds: [], elements: [], views: [], tree: [] } })
   render(<ArchitectureSourceEditor path="graph/proj/backend.c4" slug="proj" onClose={vi.fn()} />)
   const textbox = await documentText()
   const readBack = Promise.withResolvers<string>()
@@ -476,7 +476,7 @@ it("a Markdown preview shows the saved text", async () => {
 })
 
 it("a .c4 saved from the document editor updates every open window of its project", async () => {
-  const saved = { created: [], model: { errors: [], kinds: [], elements: [], views: [], tree: [] } }
+  const saved = { created: [], model: { errors: [], unreadableLayouts: [], kinds: [], elements: [], views: [], tree: [] } }
   api.writeArchitectureSource.mockResolvedValue(saved)
   render(<ArchitectureSourceEditor path="graph/proj/backend.c4" slug="proj" onClose={vi.fn()} />)
   fireEvent.change(await screen.findByRole("textbox", { name: "Document text" }), { target: { value: "model {}" } })

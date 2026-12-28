@@ -2,7 +2,6 @@ from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 import json
 from pathlib import Path
-import socket
 
 import pytest
 
@@ -14,10 +13,8 @@ RANGE = ["--from", DAY.isoformat(), "--to", DAY.isoformat()]
 
 
 @pytest.fixture(autouse=True)
-def agent_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
+def perf_dir(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> None:
     monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path / "perf"))
-    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path / "agent"))
-    return tmp_path / "agent"
 
 
 def write_records(day: date, name: str, times_ms: list[float], hour: int = 10, process: str = "backend", **fields: object) -> None:
@@ -32,23 +29,6 @@ def write_records(day: date, name: str, times_ms: list[float], hour: int = 10, p
     path.parent.mkdir(parents=True, exist_ok=True)
     with path.open("a") as file:
         file.write("\n".join(lines) + "\n")
-
-
-def write_machine_samples(agent_dir: Path, day: date, hour: int, stalled_share: float) -> None:
-    path = agent_dir / "factory/run-facts/machine/samples" / f"{day}.jsonl"
-    path.parent.mkdir(parents=True, exist_ok=True)
-    samples = [
-        {
-            "fact": "machine_sample",
-            "at": f"{day}T{hour:02}:00:{second:02}.500Z",
-            "cpuStalledShare": stalled_share,
-            "heavy": None,
-            "machine": socket.gethostname(),
-        }
-        for second in range(0, 60, 10)
-    ]
-    with path.open("a") as file:
-        file.writelines(json.dumps(sample) + "\n" for sample in samples)
 
 
 def write_record_at(at: str, process: str = "backend", **fields: object) -> None:
@@ -163,8 +143,8 @@ def test_the_longest_waits_of_the_user_lead_and_the_browsers_other_records_stay_
     assert [names_in(table) for table in others] == [["route"], ["route"]]
 
 
-def test_a_full_report_stays_short(capsys, agent_dir) -> None:
-    write_machine_samples(agent_dir, DAY, hour=10, stalled_share=0.9)
+def test_a_full_report_stays_short(capsys) -> None:
+    write_machine_record(f"{DAY}T10:00:05.000", stalled_share=0.9)
     for index in range(20):
         for area in ("http.request", "model.request", "bench.search"):
             write_records(DAY, f"name-{index}", [10] * 5, area=area)
@@ -225,33 +205,30 @@ def test_routes_show_their_share_of_not_modified_answers(capsys) -> None:
     assert not any("25%" in line for line in everything)
 
 
-def test_a_figure_that_is_slow_only_on_a_loaded_machine_is_marked(agent_dir) -> None:
-    write_machine_samples(agent_dir, DAY, hour=10, stalled_share=0.01)
-    write_machine_samples(agent_dir, DAY, hour=11, stalled_share=0.8)
+def test_a_figure_that_is_slow_only_on_a_loaded_machine_is_marked() -> None:
+    for hour, stalled_share in ((10, 0.01), (11, 0.8)):
+        for second in (5, 15):
+            write_machine_record(f"{DAY}T{hour}:00:{second:02}.000", stalled_share=stalled_share)
     for hour, slowed_ms in ((10, 20), (11, 200)):
         write_records(DAY, "slowed", [slowed_ms] * 10, hour=hour)
         write_records(DAY, "always slow", [200] * 10, hour=hour)
 
     samples = report.read_machine_samples(DAY, DAY)
-    figures = report_parts.measure_groups(store.scan_records(DAY, DAY), samples).sort("name")
+    events = store.scan_records(DAY, DAY).filter(area="http.request")
+    figures = report_parts.measure_groups(events, samples).sort("name")
 
-    assert samples["is_loaded"].to_list() == [False] * 6 + [True] * 6
+    assert samples["is_loaded"].to_list() == [False] * 2 + [True] * 2
     assert figures.select("name", "p95", "unloaded_p95", "is_slow_under_load").rows() == [
         ("always slow", 200, 200, False),
         ("slowed", 200, 20, True),
     ]
 
 
-@pytest.mark.parametrize("sources", [["records"], ["factory"], ["records", "factory"]], ids=" and ".join)
-def test_the_load_mark_works_from_the_samples_of_either_source(capsys, agent_dir, sources) -> None:
-    # With both, each source covers one of the two hours in which the machine was loaded.
-    for hour, source in ((11, sources[0]), (12, sources[-1])):
-        if source == "factory":
-            write_machine_samples(agent_dir, DAY, hour=hour, stalled_share=0.8)
-        else:
-            for second in (5, 15):
-                write_machine_record(f"{DAY}T{hour}:00:{second:02}.000", stalled_share=0.8, instance="preview")
-        write_records(DAY, "slowed", [200] * 10, hour=hour)
+def test_the_load_mark_counts_the_machine_samples_of_every_instance(capsys) -> None:
+    for second in (5, 15):
+        write_machine_record(f"{DAY}T11:00:{second:02}.000", stalled_share=0.8, instance="preview")
+    write_records(DAY, "slowed", [200] * 10, hour=11)
+    # No sample covers these: they count as not loaded.
     write_records(DAY, "slowed", [20] * 10)
 
     [by_total, _] = printed_tables(capsys, "--instance", "dev")
