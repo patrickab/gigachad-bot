@@ -25,6 +25,8 @@ export type ProcessToolsOptions = {
   isolateFromService: boolean;
   /** How long the processes of a deleted session have to end after the hangup, before SIGKILL. Default: 3 s. */
   hangupGraceMs?: number;
+  /** A report is not dropped for its refusals before this long after the first one. Default: 0. */
+  minRefusalSpanMs?: number;
 };
 
 export type ProcessTools = {
@@ -44,6 +46,8 @@ const DEFAULT_OPTIONS: ProcessToolsOptions = {
   tmuxSocketPath: `${toolsStateDir}/terminal/tmux.sock`,
   pollIntervalMs: 2_000,
   isolateFromService: true,
+  // Outlasts a Pi that cannot start for a while, as when the machine is short of memory
+  minRefusalSpanMs: 5 * 60_000,
 };
 
 const TOOL_NAME = "terminal";
@@ -61,7 +65,7 @@ const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
 const STOP_CHECK_MS = 100;
 const MAX_RETRY_DELAY_MS = 60_000;
-/** A report refused this often as `unavailable` by an engine that answers is dropped: each try may start a failing turn. */
+/** A report refused this often as `unavailable` by an engine that answers can be dropped: each try may start a failing turn. */
 const MAX_UNAVAILABLE_REFUSALS = 5;
 const KILL_TIMEOUT_MS = 2_000;
 const LOST_GRACE_MS = 5_000;
@@ -141,7 +145,7 @@ type RunState = { isRunning: true } | { isRunning: false; exit: string };
 
 type EndedRun = { record: RunRecord; exit: string };
 
-type Retry = { delayMs: number; dueAt: number; refusalCount: number };
+type Retry = { delayMs: number; dueAt: number; refusalCount: number; firstRefusedAt: number | null };
 
 /** What tmux listed, and the runs whose window was open before it was asked: only those can be found lost by it. */
 type WindowListing = { windowIds: Map<string, string>; openedRuns: Map<string, RunRecord> };
@@ -494,9 +498,12 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
         const previous = retries.get(record);
         const isRefusal = isUnavailableError(error) && (await isEngineAnswering(record.session));
         const refusalCount = (previous?.refusalCount ?? 0) + (isRefusal ? 1 : 0);
-        if (refusalCount < MAX_UNAVAILABLE_REFUSALS) {
+        const firstRefusedAt = previous?.firstRefusedAt ?? (isRefusal ? Date.now() : null);
+        const isRefusedOften = isRefusal && refusalCount >= MAX_UNAVAILABLE_REFUSALS;
+        const isRefusedLong = firstRefusedAt !== null && Date.now() - firstRefusedAt >= (options.minRefusalSpanMs ?? 0);
+        if (!(isRefusedOften && isRefusedLong)) {
           const delayMs = previous === undefined ? options.pollIntervalMs : Math.min(2 * previous.delayMs, MAX_RETRY_DELAY_MS);
-          retries.set(record, { delayMs, dueAt: Date.now() + delayMs, refusalCount });
+          retries.set(record, { delayMs, dueAt: Date.now() + delayMs, refusalCount, firstRefusedAt });
           return false;
         }
       }

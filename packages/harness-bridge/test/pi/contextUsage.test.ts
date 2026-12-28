@@ -106,30 +106,26 @@ test("a server whose tools are found on demand counts its name and description a
   expect(mcpServers).toEqual([{ name: server.name, ...estimated((server.name + server.description).length) }]);
 });
 
-test("the reported project_instructions item is split over the definition's context files by their size", async () => {
-  const definition = await breakdownDefinition();
-  const [smallFile] = definition.contextFiles;
-  const largeFile = { path: join(workspace, "LARGE.md") };
-  await writeFile(largeFile.path, CONTEXT_FILE_CONTENT.repeat(20));
-  const session = await newSession({ ...definition, contextFiles: [smallFile!, largeFile] });
-  const [smallEstimate, largeEstimate] = (await engine.contextBreakdown(session)).contextFiles;
-  const reportedTokens = 2 * (smallEstimate!.tokens + largeEstimate!.tokens);
+test("the context files' share of the reported preamble is split over them by size and counted once", () => {
+  const items = [{ name: "preamble", chars: 400 }];
+  const categories = [{ id: "system", tokens: 200, chars: 400, items }];
+  const report = readPiContextUsage([JSON.stringify({ type: "context_usage", version: 1, breakdown: { categories } })]);
+  const contextFiles = [
+    { path: "/small.md", block: "s".repeat(40) },
+    { path: "/large.md", block: "l".repeat(120) },
+  ];
+  const definition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles };
 
-  const report = reportContextUsage({
-    systemPrompt: 31,
-    contextFiles: [{ path: "any", tokens: reportedTokens }],
-    builtinTools: 0,
-    mcpServers: [],
+  const breakdown = breakdownOf({ usedTokens: 200, windowTokens: null }, definition, report, []);
+
+  expect(breakdown).toMatchObject({
+    systemPrompt: { tokens: 120, estimated: false },
+    contextFiles: [
+      { path: "/small.md", tokens: 20, estimated: false },
+      { path: "/large.md", tokens: 60, estimated: false },
+    ],
+    conversation: { tokens: 0 },
   });
-  const turn = await engine.send(session, { message: [{ type: "text", text: fakePiPrompt(report, reply("hello")) }] });
-  await engine.awaitTurn(turn);
-
-  const { systemPrompt, contextFiles } = await engine.contextBreakdown(session);
-  expect(systemPrompt).toEqual({ tokens: 31, estimated: false });
-  expect(contextFiles).toEqual([
-    { path: smallFile!.path, tokens: 2 * smallEstimate!.tokens, estimated: false },
-    { path: largeFile.path, tokens: 2 * largeEstimate!.tokens, estimated: false },
-  ]);
 });
 
 test("a session without a definition shows the files Pi loaded itself, by path", () => {
