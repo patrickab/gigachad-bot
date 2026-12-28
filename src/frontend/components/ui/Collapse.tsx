@@ -1,9 +1,11 @@
+// Content that eases open and shut while `open` flips, and is not rendered while closed. Content open on mount appears at once,
+// and under reduced motion it shows and hides without easing.
 "use client"
 
 import type { HTMLAttributes, ReactNode } from "react"
 import { AnimatePresence, motion, useReducedMotion } from "framer-motion"
 
-/** The app's one expand/collapse motion: 0.2s ease-out. */
+/** The app's one motion for expanding and collapsing. */
 export const COLLAPSE_TRANSITION = { duration: 0.2, ease: "easeOut" } as const
 
 interface CollapseProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" | "onDrag" | "onDragStart" | "onDragEnd" | "onAnimationStart"> {
@@ -11,10 +13,6 @@ interface CollapseProps extends Omit<HTMLAttributes<HTMLDivElement>, "children" 
   children: ReactNode
 }
 
-/**
- * Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
- * Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
- */
 export function Collapse({ open, children, ...props }: CollapseProps) {
   const reduceMotion = useReducedMotion()
   if (reduceMotion) return open ? <div {...props}>{children}</div> : null

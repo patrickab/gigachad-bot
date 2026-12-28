@@ -16,8 +16,8 @@ import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { PillTabs } from "@/components/ui/PillTabs"
 import {
-  ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX, TREE_ROW, TreeChevron, TreeContinuingGuides, TreeLead, TreeMark, TreeMeta,
-  childPlacement, textStartPx, type Placement, type TreeMetaColumn,
+  ROOT_PLACEMENT, TREE_LABEL_TEXT, TREE_LINE_HEIGHT_PX, TREE_ROW, TreeChevron, TreeContinuingGuides, TreeLead, TreeMark, TreeMetaHeaders,
+  TreeMetaValues, childPlacement, textStartPx, type Placement, type TreeMetaColumn,
 } from "@/components/ui/TreeGuides"
 import { useLoaded } from "@/hooks/useLoaded"
 import { repoMapExplorerUrl } from "@/lib/client"
@@ -102,7 +102,7 @@ function MapRows({ entry, placement, openIds, onToggle }: {
         <span className={cn(TREE_LABEL_TEXT, "min-w-0 flex-1 text-ink-muted")} style={{ paddingLeft: textStartPx(placement.depth + 1) }}>
           {entry.label}
         </span>
-        <TreeMeta columns={META_COLUMNS} texts={metaTexts} cell="meta" />
+        <TreeMetaValues columns={META_COLUMNS} texts={metaTexts} cell="meta" />
       </button>
       {isOpen && entry.text !== undefined && <PartText placement={placement} text={entry.text} />}
       {hasChildrenShown && entry.children.map((child, index) => (
@@ -124,7 +124,7 @@ function MapTree({ view }: { view: MapAgentView }) {
   const root = rootEntry(view.repo, mapDirectoryTree(view.parts))
   return (
     <div role="group" aria-label="Map" className="flex min-w-0 flex-col px-1">
-      <div className="flex justify-end"><TreeMeta columns={META_COLUMNS} cell="meta-header" /></div>
+      <div className="flex justify-end"><TreeMetaHeaders columns={META_COLUMNS} cell="meta-header" /></div>
       <MapRows entry={root} placement={ROOT_PLACEMENT} openIds={openIds} onToggle={toggle} />
     </div>
   )

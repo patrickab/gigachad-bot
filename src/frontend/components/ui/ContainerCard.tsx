@@ -1,3 +1,4 @@
+// A card in a column that opens and closes its content, and the meta line under its title.
 "use client"
 
 import type { ReactNode } from "react"
@@ -5,12 +6,12 @@ import { Disclosure } from "@/components/ui/Disclosure"
 import { ElevatedContainer } from "@/components/ui/ElevatedContainer"
 import { cn } from "@/lib/utils"
 
-/** A container's meta line: its stage and spend on a quiet line under the title and the description toggle. */
+/** A container's quiet meta line, nothing when all its parts are missing. */
 export function CardMeta({ stage, lead, trailing, trailingLabel }: {
   stage?: { label: string; failed: boolean }
-  /** What kind the card is, before the stage. */
+  /** Shown before the stage. */
   lead?: ReactNode
-  /** Preformatted spend at the right, e.g. tokens and cost. */
+  /** Shown at the right, e.g. tokens and cost. */
   trailing?: string | null
   trailingLabel: string
 }) {
@@ -24,13 +25,10 @@ export function CardMeta({ stage, lead, trailing, trailingLabel }: {
   )
 }
 
-/**
- * A card-shaped container in a column. Top to bottom: the title row (a button that opens and closes the container:
- * title left, truncating, `count` right), the description toggle, the meta line, then while open its content.
- */
-export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, onSelect, children }: {
+/** A card whose title row opens and closes its content; description and meta line always show. */
+export function Container({ label, icon, count, description, meta, defaultOpen, actions, aside, className, children }: {
   label: string
-  /** Indicator above the title, e.g. what kind of thing the card is. */
+  /** Shown above the title. */
   icon?: ReactNode
   count: string
   description: ReactNode
@@ -38,12 +36,10 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
   defaultOpen: boolean
   /** Controls at the title row's right, shown on hover or focus. */
   actions?: ReactNode
-  /** Drawn under the title row, e.g. a delete confirmation. */
+  /** Shown under the title row, e.g. a delete confirmation. */
   aside?: ReactNode
   className?: string
-  /** Without `children`: the title row is a button that calls it, e.g. to open a detail elsewhere. */
-  onSelect?: () => void
-  children?: ReactNode
+  children: ReactNode
 }) {
   return (
     <ElevatedContainer role="group" aria-label={label}
@@ -52,7 +48,6 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
       <Disclosure
         defaultOpen={defaultOpen}
         actions={actions}
-        onSelect={onSelect}
         summaryClassName={cn("h-auto items-baseline rounded-xl px-3 pb-1", icon ? "pt-1" : "pt-2.5")}
         summary={
           <>
@@ -68,7 +63,7 @@ export function Container({ label, icon, count, description, meta, defaultOpen, 
           </>
         }
       >
-        {children && <div className="flex min-w-0 flex-col gap-2 px-2 pb-2">{children}</div>}
+        <div className="flex min-w-0 flex-col gap-2 px-2 pb-2">{children}</div>
       </Disclosure>
     </ElevatedContainer>
   )

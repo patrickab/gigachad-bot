@@ -1,16 +1,14 @@
-// What a picker shows of one session, an agent's or a chat's: its title, state, place and age, the details on a second line. A sidebar shows one as a `ListRow`.
-// - Takes plain values, so any list can use it; opening, archiving and grouping stay with the list
+// One agent session or chat in a picker: its state and title, with age and place on a second line.
 import type { ReactNode } from "react"
 import { cn, compactElapsed } from "@/lib/utils"
 
-/** Widest its lines get, one value so their edges line up. */
 export const SESSION_TEXT_WIDTH = "max-w-[16rem]"
 
 export interface SessionCardProps {
   title: string
   /** The state dot. null keeps its column free, so titles line up; left out, there is no column. */
   mark?: ReactNode
-  /** Where the session belongs: its project, or folder and worktree. */
+  /** Where the session belongs, e.g. its project. */
   place?: ReactNode
   /** When it was last used (ms), null when unknown. */
   at: number | null

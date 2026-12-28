@@ -1,8 +1,8 @@
-// The app's dot for a state, everywhere a list, bar or card tells one at a glance.
-// - Colour alone tells the tones apart; where it must not, `icon` puts a sign into a dot that `className` makes larger
+// The app's small dot for a state, by colour. It pulses while something goes on.
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
+/** `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. */
 export type StatusTone = "idle" | "active" | "attention" | "decision" | "error" | "done" | "ready" | "landing" | "active-landing"
 
 const TONE_CLASS: Record<StatusTone, string> = {
@@ -17,7 +17,7 @@ const TONE_CLASS: Record<StatusTone, string> = {
   "active-landing": "active-landing active-landing-dot",
 }
 
-/** Colour and pulse of a dot with an arc, on the element around both so they never drift apart. */
+/** Colour and pulse of a dot with an arc, for the element around both, so that they pulse in step. */
 const TONE_INK: Record<StatusTone, string> = {
   idle: "text-ink-faint",
   active: "text-working animate-pulse",
@@ -46,9 +46,16 @@ const TONE_RING: Record<StatusTone, string> = {
   "active-landing": "ring-working animate-pulse",
 }
 
-/** Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. `share` (0 to 1) puts a slowly turning arc of that length around the dot, in its colour. */
 export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {
-  tone: StatusTone; hollow?: boolean; large?: boolean; share?: number; icon?: LucideIcon; className?: string
+  tone: StatusTone
+  /** Draws only the ring. */
+  hollow?: boolean
+  large?: boolean
+  /** Progress from 0 to 1, drawn as an arc around the dot. With one, `hollow`, `icon` and `className` have no effect. */
+  share?: number
+  /** A sign inside the dot, where colour alone must not tell the state. It needs a larger size in `className`. */
+  icon?: LucideIcon
+  className?: string
   /** Says the state to a screen reader, where no text beside the dot does. */
   label?: string
 }) {

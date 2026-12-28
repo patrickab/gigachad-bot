@@ -8,7 +8,7 @@ import { EditorPage, EditorProperty, EditorSection } from "@/components/ui/Edito
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_CARD_CLASS, LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote, LibraryScroll, LibrarySearch, LibrarySection } from "@/components/ui/Library"
 import { ListRow } from "@/components/ui/ListRow"
-import { Spinner } from "@/components/ui/PageChrome"
+import { Spinner } from "@/components/ui/Spinner"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import type { TopicNode } from "@/lib/domain/memory"
 import { cn } from "@/lib/utils"
