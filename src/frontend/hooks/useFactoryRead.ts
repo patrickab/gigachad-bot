@@ -1,7 +1,4 @@
-// Binds a component to a shared factory read (contract factory-read-client): the one way a view reads a factory list.
-// - Every reader of equal params shares one read; none runs while no reader of it is visible
-// - Works with `lib/client/state/factoryViews.ts`, which declares what a view reads and its rest, and
-//   `lib/client/state/factoryReads.ts`, which keeps the answers and paces the reads
+// Binds a component to a shared read of a factory list, read only while a view of it is visible.
 "use client"
 
 import { useCallback, useEffect, useSyncExternalStore } from "react"
@@ -15,16 +12,13 @@ const codeOf = (failure: unknown): string | null =>
   failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : null
 
 interface FactoryReadOptions {
-  /** Whether the view shows inside its tab, e.g. false for a folded panel; default true. */
+  /** Whether the view shows inside its tab, e.g. false for a folded panel. */
   isShown?: boolean
 }
 
 /**
- * The answer of a view's declared read (null reads nothing), kept current while the reader is visible: page visible, app
- * tab or view in front, `isShown`.
- *
- * - A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`; the next good one clears both
- * - `refresh` settles once a read begun after the call ended, and never rejects
+ * The answer of a view's declared read (null reads nothing), kept current while the page, the app tab and the view itself show.
+ * A failed read keeps the last `answer` and sets `error`, with the factory's own word for it in `errorCode`. `refresh` never rejects.
  */
 export function useFactoryRead<A extends FactoryReadAction>(
   declared: FactoryViewRead<A> | null,
@@ -32,7 +26,7 @@ export function useFactoryRead<A extends FactoryReadAction>(
 ): { answer: FactoryReadAnswers[A] | undefined; error: string | null; errorCode: string | null; refresh: () => Promise<void> } {
   const read = declared === null ? null : factoryRead(declared)
   const restMs = declared?.restMs ?? 0
-  const answer = useSyncExternalStore(subscribeFactoryReads, () => read?.resource.get(), () => undefined)
+  const answer = useSyncExternalStore(subscribeFactoryReads, () => read?.answer(), () => undefined)
   const failure = useSyncExternalStore(subscribeFactoryReads, () => read?.failure() ?? null, () => null)
   const isPageVisible = usePageVisible()
   const isInFront = useIsInFront()

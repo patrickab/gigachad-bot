@@ -28,6 +28,7 @@ function deferredResource<T>(initial: T | undefined) {
       loads.push({ signal, resolve: settle, reject })
     }),
     invalidate: () => {},
+    reread: () => {},
     set: (next) => { value = next },
   }
   return { resource, loads }

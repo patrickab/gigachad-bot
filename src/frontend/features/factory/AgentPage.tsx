@@ -74,7 +74,7 @@ async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveL
   const failure = read.failure()
   if (failure !== null) throw failure
   // SAFETY: read without `parts`, so the parser found every part
-  return read.resource.get() as FactoryWaveList
+  return read.answer() as FactoryWaveList
 }
 
 async function readPlan(store: string): Promise<FactoryPlan> {

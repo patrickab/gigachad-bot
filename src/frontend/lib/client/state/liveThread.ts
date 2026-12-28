@@ -1,44 +1,5 @@
-// One agent thread's live state on the shared socket (`threadSocket.ts`): summary, transcript, context usage, connection.
-// - Holders count: the first `attach` subscribes. After the last release a loaded thread rests: it stays subscribed for
-//   `RESTING_THREAD_MS`, at most `MAX_RESTING_THREADS` of them, so going back to it shows it without a read. Then, or once it
-//   would have to read again, it unsubscribes and empties its state. The object itself stays registered, so a view that keeps
-//   it across a remount and a newcomer share one subscriber
-// - A reload (`reread`, or a subscription without cursor once the backend says it stands: first subscribe, resync,
-//   reconnect before any event) reads summary, items and checkpoints; events
-//   arriving meanwhile are held and applied after them, replacing items by id, so nothing is lost or doubled
-// - A reload that failed with a 5xx or without a connection is tried again with a growing, capped delay until it succeeds, a
-//   newer reload starts or the last holder leaves. Events stay held meanwhile: no read answers the activity they tell.
-//   A refusal (4xx) is final
-// - A thread opens with the newest page of its transcript. The view showing it asks for the rest in the background
-//   (`loadInBackground`), after the first paint so opening never waits for it, one read for all of it, as every read costs the
-//   engine the whole transcript; `loadEarlier` (the reader left the end or a search needs it now) starts or joins that read.
-//   `thread.earlier`: what is still left out, a new object after every reload.
-//   Changes of older items arriving during the read win over it
-// - A later reload reads back to the first item loaded before, so nothing loaded goes. An imported thread's history precedes
-//   the first item, so it shows once everything is loaded
-// - Checkpoints are read again after each applied `turn.ended`, so the finished turn's items get their `checkpointId`;
-//   a harness without checkpoints answers 409 and the thread has none
-// - The thread's usage sums (`threadUsage.ts`) count each `turn.ended` on arrival, not with its batch, so a held event is
-//   never added to sums read after it. They are read again after every load but the first (a readout reads them on mount);
-//   a reconnect is told to them, as it replays events of turns they may already hold
-// - The engine emits no item removal: after removing turns the caller `reread`s, which drops them
-// - Streamed events are applied in one batch per display frame (a burst of deltas renders once), timed by the platform
-// - An imported thread's history (`/history`, contract imported-threads) is read on the first reload whose summary has
-//   `imported` and kept in front of the items of every later reload; each summary re-read (`threads_changed`) of an
-//   imported thread reads it again and replaces the shown block, so terminal turns written after the import appear.
-//   A failed re-read keeps the last good history. This only follows the display: continuing the thread in the app
-//   resumes from the engine's import-time copy, without the later terminal turns (contract terminal-session-import)
-// - UI-only parts (`/ui-parts`) are read beside every reload, on `ui_parts_changed` and on a resubscribe from a cursor; the last read is placed
-//   among the items of every later reload and event batch, so a part never waits for its tool call's re-read
-// - Pending messages (`/pending`, 409: none) are read with every reload, then replaced by each `pending.updated`
-// - Tool-server status lines (`/tool-status`) are read at the same times (`tool_status_changed` for theirs), kept like
-//   UI-only parts and merged with the engine's status items into `thread.statusLines`
-// - `notices` are toasts: engine `notice` items that arrive as `item.added` events and `tool_notice` frames, oldest first,
-//   each dropped `NOTICE_DURATION_MS` after it arrived; never filled from a read, so a reload shows none again
-// - `connection` is the layer's connection state of the socket, `reconnecting` while the socket retries this thread alone;
-//   a subscription's `error` frame shows in `error` until the next summary or reload read answers; every `error` is cut to
-//   one short line
-// - Views hold it through `useThread`
+// One agent thread's live state, shared by every view of it: read when the first view attaches, then kept current by the
+// thread socket. After its last view left it stays live for a while, so going back to it shows it at once.
 import {
   ApiError, fetchThread, fetchThreadCheckpoints, fetchThreadContextUsage, fetchThreadHistory, fetchThreadItems, fetchThreadPending,
   fetchThreadToolStatus, fetchThreadUiParts, type ThreadItemsRange,
@@ -67,11 +28,11 @@ export interface LiveThreadState {
   thread: ThreadState
   /** Summary and items of the current subscription are read. */
   isLoaded: boolean
-  /** Counts the loads and applied `turn.ended` events: what reads derived from the thread (context breakdown) re-read on. */
+  /** Counts the loads and applied `turn.ended` events: what is derived from the thread is read again when it changes. */
   revision: number
   connection: ConnectionState
   error: string | null
-  /** Notices that arrived live, oldest first, each for `NOTICE_DURATION_MS`. */
+  /** Notices that arrived live, oldest first, each shown for `NOTICE_DURATION_MS`; never filled from a read. */
   notices: LiveNotice[]
 }
 
@@ -94,10 +55,9 @@ interface RestRead {
   changedItems: Map<string, TranscriptItem>
 }
 
-/** The engine's answer for a capability the thread's harness lacks (contract threads-http-api). */
+/** The engine's answer for a capability the thread's harness lacks. */
 const CAPABILITY_UNSUPPORTED_STATUS = 409
 
-/** How long a live notice shows: the old Pi tab's toast time. */
 export const NOTICE_DURATION_MS = 6_000
 /** Delay before a failed reload is tried again, doubled per failure in a row up to the maximum. */
 const RELOAD_RETRY_INITIAL_MS = 500
@@ -131,12 +91,7 @@ export function liveThread(threadId: string): LiveThread {
   return live
 }
 
-/**
- * Show `summary` for its thread until the first read answers, when none is read yet.
- *
- * A thread just created or forked answers with its summary: seeding it lets the thread's first view show its model and thinking at
- * once instead of an empty top bar that fills only once the subscription read the thread.
- */
+/** Show `summary`, e.g. of a thread just created, for its thread until the first read answers. */
 export function seedThreadSummary(summary: ThreadSummary): void {
   const { store } = liveThread(summary.threadId)
   if (store.get().summary === null) store.set({ ...store.get(), summary })
@@ -213,7 +168,7 @@ function createLiveThread(threadId: string): LiveThread {
   let unsubscribe: (() => void) | null = null
   /** Set while no view holds the loaded thread but it stays live. */
   let stopResting: (() => void) | null = null
-  /** Counts reloads, summary and checkpoint reads: an answer of an outdated one is dropped. */
+  /** Each counts the reads of its kind: the answer of an outdated one is dropped. */
   let reloadGeneration = 0
   let summaryGeneration = 0
   let checkpointGeneration = 0
@@ -283,8 +238,7 @@ function createLiveThread(threadId: string): LiveThread {
   }
 
   const readThread = async () => {
-    // Context usage otherwise only arrives with the next turn's event: read it so a reload shows it at once.
-    // A harness without the capability (or a failed read) shows none, as before a first turn.
+    // Else shown only from the next turn on. A harness without the capability shows none
     const [summary, { items, earlier }, checkpoints, pending, contextUsage] = await Promise.all([
       fetchThread(threadId), fetchThreadItems(threadId, rangeToReload()), readCheckpoints(threadId), readPending(threadId),
       fetchThreadContextUsage(threadId).catch(() => null),
@@ -310,7 +264,7 @@ function createLiveThread(threadId: string): LiveThread {
     return load()
   }
 
-  /** One attempt of a reload; the events held so far are applied once an attempt succeeds. */
+  /** One attempt of a reload. Events that arrive meanwhile are held and applied to its answer, so none is lost or doubled. */
   const load = (): Promise<void> => {
     const generation = ++reloadGeneration
     checkpointGeneration += 1
@@ -332,6 +286,7 @@ function createLiveThread(threadId: string): LiveThread {
         const isFirstLoad = revision === 0
         update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, revision: revision + 1, error: null })
         flush()
+        // A readout reads the sums itself when it mounts
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
       },
       (error: unknown) => {
@@ -407,7 +362,7 @@ function createLiveThread(threadId: string): LiveThread {
     fetchThread(threadId).then(
       (summary) => {
         if (generation !== summaryGeneration) return
-        // The socket resubscribes after a stream error and re-reads the summary: an answer means the thread is reachable again
+        // An answer means the thread is reachable again
         const clearedError = hasStreamError ? { error: null } : {}
         hasStreamError = false
         update({ summary, ...clearedError })
@@ -451,7 +406,7 @@ function createLiveThread(threadId: string): LiveThread {
       (parts) => {
         if (generation !== uiPartsGeneration) return
         uiParts = parts
-        // Before the first load the thread has no items: a part shown then would stand alone. The load places `uiParts`
+        // Without items a part would stand alone, the first load places it
         if (store.get().revision === 0) return
         update({ thread: withUiParts(store.get().thread, threadId, parts) })
       },
@@ -475,6 +430,7 @@ function createLiveThread(threadId: string): LiveThread {
     onEvent: (event) => {
       // Shown on arrival, not with its batch, so notices keep the order they arrived in beside `tool_notice` frames
       showNotices(noticesAddedBy(event))
+      // Not with its batch either: a held event would be added to sums read after it
       if (event.type === "turn.ended") countEndedTurn(threadId, event.result)
       pendingEvents.push(event)
       if (event.type === "item.added" || event.type === "item.updated") restRead?.changedItems.set(event.item.id, event.item)
@@ -554,7 +510,7 @@ function createLiveThread(threadId: string): LiveThread {
   return {
     store,
     attach: () => {
-      // A read failed while the thread rested: it may have missed something
+      // A read failed while the thread rested, so it may have missed something
       if (stopResting && store.get().error !== null) empty()
       holders += 1
       stopResting?.()

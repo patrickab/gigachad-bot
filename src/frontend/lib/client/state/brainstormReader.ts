@@ -1,16 +1,12 @@
-// Reads a repository's brainstorm in parts, as the whole answer takes megabytes (contract plans-view-slim): the slim answer
-// first, and what hangs under an ended plan once a view asks for it.
-// Consumes `brainstorm.get` with `foldEnded` and `brainstorm.details`, provides `createBrainstormReader` for `./factoryReads.ts`.
-// - The ended plans that are not loaded stand in `settledPlans`
-// - A held plan part is shown while the one for the plan's new `key` loads
-// - Nothing changed: the same object is answered, which spares comparing and drawing it
+// Reads a repository's brainstorm in parts, as the whole answer takes megabytes: a slim answer first, and what hangs under
+// an ended plan once a view asks for it.
 import { callFactory } from "../api"
 import type { Brainstorm, BrainstormDetails, BrainstormPlanPart } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
 
 /** The reads of one repository's brainstorm. */
 export interface BrainstormReader {
-  /** The slim answer with every held part. */
+  /** The slim answer with every loaded part, the same object while nothing changed. Ended plans not loaded stand in `settledPlans`. */
   read: () => Promise<Brainstorm>
   /** Load the changed parts of loaded plans again; rejects when a load failed, the next call tries again. */
   loadMissing: () => Promise<void>
@@ -116,6 +112,7 @@ export function createBrainstormReader(
   const withHeldParts = (answered: Brainstorm): Brainstorm => {
     const { settledPlans } = answered
     if (settledPlans === undefined) return answered
+    // Outdated parts too: they show until the plan's new one arrives
     const heldParts = Object.keys(settledPlans).flatMap((planId) => parts.held.get(planId)?.part ?? [])
     const unloadedPlans = Object.entries(settledPlans).filter(([planId]) => !parts.held.has(planId))
     return { ...withParts(answered, heldParts), settledPlans: Object.fromEntries(unloadedPlans) }

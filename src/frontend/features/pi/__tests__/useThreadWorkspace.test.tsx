@@ -207,6 +207,20 @@ describe("useThreadWorkspace", () => {
     unwatchTab()
   })
 
+  it("gives a watcher that joins during a read an answer begun after it started watching", async () => {
+    vi.useFakeTimers()
+    api.readThreadWorkspace
+      .mockImplementationOnce(() => new Promise((resolve) => { setTimeout(() => resolve({ workspace: null, preview: null }), 5_000) }))
+      .mockResolvedValue({ workspace: OPEN, preview: null })
+    const unwatchInbox = watchThreadWorkspace("joined")
+    await vi.advanceTimersByTimeAsync(1_000)
+    const unwatchTab = watchThreadWorkspace("joined")
+    await vi.advanceTimersByTimeAsync(4_000)
+    unwatchInbox()
+    unwatchTab()
+    expect(threadWorkspaceResource("joined").get()?.workspace).toEqual(OPEN)
+  })
+
   it("reads a thread behind another tab only once its tab comes to the front", async () => {
     vi.useFakeTimers()
     api.readThreadWorkspace.mockResolvedValue({ workspace: OPEN, preview: null })

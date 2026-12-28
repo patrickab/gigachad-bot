@@ -1,5 +1,4 @@
 // A live thread's harness-neutral features against a fake backend: status lines, pending messages, live notices.
-// The `removeTurn` action is tested with its hook in `features/threads/__tests__/liveThread.test.ts`.
 // @vitest-environment node
 import { act } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"

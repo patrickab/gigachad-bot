@@ -1,35 +1,5 @@
-// Pure mapping of the engine's transcript items and events onto `ThreadItem`s (contract thread-view, "Mapping engine items").
-// - Items are replaced by `itemId`, never appended twice: a re-delivered `item.added`, an `item.updated` and a re-read after
-//   a resync all land on the same item
-// - A tool call and its result (same `callId`) are one `toolCall` item at the call's position, keyed by the call's id;
-//   a result whose call has not arrived stays hidden until it does
-// - A nested call (`parentCallId` set, e.g. a codemode script's call; contract codemode-calls) is never an item of its own:
-//   it joins `nestedCalls` of the `toolCall` item of the agent's own call it descends from, each call followed by the calls
-//   it made, siblings in the order their calls arrived (start order). It stays hidden while a call above it is unknown, and
-//   the item is the same whatever order calls, nested calls and results arrive in
-// - Tool calls named `pi.custom/`, `pi.entry/`, `pi.widget/` are Pi extension output that older transcripts carry as tools, never real calls
-// - While a turn runs, its newest assistant or reasoning item is `streaming`; it joins `items` once another item follows or the turn ends
-// - An imported thread's history (ready ThreadItems, ids prefixed `history:`) leads `items`; events never touch it, as
-//   no engine item id collides with a history id; it has no turns, so no `checkpointId`
-// - An item's `checkpointId` is the checkpoint whose turn equals the item's turn (a merged tool item: the call's turn);
-//   checkpoints arrive apart from items (`withCheckpoints`), so every item's turn is kept to set it again
-// - UI-only parts (gigachad's, not the engine's) arrive apart from items (`withUiParts`) and are placed anew on every
-//   change: before the first item that is later than the part; items of unknown time (an imported history) never push a part behind them
-// - An ended background process (contract engine-choice, "A background process that ended"): its `context_injected` item
-//   becomes a `contextInjected` item and its `terminal` tool's `processExit` part is paired with it, never placed on its own.
-//   Pairing runs anew on every change, so a part read after its item attaches to it: process items oldest first, each takes
-//   the latest untaken part of its process not later than the item; a part no item takes shows nothing. Every other `terminal`
-//   part (stored by earlier genai-hosts) is dropped
-// - Every item mapped from an engine item carries its `turnId` (a merged tool item: the call's turn)
-// - Engine `status` items never become ThreadItems: the latest per key sets a status line, merged with the tool-server
-//   lines (`withToolStatusLines`) into `statusLines`, the later `at` winning on a key both set. Engine `notice` items
-//   become no ThreadItem either: `liveThread.ts` shows the live ones as toasts
-// - An item type this copy does not know (a newer harness-bridge) is dropped, never failing a load
-// - `transcript.items` stays the same array while no item in it changes, and an unchanged item the same object: views memoize on both
-// - `activity` and a running call's `liveOutput` and `startedAt` come from live events only, no read answers them: a reload
-//   keeps them (`withLiveProgress`), and a new subscription starts with the current ones. Every `activity` names all calls
-//   running, so it ends the `startedAt` of the others
-// - `pending` is replaced whole by every `pending.updated`; the read beside a reload sets it apart (`liveThread.ts`)
+// Turns the engine's transcript items and events into the thread state that agent views render. An item delivered again
+// replaces the one shown, and what did not change stays the same object, so views can memoize on it.
 import { threadImageUrl, threadThumbnailUrl } from "../api"
 import {
   branchSyncTitle, piCustomText, processExitOf, TERMINAL_UI_PART_TOOL, type Checkpoint, type EngineEvent, type ImageRef, type Json, type ProcessExit, type ThreadStatus,
@@ -37,8 +7,9 @@ import {
 } from "@/lib/domain/threads"
 import type { EarlierItems, ThreadImage, ThreadItem, ThreadState, TimedStatusText, ToolCallPair } from "./threadTypes"
 
+/** Names of Pi extension output that older transcripts carry as tool calls. */
 const PI_EXTENSION_TOOL_PREFIXES = ["pi.custom/", "pi.entry/", "pi.widget/"]
-/** `[label](t3-context://v1/...)`: a context reference older transcripts carry in user text; the label is shown apart from the text. */
+/** `[label](t3-context://v1/...)`: a context reference older transcripts carry in user text. */
 const CONTEXT_REFERENCE = /\[([^\]]*)\]\(t3-context:\/\/v1\/[^)]*\)/g
 
 export function emptyThreadState(status: ThreadStatus = "idle"): ThreadState {
@@ -69,7 +40,7 @@ export function withLiveProgress(state: ThreadState, threadId: string, previous:
   return draft.finish()
 }
 
-/** The state of a transcript read whole (`GET /items`, `GET /checkpoints`), before any event, behind an imported thread's `history`. */
+/** The state of a transcript just read, behind an imported thread's `history`. */
 export function loadThreadState(
   threadId: string, items: TranscriptItem[], status: ThreadStatus, checkpoints: Checkpoint[] = [], history: ThreadItem[] = [],
 ): ThreadState {
@@ -140,7 +111,7 @@ function nativeErrorMessage(item: Extract<TranscriptItem, { type: "native" }>): 
   return typeof message === "string" && message.trim() !== "" ? message : undefined
 }
 
-/** The factory's message to the agent about commits merged into its worktree (`SYNC_MESSAGE_TYPE` of `packages/agent-factory`). */
+/** The factory's message to the agent about commits merged into its worktree. */
 const BRANCH_SYNC_KIND = "custom/factory-sync"
 
 /** That message as injected context: its diffs are for the agent, the user gets one line, on the phone too. Undefined for other items. */
@@ -216,14 +187,15 @@ function isEarlier(time: string, than: string): boolean {
 }
 
 /**
- * `items` with `parts` (oldest first) placed by time. `processExit`
- * parts are left out (their item shows them), as are those from before `loadedFrom`, whose items are not loaded yet; skipping them here keeps every other part's item id, its index, stable.
+ * `items` with `parts` (oldest first) placed by time, without process exits, which their own item shows, and without parts
+ * from before `loadedFrom`, whose items are not loaded yet.
  */
 function placeUiParts(
   items: ThreadItem[], parts: UiPart[], itemTimes: ReadonlyMap<string, string>, loadedFrom: string | null,
 ): ThreadItem[] {
   if (parts.length === 0) return items
   const timedParts: { at: string; item: ThreadItem }[] = []
+  // The index is the item's id: leave parts out here, not before, so the others keep theirs
   parts.forEach((part, index) => {
     if (processExitPartOf(part) !== null) return
     if (loadedFrom !== null && isEarlier(part.at, loadedFrom)) return
@@ -261,7 +233,7 @@ function isSameProcessExit(first: ProcessExit | undefined, second: ProcessExit |
   return first?.process === second?.process && first?.exit === second?.exit && first?.output === second?.output
 }
 
-/** `items` with each process's `contextInjected` item carrying the `processExit` (oldest first in `exits`) it pairs with, if any. */
+/** `items` with each process's `contextInjected` item carrying its exit: the latest of `exits` (oldest first) not later than the item. */
 function pairProcessExits(items: ThreadItem[], exits: TimedProcessExit[], itemTimes: ReadonlyMap<string, string>): ThreadItem[] {
   const untaken = [...exits]
   return items.map((item) => {
@@ -380,7 +352,7 @@ class ThreadDraft {
         return
       case "activity":
         this.activity = event.activity
-        // An engine service older than the contract sends no `startedAt`
+        // An older engine service sends no `startedAt`
         this.setStartTimes((event.activity?.kind === "tools" && event.activity.startedAt) || {})
         return
       case "tool.output":

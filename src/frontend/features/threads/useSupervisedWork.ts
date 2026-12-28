@@ -35,7 +35,7 @@ function workFinder(works: ReadonlyMap<string, FactoryWork>): (row: SessionRow) 
 
 /** Finds the factory work of a session in the last answer read; reads nothing itself. */
 export function heldSupervisedWork(): (row: SessionRow) => FactoryWork | undefined {
-  return workFinder(workByOrigin(factoryRead(FACTORY_VIEWS.inbox.waves()).resource.get()?.waveRows ?? NO_WAVES))
+  return workFinder(workByOrigin(factoryRead(FACTORY_VIEWS.inbox.waves()).answer()?.waveRows ?? NO_WAVES))
 }
 
 /** Finds the factory work under way of a session, undefined without any; kept current while the page is visible and `rows` holds a session that started a wave. */
