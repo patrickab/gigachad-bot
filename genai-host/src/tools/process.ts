@@ -13,8 +13,10 @@
 // - An exit is reported once: `.reported` is written before the report, so a restarted genai-host does not repeat it; a
 //   `stop` marks its run reported, its exit is in the stop's result. The watcher reads only runs whose exit is not
 //   settled (recorded and reported): it loads every run once at start and drops each when it settles, `start` adds
-//   its own, visited from the next pass on; without such a run a pass reads no file and starts no process. The user
-//   gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
+//   its own once the window is open, visited from the next pass on; without such a run a pass reads no file and starts
+//   no process. The user gets a notice (`deps.notifyError`) only for a failed exit, nothing for success or a stop
+// - `lost` needs tmux's answer that the window is gone. When tmux cannot be asked, a pass judges no run and the next one
+//   tries again, and the ops that need the answer fail. A start that failed leaves no run
 // - An exit's report (contract engine-choice, "A background process that ended"): first a UI-only `processExit` part
 //   with the masked last output lines for people, then `deps.injectContext` with `react: true` for the agent, whose
 //   text never holds output; an engine rejecting it `unsupported`, `not_found` or `conflict` (a terminal Pi holds the
@@ -111,6 +113,9 @@ const OUTPUT_DRAIN_TIMEOUT_MS = 2_000;
 /** What `echo` writes first into the FIFO: the shell behind `pipe-pane` has its write end. */
 const SHELL_CONNECTED_MARK = "\n";
 
+/** What tmux prints when no server runs on the socket, or it exits while asked: every window in it is gone. */
+const NO_SERVER_ANSWER = /^(no server running on |error connecting to .* \(No such file or directory\)|server exited)/m;
+
 const execFileAsync = promisify(execFile);
 
 let productionTools: ProcessTools | undefined;
@@ -162,6 +167,9 @@ type RunPaths = { record: string; log: string; exit: string; reported: string; s
 
 type RunState = { isRunning: true } | { isRunning: false; exit: string };
 
+/** What tmux listed, and the runs whose window was open before it was asked: only those can be found lost by it. */
+type WindowListing = { windowIds: Map<string, string>; openedRuns: Map<string, RunRecord> };
+
 type NotifyWatch = { pattern: RegExp; source: string; logOffset: number };
 
 type Replacement = { value: string; marker: string };
@@ -199,8 +207,10 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   const secretsByRun = new Map<string, Record<string, string>>();
   const notifyWatches = new Map<string, NotifyWatch>();
   const reportedRunningCounts = new Map<SessionId, number>();
-  /** Runs by run key whose exit is not settled yet: the only ones a pass reads. */
+  /** Runs by run key whose window was opened and whose exit is not settled yet: the only ones a pass reads. */
   const openRuns = new Map<string, RunRecord>();
+  /** Run keys of the starts under way, from the run's first file until its window is open. */
+  const startingRuns = new Set<string>();
   /** Every session with a run, so one with only finished runs gets its null status line too. */
   const sessionsWithRuns = new Set<SessionId>();
   /** Deleted sessions: the watcher skips them, and an op still under way for one is cleaned up after. */
@@ -215,19 +225,30 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
   const runKey = (session: SessionId, name: string) => `${tmuxSessionOf(session)}/${name}`;
   const maskFor = (session: SessionId, name: string) => (text: string) => maskText(text, replacementsOf(secretsByRun.get(runKey(session, name)) ?? {}));
 
-  /** Window ids by `<tmux session>/<window name>` of every live window on the socket. */
+  /** Window ids by `<tmux session>/<window name>` of every live window on the socket; rejects when tmux gave no answer. */
   async function liveWindows(): Promise<Map<string, string>> {
-    const listing = await tmux(["list-windows", "-a", "-F", "#{session_name}/#{window_name}\t#{window_id}"]).catch(() => "");
+    const listing = await tmux(["list-windows", "-a", "-F", "#{session_name}/#{window_name}\t#{window_id}"]).catch((error: unknown) => {
+      if (isNoServerAnswer(error)) return "";
+      throw new Error(`tmux could not list its windows: ${errorMessage(error)}`);
+    });
     const entries = listing.split("\n").filter(Boolean).map((line) => line.split("\t") as [string, string]);
     return new Map(entries);
   }
 
-  async function runState(record: RunRecord, paths: RunPaths, windows: Map<string, string>): Promise<RunState> {
+  async function listWindows(): Promise<WindowListing> {
+    const openedRuns = new Map(openRuns);
+    return { openedRuns, windowIds: await liveWindows() };
+  }
+
+  async function runState(record: RunRecord, paths: RunPaths, { windowIds, openedRuns }: WindowListing): Promise<RunState> {
     const exit = await readIfPresent(paths.exit);
     if (exit !== undefined) return { isRunning: false, exit: exit.trim() };
-    const isWindowAlive = windows.has(`${tmuxSessionOf(record.session)}/${WINDOW_PREFIX}${record.name}`);
-    const isStarting = Date.now() - record.startedAt < LOST_GRACE_MS;
-    if (isWindowAlive || isStarting) return { isRunning: true };
+    const isWindowAlive = windowIds.has(`${tmuxSessionOf(record.session)}/${WINDOW_PREFIX}${record.name}`);
+    const key = runKey(record.session, record.name);
+    const openedRun = openedRuns.get(key);
+    const wasOpenedBeforeListing = openedRun !== undefined && openRuns.get(key) === openedRun;
+    const isWithinGrace = Date.now() - record.startedAt < LOST_GRACE_MS;
+    if (isWindowAlive || !wasOpenedBeforeListing || isWithinGrace) return { isRunning: true };
     // No window and no exit code: the tmux server died (e.g. a reboot); recorded so it is reported once
     await writeFile(paths.exit, "lost\n");
     return { isRunning: false, exit: "lost" };
@@ -316,20 +337,47 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const paths = runPaths(directory, name);
     const record: RunRecord = { session: context.session, role: context.role, name, command, cwd, notify: notify ?? null, startedAt: Date.now() };
     const key = runKey(context.session, name);
-    await mkdir(directory, { recursive: true, mode: 0o700 });
-    // A pass meanwhile must not take the name's earlier run, its files removed, for lost
-    openRuns.delete(key);
-    await Promise.all([paths.exit, paths.reported, paths.log].map((path) => rm(path, { force: true })));
-    await writeFile(paths.log, "", { mode: 0o600 });
-    await writeFile(paths.record, JSON.stringify(record), { mode: 0o600 });
-    secretsByRun.set(key, secrets);
-    notifyWatches.delete(key);
-    if (notifyPattern !== undefined) notifyWatches.set(key, { pattern: notifyPattern, source: notify!, logOffset: 0 });
-    watchRun(record);
+    requireNotStarting(context.session, name);
+    startingRuns.add(key);
+    try {
+      await mkdir(directory, { recursive: true, mode: 0o700 });
+      // A pass meanwhile must not take the name's earlier run, its files removed, for lost
+      openRuns.delete(key);
+      await Promise.all([paths.exit, paths.reported, paths.log].map((path) => rm(path, { force: true })));
+      await writeFile(paths.log, "", { mode: 0o600 });
+      await writeFile(paths.record, JSON.stringify(record), { mode: 0o600 });
+      secretsByRun.set(key, secrets);
+      notifyWatches.delete(key);
+      if (notifyPattern !== undefined) notifyWatches.set(key, { pattern: notifyPattern, source: notify!, logOffset: 0 });
 
-    await handOffSecrets(paths.socket, secrets, () => openWindow(context.session, name, cwd));
+      await handOffSecrets(paths.socket, secrets, () => openWindow(context.session, name, cwd));
+      watchRun(record);
+    } catch (error) {
+      await discardFailedStart(context.session, name, paths);
+      throw error;
+    } finally {
+      startingRuns.delete(key);
+    }
     const attach = `tmux -S ${options.tmuxSocketPath} attach -t ${tmuxSessionOf(context.session)}`;
     return `started agent-${name} in ${cwd}. The user can watch with \`${attach}\`. You are woken when it exits.`;
+  }
+
+  function requireNotStarting(session: SessionId, name: string): void {
+    if (startingRuns.has(runKey(session, name))) throw new Error(`agent-${name} is still being started; try again once it runs`);
+  }
+
+  /** Remove what a failed start left, so no pass and no later genai-host finds a run in it. */
+  async function discardFailedStart(session: SessionId, name: string, paths: RunPaths): Promise<void> {
+    const key = runKey(session, name);
+    secretsByRun.delete(key);
+    notifyWatches.delete(key);
+    try {
+      const windowId = (await liveWindows()).get(`${tmuxSessionOf(session)}/${WINDOW_PREFIX}${name}`);
+      if (windowId !== undefined) await tmux(["kill-window", "-t", windowId]);
+    } catch (error) {
+      logFailure(`closing the window of the failed start of agent-${name}`)(error);
+    }
+    await Promise.all(Object.values(paths).map((path) => rm(path, { force: true })));
   }
 
   async function logs(input: ToolInput, context: ToolContext): Promise<string> {
@@ -377,14 +425,18 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     const name = requireName(input);
     const paths = runPaths(sessionDirectory(context.session), name);
     if ((await readIfPresent(paths.record)) === undefined) throw new Error(`no run agent-${name} in this session`);
+    requireNotStarting(context.session, name);
+    const windowId = (await liveWindows()).get(`${tmuxSessionOf(context.session)}/${WINDOW_PREFIX}${name}`);
     // A stop is asked for: its exit arrives in this result, not as a wake
     await writeFile(paths.reported, "");
     notifyWatches.delete(runKey(context.session, name));
-    const windowId = (await liveWindows()).get(`${tmuxSessionOf(context.session)}/${WINDOW_PREFIX}${name}`);
     if (windowId !== undefined) {
-      await tmux(["send-keys", "-t", windowId, "C-c"]).catch(() => "");
-      await waitForFile(paths.exit, STOP_GRACE_MS);
-      await tmux(["kill-window", "-t", windowId]).catch(() => "");
+      try {
+        await endWindow(windowId, paths.exit);
+      } catch (error) {
+        await rm(paths.reported, { force: true });
+        throw error;
+      }
     }
     const exit = (await readIfPresent(paths.exit))?.trim() ?? "stopped";
     if (exit === "stopped") await writeFile(paths.exit, "stopped\n");
@@ -392,12 +444,27 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
     return capToLastChars(`agent-${name} ${describeExit(exit)}. Last lines:\n${tail}`);
   }
 
+  /** Interrupt the run in the window, then close it; rejects when the run may still be there. */
+  async function endWindow(windowId: string, exitPath: string): Promise<void> {
+    await tmux(["send-keys", "-t", windowId, "C-c"]).catch(() => "");
+    await waitForFile(exitPath, STOP_GRACE_MS);
+    try {
+      await tmux(["kill-window", "-t", windowId]);
+    } catch (error) {
+      const hasExited = (await readIfPresent(exitPath)) !== undefined;
+      if (hasExited) return;
+      const isWindowLeft = [...(await liveWindows()).values()].includes(windowId);
+      if (isWindowLeft) throw error;
+    }
+  }
+
   async function list(context: ToolContext): Promise<string> {
     const directory = sessionDirectory(context.session);
-    const windows = await liveWindows();
+    await recordedRunsWatched;
+    const listing = await listWindows();
     const rows = await Promise.all(
       (await sessionRecords(directory)).map(async (record) => {
-        const state = await runState(record, runPaths(directory, record.name), windows);
+        const state = await runState(record, runPaths(directory, record.name), listing);
         return `agent-${record.name}\t${state.isRunning ? "running" : describeExit(state.exit)}\t${record.cwd}`;
       }),
     );
@@ -488,15 +555,19 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
 
   async function pollOnce(): Promise<void> {
     await recordedRunsWatched;
-    // Taken before the windows: a run started during the pass has no window in them and would count as lost
-    const runsOfPass = [...openRuns];
-    const windows = runsOfPass.length > 0 ? await liveWindows() : new Map<string, string>();
-    const runsBySession = Map.groupBy(runsOfPass, ([, record]) => record.session);
-    await Promise.all([...sessionsWithRuns].map((session) => watchSession(session, runsBySession.get(session) ?? [], windows)));
+    let listing: WindowListing = { windowIds: new Map(), openedRuns: new Map() };
+    try {
+      if (openRuns.size > 0) listing = await listWindows();
+    } catch (error) {
+      logFailure("this pass of the watcher")(error);
+      return;
+    }
+    const runsBySession = Map.groupBy(listing.openedRuns, ([, record]) => record.session);
+    await Promise.all([...sessionsWithRuns].map((session) => watchSession(session, runsBySession.get(session) ?? [], listing)));
   }
 
   /** One session's part of a pass. */
-  async function watchSession(session: SessionId, runs: [string, RunRecord][], windows: Map<string, string>): Promise<void> {
+  async function watchSession(session: SessionId, runs: [string, RunRecord][], listing: WindowListing): Promise<void> {
     let runningCount = 0;
     for (const [key, record] of runs) {
       // A `start` during the pass took over the name and its files
@@ -504,7 +575,7 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions)
       if (isReplaced || endedSessions.has(record.session)) continue;
       const paths = runPaths(sessionDirectory(record.session), record.name);
       try {
-        const state = await runState(record, paths, windows);
+        const state = await runState(record, paths, listing);
         if (state.isRunning) {
           runningCount += 1;
           await checkNotify(record, paths);
@@ -758,6 +829,10 @@ function killProcess(processId: number): void {
     const isAlreadyGone = (error as NodeJS.ErrnoException).code === "ESRCH";
     if (!isAlreadyGone) logFailure(`killing process ${processId}`)(error);
   }
+}
+
+function isNoServerAnswer(error: unknown): boolean {
+  return NO_SERVER_ANSWER.test((error as { stderr?: string }).stderr ?? "");
 }
 
 function errorMessage(error: unknown): string {

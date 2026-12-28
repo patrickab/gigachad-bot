@@ -1,27 +1,26 @@
-// Operation group of `deleteSession` (capability `delete`): the one operation of the Pi engine that removes a session
-// file (contract `pi-engine`, "Session files").
-// - Order: the running turn is interrupted (pending messages dropped, `turn.ended` `interrupted`), then under the
-//   session's writer lock the session is removed and `session.deleted` appended last, so it follows every other event
-//   of the session in both scopes; the event log drops the session's own log with it (`eventLog.ts`)
-// - Removed: the session file (told to the catalogue), its setup, launch directory and Pi process, what every group
-//   keeps for it in memory (`Sessions.removeSession` and its `onSessionDeleted` listeners), its marks. The workspace
-//   and a fork (a file of its own) stay
-// - The lock is taken with the session on disk, so a Pi outside the service holding it refuses `conflict` /
-//   `open_elsewhere` and the file stays. A second deletion waiting for the lock finds the session gone: `not_found`
-// - Trap: the interrupt comes before that refusal, so a turn of the service running while a terminal Pi also holds
-//   the file ends interrupted and the session stays
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `SESSION_DELETION_METHODS`.
+// Deletes a session (its file, setup, marks and what the service keeps of it, not its workspace or forks), or only
+// answers whether that would be refused. A session open in a Pi outside the service is refused `conflict` /
+// `open_elsewhere` and stays as it is; else a running turn ends `interrupted` first, then `session.deleted` comes last.
+import type { SessionId } from "harness-bridge";
+
 import { forgetMarks } from "../marks";
 import { OPERATIONS, SESSION_DELETION_METHODS } from "../wire/operations";
+import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
+import type { Sessions } from "./sessions";
+import type { SessionOnDisk } from "./writerLock";
 
 const sessionDeletion: OperationGroup = {
   ...OPERATIONS.sessionDeletion,
   register: ({ service, sessions, turnControl }) => {
+    service.registerMethod(SESSION_DELETION_METHODS.requireDeletable, ({ id }) =>
+      refuseWhenOpenElsewhere(service, sessions, id),
+    );
     service.registerMethod(SESSION_DELETION_METHODS.deleteSession, async ({ id }) => {
+      await refuseWhenOpenElsewhere(service, sessions, id);
       await turnControl.interrupt(id);
-      const session = await sessions.sessionOnDisk(id);
-      await service.withSessionWriter(session, async () => {
+      // Checks again: a Pi may have opened the session during the interrupt.
+      await service.withSessionWriter(await sessionToldByPi(sessions, id), async () => {
         const stillOnDisk = await sessions.sessionOnDisk(id);
         await sessions.removeSession(stillOnDisk);
         await forgetMarks(service.stateDir, id);
@@ -32,3 +31,14 @@ const sessionDeletion: OperationGroup = {
 };
 
 export default sessionDeletion;
+
+/** Rejects `conflict` / `open_elsewhere` while a Pi outside the service holds the session; waits for no running turn. */
+async function refuseWhenOpenElsewhere(service: ServiceApi, sessions: Sessions, id: SessionId): Promise<void> {
+  await service.refuseWhenHeldOutside(await sessionToldByPi(sessions, id));
+}
+
+/** The session on disk, whose own Pi tells a running turn's writes from another writer's. */
+async function sessionToldByPi(sessions: Sessions, id: SessionId): Promise<SessionOnDisk> {
+  const session = await sessions.sessionOnDisk(id);
+  return { ...session, hasOutsideWrite: () => sessions.hasOutsideWriteToldByPi(id) };
+}

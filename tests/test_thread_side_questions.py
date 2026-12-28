@@ -73,6 +73,10 @@ class FakeEngine:
     async def search_threads(self, thread_ids, query: str) -> list[engine.ThreadSearchResult]:
         return [engine.ThreadSearchResult(thread_id=thread_id, hits=[]) for thread_id in thread_ids]
 
+    async def require_deletable(self, thread_id: str) -> None:
+        if thread_id in self.deleted:
+            raise engine.ThreadNotFound(thread_id)
+
     async def delete_thread(self, thread_id: str) -> None:
         if thread_id == LOST_SIDE_QUESTION or thread_id in self.deleted:
             raise engine.ThreadNotFound(thread_id)
@@ -82,7 +86,7 @@ class FakeEngine:
 @pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in ("checkpoints", "fork", "get_thread", "list_threads", "search_threads", "delete_thread"):
+    for name in ("checkpoints", "fork", "get_thread", "list_threads", "search_threads", "require_deletable", "delete_thread"):
         monkeypatch.setattr(engine, name, getattr(fake, name))
     return fake
 
@@ -187,6 +191,43 @@ def test_a_question_without_a_parent_is_deleted_once(fake, client, postgres_pool
     assert SIDE_QUESTION not in owners.owned()
 
 
+@pytest.mark.parametrize(
+    ("check_error", "delete_error", "status"),
+    [
+        (engine.EngineOutdated("no method"), None, 204),
+        (engine.ThreadNotFound(PARENT), engine.ThreadNotFound(PARENT), 404),
+    ],
+    ids=["engine too old for the check", "thread the engine lost"],
+)
+def test_a_deletion_the_engine_cannot_check_goes_on_as_without_the_check(
+    fake, client, postgres_pool, user, monkeypatch, check_error, delete_error, status
+):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    released = []
+
+    async def release(pool, thread_id: str) -> None:
+        released.append(thread_id)
+
+    async def check(thread_id: str) -> None:
+        raise check_error
+
+    async def delete(thread_id: str) -> None:
+        if thread_id == PARENT and delete_error is not None:
+            raise delete_error
+        await fake.delete_thread(thread_id)
+
+    monkeypatch.setattr(thread_workspaces, "release_opened", release)
+    monkeypatch.setattr(engine, "require_deletable", check)
+    monkeypatch.setattr(engine, "delete_thread", delete)
+
+    response = client.delete(f"/api/threads/{PARENT}")
+
+    assert (response.status_code, released) == (status, [PARENT])
+    assert SIDE_QUESTION in fake.deleted
+    assert (PARENT in owners.owned()) == (delete_error is not None)
+
+
 def test_a_refused_workspace_release_deletes_neither_the_thread_nor_its_side_questions(
     fake, client, postgres_pool, user, monkeypatch
 ):
@@ -203,6 +244,30 @@ def test_a_refused_workspace_release_deletes_neither_the_thread_nor_its_side_que
     assert response.status_code == 409
     assert fake.deleted == set()
     assert set(owners.owned()) == {PARENT, SIDE_QUESTION}
+
+
+def test_a_held_side_question_refuses_the_deletion_before_anything_changes(
+    fake, client, postgres_pool, user, monkeypatch
+):
+    owners = ThreadOwners(postgres_pool, user)
+    owners.register_side_question(SIDE_QUESTION, PARENT)
+    owners.register_side_question("held-side-question", PARENT)
+    released = []
+
+    async def release(pool, thread_id: str) -> None:
+        released.append(thread_id)
+
+    async def check(thread_id: str) -> None:
+        if thread_id == "held-side-question":
+            raise engine.EngineRejected(409, "open in a terminal", "conflict")
+
+    monkeypatch.setattr(thread_workspaces, "release_opened", release)
+    monkeypatch.setattr(engine, "require_deletable", check)
+
+    response = client.delete(f"/api/threads/{PARENT}")
+
+    assert (response.status_code, released, fake.deleted) == (409, [], set())
+    assert set(owners.owned()) == {PARENT, SIDE_QUESTION, "held-side-question"}
 
 
 def test_only_an_ordinary_thread_is_listed(postgres_pool, user):

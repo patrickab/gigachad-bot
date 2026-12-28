@@ -3,6 +3,7 @@ from concurrent.futures import ThreadPoolExecutor
 import multiprocessing
 from multiprocessing.synchronize import Barrier
 from pathlib import Path
+from threading import Thread
 import time
 from uuid import UUID
 
@@ -16,7 +17,10 @@ from lib.storage.asset_store import AssetStore
 from lib.storage.changes import UserScope
 from lib.storage.storage_namespace import library_markdown
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.documents import documents_root_fixture  # noqa: F401
 from tests.support.stores import MemoryAssetStore
+
+pytestmark = pytest.mark.usefixtures("documents_root")
 
 
 def test_uploaded_images_are_numbered_img_nn_whatever_their_name() -> None:
@@ -148,20 +152,31 @@ def test_a_parse_never_leaves_its_text_to_another_pdf_of_the_same_name(monkeypat
     assert [text(old), text(new), text(old)] == ["text of OLD", "text of NEW", "text of OLD"]
 
 
-def test_text_of_the_old_pdf_stored_while_it_is_replaced_does_not_stay(monkeypatch) -> None:
+def test_a_parse_ending_while_another_chat_replaces_the_pdf_leaves_no_old_text(monkeypatch) -> None:
     assets = MemoryAssetStore()
-    uploads = ChatUploads(assets, "chat-1")  # type: ignore[arg-type]
-    uploads.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    old, new = ChatUploads(assets, "chat-1"), ChatUploads(assets, "chat-2")  # type: ignore[arg-type]
+    old.store("paper.pdf", b"old", "application/pdf", overwrite=False)
+    replacement = Thread(target=new.store, args=("paper.pdf", b"new", "application/pdf"), kwargs={"overwrite": False})
     write = assets.write
 
-    def write_after_a_late_parse(kind: str, logical_path: str, content: bytes, **options):
-        if kind == "pdf":
-            write("mineru_markdown", library_markdown("paper"), b"old text")
-        return write(kind, logical_path, content, **options)
+    async def parse_pdf(_: Path, output_dir: Path) -> tuple[Path, Path]:
+        output_dir.mkdir(parents=True, exist_ok=True)
+        markdown = output_dir / "paper.md"
+        markdown.write_bytes(b"old text")
+        return markdown, output_dir / "images"
 
-    monkeypatch.setattr(assets, "write", write_after_a_late_parse)
-    uploads.store("paper.pdf", b"new", "application/pdf", overwrite=True)
+    def write_as_the_replacement_arrives(kind: str, *args, **kwargs):
+        if kind == "mineru_markdown":
+            replacement.start()
+            replacement.join(timeout=0.5)  # ends early unless the store keeps it out
+        return write(kind, *args, **kwargs)
 
+    monkeypatch.setattr(attachments, "parse_pdf", parse_pdf)
+    monkeypatch.setattr(assets, "write", write_as_the_replacement_arrives)
+    asyncio.run(old.parse(["paper.pdf"]))
+    replacement.join()
+
+    assert assets.read("PDFs/paper.pdf").content == b"new"
     assert assets.stat(library_markdown("paper")) is None
 
 

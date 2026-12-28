@@ -4,7 +4,8 @@
 // - A writer that fails releases the lock like one that succeeds; its failure reaches only its own caller
 // - Given the session on disk, a writer first checks, once it holds the lock, that no Pi process outside the service
 //   holds the session (contract `pi-open-elsewhere`, decided in `outsideWriters.ts`) and rejects `conflict` /
-//   `open_elsewhere` naming that process's pid and cwd; the check reads `/proc` anew each time, nothing is cached
+//   `open_elsewhere` naming that process's pid and cwd; the check reads `/proc` anew each time, nothing is cached.
+//   `refuseWhenHeldOutside` is the same check without the lock
 // - Given a run under way (`RunUnderWay`: Pi writes by itself, in a run it started or idle), a writer runs without the
 //   check; its write is not recorded when its `hasOutsideWrite` finds that another writer wrote the file too
 // - Given a bare session id (a session whose file is not written yet), a writer runs without the check and the record
@@ -12,7 +13,8 @@
 //   another writer wrote it. The record is kept in a JSON file in `stateDir` (written whole, by rename), so a restarted
 //   service still knows its own last writes
 // - The service's own Pi processes never count: they descend from this process
-// Created once per service by `server.ts` and handed to session code as `ServiceApi.withSessionWriter`.
+// Created once per service by `server.ts` and handed to session code as `ServiceApi.withSessionWriter` and
+// `ServiceApi.refuseWhenHeldOutside`.
 import { stat } from "node:fs/promises";
 
 import { EngineError, type SessionId } from "harness-bridge";
@@ -22,7 +24,13 @@ import { readFileUnlessMissingSync, writeFileByRename } from "../files";
 import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } from "./outsideWriters";
 
 /** A session whose file exists, as the catalogue lists it: its id, file, header `cwd` and header timestamp. */
-export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt">;
+export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt"> & {
+  /**
+   * Decides whether another writer wrote the file, for a check during a turn, whose own writes are not recorded yet;
+   * `undefined` or left out: the record of own writes decides.
+   */
+  hasOutsideWrite?(): Promise<boolean | undefined>;
+};
 
 /** A session whose Pi writes its file by itself: too late to refuse, but the writes are the service's own. */
 export type RunUnderWay = Pick<SessionOnDisk, "id" | "file"> & {
@@ -83,7 +91,8 @@ export class SessionWriterLocks {
     }
   }
 
-  private async refuseWhenHeldOutside(session: SessionOnDisk): Promise<void> {
+  /** Rejects `conflict` / `open_elsewhere` while an outside Pi holds the session; takes no lock. */
+  async refuseWhenHeldOutside(session: SessionOnDisk): Promise<void> {
     const [facts, processes] = await Promise.all([this.factsOf(session), listProcesses(this.piCommand, this.processDirectory)]);
     const holder = outsideWriterOf(facts, processes, { pid: process.pid, piCommand: this.piCommand });
     if (holder === null) return;
@@ -99,14 +108,15 @@ export class SessionWriterLocks {
 
   private async factsOf(session: SessionOnDisk): Promise<SessionFacts> {
     const mtimeMs = await mtimeMsOf(session.file);
-    const isLastWriteOwn = mtimeMs === this.ownWriteMtimeMs.get(session.file);
+    const isRecordedAsOwn = mtimeMs === this.ownWriteMtimeMs.get(session.file);
+    const hasOutsideWrite = (await session.hasOutsideWrite?.()) ?? !isRecordedAsOwn;
     return {
       id: session.id,
       file: session.file,
       workspace: session.workspace,
       createdAtMs: Date.parse(session.createdAt),
       fileExists: mtimeMs !== null,
-      lastOutsideWriteMs: mtimeMs === null || isLastWriteOwn ? null : mtimeMs,
+      lastOutsideWriteMs: hasOutsideWrite ? mtimeMs : null,
     };
   }
 
