@@ -112,10 +112,9 @@ export interface paths {
         put?: never;
         /**
          * Apply Operations
-         * @description Model, view and layout edits (``{"op": "layout", ...}``), applied all or nothing. New files come
-         *     from ``createSystem`` (``<id>/<id>.c4``: one system and its view; the first also declares the
-         *     element kinds), ``createModule`` (beside its system, extending it with one container) and
-         *     ``createView`` (an empty ``views/<id>.c4``); ``created`` holds their paths.
+         * @description Apply edits of the model, its views and layouts, all or nothing.
+         *
+         *     `createSystem`, `createModule` and `createView` add a source file, whose path is in `created`.
          */
         post: operations["apply_operations_api_architecture__slug__ops_post"];
         delete?: never;
@@ -134,11 +133,10 @@ export interface paths {
         get?: never;
         /**
          * Write Source
-         * @description Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-         *     Connections and view entries left naming an element the edit removed are dropped with it; any
-         *     other name that does not resolve, like a typo, refuses the save.
+         * @description Save a hand edit; one that does not parse is refused.
          *
-         *     With a `base` the changes the source got since are merged in, 409 and nothing written when they touch the same lines.
+         *     - Connections and view entries naming an element the edit removed go with it. Any other unknown name refuses the save
+         *     - With a `base`, changes the source got since are merged in; 409 when they touch the same lines
          */
         put: operations["write_source_api_architecture__slug__source_put"];
         /**
@@ -148,12 +146,9 @@ export interface paths {
         post: operations["create_source_api_architecture__slug__source_post"];
         /**
          * Delete Source
-         * @description Deletes every ``path`` together (a system with its modules). Connections and view
-         *     entries naming their elements go with them; it is refused only while the remaining
-         *     files still need something else in them, e.g. the element kinds a ``specification`` declares.
+         * @description Delete every `path` together, with the connections, view entries and layouts that name their elements.
          *
-         *     The layouts of views they declared go with them. Deleting the last file
-         *     leaves an empty model.
+         *     Refused while the remaining files need something else in them, such as the element kinds a `specification` declares.
          */
         delete: operations["delete_source_api_architecture__slug__source_delete"];
         options?: never;
@@ -2461,7 +2456,12 @@ export interface paths {
         };
         /**
          * Stream Changes
-         * @description Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user only.
+         * @description Stream the user's changes as `change` events: which resource changed, not its content.
+         *
+         *     - With `since`, the latest change of each resource after that `seq` comes first. A client resumes with the highest
+         *       `seq` it applied
+         *     - Without it, a `cursor` event with the current `seq` comes first. State read after it misses no change
+         *     - `device_id` is the device that made the change, `moved_to` the new key on the event of a renamed resource's old key
          */
         get: operations["stream_changes_api_sync_stream_get"];
         put?: never;
@@ -5380,7 +5380,7 @@ export interface components {
         };
         /**
          * C4Model
-         * @description The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is.
+         * @description The model as the UI draws it; all but its parse errors passes through to the browser as is.
          */
         C4Model: {
             /** Errors */

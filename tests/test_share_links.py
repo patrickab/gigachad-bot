@@ -129,7 +129,7 @@ def test_link_follows_its_resource_and_never_reaches_another_users(pool):
     assert _gone(secret)
 
 
-async def test_revoking_ends_a_live_canvas_stream(pool, database_url, monkeypatch):
+async def test_revoking_ends_a_live_canvas_stream(pool, monkeypatch):
     alice = create_user(pool, "alice@example.test")
     key = "notes/board.canvas"
     _document(pool, alice, key, json.dumps(EMPTY).encode())
@@ -139,7 +139,7 @@ async def test_revoking_ends_a_live_canvas_stream(pool, database_url, monkeypatc
 
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
-    await broker.start(database_url)
+    await broker.start(pool)
     try:
         events = (await stream_shared_canvas(secret, sinceRevision=0, grant=grant)).body_iterator
         assert json.loads((await asyncio.wait_for(anext(events), timeout=5))["data"])["revision"] == 1

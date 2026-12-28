@@ -191,7 +191,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     from lib.content import extract_queue
 
     await extract_queue.start()
-    await get_change_broker().start(database_url())
+    await get_change_broker().start(get_postgres_pool())
     engine.start_directory()
     background_jobs = start_background_jobs()
     yield

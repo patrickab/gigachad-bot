@@ -1,21 +1,4 @@
-"""HTTP, SSE and WebSocket adapters for transactional collaborative canvas mutations.
-
-`WS /api/canvases/ws` carries the batches of every canvas one page of a signed-in user follows. Text frames carry JSON,
-`id` is the client's name for one subscription:
-
-- client -> server: `{"type": "subscribe", "id", "canvasKey", "sinceRevision"}` and `{"type": "unsubscribe", "id"}`.
-  A frame of neither shape closes the socket
-- server -> client: `{"type": "subscribed", "id"}`, then `{"type": "batch", "id", "batch"}` for every batch after
-  `sinceRevision`, gapless. `{"type": "error", "id", "status", "message"}` ends that subscription alone: the canvas was
-  refused or its feed broke off, and the client subscribes again from the last revision it got.
-  `{"type": "resync", "id"}` ends it too: the log no longer reaches back to the client's revision, so it loads the
-  snapshot again and subscribes from that one
-
-`follow_canvas` and `stream_batches` also serve a share link's SSE stream (`share_links`).
-
-- Snapshot routes (here and in `share_links`) answer with `response_model_exclude_unset`: a document's `viewport`
-  appears only when the stored canvas has one
-"""
+"""Reading, changing and following canvases that several pages edit at once, over HTTP, WebSocket and SSE."""
 
 from __future__ import annotations
 
@@ -76,13 +59,11 @@ async def _call[T](function: Callable[..., T], *args: object) -> T:
 
 
 async def apply_mutations(store: CanvasMutationStore, canvas_key: str, request: CanvasMutationBatchRequest) -> dict[str, int]:
-    """Atomically apply unseen ID-keyed mutations; acknowledge the revision holding them."""
     mutations = [CanvasMutation(m.mutationId, m.kind, m.entity, m.id, m.value) for m in request.mutations]
     return {"revision": await _call(store.apply, canvas_key, mutations)}
 
 
 async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str, *, packed: bool = False) -> dict[str, Any]:
-    """The canonical materialized canvas with the revision that produced it, its ink as `with_packed_points` when *packed*."""
     document, revision = await _call(store.snapshot, canvas_key)
     if packed:
         document = await asyncio.to_thread(with_packed_points, document)
@@ -92,10 +73,9 @@ async def canvas_snapshot(store: CanvasMutationStore, canvas_key: str, *, packed
 async def follow_canvas(
     scope: UserScope, canvas_key: str, since_revision: int
 ) -> AsyncGenerator[list[CanvasBatch] | None]:
-    """Lists of new batches: those after ``since_revision``, then the new ones on every change to this canvas.
+    """Every batch after *since_revision*, then each new one as it is written; raises at once for a missing canvas.
 
-    None ends the feed: the log no longer holds every batch the follower is missing.
-    The first replay runs before this returns, so a missing canvas fails the request instead of the stream.
+    A None ends the feed: the log no longer holds every batch the follower is missing, so it must load the canvas again.
     """
     store = CanvasMutationStore(scope)
     first = await _call(store.replay, canvas_key, since_revision)
@@ -108,16 +88,15 @@ async def follow_canvas(
                 if batches:
                     yield batches
                     delivered = batches[-1].revision
-                # Replaying after subscribing closes the gap to the previous replay.
+                # Again after subscribing: a batch written since the first replay announced itself to nobody here.
                 batches = await asyncio.to_thread(store.replay, key, delivered)
                 if batches != []:
                     continue
-                # Block until this canvas changes. The loop ends only when the broker closes the subscription, which ends the stream.
                 async for change in live:
                     if change.get("resource_kind") == "document" and change.get("resource_key") == key:
                         break
                 else:
-                    return
+                    return  # the broker closed the subscription
             yield None
 
     return updates()
@@ -140,7 +119,7 @@ def stream_batches(updates: AsyncGenerator[list[CanvasBatch] | None]) -> EventSo
 async def _feed_subscription(
     send: Callable[[dict[str, Any]], Awaitable[None]], scope: UserScope, frame: SubscribeFrame
 ) -> None:
-    """Send one subscription's batches until it is cancelled, or an `error` frame once its feed cannot go on."""
+    """Send one subscription's frames until it is cancelled or its feed ends."""
     error = {"type": "error", "id": frame.id, "status": 503, "message": "Canvas feed ended"}
     try:
         updates = await follow_canvas(scope, frame.canvasKey, frame.sinceRevision)
@@ -153,7 +132,7 @@ async def _feed_subscription(
                 for batch in batches:
                     await send({"type": "batch", "id": frame.id, "batch": batch.event_data()})
     except WebSocketDisconnect:
-        return  # the browser left while a frame was on its way: nothing broke off and nobody reads an error
+        return
     except HTTPException as refusal:
         error |= {"status": refusal.status_code, "message": refusal.detail}
     except Exception:
@@ -162,7 +141,6 @@ async def _feed_subscription(
 
 
 async def _serve(websocket: WebSocket, scope: UserScope) -> None:
-    """Run one feed task per subscription until the browser leaves."""
     feeds: dict[int, asyncio.Task[None]] = {}
     sending = asyncio.Lock()
 
@@ -189,7 +167,13 @@ async def _serve(websocket: WebSocket, scope: UserScope) -> None:
 
 @router.websocket("/ws")
 async def canvas_socket(websocket: WebSocket, scope: UserScope = Depends(get_user_scope)) -> None:
-    """Refuse untrusted origins, the login is the one `get_user_scope` requires."""
+    """Stream the new batches of every canvas a page follows; `id` is the client's name for one subscription.
+
+    - Client frames: `SubscribeFrame` and `UnsubscribeFrame`. Any other closes the socket
+    - `{type: "subscribed", id}`, then `{type: "batch", id, batch}` for every batch after `sinceRevision`, without a gap
+    - `{type: "error", id, status, message}` ends one subscription: subscribe again from the last revision received
+    - `{type: "resync", id}` ends it too: load the snapshot again and subscribe from its revision
+    """
     if not is_allowed_websocket(websocket):
         await websocket.close(code=POLICY_VIOLATION)
         return
