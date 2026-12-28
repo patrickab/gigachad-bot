@@ -1,8 +1,11 @@
 // Tests the sidebar's inbox of agent sessions.
 import { afterEach, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { openWorkspace, threadSummary } from "@/__tests__/threadFixtures"
 import { TabContext, type Tab } from "@/contexts/TabContext"
-import { markThreadRead, resetResources, sessionRowList, threadWorkspaceResource } from "@/lib/client"
+import { markThreadRead, sessionRowList, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadSummary, ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 import { inboxOrder, SessionInbox } from "../SessionInbox"
 
@@ -26,25 +29,22 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   renameThread: (threadId: string, title: string) => api.rename(threadId, title),
   archiveThread: (threadId: string, archived: boolean) => api.archive(threadId, archived),
 }))
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+stubFakeSocket()
 
 const FILE_START_MS = Date.now()
 
 function thread(threadId: string, ageMs: number, archived = false): ThreadSummary {
   const at = new Date(FILE_START_MS - ageMs).toISOString()
-  return {
-    threadId, title: threadId, cwd: "/git/proj", harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
+  return threadSummary(threadId, { title: threadId, cwd: "/git/proj", createdAt: at, updatedAt: at, archived })
 }
 
-const TAB: Tab = { id: "tab", chatId: "chat", historyFile: null, title: null, config: {} as Tab["config"], projectSlug: null, chatProjectSlug: null, workspaceItem: { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }, itemHidden: false }
+const FRONT_ITEM: Tab["workspaceItem"] = { kind: "pi", path: "proj", projectSlug: null, pi: { threadId: "front", repo: "/git/proj" } }
 const cards = () => screen.queryAllByRole("button", { name: /^Archive / }).map((button) => button.getAttribute("aria-label")?.replace("Archive ", ""))
 
 async function renderInbox(shown: string[]) {
   const onOpenItem = vi.fn()
   const dropItem = vi.fn()
-  render(<TabContext.Provider value={{ tab: TAB, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem, setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+  render(<TabContext.Provider value={fakeTabContext({ workspaceItem: FRONT_ITEM }, { dropItem })}>
     <SessionInbox onOpenItem={onOpenItem} />
   </TabContext.Provider>)
   await waitFor(() => expect(cards()).toEqual(shown))
@@ -54,8 +54,6 @@ async function renderInbox(shown: string[]) {
 const archiveCard = (title: string) => act(async () => { fireEvent.click(screen.getByRole("button", { name: `Archive ${title}` })) })
 
 afterEach(() => {
-  cleanup()
-  resetResources()
   api.threads = []
   api.workspaces = {}
   api.waves = []
@@ -163,10 +161,7 @@ it("marks the dot of a session that started a wave", async () => {
   expect(screen.getAllByRole("img").map((dot) => dot.getAttribute("aria-label"))).toEqual(["Supervisor, Running", "Running"])
 })
 
-const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null): ThreadWorkspace => ({
-  id: "w", title: "Work", repo: "/git/proj", branch: "ws/work", target: "master", path: "/git/worktrees/proj/1",
-  state, behind: 0, conflict: null, last_land: null, review: null, review_rounds: [], follow_up: followUp, has_uncommitted_changes: false, has_unmerged_work: false,
-})
+const workspace = (state: ThreadWorkspace["state"], followUp: ThreadWorkspace["follow_up"] = null) => openWorkspace({ state, follow_up: followUp })
 
 it("keeps a running session past the hour, and lists an older one whose merge began in its tab", async () => {
   api.threads = [{ ...thread("long call", 90 * MINUTE), status: "running" }, thread("old", 300 * MINUTE)]

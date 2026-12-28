@@ -1,5 +1,6 @@
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+// Tests the wiki of a repository's docs that its label in the agent tab opens.
+import { beforeEach, describe, expect, it, vi } from "vitest"
+import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import type { FileTreeNode } from "@/lib/domain/files"
 
 const api = vi.hoisted(() => ({
@@ -13,7 +14,6 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { TabContext, type TabContextValue } from "@/contexts/TabContext"
 import { FilePanelProvider, FilePanelSlot } from "@/features/editor/FilePanel"
-import { resetResources } from "@/lib/client"
 import { PiRepoLabel } from "../PiTopBar"
 import { wikiTree, type WikiNode } from "../repoWiki"
 
@@ -61,13 +61,7 @@ describe("wikiTree", () => {
 
 describe("PiRepoLabel", () => {
   beforeEach(() => {
-    resetResources()
-    vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
     api.loadFileViewerText.mockImplementation(async (path: string) => PAGE_TEXTS[path] ?? "")
-  })
-  afterEach(() => {
-    cleanup()
-    vi.unstubAllGlobals()
   })
 
   const renderLabel = () => render(

@@ -1,7 +1,9 @@
+// Tests the picker of the project a new agent session starts in.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
-import type { ThreadSummary } from "@/lib/domain/threads"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
+import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import { piStartDirectories, PiWorkspacePicker } from "../PiWorkspacePicker"
 
 const pi = vi.hoisted(() => ({
@@ -19,18 +21,14 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPiRepositories: async () => pi.repositories,
   fetchThreads: async () => [],
 }))
-/** A socket that never opens: the lists are read over HTTP only. */
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+// The socket never opens: the lists are read over HTTP only
+stubFakeSocket()
 
 const HOUR = 60 * 60 * 1000
 
 function threadRow(threadId: string, cwd: string, ageMs: number): SessionRow {
   const at = new Date(Date.now() - ageMs).toISOString()
-  const thread: ThreadSummary = {
-    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: at, updatedAt: at, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null,
-  }
-  return sessionRows([thread])[0]!
+  return sessionRows([threadSummary(threadId, { title: threadId, cwd, createdAt: at, updatedAt: at })])[0]!
 }
 
 const REPOSITORIES: PiRepository[] = [
@@ -40,11 +38,9 @@ const REPOSITORIES: PiRepository[] = [
 ]
 
 afterEach(() => {
-  cleanup()
   pi.repositories = []
   pi.mounts = []
   pi.hostAccess = true
-  resetResources()
 })
 
 async function openPicker(folder: string | null = null, onChange = vi.fn(), onOpenThread = vi.fn()) {

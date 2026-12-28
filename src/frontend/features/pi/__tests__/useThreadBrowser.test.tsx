@@ -1,6 +1,6 @@
 // When the agent's browser tab opens and closes and when its stream runs (`useThreadBrowser.tsx`), over a faked thread and stream.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
-import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 
 const fake = vi.hoisted(() => ({
   thread: { summary: { status: "idle" }, thread: { transcript: { items: [] as object[] } } },
@@ -67,7 +67,6 @@ beforeEach(() => {
 })
 
 afterEach(() => {
-  cleanup()
   vi.clearAllMocks()
   vi.unstubAllGlobals()
 })

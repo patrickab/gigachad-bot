@@ -1,12 +1,13 @@
 // Tests how an agent's conversation shows the notices and calls of the agent factory.
 import { act, fireEvent, render, screen } from "@testing-library/react"
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { afterEach, describe, expect, it, vi } from "vitest"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({
   LaTeXMarkdown: ({ content }: { content: string }) => <div data-testid="markdown">{content}</div>,
 }))
 
-import { TabContext, type Tab } from "@/contexts/TabContext"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
+import { TabContext } from "@/contexts/TabContext"
 import type { Json, ThreadItem, Transcript } from "@/lib/client"
 import "../FactoryNotices"
 import "../FactoryTool"
@@ -26,7 +27,6 @@ const factoryCall = { type: "toolCall", id: "c1", name: "factory", arguments: { 
 const run = (details?: unknown): ToolRun => ({ result: { content: [{ type: "text", text: RESULT_TEXT }], details }, isError: false, running: false })
 const showTool = (details?: unknown) => render(<>{renderToolCall(factoryCall, run(details), () => <p>default row</p>)}</>)
 
-beforeEach(() => sessionStorage.clear())
 afterEach(() => vi.restoreAllMocks())
 
 describe("a factory notice", () => {
@@ -64,12 +64,11 @@ describe("a factory tool result", () => {
   })
 })
 
-const TAB = { id: "tab-1" } as Tab
 const fileLinks = { base: "/repo", open: vi.fn() }
 
 function inTab(transcript: Transcript) {
   return (
-    <TabContext.Provider value={{ tab: TAB, isActive: true, updateConfig: vi.fn(), hideItem: vi.fn(), dropItem: vi.fn(), setWorkspaceItem: vi.fn(), setHistoryFile: vi.fn(), setTitle: vi.fn() }}>
+    <TabContext.Provider value={fakeTabContext()}>
       <ThreadTranscript transcript={transcript} fileLinks={fileLinks} interactive />
     </TabContext.Provider>
   )

@@ -1,12 +1,14 @@
 // Tests which agent sessions the sidebar lists where, and what deleting one there does.
 import { act, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, describe, expect, it, vi } from "vitest"
+import { stubFakeSocket } from "@/__tests__/fakeSocket"
+import { threadSummary } from "@/__tests__/threadFixtures"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
 import type { ThreadSummary } from "@/lib/domain/threads"
 import { isInside } from "@/lib/paths"
 import { piSessionRepository } from "@/features/threads/sessionCheckouts"
-import { resetResources, sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
+import { sessionRows, type PiRepository, type SessionRow } from "@/lib/client"
 import { unmountedPiWorkspaces, usePiSidebar } from "../usePiSidebar"
 
 vi.mock("@/contexts/TabContext", async (importOriginal) => ({
@@ -33,11 +35,10 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
     backend.threads = backend.threads.filter((listed) => listed.threadId !== threadId)
   },
 }))
-/** A socket that never opens: the lists are read over HTTP only. */
-vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
+// The socket never opens: the lists are read over HTTP only
+stubFakeSocket()
 
 afterEach(() => {
-  resetResources()
   backend.threads = []
   backend.repositories = []
   backend.remove.mockReset()
@@ -47,11 +48,7 @@ afterEach(() => {
 const repositories = ["proj", "proj-two", "tool"].map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` }))
 
 function thread(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: threadId, cwd, harness: "pi", model: { harness: "pi", model: "m", thinking: null }, role: null,
-    createdAt: "2026-01-01T00:00:00Z", updatedAt: "2026-01-01T00:00:00Z", status: "idle", archived: false, pinned: false, isReadOnly: false,
-    parentThreadId: null, imported: null, ...extra,
-  }
+  return threadSummary(threadId, { title: threadId, cwd, ...extra })
 }
 
 function row(threadId: string, cwd: string, extra: Partial<ThreadSummary> = {}): SessionRow {
