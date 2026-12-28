@@ -222,9 +222,6 @@ class FakeEngine:
             is_read_only=thread_id in self.reading,
         )
 
-    async def require_move(self, thread_id: str) -> None:
-        pass
-
     async def move_thread(self, thread_id: str, folder: Path, *, read_only: bool = False) -> engine.ThreadSummary:
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
         return await self.get_thread(thread_id)
@@ -294,7 +291,6 @@ def fake_engine(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
     for name in (
         "get_thread",
-        "require_move",
         "move_thread",
         "inject",
         "add_context",

@@ -592,14 +592,7 @@ async def resolve(
 
 async def agents() -> list[AgentChoice]:
     """The agents a thread can start with, the owner's own first."""
-    try:
-        response = await _request("GET", "/engine/agents")
-    except EngineRejected as exc:
-        is_route_unknown = exc.status == 404
-        if is_route_unknown:  # an older genai-host
-            return []
-        raise
-    return _answer(list[AgentChoice], response, "agents")
+    return _answer(list[AgentChoice], await _request("GET", "/engine/agents"), "agents")
 
 
 async def skills() -> list[SkillSummary]:
@@ -1087,19 +1080,7 @@ async def move_thread(thread_id: ThreadId, folder: Path, *, read_only: bool = Fa
     """
     options: list[JsonValue] = [{"readOnly": True}] if read_only else []
     session = await _call_as(_Session, "moveSession", thread_id, str(folder), *options, timeout=HARNESS_TIMEOUT_SECONDS)
-    if read_only and not session.is_read_only:  # an older engine ignores the option
-        raise EngineOutdated("The running engine cannot open a session read-only yet")
     return await _thread_summary(session)
-
-
-async def require_move(thread_id: ThreadId) -> None:
-    """Raise `EngineOutdated` when the running engine cannot move threads yet; changes nothing."""
-    # An engine that can move threads refuses the empty folder before it touches the thread
-    try:
-        await _call("moveSession", thread_id, "")
-    except EngineRejected as exc:
-        if exc.code != "invalid_input":
-            raise
 
 
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:

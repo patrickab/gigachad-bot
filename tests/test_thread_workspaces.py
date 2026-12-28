@@ -185,10 +185,6 @@ class FakeEngine:
         self.cwd_by_thread[fork_id] = self.cwd_by_thread[thread_id]
         return _summary(fork_id, self.cwd_by_thread[thread_id])
 
-    async def require_move(self, thread_id: str) -> None:
-        if self.is_outdated:
-            raise engine.EngineOutdated("no method")
-
     async def list_sessions(self) -> list[engine.ThreadSummary]:
         return [_summary("busy", "/w", "running"), _summary("idle", "/w")]
 
@@ -197,7 +193,7 @@ class FakeEngine:
         if self.move_failure is not None:
             raise self.move_failure
         if self.is_outdated:
-            raise engine.EngineOutdated("no option readOnly")
+            raise engine.EngineOutdated("no method")
         self.on_move(thread_id)
         self.cwd_by_thread[thread_id] = str(folder)
         self.reading = self.reading | {thread_id} if read_only else self.reading - {thread_id}
@@ -314,7 +310,6 @@ def fake_engine(monkeypatch) -> FakeEngine:
         "get_thread",
         "interrupt",
         "fork",
-        "require_move",
         "list_sessions",
         "move_thread",
         "checkpoints",
@@ -1489,22 +1484,16 @@ def test_a_failed_move_releases_the_fresh_workspace_and_the_next_message_tries_a
     assert fake_engine.cwd_by_thread[thread_id] == str(factory.fresh_folder)
 
 
-@pytest.mark.parametrize(("ended_state", "reopened"), [("landed", 0), ("released", 1)])
-def test_an_outdated_engine_refuses_the_message_without_opening_a_workspace(
-    client, folders, fake_engine, factory, ended_state, reopened
-):
+def test_an_outdated_engine_refuses_the_message_and_keeps_no_fresh_workspace(client, folders, fake_engine, factory):
     thread_id = _start(client, folders)
-    factory.end(ended_state)
+    factory.end("released")
     fake_engine.is_outdated = True
 
     refused = _send(client, thread_id, "go on")
 
     message = "The engine must be updated before this session can go on, and 1 session is still running"
     assert (refused.status_code, refused.json()["detail"]) == (503, {"code": "engine_outdated", "message": message})
-    assert factory.actions().count("workspaces.open") == 1  # the start
-    fake_engine.is_outdated = False
-    assert _send(client, thread_id, "go on").status_code == 204
-    assert factory.reopened == reopened
+    assert factory.calls[-1] == ("workspaces.release", {"id": "ws-2"})
 
 
 def test_a_task_told_with_a_refused_send_is_not_told_again(client, folders, fake_engine, factory, pool):

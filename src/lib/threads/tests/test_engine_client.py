@@ -104,12 +104,6 @@ async def test_create_thread_names_its_agent_without_the_stored_name(monkeypatch
     assert fake.args_of("createSession") == [[expected]]
 
 
-async def test_a_genai_host_that_knows_no_agents_yet_answers_none(monkeypatch):
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(lambda _request: httpx.Response(404, text="not found")))
-
-    assert await engine.agents() == []
-
-
 async def test_list_threads_leaves_unknown_threads_out(monkeypatch):
     def session(args: list) -> object:
         return SESSION if args[0] == THREAD_ID else (404, {"error": {"code": "not_found", "message": "unknown"}})
@@ -372,34 +366,14 @@ async def test_each_error_code_raises_its_exception(monkeypatch, code, exception
         assert (raised.value.status, raised.value.code) == (status, code)
 
 
-async def test_a_read_only_move_needs_an_answer_that_says_so(monkeypatch, tmp_path):
+async def test_a_move_asks_for_read_only_only_when_told_to(monkeypatch, tmp_path):
     fake = _fake(monkeypatch, {"moveSession": SESSION | {"status": "idle", "isReadOnly": True}})
-    moved = await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
-    fake.answers["moveSession"] = SESSION | {"status": "idle"}  # an engine that ignores the option
-    with pytest.raises(engine.EngineOutdated):
-        await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
+
+    await engine.move_thread(THREAD_ID, tmp_path, read_only=True)
     await engine.move_thread(THREAD_ID, tmp_path)
 
-    assert moved.is_read_only
     read_only_call = [THREAD_ID, str(tmp_path), {"readOnly": True}]
-    assert fake.args_of("moveSession") == [read_only_call, read_only_call, [THREAD_ID, str(tmp_path)]]
-
-
-async def test_an_engine_that_can_move_threads_passes_the_check(monkeypatch):
-    refusal = {"error": {"code": "invalid_input", "message": "folder is empty"}}
-    fake = _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS["invalid_input"], refusal)})
-
-    await engine.require_move(THREAD_ID)
-
-    assert fake.calls == [("moveSession", [THREAD_ID, ""])]
-
-
-@pytest.mark.parametrize(("code", "exception"), [("outdated", engine.EngineOutdated), ("conflict", engine.EngineRejected)])
-async def test_the_move_check_raises_every_other_refusal(monkeypatch, code, exception):
-    _fake(monkeypatch, {"moveSession": (engine.ERROR_STATUS[code], {"error": {"code": code, "message": "refused"}})})
-
-    with pytest.raises(exception):
-        await engine.require_move(THREAD_ID)
+    assert fake.args_of("moveSession") == [read_only_call, [THREAD_ID, str(tmp_path)]]
 
 
 @pytest.mark.parametrize(("failure", "is_unreached"), [(httpx.ConnectError, True), (httpx.ReadTimeout, False)])
