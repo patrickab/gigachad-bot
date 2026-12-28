@@ -14,11 +14,9 @@
  * - Its turn ends with `orchestration_done {summary, plan_complete, deviations, owner_changes, breaking, follow_ups, limits}`, the entries
  *   marked owner also as `owner_notes`; the wave runner (`wave-build.ts`) moves the stage. Its decisions are only the
  *   changes to those in force (contract closing-changes), so a turn that can end with a closing is told their keys
- * - The session is one thread per wave (`runRoleChild`), resumed for every turn: the closing is its
- *   typed handoff (the contract `orchestration_done`), checked by `checkOrchestration` and recorded by
- *   `recordOrchestration`; a refused one goes back to the thread (`RoleLaunch.takeHandoff`). A relay turn
- *   ends with `OPTIONAL_CLOSING_HANDOFF`: a closing only when the plan or its `plan_complete` changed. How a turn
- *   ends is told by the turn's last prompt line (`ThreadHandoff.ending`), never by the role text
+ * - The session is one thread per wave (`runRoleChild`), resumed for every turn: a turn hands over by the tool of its
+ *   contract (`turnHandOver`), a closing by `orchestration_done`, which `recordOrchestration` records once accepted. A
+ *   relay turn closes only when the plan or its `plan_complete` changed
  * - A session that ran on a Pi process of its own has no thread: a turn outside orchestrating opens the new one with
  *   the last brief (`briefForNewThread`)
  * - The orchestrator gets its output notice between two steps (`outputNoticeHook`)
@@ -46,9 +44,9 @@
  * - A relay turn of a wave that stands still as it launches is told so (`standstillLines`), whatever woke it, and its `told`
  *   event names that standstill: one such turn per standstill
  * - Once the wave's review passed it writes the wave's changelog entry and its summary for the user (`writeChangelog`, contract
- *   merge-summary): asked in one question outside its conversation (`askThread`) with the reports of the wave's reviews and the
+ *   merge-summary): asked in one question outside its conversation (`askThreadFor`) with the reports of the wave's reviews and the
  *   handoffs no turn was told, which stay untold as the session keeps nothing of it. Without an answer a short turn
- *   without tools or closing gives the entry; the summary never costs a turn
+ *   without a closing hands the entry over by `wave_changelog`; the summary never costs a turn
  * - Each turn records what it works on (`OrchestratorTurn`, given by its caller) in its `orchestrator_launch`; views and
  *   stats read a turn's subject from there, never from its prompt
  * - Each launched turn, the changelog question outside the conversation included, leaves one `orchestrator_turn` run fact
@@ -67,9 +65,9 @@ import type { MessageId } from "harness-bridge/message-pools";
 import { confirmMessages, pendingMessages } from "../agents/message-client.ts";
 import { MESSAGE_TOOL_NAME, type PendingMessage } from "../agents/message-host.ts";
 import { messageData, postAddress } from "../agents/messages.ts";
-import { ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
-import { checkOrchestration, ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
-import { composedPrompt, runRoleChild, withRoleSlot, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
+import { ORCHESTRATION_DONE, WAVE_CHANGELOG, type OrchestrationDone, type WaveChangelog } from "agent-definitions/contracts";
+import { checkOrchestrationDone, ORCHESTRATION_DONE_TOOL, recordOrchestration } from "./orchestration-closing.ts";
+import { composedPrompt, runRoleChild, withRoleSlot, type RoleHandOver, type RoleLaunch, type RoleRun, type ComposedPrompt } from "../agents/role-child.ts";
 import { git } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
 import { compose, storyFormat } from "../agents/context-launcher.ts";
@@ -97,9 +95,9 @@ import { handedOverMessageIds } from "./older-messages.ts";
 import { toldMessageIds, untoldAnswerCount } from "./wave-questions.ts";
 import { isOnStackCommit } from "./wave-queue.ts";
 import { appendWaveEvent, readWave, readWaveSyncs, waveSlotDependencies } from "./wave-store.ts";
-import type { Json, JsonSchema, RunStep, StepDecision, TurnId } from "harness-bridge";
+import type { RunStep, StepDecision, TurnId } from "harness-bridge";
 import { dueOrchestratorNotice, ORCHESTRATOR_NOTICE_TYPE, stepEntry, type SessionEntry } from "../task/output-limits.ts";
-import { askThread, bareToolName } from "../agents/thread-transcript.ts";
+import { askThreadFor, bareToolName } from "../agents/thread-transcript.ts";
 import { sessionThread } from "../agents/agent-runs.ts";
 import { agentEngine } from "../base/engine.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -423,49 +421,21 @@ type TurnKind = "orchestrate" | "rule_on_block" | "rule_on_rejection" | "relay" 
 
 export type TurnDeps = { cancelled: () => boolean; signal: AbortSignal; log: (text: string) => void; turnFailed?: (error: string) => void };
 
-/**
- * How a thread's turn ends: its output schema, the prompt's last line that says so and the `orchestration_done`
- * parameters its handoff holds, null for none.
- */
-type ThreadHandoff = { schema: NonNullable<RoleLaunch["outputSchema"]>; ending: string; closingOf: (handoff: Json) => OrchestrationDone | null };
+/** What a turn of `kind` hands over; an accepted closing is recorded for the wave `ids` and given to `onRecorded`. */
+function turnHandOver(kind: TurnKind, ids: { wave: string; plan: string }, onRecorded: (closing: OrchestrationClosing) => void): RoleHandOver {
+  if (kind === "changelog") return { contract: WAVE_CHANGELOG, expect: "required" };
+  return {
+    contract: ORCHESTRATION_DONE,
+    expect: kind === "relay" ? "optional" : "required",
+    check: checkOrchestrationDone,
+    apply: async (closing) => onRecorded(await recordOrchestration(closing as OrchestrationDone, ids)),
+  };
+}
 
-const CLOSING_HANDOFF: ThreadHandoff = {
-  schema: ORCHESTRATION_DONE.schema,
-  ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with its parameters as your final structured answer.`,
-  closingOf: (handoff) => handoff as OrchestrationDone,
-};
+/** What a turn that was not cut short produced: `entry` a changelog turn's ("" for none), `closing` the recorded one. */
+type TurnRun = { entry: string; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
 
-/** A thread's ending of a turn that may leave the plan as it is: a relay. */
-const OPTIONAL_CLOSING_HANDOFF: ThreadHandoff = {
-  schema: {
-    type: "object",
-    properties: {
-      done: { type: "string", description: "What you did in this turn; it reaches nobody" },
-      closing: ORCHESTRATION_DONE.schema as unknown as JsonSchema,
-    },
-    required: ["done"],
-    additionalProperties: false,
-  },
-  ending: `On this run ${ORCHESTRATION_DONE_TOOL} is no tool: end the turn with a final structured answer. done says what you did; closing holds the parameters of ${ORCHESTRATION_DONE_TOOL}, only when the turn changed the plan or whether it is complete: a closing may change plan_complete alone.`,
-  closingOf: (handoff) => (handoff as { closing?: OrchestrationDone }).closing ?? null,
-};
-
-/** A thread's ending of the changelog turn: the entry alone. */
-const CHANGELOG_HANDOFF: ThreadHandoff = {
-  schema: {
-    type: "object",
-    properties: { entry: { type: "string", description: "The changelog entry as markdown, nothing else" } },
-    required: ["entry"],
-    additionalProperties: false,
-  },
-  ending: "On this run end the turn with the entry as your final structured answer.",
-  closingOf: () => null,
-};
-
-/** What a turn that was not cut short produced; `handoff` and `closing` (the recorded one) null unless it settled. */
-type TurnRun = { handoff: Json | null; closing: OrchestrationClosing | null; edited: string[]; isSettled: boolean };
-
-const FAILED_TURN: TurnRun = { handoff: null, closing: null, edited: [], isSettled: false };
+const FAILED_TURN: TurnRun = { entry: "", closing: null, edited: [], isSettled: false };
 
 /** Why no agent can run now, null when the engine answers. */
 async function engineFailure(log: (text: string) => void): Promise<string | null> {
@@ -515,8 +485,11 @@ function turnOutcome(run: RoleRun | null, isCancelled: boolean): OrchestratorTur
   return run.end.kind === "settled" ? "settled" : "failed";
 }
 
-/** The changelog entry a changelog turn handed off, "" for none. */
-const handedOffEntry = (handoff: Json | null): string => entryText((handoff as { entry: string } | null)?.entry ?? "");
+/** The changelog entry a turn of `kind` handed over, "" for none. */
+function handedOverEntry(kind: TurnKind, run: RoleRun | null): string {
+  if (kind !== "changelog" || run?.handOver.kind !== "accepted") return "";
+  return entryText((run.handOver.value as WaveChangelog).entry);
+}
 
 /** Records the run fact of one wake-up of the orchestrator of `fold`, which ends now. */
 function recordWakeUp(fold: WaveFold & { plan: string }, wakeUp: Pick<OrchestratorTurnFact, "at" | "reason" | "outcome" | "usage" | "acted">): Promise<void> {
@@ -542,7 +515,7 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
   try {
     const run = await runRoleChild("orchestrator", { ...launch, onEvent: () => void (isAgentSeen = true) });
     outcome = turnOutcome(run, launch.cancelled());
-    if (kind === "changelog" && outcome === "settled") entry = handedOffEntry(run?.handoff ?? null);
+    if (outcome === "settled") entry = handedOverEntry(kind, run);
     return run;
   } finally {
     const turns = (await knownOrNull(turnsSince({ dir: launch.dir, id: launch.sessionId }, at), launch.log)) ?? [];
@@ -556,11 +529,10 @@ async function runRecorded(fold: WaveFold & { plan: string }, { kind, reason }: 
 /**
  * One turn of the wave's orchestrator in its session, in a reading folder at the tip of the wave's central branch; `prompt` gets the session's
  * folder and the map of the goal at the wave's base; `reason`: what woke it; `subject`: what it works on, recorded in its
- * `orchestrator_launch`; `handoff`: how it ends on a thread, absent: with the closing; `standstill`: the one its prompt tells of.
+ * `orchestrator_launch`; `standstill`: the one its prompt tells of. Its `kind` decides what it hands over (`turnHandOver`).
  * Null when cut short; `PoolsUnreachableError` before it starts when only the message pools cannot be reached.
  */
-async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; handoff?: ThreadHandoff; standstill?: Standstill | null }, deps: TurnDeps): Promise<TurnRun | null> {
-  const handoff = turn.handoff ?? CLOSING_HANDOFF;
+async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind: TurnKind; reason: WakeReason; subject: OrchestratorTurn; prompt: (folder: string, map: MapContext) => Promise<{ text: string; parts?: ComposedPrompt["parts"] }>; standstill?: Standstill | null }, deps: TurnDeps): Promise<TurnRun | null> {
   const { dir, sessionId } = orchestratorHome(fold.id);
   await mkdir(dir, { recursive: true });
   return await withLock(join(dir, ORCHESTRATOR_TURN_LOCK), `the orchestrator of wave ${fold.tag} is busy`, Number.POSITIVE_INFINITY, async () => {
@@ -585,24 +557,15 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const tip = await git(runCommand, fold.repo, ["rev-parse", `refs/heads/${fold.branch}`]);
     const slotRequest = { repo: fold.repo, commit: tip, dependencies: waveSlotDependencies(fold), owner: { kind: "wave" as const, id: fold.id }, child: false, session: { dir, id: sessionId }, cancelled: deps.cancelled };
     let recorded: OrchestrationClosing | null = null;
-    const takeHandoff = async (answer: Json) => {
-      const params = handoff.closingOf(answer);
-      if (params === null) {
-        recorded = null;
-        return;
-      }
-      const ids = { wave: fold.id, plan: fold.plan };
-      await checkOrchestration(params, ids);
-      recorded = await recordOrchestration(params, ids);
-    };
+    const handOver = turnHandOver(turn.kind, { wave: fold.id, plan: fold.plan }, (closing) => void (recorded = closing));
     const run = await withRoleSlot(slotRequest, async (slot, folder) => {
       const map = await goalMap(folder, fold.goal ?? "", fold.base);
       const turnPrompt = await turn.prompt(folder, map);
-      const closingLines = turn.kind === "changelog" ? [] : [await decisionKeysLine(fold)];
-      const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, "", ...closingLines, handoff.ending].join("\n");
+      const closingLines = turn.kind === "changelog" ? [] : ["", await decisionKeysLine(fold)];
+      const prompt = [...brief, ...sinceLastTurn({ ...untold, handoffs: toldReports }, poolMessages), turnPrompt.text, ...closingLines].join("\n");
       const values = { [AGENT_VALUE.orchestratorPlan]: fold.plan, [AGENT_VALUE.orchestratorWave]: fold.id, [AGENT_VALUE.orchestratorWorktree]: folder };
       const systemMap = { mapIndex: map.inputs.mapIndex };
-      const launch: RoleLaunch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator", handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, outputSchema: handoff.schema, takeHandoff, afterStep: outputNoticeHook() };
+      const launch: RoleLaunch = { slot, systemMap, dir, sessionId, agentRole: "orchestrator", handle: `orchestrator:${fold.id}`, caller: { kind: "wave" as const, id: fold.id }, agent, rolePrompt: undefined, prompt, promptParts: turnPrompt.parts, values, log: deps.log, cancelled: deps.cancelled, handOver, afterStep: outputNoticeHook() };
       // The reviewed wave merges without its entry rather than after the reset.
       const run = await runRecorded(fold, turn, turn.kind === "changelog" ? { ...launch, skipsResetWait: true } : launch);
       // The index in the system prompt delivers no directory; only an orchestrating turn's brief holds the goal's views.
@@ -625,7 +588,7 @@ async function orchestratorTurn(fold: WaveFold & { plan: string }, turn: { kind:
     const hasTold = !isEmpty || messageIds.length > 0 || answers > 0 || standstill !== null;
     if (isSettled && hasTold) await appendWaveEvent(fold.id, { kind: "told", count: messages.length, contracts: contractChanges.length, ...toldHandoffs, ...toldSyncs, ...toldStuckTests, ...toldPoolMessages, ...toldAnswers, ...toldStandstill });
     if (isSettled) await confirmTold(fold.id, messageIds, deps.log);
-    return { handoff: isSettled ? run.handoff : null, closing: isSettled ? recorded : null, edited: run.edited, isSettled };
+    return { entry: handedOverEntry(turn.kind, run), closing: recorded, edited: run.edited, isSettled };
   }, deps.signal);
 }
 
@@ -725,8 +688,9 @@ export async function relayChanges(fold: WaveFold & { plan: string }, tasks: Orc
     "Pass each change above on to the coders it affects: a message with what it means for their task, tasks.update for a task whose fields change, waves.add for work the wave lacks. Tell no coder a change that does not affect its task.",
     `Act on each handoff by your rule After each coder's handoff: continue, or change what is pending.`,
     `For each sync: its running coders get it from the factory; re-brief or re-plan the pending tasks it affects (tasks.update, a message, waves.add).`,
+    `Call ${ORCHESTRATION_DONE_TOOL} at the end only when this turn changed the plan or whether it is complete: a closing may change plan_complete alone. Otherwise end the turn without it.`,
   ].join("\n");
-  const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), handoff: OPTIONAL_CLOSING_HANDOFF, standstill }, deps);
+  const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), standstill }, deps);
   if (run === null) return null;
   if (run.closing !== null && isBuilding) await appendWaveEvent(fold.id, { kind: "orchestrated", ...run.closing, goal: fold.goal as string });
   return run.isSettled;
@@ -746,21 +710,18 @@ function reviewReportSection({ reviews }: WaveFold): string[] {
   return reports.length === 0 ? [] : ["## Reports of the wave's reviews (oldest first)", "", ...reports];
 }
 
-/** The line that parts the changelog entry from the summary in the orchestrator's answer. */
-const SUMMARY_MARKER = "=== SUMMARY ===";
-
 /** What the orchestrator writes about its reviewed wave: `entry` "" when it gave no usable one, `summary` absent when it gave none. */
 export type WaveTexts = { entry: string; summary?: string };
 
-/** The question for the summary, after the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
+/** The question for the summary, and for the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
 function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: string | null): string[] {
   const wanted = keepsChangelog ? "its changelog entry and a summary for the user" : "a summary of it for the user";
-  const entryRequest = ["First the changelog entry:", CHANGELOG_FORMAT, "", `Then the line ${SUMMARY_MARKER} by itself, and below it the summary.`];
+  const entryRequest = keepsChangelog ? ["The changelog entry goes into `entry`:", CHANGELOG_FORMAT] : ["`entry` stays empty: the repository keeps no changelog."];
   return [
-    `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted} as your whole answer, from what you know of the wave as it was built, the handoffs and the review reports; call no tool and change nothing.`,
-    ...(keepsChangelog ? entryRequest : []),
+    `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted}, from what you know of the wave as it was built, the handoffs and the review reports; call no tool and change nothing.`,
+    ...entryRequest,
     "",
-    "The user reads the summary once the wave merged and did not follow its work. Condense, in plain words:",
+    "The summary goes into `summary`. The user reads it once the wave merged and did not follow its work. Condense, in plain words:",
     "- what changed: what the user can see or do differently now",
     "- how to try it",
     "- numbers that matter, only measured ones",
@@ -770,15 +731,10 @@ function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: stri
   ];
 }
 
-/** The texts in the orchestrator's `answer` to `waveTextsQuestion`. */
-function waveTextsOf(answer: string, keepsChangelog: boolean): WaveTexts {
-  const lines = answer.split("\n");
-  const markerIndex = lines.findIndex((line) => line.trim() === SUMMARY_MARKER);
-  const hasMarker = markerIndex !== -1;
-  const entryLines = hasMarker ? lines.slice(0, markerIndex) : lines;
-  const hasSummary = hasMarker || !keepsChangelog;
-  const summary = hasSummary ? lines.slice(markerIndex + 1).join("\n").trim() : "";
-  return { entry: keepsChangelog ? entryText(entryLines.join("\n")) : "", ...(summary === "" ? {} : { summary }) };
+/** The texts the orchestrator's answer to `waveTextsQuestion` gives. */
+function waveTextsOf({ entry, summary = "" }: WaveChangelog, keepsChangelog: boolean): WaveTexts {
+  const givenSummary = summary.trim();
+  return { entry: keepsChangelog ? entryText(entry) : "", ...(givenSummary === "" ? {} : { summary: givenSummary }) };
 }
 
 /**
@@ -798,7 +754,7 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   });
   const hasThread = (await sessionThread(session)) !== null;
   const at = new Date().toISOString();
-  const asked = await Promise.race([askThread(engine, session, question, deps.log), cutShort]);
+  const asked = await Promise.race([askThreadFor(engine, session, WAVE_CHANGELOG, question, deps.log), cutShort]);
   const isCutShort = deps.signal.aborted || deps.cancelled();
   const texts = isCutShort || asked === null ? null : waveTextsOf(asked, keepsChangelog);
   if (hasThread) {
@@ -811,9 +767,9 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   if (texts !== null) return texts;
   if (!keepsChangelog) return { entry: "" };
   const prompt = [
-    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry as your whole answer, from what you know of the wave as it was built; call no tool and change nothing:`,
+    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry, from what you know of the wave as it was built, and hand it over with ${WAVE_CHANGELOG.name}; call no other tool and change nothing:`,
     CHANGELOG_FORMAT,
   ].join("\n");
-  const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }), handoff: CHANGELOG_HANDOFF }, deps);
-  return run === null ? null : { entry: handedOffEntry(run.handoff) };
+  const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }) }, deps);
+  return run === null ? null : { entry: run.entry };
 }

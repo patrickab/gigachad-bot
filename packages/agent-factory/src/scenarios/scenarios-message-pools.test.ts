@@ -16,7 +16,7 @@ import { lockHolderPid } from "../base/lock.ts";
 import { messagesTaken, recordById } from "../task/core-test-kit.ts";
 import { openOrchestratorQuestion } from "../wave/wave-questions.ts";
 import { listWaves } from "../wave/wave-store.ts";
-import { isPoolMessage, scenario, verdict, write, type Case, type Script } from "./scenario-kit.ts";
+import { CLOSING, isAskedForWaveTexts, isClosingAnswer, isPoolMessage, scenario, WAVE_TEXTS, verdict, write, type Case, type Script } from "./scenario-kit.ts";
 
 const ASKER = "feat: add asker";
 const RESTER = "feat: add rester";
@@ -24,10 +24,6 @@ const PEER_QUESTION = "Which name does your export get?";
 const PEER_REPLY = "It is named shared";
 const SUPERVISOR_QUESTION = "Which of the two formats does the owner want?";
 const SUPERVISOR_ANSWER = "The short format";
-
-const CLOSING = JSON.stringify({ summary: "one task", plan_complete: false, decisions: [{ key: "one-task", decision: "one task", reason: "one file" }] });
-/** What a turn ends with that leaves the plan as it is. */
-const RELAYED = JSON.stringify({ done: "read" });
 
 type Recipient = { pool: string; to: string };
 const resterInPool = Promise.withResolvers<Recipient>();
@@ -46,13 +42,13 @@ async function plan(title: string, prompt: string) {
 }
 
 const orchestrate: Script = async ({ prompt }) => {
-  if (prompt.includes("Write its changelog entry")) return "- The file is there";
+  if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
   const briefPath = prompt.match(/its brief is in (\S+),/)?.[1];
   if (briefPath !== undefined) return plan(readFileSync(briefPath, "utf8").match(/^# Wave \S+: (.+)$/m)![1]!, prompt);
   const question = prompt.match(/^Question (\S+) from/m)?.[1];
   if (question !== undefined) return [message({ action: "reply", messageId: question, message: PEER_REPLY })];
   if (prompt.includes(PEER_REPLY)) askerReadReply.resolve();
-  return RELAYED;
+  return undefined;
 };
 
 const script: Script = async (call) => {
@@ -67,7 +63,8 @@ const script: Script = async (call) => {
 /** Ends the turn of a tool result: only a reply is sent in a turn that leaves the plan as it is. */
 const endTurn: Script = ({ role, prompt }) => {
   if (role !== "orchestrator") return undefined;
-  return prompt.startsWith("Answer to question") ? RELAYED : CLOSING;
+  const isEnding = isClosingAnswer(prompt) || prompt.startsWith("Answer to question");
+  return isEnding ? undefined : CLOSING;
 };
 
 const addRecord = async (c: Case, record: "plan" | "specification", data: Record<string, unknown>): Promise<string> =>
@@ -139,14 +136,14 @@ function relayingScript(): Script {
       if (prompt.includes(CODER_REPLY)) return [write("format.txt", "short\n")];
       return [message({ action: "ask", to: "post:orchestrator", message: CODER_QUESTION })];
     }
-    if (prompt.includes("Write its changelog entry")) return "- The file is there";
+    if (isAskedForWaveTexts(prompt)) return WAVE_TEXTS;
     if (prompt.includes("its brief is in")) return [addTask(CODER_TITLE)];
     if (prompt.includes(CODER_QUESTION)) {
       coderQuestion = prompt.match(/^Question (\S+) from/m)![1]!;
       return [message({ action: "ask", to: "post:supervisor", message: FORWARDED_QUESTION })];
     }
     if (prompt.includes(OWNERS_FORMAT)) return [message({ action: "reply", messageId: coderQuestion, message: CODER_REPLY })];
-    return RELAYED;
+    return undefined;
   };
 }
 
@@ -154,7 +151,7 @@ function relayingScript(): Script {
 const endRelayingTurn: Script = ({ role, prompt }) => {
   if (role !== "orchestrator") return undefined;
   const isMessageStored = /^(Question|Answer to question) /.test(prompt);
-  return isMessageStored ? RELAYED : CLOSING;
+  return isMessageStored || isClosingAnswer(prompt) ? undefined : CLOSING;
 };
 
 /** Ends the running tool server, as a restart of it does; whoever needs one next starts the successor. */

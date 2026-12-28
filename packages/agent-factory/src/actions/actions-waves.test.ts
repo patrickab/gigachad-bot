@@ -182,7 +182,7 @@ describe("waves", () => {
     commitSettings(repo, { roles: { orchestrator: newTier } });
     process.env.FAKE_ORCHESTRATION = "orchestrated";
     await callAction("waves.retry", { id: wave.id }, { cwd: repo });
-    await until(() => orchestratorCalls().length === 2, 60_000);
+    await until(async () => (await readWave(wave.id)).events.some((event) => event.kind === "orchestrated"), 60_000);
     const model = noted<{ type: string; provider: string; modelId: string }>("rpc").findLast((command) => command.type === "set_model")!;
     expect(`${model.provider}/${model.modelId}`).toBe(settings.models[settings.roles.orchestrator]);
     expect(await orchestratorThreads(wave.id)).toHaveLength(1);

@@ -8,6 +8,8 @@
  */
 import { AUDIENCES, ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
 import { obj, str } from "harness-bridge/schema";
+import { checkOf } from "../agents/hand-over.ts";
+import { AGENT_VALUE } from "../base/agent-values.ts";
 import { FactoryError } from "../base/util.ts";
 import { DECISION_KEY, decisionsFactText, readWaveDecisions, waveContractName, writeWaveContract, type KeyedDecision, type WaveDecision } from "./contracts.ts";
 import type { OrchestrationClosing } from "./orchestrator.ts";
@@ -104,6 +106,11 @@ export async function checkOrchestration(params: OrchestrationDone, ids: { wave:
   const unknown = withdrawn.find((key) => !keysInForce.includes(key));
   if (unknown !== undefined) throw refusal(`withdrawn: no decision in force has the key ${unknown}; the keys in force: ${keysInForce.join(", ") || "(none)"}`);
 }
+
+/** `checkOrchestration` for a hand-over: the wave and its plan are the thread's values. */
+export const checkOrchestrationDone = checkOf(ORCHESTRATION_DONE, (closing, { values }) =>
+  checkOrchestration(closing, { wave: values[AGENT_VALUE.orchestratorWave]!, plan: values[AGENT_VALUE.orchestratorPlan]! }),
+);
 
 /** `orchestration_done`'s effect: stores the closing's decisions in the wave's own contract and answers the closing. */
 export async function recordOrchestration(params: OrchestrationDone, ids: { wave: string; plan: string }): Promise<OrchestrationClosing> {
