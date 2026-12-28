@@ -333,7 +333,9 @@ function lastLandText(lastLand: WorkspaceView["lastLand"]): string | null {
 
 function workspaceReviewText(review: WorkspaceView["review"]): string | null {
   if (review === null) return null;
-  return review.state === "running" ? "running" : `${review.verdict}, ${plural(review.findings.length, "finding")}`;
+  if (review.state === "running") return "running";
+  if (review.failure) return `failed: ${review.failure}`;
+  return `${review.verdict}, ${plural(review.findings.length, "finding")}`;
 }
 
 const RESOLVE_CONFLICT = "resolve the markers, then workspaces.sync or workspaces.land";
@@ -354,7 +356,8 @@ function workspaceNext({ state, actions }: WorkspaceView): string[] {
 /** A workspace: its branch and worktree, conflict, last land, review with its brief, agreed commit message and what to do next. */
 export function workspaceCard(workspace: WorkspaceView, title: string): FactoryCard {
   const behind = workspace.behind > 0 ? `, ${plural(workspace.behind, "commit")} behind` : "";
-  const findings = workspace.review?.state === "done" ? workspace.review.findings : [];
+  // A failed review's one line only repeats the reason for older readers.
+  const findings = workspace.review?.state === "done" && !workspace.review.failure ? workspace.review.findings : [];
   return card("action", "quiet", title, {
     id: short(workspace.id),
     state: workspace.state,

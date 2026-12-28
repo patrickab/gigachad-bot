@@ -2321,6 +2321,18 @@ export const ANSWER_SAMPLES: {
           "findings": [
             "src/login.ts:12 major: the password is logged"
           ],
+          "typedFindings": [
+            {
+              "id": "f3a91c07",
+              "file": "src/login.ts",
+              "line": 12,
+              "severity": "major",
+              "claim": "the password is logged",
+              "failing_scenario": "A failed login writes the password into the server log.",
+              "fix": "Log the user name only."
+            }
+          ],
+          "failure": null,
           "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
@@ -5591,6 +5603,18 @@ export const ANSWER_SAMPLES: {
       "findings": [
         "src/login.ts:12 major: the password is logged"
       ],
+      "typedFindings": [
+        {
+          "id": "f3a91c07",
+          "file": "src/login.ts",
+          "line": 12,
+          "severity": "major",
+          "claim": "the password is logged",
+          "failing_scenario": "A failed login writes the password into the server log.",
+          "fix": "Log the user name only."
+        }
+      ],
+      "failure": null,
       "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
     },
     "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
@@ -5642,6 +5666,18 @@ export const ANSWER_SAMPLES: {
           "findings": [
             "src/login.ts:12 major: the password is logged"
           ],
+          "typedFindings": [
+            {
+              "id": "f3a91c07",
+              "file": "src/login.ts",
+              "line": 12,
+              "severity": "major",
+              "claim": "the password is logged",
+              "failing_scenario": "A failed login writes the password into the server log.",
+              "fix": "Log the user name only."
+            }
+          ],
+          "failure": null,
           "brief": "The form must keep the typed name after a failed login; no retry limit is deliberate."
         },
         "commitMessage": "Keep the typed name after a failed login\n\nThe form no longer clears it.",
