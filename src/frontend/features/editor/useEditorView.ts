@@ -24,9 +24,9 @@ export function followFileLink(event: MouseEvent, onNavigate: ((path: string) =>
 }
 
 /** Edit or preview mode, defaulted once per document when its content first loads: preview for tool artifacts. */
-export function useEditorView(path: string, content: string | null, loadedPath: string | null) {
+export function useEditorView(path: string, content: string | null) {
   const [view, setView] = useState<EditorView>(() => path.endsWith(".plot.json") ? "preview" : "edit")
-  const readyPath = content !== null && loadedPath === path ? path : null
+  const readyPath = content !== null ? path : null
   useResetOnChange(readyPath, (ready) => {
     if (ready !== null) setView(isToolArtifact(ready, content!) ? "preview" : "edit")
   })

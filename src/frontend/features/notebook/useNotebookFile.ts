@@ -66,28 +66,21 @@ function savedModel(model: SharedNotebookLike, saved: DiskState | null): DiskSta
  * - `save` writes at once (Ctrl+S, Neovim) and resolves false when that failed. A failed save of either kind sets `saveError` until the next one succeeds
  * - Changes written on disk by anyone else are merged into the bound model (`applyIncomingNotebook`), this hook's own writes are ignored when they echo back
  * - A save the store refuses, because the file changed first, merges that change into the bound model and saves the result
+ * - A change on disk that cannot be read sets `saveError` too, and nothing is saved until a read succeeds: the next save tries one first
  * - A new `path` (rename) moves the reads and writes to it without a reload. `reload` retries a failed load
- *
- * Load, echo guard, follow and the ordering of saves and reads are `useRootFileDocument`'s, the debounce is `useDebouncedCall`'s. What is left here is the model: when to save it and how a disk change merges into it.
  */
 export function useNotebookFile(path: string) {
-  const write = useCallback((text: string, base?: string) => writeRootFile(path, text, base), [path])
+  const write = useCallback((text: string, base: string) => writeRootFile(path, text, base), [path])
   const modelRef = useRef<SharedNotebookLike | null>(null)
   const file = useRootFileDocument({
     path,
     codec: NOTEBOOK_CODEC,
     write,
     blankWhenMissing: false,
-    onFollowed: (text, _changed, replaced) => {
+    followsRename: true,
+    onFollowed: (incoming, _path, replaced) => {
       const model = modelRef.current
       if (!model || model.isDisposed || !replaced) return
-      let incoming: DiskState
-      try {
-        incoming = diskStateOf(text)
-      } catch {
-        // Half written by someone else, the write that finishes it reports again
-        return
-      }
       if (incoming.norm !== replaced.norm) applyIncomingNotebook(model, replaced.base, incoming.base)
     },
   })
@@ -103,6 +96,11 @@ export function useNotebookFile(path: string) {
 
   const persistModel = useCallback(async (model: SharedNotebookLike) => {
     const persist = () => latest.current.persistFrom((saved) => savedModel(model, saved))
+    if (latest.current.loadError) {
+      await latest.current.reload()
+      // The change just read went into the bound model only: any other would be saved over it
+      if (modelRef.current !== model) throw new Error("The notebook changed on disk, so nothing was saved")
+    }
     try {
       await persist()
     } catch (error) {
@@ -139,18 +137,16 @@ export function useNotebookFile(path: string) {
     detachRef.current = () => model.ydoc.off("update", onUpdate)
   }, [flush, schedule, runSave])
 
-  const reloadRef = useRef(file.reload)
-  useEffect(() => { reloadRef.current = file.reload })
-  // Once: a rename gives `reload` a new path, which must not read the file again.
-  useEffect(() => { reloadRef.current() }, [])
-
   // The tab closing saves what is pending. The model stays bound, a dev-mode remount keeps it and a disposed one stops sending changes
   useEffect(() => () => flush(), [flush])
 
+  const readFailure = file.loadError && LOAD_FAILURES[file.loadError]
+  // An open notebook stays shown when a later read fails: taking it away would lose its unsaved changes
+  const isOpen = initial !== null
   return {
     initial,
-    error: file.loadError && LOAD_FAILURES[file.loadError],
-    saveError: saveFailure || null,
+    error: isOpen ? null : readFailure,
+    saveError: saveFailure || (isOpen ? readFailure : null),
     bindModel,
     save,
     reload: file.reload,

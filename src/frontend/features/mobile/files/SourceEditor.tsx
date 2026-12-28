@@ -37,7 +37,6 @@ export function SourceEditor({ path }: { path: string }) {
     write: (text, base) => writeRootFile(path, text, base),
     onFollowed: () => { if (isEdited) setChangedOnDisk(true) },
   })
-  useEffect(() => { void reload() }, [reload])
   // With the file's first text, whichever read brings it: after a failed one that is a followed change
   const isRestored = useRef(false)
   useEffect(() => {
@@ -54,7 +53,6 @@ export function SourceEditor({ path }: { path: string }) {
     setChangedOnDisk(edit.base !== stored)
   }, [path, value, saved, restoreEdit])
 
-  // Also over a value read before: saving it could replace what the file holds now
   if (loadError) return <EmptyNote>{LOAD_MESSAGES[loadError]}</EmptyNote>
   if (value === null) return <LoadingPlaceholder />
 

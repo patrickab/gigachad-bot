@@ -19,6 +19,7 @@ const world = vi.hoisted(() => {
     /** Holds every write open until resolved, to see what happens while one is in flight. */
     hold: null as null | (() => Promise<void>),
     failWrites: null as null | Error,
+    failReads: null as null | Error,
     changed: null as ((path: string) => void) | null,
   }
 })
@@ -26,6 +27,7 @@ vi.mock("@/lib/client/api", () => ({
   ApiError: world.ApiError,
   loadFileViewerText: async (path: string) => {
     world.reads.push(path)
+    if (world.failReads) throw world.failReads
     const text = world.files.get(path)
     if (text === undefined) throw new world.ApiError("missing", 404)
     return text
@@ -78,6 +80,7 @@ beforeEach(() => {
   world.writes.length = 0
   world.hold = null
   world.failWrites = null
+  world.failReads = null
   world.changed = null
 })
 
@@ -325,6 +328,23 @@ describe("follow", () => {
     world.files.set(PATH, fileText(notebook(code("a", "a = agent"), code("b", "b = 1"))))
     await announce()
     expect(model.cells[0].source).toBe("a = agent")
+  })
+
+  it("keeps the open notebook when a change cannot be read, and saves only over that change once it can", async () => {
+    const { hook, model } = await open()
+    model.edit(1, "b = typed")
+    world.files.set(PATH, fileText(notebook(code("a", "a = agent"), code("b", "b = 1"))))
+    world.failReads = new world.ApiError("refused", 403)
+    await announce()
+    await elapse(NOTEBOOK_SAVE_DELAY_MS)
+    expect(hook.result.current.error).toBeNull()
+    expect(hook.result.current.saveError).not.toBeNull()
+    expect(world.writes).toHaveLength(0)
+
+    world.failReads = null
+    await act(() => hook.result.current.save())
+    expect(hook.result.current.saveError).toBeNull()
+    expect(world.files.get(PATH)).toBe(fileText(notebook(code("a", "a = agent"), code("b", "b = typed"))))
   })
 
   it("ignores a change of another file", async () => {

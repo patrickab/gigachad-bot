@@ -78,8 +78,7 @@ export function FilePreview({ path, title, onShown }: { path: string; title: str
 }
 
 function TextPreview({ path, title, onShown }: { path: string; title: string; onShown?: () => void }) {
-  const { value, loadError, reload } = useRootFileDocument({ path, codec: TEXT_CODEC, write: refuseWrite, blankWhenMissing: false })
-  useEffect(() => { void reload() }, [reload])
+  const { value, loadError } = useRootFileDocument({ path, codec: TEXT_CODEC, write: refuseWrite, blankWhenMissing: false })
   const content = useMemo(() => value === null ? null : fileContentOf(path, value), [path, value])
   const isTextRead = content !== null
   useEffect(() => {
