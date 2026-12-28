@@ -22,4 +22,6 @@ sessions() {
     if command -v screen >/dev/null; then screen -ls | grep -F .gigachad-; fi
 }
 
-is_reserved() { sessions | grep -qF ".$1"; }
+is_reserved() {
+    sessions | awk -v name="$1" '{ sub(/^[0-9]*\./, "", $1); found = found || $1 == name } END { exit !found }'
+}

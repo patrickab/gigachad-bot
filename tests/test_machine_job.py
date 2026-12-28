@@ -191,6 +191,16 @@ def test_the_script_and_the_probe_find_the_same_sessions(project):
     assert job(project, "run", "local", second, "--", "true").returncode == 0
 
 
+def test_a_session_is_found_by_its_whole_name_only(project):
+    session = reserve()
+
+    refused = job(project, "run", "local", session[:-1], "--", "true")
+
+    assert "ended, request a new one" in refused.stderr
+    assert not (project.parent / "home/gigachad-jobs").exists()
+    assert job(project, "run", "local", session, "--", "true").returncode == 0
+
+
 def test_the_script_and_the_probe_read_the_one_shell_file(project, tmp_path):
     release = tmp_path / "release"
     release.mkdir()
