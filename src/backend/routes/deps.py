@@ -1,11 +1,4 @@
-"""FastAPI dependencies shared by the routes: per-request user stores, services and access checks.
-
-- Each store is built per request from the request identity's user (`backend.identity`)
-- `owned_thread` guards every agent-thread route: host access (403), then ownership via `lib.threads.thread_owners` (404)
-- `changes_thread` guards every route that changes a thread or its workspace (contract own-threads): in a preview a
-  foreign thread, one the preview did not create, answers 409 before any effect. genai-host refuses too, but only once
-  the route has already reached the real factory workspace. A new changing route must list it
-"""
+"""FastAPI dependencies shared by the routes: the requesting user's stores, services and access checks."""
 
 from collections.abc import Callable
 from dataclasses import replace
@@ -15,7 +8,7 @@ from pathlib import Path, PurePosixPath
 from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import Depends, HTTPException
+from fastapi import Depends, HTTPException, Request
 from psycopg_pool import ConnectionPool
 
 from backend.http_plumbing import http_errors
@@ -53,17 +46,16 @@ from lib.threads.thread_ui_parts import ThreadUiParts
 
 ExtractionPublisher = Callable[[str, str, str], None]
 
-# A saved plot, a Plotly figure as JSON (`VisualActions.tsx`).
+# File name ending of a saved plot, a Plotly figure as JSON.
 PLOT_SUFFIX = ".plot.json"
 
-# The same text as genai-host's refusal.
+# genai-host refuses with the same text (`genai-host/src/engine/ownThreads.ts`).
 FOREIGN_THREAD = (
     "This thread belongs to the running app: a preview can read it but not change it. Start a new thread to try something."
 )
 
 
 def get_pool() -> ConnectionPool:
-    """The backend's Postgres pool, for libraries that take it per call (`lib.threads.thread_workspaces`)."""
     return get_postgres_pool()
 
 
@@ -107,23 +99,32 @@ def get_thread_configs() -> ThreadConfigs:
 Configs = Annotated[ThreadConfigs, Depends(get_thread_configs)]
 
 
-def owned_thread(
+def thread_open_to_previews(
     thread_id: str,
     _host_access: None = host_access_only("agent threads"),
     owners: ThreadOwners = Depends(get_thread_owners),
 ) -> str:
-    """The path's thread id once the request's user owns it; another user's and unknown threads answer the same 404."""
+    """The path's thread id, for the few changing routes a preview may call on a thread it did not create.
+
+    403 without host access, 404 for an unknown or another user's thread.
+    """
     with http_errors((ThreadNotOwned, 404, "Thread not found")):
         owners.require(thread_id)
     return thread_id
 
 
-def refuse_foreign_thread(thread_id: Annotated[str, Depends(owned_thread)]) -> None:
-    if is_foreign_thread(thread_id):
+ThreadOpenToPreviews = Annotated[str, Depends(thread_open_to_previews)]
+
+
+def owned_thread(request: Request, thread_id: ThreadOpenToPreviews) -> str:
+    """The path's thread id; in a preview, anything but a GET answers 409 for a thread the preview did not create.
+
+    403 without host access, 404 for an unknown or another user's thread.
+    """
+    is_change = request.method != "GET"
+    if is_change and is_foreign_thread(thread_id):
         raise HTTPException(status_code=409, detail=FOREIGN_THREAD)
-
-
-changes_thread = Depends(refuse_foreign_thread)
+    return thread_id
 
 
 def get_user_settings(identity: RequestIdentity = Depends(get_request_identity)) -> UserSettingsStore:
@@ -165,7 +166,6 @@ def get_model_provider_store(docs: DataStore = Depends(get_document_store)) -> M
 
 
 def get_model_defaults(models: ModelProviderStore = Depends(get_model_provider_store)) -> dict[str, str]:
-    """The user's model defaults, read once per request (FastAPI caches a dependency within a request)."""
     return models.load_defaults()
 
 
@@ -200,10 +200,8 @@ def get_relocate(scope: UserScope = Depends(get_user_scope)) -> Relocate:
 
 
 def get_extraction_publisher(scope: UserScope = Depends(get_user_scope)) -> ExtractionPublisher:
-    """List a finished extraction `(slug, pdf path, markdown)` in a project's files.
-
-    Written as no device, so the device that queued the extraction refreshes its sidebar too.
-    """
+    """Lists a finished extraction `(slug, pdf path, markdown)` in a project's files."""
+    # Written as no device, so the device that queued the extraction refreshes its sidebar too.
     background = replace(scope, device_id=None)
     docs = PostgresDataStore(background)
     store = ProjectStore(ChatStore(data_store=docs), rename=PostgresProjectRenamer(background, has_host_access=False).rename)
@@ -218,15 +216,15 @@ def get_file_roots(
 
 
 def resolve_allowed(path: str, roots: FileRoots) -> Path:
-    """The live file-root file at *path*, 403 outside the allowed roots and 404 when no file lives there."""
+    """The file at *path*, 403 outside the allowed roots and 404 when none lies there."""
     with http_errors((ValueError, 403, "Unknown file path"), (FileNotFoundError, 404, "File not found")):
         return roots.resolve(path)
 
 
 def saved_plot(key: str, docs: DataStore, roots: FileRoots) -> tuple[str, dict[str, Any]]:
-    """Name and figure of the saved plot *key*, a stored document or a file on disk that a project lists by its absolute path.
+    """Name and figure of the saved plot *key*, a stored document's key or a file's absolute path.
 
-    400 for a document that is no plot, 403 for a file outside the allowed roots, 404 for one that is gone.
+    400 for another kind of file, 403 outside the allowed roots, 404 when it is gone, 422 when it holds no figure.
     """
     if not key.endswith(PLOT_SUFFIX):
         raise HTTPException(status_code=400, detail="Not a saved plot")
@@ -253,11 +251,9 @@ def get_architecture_store(
     docs: DataStore = Depends(get_document_store),
     roots: FileRoots = Depends(get_file_roots),
 ) -> ArchitectureStore:
-    """The project's architecture: its linked file mount's ``docs/architecture`` when present, else the database copy."""
     return ArchitectureStore.for_project(docs, slug, roots.roots())
 
 
-# Users whose prompt collection this process has seeded or found. Seeding never re-runs once the collection exists.
 _seeded_prompt_users: set[UUID] = set()
 
 

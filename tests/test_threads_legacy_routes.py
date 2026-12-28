@@ -1,7 +1,4 @@
-"""`/api/threads/legacy/...`: session files that are not threads, found under temp roots, without engine or owners.
-
-The factory's records and the engine threads' session files lie in a temp Pi agent folder.
-"""
+"""`/api/threads/legacy/...`: session files that are not the user's threads, over temp folders."""
 
 import base64
 import json
@@ -96,7 +93,7 @@ def text_message(entry_id: str, text: str) -> dict:
 
 
 class FactoryAgent:
-    """An agent as the factory records it: a launch line, its folder's thread list and its threads' session files."""
+    """An agent as the factory records it on disk."""
 
     def __init__(self, tmp_path: Path, thread_ids: list[str]) -> None:
         self.session_id = str(uuid4())

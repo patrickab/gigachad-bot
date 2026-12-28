@@ -49,7 +49,7 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 
 
 class FakeEngine:
-    """The engine holds only `CONTINUED`, its transcript three items."""
+    """An engine that holds only `CONTINUED`."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []

@@ -3114,16 +3114,15 @@ export interface paths {
         };
         /**
          * Get Threads
-         * @description The user's threads but side questions, newest registered first; a filter left out does not filter.
+         * @description The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
          *
-         *     - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
-         *     - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
+         *     Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
         /**
          * Post Thread
-         * @description Start a thread in *cwd*, or in a workspace of its own when its place sets `worktree`; at once when a spare fits.
+         * @description Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -3141,9 +3140,7 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
-         *
-         *     With the layer that set the model.
+         * @description What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -3165,7 +3162,7 @@ export interface paths {
          * Get Branches
          * @description The branches a new thread in *cwd* can start from, or why it gets no worktree (`no_worktree`).
          *
-         *     Null outside git, and where the place itself sets no worktree.
+         *     Null outside git, and where the settings of *cwd* ask for no worktree.
          */
         get: operations["get_branches_api_threads_branches_get"];
         put?: never;
@@ -3205,7 +3202,7 @@ export interface paths {
         };
         /**
          * Get With Subagents
-         * @description The listed threads a subagent of the factory still works for: a turn's own subagents end with it.
+         * @description The listed threads a subagent of the factory still works for.
          */
         get: operations["get_with_subagents_api_threads_subagents_get"];
         put?: never;
@@ -3262,10 +3259,9 @@ export interface paths {
         };
         /**
          * Get Legacy Items
-         * @description The conversation of a session that is not the user's thread: the active branch of each of its files.
+         * @description The conversation of a session that is not the user's thread, or what follows its item *after*.
          *
-         *     `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
-         *     *after* while that is in the list, for callers that read a running session again.
+         *     An unknown *after* answers the whole. `complete` is false when a line did not parse or a file is missing.
          */
         get: operations["get_legacy_items_api_threads_legacy__session_id__items_get"];
         put?: never;
@@ -3285,7 +3281,7 @@ export interface paths {
         };
         /**
          * Get Legacy Image
-         * @description An image of a legacy session entry; a stored type other than `image/*` is treated as absent.
+         * @description An image of a legacy session; a stored type other than `image/*` answers 404.
          */
         get: operations["get_legacy_image_api_threads_legacy__session_id__images__entry_id___image_index__get"];
         put?: never;
@@ -3305,9 +3301,7 @@ export interface paths {
         };
         /**
          * Get Usage Report
-         * @description Tokens and cost of all harness sessions on every host of the network, for the usage dashboard (`lib.model_access.usage_report`).
-         *
-         *     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
+         * @description Tokens and cost of all sessions on every host; `refresh` reads this host's changed session files first.
          */
         get: operations["get_usage_report_api_threads_usage_report_get"];
         put?: never;
@@ -3327,7 +3321,7 @@ export interface paths {
         };
         /**
          * Get Usage Changes
-         * @description This host's usage records that another host of the user does not hold yet (`lib.machine_sync.usage_sync`).
+         * @description This host's usage records that another host of the user does not hold yet.
          */
         get: operations["get_usage_changes_api_threads_usage_changes_get"];
         put?: never;
@@ -3368,11 +3362,10 @@ export interface paths {
         };
         /**
          * Get Items
-         * @description A page of the persisted transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
+         * @description A page of the transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
          *
-         *     `since` widens it back to that item, `whole` to the transcript's first.
-         *
-         *     Without unread extension output and with long tool outputs shortened.
+         *     `since` widens it back to that item, `whole` to the first. Long tool outputs are shortened. A read-only import
+         *     has no items here, a side question only those after its fork.
          */
         get: operations["get_items_api_threads__thread_id__items_get"];
         put?: never;
@@ -3392,7 +3385,7 @@ export interface paths {
         };
         /**
          * Get Tool Output
-         * @description The whole output of an ended tool call, whose items carry it shortened.
+         * @description The whole output of an ended tool call.
          */
         get: operations["get_tool_output_api_threads__thread_id__tool_outputs__call_id__get"];
         put?: never;
@@ -3432,7 +3425,7 @@ export interface paths {
         };
         /**
          * Get Image
-         * @description An image a transcript item refers to, served as *mime*, its `ImageRef`'s type, or as a small WebP *thumbnail*.
+         * @description An image of a transcript item, served as *mime* or as a small WebP *thumbnail*.
          */
         get: operations["get_image_api_threads__thread_id__images__image_id__get"];
         put?: never;
@@ -3454,7 +3447,7 @@ export interface paths {
         put?: never;
         /**
          * Post Send
-         * @description Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first.
+         * @description Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
          */
         post: operations["post_send_api_threads__thread_id__send_post"];
         delete?: never;
@@ -3476,7 +3469,7 @@ export interface paths {
          * Post Shell
          * @description Run the command in the thread's folder and record it; with `context` its output goes with the next send.
          *
-         *     - It runs read-only in the repository's main checkout where the thread reads that; 409 after a release
+         *     Read-only while the thread reads the repository's main checkout; 409 once its workspace was released.
          */
         post: operations["post_shell_api_threads__thread_id__shell_post"];
         delete?: never;
@@ -3496,7 +3489,7 @@ export interface paths {
         put?: never;
         /**
          * Post Interrupt
-         * @description Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more.
+         * @description Stop the running turn and decline the secrets it asked for.
          */
         post: operations["post_interrupt_api_threads__thread_id__interrupt_post"];
         delete?: never;
@@ -3515,7 +3508,7 @@ export interface paths {
         get?: never;
         /**
          * Put Model
-         * @description Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record.
+         * @description Switch the thread's model; one of another harness is refused.
          */
         put: operations["put_model_api_threads__thread_id__model_put"];
         post?: never;
@@ -3532,10 +3525,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Configuration
-         * @description The thread's role, deviations and agent, and what they resolve to now with where each value comes from.
-         */
+        /** Get Configuration */
         get: operations["get_configuration_api_threads__thread_id__configuration_get"];
         put?: never;
         post?: never;
@@ -3627,7 +3617,7 @@ export interface paths {
         put?: never;
         /**
          * Post Command
-         * @description Run the harness command where the thread's next turn belongs, as it can start one; 409 after a release.
+         * @description Run the harness command, which can start a turn; 409 once the thread's workspace was released.
          */
         post: operations["post_command_api_threads__thread_id__command_post"];
         delete?: never;
@@ -3738,7 +3728,7 @@ export interface paths {
         put?: never;
         /**
          * Post Steer Pending
-         * @description Give a waiting follow-up to the running turn instead of a turn of its own; refused as a take-back.
+         * @description Give a waiting message to the running turn; 409 once the agent is taking it, 404 once it is gone.
          */
         post: operations["post_steer_pending_api_threads__thread_id__pending__message_id__steer_post"];
         delete?: never;
@@ -3774,10 +3764,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Tool Status
-         * @description The tool-server status lines set now on the thread.
-         */
+        /** Get Tool Status */
         get: operations["get_tool_status_api_threads__thread_id__tool_status_get"];
         put?: never;
         post?: never;
@@ -3818,7 +3805,7 @@ export interface paths {
         put?: never;
         /**
          * Post Secret Answer
-         * @description Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it.
+         * @description Answer an open request or decline it; a reference that does not resolve now answers 422 with the reason.
          */
         post: operations["post_secret_answer_api_threads__thread_id__secrets__request_id__post"];
         delete?: never;
@@ -3856,7 +3843,7 @@ export interface paths {
         };
         /**
          * Get Plot
-         * @description The Plotly figure of a plot the agent showed, which the list of parts leaves out.
+         * @description The Plotly figure of a plot the agent showed.
          */
         get: operations["get_plot_api_threads__thread_id__plots__call_id__get"];
         put?: never;
@@ -3876,7 +3863,7 @@ export interface paths {
         };
         /**
          * Get Widget Page
-         * @description A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app.
+         * @description A widget's newest version as a page of its own.
          */
         get: operations["get_widget_page_api_threads__thread_id__widgets__widget_id__page_get"];
         put?: never;
@@ -3898,7 +3885,7 @@ export interface paths {
         put?: never;
         /**
          * Post Widget Error
-         * @description A script error of the shown widget; the agent gets it with the thread's next send, each one once per version.
+         * @description Note a script error of the shown widget; the agent gets it with the thread's next send, once per version.
          */
         post: operations["post_widget_error_api_threads__thread_id__widgets__widget_id__errors_post"];
         delete?: never;
@@ -3936,7 +3923,7 @@ export interface paths {
         };
         /**
          * Get Thread Usage
-         * @description The thread's token and cost sums over its ended turns.
+         * @description Tokens and cost of the thread's ended turns.
          */
         get: operations["get_thread_usage_api_threads__thread_id__usage_get"];
         put?: never;
@@ -3958,7 +3945,7 @@ export interface paths {
         put?: never;
         /**
          * Post Fork
-         * @description A new thread from the checkpoint, which works in its parent's workspace, if any.
+         * @description A new thread from the checkpoint, in its parent's workspace, if any.
          */
         post: operations["post_fork_api_threads__thread_id__fork_post"];
         delete?: never;
@@ -3982,7 +3969,7 @@ export interface paths {
         put?: never;
         /**
          * Post Side Question
-         * @description A hidden fork of the thread for a /btw question; the thread itself is untouched.
+         * @description Fork the thread for a /btw question; no list shows the fork.
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
         delete?: never;
@@ -4000,10 +3987,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Rewind
-         * @description Return the thread to the checkpoint; its status and update time change.
-         */
+        /** Post Rewind */
         post: operations["post_rewind_api_threads__thread_id__rewind_post"];
         delete?: never;
         options?: never;
@@ -7113,11 +7097,9 @@ export interface components {
         };
         /**
          * NewThreadBody
-         * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
+         * @description `role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
          *
-         *     `agent` is an `AgentChoice`'s id, None starts the role alone.
-         *
-         *     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
+         *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
          */
         NewThreadBody: {
             /** Cwd */
@@ -8852,7 +8834,7 @@ export interface components {
         };
         /**
          * ThreadConfiguration
-         * @description A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's.
+         * @description A thread's stored role, agent and deviations, and what they resolve to now.
          */
         ThreadConfiguration: {
             /** Harness */

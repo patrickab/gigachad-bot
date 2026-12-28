@@ -39,7 +39,7 @@ from pydantic import BaseModel
 
 from backend.http_plumbing import http_errors
 from backend.identity import host_access_only
-from backend.routes.deps import changes_thread, get_pool, owned_thread
+from backend.routes.deps import ThreadOpenToPreviews, get_pool, owned_thread
 from backend.routes.factory import factory_result
 from lib.factory_client.factory_task_code import DiffStart, FactoryTaskRef, TaskCodeUnavailable, TaskDiff, task_diff
 from lib.foundation.git import GitError
@@ -85,21 +85,21 @@ async def get_workspace(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceSt
     return await _state_of(pool, await factory_result(thread_workspaces.workspace_of(pool, thread_id)))
 
 
-@router.post("/{thread_id}/workspace/review", dependencies=[changes_thread])
+@router.post("/{thread_id}/workspace/review")
 async def post_review(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.request_review(pool, thread_id))
     return await _state_of(pool, workspace)
 
 
-@router.post("/{thread_id}/workspace/land", dependencies=[changes_thread])
+@router.post("/{thread_id}/workspace/land")
 async def post_land(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
         workspace = await factory_result(thread_workspaces.land(pool, thread_id))
     return await _state_of(pool, workspace)
 
 
-@router.post("/{thread_id}/workspace/retry", dependencies=[changes_thread])
+@router.post("/{thread_id}/workspace/retry")
 async def post_retry(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
     """Try a failed merge again, with its gates, once no session works in the worktree."""
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE), ((FollowUpPending, WorkspaceBusy, WorkspaceEnded), 409, None)):
@@ -107,7 +107,7 @@ async def post_retry(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState
     return await _state_of(pool, workspace)
 
 
-@router.post("/{thread_id}/workspace/rename", dependencies=[changes_thread])
+@router.post("/{thread_id}/workspace/rename")
 async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace) -> ThreadWorkspaceState:
     with http_errors((NoThreadWorkspace, 409, NO_WORKSPACE)):
         workspace = await factory_result(thread_workspaces.rename(pool, thread_id, body.branch.strip()))
@@ -115,19 +115,19 @@ async def post_rename(thread_id: OwnedThread, pool: Pool, body: RenameWorkspace)
 
 
 @router.post("/{thread_id}/workspace/preview/select")
-async def post_select_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+async def post_select_preview(thread_id: ThreadOpenToPreviews, pool: Pool) -> ThreadWorkspaceState:
     return await _after_preview_change(
         pool, thread_id, lambda workspace: workspace_preview.select(workspace.id, Path(workspace.repo), Path(workspace.path)),
     )
 
 
 @router.post("/{thread_id}/workspace/preview/keep")
-async def post_keep_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+async def post_keep_preview(thread_id: ThreadOpenToPreviews, pool: Pool) -> ThreadWorkspaceState:
     return await _after_preview_change(pool, thread_id, lambda workspace: workspace_preview.keep(workspace.id))
 
 
 @router.post("/{thread_id}/workspace/preview/stop")
-async def post_stop_preview(thread_id: OwnedThread, pool: Pool) -> ThreadWorkspaceState:
+async def post_stop_preview(thread_id: ThreadOpenToPreviews, pool: Pool) -> ThreadWorkspaceState:
     return await _after_preview_change(pool, thread_id, lambda workspace: workspace_preview.stop(workspace.id))
 
 
