@@ -18,7 +18,6 @@ afterEach(async () => {
 describe("readIfPresent", () => {
   test("answers a missing file as absent", async () => {
     expect(await readIfPresent(join(directory, "missing.json"))).toBeUndefined();
-    expect(await readIfPresent(join(directory, "missing.png"), "bytes")).toBeUndefined();
   });
 
   test("throws a read failure other than a missing file", async () => {
@@ -27,11 +26,10 @@ describe("readIfPresent", () => {
     await expect(readIfPresent(subdirectory)).rejects.toMatchObject({ code: "EISDIR" });
   });
 
-  test("answers an existing file's text or bytes", async () => {
+  test("answers an existing file's text", async () => {
     const path = join(directory, "present.txt");
     await writeFile(path, "hello");
     expect(await readIfPresent(path)).toBe("hello");
-    expect(await readIfPresent(path, "bytes")).toEqual(new TextEncoder().encode("hello"));
   });
 });
 

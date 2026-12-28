@@ -11,8 +11,8 @@ type HttpServer = { url: string; headers?: Record<string, string> };
 /** `refusal`: the 401 answer, its body already read; null when the server needs no login. */
 type ServerAnswer = { introduction: Implementation | undefined; refusal: Response | null };
 
-export async function needsSignIn(server: HttpServer, signal?: AbortSignal): Promise<boolean> {
-  const { refusal } = await askServer(server, signal);
+export async function needsSignIn(server: HttpServer): Promise<boolean> {
+  const { refusal } = await askServer(server);
   return refusal !== null;
 }
 

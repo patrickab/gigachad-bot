@@ -4,6 +4,7 @@ import { EngineError, type Model, type ModelId, type ThinkingLevel } from "harne
 import { definedValues } from "../launch";
 import { PiProcess } from "../piProcess";
 import type { ServiceSettings } from "../wire/serviceLaunch";
+import { errorText } from "../../values";
 
 const PI_THINKING_LEVELS: readonly ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 // Offered only when the model's `thinkingLevelMap` names them
@@ -28,8 +29,7 @@ export class ModelList {
   list(): Promise<Model[]> {
     this.models ??= this.askPi().catch((error: unknown) => {
       this.models = null;
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new EngineError("unavailable", `Pi's models cannot be listed: ${reason}`);
+      throw new EngineError("unavailable", `Pi's models cannot be listed: ${errorText(error)}`);
     });
     return this.models;
   }
@@ -55,6 +55,12 @@ export class ModelList {
       void piProcess.close();
     }
   }
+}
+
+/** Rejects `invalid_input` for a thinking level `model` lacks. */
+export function requireThinkingLevel(model: Model, thinking: ThinkingLevel): void {
+  if (model.thinkingLevels.includes(thinking)) return;
+  throw new EngineError("invalid_input", `Model ${model.id} has no thinking level ${thinking}`);
 }
 
 function startModelLister({ piCommand, agentDir, stateDir }: ServiceSettings): PiProcess {

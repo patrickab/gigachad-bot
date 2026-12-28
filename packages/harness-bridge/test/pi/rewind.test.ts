@@ -1,58 +1,35 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
+// Rewinding and removing turns on the Pi engine, with the fake Pi: what of a session's conversation and setup is left
+// afterwards, also after a service restart.
+import { beforeAll, expect, test } from "bun:test";
+import { readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
 
-import type {
-  AgentDefinition,
-  BuiltinTool,
-  CheckpointId,
-  Engine,
-  HarnessId,
-  ModelId,
-  SessionId,
-  TurnId,
-} from "harness-bridge";
+import type { BuiltinTool, Engine, SessionId, TurnId } from "harness-bridge";
 
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import {
-  busyUntilAborted,
   failingTurn,
-  FAKE_PI_MODEL,
   fakePiPrompt,
   reply,
   revealActiveTools,
   revealConversation,
   writeFileToolCall,
 } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
+import { connectQuietPi, usePi } from "../support/quietService";
 import { createFakeSession, findSessionFile } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const CONVERSATION_ONLY = { restoreFiles: false };
 const TEST_TIMEOUT_MS = 30_000;
 
-let root: string;
+const home = usePi();
 let agentDir: string;
 let stateDir: string;
 let workspace: string;
 let engine: Engine;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-rewind-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietEngine();
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
+beforeAll(() => {
+  ({ agentDir, stateDir, workspace, engine } = home);
 });
 
 test(
@@ -155,10 +132,10 @@ test(
   "a tool the setup dropped since the first turn stays inactive after a rewind to that turn and after a fresh process start on it",
   async () => {
     const toolsOfSetup: BuiltinTool[] = ["read", "bash"];
-    const agent = { ...AGENT, tools: toolsOfSetup };
-    const session = (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+    const agent = { ...EMPTY_AGENT, tools: toolsOfSetup };
+    const session = await createFakeSession(engine, { agent, workspace });
     expect(await activeToolsOfNextTurn(session)).toEqual(toolsOfSetup);
-    await engine.setAgent(session, { ...AGENT, tools: ["read"] });
+    await engine.setAgent(session, { ...EMPTY_AGENT, tools: ["read"] });
     // A running Pi process keeps its setup until it ends.
     await restartService();
     await runTurn(session, fakePiPrompt(reply("answer 2")));
@@ -174,58 +151,14 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-test(
-  "a running turn rejects conflict, unknown ids not_found, restoring files unsupported, each changing nothing",
-  async () => {
-    const session = await newSession();
-    const turn = await runTurn(session, writingTurn("kept.txt", "answer 1"));
-    const [checkpoint] = await engine.checkpoints(session);
-    const fileBefore = await sessionFileLines(session);
-    const transcriptBefore = await engine.transcript(session);
-
-    for (const restoring of [undefined, { restoreFiles: true }]) {
-      expect(await rejectionOf(engine.rewind(session, checkpoint!.id, restoring))).toMatchObject({
-        code: "unsupported",
-        capability: "fileRestore",
-      });
-      expect(await rejectionOf(engine.removeTurn(session, turn, restoring))).toMatchObject({
-        code: "unsupported",
-        capability: "fileRestore",
-      });
-    }
-    const unknownCheckpoint = JSON.stringify(["checkpoint", session, "no-such-turn"]) as CheckpointId;
-    const unknownTurn = JSON.stringify([session, "no-such-turn"]) as TurnId;
-    expect(await rejectionOf(engine.rewind(session, unknownCheckpoint, CONVERSATION_ONLY))).toMatchObject({ code: "not_found" });
-    expect(await rejectionOf(engine.removeTurn(session, unknownTurn, CONVERSATION_ONLY))).toMatchObject({ code: "not_found" });
-
-    const runningTurn = await engine.send(session, { message: [promptOf(busyUntilAborted())] });
-    try {
-      expect(await rejectionOf(engine.rewind(session, checkpoint!.id, CONVERSATION_ONLY))).toMatchObject({ code: "conflict" });
-      expect(await rejectionOf(engine.removeTurn(session, turn, CONVERSATION_ONLY))).toMatchObject({ code: "conflict" });
-    } finally {
-      await engine.interrupt(session);
-      await engine.awaitTurn(runningTurn);
-    }
-    const linesAfter = await sessionFileLines(session);
-    expect(linesAfter.slice(0, fileBefore.length)).toEqual(fileBefore);
-    expect((await engine.transcript(session)).items.slice(0, transcriptBefore.items.length)).toEqual(transcriptBefore.items);
-    expect(await workspaceFiles()).toMatchObject({ "kept.txt": "1" });
-  },
-  TEST_TIMEOUT_MS,
-);
-
-function connectQuietEngine(): Promise<Engine> {
-  return connectQuietPi({ agentDir, stateDir });
-}
-
 async function restartService(): Promise<void> {
   await engine.close();
   await stopService(stateDir);
-  engine = await connectQuietEngine();
+  engine = home.engine = await connectQuietPi(home);
 }
 
 async function newSession(): Promise<SessionId> {
-  return createFakeSession(engine, { agent: AGENT, workspace });
+  return createFakeSession(engine, { agent: EMPTY_AGENT, workspace });
 }
 
 function writingTurn(file: string, answer: string): string {
@@ -278,13 +211,4 @@ async function workspaceFiles(): Promise<Record<string, string>> {
   const names = await readdir(workspace);
   const contents = await Promise.all(names.map((name) => readFile(join(workspace, name), "utf8")));
   return Object.fromEntries(names.map((name, index) => [name, contents[index]!]));
-}
-
-async function rejectionOf(operation: Promise<unknown>): Promise<unknown> {
-  return operation.then(
-    (value) => {
-      throw new Error(`Expected a rejection, the operation resolved with ${JSON.stringify(value)}`);
-    },
-    (rejection: unknown) => rejection,
-  );
 }

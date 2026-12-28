@@ -1,7 +1,7 @@
 /** What genai-host's tool server gives each tool module, and what a module gives back. */
 import type { InjectedContext, Json, SessionId } from "harness-bridge";
-import type { Tool } from "harness-bridge/tools";
-import type { BackendRequest } from "./backend.ts";
+import type { Tool, ToolResult } from "harness-bridge/tools";
+import { BackendError, type BackendRequest } from "./backend.ts";
 
 export type ToolDeps = {
   /** Undefined for a session the engine does not know (a terminal Pi's). */
@@ -54,6 +54,18 @@ export type SecretStore = {
 };
 
 export type ToolFactory = (deps: ToolDeps) => Tool[];
+
+export const refusal = (text: string): ToolResult => ({ text, isError: true });
+
+/** The text `ask` answers; a refusal of the backend becomes the tool's error answer, anything else is thrown. */
+export async function answerUnlessRefused(ask: () => Promise<string>): Promise<ToolResult> {
+  try {
+    return { text: await ask() };
+  } catch (error) {
+    if (error instanceof BackendError) return refusal(error.message);
+    throw error;
+  }
+}
 
 /** A tool only threads started in the app may get, never a Pi running in a terminal. */
 export type AppThreadTool = Tool & { isForAppThreadsOnly: true };

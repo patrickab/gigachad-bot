@@ -1,8 +1,6 @@
 /** A role thread's start, the turn-start refresh before `send` and `POST /engine/resolve`, through the engine bridge. */
-import { afterEach, expect, test } from "bun:test";
-import type { Server } from "bun";
-import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { expect, test } from "bun:test";
+import { mkdirSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import type { AgentDefinition, Engine, SessionId, SessionSummary } from "harness-bridge";
 import type { RunningToolServer } from "harness-bridge/tools";
@@ -10,10 +8,10 @@ import { createEngineBridge } from "../src/engine/index.ts";
 import type { ThreadConfig } from "../src/engine/roleDefinition.ts";
 import { backendThreadRecords } from "../src/engine/threadSetup.ts";
 import { createBackendRequest } from "../src/tools/backend.ts";
+import { callBridge, fakeThreadConfigBackend, requestRoute, temporaryFolder } from "./support/fixtures.ts";
 
 const THREAD = "thread-1" as SessionId;
 const ROLE_MODEL = "anthropic/role-model";
-const CONFIG_ROUTE = /^\/api\/internal\/tools\/threads\/([^/]+)\/config$/;
 const WORKER_ROLE = `---
 name: worker
 defaults:
@@ -27,14 +25,6 @@ harness:
 ---
 You work.`;
 
-const servers: Server<undefined>[] = [];
-const folders: string[] = [];
-
-afterEach(() => {
-  for (const server of servers.splice(0)) server.stop(true);
-  for (const folder of folders.splice(0)) rmSync(folder, { recursive: true, force: true });
-});
-
 function placeFile(prompt: string): string {
   return `---\ntools: [bash]\n---\n${prompt}\n`;
 }
@@ -45,29 +35,8 @@ function git(directory: string, ...args: string[]): void {
   if (result.exitCode !== 0) throw new Error(`git ${args.join(" ")} failed: ${result.stderr.toString()}`);
 }
 
-function fakeBackend(records: Map<string, ThreadConfig>, posts: ThreadConfig[]): string {
-  const server = Bun.serve({
-    hostname: "127.0.0.1",
-    port: 0,
-    async fetch(request) {
-      const threadId = CONFIG_ROUTE.exec(new URL(request.url).pathname)?.[1];
-      if (threadId === undefined) return new Response("not found", { status: 404 });
-      const record = records.get(threadId);
-      if (request.method === "GET") return record ? Response.json(record) : Response.json({ detail: "no record" }, { status: 404 });
-      if (record) return Response.json({ detail: "exists" }, { status: 409 });
-      const created = (await request.json()) as ThreadConfig;
-      posts.push(created);
-      records.set(threadId, created);
-      return Response.json(created, { status: 201 });
-    },
-  });
-  servers.push(server as Server<undefined>);
-  return `http://127.0.0.1:${server.port}`;
-}
-
 function world(options: { boundGrantRole?: string } = {}) {
-  const folder = mkdtempSync(join(tmpdir(), "thread-config-"));
-  folders.push(folder);
+  const folder = temporaryFolder();
   const rolesDirectory = join(folder, "roles");
   const repository = join(folder, "repository");
   const projectPlaceFile = join(repository, ".agents", "place.md");
@@ -81,7 +50,7 @@ function world(options: { boundGrantRole?: string } = {}) {
 
   const records = new Map<string, ThreadConfig>();
   const posts: ThreadConfig[] = [];
-  const threadRecords = backendThreadRecords(createBackendRequest("genai-host-token", fakeBackend(records, posts)));
+  const threadRecords = backendThreadRecords(createBackendRequest("genai-host-token", fakeThreadConfigBackend(records, posts)));
 
   const agents: AgentDefinition[] = [];
 
@@ -129,18 +98,15 @@ function world(options: { boundGrantRole?: string } = {}) {
   const bridge = createEngineBridge({ connect: async () => engine, rolesDirectory, globalPlaceFile: null, previewPin: null });
   bridge.serveTools({ server: toolServer }, { records: threadRecords });
 
-  async function post(path: string, body: unknown): Promise<Response> {
-    const url = new URL(`http://genai-host${path}`);
-    return (await bridge.handle(new Request(url, { method: "POST", body: JSON.stringify(body) }), url))!;
-  }
+  const post = (path: string, body: unknown) => requestRoute(bridge.handle, path, body);
   /** Creates the record too, as the backend does. */
   async function create(deviations: ThreadConfig["deviations"] = {}): Promise<void> {
-    const response = await post("/engine/call", { method: "createSession", args: [{ role: "worker", workspace: repository, deviations }] });
+    const response = await callBridge(bridge, "createSession", [{ role: "worker", workspace: repository, deviations }]);
     expect(response.status).toBe(200);
     records.set(THREAD, { role: "worker", deviations });
   }
   async function send(): Promise<void> {
-    const response = await post("/engine/call", { method: "send", args: [THREAD, { message: [{ type: "text", text: "hi" }] }] });
+    const response = await callBridge(bridge, "send", [THREAD, { message: [{ type: "text", text: "hi" }] }]);
     expect(response.status).toBe(200);
   }
   const callsOf = (method: string) => engineCalls.filter((call) => call.method === method).map((call) => call.args);

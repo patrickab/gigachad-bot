@@ -5,7 +5,7 @@ import { stat } from "node:fs/promises";
 import { EngineError, type SessionId } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
-import { readFileUnlessMissingSync, writeFileByRename } from "../files";
+import { readFileUnlessMissingSync, unlessMissing, writeFileByRename } from "../../files";
 import { listProcesses, outsideWriterOf, PROCESS_DIRECTORY, type SessionFacts } from "./outsideWriters";
 
 export type SessionOnDisk = Pick<CatalogueEntry, "id" | "file" | "workspace" | "createdAt"> & {
@@ -115,10 +115,5 @@ function loadOwnWrites(file: string): Map<string, number> {
 }
 
 async function mtimeMsOf(file: string): Promise<number | null> {
-  try {
-    return (await stat(file)).mtimeMs;
-  } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return null;
-    throw error;
-  }
+  return (await unlessMissing(stat(file)))?.mtimeMs ?? null;
 }

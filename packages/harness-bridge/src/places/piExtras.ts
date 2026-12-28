@@ -4,7 +4,8 @@ import { readdir, readFile, stat } from "node:fs/promises";
 import { dirname, isAbsolute, join, relative, resolve, sep } from "node:path";
 
 import { EngineError, type AgentDefinition, type Json } from "../contract";
-import { isPlainObject } from "../values";
+import { unlessMissing } from "../files";
+import { errorText, isPlainObject } from "../values";
 import { expandHome } from "./expandHome";
 import { readAgentDirCopies } from "./layerFile";
 import { piAgentDir } from "./piAgentDir";
@@ -41,15 +42,15 @@ export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Rec
         files[key] = await readFile(filePath, "utf8");
       }
     } catch (error) {
-      const reason = error instanceof Error ? error.message : String(error);
-      throw new EngineError("invalid_input", `agentDirCopies entry ${copy} cannot be copied from ${agentDirectory}: ${reason}`);
+      const problem = `agentDirCopies entry ${copy} cannot be copied from ${agentDirectory}`;
+      throw new EngineError("invalid_input", `${problem}: ${errorText(error)}`);
     }
   }
   return files;
 }
 
 /** The `agentDirCopies` of `extras`; throws `invalid_input` when one leaves the agent dir or is no path a copy may have. */
-export function checkedAgentDirCopies(extras: Json | undefined): string[] {
+function checkedAgentDirCopies(extras: Json | undefined): string[] {
   if (!isPlainObject(extras)) return [];
   const issues: string[] = [];
   const copies = readAgentDirCopies(extras, "extras", issues);
@@ -77,10 +78,7 @@ function absoluteExtension(extension: Json, listedBy: PlaceSource | undefined): 
 
 /** `path` itself when it is a file, every regular file below it when it is a directory; none when it does not exist. */
 async function listedFiles(path: string): Promise<string[]> {
-  const status = await stat(path).catch((error: NodeJS.ErrnoException) => {
-    if (error.code === "ENOENT") return undefined;
-    throw error;
-  });
+  const status = await unlessMissing(stat(path));
   if (status === undefined) return [];
   if (status.isFile()) return [path];
   if (status.isDirectory()) return regularFilesBelow(path);

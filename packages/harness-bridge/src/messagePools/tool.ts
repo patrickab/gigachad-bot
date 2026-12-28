@@ -2,6 +2,7 @@
 // sender, and no action waits for an answer.
 import type { Json, SessionId } from "../contract";
 import type { Tool, ToolResult } from "../tools/types";
+import { errorText } from "../values";
 import type { AgentText } from "./agentText";
 import { type MessageDraft, type MessageStore, type Question, QuestionClosedError, StoredMessageError } from "./store";
 import type { Address, PoolMember, PoolMessage, PoolOwner, Seat } from "./types";
@@ -72,7 +73,7 @@ export function createPoolTool(options: PoolToolOptions): Tool {
 
 function errorResult(error: unknown): ToolResult {
   if (error instanceof Refusal) return { text: error.message, isError: true };
-  const problem = error instanceof Error ? error.message : String(error);
+  const problem = errorText(error);
   const advice = error instanceof StoredMessageError ? "Do not send it again" : "Try it again later";
   return { text: `The call failed: ${problem}. ${advice}`, isError: true };
 }

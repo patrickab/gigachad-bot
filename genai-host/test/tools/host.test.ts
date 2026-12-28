@@ -1,7 +1,7 @@
+// The tool host: which tools each caller reaches, its messages, running sessions and tool factory hooks.
 import { afterEach, describe, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
-import { mkdtempSync, rmSync, writeFileSync } from "node:fs";
-import { tmpdir } from "node:os";
+import { writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type Json, type SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
@@ -12,6 +12,7 @@ import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tool
 import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
 import { registerProcessTools, runningTerminal } from "../../src/tools/process.ts";
 import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
+import { firstStreamMessage, temporaryFolder } from "../support/fixtures.ts";
 import { connectMcpServer, connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_RECORDS, TEST_SESSION, type ToolClient } from "../support/toolServer.ts";
 import { cleanUpTerminals, temporaryTerminalOptions, waitFor } from "./terminalHarness.ts";
 
@@ -34,12 +35,6 @@ afterEach(async () => {
   for (const cleanup of cleanups.splice(0).reverse()) await cleanup();
   await cleanUpTerminals();
 });
-
-function temporaryFolder(): string {
-  const folder = mkdtempSync(join(tmpdir(), "tool-host-"));
-  cleanups.push(() => rmSync(folder, { recursive: true, force: true }));
-  return folder;
-}
 
 function echoTool(name: string): Tool {
   return {
@@ -297,13 +292,7 @@ describe("the intercom's state", () => {
   /** The first pool message on a new event stream of `TERMINAL`. */
   async function offeredMessage(host: ToolHost): Promise<OfferedMessage> {
     const response = await fetch(`${host.server.url}/sessions/${TERMINAL}/events`, { headers: { Authorization: `Bearer ${FIXED_TOKEN}` } });
-    let received = "";
-    for await (const chunk of response.body!.pipeThrough(new TextDecoderStream())) {
-      received += chunk;
-      const event = /event: message\ndata: (.*)\n\n/.exec(received);
-      if (event) return JSON.parse(event[1]!) as OfferedMessage;
-    }
-    throw new Error("the event stream ended without a message");
+    return firstStreamMessage<OfferedMessage>(response);
   }
 
   async function confirm(host: ToolHost, { id }: OfferedMessage): Promise<number> {

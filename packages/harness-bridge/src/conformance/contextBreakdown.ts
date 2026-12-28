@@ -6,7 +6,14 @@ import { join } from "node:path";
 
 import type { AgentDefinition, BuiltinTool, ContextBreakdown, NamedTokenCount, SessionId } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject, type ReportedContextUsage } from "./subject";
+import {
+  completeTurn,
+  createSubjectSession,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+  type ReportedContextUsage,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const CONTEXT_FILE_NAME = "BREAKDOWN.md";
@@ -38,14 +45,11 @@ export function registerContextBreakdownSuite(subject: ConformanceSubject): void
         skills: [{ name: SKILL_NAME, path: skillDirectory }],
         contextFiles: [{ path: contextFile }],
       };
-      const session = await engine().createSession({ agent, harness: subject.harness, model: subject.model, workspace });
+      const session = await createSubjectSession(engine(), subject, { agent, workspace });
       return { id: session.id, agent };
     };
 
-    const runTurn = async (id: SessionId, text: string) => {
-      const turn = await engine().send(id, { message: [{ type: "text", text }] });
-      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-    };
+    const runTurn = (id: SessionId, text: string) => completeTurn(engine(), id, text);
 
     test("before any turn the breakdown uses zero tokens and names each context file and MCP server", async () => {
       if (!hasCapability()) return;

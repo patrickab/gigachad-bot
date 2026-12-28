@@ -14,9 +14,11 @@ import {
 } from "harness-bridge";
 
 import {
+  completeTurn,
   conversationOnlyUnlessFileRestore,
   createSubjectSession,
   rejectionOf,
+  textMessage,
   turnsOfTranscript,
   useEngine,
   useHarnessCapabilities,
@@ -43,11 +45,7 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
 
     const newSession = () => createSubjectSession(engine(), subject);
 
-    const runTurn = async (sessionId: SessionId, text: string) => {
-      const turn = await engine().send(sessionId, { message: [{ type: "text", text }] });
-      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-      return turn;
-    };
+    const runTurn = (sessionId: SessionId, text: string) => completeTurn(engine(), sessionId, text);
 
     beforeAll(async () => {
       session = await newSession();
@@ -83,41 +81,37 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       expect(existsSync(join(session.workspace, ADDED_FILE))).toBe(true);
     });
 
-    test("rewind to the first checkpoint restores the workspace and drops the later turns' checkpoints", async () => {
-      if (!hasCapability("checkpoints") || !hasCapability("fileRestore")) return;
+    test("rewind without restoring files keeps the later turns' files and rewinds the transcript", async () => {
+      if (!hasCapability("checkpoints")) return;
       const [first] = await engine().checkpoints(session.id);
       expect(await turnsOfTranscript(engine(), session.id)).toEqual(expect.arrayContaining(turns));
 
-      await engine().rewind(session.id, first!.id);
+      await engine().rewind(session.id, first!.id, { restoreFiles: false });
 
-      expect(await readFile(join(session.workspace, CHANGED_FILE), "utf8")).toBe(FIRST_CONTENT);
-      expect(existsSync(join(session.workspace, ADDED_FILE))).toBe(false);
+      expect(await readFile(join(session.workspace, CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect(existsSync(join(session.workspace, ADDED_FILE))).toBe(true);
       expect((await engine().checkpoints(session.id)).map((checkpoint) => checkpoint.id)).toEqual([first!.id]);
       expect(await engine().getSession(session.id)).toMatchObject({ status: "idle" });
 
       const turnsInTranscript = await turnsOfTranscript(engine(), session.id);
       expect(turnsInTranscript).toContain(turns[0]!);
       for (const laterTurn of turns.slice(1)) expect(turnsInTranscript).not.toContain(laterTurn);
-    });
+    }, TURN_TIMEOUT_MS);
 
-    test("rewind without restoring files keeps the later turns' files and rewinds the transcript", async () => {
+    test("a rewind while a turn runs rejects conflict and changes nothing", async () => {
       if (!hasCapability("checkpoints")) return;
-      const conversationOnly = await newSession();
-      const laterTurns = [
-        await runTurn(conversationOnly.id, subject.scenarios.writeFile(CHANGED_FILE, FIRST_CONTENT)),
-        await runTurn(conversationOnly.id, subject.scenarios.writeFile(CHANGED_FILE, SECOND_CONTENT)),
-        await runTurn(conversationOnly.id, subject.scenarios.writeFile(ADDED_FILE, FIRST_CONTENT)),
-      ];
-      const [first] = await engine().checkpoints(conversationOnly.id);
-
-      await engine().rewind(conversationOnly.id, first!.id, { restoreFiles: false });
-
-      expect(await readFile(join(conversationOnly.workspace, CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
-      expect(existsSync(join(conversationOnly.workspace, ADDED_FILE))).toBe(true);
-      expect((await engine().checkpoints(conversationOnly.id)).map((checkpoint) => checkpoint.id)).toEqual([first!.id]);
-      const turnsInTranscript = await turnsOfTranscript(engine(), conversationOnly.id);
-      expect(turnsInTranscript).toContain(laterTurns[0]!);
-      for (const laterTurn of laterTurns.slice(1)) expect(turnsInTranscript).not.toContain(laterTurn);
+      const [first] = await engine().checkpoints(session.id);
+      const turnsBefore = await turnsOfTranscript(engine(), session.id);
+      const busyTurn = await engine().send(session.id, { message: textMessage(subject.scenarios.busy()) });
+      try {
+        const error = await rejectionOf(engine().rewind(session.id, first!.id, rewindOptions()));
+        expect(error).toMatchObject({ code: "conflict" });
+      } finally {
+        await engine().interrupt(session.id);
+        await engine().awaitTurn(busyTurn);
+      }
+      expect(await readFile(join(session.workspace, CHANGED_FILE), "utf8")).toBe(SECOND_CONTENT);
+      expect((await turnsOfTranscript(engine(), session.id)).slice(0, turnsBefore.length)).toEqual(turnsBefore);
     }, TURN_TIMEOUT_MS);
 
     test("fork answers a session with its parent set, whose turns run apart from the source", async () => {

@@ -1,51 +1,32 @@
 // Session deletion on the Pi engine, with the fake Pi: what a deletion removes and keeps, and when it is refused
 // because a Pi outside the service holds the session.
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, readdir, readFile, rm, stat, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { beforeAll, expect, test } from "bun:test";
+import { appendFile, mkdir, readdir, readFile, stat, writeFile } from "node:fs/promises";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
-import { EngineError, type AgentDefinition, type Engine, type HarnessId, type ModelId, type SessionId } from "harness-bridge";
+import type { Engine, SessionId } from "harness-bridge";
 
+import { EMPTY_AGENT, rejectionOf } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
-import { busyUntilAborted, FAKE_PI_MODEL, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../support/fakePi";
-import { createFakeSession, findSessionFile, waitFor } from "../support/piSessions";
-import { connectQuietPi, whileTerminalPiHolds, whileTerminalPiRuns } from "../support/quietService";
+import { busyUntilAborted, fakePiPrompt, reply, streamedText, writeFileToolCall } from "../support/fakePi";
+import { createFakeSession, findSessionFile, pidsMatching, waitFor } from "../support/piSessions";
+import { connectQuietPi, usePi, whileTerminalPiHolds, whileTerminalPiRuns } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TEST_TIMEOUT_MS = 30_000;
 const WRITTEN_FILE = "kept.txt";
 const WRITTEN_CONTENT = "kept\n";
 // The logs keep events for replay, so they may still name a deleted session.
 const STATE_FILES_KEEPING_IDS = [join("events", "all.jsonl"), "service.log"];
 
+const home = usePi();
 let root: string;
 let agentDir: string;
 let stateDir: string;
 let engine: Engine;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-session-deletion-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  await mkdir(agentDir);
-  engine = await connectQuietEngine();
+beforeAll(() => {
+  ({ root, agentDir, stateDir, engine } = home);
 });
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-function connectQuietEngine(): Promise<Engine> {
-  return connectQuietPi({ agentDir, stateDir });
-}
 
 async function newWorkspace(): Promise<string> {
   const workspace = join(root, `workspace-${crypto.randomUUID().slice(0, 8)}`);
@@ -54,7 +35,7 @@ async function newWorkspace(): Promise<string> {
 }
 
 async function newSession(workspace: string): Promise<SessionId> {
-  return createFakeSession(engine, { agent: AGENT, workspace });
+  return createFakeSession(engine, { agent: EMPTY_AGENT, workspace });
 }
 
 const sessionFileOf = (session: SessionId) => findSessionFile(agentDir, session);
@@ -64,14 +45,6 @@ async function exists(path: string): Promise<boolean> {
     () => true,
     () => false,
   );
-}
-
-async function processesNaming(file: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", file]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
 }
 
 async function stateEntriesNaming(session: SessionId): Promise<string[]> {
@@ -101,12 +74,12 @@ test(
       message: [{ type: "text", text: fakePiPrompt(writeFileToolCall(WRITTEN_FILE, WRITTEN_CONTENT), busyUntilAborted()) }],
     });
     await waitFor(async () => await exists(join(workspace, WRITTEN_FILE)));
-    expect(await processesNaming(file)).not.toEqual([]);
+    expect(await pidsMatching(file)).not.toEqual([]);
     expect(await stateEntriesNaming(session)).not.toEqual([]);
 
     await engine.deleteSession(session);
 
-    expect(await processesNaming(file)).toEqual([]);
+    expect(await pidsMatching(file)).toEqual([]);
     expect(await exists(file)).toBe(false);
     expect(await stateEntriesNaming(session)).toEqual([]);
     expect(await readFile(join(workspace, WRITTEN_FILE), "utf8")).toBe(WRITTEN_CONTENT);
@@ -117,7 +90,7 @@ test(
 
     await engine.close();
     await stopService(stateDir);
-    engine = await connectQuietEngine();
+    engine = home.engine = await connectQuietPi(home);
     const listedIds = (await engine.list({ workspace })).items.map((summary) => summary.id);
     expect(listedIds).toEqual([later]);
   },
@@ -133,8 +106,7 @@ test(
     const bytesBefore = await readFile(file);
 
     await whileTerminalPiHolds({ file, workspace, stateDir }, async () => {
-      const refusal = await engine.deleteSession(session).catch((error: unknown) => error);
-      expect(refusal).toBeInstanceOf(EngineError);
+      const refusal = await rejectionOf(engine.deleteSession(session));
       expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
     });
 
@@ -166,7 +138,7 @@ test.each([
 
     await whileTerminalPiRuns({ piArguments: piArgumentsFor(file), workspace, stateDir }, async () => {
       if (isWrittenOutside) await appendOutsideEntry(file);
-      const refusal = await engine.deleteSession(session).catch((error: unknown) => error);
+      const refusal = await rejectionOf(engine.deleteSession(session));
       expect(refusal).toMatchObject({ code: "conflict", conflict: "open_elsewhere" });
       expect((await engine.getSession(session)).status).toBe("running");
       expect(await engine.pendingMessages(session)).toMatchObject([{ delivery: "queue" }]);
@@ -250,7 +222,7 @@ test.each([
     await engine.send(session, { message: [{ type: "text", text: prompt }] });
     await waitFor(() => exists(join(workspace, WRITTEN_FILE)));
 
-    const refusal = engine.deleteSession(session).catch((error: unknown) => error);
+    const refusal = rejectionOf(engine.deleteSession(session));
     await waitFor(() => exists(`${release}.asked`));
     await whileTerminalPiRuns({ piArguments: piArgumentsFor(file), workspace, stateDir }, async () => {
       if (isWrittenOutside) await appendOutsideEntry(file);
@@ -267,18 +239,16 @@ test(
   "deleting a gated session removes its tool gate",
   async () => {
     const workspace = await newWorkspace();
-    const gated = await engine.createSession({
-      agent: AGENT,
-      harness: PI_BARE,
-      model: MODEL,
+    const gated = await createFakeSession(engine, {
+      agent: EMPTY_AGENT,
       workspace,
       hooks: { beforeTool: { decide: () => ({ allow: true }) } },
     });
-    expect(await stateEntriesNaming(gated.id)).not.toEqual([]);
+    expect(await stateEntriesNaming(gated)).not.toEqual([]);
 
-    await engine.deleteSession(gated.id);
+    await engine.deleteSession(gated);
 
-    expect(await stateEntriesNaming(gated.id)).toEqual([]);
+    expect(await stateEntriesNaming(gated)).toEqual([]);
   },
   TEST_TIMEOUT_MS,
 );

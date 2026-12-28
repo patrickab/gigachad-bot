@@ -1,20 +1,21 @@
 // Session catalogue: finds the Pi sessions below a sessions directory, also those a terminal Pi started, and answers
 // what each one's file tells of its active branch. Reads only what changed since its last look, also across restarts;
 // of several files with one session id the first in path order counts.
-import { readdir, readFile } from "node:fs/promises";
+import { readdir } from "node:fs/promises";
 import { join, resolve } from "node:path";
 
 import { EngineError, type ModelId, type SessionId, type ThinkingLevel } from "../contract";
 import {
   fileStats,
   hasGrown,
-  isMissingPathError,
   isUnchanged,
   NEWLINE,
   readBytes,
+  readFileUnlessMissing,
+  unlessMissing,
   writeFileByRename,
   type FileStats,
-} from "./files";
+} from "../files";
 import { INJECTED_CONTEXT_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./piExtension";
 import { activeBranch } from "./sessionFile";
 import { splitOutputRequest } from "./structuredOutput";
@@ -45,9 +46,6 @@ export type CatalogueEntry = {
   /** `null` when the session has no turn; an answer that misses its output schema still counts as `ended`. */
   lastTurn: LastTurnState | null;
 };
-
-/** Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. */
-export type CatalogueReadCounts = { files: number; bytes: number };
 
 type SessionHeader = { id: string; cwd: string; isReadOnly: boolean; timestamp: string; parentSession?: string };
 
@@ -385,15 +383,10 @@ function isAppendedTo(record: FileRecord, stats: FileStats): record is SessionRe
 }
 
 async function sessionFilePaths(sessionsDirectory: string): Promise<string[]> {
-  try {
-    const dirents = await readdir(sessionsDirectory, { recursive: true, withFileTypes: true });
-    return dirents
-      .filter((dirent) => dirent.isFile() && dirent.name.endsWith(SESSION_FILE_EXTENSION))
-      .map((dirent) => join(dirent.parentPath, dirent.name));
-  } catch (error) {
-    if (isMissingPathError(error)) return [];
-    throw error;
-  }
+  const dirents = await unlessMissing(readdir(sessionsDirectory, { recursive: true, withFileTypes: true }));
+  return (dirents ?? [])
+    .filter((dirent) => dirent.isFile() && dirent.name.endsWith(SESSION_FILE_EXTENSION))
+    .map((dirent) => join(dirent.parentPath, dirent.name));
 }
 
 async function inBatches<T, R>(items: T[], batchSize: number, work: (item: T) => Promise<R>): Promise<R[]> {
@@ -405,13 +398,8 @@ async function inBatches<T, R>(items: T[], batchSize: number, work: (item: T) =>
 }
 
 async function loadIndex(indexPath: string, sessionsDirectory: string): Promise<FileRecord[]> {
-  let text: string;
-  try {
-    text = await readFile(indexPath, "utf8");
-  } catch (error) {
-    if (isMissingPathError(error)) return [];
-    throw error;
-  }
+  const text = await readFileUnlessMissing(indexPath);
+  if (text === undefined) return [];
   const index = parseObject(text) as Partial<PersistedIndex> | null;
   const isCurrentIndex =
     index?.version === INDEX_VERSION && index.sessionsDirectory === sessionsDirectory && Array.isArray(index.records);
@@ -493,7 +481,8 @@ class SessionRecords {
 }
 
 export class SessionCatalogue {
-  readonly reads: CatalogueReadCounts = { files: 0, bytes: 0 };
+  /** Reads of session files since the catalogue opened: a file counts once per read, its bytes as read. */
+  readonly reads = { files: 0, bytes: 0 };
   private readonly records: SessionRecords;
   private pendingWork: Promise<unknown> = Promise.resolve();
   private indexWriteTimer: ReturnType<typeof setTimeout> | null = null;
@@ -508,14 +497,10 @@ export class SessionCatalogue {
     this.records = new SessionRecords(records);
   }
 
-  /** Open the catalogue of `sessionsDir`; `invalid_input` for a `stateDir`, where it keeps its index, inside it. */
+  /** Open the catalogue of `sessionsDir`; its index lies in `stateDir`. */
   static async open(options: { agentDir: string; sessionsDir?: string; stateDir: string }): Promise<SessionCatalogue> {
     const sessionsDirectory = resolve(options.sessionsDir ?? defaultSessionsDir(options.agentDir));
-    const stateDir = resolve(options.stateDir);
-    if (isInside(stateDir, sessionsDirectory)) {
-      throw new EngineError("invalid_input", `stateDir ${stateDir} lies inside the sessions directory ${sessionsDirectory}`);
-    }
-    const indexPath = join(stateDir, INDEX_FILE_NAME);
+    const indexPath = join(resolve(options.stateDir), INDEX_FILE_NAME);
     return new SessionCatalogue(sessionsDirectory, indexPath, await loadIndex(indexPath, sessionsDirectory));
   }
 

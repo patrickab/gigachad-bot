@@ -4,7 +4,8 @@ import { describe, expect, test } from "bun:test";
 import type { ResourceUsage, SessionId } from "harness-bridge";
 
 import {
-  createSubjectSession,
+  completeTurn,
+  newSubjectSession,
   pause,
   rejectionOf,
   textMessage,
@@ -23,9 +24,7 @@ export function registerResourceUsageSuite(subject: ConformanceSubject): void {
     const engine = useEngine(subject);
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
 
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
+    const newSession = () => newSubjectSession(engine(), subject);
 
     async function startTurn(session: SessionId, message: string): Promise<void> {
       await engine().send(session, { message: textMessage(message) });
@@ -50,8 +49,7 @@ export function registerResourceUsageSuite(subject: ConformanceSubject): void {
       expect(await engine().resourceUsage(session)).toBeNull();
 
       if (subject.closeIdleProcess === undefined) return;
-      const turn = await engine().send(session, { message: textMessage(subject.scenarios.reply("done")) });
-      await engine().awaitTurn(turn);
+      await completeTurn(engine(), session, subject.scenarios.reply("done"));
       await subject.closeIdleProcess(session);
       expect(await engine().resourceUsage(session)).toBeNull();
     });
