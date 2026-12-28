@@ -49,7 +49,6 @@ from lib.factory_client.generated_models import (
     WorkspaceTargets,
 )
 from lib.foundation.git import GitError, git_text
-from lib.foundation.upstream import UpstreamContractError
 
 ENDED_STATES: frozenset[WorkspaceState] = frozenset({"landed", "released"})
 # The factory's job already runs: the state says so, whatever follow-up led to it.
@@ -126,7 +125,7 @@ class WorkspaceReview(BaseModel):
 
 async def list_targets(repo: Path) -> WorkspaceTargets:
     """The branches a workspace of the repository *repo* lies in can start from."""
-    return _validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
+    return factory_cli.validated(WorkspaceTargets, await _call("workspaces.targets", {"repo": str(repo)}))
 
 
 async def open_workspace(
@@ -138,7 +137,7 @@ async def open_workspace(
     params |= {"from": earlier_id} if earlier_id else {}
     asked_at = time.monotonic()
     view = await _call("workspaces.open", params)
-    workspace = _validated(Workspace, view)
+    workspace = factory_cli.validated(Workspace, view)
     sources = await asyncio.to_thread(_answer_sources, workspace.id)
     if sources is not None and _is_still_answered_by(sources, view):
         _remember(_RememberedWorkspace(workspace, sources, asked_at))
@@ -147,12 +146,12 @@ async def open_workspace(
 
 async def list_workspaces() -> list[Workspace]:
     """Every workspace that holds a worktree; landed and released ones are left out."""
-    return _validated(WorkspacesListAnswer, await _call("workspaces.list", {})).workspaces
+    return factory_cli.validated(WorkspacesListAnswer, await _call("workspaces.list", {})).workspaces
 
 
 async def sync_workspace(workspace_id: str) -> RecordedConflict | None:
     """Merge the target into the worktree; the conflict that left."""
-    return _validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
+    return factory_cli.validated(WorkspaceSync, await _call("workspaces.sync", {"id": workspace_id})).conflict
 
 
 async def start_review(workspace_id: str, brief: str) -> Workspace:
@@ -160,7 +159,7 @@ async def start_review(workspace_id: str, brief: str) -> Workspace:
 
     The answer is not `reviewing` when no review started because the last approval still holds.
     """
-    return _validated(Workspace, await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
+    return factory_cli.validated(Workspace, await _call("workspaces.review", {"id": workspace_id, "brief": brief}))
 
 
 async def store_changelog(workspace_id: str, *, text: str | None = None, author_thread_id: str | None = None) -> None:
@@ -173,17 +172,17 @@ async def store_changelog(workspace_id: str, *, text: str | None = None, author_
 async def land_workspace(workspace_id: str, *, skips_gates: bool) -> Workspace:
     """Start the landing; `FactoryBusy`, with nothing changed, while a session's turn runs in the worktree."""
     params = {"id": workspace_id} | ({"skipGates": True} if skips_gates else {})
-    return _validated(Workspace, await _call("workspaces.land", params))
+    return factory_cli.validated(Workspace, await _call("workspaces.land", params))
 
 
 async def rename_workspace(workspace_id: str, branch: str) -> Workspace:
     """Rename the workspace's branch."""
-    return _validated(Workspace, await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
+    return factory_cli.validated(Workspace, await _call("workspaces.rename", {"id": workspace_id, "branch": branch}))
 
 
 async def release_workspace(workspace_id: str) -> Workspace:
     """End the workspace and give its folder back; its work stays on its branch."""
-    return _validated(Workspace, await _call("workspaces.release", {"id": workspace_id}))
+    return factory_cli.validated(Workspace, await _call("workspaces.release", {"id": workspace_id}))
 
 
 async def report_moved_target(repo: str, target: str) -> None:
@@ -229,7 +228,7 @@ async def get_workspace(workspace_id: str) -> Workspace:
     remembered = _remembered_workspaces.pop(workspace_id, None)
     if sources is None or remembered is None or not remembered.holds(sources):
         asked_at = time.monotonic()
-        workspace = _validated(Workspace, await _call("workspaces.get", {"id": workspace_id}))
+        workspace = factory_cli.validated(Workspace, await _call("workspaces.get", {"id": workspace_id}))
         if sources is None:
             return workspace
         remembered = _RememberedWorkspace(workspace, sources, asked_at)
@@ -299,11 +298,3 @@ async def _call(action: str, params: dict[str, Any]) -> Any:  # noqa: ANN401 - t
             case "refused" if exc.detail and "noWorktree" in exc.detail:
                 raise NoWorktreeHere(exc.code, exc.message, exc.detail) from exc
         raise
-
-
-def _validated[Answer: BaseModel](model: type[Answer], answer: object) -> Answer:
-    """The factory's *answer* as *model*."""
-    try:
-        return model.model_validate(answer)
-    except ValidationError as exc:
-        raise UpstreamContractError(f"The factory answered a {model.__name__} of an unknown shape: {exc}") from exc

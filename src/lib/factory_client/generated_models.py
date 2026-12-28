@@ -161,3 +161,78 @@ class GateProgress(AnswerModel):
     tests: GateTests | None
     # What the landing does while no gate runs, e.g. `queued for merge, 2 ahead`.
     status: str | None
+
+
+class RegisteredRepositories(AnswerModel):
+    # Primary checkout paths.
+    repos: list[str]
+
+
+class DuePlan(AnswerModel):
+    plan: str
+    declared: list[str]
+    # Why its start failed; null when it started.
+    error: str | None
+
+
+class DuePlans(AnswerModel):
+    """The answer of `plans.start` when no plan is named."""
+
+    due: list[DuePlan]
+
+
+class ListedTask(AnswerModel):
+    id: str
+
+
+class ListedTasks(AnswerModel):
+    tasks: list[ListedTask]
+
+
+class TaskBranchSettings(AnswerModel):
+    # The branch the task merges into.
+    branch: str
+
+
+class TaskLocation(AnswerModel):
+    """Where a task's code is, of the answer of `tasks.get`."""
+
+    id: str
+    repo: str
+    branch: str
+    state: str | None
+    merged: str | None
+    wave: str | None = None
+    # Null until the task started.
+    settings: TaskBranchSettings | None
+
+
+class TaskDiffBase(AnswerModel):
+    # The commit the diff starts at; absent in an answer of an older release.
+    base: str | None = None
+
+
+class RemovedTask(AnswerModel):
+    # The removed task's id.
+    removed: str
+
+
+class DecisionCard(AnswerModel):
+    title: str
+    text: str | None = None
+    answers: str | None = None
+
+
+class DecisionOnBehalf(AnswerModel):
+    what: str
+    alternative: str | None = None
+
+
+class ListedDecision(AnswerModel):
+    at: str
+    card: DecisionCard | None = None
+    on_behalf: DecisionOnBehalf | None = None
+
+
+class ListedDecisions(AnswerModel):
+    decisions: list[ListedDecision]

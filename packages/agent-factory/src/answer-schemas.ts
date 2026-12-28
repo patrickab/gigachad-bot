@@ -157,6 +157,45 @@ export const gateProgressSchema = obj(
   { description: "How far the gates of a landing or full run are." },
 );
 
+// Of the answers below the backend reads only these fields; each action proves that its answer fits.
+
+export const registeredRepositoriesSchema = obj({ repos: arr(str(), { description: "Primary checkout paths." }) });
+
+const duePlanSchema = obj({
+  plan: str(),
+  declared: arr(str()),
+  error: nullable(str(), { description: "Why its start failed; null when it started." }),
+});
+export const duePlansSchema = obj({ due: arr(duePlanSchema) }, { description: "The answer of `plans.start` when no plan is named." });
+
+const listedTaskSchema = obj({ id: str() });
+export const listedTasksSchema = obj({ tasks: arr(listedTaskSchema) });
+
+const taskBranchSettingsSchema = obj({ branch: str({ description: "The branch the task merges into." }) });
+export const taskLocationSchema = obj(
+  {
+    id: str(),
+    repo: str(),
+    branch: str(),
+    state: nullable(str()),
+    merged: nullable(str()),
+    wave: opt(nullable(str())),
+    settings: nullable(taskBranchSettingsSchema, { description: "Null until the task started." }),
+  },
+  { description: "Where a task's code is, of the answer of `tasks.get`." },
+);
+
+export const taskDiffBaseSchema = obj({
+  base: opt(str({ description: "The commit the diff starts at; absent in an answer of an older release." })),
+});
+
+export const removedTaskSchema = obj({ removed: str({ description: "The removed task's id." }) });
+
+const decisionCardSchema = obj({ title: str(), text: opt(str()), answers: opt(str()) });
+const decisionOnBehalfSchema = obj({ what: str(), alternative: opt(str()) });
+const listedDecisionSchema = obj({ at: str(), card: opt(decisionCardSchema), onBehalf: opt(decisionOnBehalfSchema) });
+export const listedDecisionsSchema = obj({ decisions: arr(listedDecisionSchema) });
+
 /** What Python code reads, by class name. */
 export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   WorkspaceTargets: workspaceTargetsSchema,
@@ -174,6 +213,19 @@ export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   WorkspaceSync: readWorkspaceSyncSchema,
   GateTests: gateTestsSchema,
   GateProgress: gateProgressSchema,
+  RegisteredRepositories: registeredRepositoriesSchema,
+  DuePlan: duePlanSchema,
+  DuePlans: duePlansSchema,
+  ListedTask: listedTaskSchema,
+  ListedTasks: listedTasksSchema,
+  TaskBranchSettings: taskBranchSettingsSchema,
+  TaskLocation: taskLocationSchema,
+  TaskDiffBase: taskDiffBaseSchema,
+  RemovedTask: removedTaskSchema,
+  DecisionCard: decisionCardSchema,
+  DecisionOnBehalf: decisionOnBehalfSchema,
+  ListedDecision: listedDecisionSchema,
+  ListedDecisions: listedDecisionsSchema,
 };
 
 /** The published answer types that have a schema, by type name. */
