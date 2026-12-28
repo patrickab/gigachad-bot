@@ -1,20 +1,15 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { FactoryTask } from "@/lib/domain/factory"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
-import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
+import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 import { fastLaneSections } from "../fastLaneCards"
 
 const NOW_MS = Date.parse("2026-12-16T12:00:00.000Z")
 const DAY_MS = 24 * 60 * 60 * 1000
 const NONE = new Set<string>()
 
-const parsed = parseFactoryAnswer("tasks.list", CAPTURED_TASKS_LIST)
-if (!parsed.ok) throw new Error(parsed.problem)
-const [running, done, waveTask] = parsed.answer.tasks
-
 const task = (id: string, fields: Partial<FactoryTask>, ageDays = 0): FactoryTask =>
-  ({ ...running, id, at: new Date(NOW_MS - ageDays * DAY_MS).toISOString(), ...fields })
+  taskRow({ id, at: new Date(NOW_MS - ageDays * DAY_MS).toISOString(), ...fields })
 const placement = (candidate: FactoryTask) => {
   const { building, landed } = fastLaneSections([candidate], NOW_MS, NONE)
   return { building: building.map((card) => card.id), landed: landed.map((card) => card.id) }
@@ -48,12 +43,13 @@ describe("fastLaneSections", () => {
   })
 
   it("takes title, cost, tier and coder handle from the task", () => {
-    const { landed } = fastLaneSections([done], NOW_MS - 14 * DAY_MS, NONE)
-    expect(landed[0]).toMatchObject({ title: done.title, cost: done.usage?.cost, agent: { handle: `coder:${done.id}`, tier: "big", name: "claude-opus-5-5" } })
+    const done = task("t1", { title: "Merged", state: "done", merged: "abc", agents: { coder: { tier: "big", model: "anthropic/claude-opus-5-5" } } })
+    const { landed } = fastLaneSections([done], NOW_MS, NONE)
+    expect(landed[0]).toMatchObject({ title: "Merged", cost: done.usage?.cost, agent: { handle: "coder:t1", tier: "big", name: "claude-opus-5-5" } })
   })
 
   it("leaves out tasks of a wave", () => {
-    expect(placement({ ...waveTask, at: new Date(NOW_MS).toISOString() })).toEqual({ building: [], landed: [] })
+    expect(placement(task("t1", { wave: "wave1", state: "done", merged: "abc" }))).toEqual({ building: [], landed: [] })
   })
 
   it("hides finished tasks older than 7 days and keeps active ones whatever their age", () => {

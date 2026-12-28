@@ -23,7 +23,7 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
 import { CAPTURED_RELEASE_STATUS } from "@/lib/domain/__tests__/releaseStatusCaptured"
-import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
+import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 import { AgentWindowContext } from "../agentWindow"
 import { FactorySidebar } from "../FactorySidebar"
 import { BrainstormWithPage } from "./brainstormWithPage"
@@ -316,7 +316,7 @@ describe("FactoryBrainstorm overview", () => {
 })
 
 describe("FactorySidebar reads", () => {
-  const [RUNNING_TASK] = CAPTURED_TASKS_LIST.tasks
+  const RUNNING_TASK = taskRow()
   const READS = ["brainstorm.get", "tasks.list", "release.status"]
 
   it("rest while the overview is out of sight; shown again, the last cards stay until the current ones arrive", async () => {

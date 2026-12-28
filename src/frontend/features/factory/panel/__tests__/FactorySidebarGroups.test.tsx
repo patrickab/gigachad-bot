@@ -21,7 +21,7 @@ vi.mock("../planTree", async (importActual) => {
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
 
-import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
+import { taskRow } from "@/lib/domain/__tests__/taskRowSample"
 import { AgentWindowContext } from "../agentWindow"
 import { FactorySidebar } from "../FactorySidebar"
 import { BrainstormWithPage } from "./brainstormWithPage"
@@ -138,9 +138,7 @@ describe("Plans groups", () => {
     const owned = <Item extends { id: string }>(log: { seq: number; items: Item[] }) =>
       ({ ...log, items: log.items.map((item) => ({ ...item, sessions: owners[item.id] })) })
     const { idea: ideas, plan: plans } = BRAINSTORM.logs
-    const [task] = CAPTURED_TASKS_LIST.tasks
-    const fastLaneTask = (id: string, origin: string) =>
-      ({ ...task, id, title: id, origin, wave: null, plan: null, state: "running", interrupted: false })
+    const fastLaneTask = (id: string, origin: string) => taskRow({ id, title: id, origin })
     api.callFactory.mockImplementation(async (action: string) => {
       if (action === "brainstorm.get") return { ...BRAINSTORM, logs: { ...BRAINSTORM.logs, idea: owned(ideas), plan: owned(plans) } }
       if (action === "tasks.list") return { tasks: [fastLaneTask("my-task", "mine"), fastLaneTask("other-task", "other")] }
@@ -163,7 +161,7 @@ describe("Plans groups", () => {
 })
 
 describe("fast-lane cards in the overview", () => {
-  const [RUNNING, DONE] = CAPTURED_TASKS_LIST.tasks
+  const RUNNING = taskRow()
   const NOW = new Date("2026-12-16T12:00:00.000Z")
   const renderBrainstorm = (openAgentWindow = vi.fn()) => render(
     <AgentWindowContext.Provider value={openAgentWindow}>
@@ -188,12 +186,12 @@ describe("fast-lane cards in the overview", () => {
     expect(card).toHaveTextContent("fast lane")
     expect(card).toHaveTextContent("working")
     fireEvent.click(within(card).getByRole("button", { name: /coder/ }))
-    expect(openAgentWindow).toHaveBeenCalledWith(RUNNING.contextHandles.coder)
+    expect(openAgentWindow).toHaveBeenCalledWith(`coder:${RUNNING.id}`)
   })
 
   it("leaves a waiting task's question out of its card and Decide, and lists a merged one under Landed", async () => {
     const waiting = { ...RUNNING, id: "w1", title: "Waits", state: "waiting_answer", question: "Which branch?" }
-    const merged = { ...DONE, at: "2026-12-15T10:00:00.000Z" }
+    const merged = taskRow({ id: "m1", title: "Merged", state: "done", merged: "abc", at: "2026-12-15T10:00:00.000Z" })
     answerWith([waiting, merged])
     renderBrainstorm()
 
@@ -203,7 +201,7 @@ describe("fast-lane cards in the overview", () => {
     expect(screen.queryByRole("button", { name: /Which branch\?/ })).toBeNull()
     const landed = screen.getByRole("region", { name: "Landed" })
     fireEvent.click(within(landed).getByRole("button", { name: /Landed/ }))
-    expect(within(landed).getByRole("group", { name: DONE.title })).toBeInTheDocument()
+    expect(within(landed).getByRole("group", { name: "Merged" })).toBeInTheDocument()
   })
 })
 

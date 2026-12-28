@@ -1,10 +1,9 @@
 // Tests of the factory's analytics page and of its agents table's columns, sorting and cell texts.
-import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type { Insights, RoleSum, SessionFigures, WaveTable, WaveTableRow } from "agent-factory/answers"
 import { UNKNOWN_MARK } from "@/lib/domain/factory"
-import { CAPTURED_INSIGHTS_ALL, CAPTURED_INSIGHTS_WAVE } from "@/lib/domain/__tests__/insightsCaptured"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<(action: string, params: Record<string, unknown>) => Promise<unknown>>() }))
 vi.mock("@/lib/client/api", () => api)
@@ -16,14 +15,30 @@ import { roleSumCellText, sortedWaveRows, waveCellText, waveColumns, type WaveCo
 const SAMPLE_ALL: Insights = { ...ANSWER_SAMPLES.insights, summary: undefined }
 const WAVE_ID = "3f2a91c0-aaaa-4bbb-8ccc-dddddddddddd"
 const SCOUT_OUTLIER = "scout:3f2a91c0-4"
-const SAMPLE_WAVE: Insights = {
-  ...SAMPLE_ALL,
+const ONE_WAVE = {
   scope: { kind: "wave", wave: WAVE_ID, tag: "factory/w1", plan: "agent-factory/waves" },
   waves: 1,
   lanes: [{ agent: "coder:record", role: "coder", name: "feat: record", startMs: 60_000, endMs: 660_000 }],
   trend: null,
   specifications: null,
+} satisfies Partial<Insights>
+const SAMPLE_WAVE: Insights = { ...SAMPLE_ALL, ...ONE_WAVE }
+/** As answered for waves without recorded facts: null wherever the page has to say so, and the coder figures the sample lacks. */
+const UNRECORDED_ALL: Insights = {
+  ...SAMPLE_ALL,
+  facts: { covered: [], uncovered: [WAVE_ID] },
+  context: Object.fromEntries(Object.entries(SAMPLE_ALL.context).map(([role, context]) => [role, { ...context, launch: null }])),
+  runtime: { waves: SAMPLE_ALL.runtime.waves.map((wave) => ({ ...wave, breakdown: null })), total: null },
+  overhead: { ...SAMPLE_ALL.overhead, firstTask: { median: 480_000, waves: [{ wave: WAVE_ID, tag: "factory/w1", ms: 480_000 }] } },
+  parallelism: { ...SAMPLE_ALL.parallelism, waves: SAMPLE_ALL.parallelism.waves.map((wave) => ({ ...wave, codersAverage: 0.9, codersPeak: 3 })) },
+  probes: null,
+  errors: null,
+  specifications: SAMPLE_ALL.specifications!.map((specification) => ({ ...specification, inputs: null, cost: null })),
+  measures: undefined,
+  comparison: undefined,
+  handOvers: undefined,
 }
+const UNRECORDED_WAVE: Insights = { ...UNRECORDED_ALL, ...ONE_WAVE, failures: null }
 const OTHER_WAVE = { wave: "other-wave", tag: "plan/other", figure: "$9.00" }
 const SAMPLE_SUMMARY: Insights = {
   ...SAMPLE_ALL,
@@ -46,7 +61,6 @@ const WAVES = [{ id: WAVE_ID, tag: "factory/w1" }]
 beforeEach(() => {
   api.callFactory.mockReset().mockImplementation(async (_action, params) => (params.wave ? SAMPLE_WAVE : SAMPLE_ALL))
 })
-afterEach(cleanup)
 
 function renderAnalytics(openAgentWindow: ((handle: string) => void) | null = null) {
   return render(
@@ -231,14 +245,14 @@ describe("WaveAnalytics", () => {
   })
 
   it.each([
-    ["all waves", CAPTURED_INSIGHTS_ALL],
-    ["one wave", CAPTURED_INSIGHTS_WAVE],
-  ])("renders the answer captured for %s without a problem line", async (_scope, captured) => {
-    api.callFactory.mockResolvedValue(captured)
+    ["all waves", UNRECORDED_ALL],
+    ["one wave", UNRECORDED_WAVE],
+  ])("renders an answer without recorded facts for %s without a problem line", async (_scope, unrecorded) => {
+    api.callFactory.mockResolvedValue(unrecorded)
     renderAnalytics()
 
     const headline = await screen.findByRole("region", { name: "Headline" })
-    expect(within(headline).getByLabelText("Cost").textContent).toMatch(/^\$\d/)
+    expect(within(headline).getByLabelText("Cost").textContent).toBe("$12.50")
     expect(screen.queryByRole("alert")).toBeNull()
     expect(within(screen.getByRole("region", { name: "What held it up" })).getAllByText("not recorded").length).toBeGreaterThan(0)
   })

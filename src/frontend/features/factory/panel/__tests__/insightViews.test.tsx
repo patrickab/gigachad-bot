@@ -1,13 +1,11 @@
 // Tests of the analytics page's `Insight*` views and the charts they share.
-import { afterEach, describe, expect, it, vi } from "vitest"
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
+import { describe, expect, it, vi } from "vitest"
+import { fireEvent, render, screen, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import type {
   AgentType, ErrorLog, HandOverCounts, InsightLane, Insights, OrchestrationOverhead, ParallelismInsight, ProviderEventKind, RoleContext, RoleWaiting, RuntimeBreakdown,
   SpecificationOutcome, ToolFailures, ToolInputShare,
 } from "agent-factory/answers"
-import { CAPTURED_INSIGHTS_ALL } from "@/lib/domain/__tests__/insightsCaptured"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 import { BlockerViews, ErrorLogView } from "../InsightBlockers"
 import { DistributionChart, NOT_RECORDED, StackedBarChart, TrendChart, type ChartRow, type StackedRow } from "../InsightCharts"
 import { ContextViews } from "../InsightContext"
@@ -19,8 +17,6 @@ import { WaveAnalytics } from "../WaveAnalytics"
 
 const api = vi.hoisted(() => ({ callFactory: vi.fn<() => Promise<unknown>>() }))
 vi.mock("@/lib/client/api", () => api)
-
-afterEach(cleanup)
 
 const formatValue = (value: number) => `${value}s`
 
@@ -372,15 +368,9 @@ describe("SpecificationsTable", () => {
   })
 })
 
-function standstillsOf(answer: unknown) {
-  const parsed = parseFactoryAnswer("insights", answer)
-  if (!parsed.ok) throw new Error(parsed.problem)
-  return parsed.answer.standstills
-}
-
 describe("StandstillViews", () => {
-  it("shows the captured answer's causes with number and time under their plan and week", () => {
-    render(<StandstillViews standstills={standstillsOf(CAPTURED_INSIGHTS_ALL)} />)
+  it("shows the sample answer's causes with number and time under their plan and week", () => {
+    render(<StandstillViews standstills={ANSWER_SAMPLES.insights.standstills} />)
 
     const rows = within(screen.getByRole("table")).getAllByRole("row").slice(1)
     expect(rows.map((row) => [...row.children].map((cell) => cell.textContent))).toEqual([

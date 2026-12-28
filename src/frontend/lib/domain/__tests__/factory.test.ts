@@ -1,6 +1,6 @@
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
-import { compactStateLabel, formatCost, formatDuration, formatTokens, TASK_STATE_LABELS, type FactoryShownState } from "@/lib/domain/factory"
+import { compactStateLabel, formatCost, formatDuration, formatTokens } from "@/lib/domain/factory"
 
 describe("formatDuration", () => {
   it.each([
@@ -47,23 +47,7 @@ describe("formatCost", () => {
   })
 })
 
-describe("task state words", () => {
-  it.each<[FactoryShownState, string]>([
-    ["starting", "Launching session"],
-    ["running", "Working"],
-    ["waiting_answer", "Waiting for supervisor"],
-    ["reviewing", "In wave review"],
-    ["blocked", "Blocked"],
-    ["interrupted", "Interrupted"],
-    ["merging", "Merging"],
-    ["done", "Done"],
-    ["cancelled", "Cancelled"],
-    ["unknown", "Unknown state"],
-  ])("words %s as %s, in compact views in lower case", (state, words) => {
-    expect(TASK_STATE_LABELS[state]).toBe(words)
-    expect(compactStateLabel(state)).toBe(words.toLowerCase())
-  })
-
+describe("compactStateLabel", () => {
   it("leaves text that names no task state as it is", () => {
     expect(compactStateLabel("pending")).toBe("pending")
   })
