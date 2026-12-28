@@ -1,15 +1,5 @@
-// One idea's or plan's document in the Brainstorm panel (contract brainstorm-document): a written page in place of the list.
-// - Header: the title heading with rename/delete (an idea's park toggle), the dot with its state and the card's numbers, an
-//   unstarted plan's approval controls, the card's refusal with Dismiss, then an outline of the tab's headings that jumps to them
-// - A plan has a tablist (PillTabs): Overview and one tab per specification, a done one marked; the open tab is the caller's
-// - Sections follow `documentHeadings` exactly, each under a real heading; nothing is drawn for a section it leaves out
-// - Every editable piece is a card component of ./BrainstormCards with the caller's `actions`, so its refusal lands on the card id
-// - An ended plan that is not loaded is loaded by showing its document (./UnloadedPlan); its waves, points and feedback follow
-// - Points and feedback are read only; tab, drafts and scroll survive a re-read since nothing here is keyed by the answer
-// - The tab panel is keyed by its tab: an open editor ends with its tab, or its draft would be saved into the next specification
-// - Selected text can be asked about or commented on (`Passages`) when the caller names the chat (`discussion`); each tab is a
-//   document of its own, named by its record's id, which the chat's agent can look up
-// Consumes ./brainstormDocument (model, headings) and ./BrainstormCards (record pieces); FactorySidebar.tsx renders it.
+// One idea's or plan's document: its state and texts, edited in place, a plan's with an overview tab and one per specification.
+// Drafts survive a re-read; an open editor ends with its tab. Selected text can be asked about or commented on where a chat is beside it.
 "use client"
 
 import { useId, useState, type ReactNode } from "react"
@@ -35,14 +25,14 @@ import { UnloadedPlan } from "./UnloadedPlan"
 
 const OUTLINE_LINK_CLASS = "rounded text-left text-ink-muted hover:text-ink hover:underline underline-offset-2"
 
-/** The chat beside the document: who gets its comments, and how a question about it is answered. */
+/** The chat a document is discussed with. */
 export interface PlanDiscussion {
-  /** Its composer's `commentStore` recipient. */
+  /** Who gets the comments: its composer's `commentStore` recipient. */
   recipient: string
   renderAsk: (props: AskProps) => ReactNode
 }
 
-/** How the chat's agent knows the shown page: the record's id is what its brainstorm tool takes. */
+/** How the chat's agent is told of the shown page: its brainstorm tool takes the record's id. */
 function pageOf({ card }: BrainstormDocumentModel, specification: SpecificationLine | null) {
   const [key, name] = specification === null
     ? [card.id, `the ${card.kind} "${card.title}" (${card.id})`]
@@ -50,7 +40,6 @@ function pageOf({ card }: BrainstormDocumentModel, specification: SpecificationL
   return { key, name, isReadable: false }
 }
 
-/** Section contents by key; a key the tab's headings leave out is never asked for. */
 type SectionContents = Partial<Record<DocumentSectionKey, ReactNode>>
 
 function DecisionEntry({ decision, prefix = "", actions }: { decision: BrainstormDecision; prefix?: string; actions: OverviewActions }) {
@@ -63,7 +52,6 @@ function DecisionEntry({ decision, prefix = "", actions }: { decision: Brainstor
   )
 }
 
-/** An answered question: its title and text, then each answer's title and text. */
 function AnsweredQuestion({ line, actions }: { line: QuestionLine; actions: OverviewActions }) {
   const entry: RecordEntry = { record: "question", item: line.question }
   return (
@@ -91,7 +79,7 @@ function DocumentLinks({ references, actions }: { references: readonly CardRefer
   ))
 }
 
-/** Another plan's specification: a link to its plan's tab when that plan is known, else its title and texts here. */
+/** A link to the specification in its plan's document; its texts here when that plan is unknown. */
 function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewActions }) {
   const { specification, planId } = line
   const entry: RecordEntry = { record: "specification", item: specification }
@@ -108,7 +96,7 @@ function BuiltOnEntry({ line, actions }: { line: BuiltOnLine; actions: OverviewA
   )
 }
 
-/** A read-only note (point, feedback): its kind, full text, an explanation and a state; an old item may lack any of them. */
+/** A read-only point or feedback; an old one may lack any of its fields. */
 function Note({ kind, text, detail, state }: { kind?: string; text?: string; detail?: string; state?: string }) {
   return (
     <div className="min-w-0">
@@ -183,7 +171,6 @@ function ideaContents(document: IdeaDocument, actions: OverviewActions): Section
   }
 }
 
-/** A specification tab's head: its title with rename/delete, its dot and state, stage and repository. */
 function SpecificationHead({ line, actions }: { line: SpecificationLine; actions: OverviewActions }) {
   const entry: RecordEntry = { record: "specification", item: line.specification }
   return (
@@ -222,7 +209,7 @@ function SpecificationTabs({ document, tab, onSelectTab, idPrefix, panelId }: {
   )
 }
 
-/** The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. */
+/** The document of an idea or plan; `actions` and `refusal` belong to its card. */
 export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
   document: BrainstormDocumentModel
   tab: DocumentTab
@@ -287,6 +274,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
         <>
           <SpecificationTabs document={document} tab={shownTab} onSelectTab={onSelectTab} idPrefix={idPrefix} panelId={panelId} />
           {!document.card.isLoaded && <UnloadedPlan planId={card.id} loadPlan={actions.brainstorm.loadPlan} />}
+          {/* Keyed, or an open editor's draft would be saved into the next specification */}
           <div key={shownTab} role="tabpanel" id={panelId} aria-labelledby={`${idPrefix}-${shownTab}`} className="flex min-w-0 flex-col gap-3">
             {shownSpecification !== null && <SpecificationHead line={shownSpecification} actions={actions} />}
             {sections}

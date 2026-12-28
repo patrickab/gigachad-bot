@@ -1,5 +1,6 @@
 // The two headers that mark every request of the data layer for the performance records.
 // Never import the data layer here: it calls this file, which runs before that is set up.
+import { isPreview } from "@/lib/paths"
 import { tracingInteraction } from "./interactions"
 import { isPressRecent } from "./presses"
 import { isRecording } from "./recording"
@@ -10,8 +11,8 @@ export type Cause = "user" | "background"
 
 export const isAgentBrowser = () => navigator.webdriver || navigator.userAgent.includes("HeadlessChrome")
 
-/** A preview (the only app served under a base path) or a browser an agent drives. */
-export const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || isAgentBrowser()
+/** A preview or a browser an agent drives. */
+export const isUnwatched = () => isPreview() || isAgentBrowser()
 
 /** Whether what the page does now counts as caused by the user: an interaction runs or a press was just now. */
 export function currentCause(): Cause {

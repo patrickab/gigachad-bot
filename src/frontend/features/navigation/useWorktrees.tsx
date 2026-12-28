@@ -1,13 +1,12 @@
-// Git worktrees of the mounted roots: listing, switching, creating and removing them, with their questions.
-// - The selection per mount lives in localStorage; useCodeMounts keys the mount tree request with it
-// - The mounts are known only from that tree's answer, so the request's worktrees must not depend on them
+// The "Worktrees" folder of each mounted git clone: lists, switches, creates and removes its worktrees.
 "use client"
 
 import { useState } from "react"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
 import { InlineConfirm } from "@/components/ui/InlineConfirm"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { WorktreesIcon } from "@/components/ui/WorktreesIcon"
-import { useQuietResourceFamily } from "@/hooks/useResource"
+import { useQuietResourceFamilyState } from "@/hooks/useResource"
 import { useStoredJson } from "@/hooks/useStoredJson"
 import {
   ApiError, createWorktree, deleteWorktreeBranch, openDefaultWorktree, removeWorktree, revalidateMounts,
@@ -19,7 +18,6 @@ import { errorMessage } from "@/lib/utils"
 
 const ACTIVE_STORAGE_KEY = "active_worktrees"
 
-/** Error line with a Dismiss button, shown under a worktree row. */
 function DismissibleError({ message, onDismiss }: { message: string; onDismiss: () => void }) {
   return <p role="alert" className="flex items-center gap-1 py-0.5 text-[11px] text-danger">
     <span className="min-w-0 flex-1">{message}</span>
@@ -27,7 +25,7 @@ function DismissibleError({ message, onDismiss }: { message: string; onDismiss: 
   </p>
 }
 
-/** Stored mount to worktree map with only its string entries, empty when missing or not an object. */
+/** The stored selection, the worktree by its mount, without entries of another shape. */
 function parseActive(raw: unknown): Record<string, string> {
   if (typeof raw !== "object" || raw === null || Array.isArray(raw)) return {}
   return Object.fromEntries(Object.entries(raw).filter((entry): entry is [string, string] => typeof entry[1] === "string"))
@@ -63,13 +61,12 @@ function worktreeStatus(worktree: Worktree): string | undefined {
   return parts.length ? parts.join(" ") : undefined
 }
 
-/** Worktrees of every clone mount: which one each mount shows, and its sidebar "Worktrees" folder. Every tab shares the lists. */
+/** The selected worktrees and the sidebar's "Worktrees" folder of each of the `mounts`. */
 export function useWorktrees(mounts: string[]) {
   const [active, updateActive] = useStoredJson(ACTIVE_STORAGE_KEY, parseActive)
   const keyOf = (mount: string) => worktreesKey(mount, active[mount])
-  // A mount whose worktrees fail to load shows no "Worktrees" folder, the next tab switch tries again.
-  const loaded = useQuietResourceFamily(worktreesResource, mounts.map(keyOf))
-  // The list read for another checkout replaces the shown one once it arrives, so picking a worktree never empties the folder.
+  const { values: loaded, errors } = useQuietResourceFamilyState(worktreesResource, mounts.map(keyOf))
+  // The list of another checkout replaces the shown one only once it arrives, so picking a worktree never empties the folder
   const [shownLists, setShownLists] = useState<Record<string, WorktreeList | undefined>>({})
   const lists = Object.fromEntries(mounts.map((mount) => [mount, loaded[keyOf(mount)] ?? shownLists[mount]]))
   if (mounts.some((mount) => lists[mount] !== shownLists[mount])) setShownLists(lists)
@@ -92,7 +89,7 @@ export function useWorktrees(mounts: string[]) {
   /** Select a checkout that may be new to the shown list, once a list holding it is read. */
   const readThenSelect = async (mount: string, path: string) => {
     const checkout = path === mount ? null : path
-    // A failed read keeps the shown list, the next tab switch tries again.
+    // The folder shows the failure once the checkout is selected
     await worktreesResource(worktreesKey(mount, checkout ?? undefined)).load().catch(() => {})
     setActive(mount, checkout)
   }
@@ -153,14 +150,22 @@ export function useWorktrees(mounts: string[]) {
     {current.error && <DismissibleError message={current.error} onDismiss={finish} />}
   </>
 
+  /** The folder of `mount`, null for one that is no git clone and until its worktrees are read. */
   const folder = (mount: string): FileTreeItem<string> | null => {
     const list = lists[mount]
-    if (!list?.is_clone) return null
+    const key = keyOf(mount)
+    const readError = loaded[key] ? undefined : errors[key]
+    const row = {
+      id: `worktrees:${mount}`, label: "Worktrees", icon: WorktreesIcon, type: "folder" as const,
+      detail: readError && <ErrorText className="py-0.5 text-[11px]">Could not read the worktrees: {readError}</ErrorText>,
+    }
+    if (!list) return readError ? row : null
+    if (!list.is_clone) return null
     const current = shown(mount)
     const base = list.default_base
     const defaultBranch = list.default_branch
     const defaultCheckout = list.worktrees.find((worktree) => worktree.branch === defaultBranch)
-    // Only the clone, the shown checkout and worktrees mounted on their own: agent worktrees would bury them.
+    // The worktrees of agents are left out: there are so many that they would bury the user's own
     const listed = list.worktrees.filter((worktree) =>
       worktree.is_main || worktree === defaultCheckout || worktree.path === current?.path || mounts.includes(worktree.path))
     const children: FileTreeItem<string>[] = listed
@@ -179,7 +184,7 @@ export function useWorktrees(mounts: string[]) {
       detail: defaultError?.mount === mount ? <DismissibleError message={defaultError.error} onDismiss={() => setDefaultError(null)} /> : undefined,
     })
     return {
-      id: `worktrees:${mount}`, label: "Worktrees", icon: WorktreesIcon, type: "folder",
+      ...row,
       meta: current && <span aria-label={`Selected checkout: ${current.branch ?? baseName(current.path)}`} className="max-w-28 truncate text-ink-faint">
         {current.branch ?? baseName(current.path)}
       </span>,
@@ -195,7 +200,7 @@ export function useWorktrees(mounts: string[]) {
     }
   }
 
-  /** Stored worktree selections, for the file tree request: the server ignores those no mount has. */
+  // Not limited to `mounts`: those are known only from the answer to the request that names these worktrees
   const activeWorktrees = Object.values(active)
 
   return { activeWorktrees, folder }

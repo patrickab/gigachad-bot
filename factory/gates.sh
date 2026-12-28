@@ -448,6 +448,8 @@ set_reached_steps() {
         # The cases the frontend's and the Python tests share.
         src/frontend/lib/__tests__/*Cases.json) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
+        # The cases of note links, which a frontend test reads too.
+        genai-host/test/noteLinkCases.json) reached_steps="types frontend genai-host" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
@@ -457,9 +459,13 @@ set_reached_steps() {
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
+        # The frontend's reasoning selector is tested against these cases too.
+        packages/completion-bridge/test/reasoningLevelCases.json) reached_steps="packages types genai-host frontend" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
+        # The frontend's diagramGraph.test.ts compares its frame sizes with the service's.
+        src/c4/layout.ts) reached_steps="types c4 python frontend" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
@@ -571,9 +577,9 @@ if [[ $changed_mode -eq 1 ]]; then
             type_projects=()
             # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
             grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(genai-host|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
-            # The extensions compile against genai-host's packages and types.
-            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
+            # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
+            grep -qE '^(genai-host|pi-extensions|packages)/|^perf/.*\.(ts|json)$' <<<"$paths" &&
+                type_projects+=(genai-host pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()

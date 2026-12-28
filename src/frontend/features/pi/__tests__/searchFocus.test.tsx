@@ -1,6 +1,3 @@
-// Enter, Shift+Enter and Escape drive the thread search hit bar from the page, never from a field or without a search;
-// stepping wraps over the hits of the thread's turns. In a loaded transcript one picked hit steps through every shown match,
-// and a pick the transcript does not show scrolls to its turn.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen } from "@testing-library/react"
 import type { ThreadItem } from "@/lib/client"
@@ -124,7 +121,6 @@ describe("searching a loaded transcript", () => {
   ]
   const LINK_ITEMS: ThreadItem[] = [user("u4", "where"), assistant("a4", "see [this page](https://example.com/frog)"), user("u5", "thanks")]
 
-  /** What was scrolled into view, in order. */
   let scrolled: Element[] = []
   beforeEach(() => {
     scrolled = []

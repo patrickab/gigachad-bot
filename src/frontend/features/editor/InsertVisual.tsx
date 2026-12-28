@@ -1,7 +1,5 @@
-// The picker that puts a saved visual (`VisualActions.tsx`) into the text being edited: a plot as a still image, a diagram or mind map as its Markdown or, in LaTeX, as an image.
-// - Offers the visuals of the text's project and the global ones; without a project those of all projects
-// - The host loads or stores the visual and inserts it. Both take a while: it checks afterwards that its text is still the one shown
-// - One insertion at a time: the control is disabled while one runs
+// The picker of saved plots and diagrams to insert into the edited text: those of its project and the global ones,
+// without a project those of all projects.
 "use client"
 
 import { useState } from "react"
@@ -17,19 +15,17 @@ const NO_DOCUMENTS: ProjectDocument[] = []
 interface InsertVisualProps {
   /** The project of the edited text, null for one outside any. */
   projectSlug: string | null
-  /** Stores the plot at `path` as an image and inserts it. */
+  // Both take a while: check afterwards that the edited text is still the one shown
   onPlot: (path: string) => Promise<void>
-  /** Inserts the diagram at `path` (`loadDiagram`). */
   onDiagram: (path: string) => Promise<void>
   onError: (cause: unknown) => void
 }
 
-/** A saved diagram's fence, without the heading a Mermaid document starts with. */
+/** The diagram's fence alone, without the heading a Mermaid document starts with. */
 export function fenceOf(markdown: string): string {
   return /^(`{3,})(?:mermaid|markmap)[\s\S]*?^\1[ \t]*$/m.exec(markdown)?.[0] ?? markdown.trim()
 }
 
-/** The Markdown of the saved diagram at `path`. */
 export async function loadDiagram(path: string): Promise<string> {
   return fenceOf(await loadFileViewerText(path))
 }

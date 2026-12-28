@@ -1,5 +1,4 @@
-// The presentation window page (`/present?pdf=…&role=…&channel=…`) the LaTeX workbench's Present button opens.
-// - Installs the data layer's platform at module load; the viewer loads client-only (react-pdf, pdf.js)
+// The presentation window the LaTeX workbench's Present button opens: `/present?pdf=<url>&role=audience|presenter&channel=<id>`.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -19,7 +18,6 @@ const PresentationWindow = dynamic(
 
 const subscribeNever = () => () => {}
 
-/** A presentation window the LaTeX workbench's Present button opens: `/present?pdf=<url>&role=audience|presenter&channel=<id>`. */
 export default function PresentPage() {
   const search = useSyncExternalStore(subscribeNever, () => window.location.search, () => null)
   const params = search === null ? null : parsePresentQuery(search)

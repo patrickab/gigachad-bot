@@ -1,4 +1,4 @@
-// Git marks of changed files and their folders under the mounted roots, following every change of their git state.
+// Tells the sidebar which files and folders of the mounted roots git sees as changed.
 "use client"
 
 import { useEffect, useState } from "react"
@@ -12,8 +12,8 @@ type Marks = ReadonlyMap<string, GitMark>
 const isSame = (a: Marks | undefined, b: Marks) => a?.size === b.size && [...a].every(([path, mark]) => b.get(path) === mark)
 
 async function readMarks(root: string): Promise<Marks> {
-  // An async wrapper turns a synchronous failure into the same "no marks" as a rejected read
-  const result = await (async () => fetchRootDiffFiles(root, false))().catch(() => null)
+  // Also refused for a root that is no git repository
+  const result = await fetchRootDiffFiles(root, false).catch(() => null)
   const marks = new Map<string, GitMark>()
   for (const file of result?.files ?? []) {
     const path = `${root.replace(/\/+$/, "")}/${file.path}`
@@ -24,10 +24,10 @@ async function readMarks(root: string): Promise<Marks> {
 }
 
 /**
- * Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one.
- * - Reads when `active` turns true (the sidebar opens), a root again whenever its state changes on disk, all when the window regains focus; nothing while the page is hidden
+ * The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
+ *
+ * - Follows changes on disk while `active` and the page is visible
  * - A root that is no git repository or cannot be read has no marks
- * Returns `markOf(path)`: the mark of a file or folder, undefined when clean.
  */
 export function useGitStatus(roots: readonly string[], active: boolean): (path: string) => GitMark | undefined {
   const [marksByRoot, setMarksByRoot] = useState<ReadonlyMap<string, Marks>>(new Map())
@@ -39,14 +39,14 @@ export function useGitStatus(roots: readonly string[], active: boolean): (path: 
     if (!isReading) return
     const watchedRoots = rootsKey.split("\n")
     let isCurrent = true
-    let started = 0
-    const shown = new Map<string, number>()
+    let startedReads = 0
+    const shownReadByRoot = new Map<string, number>()
     const read = async (root: string) => {
-      const own = ++started
+      const ownRead = ++startedReads
       const marks = await readMarks(root)
-      // A slower earlier read must not bring back what a later one no longer found
-      if (!isCurrent || own < (shown.get(root) ?? 0)) return
-      shown.set(root, own)
+      const isOvertaken = ownRead < (shownReadByRoot.get(root) ?? 0)
+      if (!isCurrent || isOvertaken) return
+      shownReadByRoot.set(root, ownRead)
       setMarksByRoot((previous) => isSame(previous.get(root), marks) ? previous : new Map(previous).set(root, marks))
     }
     const readAll = () => watchedRoots.forEach((root) => void read(root))
@@ -59,6 +59,6 @@ export function useGitStatus(roots: readonly string[], active: boolean): (path: 
       window.removeEventListener("focus", readAll)
     }
   }, [isReading, rootsKey])
-  // Of the shown roots only: one that was removed keeps its marks unread
+  // Marks of a root that was removed stay in the state
   return (path) => roots.map((root) => marksByRoot.get(root)?.get(path)).find((mark) => mark !== undefined)
 }

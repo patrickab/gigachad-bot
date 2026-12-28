@@ -1,6 +1,8 @@
-// The layout of the phone UI under `/m`: a phone viewport drawn edge to edge, and what installs `/m` to the home screen.
-// Pages render in the browser only; the app without a server address shows the prompt for one instead.
+// The layout of the phone UI under `/m`: an edge-to-edge phone viewport, installable to the home screen. Its pages render in
+// the browser only, and ask for the server address first where the app has none.
+// - No service worker on purpose: the export changes with every deploy and a cache would serve stale code
 import type { Metadata, Viewport } from "next"
+import { MobileClient } from "@/features/mobile/MobileClient"
 import { BrowserOnly } from "@/features/mobile/ui"
 import { ServerAddressGate } from "@/features/settings/ServerAddress"
 import type { ReactNode } from "react"
@@ -25,5 +27,5 @@ export const viewport: Viewport = {
 }
 
 export default function MobileLayout({ children }: { children: ReactNode }) {
-  return <BrowserOnly><ServerAddressGate>{children}</ServerAddressGate></BrowserOnly>
+  return <MobileClient><BrowserOnly><ServerAddressGate>{children}</ServerAddressGate></BrowserOnly></MobileClient>
 }

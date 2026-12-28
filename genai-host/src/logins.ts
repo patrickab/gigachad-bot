@@ -1,20 +1,6 @@
 /**
- * The one sign-in flow for everything that needs a login (contracts sign-in, genai-host-routes). It knows no service:
- * each login kind (`LoginKind` of harness-bridge) lists its logins and signs in and out.
- *
- * - `GET /logins?kind=` -> `Login[]`; `POST /logins/sign-in` `{login, method}` -> `SignInFlow`;
- *   `GET` and `DELETE /logins/sign-in/{flow}`; `POST /logins/sign-in/{flow}/answer` `{question, value}` -> `SignInFlow`;
- *   `POST /logins/sign-out` `{login}`. An error answers `{error}`
- * - Served behind the full token by `server.ts`; `/logins/renew` is not of this module
- *
- * State: the flows, in memory only. An ended one is forgotten after `ENDED_FLOW_KEPT_MS`, one nobody completes ends
- * after `FLOW_LIMIT_MS`, so that it does not listen for a browser forever.
- *
- * Invariants:
- * - An answer goes to the kind that asked and is kept nowhere: no route, log or error holds one. Errors of a kind other
- *   than `SignInRefused` are therefore neither shown nor logged with their text
- * - One running flow per login: a new one starts its kind only after the older one has ended, so both never listen on
- *   the same port
+ * The `/logins` routes: list the logins of every login kind, sign in through a flow of questions, and sign out.
+ * Flows live in memory only, one running per login, and what the owner enters appears in no answer or log.
  */
 import { randomUUID } from "node:crypto";
 import {
@@ -55,10 +41,8 @@ class RouteError extends Error {
   }
 }
 
-/** One sign-in from its start to its end. */
 class Flow {
   readonly id = randomUUID();
-  /** Resolves when the kind has ended, however it did. */
   readonly ended: Promise<void>;
   state: SignInFlow["state"] = "running";
   private readonly abort = new AbortController();
@@ -72,7 +56,7 @@ class Flow {
     this.ended = this.run(signIn);
   }
 
-  /** Resolves once the kind has ended; a login it had already stored by then stays, and the flow is `done`. */
+  /** Resolves once the kind has ended; a login it had already stored by then stays, and the flow ends `done`. */
   cancel(): Promise<void> {
     this.abort.abort(new SignInCancelled());
     return this.ended;
@@ -102,6 +86,7 @@ class Flow {
     } catch (failure) {
       const cause: unknown = signal.aborted ? signal.reason : failure;
       this.state = cause instanceof SignInCancelled ? "cancelled" : "failed";
+      // Another error's text can quote a file or a reply that holds a login
       if (this.state === "failed") this.error = cause instanceof SignInRefused ? cause.message : UNEXPECTED_FAILURE;
     } finally {
       clearTimeout(limit);
@@ -146,7 +131,7 @@ class Flow {
 }
 
 export type Logins = {
-  /** The answer to a request for one of the paths above, undefined for any other path. */
+  /** Undefined for a path it does not serve. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
 };
 
@@ -155,7 +140,6 @@ type Handler = (request: Request, url: URL, flowId: string) => Promise<Response>
 export function createLogins(kinds: LoginKind[]): Logins {
   const flows = new Map<string, Flow>();
 
-  /** The login with its kind and its name there; 404 when no kind lists it. */
   async function findLogin(id: string): Promise<{ kind: LoginKind; name: string; login: Login }> {
     const kind = kinds.find((candidate) => id.startsWith(`${candidate.kind}:`));
     const login = (await kind?.list())?.find((candidate) => candidate.id === id);
@@ -183,6 +167,7 @@ export function createLogins(kinds: LoginKind[]): Logins {
     if (!method) throw new RouteError(400, `${login.label} does not offer this way to sign in`);
 
     const older = [...flows.values()].filter((flow) => flow.login === login.id && flow.state === "running");
+    // The new flow waits for the older ones: two flows of one login would listen on the same port
     const olderEnded = Promise.all(older.map((flow) => flow.cancel()));
     const flow = new Flow(login.id, async (interaction) => {
       await olderEnded;
@@ -245,10 +230,10 @@ export function createLogins(kinds: LoginKind[]): Logins {
   };
 }
 
-/** The named fields of a JSON body, each a string; 400 otherwise, without quoting the body. */
 async function stringFields<Name extends string>(request: Request, names: Name[]): Promise<Record<Name, string>> {
   const body = asRecord(await request.json().catch(() => undefined));
   const areStrings = names.every((name) => typeof body[name] === "string");
+  // The refusal must not quote the body, which can hold a secret
   if (!areStrings) throw new RouteError(400, `The body must be JSON with the texts ${names.join(" and ")}`);
   return body as Record<Name, string>;
 }

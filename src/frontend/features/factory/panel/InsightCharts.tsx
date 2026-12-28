@@ -1,44 +1,34 @@
-// Graphical charts for the factory's analytics page: horizontal bars, bars switchable to box plots, stacked bars and a small trend.
-// - Knows nothing of the factory's insights answer: the Analytics views map it onto rows and points (contracts insights-ui, insights-metrics-ui)
-// - A null value is unknown: it reads "unknown" ("not recorded" in the stacked chart and the newer views) and never draws as a 0 bar or a 0 point
-// - Stacked segments are told apart by ink tone, assigned per segment key in order of first appearance; twelve tones, repeating beyond twelve keys
-// - Drawn with sized elements and SVG in ink tones only; words in Outfit, figures in JetBrains Mono with tabular digits
+// Charts for the factory's analytics page: horizontal bars, box plots, stacked bars and a small trend, in ink tones.
+// A null value reads "unknown" ("not recorded" in the stacked chart) and never draws as 0.
 "use client"
 
 import { useState, type ReactNode } from "react"
 import { cn } from "@/lib/utils"
 
-/** What a box plot draws; the factory's `FiveNumbers` is assignable to it. */
 export interface BoxSummary { min: number; q1: number; median: number; q3: number; max: number }
-/** A marked point (an outlier of the answer, above its role's threshold); `onSelect` opens its agent page. */
 export interface ChartPoint { key: string; label: string; value: number; onSelect?: () => void }
-/** One row of a horizontal chart. value null: unknown, shown as the word "unknown", never as a 0 bar. */
 export interface ChartRow { key: string; label: string; value: number | null; distribution?: BoxSummary | null; outliers?: ChartPoint[] }
 
 interface ChartProps { title: string; rows: ChartRow[]; formatValue: (value: number) => string }
 interface TrendPoint { key: string; label: string; value: number | null }
 
 export interface StackedSegment { key: string; label: string; value: number }
-/** segments null: not recorded, drawn as no bar. figure: the text right of the bar (e.g. a cache share); a null-segments row without one shows NOT_RECORDED. */
+/** `figure` is the text right of the bar. */
 export interface StackedRow { key: string; label: string; segments: StackedSegment[] | null; figure?: string }
 
-/** The word every new view shows for a null figure. */
 export const NOT_RECORDED = "not recorded"
 
-/** `format(value)`, or NOT_RECORDED for null. */
 export function formatRecorded(value: number | null, format: (value: number) => string): string {
   return value === null ? NOT_RECORDED : format(value)
 }
 
-/** The label for `key`; a key without one keeps its raw name. */
+/** A key without a label keeps its raw name. */
 export const labelOf = (labels: Record<string, string>, key: string): string => labels[key] ?? key
 
-/** The present entries of a partial record (the answer's per-role figures), in the answer's key order. */
 export function presentEntries<K extends string, V>(record: Partial<Record<K, V>>): [K, V][] {
   return Object.entries(record).filter((entry) => entry[1] !== undefined) as [K, V][]
 }
 
-/** 0..1 as a whole percent, e.g. 0.42 -> "42%". */
 export const formatShare = (share: number): string => `${Math.round(share * 100)}%`
 
 const UNKNOWN = "unknown"
@@ -52,7 +42,6 @@ const TREND_WIDTH = 240
 const TREND_HEIGHT = 48
 const TREND_INSET = 4
 
-/** Horizontal bars, lengths relative to the largest known value of its rows. */
 export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode {
   return (
     <ChartFrame title={title}>
@@ -61,8 +50,7 @@ export function BarChart({ title, rows, formatValue }: ChartProps): ReactNode {
   )
 }
 
-/** Bars by default; one toggle in its title row switches this chart alone to horizontal box plots on one axis shared by its rows,
- *  whiskers at min/max, outliers as points on them. A row whose distribution is null or absent shows "unknown" in box mode. */
+/** Bars, switchable to box plots on one shared axis: whiskers at min and max, outliers as points. */
 export function DistributionChart({ title, rows, formatValue }: ChartProps): ReactNode {
   const [isBoxMode, setBoxMode] = useState(false)
   const toggle = (
@@ -82,7 +70,7 @@ export function DistributionChart({ title, rows, formatValue }: ChartProps): Rea
   )
 }
 
-/** A small chart of one value per point in time, oldest first; a null value is a gap, never 0. */
+/** `points` come oldest first; a null value is a gap. */
 export function TrendChart({ title, points, formatValue }: { title: string; points: TrendPoint[]; formatValue: (value: number) => string }): ReactNode {
   const knownValues = points.flatMap((point) => (point.value === null ? [] : [point.value]))
   const latestKnown = [...points].reverse().find((point) => point.value !== null)
@@ -124,8 +112,7 @@ export function TrendChart({ title, points, formatValue }: { title: string; poin
   )
 }
 
-/** Horizontal stacked bars; a row's length is its segments' sum relative to the largest row sum.
- *  A legend names the segments, hover on a segment shows its label and formatted value. */
+/** A row's length is its segments' sum relative to the largest row sum. */
 export function StackedBarChart({ title, rows, formatValue, note }: {
   title: string
   rows: StackedRow[]
@@ -172,7 +159,6 @@ export function StackedBarChart({ title, rows, formatValue, note }: {
   )
 }
 
-/** Each segment key once, in order of first appearance across the rows. */
 function segmentLegend(rows: StackedRow[]): { key: string; label: string }[] {
   const legend = new Map<string, string>()
   for (const segment of rows.flatMap((row) => row.segments ?? [])) {
@@ -281,7 +267,6 @@ function OutlierPoint({ point, leftPercent, formatValue }: { point: ChartPoint; 
   )
 }
 
-/** One axis for every box and outlier of the rows; null when no row has a distribution. */
 function sharedAxis(rows: ChartRow[]): { start: number; end: number; toPercent: (value: number) => number } | null {
   const drawnValues = rows.flatMap((row) => {
     if (!row.distribution) return []
@@ -296,7 +281,6 @@ function sharedAxis(rows: ChartRow[]): { start: number; end: number; toPercent: 
   return { start, end, toPercent }
 }
 
-/** Runs of consecutive known points; a null point ends a run, so the line breaks there. */
 function knownSegments(points: TrendPoint[]): { point: TrendPoint; index: number; value: number }[][] {
   const segments: { point: TrendPoint; index: number; value: number }[][] = []
   let currentSegment: { point: TrendPoint; index: number; value: number }[] = []
@@ -312,7 +296,6 @@ function knownSegments(points: TrendPoint[]): { point: TrendPoint; index: number
   return segments
 }
 
-/** Point index and value to SVG coordinates; an unknown point keeps its slot on the x axis. */
 function trendScale(pointCount: number, knownValues: number[]) {
   const lowest = Math.min(...knownValues)
   const highest = Math.max(...knownValues)

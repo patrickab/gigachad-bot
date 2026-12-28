@@ -7,7 +7,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { SidePanel, SidePanelScroll } from "@/components/ui/SidePanel"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useEscapeWithin } from "@/hooks/useEscapeLayer"
-import { cn, isTerminalKeyEvent } from "@/lib/utils"
+import { cn, isKeyOwnedByTarget } from "@/lib/utils"
 
 const SIDE_PANEL_MIN_BOX_PX = 672
 const PANEL_WIDTH_PX = 320
@@ -88,7 +88,7 @@ export function DiagramDetails({ children, details, title, actions, onClose, lab
   const panelRoom = isSheet ? { height: isOpen ? sheetHeight : 0 } : { width: isOpen ? PANEL_ROOM_PX : 0 }
 
   const closeOnEscape = (event: KeyboardEvent) => {
-    const isHandledInside = event.defaultPrevented || event.nativeEvent.isComposing || isTerminalKeyEvent(event.nativeEvent)
+    const isHandledInside = event.defaultPrevented || event.nativeEvent.isComposing || isKeyOwnedByTarget(event.nativeEvent)
     if (event.key !== "Escape" || !isOpen || isHandledInside) return
     event.preventDefault()
     event.stopPropagation()

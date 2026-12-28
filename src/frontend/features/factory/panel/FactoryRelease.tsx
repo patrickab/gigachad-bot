@@ -1,15 +1,5 @@
-// The factory overview's release indicator: whether the running factory is behind its repository's master, and promoting it.
-// - Reads `release.status` of `FACTORY_REPO` once shown and after factory notices of topic `release`, at most every 30 s:
-//   each read starts a factory process
-// - While a promotion runs, its notices are read without that rest, and a slow repeat covers a killed promotion, which
-//   writes nothing
-// - Reads nothing while `isShown` is false: a hidden overview keeps the row mounted, a collapsed one even its width
-// - `FactoryReleaseRow` wraps the sidebar's tab row: a warm tint and the promote button only while behind or promoting;
-//   otherwise it renders the row exactly as before
-// - The button promotes only when the status says `canPromote`; else its tooltip says why. A refused promotion, a failed
-//   one (with its log path) and a status that cannot be read are shown, never dropped
-// - The outcome of a promotion shows only for one this panel watched run (it saw it running or started it)
-// - Consumes `useFactoryRead` and `callFactory("release.promote")`; rendered by ./FactorySidebar
+// The factory overview's release indicator: whether the running factory is behind its repository's master, and the button that promotes it.
+// A promotion's outcome shows only if this panel started it or saw it run.
 "use client"
 
 import { useCallback, useId, useState, type ReactNode } from "react"
@@ -40,30 +30,29 @@ function promotionBlocker(status: FactoryReleaseStatus): string | null {
   return "The factory refuses a promotion now"
 }
 
-/** The latest `release.status`, kept current while shown, and the promotion this panel started or saw running. */
+const lastStartOf = (status: FactoryReleaseStatus) => status.lastPromotion?.startedAt ?? ""
+
+/** The latest release status, kept current while shown, and whether the promotion this panel watches has ended. */
 function useReleaseStatus(isShown: boolean) {
   const isTabActive = useTabActive()
-  /** `isUnfinished` of the last render: the declared read, which comes before the status, rests by it. */
-  const [wasUnfinished, setWasUnfinished] = useState(false)
-  const declared = FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO, wasUnfinished)
-  const { answer: status = null, error: problem, refresh } = useFactoryRead(declared, { isShown })
   /** `startedAt` of the watched promotion, "" without one. */
   const [watchedStart, setWatchedStart] = useState("")
+  const isReadBeforeWatchedStart = (read: FactoryReleaseStatus) => lastStartOf(read) < watchedStart
+  const isPromotionUnfinished = (read: FactoryReleaseStatus) => read.promoting || isReadBeforeWatchedStart(read)
+  const { answer: status = null, error: problem, refresh } = useFactoryRead(
+    FACTORY_VIEWS.releaseIndicator.status(FACTORY_REPO), { isShown, isUrgent: isPromotionUnfinished },
+  )
+  if (status?.promoting && lastStartOf(status) > watchedStart) setWatchedStart(lastStartOf(status))
 
-  const lastStart = status?.lastPromotion?.startedAt ?? ""
-  const isPromoting = status?.promoting ?? false
-  if (isPromoting && lastStart > watchedStart) setWatchedStart(lastStart)
-
-  // Read before the watched promotion started: polling begins with a read, so a click on the button needs none of its own
-  const isStatusOutdated = lastStart < watchedStart
-  const isUnfinished = isPromoting || isStatusOutdated
-  if (isUnfinished !== wasUnfinished) setWasUnfinished(isUnfinished)
+  const isStatusOutdated = status !== null && isReadBeforeWatchedStart(status)
+  const isUnfinished = status !== null && isPromotionUnfinished(status)
+  // A killed promotion sends no notice. Polling begins with a read, which also shows a promotion just started
   usePolling(refresh, { intervalMs: RUNNING_FALLBACK_MS, active: isShown && isTabActive && isUnfinished })
-  const hasWatchedOutcome = watchedStart !== "" && !isPromoting && !isStatusOutdated
+  const hasWatchedOutcome = watchedStart !== "" && !isUnfinished
   return { status, problem, isStatusOutdated, hasWatchedOutcome, setWatchedStart }
 }
 
-/** The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master. */
+/** `children` as a row, tinted and with a promote button while the factory is behind its master. */
 export function FactoryReleaseRow({ isShown, children }: {
   /** False while mounted but hidden: the release status is then not read. */
   isShown: boolean
@@ -95,7 +84,7 @@ export function FactoryReleaseRow({ isShown, children }: {
   )
 }
 
-/** The reload-style button promoting the release; its tooltip lists the commits waiting and why it is disabled. */
+/** Its tooltip lists the commits waiting and why it is disabled. */
 function PromoteButton({ status, isStarting, onPromote }: { status: FactoryReleaseStatus; isStarting: boolean; onPromote: () => void }) {
   const tooltipId = useId()
   const blocker = isStarting ? "The promotion is starting" : promotionBlocker(status)

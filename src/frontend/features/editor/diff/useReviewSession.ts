@@ -1,20 +1,17 @@
-// A diff's review session: persisted line notes, the open draft, and delivery of the formatted review to a target or the clipboard.
-// - The target is the caller's: the factory task view sends `tasks.message`, an agent thread target posts it to the thread
-// - A sent review clears the notes it sent; a clipboard copy keeps them
+// A diff's review session: the pending comments, the open draft, and sending them to a receiver or the clipboard.
 import { useMemo, useState } from "react"
 import { copyText } from "@/lib/copyText"
 import type { RootDiffFiles } from "@/lib/domain/files"
 import { errorMessage } from "@/lib/utils"
-import { formatReview, useReviewNotes, type NoteAnchor, type ReviewNote } from "./review"
+import { formatReview, type NoteAnchor, type ReviewNote, type StoredReviewNotes } from "./review"
 import type { FilePatch } from "./useRootDiff"
 
-/** Receivers the user picks among, `send` delivers to `chosen`. */
+/** The receivers the user picks among. */
 export type ReviewTargetChoice = { options: { id: string; label: string }[]; chosen: string; choose: (id: string) => void }
 
-/** Review delivery callback and receiver availability. */
 export type ReviewTarget = { send: (text: string) => Promise<void>; canSend: boolean; choice?: ReviewTargetChoice }
 
-/** New note when noteId is null, otherwise an existing note. */
+/** `noteId` is null for a new note. */
 export type Draft = { anchor: NoteAnchor; noteId: string | null; comment: string }
 
 export type ReviewActions = {
@@ -26,9 +23,8 @@ export type ReviewActions = {
 
 export const NO_NOTES: ReviewNote[] = []
 
-/** Persisted notes of `root`, the open draft, and delivery to `review` or the clipboard. */
-export function useReviewSession(root: string, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>) {
-  const { notes, update: updateNotes } = useReviewNotes(root)
+/** `send` clears the notes it sent to `review`; without `review` it copies them and keeps them. */
+export function useReviewSession({ notes, update: updateNotes }: StoredReviewNotes, review: ReviewTarget | undefined, files: RootDiffFiles["files"], patches: Record<string, FilePatch>) {
   const [draft, setDraft] = useState<Draft | null>(null)
   const [sending, setSending] = useState(false)
   const [sendError, setSendError] = useState("")

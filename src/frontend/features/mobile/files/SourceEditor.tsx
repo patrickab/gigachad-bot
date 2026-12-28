@@ -1,10 +1,5 @@
-// A text file edited in place at phone width: a plain text field with line wrapping, saved by its button.
-// - Follows the file on disk while the user has no unsaved edit; an edit is never overwritten by a change from elsewhere, it
-//   says so and offers the file's version
-// - A save names the text the edit began from: changes in other lines are merged. One in the same lines refuses it with a
-//   message, then a further save keeps the user's text and discarding takes the file's
-// - An unsaved edit is kept per file on the device with the version it began from: leaving the view, going back or a
-//   closed page loses nothing, and coming back restores it
+// A plain text editor of a file, saved by button. It follows the file on disk until the user edits; an unsaved edit stays on
+// the device, and a save merges changes made elsewhere in other lines.
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -56,7 +51,7 @@ export function SourceEditor({ path }: { path: string }) {
   if (loadError) return <EmptyNote>{LOAD_MESSAGES[loadError]}</EmptyNote>
   if (value === null) return <LoadingPlaceholder />
 
-  /** Take the file's version; typing waits for it, an edit made meanwhile would keep the older one. */
+  // Typing waits for the file's version: an edit made meanwhile would keep the older one
   const reread = () => {
     setRereading(true)
     void reload().finally(() => setRereading(false))

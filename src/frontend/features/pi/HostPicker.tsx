@@ -1,8 +1,5 @@
-// The host button (a computer icon) of a new session's composer: every host of the network (`/api/machines/hosts`), this one marked "(current)".
-// - Each host serves its own gigachad and owns its files and threads, so picking one opens its page with a copy of the draft's
-//   text (`lib/hostHandoff`); images stay behind. The desktop app changes its server address instead, its drafts are its own
-// - Hidden without host access and while there is no second host
-// - Also the home of the look all pickers of a new session's composer row share
+// The host button of a new session's composer: opens another host's app with a copy of the draft's text, images stay behind.
+// Also holds the look all pickers of that composer row share.
 "use client"
 
 import { Check, Monitor } from "lucide-react"
@@ -15,18 +12,17 @@ import { handoffUrl } from "@/lib/hostHandoff"
 import { baseName } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 
-/** Trigger and open list of every picker in a new session's composer row. */
 export const COMPOSER_PICKER_TRIGGER_CLASS = "h-8 px-2 text-ink-muted hover:bg-surface-elevated hover:text-ink"
 export const COMPOSER_PICKER_PANEL_CLASS = "w-72 rounded-2xl border-transparent bg-surface shadow-[var(--shadow-md)]"
 
+/** Hidden without host access and while there is no second host. */
 export function HostPicker(props: HostPickerProps) {
   return useHostAccess() ? <HostList {...props} /> : null
 }
 
 interface HostPickerProps {
-  /** The folder picked in the composer; the other host opens its checkout of the same name. */
+  /** The other host opens its checkout of the same name. */
   repo: string | null
-  /** Whose draft goes along. */
   draftKey: string
 }
 
@@ -38,6 +34,7 @@ function HostList({ repo, draftKey }: HostPickerProps) {
   const open = ({ origin, is_current: isCurrent }: HostChoice): boolean => {
     if (isCurrent) return true
     if (!origin) return false
+    // The desktop app keeps its drafts itself, it only changes its server
     if (platform.kind === "desktop") void platform.setServerOrigin(origin)
     else window.location.assign(handoffUrl(origin, { repo: repo && baseName(repo), text: composerDraftText(draftKey) }))
     return true

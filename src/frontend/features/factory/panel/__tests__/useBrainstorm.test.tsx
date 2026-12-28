@@ -1,5 +1,3 @@
-// Tests of `useBrainstorm`: reads on mount and notices, none while not shown, how adds, edits and purges settle, and loading an ended plan.
-// The factory API and the change notices are stubbed.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -20,7 +18,6 @@ vi.mock("@/lib/client/streams/factoryChanges", () => ({
 import { useBrainstorm } from "../useBrainstorm"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-// The published `brainstorm.get` sample, as the factory answers it, on this test's ref.
 const BRAINSTORM: Brainstorm = { ...narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"]), ...REF }
 const [IDEA] = BRAINSTORM.logs.idea.items
 const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get")

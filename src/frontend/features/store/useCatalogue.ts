@@ -1,6 +1,5 @@
-// The loaded pages of one store tab's search: first page, loading more, and repeating the search after something changed.
-// - One request runs at a time: a newer one aborts it, and the answer of an aborted one is dropped
-// - A repeated search loads as many pages as were asked for and swaps them in together, so the list never shrinks meanwhile
+// The loaded pages of a store tab's search: first page, loading more, and repeating the search after a change.
+// Only the newest request counts; a repeated search swaps all its pages in together, so the list never shrinks meanwhile.
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -12,13 +11,11 @@ interface LoadedPages {
   pageCount: number
   nextCursor: string | null
   total?: number
-  /** The latest page's that had one. */
   notice?: string
 }
 
 const NO_PAGES: LoadedPages = { entries: [], pageCount: 0, nextCursor: null }
 
-/** Continue after `loaded` until `pageTarget` pages are there or the catalogue ends. */
 async function loadPages(search: StoreTab["search"], request: { query: string; filter?: string; signal: AbortSignal }, loaded: LoadedPages, pageTarget: number): Promise<LoadedPages> {
   const hasMore = loaded.pageCount === 0 || loaded.nextCursor !== null
   if (loaded.pageCount >= pageTarget || !hasMore) return loaded
@@ -41,10 +38,8 @@ async function loadPages(search: StoreTab["search"], request: { query: string; f
 type Load = (from: LoadedPages, pageTarget: number) => void
 
 /**
- * What `search` answers for `query` and `filter`, null until the first answer or error is in.
- *
- * - `error` stands beside the entries loaded before it
- * - `refresh` keeps its identity and always repeats the search shown now, also when an earlier entry's action calls it late
+ * `catalogue` is null until the first answer or error is in; an error stands beside the entries loaded before it.
+ * `refresh` keeps its identity and repeats the search shown now, also when called late.
  */
 export function useCatalogue(search: StoreTab["search"], query: string, filter: string | undefined) {
   const [answer, setAnswer] = useState<{ load: Load; pages: LoadedPages; error: string | null } | null>(null)

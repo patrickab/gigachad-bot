@@ -245,7 +245,7 @@ describe("ConversationColumn edges", () => {
     {
       state: "a bar over the column",
       fit: { left: false, right: false, card: true },
-      clipPath: "inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 24px)) / 2)) round var(--gc-turn-radius) var(--gc-turn-radius) 0 0)",
+      clipPath: "inset(0 max(0px, calc((100% - calc(min(100%, 960px) - 2 * var(--gc-turn-side-margin))) / 2)) round var(--gc-turn-radius) var(--gc-turn-radius) 0 0)",
     },
   ])("under $state, clips the scroller to the cards' width only when the bar covers the column", ({ fit, clipPath }) => {
     const { container } = render(<TopBarFitContext.Provider value={fit}><Column turns={turnsOf(30)} /></TopBarFitContext.Provider>)

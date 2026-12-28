@@ -1,16 +1,11 @@
-/**
- * Pure notebook file logic: nbformat text to and from the editor's content, and the merge of a change written on disk into a live shared model.
- *
- * This file never imports `@jupyter/ydoc` or `@jupyterlab/*`. `SharedNotebookLike` lists the `YNotebook` and `YCodeCell` members it relies on, the real model
- * (`@jupyter/ydoc` 4.x, `notebook.sharedModel`) must satisfy it.
- */
+/** Reads and writes notebook files (nbformat) and merges a change made on disk into the notebook open in the editor. */
 
 import { isRecord } from "@/lib/utils"
 
 export type JsonValue = null | boolean | number | string | JsonValue[] | { [key: string]: JsonValue }
 export type JsonObject = { [key: string]: JsonValue }
 
-/** One nbformat cell. `source` and the text of outputs are a string (rejoined) or the file's list of lines. */
+/** One nbformat cell. `source` and the text of outputs are one string or the file's list of lines. */
 export interface NotebookCellContent {
   cell_type: string
   id?: string
@@ -29,9 +24,9 @@ export interface NotebookContent {
   nbformat_minor: number
 }
 
-/** The `@jupyter/ydoc` `YCodeCell`, `YMarkdownCell` and `YRawCell` members this file uses. */
+/** The part of a `@jupyter/ydoc` cell the app uses. */
 export interface SharedCellLike {
-  /** Undefined for a cell loaded without one: jupyter-react keeps no id of a notebook below nbformat 4.5 and makes none for a cell that lacks it. */
+  /** Undefined for a cell loaded without one, as below nbformat 4.5. */
   readonly id: string | undefined
   readonly cell_type: string
   getSource(): string
@@ -43,15 +38,11 @@ export interface SharedCellLike {
   execution_count?: number | null
 }
 
-/**
- * The `@jupyter/ydoc` `YNotebook` members this file uses.
- *
- * `ydoc` is `YDocument.ydoc`, the Yjs document. Its `update` event is the only signal that sees every change: `YNotebook.changed` reports the cell list,
- * the notebook metadata and the dirty flag but not a cell's source, outputs or execution count (those go to each `YBaseCell.changed`).
- */
+/** The part of a `@jupyter/ydoc` `YNotebook` the app uses. */
 export interface SharedNotebookLike {
   readonly cells: readonly SharedCellLike[]
   readonly isDisposed?: boolean
+  /** Its `update` sees every change, `YNotebook.changed` none of a cell's source, outputs or execution count. */
   readonly ydoc: {
     on(event: "update", listener: () => void): void
     off(event: "update", listener: () => void): void
@@ -63,16 +54,13 @@ export interface SharedNotebookLike {
   moveCell(from: number, to: number): void
   setMetadata(key: string, value: JsonValue): void
   deleteMetadata(key: string): void
-  /** Bundle the changes of `f` in one Yjs transaction. Not `undoable` changes stay out of the user's undo stack. */
+  /** Bundle the changes of `f`. Not `undoable` ones stay out of the user's undo stack. */
   transact(f: () => void, undoable?: boolean): void
-  /** The nbformat content, `YNotebook.toJSON()` (typed loosely here because its metadata types are wider than JSON). */
+  /** The nbformat content, typed loosely because the library's metadata types are wider than JSON. */
   toJSON(): object
 }
 
-/**
- * One change to a live notebook. Ops apply in order and every `index` is valid at that moment:
- * first the structure (deletes, then inserts and moves toward the target order), then the fields of the cells at their final index.
- */
+/** One change to a live notebook. In a list each `index` holds once the ops before it are applied, those of the structure come first. */
 export type NotebookOp =
   | { type: "deleteCell"; index: number }
   | { type: "insertCell"; index: number; cell: NotebookCellContent }
@@ -108,10 +96,6 @@ function jsonEqual(a: JsonValue | undefined, b: JsonValue | undefined): boolean 
   return false
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// nbformat text
-// ---------------------------------------------------------------------------------------------------------------------
-
 /** Python's `str.splitlines(True)`, which nbformat writes multi-line text with. */
 const LINE = /[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]*(?:\r\n|[\n\r\v\f\x1c-\x1e\x85\u2028\u2029])|[^\n\r\v\f\x1c-\x1e\x85\u2028\u2029]+/g
 
@@ -124,7 +108,7 @@ const isLineMime = (mime: string) => mime.startsWith("text/") || mime === "appli
 
 const EMPTY_NOTEBOOK = (): NotebookContent => ({ cells: [], metadata: {}, nbformat: 4, nbformat_minor: 5 })
 
-/** Parse notebook text. Blank text (a new empty file) is an empty notebook, anything else that is not a notebook throws. */
+/** Blank text is an empty notebook, anything else that is not a notebook throws. */
 export function parseNotebook(text: string): NotebookContent {
   if (text.trim() === "") return EMPTY_NOTEBOOK()
   const parsed: unknown = JSON.parse(text)
@@ -152,7 +136,7 @@ function rejoinOutput(output: JsonObject): JsonObject {
   return out
 }
 
-/** The notebook as nbformat readers hold it: `source` and text outputs as strings. A copy, the input stays untouched. */
+/** A copy of the notebook with `source` and text outputs as strings. */
 export function rejoinNotebook(content: NotebookContent): NotebookContent {
   const cells = content.cells.map((cell) => {
     const next: NotebookCellContent = { ...cloneJson(cell as JsonObject), source: joinLines(cell.source) as string } as NotebookCellContent
@@ -163,12 +147,12 @@ export function rejoinNotebook(content: NotebookContent): NotebookContent {
   return { ...content, cells, metadata: cloneJson(content.metadata) }
 }
 
-/** Cell metadata the notebook UI adds and nbformat never stores (`trusted`) or the library sets on every cell (`editable`). */
+/** Cell metadata the notebook library adds. */
 const CELL_UI_KEYS = ["trusted", "editable"]
 /** Notebook metadata the library drops on load, which the file keeps. */
 const NOTEBOOK_KEPT_KEYS = ["orig_nbformat", "orig_nbformat_minor"]
 
-/** The cell of `original` that `cell` (at `index`) is, by id, else by position when the file had no id for it. */
+/** Finds the cell of `original` a cell came from, by id, else by position. */
 function originalCellFinder(original: NotebookContent | undefined): (cell: NotebookCellContent, index: number) => NotebookCellContent | undefined {
   if (!original) return () => undefined
   const byId = new Map<string, NotebookCellContent>()
@@ -184,11 +168,7 @@ function originalCellFinder(original: NotebookContent | undefined): (cell: Noteb
   }
 }
 
-/**
- * The content as the file should hold it, with strings for text (`rejoinNotebook`), against the notebook last stored (`original`):
- * library-injected cell `metadata.editable` and `trusted` dropped unless the stored cell had them, no ids where the file's format has none
- * (nbformat below 4.5, or the stored cell had none), output `transient` dropped and `orig_nbformat` kept from the stored notebook.
- */
+/** `content` without what the notebook library added to the stored notebook `original`, and with what it dropped. */
 function canonicalNotebook(content: NotebookContent, original: NotebookContent | undefined): NotebookContent {
   const rejoined = rejoinNotebook(content)
   const find = originalCellFinder(original)
@@ -215,7 +195,7 @@ function canonicalNotebook(content: NotebookContent, original: NotebookContent |
 
 const isSortedKeys = (keys: string[]) => keys.every((key, index) => index === 0 || keys[index - 1] < key)
 
-/** `value` with its object keys sorted like nbformat does (`sort_keys`), or in the order of `original` when that was not sorted. `child` overrides one key's value. */
+/** `value` with its keys sorted, or in the order of `original` when that was not sorted. `child` overrides a key's value. */
 function arranged(value: JsonValue | undefined, original: JsonValue | undefined, child?: (key: string) => JsonValue | undefined): JsonValue | undefined {
   if (Array.isArray(value)) return value.map((item, index) => arranged(item, Array.isArray(original) ? original[index] : undefined) as JsonValue)
   if (!isObject(value)) return value
@@ -233,7 +213,7 @@ function arranged(value: JsonValue | undefined, original: JsonValue | undefined,
   return out
 }
 
-/** Text of a field nbformat writes as lines: the stored list of lines when it holds the same text, a stored string, else the lines. */
+/** `value` as `stored` writes it: in the same lines, as one string, else in new lines. */
 function styledText(value: JsonValue | undefined, stored: JsonValue | undefined): JsonValue | undefined {
   if (!isString(value)) return value
   if (isLines(stored) && stored.join("") === value) return [...stored]
@@ -267,8 +247,8 @@ function styledCell(cell: NotebookCellContent, stored: NotebookCellContent | und
 }
 
 /**
- * The file text of `content` in the format Jupyter writes: 1-space indent, sorted keys, text as lines, a trailing newline.
- * `original` is the notebook as last stored (parsed, with its lists of lines): everything it does the same is written as it was, so an unedited notebook round trips byte for byte.
+ * The file text of `content` in the format Jupyter writes. What equals `original`, the notebook as last stored, keeps its style,
+ * so an unedited notebook round trips byte for byte.
  */
 export function serializeNotebook(content: NotebookContent, original?: NotebookContent): string {
   const canonical = canonicalNotebook(content, original)
@@ -281,16 +261,11 @@ export function serializeNotebook(content: NotebookContent, original?: NotebookC
   return `${JSON.stringify(document, null, 1)}\n`
 }
 
-/** A single-line text of `content` that is equal for notebooks holding the same data, whatever their key order or lists of lines. For comparisons. */
+/** A text of `content` for comparisons, equal for notebooks that hold the same data. */
 export function normalizeNotebook(content: NotebookContent, original?: NotebookContent): string {
   return JSON.stringify(arranged(canonicalNotebook(content, original) as unknown as JsonObject, undefined))
 }
 
-// ---------------------------------------------------------------------------------------------------------------------
-// Merge of a disk change
-// ---------------------------------------------------------------------------------------------------------------------
-
-/** Whether every cell has its own id, so cells can be matched by id. */
 const hasUniqueIds = (cells: NotebookCellContent[]) => {
   const seen = new Set<string>()
   for (const cell of cells) {
@@ -300,16 +275,21 @@ const hasUniqueIds = (cells: NotebookCellContent[]) => {
   return true
 }
 
+function withoutId(cell: NotebookCellContent): NotebookCellContent {
+  const copy = { ...cell }
+  delete copy.id
+  return copy
+}
+
 const isCode = (cell: NotebookCellContent) => cell.cell_type === "code"
 
-/** Metadata keys of `cell` that take part in the merge. */
 function mergeableMetadata(metadata: JsonObject | undefined, ignored: readonly string[]): JsonObject {
   const out: JsonObject = {}
   for (const [key, value] of Object.entries(metadata ?? {})) if (!ignored.includes(key)) out[key] = value
   return out
 }
 
-/** Take the incoming value unless it is what the editor already has, or what it started from (then only the editor changed it). */
+/** Whether the file changed the value to one the editor does not have yet. */
 const takesIncoming = (base: JsonValue | undefined, current: JsonValue | undefined, incoming: JsonValue | undefined) =>
   !jsonEqual(current, incoming) && !jsonEqual(base, incoming)
 
@@ -333,27 +313,42 @@ const sameCell = (a: NotebookCellContent, b: NotebookCellContent) =>
   && jsonEqual(a.attachments, b.attachments)
   && jsonEqual(mergeableMetadata(a.metadata, CELL_UI_KEYS), mergeableMetadata(b.metadata, CELL_UI_KEYS))
 
-/**
- * Merge a notebook written on disk (`incoming`) into what the editor shows (`current`), knowing what the editor started from (`base`, the previously stored notebook).
- * Returns the changes to make to the editor's model, nothing when it already shows `incoming`.
- *
- * Policy ("merge theirs") per value, a cell field or a metadata key:
- * - only the editor changed it: keep it
- * - only the file changed it, or both did: the file's value wins
- * Cells are matched by id (by position when any of the three notebooks lacks unique ids). A cell the file deleted is deleted, a cell only the editor added is kept,
- * a cell only the editor deleted stays deleted unless the file changed it, the file's order wins when the file moved a cell and the editor's order stays otherwise.
- * A cell whose type or attachments the file changed is replaced by the file's cell, a model cannot change them in place.
- */
+/** A key per cell of each notebook, unique within it: cells with the same key are the same cell. */
+export interface CellKeys {
+  base: string[]
+  current: string[]
+  incoming: string[]
+}
+
+/** `diffMatchedNotebooks` with the cells matched by id, or by position when one of the notebooks lacks unique ids. */
 export function diffNotebook(base: NotebookContent, current: NotebookContent, incoming: NotebookContent): NotebookOp[] {
+  const isMatchedById = [base, current, incoming].every(({ cells }) => hasUniqueIds(cells))
+  if (isMatchedById) {
+    const idsOf = ({ cells }: NotebookContent) => cells.map((cell) => cell.id as string)
+    return diffMatchedNotebooks(base, current, incoming, { base: idsOf(base), current: idsOf(current), incoming: idsOf(incoming) })
+  }
+  const positionsOf = ({ cells }: NotebookContent) => cells.map((_, index) => `${index}`)
+  const keys = { base: positionsOf(base), current: positionsOf(current), incoming: positionsOf(incoming) }
+  // Ids are missing or repeated here: the model gives an inserted cell its own
+  return diffMatchedNotebooks(base, current, { ...incoming, cells: incoming.cells.map(withoutId) }, keys)
+}
+
+/**
+ * The changes that merge the stored notebook `incoming` into the editor's `current`, both descended from `base`.
+ *
+ * A value both sides changed takes the one of `incoming`. Exceptions:
+ * - A cell only the editor added stays, one only the editor deleted stays deleted unless `incoming` changed it
+ * - The editor's cell order stays unless `incoming` moved a cell
+ */
+export function diffMatchedNotebooks(base: NotebookContent, current: NotebookContent, incoming: NotebookContent, keys: CellKeys): NotebookOp[] {
   const [b, c, inc] = [rejoinNotebook(base), rejoinNotebook(current), rejoinNotebook(incoming)]
-  const ids = hasUniqueIds(b.cells) && hasUniqueIds(c.cells) && hasUniqueIds(inc.cells)
-  const keysOf = (cells: NotebookCellContent[]) => cells.map((cell, index) => (ids ? (cell.id as string) : `#${index}`))
-  const [bKeys, cKeys, iKeys] = [keysOf(b.cells), keysOf(c.cells), keysOf(inc.cells)]
+  const { base: bKeys, current: cKeys, incoming: iKeys } = keys
   const bCells = new Map(bKeys.map((key, index) => [key, b.cells[index]]))
   const cCells = new Map(cKeys.map((key, index) => [key, c.cells[index]]))
   const iCells = new Map(iKeys.map((key, index) => [key, inc.cells[index]]))
 
   const removed = new Set<string>()
+  // A model cannot change the type or attachments of a cell in place
   const replaced = new Set<string>()
   for (const key of cKeys) {
     const [was, now, next] = [bCells.get(key), cCells.get(key) as NotebookCellContent, iCells.get(key)]
@@ -372,7 +367,6 @@ export function diffNotebook(base: NotebookContent, current: NotebookContent, in
     if (!was || !sameCell(was, iCells.get(key) as NotebookCellContent)) inserted.add(key)
   }
 
-  // The order the cells end in
   const kept = cKeys.filter((key) => !removed.has(key))
   const baseOrder = bKeys.filter((key) => iCells.has(key))
   const incomingOrder = iKeys.filter((key) => bCells.has(key))
@@ -406,14 +400,9 @@ export function diffNotebook(base: NotebookContent, current: NotebookContent, in
     ops.push({ type: "deleteCell", index })
     order.splice(index, 1)
   }
-  const cellToInsert = (key: string): NotebookCellContent => {
-    const cell = cloneJson(iCells.get(key) as unknown as JsonObject) as unknown as NotebookCellContent
-    if (!ids) delete cell.id
-    return cell
-  }
   target.forEach((key, index) => {
     if (inserted.has(key) || replaced.has(key)) {
-      ops.push({ type: "insertCell", index, cell: cellToInsert(key) })
+      ops.push({ type: "insertCell", index, cell: cloneJson(iCells.get(key) as unknown as JsonObject) as unknown as NotebookCellContent })
       order.splice(index, 0, key)
     } else if (order[index] !== key) {
       const from = order.indexOf(key, index)
@@ -436,7 +425,7 @@ export function diffNotebook(base: NotebookContent, current: NotebookContent, in
   return ops
 }
 
-/** Replace the text of `cell` with `value`, touching only the span that differs so a cursor elsewhere in the cell stays put. Call inside `model.transact(..., false)` to keep it out of the undo stack. */
+/** Replace the text of `cell`, touching only the span that differs so a cursor elsewhere in the cell stays put. */
 export function setCellSource(cell: Pick<SharedCellLike, "getSource" | "updateSource">, value: string): void {
   const old = cell.getSource()
   if (old === value) return
@@ -465,13 +454,9 @@ function applyMetadata(target: Pick<SharedNotebookLike, "setMetadata" | "deleteM
   for (const key of remove) target.deleteMetadata(key)
 }
 
-/**
- * Apply `diffNotebook`'s changes to `model`, outside the undo stack.
- *
- * A `YNotebook` updates its `cells` list when a transaction ends, so each change of the structure is its own transaction
- * (the next one finds the cells where the previous left them) and the field changes of the final cells share one.
- */
+/** Apply `ops` to `model`, outside the undo stack. */
 export function applyNotebookOps(model: SharedNotebookLike, ops: readonly NotebookOp[]): void {
+  // A `YNotebook` updates its `cells` list when a transaction ends, so each change of the structure needs its own
   const fields: NotebookOp[] = []
   for (const op of ops) {
     if (op.type === "deleteCell") model.transact(() => model.deleteCellRange(op.index, op.index + 1), false)
@@ -503,12 +488,11 @@ export function applyNotebookOps(model: SharedNotebookLike, ops: readonly Notebo
   }, false)
 }
 
-/** Merge `incoming` into `model` (see `diffNotebook`), where `base` is the notebook the model last matched on disk. */
+/** Merge the stored notebook `incoming` into `model`, whose last stored notebook was `base`. */
 export function applyIncomingNotebook(model: SharedNotebookLike, base: NotebookContent, incoming: NotebookContent): void {
   applyNotebookOps(model, diffNotebook(base, notebookOf(model), incoming))
 }
 
-/** The notebook `model` holds right now. */
 export function notebookOf(model: SharedNotebookLike): NotebookContent {
   return model.toJSON() as NotebookContent
 }

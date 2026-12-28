@@ -1,7 +1,5 @@
-// One scheduled task as a page to edit: when it runs, where, and what the agent is told. Save shows once something changed.
-// - Unsaved edits outlive the page: opening another task drops nothing
-// - A task changed elsewhere, e.g. by an agent, is taken over; over unsaved edits the form asks which of the two to keep
-// - A time is one of the schedule's timezone: this browser's for a new task, named where the task's differs
+// One scheduled task as a page to edit: when it runs, where, and what the agent is told.
+// Unsaved edits outlive the page; a task changed elsewhere is taken over, over unsaved edits only once the user agrees.
 "use client"
 
 import { useEffect, useMemo, type ComponentProps, type FormEvent, type ReactNode } from "react"
@@ -35,8 +33,7 @@ const UNITS = [{ value: "minutes", label: "Minutes" }, { value: "hours", label: 
 const WEEKDAYS = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"].map((label, day) => ({ value: String(day), label }))
 const MONTH_DAY_OPTIONS = MONTH_DAYS.map((day) => ({ value: day, label: day }))
 const NEW_SESSIONS = "new"
-/** Sessions offered to continue, the newest ones. */
-const SESSIONS_OFFERED = 40
+const NEWEST_SESSIONS_OFFERED = 40
 const DEFAULT_MODEL = ""
 const NO_FOLDER = ""
 
@@ -56,7 +53,7 @@ interface Fields {
 /** Edits begun on `base`, when the stored task read `seen`; `sent` is what the last save made of it. */
 interface Edits { fields: Fields; base: Fields; seen: string; sent?: string; isSaving?: boolean }
 
-/** The edits by task id. Outside the form: a save may answer after its page was left, or opened again. */
+// By task id, outside the form: a save may answer after its page was left, or opened again
 const editsById = createStore<ReadonlyMap<string, Edits>>(new Map())
 
 function setEdits(key: string, edits: Edits | undefined) {
@@ -66,7 +63,6 @@ function setEdits(key: string, edits: Edits | undefined) {
   editsById.set(next)
 }
 
-/** Forget the edits of a task, e.g. once it is deleted. */
 export const dropEdits = (taskId: string): void => setEdits(taskId, undefined)
 
 function fieldsOf(task: ScheduledTask | undefined): Fields {
@@ -77,7 +73,6 @@ function fieldsOf(task: ScheduledTask | undefined): Fields {
   }
 }
 
-/** What the form edits of a stored task, to tell whether it changed. */
 const contentOf = (task: ScheduledTask | undefined) =>
   JSON.stringify(task ? [task.title, task.prompt, task.schedule, task.threadId, task.cwd, task.model] : null)
 
@@ -85,7 +80,6 @@ const isSame = (one: Fields, other: Fields) => JSON.stringify(one) === JSON.stri
 
 const isEditedOf = ({ fields, base }: Edits) => !isSame(fields, base)
 
-/** The edits of `task`'s form, and what becomes of them when the stored task changes. */
 function useEdits(task: ScheduledTask | undefined) {
   const key = task?.id ?? NEW_SESSIONS
   const stored = contentOf(task)
@@ -113,10 +107,10 @@ function useEdits(task: ScheduledTask | undefined) {
       setEdits(key, { ...current, fields: { ...current.fields, ...part } })
     },
     startSaving: () => setEdits(key, { ...edits, isSaving: true }),
-    /** The save of `saved` ended with `result`, null when it was refused. What was typed since stays an edit. */
+    /** `result` is null for a refused save. What was typed since `saved` stays an edit. */
     settle: (saved: Fields, result: ScheduledTask | null) => {
       const current = editsById.get().get(key)
-      // Deleted meanwhile
+      // The task was deleted meanwhile
       if (!current) return
       if (!result) return setEdits(key, { ...current, isSaving: false })
       // The next new task starts blank
@@ -128,12 +122,10 @@ function useEdits(task: ScheduledTask | undefined) {
 
 export function TaskForm({ task, onSave, state, notice, children }: {
   task?: ScheduledTask
-  /** The stored task, null when it was refused. */
+  /** Answers the stored task, null when the save was refused. */
   onSave: (save: () => Promise<ScheduledTask>) => Promise<ScheduledTask | null>
-  /** A property above the others. */
   state?: ReactNode
   notice?: ReactNode
-  /** Below the prompt. */
   children?: ReactNode
 }) {
   const { fields, isEdited, isSaving, isOutdated, takeStored, change, startSaving, settle } = useEdits(task)
@@ -149,7 +141,7 @@ export function TaskForm({ task, onSave, state, notice, children }: {
   const folderOptions = [...(folder ? [] : [{ value: NO_FOLDER, label: "Choose a folder" }]), ...folders.map((path) => ({ value: path, label: baseName(path) }))]
 
   const threads = rows.flatMap((row) => row.thread ?? [])
-  const offered = threads.filter((thread, index) => !thread.archived && index < SESSIONS_OFFERED || thread.threadId === target)
+  const offered = threads.filter((thread, index) => !thread.archived && index < NEWEST_SESSIONS_OFFERED || thread.threadId === target)
   const targets = [{ value: NEW_SESSIONS, label: "New session" }, ...offered.map((thread) => ({ value: thread.threadId, label: thread.title || "Untitled session" }))]
   if (!targets.some((option) => option.value === target)) targets.push({ value: target, label: "Session no longer listed" })
 
@@ -217,7 +209,6 @@ export function TaskForm({ task, onSave, state, notice, children }: {
 
 const Select = (props: Omit<ComponentProps<typeof StyledSelect>, "variant" | "className">) => <StyledSelect variant="inline" className={SELECT_CLASS} {...props} />
 
-/** The prompt as editable markdown, as tall as its text and at least what the page leaves. */
 function PromptField({ prompt, onChange }: { prompt: string; onChange: (prompt: string) => void }) {
   return (
     // The markdown's own buttons (copying a table) must not submit the form

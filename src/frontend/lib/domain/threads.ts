@@ -210,6 +210,11 @@ export type ThreadItem = ItemBase & (
   | { kind: "uiPart"; callId: string; tool: string; at: string; content: Json }
 )
 
+/** The key of the turn that `firstItem` opens: a turn starts at each user item, or at the transcript's first item. */
+export function threadTurnKey(firstItem: ThreadItem): string {
+  return firstItem.kind === "user" ? firstItem.itemId : `before-${firstItem.itemId}`
+}
+
 /** Tool output for people, which the agent never reads; `at` is an ISO time. */
 export type UiPart = Omit<Schemas["UiPartView"], "content"> & { content: Json }
 

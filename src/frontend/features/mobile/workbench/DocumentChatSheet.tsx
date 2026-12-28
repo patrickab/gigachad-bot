@@ -1,13 +1,9 @@
-// The chat of a workbench document as a panel under its view (`/m/document`), so the document stays
-// in sight while the agent changes it: the file's thread as the desktop's
-// workbench chat picks it (`useDocumentChat`, `openWorkbenchChat`), shown in `ThreadConversation`.
-// - Nothing opens (no thread starts) before the sheet is first opened; afterwards it stays mounted while hidden, so
-//   the draft and the live thread survive closing it
-// - The first non-command prompt carries the file lead the desktop sends (`lib/workbenchLead`): owed without a user
-//   message or after the file moved, then marked sent (`onLeadSent`, which informs a moved thread)
+// The chat of a workbench document as a panel under its view, on the same thread as the desktop's workbench chat.
+// - No thread starts before the sheet is first opened; closing it keeps the draft
+// - The first prompt that is no command names the file to the agent, and so does the next one after the file moved
 "use client"
 
-import { useRef, useState } from "react"
+import { useState } from "react"
 import { ChevronDown, ChevronUp, X } from "lucide-react"
 import { useDocumentChat } from "@/hooks/useDocumentChat"
 import { withLead } from "@/lib/workbenchLead"
@@ -17,12 +13,12 @@ import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { ThreadConversation } from "../thread/ThreadConversation"
 
 interface DocumentChatSheetProps {
-  /** The chat's link key: the Markdown file, or the LaTeX project folder */
+  /** The Markdown file, or the LaTeX project folder. */
   chatKey: string
-  /** The line naming the file or project to a thread in `cwd` (`fileLead`, `projectLead`) */
+  /** The line naming the file or project to a thread in `cwd`. */
   namedLead: (cwd: string) => string
   isOpen: boolean
-  /** Whether the sheet was ever opened: the chat's thread opens from then on */
+  /** Whether the sheet was ever opened. */
   hasOpened: boolean
   onClose: () => void
 }
@@ -30,16 +26,11 @@ interface DocumentChatSheetProps {
 export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClose }: DocumentChatSheetProps) {
   const chat = useDocumentChat(chatKey, namedLead, undefined, hasOpened)
   const [isTall, setTall] = useState(false)
-  // Whether the prompt being sent carries the lead: a command does not, and then the lead stays owed
-  const isLeadInPrompt = useRef(false)
 
   const leadPrompt = (text: string) => {
     const ledText = withLead(text, chat.lead)
-    isLeadInPrompt.current = ledText !== text
-    return ledText
-  }
-  const markLeadSent = () => {
-    if (isLeadInPrompt.current) chat.onLeadSent()
+    // A command goes out without the lead, which then stays owed
+    return { text: ledText, onSent: ledText === text ? undefined : chat.onLeadSent }
   }
 
   if (!hasOpened) return null
@@ -65,7 +56,7 @@ export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClo
           {!chat.error && !chat.opened && <LoadingPlaceholder />}
           {chat.opened && (
             <div className="min-h-0 flex-1">
-              <ThreadConversation threadId={chat.opened.thread.threadId} beforeSend={leadPrompt} onSent={markLeadSent} />
+              <ThreadConversation threadId={chat.opened.thread.threadId} beforeSend={leadPrompt} />
             </div>
           )}
         </div>

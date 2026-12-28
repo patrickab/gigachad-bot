@@ -1,17 +1,5 @@
-// A factory agent's page, opened by its handle `<role>:<id>` (contract agent-window): first the agent's
-// overview, then on request one of its sessions as a transcript, in the same place.
-// - Overview by role: coder and documenter their task's brief and messages (`taskBrief`, with the task keys j k h l);
-//   orchestrator, reviewer and architect the builders of ./factoryDetail; scout its concern and report
-// - Session ids: the agent's row `sessionIds`; a task outside a wave has no row, its detail's `sessionId` stands in;
-//   none: no "Open session"
-// - An overview follows the notices of its agent's work, as an orchestrator idles between two turns. While its agent works, or
-//   after a failed read, it is also loaded on the slow fallback: only that tells that the agent stopped, which ends the
-//   fallback reads of an open session
-// - Trap: the handle names no repo: the task's detail does (`useOpenedTask`), then the repo's list keeps its row current
-// - The wave's tasks and its agents' rows come from `waves.list` of that one wave, held while h and l step through its tasks
-// - The page leads nowhere else: no route to the factory task page
-// - It lies beside a chat, so its keys work only while the focus is in it
-// - Works with useFactoryTasks, useTaskTimeline and useTaskSession (the transcript, `TaskSession`)
+// A factory agent's page, opened by its handle `<role>:<id>`: the agent's overview, and on request one of its sessions as a
+// transcript in the same place.
 "use client"
 
 import { useEffect, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
@@ -22,27 +10,25 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { callFactory, factoryRead, FACTORY_VIEWS } from "@/lib/client"
 import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import type { FactoryTopic } from "@/lib/client"
-import type { FactoryPlan, FactoryTaskDetail, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
-import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
+import type { FactoryScout, FactoryTaskDetail, FactoryWaveDetail, FactoryWaveList } from "@/lib/domain/factory"
+import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
 import { errorMessage } from "@/lib/utils"
 import { taskBrief } from "./taskBrief"
 import { TaskSession } from "./TaskSession"
-import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail, type FactoryScout } from "./factoryDetail"
+import { orchestratorDetail, planDetail, reviewerDetail, scoutDetail } from "./factoryDetail"
 import { taskRevision } from "./states"
 import { useFactoryTasks, useOpenedDetail, useOpenedTask } from "./useFactoryTasks"
 import { useTaskSession } from "./useTaskSession"
 import { useTaskTimeline } from "./useTaskTimeline"
 
-/** Pixels one press of j or k scrolls. */
 const SCROLL_STEP_PX = 80
 
-/** What a window shows of an agent besides its overview: the session ids it may open, and whether it works now. */
 interface AgentSessions {
+  /** Oldest first. */
   sessionIds: string[]
   isActive: boolean
 }
 
-/** The overview of an orchestrator, reviewer, architect or scout. */
 interface AgentDetail extends AgentSessions {
   subject: string
   markdown: string
@@ -50,24 +36,7 @@ interface AgentDetail extends AgentSessions {
 
 const NO_SESSIONS: AgentSessions = { sessionIds: [], isActive: false }
 
-type Read<T> = { value: T } | { error: string } | null
-
-/** Reads once per `key`; null while reading, a stale answer for a previous key is dropped. */
-function useRead<T>(key: string, read: () => Promise<T>): Read<T> {
-  const [result, setResult] = useState<{ key: string; read: Read<T> }>({ key, read: null })
-  useEffect(() => {
-    let isCurrent = true
-    read().then(
-      (value) => { if (isCurrent) setResult({ key, read: { value } }) },
-      (cause: unknown) => { if (isCurrent) setResult({ key, read: { error: errorMessage(cause, "Could not load the agent") } }) },
-    )
-    return () => { isCurrent = false }
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- `key` identifies the read
-  }, [key])
-  return result.key === key ? result.read : null
-}
-
-/** A fresh `waves.list` answer for `scope`, the whole history, through the shared read; a failed read throws its failure. */
+/** The waves of `scope` as the factory has them now, the whole history. */
 async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveList> {
   const read = factoryRead(FACTORY_VIEWS.agentWindow.waves(scope))
   await read.refresh()
@@ -77,15 +46,15 @@ async function readWaveList(scope: Record<string, string>): Promise<FactoryWaveL
   return read.answer() as FactoryWaveList
 }
 
-async function readPlan(store: string): Promise<FactoryPlan> {
-  const value = await callFactory<unknown>("plans.get", { plan: store })
-  const parsed = parseFactoryAnswer("plans.get", value)
+/** The checked answer; throws the problem of one this frontend does not understand. */
+async function readAnswer<Action extends "plans.get" | "scouts.get">(action: Action, params: Record<string, string>): Promise<FactoryAnswers[Action]> {
+  const value = await callFactory<unknown>(action, params)
+  const parsed = parseFactoryAnswer(action, value)
   if (parsed.ok) return parsed.answer
   console.error(parsed.problem, value)
   throw new Error(parsed.problem)
 }
 
-/** The sessions of the row matching `isAgent`; none without such a row. */
 function sessionsOf(rows: readonly AgentRow[], isAgent: (row: AgentRow) => boolean): AgentSessions {
   const row = rows.find(isAgent)
   return { sessionIds: row?.sessionIds ?? [], isActive: row?.active ?? false }
@@ -106,13 +75,13 @@ async function loadReviewer(handle: string, waveId: string): Promise<AgentDetail
 }
 
 async function loadArchitect(handle: string, store: string): Promise<AgentDetail> {
-  const [plan, list] = await Promise.all([readPlan(store), readWaveList({ plan: store })])
+  const [plan, list] = await Promise.all([readAnswer("plans.get", { plan: store }), readWaveList({ plan: store })])
   const sessions = sessionsOf(list.agents.rows, (row) => row.id === handle)
   return { subject: store, markdown: planDetail(plan), ...sessions }
 }
 
-/** The `waves.list` scope whose agent rows hold a scout's row, by who sent it; null when none is known. */
-async function scoutRowScope(scout: FactoryScout & { caller: { kind: string; id: string | null }; plan: string | null }): Promise<Record<string, string> | null> {
+/** The `waves.list` scope whose agent rows hold the scout's, null when none does. */
+async function scoutRowScope(scout: Pick<FactoryScout, "caller" | "plan">): Promise<Record<string, string> | null> {
   const { kind, id } = scout.caller
   if (kind === "wave" && id) return { id }
   if (kind === "plan" && scout.plan) return { plan: scout.plan }
@@ -123,7 +92,7 @@ async function scoutRowScope(scout: FactoryScout & { caller: { kind: string; id:
 }
 
 async function loadScout(handle: string, scoutId: string): Promise<AgentDetail> {
-  const { scout } = await callFactory<{ scout: Parameters<typeof scoutRowScope>[0] }>("scouts.get", { id: scoutId })
+  const { scout } = await readAnswer("scouts.get", { id: scoutId })
   const scope = await scoutRowScope(scout)
   const rows = scope ? (await readWaveList(scope)).agents.rows : []
   const { sessionIds, isActive } = sessionsOf(rows, (row) => row.id === handle)
@@ -135,7 +104,7 @@ async function loadScout(handle: string, scoutId: string): Promise<AgentDetail> 
 const DETAIL_LOADERS = { orchestrator: loadOrchestrator, reviewer: loadReviewer, architect: loadArchitect, scout: loadScout }
 type DetailRole = keyof typeof DETAIL_LOADERS
 
-/** The notices that tell of an agent's work; a scout works once, without a pause, so the fallback is enough for it. */
+/** The notices that tell of an agent's work; none for a scout, which works once without a pause: the fallback read is enough. */
 const DETAIL_TOPICS: Record<DetailRole, (id: string) => FactoryTopic[]> = {
   orchestrator: (waveId) => [`wave:${waveId.slice(0, 8)}`],
   reviewer: (waveId) => [`wave:${waveId.slice(0, 8)}`],
@@ -147,7 +116,6 @@ const TASK_AGENT_ROLES = ["coder", "documenter"] as const
 const isDetailRole = (role: string): role is DetailRole => Object.hasOwn(DETAIL_LOADERS, role)
 const isTaskRole = (role: string): boolean => (TASK_AGENT_ROLES as readonly string[]).includes(role)
 
-/** The live transcript of session `sessionId`, read again on its news. */
 function SessionView({ sessionId, isActive }: { sessionId: string; isActive: boolean }) {
   const session = useTaskSession(sessionId, isActive)
   return <div className="min-h-0 flex-1"><TaskSession session={session} /></div>
@@ -155,7 +123,6 @@ function SessionView({ sessionId, isActive }: { sessionId: string; isActive: boo
 
 const HEADER_BUTTON_CLASS = "shrink-0 rounded-lg px-2 py-1 text-ink-muted hover:bg-surface-elevated hover:text-ink"
 
-/** The header's session controls: "Open session", one button per session when there are several (oldest first), "Overview" back. */
 function SessionButtons({ sessionIds, shownSessionId, onShow }: { sessionIds: string[]; shownSessionId: string | null; onShow: (sessionId: string | null) => void }) {
   if (sessionIds.length === 0) return null
   const back = shownSessionId !== null && <button type="button" onClick={() => onShow(null)} className={HEADER_BUTTON_CLASS}>Overview</button>
@@ -180,7 +147,7 @@ function SessionButtons({ sessionIds, shownSessionId, onShow }: { sessionIds: st
   )
 }
 
-/** The page: its head, then the overview (scrolled by `scroller`) or the chosen session, then `footer`. */
+/** The page's head, then the overview `children` or the session the user chose, then `footer`. */
 function AgentFrame({ role, subject, badge, sessions, scroller, footer, children }: {
   role: string
   subject: string
@@ -198,7 +165,7 @@ function AgentFrame({ role, subject, badge, sessions, scroller, footer, children
         <SessionButtons sessionIds={sessions.sessionIds} shownSessionId={shownSessionId} onShow={setShownSessionId} />
       </div>} />
       {shownSessionId !== null
-        ? <SessionView key={shownSessionId} sessionId={shownSessionId} isActive={sessions.isActive} />
+        ? <SessionView sessionId={shownSessionId} isActive={sessions.isActive} />
         : (
           <div ref={scroller} className="min-h-0 flex-1 overflow-y-auto scrollbar-thin">
             <article className="mx-auto max-w-3xl px-5 py-4 text-sm leading-relaxed text-ink">{children}</article>
@@ -209,7 +176,7 @@ function AgentFrame({ role, subject, badge, sessions, scroller, footer, children
   )
 }
 
-/** An orchestrator, reviewer, architect or scout, loaded by its handle; a failed repeat keeps what is shown. */
+/** An orchestrator, reviewer, architect or scout; a failed repeated read keeps what is shown. */
 function DetailAgent({ handle, role, id }: { handle: string; role: DetailRole; id: string }) {
   const [detail, setDetail] = useState<AgentDetail | null>(null)
   const [error, setError] = useState("")
@@ -221,6 +188,7 @@ function DetailAgent({ handle, role, id }: { handle: string; role: DetailRole; i
       setError(errorMessage(cause, "Could not load the agent"))
     }
   }
+  // No notice tells that an agent was killed: only the fallback read finds that
   useFactoryNotices(load, { topics: DETAIL_TOPICS[role](id), fallbackMs: detail?.isActive || error !== "" ? RUNNING_FALLBACK_MS : null })
   return (
     <AgentFrame role={role} subject={detail?.subject ?? id.slice(0, 8)} sessions={detail ?? NO_SESSIONS}>
@@ -232,7 +200,6 @@ function DetailAgent({ handle, role, id }: { handle: string; role: DetailRole; i
 
 type OpenedTask = ReturnType<typeof useOpenedTask>
 
-/** The whole answer for a task's wave: its tasks with key and role, its agents' rows. */
 const WAVE_LIST = {
   read: (id: string) => readWaveList({ id }),
   revisionOf: () => null,
@@ -241,12 +208,11 @@ const WAVE_LIST = {
 
 const TEXT_FIELD_SELECTOR = "input, textarea, select, [contenteditable]:not([contenteditable=false])"
 
-/** Whether `element` is, or sits inside, a field that takes typed letters. */
 function isInTextField(element: EventTarget | null): boolean {
   return element instanceof Element && element.closest(TEXT_FIELD_SELECTOR) !== null
 }
 
-/** The brief of the opened task `taskId`; `listError` is why its list cannot be read, shown instead of loading forever. */
+/** The brief of the opened task `taskId`; without the task, `listError` says why it cannot be read. */
 function Brief({ taskId, opened: { task, detail, error }, listError }: { taskId: string; opened: OpenedTask; listError: string | null }) {
   const timeline = useTaskTimeline(taskId, detail?.sessionId ?? "", task?.running ?? false)
   const loadError = error ?? listError
@@ -260,7 +226,7 @@ function Brief({ taskId, opened: { task, detail, error }, listError }: { taskId:
   )
 }
 
-/** The sessions of an opened task's coder or documenter: its row among the `agents` of its wave; outside a wave its own `sessionId`. */
+/** The sessions of a task's coder or documenter. Only a task of a wave has a row in `agents`, any other names its own session. */
 function taskSessions({ task, detail }: OpenedTask, agents: readonly AgentRow[]): AgentSessions {
   if (!task) return NO_SESSIONS
   if (task.wave === null) return { sessionIds: detail?.sessionId ? [detail.sessionId] : [], isActive: task.running }
@@ -268,16 +234,12 @@ function taskSessions({ task, detail }: OpenedTask, agents: readonly AgentRow[])
   return { ...sessionsOf(agents, isTaskAgent), isActive: task.running }
 }
 
-/**
- * A coder's or documenter's task: its brief, final message and messages.
- *
- * - Keys: j up, k down, h and l the previous and next started task of its wave
- */
+/** A coder's or documenter's task. While the focus is in the page, j and k scroll, h and l step through the started tasks of its wave. */
 function TaskAgent({ role, taskId, onOpenAgent }: { role: string; taskId: string; onOpenAgent: (handle: string) => void }) {
   const scroller = useRef<HTMLDivElement>(null)
   const opened = useOpenedTask(taskId)
   const { task } = opened
-  /** The repo and wave of the task read last: they hold the wave's list while the next task is read. Null until one is known. */
+  /** The repo and wave of the task read last, so that the wave's list stays while the next task is read. */
   const [home, setHome] = useState<{ repo: string; waveId: string | null } | null>(null)
   if (task && (home?.repo !== task.repo || home.waveId !== task.wave)) setHome({ repo: task.repo, waveId: task.wave })
   const { error: listError } = useFactoryTasks(home?.repo ?? null)
@@ -337,11 +299,11 @@ function AgentBody({ handle, onOpenAgent }: AgentPageProps) {
 
 interface AgentPageProps {
   handle: string
-  /** Show another agent in this place, for h and l. */
+  /** Show another agent in this place. */
   onOpenAgent: (handle: string) => void
 }
 
-/** The agent `handle` beside a tab or in a window. Without a key: its wave stays read while h and l step through the tasks. */
+/** The agent `handle`. Do not key it by the handle: its wave stays read while the user steps through the tasks. */
 export function AgentPage({ handle, onOpenAgent }: AgentPageProps) {
   return <section aria-label="Agent" className="flex h-full min-h-0 flex-col bg-surface"><AgentBody handle={handle} onOpenAgent={onOpenAgent} /></section>
 }

@@ -1,4 +1,3 @@
-/** Gateway routes over the Pi bridge on pi-ai's faux provider, and over fake bridges: no real model, no Pi runtime, no network. */
 import { beforeEach, describe, expect, test } from "bun:test";
 import { createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider } from "@earendil-works/pi-ai";
 import { type CompletionBridge, type CompletionChunk, CompletionError, type UsageBody } from "completion-bridge";
@@ -29,7 +28,6 @@ async function call(method: string, path: string, body?: unknown): Promise<Respo
 type Delta = { role?: string; content?: string };
 type Chunk = { choices: { index: number; delta: Delta; finish_reason: string | null }[]; usage?: { total_tokens: number } };
 
-/** The JSON chunks of an SSE body, after checking it ends with `[DONE]`. */
 async function sseChunks(response: Response): Promise<Chunk[]> {
   const frames = (await response.text()).split("\n\n").filter(Boolean).map((frame) => frame.replace(/^data: /, ""));
   expect(frames.at(-1)).toBe("[DONE]");
@@ -87,7 +85,6 @@ describe("POST /v1/chat/completions", () => {
   });
 });
 
-/** A bridge whose operations the test names; the others fail. */
 function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
   const notFaked = async () => {
     throw new Error("this bridge operation is not faked");
@@ -106,7 +103,6 @@ function fakeBridge(operations: Partial<CompletionBridge>): CompletionBridge {
   };
 }
 
-/** Serve one request over a gateway on `bridge`. */
 async function answer(bridge: CompletionBridge, path: string, init?: RequestInit): Promise<Response> {
   const url = new URL(`http://genai-host${path}`);
   const response = await createGateway(bridge)(new Request(url, init), url);
@@ -186,7 +182,6 @@ describe("chat completions over HTTP", () => {
     expect(await response.text()).toBe(`data: ${JSON.stringify(chunk)}\n\ndata: ${JSON.stringify(failure)}\n\ndata: [DONE]\n\n`);
   });
 
-  /** A bridge whose stream stays silent until its signal aborts, and that signal. */
   function silentStream() {
     const given: { signal?: AbortSignal } = {};
     const bridge = fakeBridge({

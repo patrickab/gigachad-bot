@@ -7,13 +7,15 @@ import { usePageVisible } from "@/hooks/usePolling"
 import { factoryRead, subscribeFactoryReads, type FactoryReadAction, type FactoryReadAnswers, type FactoryViewRead } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
-/** The factory's word for a refusal, e.g. `not_found`, which an `ApiError` carries. */
+/** The factory's own word for a refusal, e.g. `not_found`. */
 const codeOf = (failure: unknown): string | null =>
   failure instanceof Error && "code" in failure && typeof failure.code === "string" ? failure.code : null
 
-interface FactoryReadOptions {
+interface FactoryReadOptions<Answer> {
   /** Whether the view shows inside its tab, e.g. false for a folded panel. */
   isShown?: boolean
+  /** Whether the held answer is to be read again on every notice, without the declared rest; default never. */
+  isUrgent?: (answer: Answer) => boolean
 }
 
 /**
@@ -22,11 +24,12 @@ interface FactoryReadOptions {
  */
 export function useFactoryRead<A extends FactoryReadAction>(
   declared: FactoryViewRead<A> | null,
-  { isShown = true }: FactoryReadOptions = {},
+  { isShown = true, isUrgent }: FactoryReadOptions<FactoryReadAnswers[A]> = {},
 ): { answer: FactoryReadAnswers[A] | undefined; error: string | null; errorCode: string | null; refresh: () => Promise<void> } {
   const read = declared === null ? null : factoryRead(declared)
-  const restMs = declared?.restMs ?? 0
   const answer = useSyncExternalStore(subscribeFactoryReads, () => read?.answer(), () => undefined)
+  const isRestSkipped = answer !== undefined && isUrgent?.(answer) === true
+  const restMs = isRestSkipped ? 0 : declared?.restMs ?? 0
   const failure = useSyncExternalStore(subscribeFactoryReads, () => read?.failure() ?? null, () => null)
   const isPageVisible = usePageVisible()
   const isInFront = useIsInFront()

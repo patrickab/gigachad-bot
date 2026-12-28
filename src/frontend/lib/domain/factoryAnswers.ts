@@ -3,7 +3,7 @@
 // are ignored.
 
 import {
-  CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type AgentRow,
+  CONTEXT_PART_KINDS, GATE_KINDS, MODEL_ROLES, PROVIDER_EVENT_KINDS, RUNTIME_PARTS, TASK_ROLES, type AgentLaunch, type ScoutAnswer, type AgentRow,
   type AgentType, type ArchitectView, type ComparedGroup, type MapAgentView, type BrainstormItem as FactoryBrainstormItem, type BrainstormSettledPlan, type FiveNumbers, type Insights, type InsightSummary,
   type MachineInsight, type MachineUsage, type Spread, type TaskTime, type UsageSum,
   type OrchestratorView, type PlanView, type WavesListPart, WAVES_LIST_FULL_PARTS, type WaveListRow, type RoleContext, type RoleInsight, type RuntimeBreakdown, type SpecificationOutcome,
@@ -13,18 +13,18 @@ import type { Brainstorm, BrainstormDetails, BrainstormFeedback, BrainstormGraph
 import type { FactoryPlan, FactoryPromotion, FactoryReleaseStatus, FactoryTaskList, FactoryWaveList, FactoryWaveListParts } from "./factory"
 
 export type FactoryAnswerAction =
-  | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "map.agentView"
+  | "waves.list" | "brainstorm.get" | "brainstorm.details" | "plans.get" | "insights" | "release.status" | "tasks.list" | "scouts.get" | "map.agentView"
 /** The `insights` answer; `standstills` is absent from an older factory, which the published type does not say. */
 export type FactoryInsights = Omit<Insights, "standstills"> & Partial<Pick<Insights, "standstills">>
 export interface FactoryAnswers {
   "waves.list": FactoryWaveListParts; "brainstorm.get": Brainstorm; "brainstorm.details": BrainstormDetails
   "plans.get": FactoryPlan; insights: FactoryInsights
-  "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "map.agentView": MapAgentView
+  "release.status": FactoryReleaseStatus; "tasks.list": FactoryTaskList; "scouts.get": ScoutAnswer; "map.agentView": MapAgentView
 }
 /** The answer version this frontend understands, per action. */
 export const KNOWN_ANSWER_VERSIONS: Record<FactoryAnswerAction, number> = {
   "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "release.status": 1, "tasks.list": 1,
-  "map.agentView": 1,
+  "scouts.get": 1, "map.agentView": 1,
 }
 export type ParsedAnswer<T> = { ok: true; answer: T } | { ok: false; problem: string }
 
@@ -774,6 +774,21 @@ const LISTED_TASK: Spec<FactoryTaskList["tasks"][number]> = {
 
 const TASK_LIST: Spec<FactoryTaskList> = { fields: { tasks: { array: LISTED_TASK } } }
 
+const SCOUT_ANSWER: Spec<ScoutAnswer> = {
+  fields: {
+    scout: {
+      fields: {
+        id: "string", role: "string", caller: { fields: { kind: "string", id: { nullable: "string" } } }, repo: "string",
+        concern: "string", questions: STRINGS, writes: STRINGS, length: "string", mapStore: "string", plan: { nullable: "string" },
+        commit: "string", agent: AGENT_LAUNCH, createdAt: "string", state: "string", error: { nullable: "string" },
+        running: "boolean", interrupted: "boolean", usage: { nullable: USAGE }, runningSince: { nullable: "string" },
+        endedAt: { nullable: "string" }, report: { nullable: "string" }, reportPath: { nullable: "string" }, written: STRINGS,
+        contextHandle: "string",
+      },
+    },
+  },
+}
+
 const MAP_VIEW_PART: Spec<MapAgentView["parts"][number]> = {
   fields: { name: "string", path: "string", kind: "string", chars: "number", tokens: "number", text: "string" },
 }
@@ -789,7 +804,8 @@ const READ_FULL_PARTS = WAVES_LIST_FULL_PARTS.filter((part) => part !== "workspa
 
 const ANSWER_SPECS: Record<FactoryAnswerAction, AnySpec> = {
   "waves.list": waveListSpec(READ_FULL_PARTS), "brainstorm.get": BRAINSTORM, "brainstorm.details": BRAINSTORM_DETAILS, "plans.get": PLAN,
-  insights: INSIGHTS, "release.status": RELEASE_STATUS, "tasks.list": TASK_LIST, "map.agentView": MAP_AGENT_VIEW,
+  insights: INSIGHTS, "release.status": RELEASE_STATUS, "tasks.list": TASK_LIST,
+  "scouts.get": SCOUT_ANSWER, "map.agentView": MAP_AGENT_VIEW,
 }
 
 type JsonObject = Record<string, unknown>

@@ -1,4 +1,4 @@
-/** The zettelkasten Pi extension (`extensions/zettelkasten.ts`) in a stubbed Pi, on a temp zettelkasten. */
+/** The zettelkasten Pi extension in a stubbed Pi, on a temp zettelkasten. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -60,6 +60,7 @@ test.each([
   ["an unread note stays as it is", "---\nunread: true\n---\nText", "---\nunread: true\n---\nText"],
   ["a read mark by hand is replaced", "---\nunread: false\ntitle: A\n---\nText", "---\nunread: true\ntitle: A\n---\nText"],
   ["Windows line ends stay", "---\r\ntitle: A\r\n---\r\nText", "---\r\ntitle: A\r\nunread: true\r\n---\r\nText"],
+  ["Windows line ends stay where a mark is replaced", "---\r\nunread: false\r\ntitle: A\r\n---\r\nText", "---\r\nunread: true\r\ntitle: A\r\n---\r\nText"],
   ["a note without a header gets one", "Text", "---\nunread: true\n---\n\nText"],
   ["text between two rules is no header", "---\nsome text\n---\nText", "---\nsome text\n---\nText"],
 ])("%s", async (_name, source, expected) => {

@@ -28,6 +28,8 @@ export interface LiveThreadState {
   thread: ThreadState
   /** Summary and items of the current subscription are read. */
   isLoaded: boolean
+  /** `thread.uiParts` were read at least once: what they gain from then on is new. */
+  hasLoadedUiParts: boolean
   /** Counts the loads and applied `turn.ended` events: what is derived from the thread is read again when it changes. */
   revision: number
   connection: ConnectionState
@@ -42,7 +44,7 @@ export interface LiveThread {
   attach: () => () => void
   /** Read the rest of the transcript now; resolves once shown (or failed into `error`). */
   loadEarlier: () => Promise<void>
-  /** Read the rest of the transcript shortly, once the app is in view; a failure stays silent. Returns the stop; the last view's aborts it. */
+  /** Read the rest of the transcript shortly, once the app is in view; a failure stays silent. Returns the stop. */
   loadInBackground: () => () => void
   /** Read summary, items and checkpoints again while held; resolves once read (or failed into `error`). */
   reread: () => Promise<void>
@@ -64,8 +66,7 @@ const RELOAD_RETRY_INITIAL_MS = 500
 const RELOAD_RETRY_MAX_MS = 15_000
 /** Lets a just opened thread draw, and one opened only in passing end, before the rest of its transcript is read. */
 const BACKGROUND_READ_DELAY_MS = 1_000
-/** The longest `error` shown, in characters. */
-const MAX_ERROR_LENGTH = 160
+const MAX_ERROR_CHARACTERS = 160
 
 /** How many threads no view holds stay live, so going back to one shows it at once, and for how long. */
 const MAX_RESTING_THREADS = 4
@@ -73,15 +74,14 @@ const RESTING_THREAD_MS = 10 * 60_000
 
 const liveThreads = new Map<string, LiveThread>()
 
-/** The loaded threads whose last view closed, longest resting first, each with what ends its rest and empties it. */
+/** The loaded threads no view holds, longest resting first, each with what ends its rest and empties it. */
 const restingThreads = new Map<string, () => void>()
 
-/** Empty every resting thread, as if each had rested too long. */
+/** Empty every thread that is kept live without a view. */
 export function dropRestingThreads(): void {
   for (const drop of [...restingThreads.values()]) drop()
 }
 
-/** The thread's live state, shared by every view of it. */
 export function liveThread(threadId: string): LiveThread {
   let live = liveThreads.get(threadId)
   if (!live) {
@@ -98,7 +98,7 @@ export function seedThreadSummary(summary: ThreadSummary): void {
 }
 
 function initialState(): LiveThreadState {
-  return { summary: null, thread: emptyThreadState(), isLoaded: false, revision: 0, connection: "connecting", error: null, notices: [] }
+  return { summary: null, thread: emptyThreadState(), isLoaded: false, hasLoadedUiParts: false, revision: 0, connection: "connecting", error: null, notices: [] }
 }
 
 /** `read`'s answer, or none when the thread's harness lacks the capability (409). */
@@ -112,17 +112,15 @@ async function readUnlessUnsupported<T>(read: () => Promise<T[]>): Promise<T[]> 
   }
 }
 
-/** Whether a read failed for a passing reason: the backend answered 5xx or was unreachable (fetch's TypeError). */
+/** Whether a read may succeed when tried again: the backend answered 5xx or was unreachable (fetch's TypeError). */
 function isTransientFailure(error: unknown): boolean {
   return error instanceof ApiError ? error.status >= 500 : error instanceof TypeError
 }
 
-/** The thread's checkpoints; none when its harness has no checkpoint capability. */
 function readCheckpoints(threadId: string): Promise<Checkpoint[]> {
   return readUnlessUnsupported(() => fetchThreadCheckpoints(threadId))
 }
 
-/** The thread's pending messages; none when its harness has neither steer nor queue. */
 function readPending(threadId: string): Promise<PendingMessage[]> {
   return readUnlessUnsupported(() => fetchThreadPending(threadId))
 }
@@ -131,7 +129,6 @@ function liveNoticeOf({ id, level, text, action }: LiveNotice): LiveNotice {
   return { id, level, text, ...(action && { action }) }
 }
 
-/** The notice of an engine `notice` item `event` adds; none for any other event. */
 function noticesAddedBy(event: EngineEvent): LiveNotice[] {
   return event.type === "item.added" && event.item.type === "notice" ? [liveNoticeOf(event.item)] : []
 }
@@ -144,7 +141,7 @@ function withHistory(state: ThreadState, shown: ThreadItem[], next: ThreadItem[]
   return { ...state, transcript: { ...state.transcript, items: [...next, ...liveItems] } }
 }
 
-/** The page's items, then the later versions of them and results of their calls among `changedItems`, which replace them. */
+/** The page's items, then the newer versions of them and the results of their calls among `changedItems`. */
 function withChangedItems(pageItems: TranscriptItem[], changedItems: Iterable<TranscriptItem>): TranscriptItem[] {
   const itemIds = new Set(pageItems.map(({ id }) => id))
   const callIds = new Set(pageItems.flatMap((item) => item.type === "tool_call" ? [item.callId] : []))
@@ -152,10 +149,10 @@ function withChangedItems(pageItems: TranscriptItem[], changedItems: Iterable<Tr
   return [...pageItems, ...[...changedItems].filter(isOfPage)]
 }
 
-/** A failure as one short line: the thread shows `error` in a single notice row, never a page of text. */
+/** A failure as one short line, as the thread shows `error`. */
 export function errorLine(message: string): string {
   const singleLine = message.replace(/\s+/g, " ").trim()
-  return singleLine.length > MAX_ERROR_LENGTH ? `${singleLine.slice(0, MAX_ERROR_LENGTH - 1)}…` : singleLine
+  return singleLine.length > MAX_ERROR_CHARACTERS ? `${singleLine.slice(0, MAX_ERROR_CHARACTERS - 1)}…` : singleLine
 }
 
 function messageOf(error: unknown): string {
@@ -175,11 +172,10 @@ function createLiveThread(threadId: string): LiveThread {
   let uiPartsGeneration = 0
   let toolStatusGeneration = 0
   let historyGeneration = 0
-  /** The last read UI-only parts, kept across reloads until a newer read answers. */
-  let uiParts: UiPart[] = []
-  /** The last read tool-server status lines, kept across reloads until a newer read answers. */
+  /** The UI-only parts last read, null before the first answer. */
+  let uiParts: UiPart[] | null = null
   let toolStatusLines: ToolStatusLine[] = []
-  /** Per shown notice its removal timer. */
+  /** Per shown notice the timer that removes it. */
   const noticeTimers = new Map<string, ReturnType<typeof setTimeout>>()
   let pendingEvents: EngineEvent[] = []
   let reloadRetryTimer: ReturnType<typeof setTimeout> | undefined
@@ -281,10 +277,10 @@ function createLiveThread(threadId: string): LiveThread {
         // A history re-read may have answered while this reload ran: show the newest
         if (summary.imported) history ??= historyItems
         const withNewestHistory = history && !thread.earlier ? withHistory(thread, historyItems, history) : thread
-        const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts), threadId, toolStatusLines)
+        const placed = withToolStatusLines(withUiParts(withNewestHistory, threadId, uiParts ?? []), threadId, toolStatusLines)
         const { revision } = store.get()
         const isFirstLoad = revision === 0
-        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, revision: revision + 1, error: null })
+        update({ summary, thread: withLiveProgress(placed, threadId, store.get().thread), isLoaded: true, hasLoadedUiParts: uiParts !== null, revision: revision + 1, error: null })
         flush()
         // A readout reads the sums itself when it mounts
         if (!isFirstLoad) threadUsageResource(threadId).invalidate()
@@ -372,7 +368,7 @@ function createLiveThread(threadId: string): LiveThread {
     )
   }
 
-  /** Read the imported history again and replace the shown one; a failed read keeps it. */
+  /** Turns written in the terminal after the import show up this way. A failed read keeps the shown history. */
   const refreshHistory = () => {
     const generation = ++historyGeneration
     readHistory().then(
@@ -383,7 +379,7 @@ function createLiveThread(threadId: string): LiveThread {
         // A running reload shows `history` once it answers
         if (!store.get().isLoaded || store.get().thread.earlier) return
         const thread = withHistory(store.get().thread, shownHistory, items)
-        update({ thread: withUiParts(thread, threadId, uiParts) })
+        update({ thread: withUiParts(thread, threadId, uiParts ?? []) })
       },
       (error: unknown) => { if (generation === historyGeneration) update({ error: messageOf(error) }) },
     )
@@ -408,7 +404,7 @@ function createLiveThread(threadId: string): LiveThread {
         uiParts = parts
         // Without items a part would stand alone, the first load places it
         if (store.get().revision === 0) return
-        update({ thread: withUiParts(store.get().thread, threadId, parts) })
+        update({ thread: withUiParts(store.get().thread, threadId, parts), hasLoadedUiParts: true })
       },
       (error: unknown) => { if (generation === uiPartsGeneration) update({ error: messageOf(error) }) },
     )
@@ -496,7 +492,7 @@ function createLiveThread(threadId: string): LiveThread {
     history = null
     earlierError = null
     restRead = null
-    uiParts = []
+    uiParts = null
     toolStatusLines = []
     for (const timer of noticeTimers.values()) clearTimeout(timer)
     noticeTimers.clear()

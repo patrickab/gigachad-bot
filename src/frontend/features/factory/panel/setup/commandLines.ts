@@ -1,12 +1,12 @@
-// Commands of `factory.yaml` (argv lists) as lines of text and back. Quotes and backslashes group words as in a shell; nothing else of
-// a shell applies, since the factory runs a command without one.
+// Turns the commands of `factory.yaml` (argv lists) into lines of text and back.
+// Only quotes and backslashes work as in a shell, since the factory runs a command without one.
 
 const PLAIN_WORD = /^[^\s'"\\]+$/
 
 const isCommand = (value: unknown): value is (string | number)[] =>
   Array.isArray(value) && value.every((word) => typeof word === "string" || typeof word === "number")
 
-/** One line per command. Null for what no line can hold: an argument that spans lines, or a value that is no list of commands. */
+/** One line per command; null for an argument that spans lines or a value that is no list of commands. */
 export function commandLines(commands: unknown): string | null {
   if (!Array.isArray(commands) || !commands.every(isCommand)) return null
   const words = commands.map((argv) => argv.map(String))
@@ -18,7 +18,7 @@ function quoted(word: string): string {
   return PLAIN_WORD.test(word) ? word : `'${word.replaceAll("'", `'\\''`)}'`
 }
 
-/** The commands of `text`, empty lines left out. Throws on a quote that is not closed. */
+/** Leaves out empty lines; throws on a quote that is not closed. */
 export function parseCommandLines(text: string): string[][] {
   return text.split("\n").map(wordsOf).filter((argv) => argv.length > 0)
 }

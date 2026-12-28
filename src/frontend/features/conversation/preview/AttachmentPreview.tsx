@@ -1,5 +1,4 @@
 // The full preview of a chat attachment: an image in a floating window, anything else in the tab's file panel.
-// - What each view draws lives in `AttachmentView`; an image whose bytes are gone shows `MissingFile` in its window
 "use client"
 
 import { useState } from "react"
@@ -22,11 +21,7 @@ const LazyNeovimAttachment = dynamic(
 
 type PreviewView = "raw" | "rendered" | "neovim"
 
-/**
- * Ways to show `attachment`, the first being the default. Empty when there is nothing to show.
- *
- * - Neovim is offered whenever the backend runs it, the device's Neovim preference only makes it the default
- */
+/** Ways to show `attachment`, the default first; empty when there is nothing to show. */
 function viewsOf(attachment: Attachment, neovim: NeovimSetting): PreviewView[] {
   if (/^(image|video)\//.test(attachment.mime)) return ["raw"]
   if (attachment.mime === PDF_MIME) return attachment.parsedMd ? ["raw", "rendered"] : ["raw"]
@@ -50,7 +45,6 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
   const views = viewsOf(attachment, neovim)
   const [chosenView, setView] = useState<PreviewView | null>(null)
   const view = chosenView && views.includes(chosenView) ? chosenView : views[0]
-  // Neovim edits the attachment's own text, the rendered view shows it as markdown (code fenced by extension).
   const markdown = renderableMarkdown(attachment)
   const viewPicker = views.length > 1 && (
     <ViewSwitch value={view} onChange={setView} options={views.map((option) => [option, viewLabel(option, attachment)] as const)} />
@@ -66,7 +60,6 @@ function AttachmentPanel({ attachment, onClose, onContentChange }: {
   )
 }
 
-/** An image over the chat in a floating window sized to it: backdrop click, Escape or the close button close it. */
 function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose: () => void }) {
   const label = useAttachmentLabel(attachment)
   return (
@@ -76,13 +69,7 @@ function ImageWindow({ attachment, onClose }: { attachment: Attachment; onClose:
   )
 }
 
-/**
- * Show `attachment`, nothing while it is null: an image in a floating window, anything else in the tab's file panel.
- *
- * - PDFs switch between the PDF and its rendered extraction, when MinerU produced one
- * - Text attachments switch between Neovim (setting on, the default then) and rendered markdown
- * - `onContentChange` stores edits of text attachments: Neovim `:w`, markdown task-list checkboxes
- */
+/** Shows `attachment`, nothing while it is null; `onContentChange` stores edits of a text attachment. */
 export function AttachmentPreview({ attachment, onClose, onContentChange }: {
   attachment: Attachment | null
   onClose: () => void

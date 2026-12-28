@@ -1,9 +1,4 @@
-// The preview of a thread's workspace and what keeps it running (contract thread-workspaces), for the desktop's Pi tab and the phone.
-// - Reads the thread's shared workspace state (`features/threads/threadWorkspace.ts`) and adds no poll of its own; a thread
-//   without a workspace, whose repo has no preview or whose workspace ended has none
-// - Only the user (`usePreviewControl`) and the agent (its browser opening the preview's address) start a preview, never its mere
-//   view. While a running one is in view it is kept every `KEEP_ALIVE_MS` and on the page's return, else the backend stops it as
-//   idle. Every answer is `set` on the shared resource
+// The preview of a thread's workspace: reading it, keeping it running while the user looks at it, starting and stopping it.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -12,10 +7,10 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { keepThreadPreview, selectThreadPreview, stopThreadPreview, threadWorkspaceResource } from "@/lib/client"
 import type { ThreadWorkspace, WorkspacePreview } from "@/lib/domain/threads"
 
-/** Well below the backend's `IDLE_SECONDS`, so a preview in view never counts as idle. */
+/** Must stay well below the backend's `IDLE_SECONDS`, after which it stops a preview nobody kept. */
 export const KEEP_ALIVE_MS = 5 * 60_000
 
-/** The agent page's `sessionStorage`, which the preview's frame takes over once; every later load keeps what the user did since. */
+/** The agent page's `sessionStorage`, which the preview's frame takes over once. */
 export interface PageCopy {
   session: Record<string, string>
   isTaken: boolean
@@ -35,7 +30,6 @@ function isOpenWorkspace(workspace: ThreadWorkspace | null | undefined): boolean
   return !!workspace && workspace.state !== "landed" && workspace.state !== "released"
 }
 
-/** Keep the preview while the user has it in view, so the backend does not stop it as idle. */
 function useKeepAlive(isKept: boolean, keep: () => void): void {
   useEffect(() => {
     if (!isKept) return
@@ -84,7 +78,6 @@ export interface PreviewControl extends PreviewStart {
   openCount: number
 }
 
-/** Starting and stopping the thread's preview for the user. */
 export function usePreviewControl(threadId: string): PreviewControl {
   const [openCount, setOpenCount] = useState(0)
   const [isClosed, setIsClosed] = useState(false)
@@ -130,7 +123,7 @@ export function usePreviewControl(threadId: string): PreviewControl {
   }, [start])
   const stop = useCallback(() => {
     setStartError("")
-    // Set at the click, not at the answer, which could come after the user opened the preview again
+    // Not at the answer, which could come after the user opened the preview again
     setIsClosed(true)
     setPageUrl(null)
     void runStop()
@@ -144,7 +137,7 @@ export function usePreviewControl(threadId: string): PreviewControl {
   )
 }
 
-/** The thread's preview, kept running while `isInView`; undefined until the workspace is read (`readError` says why that failed), null when there is none. */
+/** The thread's preview, a running one kept while `isInView`; undefined until the workspace is read (`readError` says why that failed), null when there is none. */
 export function useWorkspacePreview(threadId: string, isInView: boolean): { preview: WorkspacePreview | null | undefined; readError: string | null } {
   const { state, error: readError } = useThreadWorkspaceState(threadId)
   const keep = useCallback(() => {

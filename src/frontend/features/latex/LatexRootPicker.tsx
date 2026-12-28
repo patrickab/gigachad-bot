@@ -1,13 +1,10 @@
+// The PDF pane of a file without a root: the files that could be its root, to choose one.
 "use client"
 
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useAsyncAction } from "@/hooks/useAsyncAction"
 import { relativeTo } from "@/lib/paths"
 
-/**
- * The PDF pane of a file no root was found for: the files that could be its root, named relative to its `folder`.
- * Choosing one goes to `onChoose`, a failure shows below the list.
- */
 export function LatexRootPicker({ folder, candidates, onChoose }: {
   folder: string
   candidates: string[]

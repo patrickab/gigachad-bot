@@ -30,6 +30,8 @@ export function inkColor(color: string): string {
   return color === DEFAULT_PEN_COLOR ? "var(--ink)" : color
 }
 
+export const HIGHLIGHT_OPACITY = 0.4
+
 export function splitHighlights<Stroke extends StrokeData>(strokes: readonly Stroke[]): { highlights: Stroke[]; pen: Stroke[] } {
   return { highlights: strokes.filter((stroke) => stroke.highlight), pen: strokes.filter((stroke) => !stroke.highlight) }
 }

@@ -1,17 +1,5 @@
-// The plan graph on the shared diagram surface: plans from left to right, each opening in place into its waves and tasks, to look at and not to edit.
-// - planGraphModel decides what is visible, planGraphLayout where it lies, components/diagram draws the surface, the frames and the lines
-//   and routes the connections, those between waves of two plans in the pieces of planGraphCrossings; this joins them and holds what is open and the ended and parked switches
-// - The waves of a plan open and close together: what is open is held by `openKey`, so that a wave of a later answer joins them
-// - Connections are painted in the order of `edges`: those of the selected card's chain come last, on top of stretches they share
-// - Every size is a constant, so nodes carry their measurements from the start: the first frame is final,
-//   and there is no copy of the nodes to keep in step with `work`
-// - Routes arriving, a new answer and the clock each rebuild every node and edge. `useUnchangedItems` keeps those with the same content
-//   the same objects, and cards and lines compare only their `data`: so only what changed renders again, with 1000 cards too
-// - A selection from outside whose card is hidden (a link in the details) opens the cards that hold it, and shows ended or parked plans
-//   for one of them. Only a new selection does: a new answer never opens again what the owner closed
-// - Opening a card and either switch tell the camera first which card to hold; a selected or focused card is brought into view
-// - Opening an ended plan that is not loaded loads it (../UnloadedPlan): its card stays closed meanwhile, and the camera holds it until it
-//   grows into its frame. A selected card inside it is brought into view once it is drawn
+// The read-only plan graph on the diagram surface; it owns what is open, the ended and parked switches and the camera's target.
+// Nodes and edges with unchanged content stay the same objects and compare only `data`, so only what changed renders again.
 "use client"
 
 import { memo, useEffect, useLayoutEffect, useMemo, useRef, useState, type Dispatch, type ReactElement, type SetStateAction } from "react"
@@ -37,11 +25,10 @@ interface PlanGraphSurfaceProps {
   /** Must stay the same object while its content does, as `shownPlanIds`. */
   factsById: ReadonlyMap<string, NodeFacts>
   nowMs: number
-  /** An id without a card on the surface lights and dims nothing. */
   selectedId: string | null
   /** Must stay the same function: a new one renders every card. */
   onSelect: (id: string | null) => void
-  /** The ended plans whose waves `work` lacks; null when it holds all. */
+  /** null when `work` holds all ended plans. */
   unloadedPlans?: UnloadedPlans | null
   /** The plan the graph is about: it starts with its waves in sight, and no switch hides ended or parked plans. */
   focusPlanId?: string | null
@@ -57,7 +44,6 @@ type PlanGraphLineEdge = Edge<{
   emphasis: "normal" | "lit" | "dimmed"
 }, "plan-graph-line">
 
-/** From a dependency to the card waiting for it; React Flow's own end points are ignored. */
 const PlanGraphLine = memo(function PlanGraphLine({ data }: EdgeProps<PlanGraphLineEdge>) {
   if (!data) return null
   const { points, isFulfilled, isMoving, emphasis } = data
@@ -70,7 +56,7 @@ const edgeTypes = { "plan-graph-line": PlanGraphLine }
 
 const TOOLBAR_BUTTON_CLASS = "h-7 rounded-md px-1.5 text-xs transition-colors hover:bg-hover hover:text-ink pointer-coarse:h-11"
 
-/** The plans of `shownPlanIds` as a graph; fills its parent's box. */
+/** Fills its parent's box. */
 export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selectedId, onSelect, unloadedPlans = null, focusPlanId = null }: PlanGraphSurfaceProps): ReactElement {
   const hasFocusPlan = focusPlanId !== null
   const [openKeys, setOpenKeys] = useState<ReadonlySet<string>>(() => new Set(hasFocusPlan ? [focusPlanId] : []))
@@ -96,6 +82,7 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   const nodeById = useMemo(() => new Map(work.nodes.map((node) => [node.id, node])), [work])
   // With a focus plan, also a card selected from the start is brought into sight
   const [followedId, setFollowedId] = useState(hasFocusPlan ? null : selectedId)
+  // Only a new selection opens cards: a new answer never reopens what the owner closed
   if (selectedId !== followedId) {
     setFollowedId(selectedId)
     const path = pathTo(selectedId, nodeById)
@@ -181,7 +168,7 @@ export function PlanGraphSurface({ work, shownPlanIds, factsById, nowMs, selecte
   )
 }
 
-/** How many plans are in one state; pressing it walks through them. In a narrow panel the sign alone names the state, as on the cards. */
+/** Pressing it walks through the plans it counts. */
 function CountButton({ count: { tone, label, planIds }, selectedId, onWalkTo }: {
   count: PlanCount; selectedId: string | null; onWalkTo: (id: string) => void
 }) {
@@ -195,7 +182,6 @@ function CountButton({ count: { tone, label, planIds }, selectedId, onWalkTo }: 
   )
 }
 
-/** Shows or hides the plans of one kind; nothing without such plans. */
 function PlanSwitch({ kind, planCount, areShown, onToggle }: {
   kind: "ended" | "parked"; planCount: number; areShown: boolean; onToggle: () => void
 }) {
@@ -211,12 +197,11 @@ function PlanSwitch({ kind, planCount, areShown, onToggle }: {
   )
 }
 
-/** Where the load of an opened plan stands; null for a card that waits for none. */
 function partLoadOf({ id, isAwaitingPart }: GraphCard, failures: ReadonlyMap<string, string>): PartLoad | null {
   return isAwaitingPart ? { failure: failures.get(id) ?? null } : null
 }
 
-/** What opens and closes a card: the waves of one plan share it, every other card has its own. */
+// The waves of a plan open and close together, also one that a later answer adds
 function openKey({ kind, id, parent }: WorkNode): string {
   return kind === "wave" ? `waves of ${parent}` : id
 }
@@ -227,7 +212,7 @@ function toggled(keys: ReadonlySet<string>, key: string): ReadonlySet<string> {
   return next
 }
 
-/** Lit are the cards that lit lines join; what merely holds them or lies in them stays as it is. */
+/** Lit are only the cards that lit lines join, not what holds them or lies in them. */
 function cardEmphasis(id: string, chain: GraphChain | null, linkedCardIds: ReadonlySet<string>): "normal" | "lit" | "dimmed" {
   if (chain === null || chain.cardIds.size === 0) return "normal"
   if (linkedCardIds.has(id)) return "lit"

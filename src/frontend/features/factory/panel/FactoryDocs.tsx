@@ -1,12 +1,5 @@
-// The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map
-// (`map.agentView`, ./mapAgentView), as a tree of its directories in the plans' tree look (components/ui/TreeGuides).
-// - Top: the total and always-loaded tokens and the view switch (Orchestrator / Coder); each role switch reads the answer again
-// - The switch's third view, Explorer, is the repo map's own page in a frame (`backend/routes/repo_map.py`), loaded once chosen
-// - The tree's root row is the repository, open at start; every other row starts closed
-// - A folder shows the subtotal of every part below it; a part shows its own tokens and "always loaded" or "on demand",
-//   both in right-aligned meta columns under a header naming them
-// - A directory with one part and no subdirectory is a single row; opening a part shows its text below it as Markdown
-//   (Neovim cannot show in-memory text read-only, and the parts are no files on disk)
+// The agent docs page: what an agent of the chosen role loads of the repository's map, as a directory tree with token counts and
+// each part's text. Its third view is the repo map's own page in a frame.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -42,7 +35,7 @@ const ROOT_ID = "directory:"
 
 const lastSegment = (path: string): string => path.slice(path.lastIndexOf("/") + 1)
 
-/** One row of the map tree: a folder with its subtotal, or a part with its kind and text. */
+/** A folder with the tokens of all below it, or a part, which has a `kind` and `text`. */
 interface MapEntry {
   id: string
   label: string
@@ -64,13 +57,11 @@ function directoryEntry(node: MapDirectoryNode): MapEntry {
   return { id: `directory:${node.path}`, label, tokens: node.tokens, children }
 }
 
-/** The map as one entry for the repository: its own parts under their names, then its directories. */
 function rootEntry(repo: string, root: MapDirectoryNode): MapEntry {
   const children = [...root.parts.map((part) => partEntry(part, part.name)), ...root.children.map(directoryEntry)]
   return { id: ROOT_ID, label: `${lastSegment(repo)}/`, tokens: root.tokens, children }
 }
 
-/** A part's text under its row, with the guides of the levels above running through it. */
 function PartText({ placement, text }: { placement: Placement; text: string }) {
   return (
     <div className="relative">
@@ -82,7 +73,6 @@ function PartText({ placement, text }: { placement: Placement; text: string }) {
   )
 }
 
-/** An entry's row, then while open its text or its children. */
 function MapRows({ entry, placement, openIds, onToggle }: {
   entry: MapEntry
   placement: Placement
@@ -130,7 +120,6 @@ function MapTree({ view }: { view: MapAgentView }) {
   )
 }
 
-/** The repo map's own page on `repository`. */
 function MapExplorer({ repository }: { repository: string }) {
   return (
     <iframe title="Repo map explorer" src={repoMapExplorerUrl(repository)} sandbox="allow-scripts allow-same-origin"
@@ -138,7 +127,6 @@ function MapExplorer({ repository }: { repository: string }) {
   )
 }
 
-/** What an agent of the chosen role loads of the map, or why it is not there yet. */
 function AgentMap({ view, error }: { view: MapAgentView | undefined; error: unknown }) {
   if (error !== null) return <ErrorText className="px-2">The map could not be read: {errorMessage(error, "unknown error")}</ErrorText>
   if (view === undefined) return <p className="px-2 py-1 text-xs text-ink-faint">Loading the map…</p>
@@ -150,7 +138,6 @@ function AgentMap({ view, error }: { view: MapAgentView | undefined; error: unkn
   )
 }
 
-/** The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. */
 export function FactoryDocs({ repo }: { repo: string }) {
   const [shown, setShown] = useState<DocsView>("orchestrator")
   const [role, setRole] = useState<MapViewRole>("orchestrator")

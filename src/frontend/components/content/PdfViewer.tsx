@@ -49,7 +49,8 @@ export function PdfViewer({
   renderPageOverlay,
   onScrollerChange,
   documentKey,
-  onPageRendered,
+  onPageRenderSettled,
+  onLoadFailed,
   pageBox,
   onPageDoubleClick,
   reveal,
@@ -68,7 +69,9 @@ export function PdfViewer({
   /** A new `url` under the same key replaces the shown pages once its own have drawn, and keeps zoom and scroll position. */
   documentKey?: string
   /** Gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in. */
-  onPageRendered?: (url: string) => void
+  onPageRenderSettled?: (url: string) => void
+  /** Gets a url whose document did not load. */
+  onLoadFailed?: (url: string) => void
   pageBox?: PdfPageBox
   /** Gets the spot in PDF points from the page's top-left corner, and the word selected there or else nearest to it. */
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
@@ -80,7 +83,7 @@ export function PdfViewer({
   const [shownIdentity, setShownIdentity] = useState(identity)
   const [layout, setLayout] = useState<PdfLayout | null>(null)
   const [incoming, setIncoming] = useState<PdfLayout | null>(null)
-  const [incomingDrawn, setIncomingDrawn] = useState<ReadonlySet<number>>(() => new Set())
+  const [incomingSettled, setIncomingSettled] = useState<ReadonlySet<number>>(() => new Set())
   const [loadError, setLoadError] = useState<Error | null>(null)
   const [swapped, setSwapped] = useState<PdfLayout | null>(null)
   // The document each layer loaded last, so a superseded load never lays out
@@ -93,7 +96,7 @@ export function PdfViewer({
   if (incomingFor !== incomingUrl) {
     setIncomingFor(incomingUrl)
     setIncoming(null)
-    setIncomingDrawn(new Set())
+    setIncomingSettled(new Set())
   }
   useLayoutEffect(() => {
     incomingLoadRef.current = null
@@ -110,19 +113,19 @@ export function PdfViewer({
   const pageRef = useRef(1)
   const onPageChangeRef = useRef(onPageChange)
   const onScrollerChangeRef = useRef(onScrollerChange)
-  const onPageRenderedRef = useRef(onPageRendered)
+  const onPageRenderSettledRef = useRef(onPageRenderSettled)
   const onPageAspectRef = useRef(onPageAspect)
   const onPageDoubleClickRef = useRef(onPageDoubleClick)
   useLayoutEffect(() => {
     onPageChangeRef.current = onPageChange
     onScrollerChangeRef.current = onScrollerChange
-    onPageRenderedRef.current = onPageRendered
+    onPageRenderSettledRef.current = onPageRenderSettled
     onPageAspectRef.current = onPageAspect
     onPageDoubleClickRef.current = onPageDoubleClick
   })
-  const notifyPageRendered = useCallback(() => onPageRenderedRef.current?.(shownUrl), [shownUrl])
-  const onIncomingPageRendered = useCallback((pageNumber: number) => {
-    setIncomingDrawn((drawn) => (drawn.has(pageNumber) ? drawn : new Set(drawn).add(pageNumber)))
+  const notifyPageRenderSettled = useCallback(() => onPageRenderSettledRef.current?.(shownUrl), [shownUrl])
+  const onIncomingPageRenderSettled = useCallback((pageNumber: number) => {
+    setIncomingSettled((settled) => (settled.has(pageNumber) ? settled : new Set(settled).add(pageNumber)))
   }, [])
   const setScroller = useCallback((scroller: HTMLDivElement | null) => {
     scrollRef.current = scroller
@@ -132,7 +135,7 @@ export function PdfViewer({
   const ready = numPages != null && availWidth != null && pageAspects != null
   const { nearPages, keepPages, slotsRef, registerSlot, onPlaceholderChange, activePlaceholderTarget, markScrolled } = usePdfPageWindow(scrollRef, ready, pageRef)
 
-  if (incoming !== null && incoming.url === incomingUrl && [...nearPages].every((page) => page > incoming.aspects.length || incomingDrawn.has(page))) {
+  if (incoming !== null && incoming.url === incomingUrl && [...nearPages].every((page) => page > incoming.aspects.length || incomingSettled.has(page))) {
     setShownUrl(incoming.url)
     setLayout(incoming)
     setIncoming(null)
@@ -141,7 +144,7 @@ export function PdfViewer({
   useEffect(() => {
     if (!swapped) return
     onPageAspectRef.current?.(swapped.aspects[0])
-    onPageRenderedRef.current?.(swapped.url)
+    onPageRenderSettledRef.current?.(swapped.url)
   }, [swapped])
 
   useEffect(() => {
@@ -367,6 +370,7 @@ export function PdfViewer({
                 onLoadSuccess={(pdf) => loadDocument(layerUrl, incomingLayer, pdf)}
                 onLoadError={(error) => {
                   setLoadError(error)
+                  onLoadFailed?.(layerUrl)
                   if (incomingLayer) showFailedLoad(layerUrl)
                 }}
                 error={<PdfLoadFailure url={layerUrl} error={loadError} />}
@@ -393,7 +397,7 @@ export function PdfViewer({
                         onPlaceholderChange={incomingLayer ? ignore : onPlaceholderChange}
                         registerSlot={incomingLayer ? ignore : registerSlot}
                         renderPageOverlay={pageOverlay}
-                        onRendered={incomingLayer ? onIncomingPageRendered : notifyPageRendered}
+                        onRenderSettled={incomingLayer ? onIncomingPageRenderSettled : notifyPageRenderSettled}
                       />
                     ))}
                   </div>

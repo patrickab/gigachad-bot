@@ -5,6 +5,7 @@
 import { useQuietResource } from "@/hooks/useResource"
 import { pickPreviewModel, previewModelsResource } from "@/lib/client"
 import { gatewayModelId } from "@/lib/models"
+import { isPreview } from "@/lib/paths"
 
 /** Number of the latest pick: the answer to an earlier one may arrive after it and lacks it. */
 let latestPick = 0
@@ -12,18 +13,18 @@ let latestPick = 0
 export interface PreviewModelMenu {
   /** The gateway id that runs when the model with the gateway id `requested` is asked for. */
   runs: (requested: string) => string
-  /** Select `model` through `select`, in a preview once the preview may run it. A pick that did not reach the preview still selects: the menu keeps showing what runs. */
+  /** Calls `select`, in a preview once the preview was told of `model`, also when that failed. */
   pick: (model: string, select: () => void) => void
 }
 
-/** How a model menu shows and picks models; outside a preview both are the plain selection. */
+/** Outside a preview, shows and picks models unchanged. */
 export function usePreviewModels(): PreviewModelMenu {
-  const isPreview = Boolean(process.env.NEXT_PUBLIC_BASE_PATH)
-  const models = useQuietResource(previewModelsResource, isPreview)
+  const isInPreview = isPreview()
+  const models = useQuietResource(previewModelsResource, isInPreview)
   return {
     runs: (requested) => (models && !models.picked.includes(gatewayModelId(requested)) ? models.model : requested),
     pick: (model, select) => {
-      if (!isPreview) return select()
+      if (!isInPreview) return select()
       const number = ++latestPick
       void pickPreviewModel(model)
         .then((models) => {

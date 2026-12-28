@@ -1,6 +1,5 @@
-// The sidebar's inbox: the sessions of the last hour, pinned ones and older ones waiting, unread, under way or with unmerged work, grouped by what they need, each with a rename and an archive button.
-// - Unmerged work keeps its session listed until it is merged or the session archived: its worktree is released when idle, and nothing else would tell of its branch
-// - Watches the workspace of every session it lists, to show its review or merge: one shared poll per thread, only while the sidebar is open
+// The sidebar's inbox: the recent sessions and those that still need attention, grouped by what they need.
+// Unmerged work keeps its session listed: its idle worktree is released, and nothing else would tell of its branch.
 import { useState } from "react"
 import { Archive, GitBranch, Pencil, Pin } from "lucide-react"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -22,13 +21,12 @@ import { shortPath } from "@/lib/paths"
 import { compactElapsed, errorMessage } from "@/lib/utils"
 import { PiStatusDot } from "./usePiSidebar"
 
-/** How long after its last change a session stays in the inbox, unless it waits for the user, is unread, is under way or holds unmerged work. */
 const INBOX_AGE_MS = 60 * 60_000
 
 const INBOX_GROUPS = ["Needs you", "Running", "Pinned", "Recent"] as const
 type InboxGroup = typeof INBOX_GROUPS[number]
 
-/** The group of a session; a review or merge, the session's waves and its subagents run without the user, so they count as running. */
+// Reviews, merges, waves and subagents run without the user, so they count as running
 function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, factoryWork, hasSubagents }: SessionStatus, pinned: boolean): InboxGroup {
   if (waiting) return "Needs you"
   if (running || workspaceJob) return "Running"
@@ -37,14 +35,12 @@ function inboxGroup({ waiting, failed, running, workspaceJob, mergeFailure, fact
   return pinned ? "Pinned" : "Recent"
 }
 
-/** What the session waits for the user with, null outside "Needs you". */
 function needOf(status: SessionStatus, group: InboxGroup): string | null {
   if (group !== "Needs you") return null
   if (status.waiting) return "Waits for your answer"
   return status.failed ? "The last turn failed" : `Merge failed: ${status.mergeFailure}`
 }
 
-/** What a list that holds the session's workspace adds to its status. */
 function workspaceStanding(workspace: ThreadWorkspace | null | undefined): Pick<SessionStatus, "workspaceJob" | "mergeFailure"> {
   return workspace ? { workspaceJob: workspaceJob(workspace) ?? undefined, mergeFailure: mergeFailure(workspace) ?? undefined } : {}
 }
@@ -56,10 +52,7 @@ function isInboxDue(row: SessionRow, { waiting, unread, running, workspaceJob, m
 
 const ORDER_READ_MS = 5_000
 
-/**
- * The inbox's rows in the order the sidebar lists them, for keys that step through it.
- * Computed when asked from what is already held, so nothing polls for it; only a list never read yet is read once.
- */
+/** The inbox's rows in the sidebar's order, from what is already held; a list never read is read once. */
 export async function inboxOrder(): Promise<SessionRow[]> {
   const list = sessionRowList({})
   const signal = AbortSignal.timeout(ORDER_READ_MS)
@@ -82,7 +75,7 @@ export async function inboxOrder(): Promise<SessionRow[]> {
   return [...groups.values()].flat()
 }
 
-/** Lists the sessions pinned, waiting for the user, unread, running, under review or merge, with a wave at work or unmerged work, or changed within `INBOX_AGE_MS`, none archived, newest first in each group; nothing without one. */
+/** Unarchived sessions only, newest first in each group; nothing without one. */
 export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem) => void }) {
   const { rows: listed } = useSessionRows()
   const statuses = useSessionStatuses(listed)
@@ -94,7 +87,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
   const archived = new Set(listed.filter((row) => row.thread.archived).map((row) => row.key))
   useResetOnChange(JSON.stringify([...archived]), () => setArchiving((current) => new Set([...current].filter((key) => !archived.has(key)))))
   const [error, setError] = useState("")
-  // Of every session, so one whose merge began in its tab is listed too, and watched from then on
+  // Of every session, so one whose merge began in its tab is listed too
   const workspaces = useHeldWorkspaces(listed.map((row) => row.key).sort())
   const unmerged = useUnmergedThreads()
   const factoryWorkOf = useSupervisedWork(listed.filter((row) => !row.thread.archived))
@@ -122,7 +115,7 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
       setError(errorMessage(cause, "Could not archive this session"))
     }
   }
-  /** False keeps the editor open with the typed name. */
+  // False keeps the editor open with the typed name
   const rename = async (row: SessionRow, title: string) => {
     setError("")
     try {
@@ -157,7 +150,6 @@ export function SessionInbox({ onOpenItem }: { onOpenItem?: (item: WorkspaceItem
 interface InboxRowProps {
   row: SessionRow
   status: SessionStatus
-  /** Why the session needs the user, on a second line. */
   need: string | null
   workspace: ThreadWorkspace | null
   isUnmerged: boolean
@@ -172,7 +164,6 @@ interface InboxRowProps {
   onArchive: () => void
 }
 
-/** A session on one line, on the grid of the project tree below, with what it needs from the user on a second; a merge shows its share as an arc around the dot, and its time left. Rename and archive take the place of its end on hover and focus. */
 function InboxRow({ row, status, need, workspace, isUnmerged, project, now, isFront, isRenaming, onOpen, onStartRename, onRename, onEndRename, onArchive }: InboxRowProps) {
   useWatchedThreadWorkspace(row.key)
   const progress = workspace?.state === "landing" ? workspace.gate_progress ?? null : null

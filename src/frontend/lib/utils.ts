@@ -18,9 +18,9 @@ export function contextTone(tokens: number | null): string {
   return tokens <= 400_000 ? "font-semibold" : "font-semibold text-warning"
 }
 
-/** Whether `event` was typed into a terminal (`data-terminal`), which owns every key while focused. */
-export function isTerminalKeyEvent(event: Event): boolean {
-  return event.target instanceof Element && event.target.closest("[data-terminal]") !== null
+/** True for key events typed into an element that takes every key while focused (`data-owns-keys`): Neovim, a shell, the agent's browser. */
+export function isKeyOwnedByTarget(event: Event): boolean {
+  return event.target instanceof Element && event.target.closest("[data-owns-keys]") !== null
 }
 
 export function describeError(error: unknown): string {
@@ -73,6 +73,15 @@ export function toggled<T>(set: ReadonlySet<T>, value: T): Set<T> {
 /** Whether `value` is an object, not null or an array; the value type `V` is not checked. */
 export function isRecord<V = unknown>(value: unknown): value is Record<string, V> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
+}
+
+type PropComparisons<Props> = { [Name in keyof Props]-?: (previous: Props[Name], next: Props[Name]) => boolean }
+
+/** A `memo` comparison whose type demands one for every prop, so a new prop cannot be left out. */
+export function comparePropsBy<Props extends object>(comparisons: PropComparisons<Props>): (previous: Props, next: Props) => boolean {
+  const names = Object.keys(comparisons) as (keyof Props)[]
+  const isSameProp = <Name extends keyof Props>(name: Name, previous: Props, next: Props) => comparisons[name](previous[name], next[name])
+  return (previous, next) => names.every((name) => isSameProp(name, previous, next))
 }
 
 export function blobToDataUrl(blob: Blob): Promise<string> {

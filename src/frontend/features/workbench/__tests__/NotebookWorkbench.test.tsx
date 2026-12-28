@@ -17,7 +17,6 @@ const neovim = vi.hoisted(() => ({
   send: vi.fn<(command: NeovimCommand) => boolean>(() => true),
 }))
 const notebook = vi.hoisted(() => ({ model: null as FakeNotebook | null, persist: vi.fn(async () => true), run: vi.fn() }))
-vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ enabled: neovim.enabled }) }))
 // Neovim notes the sessions it is asked for, the notebook binds `notebook.model` into the store once mounted
 vi.mock("@/features/editor/NeovimEditor", () => ({

@@ -1,7 +1,4 @@
-// How far the gates of a workspace's merge or full run are, for desktop and phone: the share and time left, and the list of gates.
-// - Input is the backend's `gate_progress`, which the factory writes for any repository's factory.yaml (its README, "Progress of a gate")
-// - The running gate fills by its tests, without a count by the time it usually takes, and pulses when neither is known
-// - Gates weigh by the time they usually take; as long as one of them is unknown, all weigh the same and no time left is told
+// How far the gates of a workspace's merge or full run are: the share done, the time left and the list of gates.
 "use client"
 
 import { useNowMs } from "@/hooks/useNowMs"
@@ -14,7 +11,7 @@ const CLOCK_MS = 1_000
 const MINUTE_MS = 60_000
 /** A gate that outlasts its usual time stays short of full: only its end fills it. */
 const MAX_ESTIMATE = 0.95
-/** The landing's steps between gates that read badly as the factory names them. */
+/** Labels for the factory's names of steps between gates. */
 const STEP_LABELS: Record<string, string> = {
   commit: "Committing",
   "commit message": "Writing the commit message",
@@ -24,7 +21,7 @@ const STEP_LABELS: Record<string, string> = {
 const QUEUED = /^queued for merge, (\d+) ahead/
 const INTERPRETERS = new Set(["bash", "sh", "node", "bun", "python", "python3"])
 
-/** The running gate's share of 0 to 1, null when nothing tells it. */
+/** The running gate's share done, 0 to 1: by its tests, else by its usual time; null when neither is known. */
 function runningShare({ tests, started_at: startedAt, usual_ms: usualMs, finished }: GateProgress, now: number): number | null {
   if (tests && tests.total > 0) return Math.min(1, tests.done / tests.total)
   const usual = usualMs[finished]
@@ -32,7 +29,7 @@ function runningShare({ tests, started_at: startedAt, usual_ms: usualMs, finishe
   return Math.min(MAX_ESTIMATE, Math.max(0, (now - Date.parse(startedAt)) / usual))
 }
 
-/** Each gate's usual time, null while one is unknown. */
+/** Each gate's usual time in ms, null while one is unknown. */
 function knownTimes({ gates, usual_ms: usualMs }: GateProgress): number[] | null {
   const times = gates.map((_, index) => usualMs[index] ?? 0)
   return times.every((time) => time > 0) ? times : null
@@ -40,7 +37,7 @@ function knownTimes({ gates, usual_ms: usualMs }: GateProgress): number[] | null
 
 const sum = (values: readonly number[]) => values.reduce((total, value) => total + value, 0)
 
-/** All gates' share of 0 to 1. */
+/** The share done of all gates, 0 to 1. Each weighs its usual time, or all the same while one is unknown. */
 export function overallShare(progress: GateProgress, now: number): number {
   const weights = knownTimes(progress) ?? progress.gates.map(() => 1)
   if (weights.length === 0) return 0
@@ -57,12 +54,11 @@ export function timeLeftMs(progress: GateProgress, now: number): number | null {
   return times[finished] * (1 - (runningShare(progress, now) ?? 0)) + sum(times.slice(finished + 1))
 }
 
-/** `~3 min`; the last minute says so, as its seconds are a guess. */
 export function timeLeftLabel(leftMs: number): string {
   return leftMs < MINUTE_MS ? "< 1 min" : `~${Math.round(leftMs / MINUTE_MS)} min`
 }
 
-/** A gate's command without its interpreter and the script's folders. */
+/** `bash factory/gates.sh lint` as `gates.sh lint`. */
 function gateName(command: string): string {
   const words = command.split(" ")
   if (words.length > 1 && INTERPRETERS.has(words[0])) words.shift()
@@ -84,7 +80,7 @@ export function progressLabel(progress: GateProgress): string {
   return STEP_LABELS[status] ?? status.charAt(0).toUpperCase() + status.slice(1)
 }
 
-/** `3:07`, and `1:02:07` from an hour on. */
+/** `3:07`, from an hour on `1:02:07`. */
 export function clockLabel(durationMs: number): string {
   const seconds = Math.max(0, Math.round(durationMs / 1000))
   const pad = (value: number) => String(value).padStart(2, "0")
@@ -93,7 +89,6 @@ export function clockLabel(durationMs: number): string {
   return minutes < 60 ? `${minutes}:${rest}` : `${Math.floor(minutes / 60)}:${pad(minutes % 60)}:${rest}`
 }
 
-/** One line per gate: what a finished one took, how far the running one is. */
 export function GateList({ label, progress }: { label: string; progress: GateProgress }) {
   const now = useNowMs(CLOCK_MS)
   const share = runningShare(progress, now)
@@ -124,7 +119,7 @@ export function GateList({ label, progress }: { label: string; progress: GatePro
   )
 }
 
-/** The time left of `progress`, kept current; nothing while unknown. */
+/** The time left, kept current; nothing while unknown. */
 export function TimeLeft({ progress }: { progress: GateProgress }) {
   const left = timeLeftMs(progress, useNowMs(CLOCK_MS))
   return left === null ? null : <>{timeLeftLabel(left)}</>

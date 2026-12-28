@@ -1,6 +1,4 @@
 // AI help while editing: the chat sidebar that rewrites the document and the inline panel that rewrites a selection.
-// - Both stream through AssistantChat.tsx; a reply is applied unfiltered, so the prompts must keep asking for raw text only
-// - A failed reply shows its error and cannot be applied: its text is partial
 "use client"
 
 import { useEffect, useRef, useState } from "react"
@@ -11,6 +9,7 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { SidePanel } from "@/components/ui/SidePanel"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
+// A reply is applied as it is, so the prompts must keep asking for raw text only
 const SYS_NOTE_EDIT = (doc: string) =>
   `You are an AI writing assistant helping edit a markdown document. Here is the current document:\n\n<document>\n${doc}\n</document>\n\nWhen asked to modify the document, respond with ONLY the complete modified document. No code fences, no explanations — just the raw markdown.`
 
@@ -34,7 +33,7 @@ function ApplyButton({ onClick }: { onClick: () => void }) {
   )
 }
 
-/** Chat sidebar for AI edits of the document. Apply replaces the whole document with a reply. Closed it keeps its conversation. */
+/** Apply replaces the whole document with a reply. The conversation stays while the sidebar is closed. */
 export function EditorSidebar({ open, content, model, width, onWidthChange, onApply }: EditorSidebarProps) {
   const chat = useAssistantChat(model, SYS_NOTE_EDIT(content))
   return (
@@ -56,7 +55,6 @@ interface InlineEditPanelProps {
   onClose: () => void
 }
 
-/** Ctrl+I panel: streams a replacement for `selectedText` and applies it on confirm. */
 export function InlineEditPanel({ selectedText, model, onApply, onClose }: InlineEditPanelProps) {
   const [input, setInput] = useState("")
   const { text: response, error, isStreaming, ask, abort, stop } = useOneShotStream(model)

@@ -1,4 +1,4 @@
-// The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it.
+// The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it, and renaming and deleting of documents.
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
@@ -23,7 +23,7 @@ interface CanvasAddMenuProps {
   popover: ReturnType<typeof useMenuPopover>
   slug?: string
   depth: number
-  /** Path of the `.canvas` file being edited — kept out of the canvas picker so a canvas can't embed itself. */
+  /** The `.canvas` file being edited, not offered for placing on itself. */
   docPath?: string
   onAddPage: () => void
   onAddImage: (path: string) => void
@@ -33,10 +33,9 @@ interface CanvasAddMenuProps {
   onAddNewCanvas: () => void
   onAddCanvasFile: (path: string) => void
   onRenameDocument: (path: string, name: string) => void
-  /** The menu's own failed action, shown while it is open. */
   failure: CanvasFailure | null
   onDismissFailure: () => void
-  /** A deleted file's attachments go once the delete commits, also when the file was only unlinked. */
+  /** Called once the delete is carried out, also for a file that was only unlinked. */
   onDocumentDeleted: (path: string) => void
 }
 
@@ -59,12 +58,6 @@ function FileButton({ icon, name, onClick }: { icon: ReactNode; name: string; on
   )
 }
 
-/**
- * The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases.
- * It shows the shared list of the project's documents, or of the loose notes, so the sidebar and every menu agree. Only the outermost
- * editor offers other canvases, so a canvas window can hold a file without handing out more.
- * Documents (generated tool artifacts included) are renamed and deleted in place: a rename moves the file, canvases and chats follow its new path.
- */
 export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onRenameDocument, failure, onDismissFailure, onDocumentDeleted }: CanvasAddMenuProps) {
   const { ref: menuRef, open, toggle, close } = popover
   const docs = useQuietResource(slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
@@ -72,7 +65,6 @@ export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddI
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const cancelRename = useRef(false)
   const renameInputRef = useRef<HTMLInputElement>(null)
-  // The rename input owns Escape while open: cancel it without closing an enclosing overlay.
   useEscapeLayer(() => { cancelRename.current = true; renameInputRef.current?.blur() }, renamingPath !== null)
   const { schedule: scheduleDelete, pending: deletePending } = useUndoDelete()
   const deleteKey = (path: string) => `canvas-document:${slug ?? ""}:${path}`
@@ -80,7 +72,7 @@ export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddI
   const images = slug ? docs.filter((d) => d.mime.startsWith("image/")) : []
   const pdfs = slug ? docs.filter((d) => d.mime === "application/pdf") : []
   const documents = docs.filter((d) => d.path.endsWith(".md") || d.path.endsWith(".plot.json")).filter((d) => !deletePending(deleteKey(d.path)))
-  // Loose notes are listed whole outside a project already
+  // Outside a project the list above already holds all loose notes
   const globalVisuals = slug ? globalDocs.filter(({ path }) => isPlotPath(path) || isDiagramPath(path)) : []
   // A canvas window collaborates on a stored canvas, one on disk would never load
   const canvases = slug && depth === 0 ? docs.filter((d) => d.path.endsWith(".canvas") && !isDiskPath(d.path) && d.path !== docPath) : []
@@ -96,7 +88,6 @@ export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddI
     onRenameDocument(path, name)
   }
 
-  // The row hides during its undo window; the file and its attachments go once the delete commits.
   const deleteDocumentRow = ({ path, name }: ProjectDocument) => {
     scheduleDelete(deleteKey(path), name, async () => {
       await deleteDocument(slug ?? "", path)

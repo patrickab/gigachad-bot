@@ -1,4 +1,4 @@
-// File finder with fuzzy search, folder drill-down and a preview of the highlighted file (image, PDF, plot, Markdown, text).
+// File picker with fuzzy search, folder drill-down and a preview of the highlighted file.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState } from "react"
@@ -16,9 +16,8 @@ import { cn } from "@/lib/utils"
 import { useLoaded } from "@/hooks/useLoaded"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
-// Max rows rendered for a search.
-const RESULT_CAP = 300
-/** Hovering fast changes the highlight on every row, swapping PdfViewer's url that quickly tears down its pdf.js transport mid-render. */
+const MAX_SEARCH_RESULTS = 300
+// Passing over rows must not load every file on the way
 const PREVIEW_DELAY_MS = 120
 
 function iconFor(kind: FileKind) {
@@ -29,25 +28,24 @@ function iconFor(kind: FileKind) {
 
 const { compare: compareNames } = new Intl.Collator()
 
-/** By extension, then name. The keys are taken once per file: a comparison runs hundreds of thousands of times in a large mount. */
-function sortFiles(paths: string[], nameOf: (path: string) => string): string[] {
+// The keys are taken once per file: a comparison runs hundreds of thousands of times in a large mount
+function sortByExtensionThenName(paths: string[], nameOf: (path: string) => string): string[] {
   return paths
     .map((path) => ({ path, extension: extOf(path), name: nameOf(path).toLowerCase() }))
     .sort((a, b) => a.extension === b.extension ? compareNames(a.name, b.name) : compareNames(a.extension, b.extension))
     .map(({ path }) => path)
 }
 
-/** `sortFiles` that runs on the first call and keeps its result: opening the picker without searching never pays for it. */
+/** Sorts on the first call only, so opening the picker without searching costs nothing. */
 function lazilySortedFiles(paths: string[], nameOf: (path: string) => string): () => string[] {
   let sorted: string[] | null = null
-  return () => sorted ??= sortFiles(paths, nameOf)
+  return () => sorted ??= sortByExtensionThenName(paths, nameOf)
 }
 
 type Row =
   | { type: "dir"; label: string; path: string; node: PathTreeNode }
   | { type: "file"; label: string; path: string }
 
-/** The file at `path` as it opens: images and PDFs from their URL, plots and Markdown rendered, other text (HTML included) as is. Texts are fetched once into `cache`. */
 function FilePreview({ path, cache }: { path: string; cache: Map<string, string> }) {
   const [shownPath, setShownPath] = useState<string | null>(null)
   useEffect(() => {
@@ -70,7 +68,7 @@ function FilePreview({ path, cache }: { path: string; cache: Map<string, string>
   return <div className="flex h-full min-h-0 flex-col">
     <div className="truncate border-b border-divider/30 px-4 py-2 text-[11px] text-ink-subtle">{path}</div>
     {shownPath && (kind === "image" || kind === "pdf") ? (
-      <RawFileView path={shownPath} kind={kind} onShown={() => setShownRawPath(shownPath)} />
+      <RawFileView key={shownPath} path={shownPath} kind={kind} onShown={() => setShownRawPath(shownPath)} />
     ) : (
       <div className="min-h-0 flex-1 overflow-y-auto p-4">
         {text === null ? <div className="text-xs text-ink-faint">Loading preview…</div>
@@ -88,19 +86,17 @@ interface FileViewerProps {
   onClose: () => void
   placeholder?: string
   emptyLabel?: string
-  /** Scope/location row shown above the list (e.g. picker scope indicator). */
+  /** Shown above the list in place of the folder trail. */
   statusLabel?: React.ReactNode
-  /** Per-row trailing control (e.g. an add-to-project button). */
   renderRowSuffix?: (path: string) => React.ReactNode
   onArrowLeft?: () => void
-  /** Name a file row shows, its file name without. */
   nameOf?: (path: string) => string
-  /** Name under which the picker is recorded. */
+  /** Name under which the picker's timings are recorded. */
   kind?: "files" | "documents"
   rowState?: PickerRowState
 }
 
-/** File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window. */
+/** ArrowRight opens the highlighted folder, ArrowLeft goes up. */
 export function FileViewer({
   files,
   onSelect,
@@ -118,10 +114,8 @@ export function FileViewer({
   const [cache] = useState(() => new Map<string, string>())
   const searching = query.trim().length > 0
 
-  // Group filepaths into a chain-collapsed directory tree (built once per list).
   const tree = useMemo(() => buildPathTree(files), [files])
   const [stack, setStack] = useState<PathTreeNode[]>([tree])
-  // Return to the root when the file list changes
   useResetOnChange(tree, (next) => setStack([next]))
   const currentNode = stack[stack.length - 1] ?? tree
 
@@ -129,15 +123,14 @@ export function FileViewer({
   const rows = useMemo<Row[]>(() => {
     const q = query.trim()
     if (q) {
-      // Search ignores the directory context: flat fuzzy across every file, name matches rank first
       return rankByScore(sortedFiles(), (path) => fuzzyPathScore(path, q, nameOf(path)))
-        .slice(0, RESULT_CAP)
+        .slice(0, MAX_SEARCH_RESULTS)
         .map((path) => ({ type: "file" as const, label: nameOf(path), path }))
     }
     const dirRows: Row[] = [...currentNode.dirs]
       .map((node) => ({ type: "dir" as const, label: relativeName(currentNode.path, node.path), path: node.path, node }))
       .sort((a, b) => a.label.toLowerCase().localeCompare(b.label.toLowerCase()))
-    const fileRows: Row[] = sortFiles(currentNode.files, nameOf).map((path) => ({ type: "file" as const, label: nameOf(path), path }))
+    const fileRows: Row[] = sortByExtensionThenName(currentNode.files, nameOf).map((path) => ({ type: "file" as const, label: nameOf(path), path }))
     return [...dirRows, ...fileRows]
   }, [sortedFiles, query, currentNode, nameOf])
 

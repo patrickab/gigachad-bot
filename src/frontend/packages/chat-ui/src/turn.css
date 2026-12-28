@@ -2,9 +2,10 @@
    --card-inset, --ink, --ink-muted, --ink-subtle, --ink-faint, --divider-strong, --danger, --shadow-sm.
    It may make the cards glass with --gc-turn-fill, --gc-turn-inset-fill and --gc-turn-backdrop (a `backdrop-filter`). */
 
-/* On the root, so a host clipping the cards' scroller rounds its edge like the cards' corners */
+/* On the root, so a host can clip the cards' scroller at their edges, rounded like their corners */
 :root {
   --gc-turn-radius: 32px;
+  --gc-turn-side-margin: 12px;
 }
 
 .gc-turn {
@@ -15,7 +16,7 @@
   --gc-turn-inset-radius: calc(var(--gc-turn-radius) - var(--gc-turn-gap));
   --gc-turn-inset-margin: calc(var(--gc-turn-gap) - 1px); /* the card's border is part of the gap */
   position: relative;
-  margin: 12px;
+  margin: 12px var(--gc-turn-side-margin);
   border: 1px solid transparent;
   border-radius: var(--gc-turn-radius);
   overflow: clip; /* not hidden: the outline inside sticks to the pane */
@@ -28,7 +29,7 @@
   transition: box-shadow 150ms;
 }
 .gc-turn[data-expanded="true"] {
-  margin: 16px 12px;
+  margin: 16px var(--gc-turn-side-margin);
 }
 .gc-turn[data-focused] {
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink-muted) 50%, transparent), var(--shadow-sm);

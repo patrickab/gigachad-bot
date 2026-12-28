@@ -26,6 +26,8 @@ export interface DiagramSurfaceHandle<FlowNode extends Node = Node, FlowEdge ext
   reveal: (cardId: string, part?: ViewportSize) => void
   /** Call right before a change that moves cards: the card stays at its spot on the screen. Null or a card that is gone frames the graph anew. */
   hold: (cardId: string | null) => void
+  /** Runs `moveCamera` once the view has followed the resize of its box that the current render causes, if any; answers the cancel. */
+  afterResize: (moveCamera: () => void) => () => void
   /** For editing code that converts between screen and diagram; null until the box has a size and, in `view` mode, there is a card. */
   flow: ReactFlowInstance<FlowNode, FlowEdge> | null
 }

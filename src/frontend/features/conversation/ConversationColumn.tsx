@@ -1,8 +1,4 @@
-/**
- * The scrolling column of a conversation's turn cards, shared by the chat and Pi (windowing, follow-the-end, keyboard focus, resize).
- * - Works with `TopBarFit.roundedPageClip` (shared with the workbench's PDF pane) and `@gigachad/chat-ui`'s `turn.css`
- * - Trap: the clip is on only while the top bar's controls cover the column (`TopBarFit.card`); a clear bar lets cards scroll on behind it
- */
+/** The scrolling column of a conversation's turn cards. */
 "use client"
 
 import { Fragment, useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type ReactNode, type RefObject } from "react"
@@ -17,29 +13,26 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 import { registerFoldingColumn, REVEAL_EVENT } from "@/lib/findInPage"
 import { listenForReaderScroll } from "@/lib/readerScroll"
-import { isModKey, isTerminalKeyEvent } from "@/lib/utils"
+import { isModKey, isKeyOwnedByTarget } from "@/lib/utils"
 import { ConversationTurnCard } from "./ConversationTurnCard"
 import { TurnRail } from "./TurnRail"
 import { WideModeToggle } from "./WideModeToggle"
 
-/** Turns mounted at first and added per "Show earlier turns": older ones create no elements (smooth streaming). */
+/** Turns mounted at first and added per "Show earlier turns". */
 export const TURN_PAGE_SIZE = 20
-/** Distance from the end (px) that still counts as reading the end, which the view then follows. */
+/** Distance from the end that still counts as reading it. */
 const PINNED_SLACK_PX = 48
 const GLIDE_MIN_MS = 350
 const GLIDE_MAX_MS = 800
-/** How long a turn is held in place after a glide, while the previews around it render. */
+// The previews around a turn render just after a glide lands on it and would shift it
 const GLIDE_HOLD_MS = 600
-/** Load the earlier page while the button is still this far below the top edge, so an upward scroll continues into it. */
+// The earlier page loads before the top is reached, so an upward scroll continues into it
 const LOAD_EARLIER_ROOT_MARGIN = "400px 0px 0px 0px"
-/** Turns kept above the keyboard-focused one, so it sits a few rows below the top. */
 const FOCUS_ROWS_ABOVE = 3
-/** A turn card's side margin (`.gc-turn` in turn.css): the scroller's clip hugs the cards' edges. */
-const TURN_CARD_MARGIN_PX = 12
 
-/** One question and its answer as the column sees it. */
+/** One question and its answer. */
 export interface ConversationTurn {
-  /** Stable for the life of the turn: it does not change when an earlier turn goes. Open state is kept by it. */
+  /** Stable for the life of the turn, also when an earlier one goes: open state is kept by it. */
   key: string
   /** The collapsed header's one line. */
   label: string
@@ -49,17 +42,17 @@ export interface ConversationTurn {
   live: boolean
 }
 
-/** A turn to mount, open and scroll to, once per `seq`. */
+/** A turn to mount, open, scroll to and hold in view, once per `seq`. */
 export interface ConversationReveal {
   key: string
   seq: number
-  /** Scrolls to a place inside the opened turn, true when it found it; default: the turn's top. */
+  /** Scrolls to a place inside the opened turn instead of its top, true when it found it. */
   scroll?: (root: HTMLElement) => boolean
 }
 
 export interface ConversationColumnProps<T extends ConversationTurn> {
   turns: readonly T[]
-  /** A collapsed turn's preview under its header (e.g. a `TurnPreview`), null for none (no space is reserved for it then). */
+  /** A collapsed turn's preview under its header, null for none. */
   renderPreview: (turn: T, index: number) => ReactNode
   /** A collapsed turn's text for screen readers while its preview waits to render. */
   previewText?: (turn: T, index: number) => string | undefined
@@ -67,33 +60,29 @@ export interface ConversationColumnProps<T extends ConversationTurn> {
   searchText?: (turn: T, index: number) => string
   /** An open turn's card content (its regions); `collapse` is unset for a live turn. */
   renderBody: (turn: T, index: number, collapse: (() => void) | undefined) => ReactNode
-  /** A row after a turn, e.g. a separator. */
   renderAfter?: (turn: T, index: number) => ReactNode
-  /** A row before a turn, e.g. a fold standing in for hidden turns above it. */
   renderBefore?: (turn: T, index: number) => ReactNode
-  /** Above the column, inside the scroller (e.g. a search bar). */
+  /** Above the column, inside the scroller. */
   header?: ReactNode
-  /** Below the last turn, inside the column (e.g. held messages). */
+  /** Below the last turn, inside the column. */
   footer?: ReactNode
   reveal?: ConversationReveal | null
   /** Loads turns older than `turns`, which come in front of them; unset when there are none. */
   onLoadEarlier?: () => void
-  /** Each new value scrolls to the end and follows it again, e.g. on send. */
+  /** Each new value scrolls to the end and follows it again. */
   followSeq?: number
   /** Keeps the last turn clear of a floating composer. */
   paddingBottom?: number
-  /** The turn column (`[data-chat-column]`), e.g. for passage comments on the answers in it. */
+  /** The turn column (`[data-chat-column]`). */
   onColumnChange?: (column: HTMLDivElement | null) => void
-  /** The scroll container, for a caller that paints or listens in it. */
   scrollRef?: RefObject<HTMLDivElement | null>
-  /** Wide mode held by the caller, e.g. across chats that remount the column; unset: the column holds its own. */
+  /** Unset: the column holds its own wide mode. */
   wide?: boolean
   onWideChange?: (wide: boolean) => void
-  /** A read-only view (e.g. a session preview): keys never reach it. */
+  /** A view that takes no keys, e.g. a session preview. */
   readOnly?: boolean
 }
 
-/** The mounted card of the turn `key`. */
 function turnElement(root: HTMLElement, key: string): Element | undefined {
   return [...root.querySelectorAll("[data-turn-key]")].find((candidate) => candidate.getAttribute("data-turn-key") === key)
 }
@@ -105,12 +94,12 @@ function isInView(root: HTMLElement, element: Element | undefined): boolean {
   return box.bottom > view.top && box.top < view.bottom
 }
 
-/** Every mounted column's scroller, so a key is routed to one column only. */
+// So that a key is routed to one column only
 const scrollers = new Set<RefObject<HTMLDivElement | null>>()
-/** Keys a column took: a key from outside every column reaches the first column that takes it. */
+// A key from outside every column reaches the first column that takes it
 const claimedKeys = new WeakSet<Event>()
 
-/** The surface (scroller's parent, with its composer) of the innermost column holding `target`, null outside every column. */
+/** The scroller's parent, which also holds the composer, of the innermost column around `target`. */
 function columnSurfaceOf(target: EventTarget | null): Element | null {
   if (!(target instanceof Node)) return null
   let found: Element | null = null
@@ -125,7 +114,7 @@ function isTextField(target: EventTarget | null): boolean {
   return target instanceof Element && target.closest("input, textarea, select, [contenteditable='true']") !== null
 }
 
-/** Scrolls the turn `key` to the top of the view, true when it is mounted. */
+/** Scrolls the turn to the top of the view, false when it is not mounted. */
 export function scrollToTurn(root: HTMLElement, key: string): boolean {
   const element = turnElement(root, key)
   element?.scrollIntoView({ block: "start", behavior: "instant" })
@@ -134,18 +123,14 @@ export function scrollToTurn(root: HTMLElement, key: string): boolean {
 
 const isAtEnd = (element: HTMLElement) => element.scrollHeight - element.scrollTop - element.clientHeight < PINNED_SLACK_PX
 
-/** Scrolls to `top`, smoothly where the browser can. */
 function glideTo(element: HTMLElement, top: number) {
   if (typeof element.scrollTo === "function") element.scrollTo({ top, behavior: "smooth" })
   else element.scrollTop = top
 }
 
-/**
- * Glides to a turn's start, instantly under reduced motion. Returns the cancel.
- * The turn's place is read again every frame: turns passed on the way render and change height, which a native smooth scroll would miss.
- * Those around it render just after the landing, so it is held there for a moment.
- */
+/** Glides to a turn's start, instantly under reduced motion, and returns the cancel. */
 function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => void {
+  // Read every frame: turns passed on the way render and change height, which a native smooth scroll would miss
   const distance = () => {
     const element = turnElement(root, key)
     if (!element) return 0
@@ -168,23 +153,11 @@ function glideToTurn(root: HTMLElement, key: string, onDone: () => void): () => 
 }
 
 /**
- * The column of a conversation's turns, shared by the chat and Pi: every turn a card, open or collapsed to its header over a preview.
+ * Every turn as a card, open or collapsed to its header over a preview.
  *
- * - The newest turn is open, a live one always, and stays open when a new one arrives while the reader is away from the end; others open and collapse on click, kept by `turn.key`
- * - Opens at the end and follows it while the reader is there, `paddingBottom` keeps the last turn clear of the floating composer.
- *   Until the reader first scrolls, clicks or types in it, late layout (diagrams, plots, the composer) keeps it at the end.
- *   Only a new turn glides into view, a streamed frame or an opened history jumps
- * - Mounts the newest `TURN_PAGE_SIZE` turns, earlier pages on scrolling up (or "Show earlier turns"); while the reader is away
- *   from the end the window's top stays put, so appended turns do not push the read ones out
- * - A collapsed turn renders its preview near the viewport only
- * - Ctrl/Cmd+Up/Down moves a keyboard focus over the turns, Enter opens or collapses the focused one, Escape drops the focus.
- *   A key from inside a column's surface (its composer too) reaches that column only, one from elsewhere in the active tab the
- *   first column that takes it, a text field outside every column keeps its keys. A `readOnly` column takes none
- * - `reveal` mounts and opens its turn, then scrolls to it (or where its `scroll` says) and holds the view there
- * - The find bar searches collapsed and unmounted turns by their `searchText` and opens one while it shows a hit there. A turn the
- *   reader clicks into meanwhile, or that is in view when the bar closes, stays open
- * - `TurnRail` beside it stands in for the hidden scrollbar
- * - Column width (drag a card edge, shared app-wide) and wide mode (the top bar's toggle)
+ * - The newest turn and a live one are open; a click opens or collapses the others
+ * - Opens at the end and follows it while the reader is there; earlier turns mount on scrolling up
+ * - Ctrl/Cmd+Up/Down moves a focus over the turns, Enter opens or collapses the focused one, Escape drops it
  */
 export function ConversationColumn<T extends ConversationTurn>({ turns, renderPreview, previewText, searchText, renderBody, renderAfter, renderBefore, header, footer, reveal = null, onLoadEarlier, followSeq = 0, paddingBottom, onColumnChange, scrollRef: outerScrollRef, wide: heldWide, onWideChange, readOnly = false }: ConversationColumnProps<T>) {
   const [toggled, setToggled] = useState<Record<string, boolean>>({})
@@ -202,7 +175,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }
   const { width: columnWidth, startResize } = useColumnWidth()
   const scrollRef = useRef<HTMLDivElement>(null)
-  /** The scroller into `scrollRef` and the caller's. */
   const attachScroller = useCallback((element: HTMLDivElement | null) => {
     scrollRef.current = element
     if (outerScrollRef) outerScrollRef.current = element
@@ -241,7 +213,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (anchor !== null && newestKey !== undefined) setToggled((current) => (newestKey in current ? current : { ...current, [newestKey]: true }))
   }
 
-  // Following again resets the window to the end; the ref is set before the scroll below reads it
+  // The ref is set before the scroll below reads it
   useResetOnChange(followSeq, () => setAnchor(null))
   useLayoutEffect(() => {
     if (!followSeq) return
@@ -321,8 +293,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return () => keepAtEnd.disconnect()
   }, [])
 
-  // Turns loaded in front move the anchor with them, so the mounted turns stay the same. The effect then mounts a page of them,
-  // but only for a reader who asked: those a search or the background loaded mount nothing
+  // Turns loaded in front move the anchor, so the mounted ones stay. A page of them mounts only for a reader who asked for it
   const firstKey = turns[0]?.key
   const [knownFirst, setKnownFirst] = useState({ firstKey, count: turns.length })
   const isFirstTurnNew = knownFirst.firstKey !== firstKey
@@ -394,7 +365,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     if (!pinned && anchor === null) setAnchor(start)
   }
 
-  // A reveal mounts and opens its turn while rendering, once its turn is there, then the effect scrolls to it, once per `seq`
   const [revealedSeq, setRevealedSeq] = useState<number | null>(null)
   // Not in the pass that moves the anchor: `start` is still the former one
   if (reveal && reveal.seq !== revealedSeq && !isFirstTurnNew) {
@@ -483,7 +453,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     }
   })
 
-  // A rail jump mounts and opens its turn first, then the effect glides to it
   const [jump, setJump] = useState<{ key: string } | null>(null)
   const jumpToTurn = (key: string) => {
     const index = turns.findIndex((turn) => turn.key === key)
@@ -503,7 +472,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return endJump
   }, [jump])
 
-  // Keyboard focus, by key so it stays on its turn when an earlier one goes
+  // By key, so the focus stays on its turn when an earlier one goes
   const focusIndex = focusedKey === null ? -1 : turns.findIndex((turn) => turn.key === focusedKey)
   const moveFocus = (step: 1 | -1) => {
     if (turns.length === 0) return
@@ -529,7 +498,7 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   const isOwnKeyTarget = useIsOwnKeyTarget()
   // Capture phase so these shortcuts win over editor and input handlers
   useEventListener("window", "keydown", (event) => {
-    if (isTerminalKeyEvent(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
+    if (isKeyOwnedByTarget(event) || claimedKeys.has(event) || !isOwnKeyTarget(event.target)) return
     const own = scrollRef.current?.parentElement
     const surface = columnSurfaceOf(event.target)
     if (!own || (surface ? surface !== own : isTextField(event.target))) return
@@ -546,7 +515,6 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
   }, { capture: true, active: tabActive && !readOnly })
   useEscapeLayer(() => setFocusedKey(null), focusIndex >= 0)
 
-  // The focused turn sits FOCUS_ROWS_ABOVE turns below the top, or the first turn at the top
   const scrollToFocus = useEffectEvent(() => {
     const root = scrollRef.current
     if (!root || focusIndex < 0) return
@@ -578,12 +546,10 @@ export function ConversationColumn<T extends ConversationTurn>({ turns, renderPr
     return entry
   }
 
-  // Only while the bar's controls cover the column (a card bar, see `TopBarFit`): the surface then starts below the bar, and cards
-  // scrolled past its top vanish like the workbench's PDF pane, behind an edge rounded like the cards' corners at their own width.
-  // A clear bar leaves the transcript scrolling on behind it to the window's top edge.
+  // Only while the top bar's controls cover the column; behind a clear bar the cards scroll on to the window's top edge
   const isBarOverColumn = useTopBarFit()?.card ?? false
   const shownColumnWidth = wide ? "100%" : `min(100%, ${columnWidth}px)`
-  const cardsClip = roundedPageClip(`calc(${shownColumnWidth} - ${2 * TURN_CARD_MARGIN_PX}px)`, { roundBottom: false, radius: "var(--gc-turn-radius)" })
+  const cardsClip = roundedPageClip(`calc(${shownColumnWidth} - 2 * var(--gc-turn-side-margin))`, { roundBottom: false, radius: "var(--gc-turn-radius)" })
 
   return (
     <>

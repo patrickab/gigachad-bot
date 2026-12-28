@@ -1,5 +1,4 @@
-// The document picker of a chat: the project's or all documents in the `FileViewer`, recorded as `picker_documents`.
-// - Left arrow switches from the project to all documents, where a row can be added to the project
+// The document picker of a chat: searches the project's or all documents, the left arrow switches between the two.
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
@@ -19,7 +18,6 @@ interface DocumentPickerProps {
   onClose: () => void
 }
 
-/** Searchable document list scoped to the project or all documents. Left arrow toggles scope. */
 export function DocumentPicker({
   projectSlug,
   projectDocuments,
@@ -41,7 +39,6 @@ export function DocumentPicker({
     <><Layers className="h-3 w-3 shrink-0" /><span className="truncate">all documents</span></>
   )
 
-  // Hover "+" on global rows to copy a document into the current project
   const renderRowSuffix = useCallback((path: string) => {
     if (scope !== "global" || !onAddToProject || !projectSlug || projectPaths.has(path)) return null
     return (

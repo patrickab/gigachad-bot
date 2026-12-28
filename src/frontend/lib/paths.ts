@@ -11,17 +11,19 @@ export function dirName(path: string): string {
   return i === -1 ? "" : path.slice(0, i)
 }
 
-/** `path` with a home directory shown as `~`. */
 export function shortPath(path: string): string {
   return path.replace(/^\/(?:home|Users)\/[^/]+(?=\/|$)/, "~")
 }
 
-/** `path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. */
+/** E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. */
 export function abbreviatePath(path: string): string {
   const root = path.startsWith("~/") ? "~/" : path.startsWith("/") ? "/" : ""
   const dirs = path.slice(root.length).split("/").filter(Boolean)
   return dirs.length < 3 ? path : `${root}${dirs[0]}/.../${dirs[dirs.length - 1]}`
 }
+
+/** Only a factory preview is served under a base path. */
+export const isPreview = (): boolean => Boolean(process.env.NEXT_PUBLIC_BASE_PATH)
 
 /** `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. */
 export function appPath(path: string): string {
@@ -58,30 +60,30 @@ export function isNotebookPath(path: string): boolean {
   return path.startsWith("/") && path.endsWith(".ipynb")
 }
 
-/** Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. */
+/** A relative path like `project/notes.md` is a stored key, not a file on disk. */
 export const isDiskPath = (path: string): boolean => path.startsWith("/")
 
-/** Natural, case-insensitive order for paths and file names ("file2" before "file10"). */
+/** Natural, case-insensitive order: "file2" before "file10". */
 export const PATH_COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 
-/** `path` without trailing slashes, the root `/` stays. */
+/** Drops trailing slashes, the root `/` stays. */
 export function trimSlash(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path
 }
 
-/** Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. */
+/** Whether `path` is `root` or below it. */
 export function isInside(path: string, root: string): boolean {
   const [inner, outer] = [trimSlash(path), trimSlash(root)]
   return inner === outer || inner.startsWith(outer === "/" ? "/" : `${outer}/`)
 }
 
-/** `path` relative to the directory `base` when below it, else unchanged. */
+/** Unchanged when `path` is not below `base`. */
 export function relativeIn(base: string, path: string): string {
   const prefix = base.endsWith("/") ? base : `${base}/`
   return path.startsWith(prefix) ? path.slice(prefix.length) : path
 }
 
-/** `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the folder. */
+/** Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. */
 export function relativeTo(folder: string, path: string): string {
   const from = folder.split("/").filter(Boolean)
   const to = path.split("/").filter(Boolean)

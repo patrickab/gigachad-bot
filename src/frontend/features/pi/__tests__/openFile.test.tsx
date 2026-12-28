@@ -5,8 +5,6 @@ import { liveThread } from "@/lib/client"
 import { ThreadView } from "../ThreadView"
 import { backend, installFakeThreadBackend, resetFakeThreadBackend, socket, threadSummary, userItem } from "./fakeThreadBackend"
 
-/** Pi's `/files` pick (`pi-extensions/files.ts`) reaching a thread view as a `pi.custom/open-file` item (faked backend). */
-
 const openFile = vi.hoisted(() => vi.fn())
 vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => openFile }))
 vi.mock("@/hooks/useResource", async (importOriginal) => ({

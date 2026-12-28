@@ -1,5 +1,3 @@
-// Tests of the factory overview (FactorySidebar, BrainstormCards) and the pages it opens (FactoryItemPage, BrainstormDocument): sections, cards, documents
-// and their tabs, the plan's architect, robustness, placeholders and what is read while the overview is out of sight.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphStatus } from "agent-factory/answers"
@@ -32,7 +30,6 @@ import { BrainstormWithPage } from "./brainstormWithPage"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
-// Every item and node is an element of the published `brainstorm.get` sample with the fields its case is about overridden.
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const sampleItem = <R extends BrainstormRecordName>(record: R): BrainstormItem<R> => SAMPLE.logs[record].items[0]
 const idea = (id: string, title: string, parked: "yes" | "no" = "no") =>

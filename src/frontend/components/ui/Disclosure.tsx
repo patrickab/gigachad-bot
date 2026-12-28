@@ -20,6 +20,8 @@ interface StaticRowProps {
 
 interface DisclosureProps extends StaticRowProps {
   defaultOpen?: boolean
+  /** Given, the owner holds the open state and follows `onOpenChange`. */
+  open?: boolean
   onOpenChange?: (open: boolean) => void
   children: ReactNode
   contentClassName?: string
@@ -58,11 +60,12 @@ export function StaticRow({ summary, icon, actions, summaryClassName, between, c
 }
 
 /** A row that opens and closes the content below it. The content is mounted only while open, so closing loses its state. */
-export function Disclosure({ summary, icon, actions, defaultOpen = false, onOpenChange, summaryClassName, between, children, className, contentClassName }: DisclosureProps) {
-  const [open, setOpen] = useState(defaultOpen)
+export function Disclosure({ summary, icon, actions, defaultOpen = false, open: openByOwner, onOpenChange, summaryClassName, between, children, className, contentClassName }: DisclosureProps) {
+  const [ownOpen, setOwnOpen] = useState(defaultOpen)
+  const open = openByOwner ?? ownOpen
   const contentId = useId()
   const toggle = () => {
-    setOpen(!open)
+    setOwnOpen(!open)
     onOpenChange?.(!open)
   }
   return (

@@ -1,5 +1,4 @@
-// One file of a mounted folder on the phone (`/m/file?path=`): image, PDF and HTML as such, text rendered with its source to edit
-// beside it. For a file on disk its agent button begins a session in the file's folder with the file named.
+// The phone's page of one mounted file: shows it and, for text, edits its source; a button starts an agent session on it.
 "use client"
 
 import Link from "next/link"
@@ -22,7 +21,7 @@ export function DiskFileScreen({ path }: { path: string }) {
   const folder = roots?.find((root) => isInside(path, root.path))?.path ?? dirName(path)
   const kind = kindOf(path)
   const isText = isDiskPath(path) && kind !== "image" && kind !== "pdf"
-  // Its content's paint is marked by the views that draw it
+  // Not ready here: the views that draw the content mark its paint
   useShownSurface("document", { isReady: false })
   return (
     <MobileScreen title={baseName(path)} subtitle={shortPath(dirName(path))} back={isDiskPath(path) ? folderHref(dirName(path)) : FILES_HREF} actions={isDiskPath(path) &&

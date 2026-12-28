@@ -1,15 +1,11 @@
 // @vitest-environment node
-// What a frame batch of streamed events costs the main thread in a long agent session, and how much of it the transcript's length
+// Measures what a batch of streamed events costs the main thread in a long agent session, and how much of it the transcript's length
 // causes ("long minus short"). Command and how to read it: perf/README.md, "Benchmarks".
-// - A Pi tab on a thread of `fakeThreadBackend`: this file holds the frame `liveThread` schedules and runs it inside the timer, so a
-//   figure covers the reducer, the store's selectors and React's commit with its effects, not the frame's or the network's wait
-// - Needs React's production build, which has no `act`: `@testing-library/react` is replaced for `fakeThreadBackend`
-// - Starts jsdom itself: with NODE_ENV=production Vite resolves no Node module (vitest.setup.ts imports one) in vitest's own jsdom
-// - An upper bound, to compare commits and not to read the absolute cost: the app's build applies the React Compiler, vitest does
-//   not, so components memoize less here
-// - Stubbed, as their work does not depend on the transcript's length: markdown, app-wide settings, the file panel, `useResource`
-// - The transcripts have the item counts, turn sizes and median text lengths of a real session and none of its content
-// - A plain `test`, not `bench`: vitest.runner.ts replaces the runner that `bench` needs
+// - A figure covers applying the events and React's commit, not the wait for a frame or the network
+// - Compares commits, not absolute costs: vitest does not apply the React Compiler, so components memoize less than in the app
+// - Needs React's production build, which has no `act`: `@testing-library/react` is replaced
+// - Starts jsdom itself: with NODE_ENV=production Vite resolves no Node module in vitest's own jsdom
+// - A plain `test`: vitest.runner.ts replaces the runner that `bench` needs
 import os from "node:os"
 import { flushSync, version as reactVersion } from "react-dom"
 import { createRoot } from "react-dom/client"
@@ -29,7 +25,7 @@ await vi.hoisted(async () => {
 const { reducer, markdown, stable } = vi.hoisted(() => ({
   reducer: { durationMs: 0 },
   markdown: { lastRendered: "" },
-  // Stable identities, like the real providers'
+  // One lasting object each, like the real providers'
   stable: { settings: { ocrModel: "" }, neovim: { available: false, enabled: false, setPreferred: () => {} } },
 }))
 
@@ -63,13 +59,11 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useFreePanelFront: () => () => {}, useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
-
-// ---- The transcripts
+vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
 
 type ItemBody = TranscriptItem extends infer Item ? (Item extends unknown ? Omit<Item, "id" | "turn" | "at"> : never) : never
 
-/** How many of each a stretch of transcript holds; a call counts for itself and its result. */
+/** Item counts of a stretch of transcript; a call counts for itself and its result. */
 interface ItemMix {
   calls: number
   reasoning: number
@@ -80,8 +74,8 @@ interface ItemMix {
   prunes?: number
 }
 
+// Item counts, turn sizes and text lengths are those of a real session
 const EARLIER_TURN_COUNT = 193
-/** With the newest turn, the prompts and the folds 4575 engine items in 194 turns. */
 const EARLIER_ITEMS: ItemMix = { calls: 1107, reasoning: 915, answers: 314, scripts: 40, factoryNotices: 186, otherNotices: 84, prunes: 81 }
 const LARGEST_TURNS = [296, 289, 214, 165, 149, 94, 87, 76, 69, 67, 64, 62]
 const TURNS_BETWEEN_LARGEST = 16
@@ -100,7 +94,6 @@ const UI_PART_COUNT = 50
 const SESSION_START_MS = Date.parse("2025-12-19T00:00:00Z")
 const ITEM_INTERVAL_MS = 60_000
 
-/** Filler of `length` characters. */
 const textOf = (length: number) => "lorem ipsum ".repeat(Math.ceil(length / 12)).slice(0, length)
 const listOf = <T,>(count: number | undefined, create: (index: number) => T): T[] => Array.from({ length: count ?? 0 }, (_, index) => create(index))
 
@@ -149,7 +142,7 @@ function itemsOf(mix: ItemMix, callPrefix: string): ItemBody[] {
   return placedUnits.sort((first, second) => first.position - second.position).flatMap(({ unit }) => unit)
 }
 
-/** The sizes of the long transcript's earlier turns, prompts included. */
+/** Prompts included. */
 const LONG_TURN_SIZES = listOf(EARLIER_TURN_COUNT, (turn) => {
   const isLargest = turn % TURNS_BETWEEN_LARGEST === 5
   return isLargest ? LARGEST_TURNS[Math.floor(turn / TURNS_BETWEEN_LARGEST)] : OTHER_TURN_SIZES[turn % OTHER_TURN_SIZES.length]
@@ -206,8 +199,6 @@ const TRANSCRIPTS: BenchmarkTranscript[] = [
   { name: "long, 50 UI-only parts", items: LONG_ITEMS, uiParts: SPREAD_UI_PARTS },
 ]
 
-// ---- The stream
-
 type BatchKind = "delta" | "tool update"
 
 interface Batch {
@@ -217,7 +208,6 @@ interface Batch {
   expectApplied: () => void
 }
 
-/** The item of tool call `callId` in thread `threadId`. */
 const toolCallOf = (threadId: string, callId: string) =>
   liveThread(threadId).store.get().thread.transcript.items.find((item) => item.kind === "toolCall" && item.callId === callId)
 
@@ -263,11 +253,9 @@ function streamedBatch(index: number, threadId: string, turn: string): Batch {
   return { kind: "tool update", events, expectApplied: () => expect(toolCallOf(threadId, callId)).toMatchObject(shown) }
 }
 
-// ---- The tab
-
 const noop = () => {}
 
-/** The flush `liveThread` wants run at the next display frame. */
+/** The update `liveThread` scheduled for the next frame, held to run inside the timer. */
 let heldFrame: (() => void) | null = null
 
 function setUpPage() {
@@ -328,8 +316,6 @@ async function mountTab(threadId: string, { items, uiParts }: BenchmarkTranscrip
     document.body.replaceChildren()
   }
 }
-
-// ---- The measurement
 
 /** Every round measures each transcript once on a fresh tab, so a drift of the machine or the compiled code meets all of them. */
 const ROUNDS = 3

@@ -1,9 +1,5 @@
-// One tab's content: its chat, or the workspace item it shows (canvas, document, Pi thread, workbench, factory) beside it.
-// - An empty chat's composer offers the Pi workspace picker: a picked folder opens the new-thread launcher there with the chat's
-//   draft, a picked session opens its thread (`threadItem`). Without a folder a message starts a plain chat, which has no agent
-//   and no branch, so neither has a picker here
-// - A coding session takes images only: a folder picked with any other file attached is refused with a notice, the draft stays
-// - Works with useTabChat (the chat's state), useTabRecording (performance records), WorkspaceSurface (the item's surface) and TabContext
+// One tab's workspace: its chat or the item it shows, with the file panel and dialogs.
+// An empty chat's composer can instead start a coding session in a picked folder, which takes images only.
 "use client"
 
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
@@ -33,8 +29,7 @@ import { useUserSetting } from "@/lib/settings/userSettings"
 import { useTabChat } from "./useTabChat"
 import { useTabRecording } from "./useTabRecording"
 import { WorkspaceSurface, type ModelProps } from "./WorkspaceSurface"
-// The tool renderers a feature's rows need from another feature, loaded where both are known: a chat memory call
-// renders as Pi's memory row (`features/pi/MemoryTool.tsx`), without the chat importing Pi.
+// Registers Pi's memory row for the chat's memory calls: the chat must not import Pi
 import "@/features/pi/MemoryTool"
 
 /** What the composer of the new chat in tab `tabId` tells from the start, until a message is sent or a folder picked. */
@@ -53,18 +48,14 @@ interface TabContentProps {
   newChatNotice?: NewChatNotice | null
 }
 
-/**
- * One tab's workspace: the chat (or canvas) with its top bar, file panel and keyboard shortcuts.
- * Memoized on this wrapper that reads no context (see `AppSidebar`), so a tab switch or a history refresh re-renders only the tabs whose context changed.
- */
+// This wrapper reads no context, so its memo holds: a tab switch re-renders only the tabs whose context changed
 export const TabContent = memo(function TabContent(props: TabContentProps) {
   return <FilePanelProvider onOpenInWorkbench={props.onOpenInWorkbench}><ErrorBoundary><TopBarSlotProvider><TabWorkspace {...props} /></TopBarSlotProvider></ErrorBoundary><DockedViews /></FilePanelProvider>
 })
 
 /**
- * The tab's chat on its store: the only subscriber of the messages, so a token frame renders nothing above it.
- *
- * While a reply streams into a tab that is not shown, it keeps the messages it had: a hidden tab stays mounted and would render every frame.
+ * The tab's chat. While a reply streams into a hidden tab, it keeps the messages it had.
+ * - The only subscriber of the messages: a streamed token renders nothing above it
  */
 export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatContainerProps, "messages" | "isStreaming" | "onCancel">) {
   const isStreaming = useStore(chat, (state) => state.isStreaming)
@@ -74,7 +65,6 @@ export function TabChat({ chat, ...props }: { chat: ChatStore } & Omit<ChatConta
   return <ChatContainer {...props} messages={messages} isStreaming={isStreaming} onCancel={chat.cancel} />
 }
 
-/** The tab's chat surfaces and the top bar whose slots they render their controls into. */
 function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabContentProps) {
   const { tab, isActive, setWorkspaceItem, dropItem } = useTab()
   const markActivity = useMarkTabActivity()
@@ -97,7 +87,7 @@ function TabWorkspace({ onOpenChat, onOpenItem, reveal, newChatNotice }: TabCont
   const modelProps: ModelProps = { models, loadError: chatConfig.modelLoadError, onProvidersChange: chatConfig.saveModelProviders, onTabOrderChange: chatConfig.saveModelTabOrder, onDefaultsChange: chatConfig.saveModelDefaults, placement: "below" }
 
   const [lastModel] = useUserSetting("last_model")
-  // The harness a session starts on, Pi by default; a harness other than Pi needs a folder, the plain chat runs on the gateway
+  // A harness other than Pi needs a folder: the plain chat runs on the gateway only
   const launchHarness = useLaunchHarness()
   const hostAccess = useHostAccess()
   const [folderNotice, setFolderNotice] = useState(newChatNotice?.tabId === tab.id ? newChatNotice.text : null)

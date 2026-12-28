@@ -1,12 +1,7 @@
 // The dialog that starts a lone factory task: title, request, images and a big model override.
-// - A lone task always runs in the fast lane (no reviewer, merges on its gates): the dialog offers no merge or review choice
-// - Only a big model that differs from the repo's settings is sent as an override; Start stays off until the settings
-//   and a non-empty factory models list are loaded
-// - The factory refuses a title that is no conventional commit subject: Start stays off until `COMMIT_TITLE_RE` matches
-// - Start closes at once: the start runs on as a launch on the board (`launchTask`)
 "use client"
 
-import { useCallback, useId, useRef, useState } from "react"
+import { useCallback, useId, useState } from "react"
 import { COMMIT_TITLE_RE } from "agent-factory/answers"
 import { Factory } from "lucide-react"
 import { handleListKey } from "@gigachad/chat-ui"
@@ -26,45 +21,27 @@ import type { FactoryResolvedSettings, FactoryTaskOverrides, FactoryTier, Factor
 
 const INHERIT = ""
 
-/** What the user picked in the dialog, null (or a missing tier model) where the repo's setting applies. */
-interface TaskChoices {
-  models: Partial<FactoryTierModels>
-}
-
-/** The overrides of a new task: only the choices that differ from the repo's `settings`. */
-export function changedOverrides(settings: FactoryResolvedSettings, choices: TaskChoices): FactoryTaskOverrides {
+/** The overrides of a new task: only the chosen models that differ from the repo's `settings`. */
+export function changedOverrides(settings: FactoryResolvedSettings, choices: { models: Partial<FactoryTierModels> }): FactoryTaskOverrides {
   const models = Object.fromEntries(Object.entries(choices.models).filter(([tier, model]) => model !== settings.models[tier as FactoryTier]))
-  return {
-    ...(Object.keys(models).length > 0 ? { models } : {}),
-  }
+  return Object.keys(models).length > 0 ? { models } : {}
 }
 
-/**
- * Modal that starts a factory task in the repo at path `repo` from a title and a request, in its own worktree.
- *
- * - Images (picked or pasted into the request) are stored on the host when Start is pressed, their paths join the request
- * - Start closes the dialog at once: the start runs on as a launch on the board (`launchTask`), which shows a refusal
- * - Everything starts at the repo's settings. Only a choice that differs from them is sent as an override ("Repo
- *   default" names the setting)
- * - The big model select offers the factory models list; while it is empty the core refuses a start, so Start is off
- */
+/** Starts a task in the repo at path `repo`. Start closes the dialog at once; the board shows the start on its way or refused. */
 export function NewTaskDialog({ repo, open, onClose }: {
   repo: string
   open: boolean
   onClose: () => void
 }) {
-  /** The repo's settings over the defaults: what the task runs with where the dialog sends nothing. */
   const [settings, setSettings] = useState<FactoryResolvedSettings | null>(null)
   const [title, setTitle] = useState("")
   const [request, setRequest] = useState("")
   const [models, setModels] = useState<Partial<FactoryTierModels>>({})
-  /** The factory models list, null until loaded. */
   const [factoryModels, setFactoryModels] = useState<string[] | null>(null)
   const [error, setError] = useState("")
   const pictures = useRequestImages()
   const titleHintId = useId()
 
-  // Every opening starts from an empty form and the repo's saved settings.
   useResetOnOpen(open, () => {
     setSettings(null)
     setTitle("")
@@ -81,7 +58,6 @@ export function NewTaskDialog({ repo, open, onClose }: {
 
   const noFactoryModels = factoryModels?.length === 0
   const { run: start, pending: starting, error: startError } = useAsyncAction(async (overrides: FactoryTaskOverrides) => {
-    // Without images nothing waits, so the dialog closes at once
     const text = pictures.images.length > 0 ? await pictures.attach(request.trim()) : request.trim()
     void launchTask({ repo, title: title.trim(), request: text, ...(Object.keys(overrides).length > 0 ? { overrides } : {}) })
     onClose()

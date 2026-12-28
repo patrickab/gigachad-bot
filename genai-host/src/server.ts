@@ -1,42 +1,6 @@
 /**
- * genai-host: completion gateway, usage, engine bridge and tool server for gigachad-bot.
- *
- * - Consumes: the installed `pi` binary (`GENAI_HOST_PI_BIN`, for `/health`'s version), ~/.pi/agent (auth, models),
- *   `GENAI_HOST_BIND_HOST`, `GENAI_HOST_PORT` (default: development's in `deploy/addresses.json`), the full and gateway token files (`auth.ts`)
- * - Provides: loopback only, bearer token (C1: the gateway token opens `/v1/*` only): the completion gateway `/v1/*` and
- *   `/usage` (`gateway/index.ts`, over package completion-bridge wired in `gateway/completionBridge.ts`);
- *   the engine bridge routes `/engine/*` (`engine/index.ts`, contract engine-host-api);
- *   the tool server's `PUT /tools/secret-values/*` and `POST /tools/chat`, the chats' tools (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
- *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
- *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
- *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); `POST /cheap/answers` (`gateway/cheapModel.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
- *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
- *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
- *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and
- *   `connector`, the library's connectors, whose layer kind the engine bridge gives to agents (contract connectors);
- *   the store of agents, skills and connectors, `/library/*` (`library.ts`, contract library-http)
- *
- * Perf records (contract perf-records): the process entry starts the recording, which takes `GIGACHAD_PERF_INSTANCE` out
- * of the environment, and hands it to the engine bridge for an engine of its own. Every request runs under the trace of its
- * `X-Trace-Id`, so engine calls are recorded with it and the calls to the Pi service carry it on. Trap: `Bun.spawn` without
- * `env` still passes the removed variable on, so a child that could record needs `env: process.env`.
- *
- * One Bun websocket handler serves both socket kinds; a socket's data names its kind (`engineEvents` or
- * `browserStream`) and picks the handler, also for client frames (an engine socket's resume frame).
- *
- * The tool server (`tools/host.ts`) runs on its own port for genai-host's lifetime, over the engine bridge's connection, and
- * owns the life of the sessions' browsers, terminals and messages to each other: it is told here of each deleted session;
- * the bridge issues threads' tool grants on it and, before a thread's turn, reads the thread's record from the backend
- * to refresh its place (adopting a thread without record by its bound grant's role). agent-factory's grants genai-host bound
- * and each thread's last applied config version are kept beside its token state, in the tool state dir of this
- * genai-host (development and production each have their own). Agent sessions run as threads in the engine, not here. Factory actions
- * run through the backend's factory CLI (`src/lib/factory_client/factory_cli.py`); genai-host calls the CLI itself (`factoryCli.ts`)
- * only for the grants of agent-factory's tool server (`engine/factoryGrants.ts`) and to wake the finding explainer or
- * request its clean-up (`explainers.ts`).
- *
- * The engine behind the bridge is the Pi engine with the threads store's moved and frozen threads
- * (`engine/piThreads.ts`, contract pi-only-engine). Thread config versions live in `thread-config-versions.pi.json`
- * beside the factory grants: versions recorded while the retired engine served a thread never count as applied on Pi.
+ * genai-host's entry: one loopback server for models, agent threads, tools, logins, memory, notes and the store. Every
+ * request needs a bearer token and none may come from a browser page.
  */
 import type { Server, ServerWebSocket } from "bun";
 import { dirname, join } from "node:path";
@@ -68,11 +32,10 @@ import {
 import { childEnv } from "./tools/childEnv.ts";
 import { browserSessions } from "./tools/browserSessions.ts";
 import { BackendError, createBackendRequest, type BackendRequest } from "./tools/backend.ts";
-import { endSessionTerminals, endTerminals, runningTerminal } from "./tools/process.ts";
+import { runningTerminal } from "./tools/process.ts";
 import { startToolHost, TOOL_SERVER_STATE_PATH, type ToolHost } from "./tools/host.ts";
-import { interruptNotes, resumeNotes } from "./tools/zettelkasten.ts";
+import { TOOL_FACTORIES } from "./tools/index.ts";
 
-/** What `GET /health` answers: redeploy.sh compares `piVersion` with the installed Pi. */
 export type Health = { ok: true; piVersion: string };
 
 export type ServerOptions = {
@@ -98,16 +61,11 @@ function isBrowserSocket(ws: ServerWebSocket<SocketData>): ws is ServerWebSocket
 
 const RUNNING_TERMINAL_PATH = "/tools/running-terminal";
 const RENEW_LOGIN_PATH = "/logins/renew";
-/** The file the Pi engine's config versions have always been kept in, apart from the retired engine's. */
 const CONFIG_VERSIONS_FILE = "thread-config-versions.pi.json";
-/** How often the event-loop watch ticks, and the lag past a tick that it logs. */
 const LOOP_TICK_MS = 500;
 const LOOP_STALL_MS = 1_000;
 
-/**
- * Logs every time the event loop was blocked for longer than `LOOP_STALL_MS`: every request waits on it, so a
- * synchronous job that stalls it shows up here and not as a slow route.
- */
+/** Logs each time a synchronous job blocked the event loop for longer than `LOOP_STALL_MS`; answers how to stop. */
 export function watchEventLoop(log: (message: string) => void = console.warn, clock: () => number = () => performance.now()): () => void {
   let expected = clock() + LOOP_TICK_MS;
   const timer = setInterval(() => {
@@ -120,7 +78,6 @@ export function watchEventLoop(log: (message: string) => void = console.warn, cl
   return () => clearInterval(timer);
 }
 
-/** The version `piBin --version` reports (its last word). */
 export async function piVersion(piBin: string): Promise<string> {
   const child = Bun.spawn([piBin, "--version"], { env: childEnv([]), stdout: "pipe", stderr: "pipe" });
   const [output, code] = await Promise.all([new Response(child.stdout).text(), child.exited]);
@@ -128,7 +85,7 @@ export async function piVersion(piBin: string): Promise<string> {
   return output.trim().split(/\s+/).pop() ?? "";
 }
 
-/** Renews one of Pi's logins (`{provider, minValidityMs}`). The answer never holds the login, nor the provider's words. */
+/** Renews one of Pi's logins. The answer never holds the login, nor the provider's words. */
 async function renewLoginRoute(request: Request): Promise<Response> {
   const { provider, minValidityMs } = (await request.json()) as { provider: string; minValidityMs: number };
   try {
@@ -139,18 +96,16 @@ async function renewLoginRoute(request: Request): Promise<Response> {
   }
 }
 
-/** Has the backend keep the login of a further Claude subscription; its refusal becomes the sign-in's. */
+/** Has the backend keep the login of a further Claude subscription; rejects with `SignInRefused` and its reason when it refuses. */
 export async function storeClaudeAccount(requestBackend: BackendRequest, login: OAuthCredential): Promise<void> {
   try {
     await requestBackend("POST", "/claude-accounts", { body: { login } });
   } catch (error) {
     if (!(error instanceof BackendError)) throw error;
-    // The backend's `detail`, without the route `BackendError` names before it
-    throw new SignInRefused(error.message.replace(/^backend POST \S+: /, ""));
+    throw new SignInRefused(error.detail);
   }
 }
 
-/** Serve every route behind the Origin and bearer check (C3, C1). */
 export function startServer({
   hostname,
   port,
@@ -235,21 +190,17 @@ if (import.meta.main) {
     tools = await startToolHost({
       engine: engine.connection,
       backendToken: tokens.full,
+      factories: TOOL_FACTORIES,
       statePath: toolsStatePath,
-      browsers: browserSessions,
-      terminals: { endSession: endSessionTerminals, endAll: () => endTerminals() },
     });
   } catch (error) {
     console.error(`genai-host: ${error instanceof Error ? error.message : String(error)}`);
     process.exit(1);
   }
   const requestBackend = createBackendRequest(tokens.full);
-  engine.serveTools(tools.server, { records: backendThreadRecords(requestBackend) });
-  engine.onSessionDeleted(tools.sessionDeleted);
-  resumeNotes().catch((error) => console.error("genai-host: resuming interrupted zettelkasten notes failed:", error));
-  /** Stop the tool server, the engine connection and what the completion bridge started, then exit. */
+  engine.serveTools(tools, { records: backendThreadRecords(requestBackend) });
   async function shutdown(): Promise<never> {
-    interruptNotes();
+    // First: work the tools end or save still needs the engine
     await tools.close();
     await engine.close();
     completionBridge.close();

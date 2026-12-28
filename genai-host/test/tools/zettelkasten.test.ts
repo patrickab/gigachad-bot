@@ -1,11 +1,10 @@
-/** The zettelkasten tools (`src/tools/zettelkasten.ts`) through the MCP endpoint and the app's routes, on a temp folder of notes. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 import { cheapModel } from "../../src/gateway/cheapModel.ts";
-import { createZettelkastenTools, type ZettelkastenTools } from "../../src/tools/zettelkasten.ts";
+import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
 import { handleZettelkasten } from "../../src/zettelkasten/routes.ts";
 import { fakeToolDeps, startToolServer, TEST_ROLE, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer.ts";
 
@@ -13,7 +12,6 @@ const ANSWER = "# CRDTs: merging without a server\n\nReplicas converge without c
 
 let folder: string;
 let stateFolder: string;
-let zettelkasten: ZettelkastenTools;
 let previousFolder: string | undefined;
 let deps: FakeToolDeps;
 let server: TestToolServer;
@@ -42,8 +40,7 @@ beforeEach(async () => {
       return sorted();
     },
   });
-  zettelkasten = createZettelkastenTools(deps, join(stateFolder, "writes.json"));
-  server = await startToolServer({ tools: zettelkasten.tools });
+  server = await startToolServer({ tools: createZettelkastenTools(deps, join(stateFolder, "writes.json")) });
 });
 afterEach(async () => {
   await server.close();
@@ -171,8 +168,12 @@ test("a stored note whose link cannot be shown is reported as written", async ()
   expect(deps.errorNotices[0]!.text).toContain("was written as crdts-merging-without-a-server, but its link could not be shown");
 });
 
-/** The tools of a genai-host started on the state file the earlier one left. */
-const restarted = () => createZettelkastenTools(deps, join(stateFolder, "writes.json"));
+/** A genai-host started on the state file the earlier one left, once it resumed the notes under way. */
+async function restart(): Promise<void> {
+  createZettelkastenTools(deps, join(stateFolder, "writes.json"));
+  await deps.startedHooks.at(-1)!();
+}
+const shutDown = () => deps.closeHooks[0]!();
 const recordedWrites = async () => JSON.parse(await readFile(join(stateFolder, "writes.json"), "utf8")) as [string, object][];
 const recordWrite = (entry: object) => writeFile(join(stateFolder, "writes.json"), JSON.stringify([["zettelkasten-1", entry]]));
 const UNAVAILABLE = new EngineError("unavailable", "The connection to the Pi service is closed");
@@ -181,12 +182,12 @@ test("a note under way at a restart is written by the next start with its focus,
   answer = () => new Promise(() => undefined);
   await server.callTool("zettelkasten_write", { topic: "CRDTs", focus: "why merging commutes", folder: "sync" });
   while (requests.length === 0) await Bun.sleep(1);
-  await zettelkasten.resumeNotes();
+  await deps.startedHooks[0]!();
   expect(requests).toHaveLength(1);
 
   answer = async () => ANSWER;
-  await restarted().resumeNotes();
-  await restarted().resumeNotes();
+  await restart();
+  await restart();
   expect(requests).toHaveLength(2);
   expect(requests[1]).toBe(requests[0]!);
   expect(await readdir(join(folder, "sync"))).toEqual(["crdts-merging-without-a-server.md"]);
@@ -200,7 +201,7 @@ test("a note interrupted by a shutdown is neither reported nor dropped", async (
   answer = () => promise;
   await server.callTool("zettelkasten_write", { topic: "CRDTs" });
   while (requests.length === 0) await Bun.sleep(1);
-  zettelkasten.interruptNotes();
+  await shutDown();
   reject(UNAVAILABLE);
   await Bun.sleep(20);
   expect(deps.errorNotices).toEqual([]);
@@ -210,7 +211,7 @@ test("a note interrupted by a shutdown is neither reported nor dropped", async (
 
 test("a note answered during a shutdown waits for the next start instead of staying unsorted", async () => {
   sorted = async () => {
-    zettelkasten.interruptNotes();
+    await shutDown();
     throw new Error("the completion bridge is closed");
   };
   await server.callTool("zettelkasten_write", { topic: "CRDTs" });
@@ -226,7 +227,7 @@ test("a note already stored at a restart only gets its link", async () => {
   while (!JSON.stringify(await recordedWrites().catch(() => [])).includes("stored")) await Bun.sleep(1);
 
   deps.publishUiPart = async (part) => void deps.publishedUiParts.push(part);
-  await restarted().resumeNotes();
+  await restart();
   expect(requests).toHaveLength(1);
   expect(await readdir(join(folder, "sync"))).toHaveLength(1);
   expect(deps.publishedUiParts).toMatchObject([{ role: TEST_ROLE, content: { name: "crdts-merging-without-a-server" } }]);
@@ -246,7 +247,7 @@ test("a note resumed before engine and backend answer is written once they do", 
     if (failure) throw failure;
     return undefined as never;
   };
-  await restarted().resumeNotes();
+  await restart();
   expect(failures).toEqual([]);
   expect(requests).toHaveLength(1);
   expect(await readdir(join(folder, "sync"))).toHaveLength(1);
@@ -258,12 +259,12 @@ test("a resumed note that fails is told once, also when the first notice does no
   answer = () => Promise.reject(UNAVAILABLE);
   const { notifyError } = deps;
   deps.notifyError = () => Promise.reject(new Error("HTTP 500"));
-  await restarted().resumeNotes();
+  await restart();
   const askedBefore = requests.length;
 
   deps.notifyError = notifyError;
-  await restarted().resumeNotes();
-  await restarted().resumeNotes();
+  await restart();
+  await restart();
   expect(requests).toHaveLength(askedBefore);
   expect(deps.errorNotices).toHaveLength(1);
   expect(await recordedWrites()).toEqual([]);
@@ -271,8 +272,8 @@ test("a resumed note that fails is told once, also when the first notice does no
 
 test("an entry without role, as an older genai-host wrote it, is reported once", async () => {
   await recordWrite({ session: TEST_SESSION, topic: "CRDTs" });
-  await restarted().resumeNotes();
-  await restarted().resumeNotes();
+  await restart();
+  await restart();
   expect(requests).toEqual([]);
   expect(deps.statuses).toEqual([{ session: TEST_SESSION, key: "zettelkasten-1", text: null }]);
   expect(deps.errorNotices).toHaveLength(1);

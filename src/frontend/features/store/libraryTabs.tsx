@@ -1,6 +1,4 @@
-// The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data.
-// - A filter is the route's `source`; the first one leaves it out, so a catalogue added later shows there without a change here
-// - Trap: the MCP registry is never part of the first filter, only its own filter reaches it
+// The store's tabs Agents, Skills and Connectors, which share one search and detail view.
 "use client"
 
 import { Bot, Plug, Sparkles } from "lucide-react"
@@ -9,7 +7,7 @@ import { AddConnector } from "./AddConnector"
 import { defineStoreTab, type StoreFilter, type StorePage, type StoreRequest, type StoreTab } from "./defineStoreTab"
 import { LibraryDetail, OWN_CATALOGUE, toLibraryEntry, type LibraryEntry } from "./LibraryDetail"
 
-/** The first filter's value: no `source`. */
+// The first filter sends no `source`, so a new catalogue shows there by itself; the MCP registry is never part of it
 const EVERYTHING = "everything"
 const INSTALLED: StoreFilter = { value: "installed", label: "Installed" }
 

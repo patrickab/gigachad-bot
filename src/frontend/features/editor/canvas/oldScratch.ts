@@ -10,13 +10,7 @@ function hasContent(text: string): boolean {
   return CANVAS_COLLECTIONS.some((collection) => doc[collection].length > 0)
 }
 
-/**
- * Store the old scratch canvas as `Scratch <date>` under the general canvases.
- *
- * - It leaves `localStorage` only once the server stored it: a failure, or another tab storing it at the same moment
- *   under the same name, keeps it for the next start
- * - A text that is no canvas stays untouched
- */
+/** Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays. */
 export async function storeOldScratch(): Promise<void> {
   const text = readStorage(SCRATCH_STORAGE_KEY)
   if (!text?.trim()) return

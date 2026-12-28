@@ -15,7 +15,7 @@ vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useHostAccess: () => false,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ FilePanelToggle: () => null, useFreePanelFront: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({ FilePanelToggle: () => null, useBarePanel: () => [false, () => {}] }))
 vi.mock("@/features/editor/canvas/LazyCanvas", async () => ({
   CanvasCaptureContext: (await import("react")).createContext(null),
 }))

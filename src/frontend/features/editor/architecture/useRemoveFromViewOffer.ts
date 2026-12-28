@@ -1,3 +1,4 @@
+// Removes elements from a saved view and offers to delete them from the model too.
 import { useCallback, useState } from "react"
 import type { ArchitectureOperation, ArchitectureView, ArchitectureWorkspace } from "@/lib/domain/architecture"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
@@ -6,9 +7,8 @@ import { useEventListener } from "@/hooks/useEventListener"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
 
 /**
- * Removing from a saved view leaves the element in the model; the user is then
- * asked whether to delete it there too. `offered` are the elements in question,
- * and `answer` settles it (Enter deletes, Escape keeps, whatever holds focus).
+ * `removeFromView` leaves the elements in the model. `offeredElements` are then those to ask about until `answer` settles it;
+ * Enter answers to delete them and Escape to keep them, wherever the focus is.
  */
 export function useRemoveFromViewOffer({ run, view, workspace }: {
   run: (ops: ArchitectureOperation[]) => void
@@ -27,7 +27,6 @@ export function useRemoveFromViewOffer({ run, view, workspace }: {
     setOffered([])
   }, [run, offered])
   const isOwnKeyTarget = useIsOwnKeyTarget()
-  // The dialog has the keyboard: Enter deletes, Escape keeps, whatever holds focus in its own `KeyScope`.
   useEventListener("window", "keydown", (event) => {
     if (event.key !== "Enter" || !isOwnKeyTarget(event.target)) return
     event.preventDefault()
@@ -35,7 +34,6 @@ export function useRemoveFromViewOffer({ run, view, workspace }: {
     answer(true)
   }, { active: offered.length > 0, capture: true })
   useEscapeLayer(() => answer(false), offered.length > 0)
-  // Another view or file is another question.
   useResetOnChange(view?.id, () => setOffered([]))
   return { removeFromView, offeredElements, answer }
 }

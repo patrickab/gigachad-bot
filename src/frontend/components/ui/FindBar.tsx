@@ -8,7 +8,7 @@ import { IconButton } from "@/components/ui/IconButton"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { areaAt, areaBox, findAreas, findInPage, firstHitInView, isFolded, isInView, isShown, MAIN_OPENED_EVENT, MAX_HITS, MODAL, neighbourArea, revealHit, turnKeyOf, type Direction, type FoldedHit, type FoldingColumn, type Hit } from "@/lib/findInPage"
-import { isTerminalKeyEvent } from "@/lib/utils"
+import { isKeyOwnedByTarget } from "@/lib/utils"
 
 // Styled in globals.css
 const HIGHLIGHT = "find-in-page"
@@ -312,7 +312,7 @@ export function FindBar() {
   // Captured from the page's mount on: ahead of notebooks, which take Ctrl+F in that phase, and dialogs, which take Enter
   useEventListener("window", "keydown", (event) => {
     const isFindKey = (event.ctrlKey || event.metaKey) && !event.altKey && !event.shiftKey && event.key.toLowerCase() === "f"
-    if (!isFindKey || isTerminalKeyEvent(event)) return
+    if (!isFindKey || isKeyOwnedByTarget(event)) return
     event.preventDefault()
     event.stopImmediatePropagation()
     if (!open) {

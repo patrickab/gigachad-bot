@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of the tab items of a repository's board and its tasks: the path written and read back.
 import { describe, it, expect } from "vitest"
 import { factoryItem, parseFactoryPath } from "@/features/factory/items"
 

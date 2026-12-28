@@ -1,3 +1,4 @@
+// The scheduled tasks over a stubbed backend: the overview, a task's page, and what the user sees when something fails.
 import { EditorView } from "@codemirror/view"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useState } from "react"
@@ -71,6 +72,12 @@ it("shows why a run was refused", async () => {
   expect((await screen.findByRole("alert")).textContent).toBe("The last run has not ended yet")
 })
 
+it("shows why the runs of a task could not be read", async () => {
+  api.fetchTaskRuns.mockRejectedValue(new Error("The runs are unreadable"))
+  fireEvent.click(await screen.findByLabelText("Open Report"))
+  expect((await screen.findByRole("alert")).textContent).toBe("The runs are unreadable")
+})
+
 it("opens the session of the last run", async () => {
   api.fetchThread.mockResolvedValue({ threadId: "thread-1", title: "Report", cwd: "/git/app" })
   fireEvent.click(await screen.findByLabelText("Open Report"))
@@ -78,7 +85,6 @@ it("opens the session of the last run", async () => {
   await waitFor(() => expect(onOpenItem).toHaveBeenCalledOnce())
 })
 
-/** Types into the blank prompt. */
 async function writePrompt(text: string) {
   // The blank prompt takes a click and typing, kept when the field is left
   const field = await waitFor(() => { // The editing layer loads on first use

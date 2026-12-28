@@ -1,12 +1,5 @@
-// What a factory session's top bar, panel and phone view show (a Pi session or an agent thread, by its id as the factory's origin).
-// Consumes the core's `waves.list {origin, parts}` through `useFactoryRead`, provides `useSessionWaves`: the session's waves as
-// rows, its active agents, its cost and its brainstorm, as the factory answered them.
-// - It asks only for these parts: the full answer of a long session is megabytes, and it is read again on every notice
-// - Every hook of one session shares one read, one answer and one failure (contract factory-read-client)
-// - A stored answer passes `parseFactoryAnswer` (contract factory-answer-parser) again: one an older build wrote in another
-//   shape is dropped and its entry removed, never shown
-// - The stored answers are a cache bounded in count and size: an unbounded one filled `localStorage` until drafts and other
-//   state could no longer be stored
+// The factory's part of a session: its waves, active agents, cost and brainstorm. The last sessions' answers are kept in this
+// browser and show until the first read answers, which takes seconds.
 import { useCallback, useEffect, useMemo } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { FACTORY_VIEWS, SESSION_WAVE_PARTS } from "@/lib/client"
@@ -15,35 +8,29 @@ import type { FactoryAgentRow, FactoryWaveListParts, FactoryWaveRow } from "@/li
 import type { BrainstormRef } from "@/lib/domain/brainstorm"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
 
-/** The factory's part of a session's panel. */
 export interface SessionFactory {
   waves: FactoryWaveRow[]
   activeAgents: FactoryAgentRow[]
-  /** What the factory ran for the session cost in dollars, null while unknown. */
+  /** In dollars, null while unknown. */
   cost: number | null
   /** A read answered or a stored answer shows. */
   isRead: boolean
-  /** The repository and store of the session's brainstorm; a factory session iff not null. */
+  /** Not null exactly for a factory session. */
   brainstorm: BrainstormRef | null
-  /** Why the last `waves.list` read failed or was refused, null after a good one; the list shown is then the last good one. */
+  /** Why the last read failed; the last good answer then stays. */
   error: string | null
-  /** Read `waves.list` again now, e.g. after the owner opened the brainstorm. */
   refresh: () => void
 }
 
 const STORE_PREFIX = "gigachad:session-waves:"
 const storeKey = (sessionId: string) => `${STORE_PREFIX}${sessionId}`
-/** The ids of the sessions whose answers are stored, most recently stored first. */
+/** Holds the ids of the sessions whose answers are stored, the last stored first. */
 const RECENT_SESSIONS_KEY = "gigachad:session-waves-recent"
-/** Answers stored at most: those of the sessions stored most recently. */
+// Both bounds keep `localStorage` free for drafts and other state
 export const MAX_STORED_SESSIONS = 3
-/** A longer serialized answer is not stored: it would take a large share of `localStorage`'s quota. */
 export const MAX_STORED_ANSWER_CHARS = 500_000
 
-/**
- * The session's `waves.list` answer as last read in this browser: shown until the first read answers (it takes seconds).
- * One the parser rejects is removed from the store.
- */
+/** The session's last answer in this browser; one that an older build stored in another shape is removed. */
 function storedWaveList(sessionId: string): FactoryWaveListParts | null {
   try {
     const stored: unknown = JSON.parse(localStorage.getItem(storeKey(sessionId)) ?? "null")
@@ -54,7 +41,7 @@ function storedWaveList(sessionId: string): FactoryWaveListParts | null {
     localStorage.removeItem(storeKey(sessionId))
     return null
   } catch {
-    // No store (server render, a blocked store) or a broken entry: nothing to show early.
+    // No store (server render, a blocked store) or a broken entry
     return null
   }
 }
@@ -68,7 +55,7 @@ function recentSessions(): string[] {
   }
 }
 
-/** Store `answer` for the early display; keep only the newest sessions' answers and drop every other one. */
+/** Stores `answer` and drops what is beyond the bounds; an answer without content is not stored. */
 function storeWaveList(sessionId: string, answer: FactoryWaveListParts): void {
   const isEmpty = !answer.waveRows?.length && !answer.activeAgents?.length && !answer.cost && !answer.brainstormRef
   const serialized = isEmpty ? "" : JSON.stringify(answer)
@@ -81,7 +68,7 @@ function storeWaveList(sessionId: string, answer: FactoryWaveListParts): void {
   if (isStorable) writeStorage(storeKey(sessionId), serialized)
 }
 
-/** The answers stored already: every hook of a session gets the same one. */
+/** Every hook of a session gets the same answer. */
 const storedAnswers = new WeakSet<FactoryWaveListParts>()
 
 function storeWaveListOnce(sessionId: string, answer: FactoryWaveListParts): void {
@@ -90,20 +77,13 @@ function storeWaveListOnce(sessionId: string, answer: FactoryWaveListParts): voi
   storeWaveList(sessionId, answer)
 }
 
-/** `error` naming the failed action, as the parser's problem line already does. */
+/** `error` with the failed action's name, which a parser's message already has. */
 const namedReadError = (error: string): string => (error.startsWith("waves.list: ") ? error : `waves.list failed: ${error}`)
 
 const NO_WAVES: FactoryWaveRow[] = []
 const NO_AGENTS: FactoryAgentRow[] = []
 
-/**
- * The factory's part of session `sessionId`, as the factory selected and computed it.
- *
- * - A null `sessionId` reads nothing (`isRead` false), e.g. a thread without an original Pi session
- * - Kept current while the app tab is in front and the page is visible, also with the panel closed: the top bar shows it too
- * - Until the first read answers, the answer this browser last stored for the session (`localStorage`)
- * - A failed read, or one the parser rejects, keeps the last answer and is reported in `error`
- */
+/** The factory's part of session `sessionId`, kept current while its tab shows; null, e.g. for a thread without a Pi session, reads nothing. */
 export function useSessionWaves(sessionId: string | null): SessionFactory {
   const { answer, error, refresh: readAgain } = useFactoryRead(sessionId === null ? null : FACTORY_VIEWS.sessionWork.waves(sessionId))
   const refresh = useCallback(() => { void readAgain() }, [readAgain])

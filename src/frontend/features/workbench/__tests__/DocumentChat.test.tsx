@@ -34,9 +34,7 @@ vi.mock("@/lib/client/streams/threadSocket", () => ({
     return () => {}
   },
 }))
-const freePanelFront = vi.hoisted(() => vi.fn())
 vi.mock("@/features/editor/FilePanel", () => ({
-  useFreePanelFront: () => freePanelFront,
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))
 vi.mock("@/features/pi/PiTopBar", () => ({ PiPanelBar: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div> }))
@@ -171,9 +169,7 @@ describe("Workbench chat drawer", () => {
     await act(async () => {})
     expect(api.openWorkbenchChat).not.toHaveBeenCalled()
 
-    expect(freePanelFront).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "quote" }))
-    expect(freePanelFront).toHaveBeenCalledOnce()
     expect(await screen.findByText(/thread t1/)).toBeTruthy()
     expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: undefined })
     expect(screen.getByText("insert picked files 0")).toBeTruthy()

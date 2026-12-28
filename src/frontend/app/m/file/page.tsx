@@ -1,6 +1,5 @@
 // The phone's full-screen view of one file, `/m/file?kind=document|pdf|architecture&path=<path>&from=<href>`: Back leads to
 // `from`, the canvas or folder it was opened from. Without `kind`, `path` is a file of a mounted folder.
-// - `useSearchParams` needs a Suspense boundary in the static export
 "use client"
 
 import { Suspense } from "react"

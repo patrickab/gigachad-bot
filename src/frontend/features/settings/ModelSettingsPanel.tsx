@@ -1,6 +1,6 @@
 // The "Manage models" view of the model picker: providers and their models, the picks from Pi, the default models.
-// - Pi's rows also carry the sign-ins to its model providers (`features/sign-in`), for a login with host access only
-// - Every change of providers or models is saved at once; default models are drafted and saved as the picker closes
+// - Changes of providers or models are saved at once, default models as the picker closes
+// - With host access, Pi's providers can also be signed in to and out of
 "use client"
 
 import { ArrowLeft, Check, ChevronDown, ChevronRight, Plus, Search, Trash2 } from "lucide-react"
@@ -20,7 +20,6 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { usePreviewModels } from "@/hooks/usePreviewModels"
 import { useResourceOnMount } from "@/hooks/useResource"
 
-/** Provider/model admin view of the model dropdown: providers, Pi picks and default models. */
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] }) {
   const segmentClass = (active: boolean) => cn("flex-1 rounded-md px-2 py-1.5 text-xs transition-colors", active ? "bg-surface-elevated text-ink shadow-[var(--shadow-sm)]" : "text-ink-subtle hover:text-ink")
   return <>
@@ -74,19 +73,10 @@ function ProviderRow({ provider, expanded, onToggle, onAddModel, onDeleteModel, 
   </div>
 }
 
-/** `providers` with the models of the provider labelled `label` replaced by `models(current)`. */
-const patchProvider = (providers: ModelProvider[], label: string, models: (current: string[]) => string[]): ModelProvider[] =>
-  providers.map((item) => item.label === label ? { ...item, models: models(item.models) } : item)
+const replaceProviderModels = (providers: ModelProvider[], label: string, update: (current: string[]) => string[]): ModelProvider[] =>
+  providers.map((item) => item.label === label ? { ...item, models: update(item.models) } : item)
 
-/** Picks models out of Pi's own logins, including OAuth subscription plans.
- *
- * Every pick lands in the same provider catalog as a hand-entered provider:
- * one `Pi` row prefixed `litellm_proxy`, which the backend routes to genai-host's
- * gateway, and the selector shows a single Pi tab instead of a tab per login.
- * Nothing downstream of the catalog needs to know Pi exists. The picker still
- * browses by login, because that is how Pi holds credentials; only the
- * destination row is shared.
- */
+/** Picks models from Pi's logins; the choices from all logins go into one provider row, `Pi`. */
 function PiSection({ catalog, onLoginsChanged, ...picks }: {
   catalog: PiCatalog | null
   providers: ModelProvider[]
@@ -116,7 +106,6 @@ function piProviderRows(catalog: PiCatalog, logins: Login[]): PiProviderRow[] {
   return [...withModels, ...withoutModels.map((login) => ({ id: login.id, label: login.label, models: [], login }))]
 }
 
-/** The Pi providers for a login with host access: which are signed in, and a further one to sign in to. */
 function PiProvidersWithLogins({ catalog, onLoginsChanged, ...picks }: {
   catalog: PiCatalog
   providers: ModelProvider[]
@@ -133,7 +122,6 @@ function PiProvidersWithLogins({ catalog, onLoginsChanged, ...picks }: {
 
 const scrollIntoView = (element: HTMLElement | null) => element?.scrollIntoView?.({ block: "nearest" })
 
-/** Finds one of the many providers not signed in to; the list shows only once asked for. */
 function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => void }) {
   const [isSearching, setIsSearching] = useState(false)
   const [query, setQuery] = useState("")
@@ -160,7 +148,6 @@ function SignInToFurther({ logins, onDone }: { logins: Login[]; onDone: () => vo
 // The backend answers no Pi row before the first pick, so the pick that creates it names it
 const NEW_PI_ROW_LABEL = "Pi"
 
-/** One row per provider: open, it shows its login, if `rows` brings one, and its models to pick. */
 function PiProviders({ catalog, rows, providers, onChange, onLoginsChanged }: {
   catalog: PiCatalog
   rows: PiProviderRow[]
@@ -174,7 +161,7 @@ function PiProviders({ catalog, rows, providers, onChange, onLoginsChanged }: {
   const piModels = piRow?.models ?? []
   const toggle = (modelId: string) => {
     if (!piRow) return onChange([...providers, { label: NEW_PI_ROW_LABEL, provider_id: catalog.provider_id, source: PI_MODEL_SOURCE, models: [modelId] }])
-    return onChange(patchProvider(providers, piRow.label, (models) => models.includes(modelId) ? models.filter((value) => value !== modelId) : [...models, modelId]))
+    return onChange(replaceProviderModels(providers, piRow.label, (models) => models.includes(modelId) ? models.filter((value) => value !== modelId) : [...models, modelId]))
   }
 
   return <div className="max-h-64 space-y-0.5 overflow-y-auto p-1.5 pt-0">
@@ -213,7 +200,7 @@ function ProviderSettings({ providers, piCatalog, onChange, onLoginsChanged }: {
   }
   return <div className="max-h-[70vh] overflow-y-auto">
     <div className="space-y-0.5 p-1.5">
-      {providers.map((provider) => <ProviderRow key={provider.label} provider={provider} expanded={expanded === provider.label} onToggle={() => setExpanded(expanded === provider.label ? null : provider.label)} onAddModel={(model) => { const value = model.trim(); if (value && !provider.models.includes(value)) void onChange(patchProvider(providers, provider.label, (current) => [...current, value])) }} onDeleteModel={(model) => void onChange(patchProvider(providers, provider.label, (current) => current.filter((value) => value !== model)))} onDeleteProvider={() => void onChange(providers.filter((item) => item.label !== provider.label))} />)}
+      {providers.map((provider) => <ProviderRow key={provider.label} provider={provider} expanded={expanded === provider.label} onToggle={() => setExpanded(expanded === provider.label ? null : provider.label)} onAddModel={(model) => { const value = model.trim(); if (value && !provider.models.includes(value)) void onChange(replaceProviderModels(providers, provider.label, (current) => [...current, value])) }} onDeleteModel={(model) => void onChange(replaceProviderModels(providers, provider.label, (current) => current.filter((value) => value !== model)))} onDeleteProvider={() => void onChange(providers.filter((item) => item.label !== provider.label))} />)}
       {adding ? <AddProvider onAdd={(label, id) => void addProvider(label, id)} /> : <button onClick={() => setAdding(true)} className="flex w-full items-center gap-1 rounded-md px-2 py-2 text-xs text-ink-muted hover:bg-surface-elevated hover:text-ink"><Plus className="h-3.5 w-3.5" /> Add provider</button>}
     </div>
     <PiSection catalog={piCatalog} providers={providers} onChange={onChange} onLoginsChanged={onLoginsChanged} />
@@ -223,8 +210,7 @@ function ProviderSettings({ providers, piCatalog, onChange, onLoginsChanged }: {
 function DefaultModels({ defaults, models, choices, onChange }: { defaults: ModelDefaults; models: ModelsResponse; choices: string[]; onChange: (next: ModelDefaults) => void }) {
   const preview = usePreviewModels()
   const labels: Record<keyof ModelDefaults, string> = { small_model: "Small / fast", vision_model: "Vision / OCR" }
-  // What runs, which in a preview may differ from the saved model
-  const shown = (stored: string) => {
+  const runningSelector = (stored: string) => {
     const running = stored && preview.runs(stored)
     return running === stored ? stored : selectorIdOf(models, running)
   }
@@ -235,7 +221,7 @@ function DefaultModels({ defaults, models, choices, onChange }: { defaults: Mode
   }
   return <div className="space-y-2 p-2">
     {(Object.keys(labels) as (keyof ModelDefaults)[]).map((key) => {
-      const value = shown(defaults[key])
+      const value = runningSelector(defaults[key])
       const options = (value && !choices.includes(value) && value !== defaults[key] ? [value, ...choices] : choices).map((model) => ({ value: model, label: model }))
       return <label key={key} className="block">
         <span className="mb-1 block px-1 text-[10px] text-ink-subtle">{labels[key]}</span>

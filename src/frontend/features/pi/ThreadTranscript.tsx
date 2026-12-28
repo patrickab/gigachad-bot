@@ -1,33 +1,8 @@
-// The one rendering of a thread's items (contract thread-view): turn cards, tool rows and the Pi item renderers. Used by
-// `ThreadView` (a live thread) and the factory's `TaskSession` (a read-only legacy session file).
-// - Turns start at each user item; reasoning and tool calls (`read` aside) fold into "Process details", the live turn's last run stays open
-// - A turn whose prompt, items and `live` are unchanged stays the same object (`createTurnReader`), so an engine event renders the
-//   one turn it changes; a turn's render may rely on nothing outside it but contexts and stores it subscribes to
-// - Harness items render through the item renderer registry (`features/threads/renderers.ts`); an unregistered Pi `custom/*` item shows
-//   its text when displayed, every other unregistered one nothing
-// - UI-only parts render through their tool's renderer (`renderUiPart`); an unregistered one shows its content as text
-// - Importing this module registers the Pi item renderers (factory, btw, brainstorm diff, subagents, video),
-//   the `factory`, memory and `codemode` tool rows, the `shell` part of a `!`/`!!` run and the row of a `/files` open (`openFile.tsx`)
-// - A finished call's run is one object per item: thread items are replaced, never mutated, and a tool row's memo compares
-//   runs by identity
-// - A tool call's nested calls (a codemode script's calls) show inside its one row, never as items or in the activity counts
-// - Folded context (`FoldedContext.tsx`, `contextFolded` items of any harness): a closed fold hides its turns and stands in for
-//   them as one row before the next shown turn; a search revealing a hidden turn opens the folds over it
-// - Pruned context (`PrunedContext.tsx`, `contextPruned` items of any harness): calls a prune summary covers, and the reasoning
-//   of their message, hide while the summary is closed and show boxed while open; "Show in N answers" jumps to the first call
-// - Images a tool call returned never hide, whatever the tool: closed "Process details" and a collapsed turn show them below their counts, and those of a
-//   pruned call stay in a pruned box while its summary is closed
-// - Injected context (`InjectedContext.tsx`, `contextInjected` items, e.g. an ended background process): one thin row where it
-//   happened in its turn's answer, never a prompt or a turn of its own. Neighbouring factory notices share one row (`FactoryNoticeRows.tsx`);
-//   a merged wave's summary shows below it, and in its turn's preview while the turn is collapsed
-// - A prompt opening with an expanded skill block (`<skill name=…>…</skill>`) shows it as a "Skill · name" fold, any harness;
-//   an edit keeps the block and replaces the text after it
-// - Factory events render inside the tab's factory view: Alt+V switches cards and agent text (`interactive` views only, not a
-//   read-only session file), a decision jumps to its notice
-// - Jumps (a pruned call, a factory notice) open the folds over their turn and hold until the search reveals another hit
-// - Turn actions (`turnActions`) show on settled turns only: fork needs the checkpoint of the turn's last item, edit a
-//   prompt; their confirmations count the turn cards after the turn, read when asked so a send leaves settled turns unrendered
-// - `reveal`, `scrollRef`, `header` and `onLoadEarlier` pass to the column unchanged, for a search's jump, highlights and hit bar
+// Draws a thread's items as turn cards with their tool rows, notices and folded or pruned context, for a live thread or a
+// read-only session file.
+// - Importing this module registers the item, tool and UI part renderers it draws with
+// - A turn is identified by the prompt that opens it. An unchanged turn stays the same object, so an event renders only the turn
+//   it changes: what a turn draws may depend only on that turn and on contexts and stores it subscribes to
 "use client"
 
 import "@gigachad/chat-ui/turn.css"
@@ -52,10 +27,10 @@ import { renderHarnessItem, renderUiPart, type HarnessItem, type UiPartItem } fr
 import type { CheckpointId, ThreadImage, ThreadItem, Transcript } from "@/lib/client"
 import { factoryNoticesOf, hasWaveSummary, type FactoryNotice } from "@/lib/domain/factoryNotices"
 import "./BrainstormDiffNotice"
-import { factoryCard, factoryRulings } from "./factoryCard"
+import { factoryCard } from "./factoryCard"
 import "./FactoryNotices"
 import "./FactoryTool"
-import { createNoticeKeys, FactoryViewProvider, useTabAgentText, type FactoryView } from "./factoryView"
+import { createNoticeKeys, FactoryViewProvider, useIsAgentTextShown, type FactoryView } from "./factoryView"
 import { FoldRow, foldIndex, foldRows, foldsCovering, hiddenTurns } from "./FoldedContext"
 import { FactoryNoticeRows, WaveSummary } from "./FactoryNoticeRows"
 import { InjectedContextRow } from "./InjectedContext"
@@ -68,35 +43,32 @@ import "./ThreadWidgets"
 import "./SubagentMessages"
 import "./VideoPreview"
 import { isSilentShellNotice } from "./ShellNotices"
-import { piCustomText, PLOT_UI_PART_TOOL } from "@/lib/domain/threads"
+import { piCustomText, PLOT_UI_PART_TOOL, threadTurnKey } from "@/lib/domain/threads"
 import type { Attachment } from "@/lib/domain/types"
 import { useSmoothText } from "@/hooks/useSmoothText"
 import { resolveLocalFileHref } from "@/lib/fileLinks"
 import { isRecord } from "@/lib/utils"
 import type { CustomMessage, ToolCall, ToolRun } from "./types"
 
-/** The transcript this component draws, for features that may import `features/pi` but not `features/threads` (the factory). */
-export type { Transcript }
-
 export type UserItem = Extract<ThreadItem, { kind: "user" }>
 type ToolCallItem = Extract<ThreadItem, { kind: "toolCall" }>
 
 const MAX_LABEL_LENGTH = 80
-/** Calls of these tools are always visible between the texts, never folded (a `read` shows what the agent looked at). */
+/** Their calls stay between the texts, outside "Process details". */
 const ALWAYS_VISIBLE_TOOLS = new Set(["read"])
 
-/** What a settled turn offers besides reading it; an absent action shows no button. */
+/** Actions of a settled turn; an absent one shows no button. */
 export interface ThreadTurnActions {
-  /** Branch a new thread off the checkpoint captured when the turn ended. */
+  /** Branches a new thread off the state in which the turn ended. */
   onFork?: (checkpointId: CheckpointId) => void
-  /** Replace the turn's `prompt` by `text`, dropping the turn and every later one. */
+  /** Replaces `prompt` by `text`, dropping its turn and every later one. */
   onEdit?: (prompt: UserItem, text: string) => void
 }
 
-/** Where a search points the column: the hit's turn to reveal, the scroll root its highlights paint in and its bar above the turns. */
+/** A search in the transcript: the hit to reveal, the scroll root it is painted in and the bar above the turns. */
 export type ThreadTranscriptSearch = Pick<ConversationColumnProps<ConversationTurn>, "reveal" | "scrollRef" | "header">
 
-/** One turn: the user item that opened it (none for items before the first prompt) and every item after it. */
+/** `prompt` is null for the items before the first prompt. */
 interface ThreadTurn extends ConversationTurn {
   prompt: UserItem | null
   items: ThreadItem[]
@@ -112,15 +84,14 @@ function turnLabel(prompt: UserItem): string {
   return clip(text) || (skill ? `$${skill.name}` : "(empty)")
 }
 
-/** The turns of `items`, the last one live while `isLiveTail`. */
 function turnsOf(items: ThreadItem[], isLiveTail: boolean): ThreadTurn[] {
   const turns: ThreadTurn[] = []
   for (const item of items) {
     if (item.kind === "user") {
-      turns.push({ key: item.itemId, label: turnLabel(item), prompt: item, items: [], live: false })
+      turns.push({ key: threadTurnKey(item), label: turnLabel(item), prompt: item, items: [], live: false })
       continue
     }
-    if (turns.length === 0) turns.push({ key: `before-${item.itemId}`, label: "", prompt: null, items: [], live: false })
+    if (turns.length === 0) turns.push({ key: threadTurnKey(item), label: "", prompt: null, items: [], live: false })
     turns.at(-1)!.items.push(item)
   }
   const lastTurn = turns.at(-1)
@@ -133,7 +104,7 @@ function isSameTurn(first: ThreadTurn, second: ThreadTurn): boolean {
     && first.items.length === second.items.length && first.items.every((item, index) => item === second.items[index])
 }
 
-/** `turnsOf` for one transcript over time: a turn equal to the one of the previous call is that same object, so its memos hold. */
+/** `turnsOf` for one transcript over time: an unchanged turn is the same object as in the previous call, so its memos hold. */
 function createTurnReader(): typeof turnsOf {
   let previousTurns = new Map<string, ThreadTurn>()
   return (items, isLiveTail) => {
@@ -150,17 +121,17 @@ function isActivity(item: ThreadItem): boolean {
   return item.kind === "reasoning" || (item.kind === "toolCall" && !ALWAYS_VISIBLE_TOOLS.has(item.toolName))
 }
 
-/** Numbered across the whole strip: its images are told apart by their names. */
+/** Numbered, as the strip tells its images apart by their names. */
 function imageAttachments(images: readonly (ThreadImage & { source?: string })[]): Attachment[] {
   return images.map((image, index) => ({ name: `${image.source ?? "image"}-${index + 1}`, mime: image.mimeType, url: image.url, thumbUrl: image.thumbUrl, active: true }))
 }
 
-/** A thread's tool call as the tool rows read it: Pi's call and run shapes. */
 function toolCallOf(item: ToolCallItem): ToolCall {
   const call: ToolCall = { type: "toolCall", id: item.callId, name: item.toolName, arguments: isRecord(item.args) ? item.args : {} }
   return item.nestedCalls ? { ...call, nestedCalls: item.nestedCalls } : call
 }
 
+/** One run per finished call: a tool row's memo compares runs by identity. */
 const finishedRuns = new WeakMap<ToolCallItem, ToolRun>()
 
 function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefined {
@@ -177,7 +148,6 @@ function toolRunOf(item: ToolCallItem, isTurnRunning: boolean): ToolRun | undefi
   return run
 }
 
-/** A background session that ended well stays out of the transcript, as in the Pi tab. */
 function isSilentShellItem(item: HarnessItem): boolean {
   if (item.type !== "custom/interactive-shell-transfer" || !isRecord(item.payload)) return false
   return isSilentShellNotice({ role: "custom", customType: "interactive-shell-transfer", details: item.payload.details } as CustomMessage)
@@ -190,13 +160,11 @@ function unrenderedHarnessItem(item: HarnessItem, fileLinks: FileLinks): ReactNo
   return text ? <LaTeXMarkdown content={text} fileLinks={fileLinks} /> : null
 }
 
-/** A UI-only part no renderer took: its content as text. */
 function unrenderedUiPart(part: UiPartItem): ReactNode {
   const text = typeof part.content === "string" ? part.content : JSON.stringify(part.content, null, 2)
   return <pre className="my-1 max-h-64 overflow-auto whitespace-pre-wrap font-mono text-xs text-ink-subtle">{text}</pre>
 }
 
-/** The `customType` of a Pi `custom/*` harness item, undefined for every other item. */
 function piCustomType(item: ThreadItem): string | undefined {
   const isPiCustom = item.kind === "harness" && item.harness === "pi" && item.type.startsWith("custom/")
   return isPiCustom ? item.type.slice("custom/".length) : undefined
@@ -206,12 +174,14 @@ function payloadDetails(item: ThreadItem): unknown {
   return item.kind === "harness" && isRecord(item.payload) ? item.payload.details : undefined
 }
 
-function isFactoryNotice(item: ThreadItem, noticeKey: string): boolean {
-  const details = payloadDetails(item)
-  return piCustomType(item) === "factory-notice" && isRecord(details) && details.key === noticeKey
+/** The key of a factory notice shown as a card, undefined for every other item. */
+function factoryNoticeKey(item: ThreadItem): string | undefined {
+  const details = piCustomType(item) === "factory-notice" ? payloadDetails(item) : undefined
+  if (!isRecord(details) || typeof details.key !== "string") return undefined
+  return factoryCard(details) ? details.key : undefined
 }
 
-/** The summaries of merged waves `item` brings: a thread gets them in a notice's text, a Pi session on a notice's card. */
+/** The summaries of merged waves in `item`: a notice's text, or in older sessions its card. */
 function waveSummariesOf(item: ThreadItem): { title: string; text: string }[] {
   if (item.kind === "contextInjected") {
     const notices = factoryNoticesOf(item) ?? []
@@ -221,14 +191,14 @@ function waveSummariesOf(item: ThreadItem): { title: string; text: string }[] {
   return typeof card?.summary === "string" ? [{ title: card.title, text: card.summary }] : []
 }
 
-/** A pruned item's state by its item id: a pruned call (with its call id) and the reasoning of its message. */
+/** By item id: the pruned calls, with their call id, and the reasoning of their messages. */
 type PrunedItems = ReadonlyMap<string, PrunedState & { callId?: string }>
 
 const NO_PRUNED_ITEMS: PrunedItems = new Map()
 
 /**
- * Each item's assistant message, by the id of the item that starts it. Thread items carry no message id: a message is
- * read as its reasoning and text, then its tool calls, so reasoning or text after anything else starts the next one.
+ * For each item id, the id of the item that starts its assistant message. Items carry no message id, so their order decides:
+ * reasoning or text after anything else starts the next message.
  */
 function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string> {
   const keys = new Map<string, string>()
@@ -244,7 +214,6 @@ function assistantMessageKeys(items: readonly ThreadItem[]): Map<string, string>
   return keys
 }
 
-/** The images a tool call returned, none for every other item. */
 function toolImagesOf(item: ThreadItem): ThreadImage[] {
   return item.kind === "toolCall" ? item.result?.images ?? [] : []
 }
@@ -252,9 +221,8 @@ function toolImagesOf(item: ThreadItem): ThreadImage[] {
 const isPlotCall = (item: ThreadItem) => item.kind === "toolCall" && toolBaseName(item.toolName) === PLOT_UI_PART_TOOL
 
 /**
- * The agent's view of `items`: a pruned call and the reasoning of its message are left out while their
- * summary is closed; open, they stay and `pruned` names them, so they render boxed. A left out call with
- * images stays too, as `isHiddenCall`: only its images show.
+ * `items` without the pruned ones whose summary is closed, except calls with images, of which only the images show.
+ * `pruned` holds the state of every pruned item.
  */
 function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: PrunedItems } {
   const callIds = items.flatMap((item) => (item.kind === "toolCall" ? [item.callId] : []))
@@ -277,7 +245,6 @@ function usePrunedItems(items: ThreadItem[]): { items: ThreadItem[]; pruned: Pru
   return { items: items.filter((item) => !isHiddenCall(item, pruned) || toolImagesOf(item).length > 0), pruned }
 }
 
-/** The item is pruned and its summary closed. */
 function isHiddenCall(item: ThreadItem, pruned: PrunedItems): boolean {
   return pruned.get(item.itemId)?.open === false
 }
@@ -294,7 +261,7 @@ function renderBoxed(items: ThreadItem[], pruned: PrunedItems, render: (item: Th
   }
   for (const item of items) {
     const state = pruned.get(item.itemId)
-    const isSameSummary = run.length > 0 && pruned.get(run[0].itemId)!.summary === state?.summary
+    const isSameSummary = run.length > 0 && pruned.get(run[0].itemId)!.summaryId === state?.summaryId
     if (!isSameSummary) closeRun()
     if (state) run.push(item)
     else rendered.push(render(item))
@@ -321,17 +288,16 @@ function CallImages({ calls }: { calls: readonly ThreadItem[] }) {
   )
 }
 
-/** The tool images of `items` below their fold, those of pruned calls in one box per summary. */
+/** The tool images of `items`, those of pruned calls in one box per summary. */
 function ToolImages({ items, pruned }: { items: readonly ThreadItem[]; pruned: PrunedItems }) {
-  const callsBySummary = Map.groupBy(items.filter((item) => toolImagesOf(item).length > 0), (item) => pruned.get(item.itemId)?.summary)
-  return [...callsBySummary].map(([summary, calls]) => {
+  const callsBySummary = Map.groupBy(items.filter((item) => toolImagesOf(item).length > 0), (item) => pruned.get(item.itemId)?.summaryId)
+  return [...callsBySummary].map(([summaryId, calls]) => {
     const strip = <div className="mb-2"><CallImages calls={calls} /></div>
-    if (summary === undefined) return <Fragment key="shown">{strip}</Fragment>
-    return <PrunedBox key={summary} callIds={calls.flatMap((call) => pruned.get(call.itemId)?.callId ?? [])}>{strip}</PrunedBox>
+    if (summaryId === undefined) return <Fragment key="shown">{strip}</Fragment>
+    return <PrunedBox key={summaryId} callIds={calls.flatMap((call) => pruned.get(call.itemId)?.callId ?? [])}>{strip}</PrunedBox>
   })
 }
 
-/** A folded block: its icon and label, `children` on expand. */
 function Fold({ icon: Icon, label, children }: { icon: LucideIcon; label: ReactNode; children: ReactNode }) {
   const [isOpen, setIsOpen] = useState(false)
   return (
@@ -350,7 +316,6 @@ const ReasoningFold = memo(function ReasoningFold({ text }: { text: string }) {
   return <Fold icon={Brain} label="Thinking"><div className="mt-1 pl-5"><LaTeXMarkdown content={text} compact /></div></Fold>
 })
 
-/** The skill a prompt loaded, folded like "Thinking": its name, the skill file on expand. */
 function SkillFold({ skill, fileLinks }: { skill: SkillBlock; fileLinks: FileLinks }) {
   return <Fold icon={Sparkles} label={`Skill · ${skill.name}`}><div className="mt-1 pl-5"><LaTeXMarkdown content={skill.body} fileLinks={fileLinks} /></div></Fold>
 }
@@ -386,7 +351,7 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
     )
     case "contextPruned": return <PrunedSummaryRow key={item.itemId} item={item} />
     case "contextInjected": return <InjectedContextRow key={item.itemId} item={item} />
-    // Its row stands in before the first turn after the turns it folds
+    // Drawn between the turns, by `useFoldedTurns`
     case "contextFolded": return null
     case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>
     case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
@@ -400,7 +365,7 @@ function processCounts(items: ThreadItem[]): { messageCount: number; toolCallCou
   return { messageCount: Math.max(1, items.length - toolCallCount), toolCallCount }
 }
 
-/** The answer: text and tool images stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
+/** Text and tool images stay visible, each run of activity folds into "Process details"; a live turn keeps its last run open. */
 function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; context: ItemContext }) {
   const { items, pruned } = usePrunedItems(allItems)
   const render = (item: ThreadItem) => renderItem(item, context)
@@ -458,7 +423,6 @@ function ThreadAnswer({ items: allItems, context }: { items: ThreadItem[]; conte
   return <>{rendered}</>
 }
 
-/** The checkpoint of the turn's last item that has one: where a fork from this turn starts. */
 function forkCheckpointOf(items: ThreadItem[]): CheckpointId | undefined {
   return items.findLast((item) => item.checkpointId !== undefined)?.checkpointId
 }
@@ -481,7 +445,6 @@ const ThreadTurnPreview = memo(function ThreadTurnPreview({ turn, fileLinks }: {
   )
 })
 
-/** One open turn; memoized so a streamed delta re-renders the newest turn only. */
 const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks, openFile, onCollapse, turnActions, laterTurnsOf }: {
   turn: ThreadTurn
   /** The item the running turn still writes, for the newest turn only. */
@@ -490,7 +453,7 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
   openFile: (path: string, line?: number) => void
   onCollapse?: () => void
   turnActions?: ThreadTurnActions
-  /** Counts the turns after the one keyed `key`, what an edit removes with it. */
+  /** The number of turns after the one keyed `key`, which an edit removes too. */
   laterTurnsOf: (key: string) => number
 }) {
   const items = streaming ? [...turn.items, streaming] : turn.items
@@ -524,8 +487,8 @@ const ThreadTurnBody = memo(function ThreadTurnBody({ turn, streaming, fileLinks
 })
 
 /**
- * The turns folded context leaves shown, and the fold rows before a turn (by its key; null: after the last turn).
- * A closed fold hides its turns; a `reveal` into a hidden turn opens the folds over it.
+ * The turns outside closed folds, and the fold rows before a turn (null: after the last one). A `reveal` into a hidden turn
+ * opens the folds over it.
  */
 function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: ThreadTranscriptSearch["reveal"]) {
   const turnOfItem = useMemo(() => new Map(turns.flatMap((turn, index) => {
@@ -564,12 +527,11 @@ function useFoldedTurns(items: ThreadItem[], turns: ThreadTurn[], reveal: Thread
   return { shownTurns, renderFoldRows, showTurn }
 }
 
-/** Jumps into a turn: to the first item `isTarget` takes, scrolled to the element `selector` finds. */
+/** Reveals the turn of the first item `isTarget` takes and scrolls to the element `selector` finds. */
 type TurnJump = (isTarget: (item: ThreadItem) => boolean, selector: string) => void
 
 /**
- * The column's reveal: a jump (to a pruned call, a factory notice) opens the folds over its turn and holds until the search
- * reveals another hit, else the search's own reveal.
+ * `reveal` is the last jump, which opens the folds over its turn, until the search reveals another hit; else the search's.
  */
 function useTurnJumps(turns: readonly ThreadTurn[], showTurn: (turnIndex: number) => void, searchReveal: ThreadTranscriptSearch["reveal"]) {
   const navigationRef = useRef({ turns, searchReveal })
@@ -594,7 +556,6 @@ function useTurnJumps(turns: readonly ThreadTurn[], showTurn: (turnIndex: number
   return { reveal, jumpTo }
 }
 
-/** The transcript's pruned context: its index and the jump from a summary to its first call. */
 function usePrunedStore(turns: readonly ThreadTurn[], jumpTo: TurnJump): PrunedStore {
   const [store] = useState(createPrunedStore)
   const index = useMemo(() => prunedIndex(turns), [turns])
@@ -606,29 +567,23 @@ function usePrunedStore(turns: readonly ThreadTurn[], jumpTo: TurnJump): PrunedS
   return store
 }
 
-/** How factory events show: the tab's switch (Alt+V, heard only while `isInteractive`), their files, and a decision's jump to the notice it answers. */
+/** Alt+V switches the tab between cards and the agent's text, heard only while `isInteractive`. */
 function useFactoryView(items: ThreadItem[], openFile: (path: string, line?: number) => void, jumpTo: TurnJump, isInteractive: boolean): FactoryView {
   const tabId = useTabId()
   const isTabActive = useTabActive()
-  const agentText = useTabAgentText(tabId, isTabActive && isInteractive)
-  // The notice keys live in one object: a new notice re-renders only the decisions that answer it
+  const isAgentTextShown = useIsAgentTextShown(tabId, isTabActive && isInteractive)
+  // One object for all keys: a new notice re-renders only the decisions that answer it
   const [notices] = useState(createNoticeKeys)
-  const noticeKeys = useMemo(() => {
-    const events = items.flatMap((item) => {
-      const customType = piCustomType(item)
-      return customType ? [{ role: "custom", customType, details: payloadDetails(item) }] : []
-    })
-    return factoryRulings(events).notices
-  }, [items])
+  const noticeKeys = useMemo(() => new Set(items.flatMap((item) => factoryNoticeKey(item) ?? [])), [items])
   useLayoutEffect(() => notices.set(noticeKeys), [notices, noticeKeys])
   const revealNotice = useCallback((noticeKey: string) => jumpTo(
-    (item) => isFactoryNotice(item, noticeKey),
+    (item) => factoryNoticeKey(item) === noticeKey,
     `[data-factory-notice="${CSS.escape(noticeKey)}"]`,
   ), [jumpTo])
-  return useMemo(() => ({ agentText, openFile, revealNotice, notices }), [agentText, openFile, revealNotice, notices])
+  return useMemo(() => ({ isAgentTextShown, openFile, revealNotice, notices }), [isAgentTextShown, openFile, revealNotice, notices])
 }
 
-/** Counts the turns after the one keyed `key`; stable, reading the turns at call time so settled turns need not re-render. */
+/** Counts the turns after the one with a given key. Never changes, so a new turn does not re-render the settled ones. */
 function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
   const keysRef = useRef<string[]>([])
   useLayoutEffect(() => { keysRef.current = turns.map((turn) => turn.key) }, [turns])
@@ -638,18 +593,17 @@ function useLaterTurns(turns: readonly ThreadTurn[]): (key: string) => number {
   }, [])
 }
 
-/** A transcript as turn cards; the last turn is live while the thread runs or streams. */
+/** The last turn is live while the thread runs or streams. */
 export function ThreadTranscript({ transcript, fileLinks, paddingBottom, onColumnChange, turnActions, search, onLoadEarlier, interactive = false }: {
   transcript: Transcript
   fileLinks: FileLinks
   paddingBottom?: number
-  /** Receives the turn column, e.g. for passage comments on the answers in it. */
   onColumnChange?: (column: HTMLDivElement | null) => void
   turnActions?: ThreadTurnActions
   search?: ThreadTranscriptSearch
   /** Loads the items before the transcript's first one; unset when it is whole. */
   onLoadEarlier?: () => void
-  /** A live thread's view (not a read-only session file): only then does Alt+V switch the tab's factory events. */
+  /** Unset for a read-only session file: Alt+V then switches nothing. */
   interactive?: boolean
 }) {
   const { items, streaming, status } = transcript

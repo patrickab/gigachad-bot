@@ -1,5 +1,4 @@
-// The drawing attach dialog: a confirmed drawing becomes a chat attachment, or goes to the OCR panel as an image.
-// - The dialog closes only once the drawing was handed on; until then a failure shows in it
+// The composer's drawing dialog: a confirmed drawing becomes an attachment, or markdown read from it by the OCR panel.
 "use client"
 
 import { useState } from "react"
@@ -11,15 +10,9 @@ import { LazyOCRPanel } from "@/features/editor/LazyOCRPanel"
 import type { Attachment } from "@/lib/domain/types"
 import { LazyDrawingCanvas } from "./LazyDrawingCanvas"
 
-/** What a confirmed drawing becomes: the image itself, or the markdown the OCR panel reads from it. */
 export type DrawingMode = "attach" | "ocr"
 
-/**
- * The composer's drawing flow while `mode` is set, plus the OCR panel an "ocr" drawing opens.
- *
- * - "attach" hands the uploaded drawing to `onAttach`
- * - "ocr" opens the drawing in the OCR panel, whose confirmed output goes to `onUpload` as a markdown file
- */
+/** Open while `mode` is set: "attach" hands the uploaded drawing to `onAttach`, "ocr" its recognised text to `onUpload` as a markdown file. A failure shows in the dialog, which then stays open. */
 export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload }: {
   mode: DrawingMode | null
   chatId: string
@@ -37,7 +30,6 @@ export function DrawingAttach({ mode, chatId, slug, onClose, onAttach, onUpload 
           chatId={chatId}
           slug={slug}
           onConfirm={async (att) => {
-            // OCR drawings go to the OCR panel instead of being attached directly
             if (mode === "ocr") setOcrImage(await blobToDataUrl(await fetchBytes(att.url)))
             else onAttach(att)
             onClose()

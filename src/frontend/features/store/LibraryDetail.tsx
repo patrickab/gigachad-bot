@@ -1,7 +1,5 @@
-// The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and removing it.
-// - Until the detail is read, which can take a download, the list's entry stands in for it and nothing can be installed
-// - A detail that cannot be read offers no install, but an installed item can still be removed
-// - Trap: addresses come from outside, so only web addresses become links
+// The store's detail view of an agent, skill or connector: what it is and brings, with install, update and remove.
+// Nothing can be installed until its detail is read; an installed item can be removed even when that read fails.
 "use client"
 
 import { useState } from "react"
@@ -15,9 +13,9 @@ import type { StoreEntry } from "./defineStoreTab"
 import { libraryItemId, libraryItemResource, renewComposerAgents, runLibraryAction, useLibraryAction, type LibraryAction } from "./libraryItems"
 import { CopyRow, StoreButton, StoreChips, StoreDetail, StoreSection } from "./StoreDetail"
 
-/** The catalogue of the owner's own agents. */
 export const OWN_CATALOGUE = "own"
 const OWN_AGENTS_FOLDER = "~/.os/chezmoi/dot_agents/agents/"
+// Addresses come from outside: only web addresses become links
 const WEB_ADDRESS = /^https?:\/\//i
 
 const PROGRESS_TEXT: Record<LibraryAction, string> = { install: "Installing…", update: "Updating…", remove: "Removing…" }
@@ -144,12 +142,10 @@ function ItemBody({ detail }: { detail: StoreItemDetail }) {
   </>
 }
 
-/** `notion` of `connector:notion`. */
 function loginName(login: string): string {
   return login.slice(login.indexOf(":") + 1)
 }
 
-/** How an installed item comes into use. */
 function ItemUsage({ item }: { item: StoreItem }) {
   if (item.state === "available") return null
   if (item.kind !== "agent") {

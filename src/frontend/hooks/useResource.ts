@@ -14,16 +14,22 @@ const noValue = () => undefined
 const NO_VALUES: Readonly<Record<string, never>> = {}
 const noValues = () => NO_VALUES
 
-/** Run the stable `load` while `enabled`, again after a failure once it is revalidated. */
-function useQuietRead(load: (signal: AbortSignal) => Promise<unknown>, enabled: boolean): void {
+/** Run the stable `load` while `enabled`, again after a failure once it is revalidated. Answers why it failed. */
+function useQuietRead(load: (signal: AbortSignal) => Promise<unknown>, enabled: boolean): string | null {
+  const [failure, setFailure] = useState<{ load: typeof load; error: string } | null>(null)
   useEffect(() => {
     if (!enabled) return
     const controller = new AbortController()
     // Read once the change feed holds its head, so no later change is missed.
-    const read = () => syncCursorReady().then(() => load(controller.signal)).catch(() => retryWhenStale(read, controller.signal))
+    const read = () => syncCursorReady().then(() => load(controller.signal)).catch((cause: unknown) => {
+      if (controller.signal.aborted) return
+      setFailure({ load, error: describeError(cause) })
+      retryWhenStale(read, controller.signal)
+    })
     void read()
     return () => controller.abort()
   }, [enabled, load])
+  return failure?.load === load ? failure.error : null
 }
 
 function useHeldValue<T>(resource: Resource<T>): T | undefined {
@@ -42,11 +48,16 @@ export function useResource<T>(label: string, resource: Resource<T>, enabled = t
   return useResourceState(label, resource, enabled).value
 }
 
-/** `resource`'s value, undefined until loaded, by a quiet read. Loads while `enabled` and still unloaded. */
-export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined {
+/** `resource`'s value, undefined until loaded, by a quiet read, and why that read failed. Loads while `enabled` and still unloaded. */
+export function useQuietResourceState<T>(resource: Resource<T>, enabled = true): { value: T | undefined; error: string | null } {
   const value = useHeldValue(resource)
-  useQuietRead(resource.load, enabled && value === undefined)
-  return value
+  const error = useQuietRead(resource.load, enabled && value === undefined)
+  return { value, error: value === undefined ? error : null }
+}
+
+/** The value of `useQuietResourceState`. */
+export function useQuietResource<T>(resource: Resource<T>, enabled = true): T | undefined {
+  return useQuietResourceState(resource, enabled).value
 }
 
 /** `resource`'s value, loaded on every mount even when held; `error` is that load's failure, cleared once a load succeeds, `retry` loads again. */
@@ -76,6 +87,19 @@ function familyStore<T>(family: ResourceFamily<T>, keys: string[]) {
   const members = keys.map((key) => [key, family(key)] as const)
   let seen: (T | undefined)[] = members.map(() => undefined)
   let snapshot: Readonly<Record<string, T>> = NO_VALUES
+  let errors: Readonly<Record<string, string>> = NO_VALUES
+  const errorListeners = new Set<() => void>()
+  const loadMember = async (key: string, member: Resource<T>, signal: AbortSignal) => {
+    try {
+      await member.load(signal)
+    } catch (cause) {
+      if (!signal.aborted) {
+        errors = { ...errors, [key]: describeError(cause) }
+        errorListeners.forEach((listener) => listener())
+      }
+      throw cause
+    }
+  }
   return {
     subscribe: (listener: () => void) => {
       const stops = members.map(([, member]) => member.subscribe(listener))
@@ -89,7 +113,12 @@ function familyStore<T>(family: ResourceFamily<T>, keys: string[]) {
       }
       return snapshot
     },
-    load: (signal: AbortSignal) => Promise.all(members.filter(([, member]) => member.get() === undefined).map(([, member]) => member.load(signal))),
+    subscribeErrors: (listener: () => void) => {
+      errorListeners.add(listener)
+      return () => { errorListeners.delete(listener) }
+    },
+    getErrors: () => errors,
+    load: (signal: AbortSignal) => Promise.all(members.filter(([, member]) => member.get() === undefined).map(([key, member]) => loadMember(key, member, signal))),
   }
 }
 
@@ -97,19 +126,27 @@ function useFamilyValues<T>(family: ResourceFamily<T>, keys: readonly string[]) 
   const keysId = JSON.stringify(keys)
   const store = useMemo(() => familyStore(family, JSON.parse(keysId) as string[]), [family, keysId])
   const values = useSyncExternalStore(store.subscribe, store.get, noValues)
-  return { values, load: store.load, isIncomplete: keys.some((key) => !(key in values)) }
+  return { store, values, isIncomplete: keys.some((key) => !(key in values)) }
 }
 
 /** Loaded values of `family`'s members under `keys`, the same object while none changed. Loads by a startup read while `enabled` and one is unloaded. */
 export function useResourceFamily<T>(label: string, family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>> {
-  const { values, load, isIncomplete } = useFamilyValues(family, keys)
-  useStartupRead(label, load, ignore, enabled && isIncomplete)
+  const { store, values, isIncomplete } = useFamilyValues(family, keys)
+  useStartupRead(label, store.load, ignore, enabled && isIncomplete)
   return values
 }
 
-/** Like `useResourceFamily`, loading by a quiet read. */
+/** Like `useResourceFamily`, loading by a quiet read. `errors` says by key why a member without a value could not be read. */
+export function useQuietResourceFamilyState<T>(
+  family: ResourceFamily<T>, keys: readonly string[], enabled = true,
+): { values: Readonly<Record<string, T>>; errors: Readonly<Record<string, string>> } {
+  const { store, values, isIncomplete } = useFamilyValues(family, keys)
+  const errors = useSyncExternalStore(store.subscribeErrors, store.getErrors, noValues)
+  useQuietRead(store.load, enabled && isIncomplete)
+  return { values, errors }
+}
+
+/** The values of `useQuietResourceFamilyState`. */
 export function useQuietResourceFamily<T>(family: ResourceFamily<T>, keys: readonly string[], enabled = true): Readonly<Record<string, T>> {
-  const { values, load, isIncomplete } = useFamilyValues(family, keys)
-  useQuietRead(load, enabled && isIncomplete)
-  return values
+  return useQuietResourceFamilyState(family, keys, enabled).values
 }

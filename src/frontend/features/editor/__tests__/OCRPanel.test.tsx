@@ -1,4 +1,4 @@
-// What the OCR panel shows and hands on when the recognition fails or a pasted image cannot be read.
+// What the OCR panel shows and hands on: a confirmed text, a failed recognition and a pasted image that cannot be read.
 import { createEvent, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, expect, it, vi } from "vitest"
 import type { SSEEvent } from "@/lib/client"
@@ -42,6 +42,24 @@ it("confirms nothing after a failure without text, by button or shortcut", async
   expect(confirmButton()).toBeDisabled()
   fireEvent.keyDown(document.body, { key: "Enter", ctrlKey: true })
   expect(onComplete).not.toHaveBeenCalled()
+})
+
+it("ends the stream when the text is confirmed while it still arrives", async () => {
+  async function* events(): AsyncGenerator<SSEEvent> {
+    yield { event: "token", data: "x^2" }
+    await new Promise(() => {})
+  }
+  const abort = vi.fn()
+  createOCRStream.mockImplementation(() => Object.assign(events(), { abort }))
+  const onComplete = vi.fn()
+  render(<OCRPanel image={IMAGE} model="model" onComplete={onComplete} onClose={() => {}} />)
+  await waitFor(() => expect(consoleField().value).toBe("x^2"))
+
+  fireEvent.click(confirmButton())
+
+  expect(abort).toHaveBeenCalled()
+  expect(onComplete).toHaveBeenCalledExactlyOnceWith("x^2")
+  expect(screen.queryByText("Streaming...")).toBeNull()
 })
 
 it("reports a pasted image that cannot be read", async () => {

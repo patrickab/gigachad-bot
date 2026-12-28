@@ -1,7 +1,7 @@
 /**
  * Keyboard click hints, like Vimium's `f`: label every visible clickable, typing a label clicks it or focuses a text field.
  *
- * - `f` opens, except in text entry and inside `[data-terminal]`
+ * - `f` opens, except in text entry and inside `[data-owns-keys]`
  * - Esc, a pointer press, the wheel, resize or leaving the window closes, Backspace drops the last typed letter
  * - Needs `hints.css`
  */
@@ -57,13 +57,13 @@ function isTextEntry(target: EventTarget | null): boolean {
   return target instanceof HTMLInputElement && !NON_TEXT_INPUT_TYPES.has(target.type)
 }
 
-function isOwnedByTerminal(target: EventTarget | null): boolean {
-  return target instanceof Element && target.closest("[data-terminal]") !== null
+function isKeyOwnedByTarget(target: EventTarget | null): boolean {
+  return target instanceof Element && target.closest("[data-owns-keys]") !== null
 }
 
 function isOpenKey(event: KeyboardEvent): boolean {
   const plainKey = !event.altKey && !event.ctrlKey && !event.metaKey && !event.repeat && !event.isComposing
-  return plainKey && event.key === "f" && !event.defaultPrevented && !isTextEntry(event.target) && !isOwnedByTerminal(event.target)
+  return plainKey && event.key === "f" && !event.defaultPrevented && !isTextEntry(event.target) && !isKeyOwnedByTarget(event.target)
 }
 
 function isDisabled(element: HTMLElement): boolean {

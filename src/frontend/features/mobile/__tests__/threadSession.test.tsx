@@ -1,9 +1,3 @@
-// The phone's thread session at 390x844 against a fake backend (thread routes faked at fetch, the thread socket faked
-// as lib/client's stream tests do): the transcript lists tool calls as one line that opens on tap, the composer sends a
-// prompt when idle, steers or queues a follow-up while running, interrupts, and the picker changes the model. Text typed
-// while a send is pending stays, behind the sent text if the send fails. Across a
-// dropped socket it shows the thread reconnecting, then every event once, though the backend delivers the last one again.
-// The last case records the opening and a send for the performance records.
 import { act, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { dropRestingThreads } from "@/lib/client"

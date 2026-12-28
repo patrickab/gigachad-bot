@@ -1,9 +1,5 @@
-// React binding of a thread's workspace and preview (`@/lib/client`'s `state/threadWorkspace.ts`, contract thread-workspaces).
-// - Every caller of a thread shares one read and one poll; the poll runs while a caller is mounted, the page is visible and
-//   its app tab is in front (always so outside a tab, e.g. the phone UI), and begins with a read when either returns
-// - Also what a workspace's state is called and which actions the factory accepts in it, one set of rules for desktop and phone.
-//   They import no component: the phone loads this file without the desktop's popover
-// - Mutations answer the whole state: callers `threadWorkspaceResource(threadId).set(answer)` so every reader sees it at once
+// A thread's workspace for desktop and phone: its state kept current, what that state is called, and the actions it allows.
+// Imports no component, so that the phone loads it without the desktop's popover.
 import { useEffect, useMemo } from "react"
 import type { StatusTone } from "@/components/ui/StatusDot"
 import { useTabActive } from "@/contexts/TabContext"
@@ -12,14 +8,14 @@ import { useQuietResource, useQuietResourceFamily, useResourceOnMount } from "@/
 import { holdsUnmergedWork, landThreadWorkspace, reviewThreadWorkspace, threadWorkspaceResource, unmergedThreadsResource, watchThreadWorkspace, type WorkspaceJob } from "@/lib/client"
 import type { ThreadWorkspace, ThreadWorkspaceState } from "@/lib/domain/threads"
 
-/** The thread's workspace and preview, null until read (`error` says why when the first read failed). */
+/** The thread's workspace and preview, kept current while in view; null until read, `error` when the first read failed. */
 export function useThreadWorkspaceState(threadId: string): { state: ThreadWorkspaceState | null; error: string | null } {
   const { value, error } = useResourceOnMount(threadWorkspaceResource(threadId))
   useWatchedThreadWorkspace(threadId)
   return { state: value ?? null, error: value ? null : error }
 }
 
-/** Keeps the thread's workspace read and polled while the caller is mounted and in view. */
+/** Keeps the thread's workspace current while the caller is mounted and in view. */
 export function useWatchedThreadWorkspace(threadId: string): void {
   const isPageVisible = usePageVisible()
   const isTabActive = useTabActive()
@@ -34,14 +30,14 @@ export function useWatchedThreadWorkspace(threadId: string): void {
 const UNMERGED_POLL_MS = 30_000
 const NO_THREADS: string[] = []
 
-/** The threads whose workspace holds work not merged yet, read again while the page is visible; a failed read keeps the last answer. */
+/** The threads whose workspace holds work not merged yet, kept current while the page is visible. */
 export function useUnmergedThreads(): ReadonlySet<string> {
   usePolling((signal) => unmergedThreadsResource.load(signal).catch(() => {}), { intervalMs: UNMERGED_POLL_MS })
   const threadIds = useQuietResource(unmergedThreadsResource, false) ?? NO_THREADS
   return useMemo(() => new Set(threadIds), [threadIds])
 }
 
-/** What to tell the user before the thread is archived or deleted, null without unmerged work. Both release the worktree, which commits its open files to the branch. */
+/** What to tell the user before the thread is archived or deleted, null without unmerged work. */
 export async function unmergedWarning(threadId: string, title: string, action: "archive" | "delete"): Promise<string | null> {
   if (!await holdsUnmergedWork(threadId)) return null
   const branch = threadWorkspaceResource(threadId).get()?.workspace?.branch
@@ -55,7 +51,7 @@ export function workspaceJob({ state, follow_up: followUp }: ThreadWorkspace): W
   return followUp?.kind === "merge" ? "Merge scheduled" : null
 }
 
-/** The workspace of each of `threadIds` that has one, from what `useWatchedThreadWorkspace` read; reads nothing itself. */
+/** The workspaces of `threadIds` that `useWatchedThreadWorkspace` holds, by thread; reads nothing itself. */
 export function useHeldWorkspaces(threadIds: readonly string[]): ReadonlyMap<string, ThreadWorkspace> {
   const states = useQuietResourceFamily(threadWorkspaceResource, threadIds, false)
   return new Map(Object.entries(states).flatMap(([threadId, { workspace }]) => workspace ? [[threadId, workspace] as const] : []))
@@ -71,7 +67,7 @@ export const ACTION_REQUESTS: Record<WorkspaceAction, (threadId: string) => Prom
 
 export const ACTION_LABELS: Record<WorkspaceAction, string> = { review: "Review, fix & merge", merge: "Merge now" }
 
-/** Why a landing failed, by the factory's `last_land.reason`. */
+/** Why a landing failed, by the factory's reason. */
 export const LANDING_FAILURES: Record<string, string> = {
   conflict: "conflicts with the target",
   gates: "the gates failed",
@@ -85,7 +81,6 @@ interface WorkspaceStatus {
   tone: StatusTone
 }
 
-/** A merged workspace's status by its full run; the merge itself stands whatever the run says. */
 const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
   running: { label: "merged, full run running", tone: "active" },
   passed: { label: "merged, full run passed", tone: "done" },
@@ -93,7 +88,7 @@ const FULL_RUN_STATUS: Record<FullRun["state"], WorkspaceStatus> = {
   error: { label: "merged, full run could not run", tone: "attention" },
 }
 
-/** The one thing the owner must know first, as the bar's short label. */
+/** The one thing the user must know first. */
 export function workspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   if (workspace.follow_up) return workspace.follow_up.kind === "merge" ? { label: "merge scheduled", tone: "landing" } : { label: "fixing merge", tone: "active" }
   switch (workspace.state) {
@@ -114,7 +109,7 @@ function openWorkspaceStatus(workspace: ThreadWorkspace): WorkspaceStatus {
   return { label: "open", tone: "idle" }
 }
 
-/** The actions the factory accepts in the workspace's state. */
+/** The actions the factory accepts now. */
 export function offeredActions(workspace: ThreadWorkspace): WorkspaceAction[] {
   if (workspace.follow_up) return []
   if (workspace.state === "open") return ["review", "merge"]

@@ -1,10 +1,12 @@
 // The root layout of every page: fonts, metadata, and the inline head scripts that run before any module.
 // It is prerendered into the static export, so nothing here may depend on the request or the platform.
 import type { Metadata } from "next"
+import type { CSSProperties } from "react"
 import localFont from "next/font/local"
 import "./globals.css"
 import { appPath } from "@/lib/paths"
 import { themeStylesheetScript } from "@/lib/clientSetup"
+import { HIGHLIGHT_OPACITY } from "@/lib/drawing"
 import { startupThemeScript } from "@/lib/theme/startupTheme"
 
 // Latin subsets, self-hosted so that builds never fetch fonts over the network
@@ -60,7 +62,7 @@ const NO_TOUCH_CONTEXTMENU_SCRIPT = `
   })()
 `
 
-// Browsers offer crypto.randomUUID only over https and on localhost, getRandomValues everywhere
+// crypto.randomUUID exists only in secure contexts (https, localhost): over plain http the app would crash without it
 const RANDOM_UUID_SCRIPT = `
   (function() {
     if (!window.crypto || window.crypto.randomUUID || !window.crypto.getRandomValues) return
@@ -74,9 +76,12 @@ const RANDOM_UUID_SCRIPT = `
   })()
 `
 
+// For globals.css, so that ink on screen matches the exported ink
+const INK_STYLE = { "--highlight-opacity": HIGHLIGHT_OPACITY } as CSSProperties
+
 export default function RootLayout({ children }: { children: React.ReactNode }) {
   return (
-    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`}>
+    <html lang="en" suppressHydrationWarning className={`${outfit.variable} ${jetbrainsMono.variable} ${architectsDaughter.variable} ${symbolsNerdFont.variable}`} style={INK_STYLE}>
       <head>
         <script dangerouslySetInnerHTML={{ __html: themeStylesheetScript() }} />
         <script dangerouslySetInnerHTML={{ __html: RANDOM_UUID_SCRIPT }} />

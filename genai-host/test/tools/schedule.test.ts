@@ -1,4 +1,3 @@
-// The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools (src/tools/schedule.ts).
 import { afterEach, expect, test } from "bun:test";
 import { BackendError } from "../../src/tools/backend";
 import { type ScheduledTask, scheduleTools } from "../../src/tools/schedule";

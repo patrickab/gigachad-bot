@@ -7,7 +7,6 @@ import { callUserMemoryTool, readTopic, USER_MEMORY_TOOLS } from "memory-store/u
 import { memoryTools } from "../../src/tools/memory.ts";
 import { fakeToolDeps, startToolServer, TEST_SESSION, type TestToolServer } from "../support/toolServer.ts";
 
-// Budget of the four definitions as served (contract user-memory-wiring, "MCP tools").
 const TOOL_DEFINITIONS_BUDGET_CHARACTERS = 2000;
 
 let running: TestToolServer | undefined;

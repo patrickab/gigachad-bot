@@ -15,9 +15,7 @@ vi.mock("@/lib/client/setup", async (importOriginal) => ({
 describe("normalizeAttachment", () => {
   it.each<{ name: string; stale: Omit<Attachment, "active">; chatId: string; slug: string | null; path: string }>([
     {
-      // Deliberately mismatched chat_id/slug: a branched or moved chat's stored
-      // path is the only reliable locator, so it must win over any (chatId,
-      // slug) reconstruction that would guess a different, nonexistent path.
+      // Deliberately mismatched chat_id and slug: a branched or moved chat's stored path must win over both
       name: "a persisted upload URL, keeping its path",
       stale: { name: "image.png", mime: "image/png", url: "http://127.0.0.1:8001/chat-histories/my-project/_uploads/chat-123/image.png" },
       chatId: "some-other-chat-id",

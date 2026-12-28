@@ -1,11 +1,4 @@
-/**
- * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
- * wakes, its refusals for a session that only reads, the end of a deleted session's runs, and secrets injected by name
- * and masked everywhere. Hermetic: a tmux socket and state directory per test,
- * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH makes single tmux commands
- * fail or wait, and ends a runner at the one moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts, which relies on the
- * real exits, the masked exit report, the notify wake and the silent stop tested here.
- */
+/** The `terminal` tool through the MCP endpoint, on a tmux socket and state directory of each test's own. */
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { chmod, readFile, readdir, rm } from "node:fs/promises";
@@ -15,8 +8,7 @@ import { createProcessTools, runningTerminal } from "../../src/tools/process";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
-/** Longer than a run without window and exit code counts as starting, before it is lost. */
-const BEYOND_STARTING_MS = 6_000;
+const BEYOND_LOST_GRACE_MS = 6_000;
 
 afterEach(async () => {
   setSystemTime();
@@ -24,10 +16,9 @@ afterEach(async () => {
 });
 
 function passStartingGrace(): void {
-  setSystemTime(new Date(Date.now() + BEYOND_STARTING_MS));
+  setSystemTime(new Date(Date.now() + BEYOND_LOST_GRACE_MS));
 }
 
-/** Another genai-host over the harness's state directory and tmux socket, reporting to the same `deps`. */
 function restartTerminal(harness: TerminalHarness) {
   harness.processTools.close();
   const { stateDirectory, tmuxSocketPath } = harness;
@@ -36,7 +27,6 @@ function restartTerminal(harness: TerminalHarness) {
   return restarted;
 }
 
-/** The harness's run files whose name ends with one of `suffixes`. */
 async function runFiles(harness: TerminalHarness, ...suffixes: string[]): Promise<string[]> {
   const paths = await readdir(harness.stateDirectory, { recursive: true });
   return paths.filter((path) => suffixes.some((suffix) => path.endsWith(suffix)));
@@ -216,6 +206,25 @@ describe("terminal", () => {
     expect(harness.deps.wakes).toHaveLength(1);
     expect(harness.deps.injections).toEqual([]);
     expect(harness.deps.publishedUiParts).toEqual([]);
+  });
+
+  test("a line matching notify printed while no genai-host ran wakes the session after the next start, an earlier one not again", async () => {
+    const harness = await startTerminal();
+    const command = "echo ready one; until [ -e release ]; do sleep 0.05; done; echo ready two; sleep 100";
+    await callTerminal(harness, { op: "start", name: "server", command, notify: "ready" });
+    await waitFor("the first wake", () => harness.deps.wakes[0]);
+    await harness.processTools.poll();
+    harness.processTools.close();
+    await Bun.write(join(harness.workspace, "release"), "");
+    await logContaining(harness, "server", "ready two");
+
+    const { stateDirectory, tmuxSocketPath } = harness;
+    const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
+    onCleanUp(async () => restarted.close());
+    await restarted.poll();
+    await restarted.poll();
+    expect(harness.deps.wakes).toHaveLength(2);
+    expect(harness.deps.wakes[1]!.line).toContain("printed 1 line(s)");
   });
 
   test("ending a deleted session ends its processes, removes its folder and reports nothing, and leaves another session's alone", async () => {

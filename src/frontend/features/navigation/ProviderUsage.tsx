@@ -1,4 +1,4 @@
-// The sidebar's provider usage meters and the five-minute poll that keeps them current.
+// The sidebar's meters of how much of each model provider's limits is used, and the poll that keeps them current.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -27,17 +27,17 @@ const LazyUsageDashboard = dynamic(
 const REFRESH_INTERVAL_MS = 5 * 60_000
 const HIGH_USAGE_PERCENT = 100
 
-/** Stands in while Pi has no Claude login, so the owner can still choose or add an account. */
+/** Shown while Pi has no Claude login, so the owner can still choose or add an account. */
 const NO_CLAUDE_LOGIN: ProviderUsageReport = { provider: "anthropic", account: null, no_limits: true, windows: [] }
 
 const isHigh = (percent: number) => percent >= HIGH_USAGE_PERCENT
 
 const windowLabel = (percent: number) => cn("tabular-nums", isHigh(Math.round(percent)) && "text-danger")
 
-/** One provider's row: its name, then a line per limit with meter, window and share, joined by the reset time once opened, which also shows `children`. `actions` sit beside the name, `nested` shows right below them, opened or not. */
+/** One provider's row with a line per limit. Opened it adds the reset times and `children`; `nested` always shows, below the name and its `actions`. */
 function AccountRow({ report, actions, nested, children }: { report: ProviderUsageReport; actions?: ReactNode; nested?: ReactNode; children?: ReactNode }) {
   const [open, setOpen] = useState(false)
-  // The name's button stretches over the whole row, so that `actions` can be buttons of their own.
+  // The name's button is stretched over the whole row, as `actions` could not be buttons inside it
   return <div>
     <div className="group/row relative rounded-md px-2 py-0.5 text-xs">
       <div className="flex items-center gap-1">
@@ -52,7 +52,7 @@ function AccountRow({ report, actions, nested, children }: { report: ProviderUsa
       </div>
       {nested && <div className="relative z-10 -mx-2 mb-1 mt-1.5">{nested}</div>}
       {!report.unavailable && <ul className="mt-0.5 text-[10px] leading-[0.875rem] text-ink-faint">
-        {/* Columns of fixed widths, so that the limits of all providers line up. */}
+        {/* Fixed widths line up the limits of all providers */}
         {report.windows.map((window) => <li key={window.id} className={cn("grid items-center gap-x-2", open ? "grid-cols-[1fr_1.75rem_1.5rem_2.75rem]" : "grid-cols-[1fr_1.75rem_1.5rem]")}>
           <Meter percent={window.percent} />
           <span className="whitespace-nowrap text-right">{window.id}</span>
@@ -65,7 +65,7 @@ function AccountRow({ report, actions, nested, children }: { report: ProviderUsa
   </div>
 }
 
-/** The API credits of all accounts as one limit; Anthropic tells nobody the balance, so it counts gigachad's own calls. */
+/** The API credits of all accounts as one limit. `spent_usd` counts gigachad's own calls, as Anthropic does not tell the balance. */
 function creditWindow(credits: readonly ApiCredit[]): ProviderUsageReport["windows"][number] {
   const monthly = credits.reduce((sum, credit) => sum + credit.monthly_usd, 0)
   const spent = credits.reduce((sum, credit) => sum + (credit.is_exhausted ? credit.monthly_usd : credit.spent_usd), 0)
@@ -73,7 +73,6 @@ function creditWindow(credits: readonly ApiCredit[]): ProviderUsageReport["windo
   return { id: "api", percent: Math.min(100, (100 * spent) / monthly), resets_in_minutes: Math.min(...renewals) }
 }
 
-/** What each account's credits come to, in dollars. */
 function CreditLines({ credits }: { credits: readonly ApiCredit[] }) {
   return <ul className="mb-1 px-2 text-[10px] text-ink-faint">
     {credits.map((credit) => <li key={credit.account} className="truncate" title={credit.account}>
@@ -83,10 +82,10 @@ function CreditLines({ credits }: { credits: readonly ApiCredit[] }) {
   </ul>
 }
 
-/** Anthropic's row for the owner: an account icon opens the Claude accounts below it. */
+/** Anthropic's row for the owner, with the Claude accounts and their resets. */
 function ClaudeRow({ report }: { report: ProviderUsageReport }) {
   const [choosing, setChoosing] = useState(false)
-  // Held here: the reset just spent may leave the report, and its row with it.
+  // Held here, as the spent reset and its row may leave the report
   const [outcome, setOutcome] = useState<ResetOutcome>()
   const credits = useQuietResource(claudeApiKeysResource, false) ?? []
   usePolling(() => claudeApiKeysResource.load(), { intervalMs: REFRESH_INTERVAL_MS })
@@ -117,7 +116,7 @@ const subscribeNothing = () => () => {}
 /** Off in previews and agents' browsers: Anthropic refuses usage lookups that come too often. */
 const useIsUsageShown = () => useSyncExternalStore(subscribeNothing, () => !isUnwatched(), () => true)
 
-/** Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once. */
+/** Keeps the usage current while the sidebar is open. Mount it once. */
 export function ProviderUsagePoll() {
   const { collapsed } = useSidebar()
   const isShown = useIsUsageShown()
@@ -125,9 +124,8 @@ export function ProviderUsagePoll() {
   return null
 }
 
-/** Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts. */
+/** Shows what `ProviderUsagePoll` loads. */
 export function ProviderUsage() {
-  // `ProviderUsagePoll` loads the usage, so a failure shows here and never in the startup banner.
   const usage = useQuietResource(providerUsageResource, false)
   const failed = usage?.failed ?? false
   const [loading, setLoading] = useState(false)

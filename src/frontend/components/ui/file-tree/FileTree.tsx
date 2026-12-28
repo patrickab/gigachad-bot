@@ -23,6 +23,8 @@ export interface FileTreeCreateChoice {
   label: string
   options: string[]
   initial: string
+  /** Floating only: why options are missing, shown below them. */
+  error?: string
   /** The choice is made in a window before the name is typed, instead of in an inline select. */
   floating?: boolean
   /** Floating only: the further choice an option opens, e.g. the template after "LaTeX". */
@@ -76,7 +78,7 @@ export interface FileTreeItem<T = unknown> {
   /** Double-click renames the row in place. */
   rename?: InlineRename
   onDelete?: () => void
-  /** Shown under the row, e.g. an inline confirmation. */
+  /** Shown under the row or, of a section, above its children, e.g. an inline confirmation. */
   detail?: ReactNode
   create?: FileTreeCreateAction
   /** The first shows on hover (beside `create` only when it is the sole other action), the rest go into the "…" menu. */
@@ -415,6 +417,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         </span>}
       </div>
       {open && <div role="group" aria-label={`${open.label} contents`} className="motion-expand-in">
+        {open.detail && <div style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}>{open.detail}</div>}
         {renderContents(open, depth - 1, new Set(ancestors).add(parent.id))}
       </div>}
     </div>
@@ -608,6 +611,7 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
         {option}
       </div>)}
     </div>
+    <ErrorText className="px-3 py-1.5">{choice.error}</ErrorText>
   </FloatingWindow>
 }
 

@@ -1,5 +1,3 @@
-// Connections between waves of different open plans as the surface draws them: placed by the real layout and routed in pieces by the
-// real library, behind a stand-in for the browser's worker.
 import path from "node:path"
 import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -45,7 +43,6 @@ const cardOf = (id: string) => cards.find((card) => card.id === id)!
 const rectOf = ({ position, width, height }: PlacedCard) => ({ ...position, width, height })
 const headerOf = (card: PlacedCard) => ({ ...rectOf(card), height: FRAME_HEADER_HEIGHT })
 
-/** The lines as first drawn and once the library routed them. */
 async function drawnRoutes(): Promise<{ first: Routes; routed: Routes }> {
   const { cards: routable, pieces, pieceIdsByConnection } = splitAtBorders(cards, CONNECTIONS)
   const { result } = renderHook(() => useFrameRoutes(routable, pieces, FRAME_PADDING))

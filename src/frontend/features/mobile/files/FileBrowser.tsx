@@ -1,9 +1,5 @@
-// The phone's files channel (`/m/files`): the mounted folders and the projects, one folder's entries, or one project's documents.
-// - Each folder is its own address, so the phone's back gesture walks up the way the user came down
-// - A folder's listing also holds the entries of the folders in it: tapping one shows them at once, while its own is read
-// - A folder outside the mounted tree (an agent's worktree) is asked for as a worktree of its clone; one the tree cannot show says so
-// - The host searches every file of the mounts, inside a folder only its own; focusing the field already has it list them
-// - In the performance records it is the surface `files`; a tap on a file starts `open_file`, a query `search_files`
+// The phone's files screens: the mounted folders and projects, one folder, or one project's documents, with a file search.
+// Each folder has its own address, so the phone's back gesture walks up the way the user came down.
 "use client"
 
 import { useCallback, useEffect, useState, useSyncExternalStore, type ReactNode } from "react"
@@ -42,7 +38,6 @@ export function openFileHref(path: string, openedFrom: string): string {
   return opensInWorkbench(path) ? documentHref(path) : diskFileHref(path)
 }
 
-/** The node at `path` below `nodes`. */
 export function findNode(nodes: readonly FileTreeNode[], path: string): FileTreeNode | undefined {
   for (const node of nodes) {
     if (node.path === path) return node
@@ -55,7 +50,6 @@ function byFolderThenName(left: FileTreeNode, right: FileTreeNode): number {
   return Number(isFolderNode(right)) - Number(isFolderNode(left)) || PATH_COLLATOR.compare(left.name, right.name)
 }
 
-/** A row that opens a file. */
 function FileRow({ path, openedFrom, label, detail, trailing }: { path: string; openedFrom: string; label: string; detail?: string; trailing?: ReactNode }) {
   return <LinkRow href={openFileHref(path, openedFrom)} onClick={() => startInteraction("open_file", { key: path })} icon={iconOf(path)} label={label} detail={detail} trailing={trailing} />
 }
@@ -83,6 +77,7 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
     <label className="sticky top-0 z-10 mx-3 my-1 flex items-center gap-2 rounded-full border border-divider bg-surface px-4">
       <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
       <input type="search" aria-label="Search files" placeholder="Search files" value={query} onChange={(event) => changeQuery(event.target.value)}
+        // Has the host list its files ahead of the first query
         onFocus={() => { searchRootFiles("", null).catch(() => undefined) }}
         spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
     </label>
@@ -95,11 +90,10 @@ function FileSearch({ folder, children }: { folder: string | null; children: Rea
   </>
 }
 
-/** The listing of the screen before, on whatever folder. */
+// A folder's listing holds its folders' entries too: the screen before shows the tapped folder while its own is read
 const lastListing = createStore<readonly FileTreeNode[] | undefined>(undefined)
 onResourcesReset(() => lastListing.set(undefined))
 
-/** The mounts' tree with the entries of `folder` and of the folders in it. */
 function useListing(folder?: string) {
   const { value, error } = useResourceOnMount(rootTreeResource(rootTreeKey({ expanded: folder ? [folder] : [] })))
   useEffect(() => {
@@ -153,7 +147,7 @@ export function FolderScreen({ path }: { path: string }) {
     : <WorktreeFolder path={path} />
 }
 
-/** A folder the mounts do not hold: shown when it lies in a worktree of one. */
+/** A folder the mounts do not hold, such as an agent's worktree. */
 function WorktreeFolder({ path }: { path: string }) {
   const { value, error } = useResourceOnMount(rootTreeResource(rootTreeKey({ worktrees: [path], expanded: [path] })))
   return <FolderEntries path={path} roots={value} error={error} />

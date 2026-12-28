@@ -1,9 +1,5 @@
-// A Pi tab that still names a Pi session instead of a thread: a tab persisted before agent threads (`PiView.sessionId`), or a
-// factory board's "Open … session" for a session that is no thread. The one place that reads a Pi session id.
-// - Resolves the session to its listed thread (`threadOfSession`) and reports it once through `onOpened`, which rewrites the
-//   tab to the thread (contract thread-tab-parts)
-// - A session that is no listed thread (e.g. a factory agent's) stays a read-only transcript (contract
-//   legacy-session-transcript) and never calls `onOpened`
+// A tab that names a Pi session instead of a thread: saved before agent threads, or opened for a session that is no thread.
+// It hands over to the session's thread, else shows its read-only transcript.
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
@@ -14,7 +10,6 @@ import { fetchLegacySessionItems, threadOfSession, type Transcript } from "@/lib
 import { errorMessage } from "@/lib/utils"
 import { ThreadTranscript } from "./ThreadTranscript"
 
-/** The read-only transcript opens no files. */
 const NO_FILE_LINKS: FileLinks = { base: "", open: () => {} }
 
 type Resolution =
@@ -23,12 +18,11 @@ type Resolution =
   | { kind: "readOnly"; transcript: Transcript }
   | { kind: "failed"; message: string }
 
-/** The Pi tab item naming session `sessionId` of folder `repo`, shown by `LegacySessionTab`. */
 export function legacySessionItem(sessionId: string, repo: string, projectSlug: string | null): WorkspaceItem {
   return { kind: "pi", path: repo.split("/").pop() || repo, projectSlug, pi: { sessionId, repo } }
 }
 
-/** The tab item opening Pi session `sessionId` of folder `repo`: its thread's, else the read-only transcript (`LegacySessionTab`). */
+/** The session's thread tab, else the tab of its read-only transcript. */
 export async function piSessionTabItem(sessionId: string, repo: string, projectSlug: string | null): Promise<WorkspaceItem> {
   const thread = await threadOfSession(sessionId)
   return thread ? threadItem(thread, projectSlug) : legacySessionItem(sessionId, repo, projectSlug)
@@ -41,7 +35,7 @@ async function resolve(sessionId: string): Promise<{ threadId: string } | { tran
   return { transcript: { items, streaming: null, status: "idle", dialog: null } }
 }
 
-/** The tab's top bar (`topBar`, without a thread) over the session's resolution: opening, its read-only transcript or the error. */
+/** `onOpened` hears the session's thread id; it is not called for a session without one. */
 export function LegacySessionTab({ sessionId, topBar, onOpened }: {
   sessionId: string
   topBar: ReactNode

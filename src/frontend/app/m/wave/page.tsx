@@ -1,5 +1,4 @@
-// The phone's factory wave `/m/wave?repo=<path>&id=<wave id>` (contract mobile-ui): one wave in `WaveScreen`.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's factory wave `/m/wave?repo=<path>&id=<wave id>` .
 "use client"
 
 import { Suspense } from "react"

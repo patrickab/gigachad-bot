@@ -36,13 +36,16 @@ export interface ComposerEditorHandle {
   replace: (from: number, to: number, insert: string, caret: number) => void
 }
 
+/** What submitted the draft: Enter or Ctrl+Enter, or Alt+Enter. */
+export type SubmitKey = "enter" | "altEnter"
+
 interface ComposerEditorProps {
   /** A value other than the shown text replaces it, with the caret at the end and no undo step. */
   value: string
   /** Runs for the user's changes only, with the caret's offset. */
   onChange: (value: string, caret: number) => void
   /** Enter, Ctrl+Enter or Alt+Enter outside an IME composition. They never insert a line, Shift+Enter does. */
-  onSubmit: () => void
+  onSubmit: (key: SubmitKey) => void
   /** Runs before the editor's own keys, `true` takes the key, e.g. an open completion menu's arrows. */
   onKeyDown?: (event: KeyboardEvent) => boolean
   /** Runs before the editor's own paste, preventing it takes the paste over. */
@@ -67,17 +70,17 @@ export const ComposerEditor = forwardRef<ComposerEditorHandle, ComposerEditorPro
 
   // Creates the editor empty, the effects after it fill in the props: it must stay the first of them
   useLayoutEffect(() => {
-    const submit = (view: EditorView) => {
+    const submitBy = (key: SubmitKey) => (view: EditorView) => {
       if (view.composing) return false
-      callbacks.current.onSubmit()
+      callbacks.current.onSubmit(key)
       return true
     }
     const composerKeys = Prec.highest([
       EditorView.domEventHandlers({ keydown: (event) => callbacks.current.onKeyDown?.(event) ?? false }),
       keymap.of([
-        { key: "Enter", run: submit },
-        { key: "Ctrl-Enter", run: submit },
-        { key: "Alt-Enter", run: submit },
+        { key: "Enter", run: submitBy("enter") },
+        { key: "Ctrl-Enter", run: submitBy("enter") },
+        { key: "Alt-Enter", run: submitBy("altEnter") },
         { key: "Escape", run: (view) => { view.contentDOM.blur(); return true } },
       ]),
     ])

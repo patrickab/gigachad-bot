@@ -1,4 +1,4 @@
-// The phone's workbench channel `/m/workbench`: each project's Markdown and LaTeX documents, each opening `/m/document`.
+// The phone's list of workbench documents, `/m/workbench`.
 "use client"
 
 import { MobileScreen } from "@/features/mobile/MobileScreen"

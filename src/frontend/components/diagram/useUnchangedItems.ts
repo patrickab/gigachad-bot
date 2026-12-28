@@ -42,6 +42,20 @@ function createItemKeeper<T extends Item>() {
   }
 }
 
+function createValueKeeper<T>() {
+  let kept: { value: T } | null = null
+  return (next: T): T => {
+    if (kept === null || !hasSameContent(kept.value, next)) kept = { value: next }
+    return kept.value
+  }
+}
+
+/** The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object is compared in full. */
+export function useUnchangedValue<T>(value: T): T {
+  const [keepUnchanged] = useState(() => createValueKeeper<T>())
+  return useMemo(() => keepUnchanged(value), [keepUnchanged, value])
+}
+
 /** The given items, as the objects of the render before where their content is the same; so too the list and the parts of a changed item. */
 export function useUnchangedItems<T extends Item>(items: T[]): T[] {
   const [keepUnchanged] = useState(() => createItemKeeper<T>())

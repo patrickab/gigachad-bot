@@ -1,5 +1,4 @@
 // The share panel of one resource: create, copy, replace or revoke its link.
-// - A link's URL is known only right after creating it: the backend keeps just a hash of the secret
 "use client"
 
 import { useCallback, useState } from "react"
@@ -13,12 +12,11 @@ import { createShare, readShareAccess, revokeShare, shareLinkUrl, type ShareAcce
 import { copyText } from "@/lib/copyText"
 import { cn } from "@/lib/utils"
 
-/** A live link. Its URL is known only right after creating it: the backend keeps just a hash of the secret. */
+// `url` is known only right after creating the link: the backend keeps just a hash of the secret
 type Link = { access: ShareAccess; url?: string }
 
 const ACTION_CLASS = "rounded-md px-2 py-1 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
 
-/** Opens the share panel of one resource: create, copy, replace or revoke its link. `className` matches the trigger to its neighbors. */
 export function ShareButton({ target, className }: { target: ShareTarget; className?: string }) {
   return (
     <MenuPopover trigger={(open, toggle) => <IconButton icon={Link2} label="Share" onClick={toggle} className={cn(className, open && "bg-hover text-ink")} />}>

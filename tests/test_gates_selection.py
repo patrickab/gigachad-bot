@@ -416,7 +416,7 @@ def test_a_change_of_a_python_source_runs_ty_and_the_import_rules(selected_steps
 
 @pytest.mark.parametrize(
     ("typescript_paths", "projects"),
-    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " pi-extensions")],
+    [([], ""), (["src/frontend/lib/domain/edgeRouting.ts"], " frontend"), (["pi-extensions/files.ts"], " genai-host pi-extensions")],
     ids=["python alone", "with the frontend", "with an extension"],
 )
 def test_a_python_change_checks_only_the_typescript_projects_it_also_touches(

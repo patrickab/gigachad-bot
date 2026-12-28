@@ -1,6 +1,4 @@
-// The app's shell: the providers around the tabs, the tab manager with its chrome, and app-wide watchers.
-// - The frontmost Pi tab's thread is marked read while the page shows it; run notifications start here (`startPiNotifications`)
-// - Works with TabManager, AppChrome and TabContent
+// The app's shell: the tab manager with its chrome, what opens things in tabs and views, and app-wide watchers.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useRef, useState } from "react"
@@ -56,21 +54,17 @@ import { AppChrome } from "./AppChrome"
 import { TabContent, type NewChatNotice } from "./TabContent"
 import { parseOpenParam, withoutOpenParam } from "./deepLink"
 
-/** Whether `ids` already lists the ids of `tabs` in order, so a tab update that keeps them re-renders nothing. */
 function hasTabIds(ids: readonly string[], tabs: readonly Tab[]): boolean {
   return ids.length === tabs.length && tabs.every((tab, index) => tab.id === ids[index])
 }
 
-/** Keep project navigation and memory shared while each tab retains its own workspace. */
 export function AppShell() {
   const tabManagerRef = useRef<TabManagerHandle>(null)
   const lastProjectTabs = useRef(new Map<string, string>())
   const activeTabRef = useRef<Tab | null>(null)
   const [reveal, setReveal] = useState<ChatReveal>({ historyFile: null, qaIndex: null, seq: 0 })
   const [newChatNotice, setNewChatNotice] = useState<NewChatNotice | null>(null)
-  // Project whose dashboard is showing; set from the current tab and never read back as "the" project.
   const [dashboardSlug, setDashboardSlug] = useState<string | null>(null)
-  // What the shells (one per tab) need: the frontmost tab and which tabs still exist
   const [activeTabId, setActiveTabId] = useState<string | null>(null)
   const [tabIds, setTabIds] = useState<readonly string[]>([])
   const settings = useSettings()
@@ -82,7 +76,6 @@ export function AppShell() {
     frontTab.set(tab.id)
     if (tab.projectSlug) lastProjectTabs.current.set(tab.projectSlug, tab.id)
     setDashboardSlug((current) => current === tab.projectSlug ? current : null)
-    // The frontmost Pi tab's thread is read while the page shows it
     const threadId = piThreadOf(tab)
     if (threadId && document.visibilityState === "visible") markThreadRead(threadId)
   }, [])
@@ -153,7 +146,7 @@ export function AppShell() {
     uncoverSidebar()
   }, [setSidebarCollapsed])
 
-  /** Show a stored canvas where it is open already (a tab, a side panel, the sidebar or a window), else in a new window. */
+  /** Show a stored canvas where it is open already, else in a new window. */
   const showCanvas = useCallback((item: WorkspaceItem) => {
     const manager = tabManagerRef.current
     if (!manager) return
@@ -171,7 +164,7 @@ export function AppShell() {
     } else openSnapView(canvasView, { path: item.path, projectSlug: item.projectSlug })
   }, [showInSidebar])
 
-  /** A document snapped in beside an agent's chat belongs to it from then on: that chat gets its comments and is in its history. */
+  // A document snapped in beside an agent's chat belongs to it: the chat gets its comments and lists it in its history
   const attachToChat = useCallback(({ owner }: OpenView) => {
     if (owner) tabManagerRef.current?.attachDocument(owner)
   }, [])
@@ -216,7 +209,7 @@ export function AppShell() {
     else tabManagerRef.current?.showItem(target.item)
   }
 
-  // Another host's composer switched here: its draft goes on in the same project, or in a new chat where this host lacks it
+  // A draft handed over by another host goes on in the same project, or in a new chat where this host lacks it
   const openHandoff = async () => {
     const handoff = takeHostHandoff()
     if (!handoff) return
@@ -245,22 +238,18 @@ export function AppShell() {
     relocateComments((path) => relocatedProjectPath(path, oldSlug, newSlug))
   }, [])
 
-  // A file moved by this device or another one moves the tabs that show it
   useEffect(() => onFileMove(({ from, to }) => tabManagerRef.current?.relocateDocument(from, to)), [])
 
-  // Waiting comments follow their file, also one no tab shows
   useEffect(() => onFileMove(({ from, to }) => relocateComments((path) => path === from ? to : path)), [])
 
   useEffect(() => watchOpenViews({ projectOf: projectOfMovedFile, showsFile: (view) => snapViewKind(view.kind)?.showsFile !== false }), [])
   useEffect(() => void storeOldScratch(), [])
 
-  // One subscription keeps the sidebar's lists current
   useEffect(() => watchDocumentLists(), [])
 
-  // Click hints (`f`) for the whole app, the shell's clickables only
   useEffect(() => installClickHints(), [])
 
-  // Ahead of the first conversation, which would show plain text until it is there
+  // Loaded ahead of the first conversation, which would show plain text until then
   useEffect(() => {
     const timer = setTimeout(loadMarkdownRenderer, 1_000)
     return () => clearTimeout(timer)

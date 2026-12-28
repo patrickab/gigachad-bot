@@ -61,9 +61,7 @@ export const FACTORY_VIEWS = {
     waves: () => declareRead("waves.list", { parts: WAVE_ROW_PARTS }),
   },
   releaseIndicator: {
-    /** `isPromoting` drops the rest, so the promotion's end shows on its notice. */
-    status: (repo: string, isPromoting = false) =>
-      declareRead("release.status", { repo }, isPromoting ? 0 : RELEASE_REST_MS, ["release"]),
+    status: (repo: string) => declareRead("release.status", { repo }, RELEASE_REST_MS, ["release"]),
   },
   /** An agent's page, read on opening: the whole history of its `scope`, e.g. `{ id: waveId }`. */
   agentWindow: {

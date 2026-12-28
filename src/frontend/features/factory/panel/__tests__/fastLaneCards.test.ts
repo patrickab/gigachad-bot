@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of the fast-lane cards' placement: section per state, the 7-day window, order, and tasks shown elsewhere.
 import { describe, expect, it } from "vitest"
 import type { FactoryTask } from "@/lib/domain/factory"
 import { parseFactoryAnswer } from "@/lib/domain/factoryAnswers"
@@ -14,7 +13,6 @@ const parsed = parseFactoryAnswer("tasks.list", CAPTURED_TASKS_LIST)
 if (!parsed.ok) throw new Error(parsed.problem)
 const [running, done, waveTask] = parsed.answer.tasks
 
-/** The captured running fast-lane task with `fields` changed, last changed `ageDays` before now. */
 const task = (id: string, fields: Partial<FactoryTask>, ageDays = 0): FactoryTask =>
   ({ ...running, id, at: new Date(NOW_MS - ageDays * DAY_MS).toISOString(), ...fields })
 const placement = (candidate: FactoryTask) => {

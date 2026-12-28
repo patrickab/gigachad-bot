@@ -1,5 +1,4 @@
-// Selection overlays of the desktop canvas: the lasso outline with its drag preview, the duplicate/delete buttons,
-// the in-progress lasso trace and the screenshot rectangle.
+// Selection overlays of the canvas: the lasso outline, its buttons, the lasso being drawn and the screenshot rectangle.
 "use client"
 
 import { Copy, Trash2 } from "lucide-react"
@@ -13,23 +12,17 @@ interface CanvasSelectionOutlineProps {
   bounds: SelBox
   strokes: StrokeData[]
   selectedIds: Set<string>
-  /** Strokes of an in-flight drag; the committed layer hides them, so they are drawn here instead. */
+  /** The selected strokes as an ongoing drag shows them, drawn here while the ink layer hides them. */
   preview: StrokeData[] | null
   scale: number
   onDragStart: (handle: "move" | "resize", press: DragPress) => void
 }
 
-/**
- * Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is
- * what you drag to move them together. One handle at the shape's bottom-right scales it
- * diagonally; it is sized in `u` so it stays a constant, thumb-findable size at any zoom.
- */
+/** The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them. */
 export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds, preview, scale, onDragStart }: CanvasSelectionOutlineProps) {
-  const u = 1 / scale
-  const hit = 13 * u  // invisible grab area — bigger than the dot you see
-  const dot = 5 * u
-  // Mid-drag the committed layer hides these, so they are drawn here from the
-  // preview — one gesture frame re-renders the selection, not the whole canvas.
+  const screenPx = 1 / scale
+  const grabSize = 13 * screenPx
+  const dotSize = 5 * screenPx
   const picked = preview ?? strokes.filter((s) => selectedIds.has(s.id))
   return (
     <>
@@ -39,14 +32,14 @@ export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds,
         return (
           <g key={`sel-${s.id}`}>
             {preview && <path d={d} fill={inkColor(s.color)} className={s.highlight ? "ink-highlight" : undefined} />}
-            <path d={d} fill="none" stroke="var(--ink)" strokeWidth={1.5 * u} strokeDasharray={`${3 * u} ${3 * u}`} />
+            <path d={d} fill="none" stroke="var(--ink)" strokeWidth={1.5 * screenPx} strokeDasharray={`${3 * screenPx} ${3 * screenPx}`} />
           </g>
         )
       })}
       <path
         d={`M ${lasso.map(([x, y]) => `${x},${y}`).join(" L ")} Z`}
         fill="var(--ink-faint)" fillOpacity={0.08}
-        stroke="var(--ink-muted)" strokeWidth={u} strokeDasharray={`${4 * u} ${4 * u}`}
+        stroke="var(--ink-muted)" strokeWidth={screenPx} strokeDasharray={`${4 * screenPx} ${4 * screenPx}`}
         style={{ cursor: "grab", pointerEvents: "all" }}
         onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
@@ -54,10 +47,10 @@ export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds,
         style={{ cursor: "nwse-resize" }}
         onPointerDown={(e) => { e.stopPropagation(); onDragStart("resize", e) }}
       >
-        <rect x={b.x + b.w - hit / 2} y={b.y + b.h - hit / 2} width={hit} height={hit} fill="transparent" />
+        <rect x={b.x + b.w - grabSize / 2} y={b.y + b.h - grabSize / 2} width={grabSize} height={grabSize} fill="transparent" />
         <rect
-          x={b.x + b.w - dot / 2} y={b.y + b.h - dot / 2} width={dot} height={dot} rx={1.5 * u}
-          fill="var(--paper)" stroke="var(--ink-muted)" strokeWidth={u}
+          x={b.x + b.w - dotSize / 2} y={b.y + b.h - dotSize / 2} width={dotSize} height={dotSize} rx={1.5 * screenPx}
+          fill="var(--paper)" stroke="var(--ink-muted)" strokeWidth={screenPx}
           style={{ pointerEvents: "none" }}
         />
       </g>
@@ -65,7 +58,7 @@ export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds,
   )
 }
 
-/** Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space). */
+/** Copy and delete buttons just above the selection, in screen coordinates. */
 export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete }: {
   bounds: SelBox
   scale: number
@@ -96,7 +89,6 @@ export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete
   )
 }
 
-/** In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space). */
 export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: number }) {
   if (points.length < 2) return null
   return (
@@ -109,7 +101,7 @@ export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: numbe
   )
 }
 
-/** Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen space). */
+/** Screenshot rectangle between two canvas points, in screen coordinates. */
 export function CanvasScreenshotBox({ from, to, scale, offset }: { from: [number, number]; to: [number, number]; scale: number; offset: Point }) {
   return (
     <div

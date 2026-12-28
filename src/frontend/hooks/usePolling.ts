@@ -1,12 +1,15 @@
 // Polling that pauses with the page, and whether the page is visible.
 "use client"
 
-import { useEffect, useEffectEvent, useSyncExternalStore } from "react"
+import { useEffect, useEffectEvent, useRef, useSyncExternalStore } from "react"
 
 interface PollingOptions {
   /** Null stops polling. */
   intervalMs: number | null
   active?: boolean
+  /** False: polling that becomes active waits `intervalMs` for its first run. A page showing again runs at once all the same. */
+  runsOnActivation?: boolean
+  /** Also run when the window regains focus. */
   refreshOnFocus?: boolean
   /** Otherwise polling pauses while the page is hidden. */
   runWhileHidden?: boolean
@@ -33,10 +36,16 @@ export function usePageVisible(): boolean {
  * - `load` gets a signal that aborts when polling stops, so a late result can be dropped
  * - `load` may be an inline closure: the latest one is called
  */
-export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void {
+export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | void, { intervalMs, active = true, runsOnActivation = true, refreshOnFocus = false, runWhileHidden = false, restartKey }: PollingOptions): void {
   const visible = usePageVisible()
   const onLoad = useEffectEvent(load)
   const polling = active && (runWhileHidden || visible)
+  const isStartedSinceActivation = useRef(false)
+  const isRunDueAtStart = useEffectEvent(() => runsOnActivation || isStartedSinceActivation.current)
+
+  useEffect(() => {
+    if (!active) isStartedSinceActivation.current = false
+  }, [active])
 
   useEffect(() => {
     if (!polling || intervalMs === null) return
@@ -51,7 +60,8 @@ export function usePolling(load: (signal: AbortSignal) => Promise<unknown> | voi
         inFlight = false
       }
     }
-    void run()
+    if (isRunDueAtStart()) void run()
+    isStartedSinceActivation.current = true
     const timer = window.setInterval(() => void run(), intervalMs)
     const onFocus = () => void run()
     if (refreshOnFocus) window.addEventListener("focus", onFocus)

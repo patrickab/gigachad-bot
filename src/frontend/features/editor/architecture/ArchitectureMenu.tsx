@@ -1,5 +1,4 @@
-// The controls around the architecture diagram: its popover menu, the one item its menus are made of, and its text button.
-// - A menu moves sideways to stay inside whatever clips it, e.g. a small window on the drawing canvas or a phone
+// The controls around the architecture diagram: its popover menu, which stays inside whatever clips it, the menu's items and a text button.
 "use client"
 
 import { useLayoutEffect, useRef, type ButtonHTMLAttributes, type ReactNode } from "react"
@@ -7,12 +6,11 @@ import { Check, type LucideIcon } from "lucide-react"
 import { MenuPopover } from "@/components/ui/MenuPopover"
 import { cn } from "@/lib/utils"
 
-/** Gap a menu keeps to the edge of what clips it. */
 const EDGE_MARGIN_PX = 8
 
 type ButtonProps = Omit<ButtonHTMLAttributes<HTMLButtonElement>, "type">
 
-/** The left and right edges `element` may use: the viewport, narrowed by every scrolling or clipping ancestor. */
+/** The part of the viewport no ancestor of `element` clips, from left to right. */
 function visibleSpan(element: HTMLElement): { left: number; right: number } {
   let left = 0
   let right = window.innerWidth
@@ -27,7 +25,7 @@ function visibleSpan(element: HTMLElement): { left: number; right: number } {
 
 function MenuPanel({ label, align, children }: { label: string; align: "left" | "right"; children: ReactNode }) {
   const ref = useRef<HTMLDivElement>(null)
-  // Before paint, so the menu never jumps. Its layout width counts: the entrance animation scales its rect.
+  // `offsetWidth`, as the entrance animation scales the menu's rect
   useLayoutEffect(() => {
     const menu = ref.current
     const anchor = menu?.parentElement?.getBoundingClientRect()
@@ -62,7 +60,7 @@ export function ArchitectureMenu({ label, trigger, align, className, children }:
   )
 }
 
-/** One row of an `ArchitectureMenu`. With `checked` it is one choice of several, ticked while it is the current one. */
+/** One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. */
 export function ArchitectureMenuItem({ checked, className, children, ...props }: ButtonProps & { checked?: boolean }) {
   const isChoice = checked !== undefined
   return (
@@ -74,12 +72,12 @@ export function ArchitectureMenuItem({ checked, className, children, ...props }:
   )
 }
 
-/** A button with a visible label; `iconOnly` keeps the label for assistive tech alone. Stays filled while pressed (`aria-pressed`) or expanded. */
+/** A button with a visible label; `iconOnly` keeps the label for assistive tech alone. */
 export function ArchitectureButton({ icon: Icon, label, iconOnly = false, raised = false, className, ...props }: Omit<ButtonProps, "children"> & {
   icon?: LucideIcon
   label: string
   iconOnly?: boolean
-  /** Bordered, for a button that stands alone; quiet otherwise. */
+  /** Bordered, for a button that stands alone. */
   raised?: boolean
 }) {
   return (

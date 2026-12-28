@@ -26,7 +26,7 @@ from lib.storage.json_docs import JsonDocs
 from lib.storage.storage_namespace import CHAT, MEMORY, META_JSON, PROJECT_JSON, library_pdf, project_json, upload_id
 
 if TYPE_CHECKING:
-    from collections.abc import Callable, Iterator, Sequence
+    from collections.abc import Callable, Collection, Iterator, Sequence
     from datetime import datetime
 
     from lib.content.references import Released
@@ -299,7 +299,7 @@ class ChatStore:
         project["tabs"] = [t for t in project.get("tabs", []) if t.get("filename") != filename]
         txn.writes[key] = project
 
-    def _prune_children_list(self, children: list[dict[str, Any]], known_chat_ids: set[str]) -> list[dict[str, Any]]:
+    def _prune_children_list(self, children: list[dict[str, Any]], known_chat_ids: Collection[str]) -> list[dict[str, Any]]:
         """Drop children whose files are gone. *known_chat_ids* were just read, so they skip the lookup."""
         pruned: list[dict[str, Any]] = []
         for child in children:
@@ -314,11 +314,14 @@ class ChatStore:
                 pruned.append(child)
         return pruned
 
-    def move(self, filename: str, target_dir: str) -> dict[str, str]:
-        """Move a chat into project *target_dir* (empty for root) with a root chat's descendants. Name clashes get a numeric suffix."""
+    def move(self, filename: str, target_dir: str) -> dict[str, Any]:
+        """Move a chat into project *target_dir* (empty for root) with a root chat's descendants. Name clashes get a numeric suffix.
+
+        `new_paths` holds the new path of every chat that moved by its old one.
+        """
         return self._on_stored_chats(lambda: self._move(filename, target_dir))
 
-    def _move(self, filename: str, target_dir: str) -> dict[str, str]:
+    def _move(self, filename: str, target_dir: str) -> dict[str, Any]:
         src = self._key(filename)
         if not self._docs.exists(src):
             raise FileNotFoundError(filename)
@@ -327,6 +330,7 @@ class ChatStore:
         if target_dir and not self._docs.exists(f"{self._key(target_dir)}/{PROJECT_JSON}"):
             raise ValueError(f"'{target_dir}' is not a project")
         dst_dir = self._key(target_dir) if target_dir else CHAT
+        new_paths: dict[str, str] = {}
 
         if chat and chat.parent_id is None and chat.children:
             for child_key, child in self._descendants(txn, chat).items():
@@ -334,11 +338,12 @@ class ChatStore:
                 if f"{dst_dir}/{PurePosixPath(child_key).name}" == child_key:
                     txn.writes[child_key] = _build_payload(child.as_dict() if child else None)
                 else:
-                    self._stage_move(txn, child_key, child, dst_dir)
+                    new_paths[self._rel(child_key)] = self._rel(self._stage_move(txn, child_key, child, dst_dir))
 
-        dst = self._stage_move(txn, src, chat, dst_dir)
+        new_path = self._rel(self._stage_move(txn, src, chat, dst_dir))
+        new_paths[self._rel(src)] = new_path
         self._commit(txn)
-        return {"status": "ok", "new_path": self._rel(dst)}
+        return {"status": "ok", "new_path": new_path, "new_paths": new_paths}
 
     def _stage_move(self, txn: ChatTxn, source: str, chat: Chat | None, directory: str) -> str:
         """Move *chat*, read for *txn* at *source*, to a free key in *directory* and answer that key."""
@@ -428,9 +433,7 @@ class ChatStore:
         branch_idx = child.branch_message_idx
         if branch_idx is None:
             raise ValueError("Child has no branch_message_idx")
-        parent_message_count = parent.qa_count
-        # The parent may hold at most the branch-point pair, otherwise it advanced since branching.
-        if parent_message_count > branch_idx + 1:
+        if _has_parent_diverged(parent.qa_count, branch_idx):
             raise ParentDiverged("Parent has diverged past the branch point")
         shared_count = _shared_message_count(parent.messages, child.messages)
         shared_pairs = shared_count // 2
@@ -550,15 +553,17 @@ class ChatStore:
             return _is_chat_file(rel.name) and not rel.name.startswith("_") and not _in_hidden_dir(rel.parts[:-1])
 
         metas = self._metas(CHAT, listed)
-        known = {meta["chat_id"] for meta in metas.values() if meta and meta["chat_id"]}
+        by_chat_id = {meta["chat_id"]: meta for meta in metas.values() if meta and meta["chat_id"]}
         return {
-            str(PurePosixPath(key.removeprefix(root_prefix))): self._extract_meta(key, metas[key], known)
+            str(PurePosixPath(key.removeprefix(root_prefix))): self._extract_meta(key, metas[key], by_chat_id)
             for key in sorted(metas)
         }
 
-    def _extract_meta(self, key: str, meta: Meta | None, known_chat_ids: set[str]) -> dict[str, Any]:
+    def _extract_meta(self, key: str, meta: Meta | None, metas_by_chat_id: dict[str, Meta]) -> dict[str, Any]:
         if meta is None:
             return {}
+        known_chat_ids = metas_by_chat_id.keys()
+        parent = metas_by_chat_id.get(meta["parent_id"])
         children = self._prune_children_list(meta["children"], known_chat_ids)
         if children != meta["children"]:
             chat, revision = self._read(key)
@@ -574,6 +579,7 @@ class ChatStore:
             "branch_message_idx": meta["branch_message_idx"],
             "children": children,
             "qa_count": meta["qa_count"],
+            "has_parent_diverged": parent is not None and _has_parent_diverged(parent["qa_count"], meta["branch_message_idx"]),
         }
 
     def _descendants(self, txn: ChatTxn, chat: Chat) -> dict[str, Chat | None]:
@@ -609,6 +615,13 @@ class ChatStore:
             next_num += 1
         name = f"{parent.stem}-{next_num:02d}.json"
         return f"{dir_prefix}/{name}" if dir_prefix else name
+
+
+def _has_parent_diverged(parent_qa_count: int | None, branch_message_idx: int | None) -> bool:
+    """Whether a parent holds pairs past the one its child branched at, which refuses a merge. False when either is unknown."""
+    if parent_qa_count is None or branch_message_idx is None:
+        return False
+    return parent_qa_count > branch_message_idx + 1
 
 
 def _is_chat_file(name: str) -> bool:

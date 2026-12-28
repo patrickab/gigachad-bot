@@ -33,7 +33,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   onPlaceholderChange,
   registerSlot,
   renderPageOverlay,
-  onRendered,
+  onRenderSettled,
 }: {
   pageNumber: number
   width: number
@@ -53,7 +53,7 @@ export const PdfPageSlot = memo(function PdfPageSlot({
   registerSlot: (pageNumber: number, slot: HTMLDivElement | null) => void
   renderPageOverlay?: (page: number, pageWidth: number) => ReactNode
   /** Called each time the page finished drawing, or failed to. */
-  onRendered?: (pageNumber: number) => void
+  onRenderSettled?: (pageNumber: number) => void
 }) {
   const [regions, setRegions] = useState<PageRegions | null>(null)
   const [drawn, setDrawn] = useState(false)
@@ -131,10 +131,10 @@ export const PdfPageSlot = memo(function PdfPageSlot({
     releaseCanvas(backupRef.current)
     publishPlaceholder(false)
     setDrawn(true)
-    onRendered?.(pageNumber)
-  }, [devicePixelRatio, publishPlaceholder, onRendered, pageNumber])
+    onRenderSettled?.(pageNumber)
+  }, [devicePixelRatio, publishPlaceholder, onRenderSettled, pageNumber])
 
-  const onRenderFailed = useCallback(() => onRendered?.(pageNumber), [onRendered, pageNumber])
+  const onRenderFailed = useCallback(() => onRenderSettled?.(pageNumber), [onRenderSettled, pageNumber])
 
   const [pagePoints, setPagePoints] = useState<number>()
   const collectRegions = useCallback((page: PdfPage) => {

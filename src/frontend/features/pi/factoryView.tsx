@@ -1,10 +1,6 @@
-// The Pi tab's factory view switch and the factory event cards and notices of a transcript.
+// How a transcript shows factory events: as cards, or as the text the agent got. Alt+V switches the whole tab, remembered per tab;
+// a card's own switch flips only that card.
 "use client"
-
-// How a factory event (a `factory-notice`, a `factory` tool result) shows in a Pi tab: its card (contract `cards`),
-// or the agent's text instead. Readable is the default; Alt+V switches the whole tab (remembered per tab in
-// sessionStorage), a card's own switch flips just that card.
-// An answer to an orchestrator sent from a card reads the shown `waves.list` again at once (`refreshShownFactoryReads`).
 
 import { createContext, useContext, useState, useSyncExternalStore } from "react"
 import { CornerUpLeft, Factory, FileText, LayoutList, Reply } from "lucide-react"
@@ -14,25 +10,22 @@ import { IconButton } from "@/components/ui/IconButton"
 import { callFactory, refreshShownFactoryReads } from "@/lib/client"
 import type { FactoryWaveMessage } from "@/lib/domain/factory"
 import { useEventListener } from "@/hooks/useEventListener"
-import { isAltOnly, isTerminalKeyEvent, describeError } from "@/lib/utils"
+import { isAltOnly, isKeyOwnedByTarget, describeError } from "@/lib/utils"
 import { FactoryCard } from "./FactoryCard"
 import { orchestratorQuestionWave, type FactoryCard as Card } from "./factoryCard"
 
-/** sessionStorage key prefix of a tab's switch, the tab id follows. */
+/** Followed by the tab's id. */
 export const FACTORY_VIEW_STORAGE_KEY = "gc.pi.factoryView"
 
 export interface FactoryView {
-  /** The tab shows the agent's text instead of the cards. */
-  agentText: boolean
-  /** Opens a finding's file, at its line. */
+  isAgentTextShown: boolean
   openFile?: (path: string, line?: number) => void
-  /** Scrolls to the notice card keyed `key`, what a decision answers. */
   revealNotice?: (key: string) => void
-  /** The keys of the transcript's notices: a decision links only to one of them. */
+  /** The notices of the transcript: a decision links only to one of them. */
   notices?: NoticeKeys
 }
 
-/** The keys of a transcript's notices, kept in one object so its events re-render only when theirs comes or goes. */
+/** The keys of a transcript's notices. One lasting object, so that a new notice re-renders only the events it concerns. */
 export interface NoticeKeys {
   has: (key: string) => boolean
   subscribe: (onChange: () => void) => () => void
@@ -57,12 +50,12 @@ export function createNoticeKeys(): NoticeKeys {
 
 const NO_NOTICES: NoticeKeys["subscribe"] = () => () => {}
 
-const FactoryViewContext = createContext<FactoryView>({ agentText: false })
+const FactoryViewContext = createContext<FactoryView>({ isAgentTextShown: false })
 
-/** Provided by the transcript: keep its value stable, every factory event of the tab reads it. */
+/** Keep its value stable: every factory event of the tab reads it. */
 export const FactoryViewProvider = FactoryViewContext.Provider
 
-function stored(tabId: string | null): boolean {
+function readAgentTextShown(tabId: string | null): boolean {
   if (tabId === null) return false
   try {
     return sessionStorage.getItem(`${FACTORY_VIEW_STORAGE_KEY}:${tabId}`) === "text"
@@ -71,47 +64,44 @@ function stored(tabId: string | null): boolean {
   }
 }
 
-function store(tabId: string | null, agentText: boolean) {
+function storeAgentTextShown(tabId: string | null, isShown: boolean) {
   if (tabId === null) return
   try {
-    if (agentText) sessionStorage.setItem(`${FACTORY_VIEW_STORAGE_KEY}:${tabId}`, "text")
+    if (isShown) sessionStorage.setItem(`${FACTORY_VIEW_STORAGE_KEY}:${tabId}`, "text")
     else sessionStorage.removeItem(`${FACTORY_VIEW_STORAGE_KEY}:${tabId}`)
   } catch {
     // Storage unavailable: the switch holds for this page only
   }
 }
 
-/** The tab's switch: Alt+V toggles it while `active`, from anywhere in the tab but a terminal. */
-export function useTabAgentText(tabId: string | null, active: boolean): boolean {
-  const [state, setState] = useState(() => ({ tabId, agentText: stored(tabId) }))
-  // Another tab id (a remount would do the same) reads its own remembered switch
-  const current = state.tabId === tabId ? state : { tabId, agentText: stored(tabId) }
+/** Whether the tab shows the agent's text. While `active`, Alt+V toggles it from anywhere but a terminal. */
+export function useIsAgentTextShown(tabId: string | null, active: boolean): boolean {
+  const [state, setState] = useState(() => ({ tabId, isShown: readAgentTextShown(tabId) }))
+  const current = state.tabId === tabId ? state : { tabId, isShown: readAgentTextShown(tabId) }
   if (current !== state) setState(current)
   useEventListener("window", "keydown", (event) => {
-    if (!isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isTerminalKeyEvent(event)) return
+    if (!isAltOnly(event) || (event.code !== "KeyV" && event.key.toLowerCase() !== "v") || isKeyOwnedByTarget(event)) return
     event.preventDefault()
-    const agentText = !current.agentText
-    store(tabId, agentText)
-    setState({ tabId, agentText })
+    const isShown = !current.isShown
+    storeAgentTextShown(tabId, isShown)
+    setState({ tabId, isShown })
   }, { active })
-  return current.agentText
+  return current.isShown
 }
 
 interface FactoryEventProps {
   card: Card
-  /** The agent's text: the notice's content, the tool result's text. */
+  /** What the agent got: the notice's content or the tool result's text. */
   text: string
-  /** A notice's key, what a decision's `answers` names. */
+  /** The key by which a decision names the notice it answers. */
   noticeKey?: string
 }
 
-/** One factory event: its card, or the agent's text; a switch on its row flips it, a decision links to what it answers. */
 export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
-  const { agentText: tabAgentText, openFile, revealNotice, notices } = useContext(FactoryViewContext)
+  const { isAgentTextShown: isTabAgentTextShown, openFile, revealNotice, notices } = useContext(FactoryViewContext)
   const [flipped, setFlipped] = useState(false)
-  const agentText = tabAgentText !== flipped
+  const isAgentTextShown = isTabAgentTextShown !== flipped
   const answers = card.answers
-  // Offered only while the answered notice is in this transcript
   const answered = useSyncExternalStore(notices?.subscribe ?? NO_NOTICES, () => !!answers && !!notices?.has(answers), () => false)
   const questionWave = orchestratorQuestionWave(card)
   const [answering, setAnswering] = useState(false)
@@ -119,12 +109,12 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
     <>
       {questionWave !== null && <IconButton icon={Reply} label="Answer the orchestrator" onClick={() => setAnswering(true)} />}
       {answers && answered && revealNotice && <IconButton icon={CornerUpLeft} label="Show what this answers" onClick={() => revealNotice(answers)} />}
-      <IconButton icon={agentText ? LayoutList : FileText} label={agentText ? "Show the card" : "Show the agent's text"} onClick={() => setFlipped((value) => !value)} />
+      <IconButton icon={isAgentTextShown ? LayoutList : FileText} label={isAgentTextShown ? "Show the card" : "Show the agent's text"} onClick={() => setFlipped((value) => !value)} />
     </>
   )
   return (
     <div className="my-1" data-factory-notice={noticeKey}>
-      {agentText ? (
+      {isAgentTextShown ? (
         <>
           <StaticRow icon={Factory} summary={<span className="min-w-0 flex-1 truncate">{card.title}</span>} actions={actions} />
           <pre data-agent-text className="m-0 whitespace-pre-wrap break-words pl-5 font-sans text-xs text-ink-muted">{text}</pre>
@@ -137,7 +127,6 @@ export function FactoryEvent({ card, text, noticeKey }: FactoryEventProps) {
   )
 }
 
-/** The answer to an orchestrator's question: a single-line input sending `waves.message`, then the sent text. */
 function OrchestratorAnswer({ wave, open, onClose }: { wave: string; open: boolean; onClose: () => void }) {
   const [draft, setDraft] = useState("")
   const [sending, setSending] = useState(false)

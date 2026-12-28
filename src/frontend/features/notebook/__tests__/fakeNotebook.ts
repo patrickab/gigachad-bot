@@ -1,6 +1,5 @@
+/** Stands in for the notebook library's `YNotebook` in tests. */
 import type { JsonObject, JsonValue, NotebookCellContent, NotebookContent, SharedCellLike, SharedNotebookLike } from "../notebookSync"
-
-/** A `@jupyter/ydoc` `YNotebook` stand-in with the same semantics for the members `SharedNotebookLike` lists, and its `ydoc.on("update")` firing on every change. */
 
 const clone = <T>(value: T): T => (value === undefined ? value : (JSON.parse(JSON.stringify(value)) as T))
 
@@ -66,7 +65,7 @@ export interface FakeNotebookOptions {
 }
 
 export class FakeNotebook implements SharedNotebookLike {
-  /** `YNotebook.cells`: the list as of the last finished transaction, while the Yjs array behind it (`live`) changes at once. */
+  /** The cells as of the last finished transaction, `live` changes at once. */
   private visible: FakeCell[] = []
   private live: FakeCell[] = []
   private depth = 0
@@ -90,7 +89,7 @@ export class FakeNotebook implements SharedNotebookLike {
     const metadata = clone(content.metadata)
     delete metadata.orig_nbformat
     this.metadata = metadata
-    // Like jupyter-react's loader: a notebook below 4.5 keeps no ids, and a cell without one gets none
+    // Like jupyter-react's loader, which makes no ids
     const useId = content.nbformat === 4 && content.nbformat_minor >= 5
     content.cells.forEach((cell) => this.live.push(this.make(clone(cell), useId ? cell.id : undefined)))
     this.commit()
@@ -127,7 +126,7 @@ export class FakeNotebook implements SharedNotebookLike {
   }
 
   moveCell(from: number, to: number) {
-    // like `YNotebook.moveCells`: the cell is read from the list as of the last finished transaction
+    // Like `YNotebook.moveCells`, which reads the cells as of the last finished transaction
     const cell = this.cells[from]
     if (!cell) throw new TypeError("undefined is not an object (evaluating 'this.getCell(fromIndex + idx).toJSON')")
     this.live.splice(from, 1)

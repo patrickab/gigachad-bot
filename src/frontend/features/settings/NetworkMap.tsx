@@ -1,7 +1,5 @@
-// The gigachad network as a read-only React Flow surface: this host in the middle, the workhorses left of it, the other hosts right of it, so no line crosses a card.
-// - A card shows what its machine has free now; pressing one selects it, its settings are the window's
-// - A line is solid while the machine takes work or its gigachad answers, dashed while neither does
-// - Card sizes are constants, so the layout needs no measuring
+// The gigachad network as a read-only map: this host in the middle, workhorses left of it, other hosts right of it.
+// A card shows what its machine has free and is selected by pressing it; its line is dashed while the machine is not up.
 "use client"
 
 import { createContext, memo, useCallback, useContext, useEffect, useMemo, useRef, useState } from "react"
@@ -15,17 +13,14 @@ import { useElementSize } from "@/hooks/useElementSize"
 import type { MachineStatus } from "@/lib/client"
 import { cn } from "@/lib/utils"
 
-/** One machine as the map draws it. */
 export interface NetworkMachine {
   id: string
   name: string
   address: string | null
   role: "host" | "workhorse"
   isCurrent: boolean
-  /** What stands in the card's state line. */
   state: string
   tone: "idle" | "done" | "error"
-  /** Undefined until the machine reported. */
   status: MachineStatus | undefined
 }
 
@@ -39,7 +34,6 @@ const FIT = { padding: "24px", maxZoom: 1 } as const
 
 const SelectContext = createContext<(id: string) => void>(() => {})
 
-/** A labelled share that is in use. */
 function Meter({ label, used, text }: { label: string; used: number; text: string }) {
   const percent = Math.round(Math.min(1, Math.max(0, used)) * 100)
   return (
@@ -111,7 +105,7 @@ const MachineLink = memo(function MachineLink({ data, ...ends }: EdgeProps<LinkE
 const nodeTypes = { machine: MachineCard }
 const edgeTypes = { link: MachineLink }
 
-/** Where each machine lies: workhorses, this host, the other hosts; a column without machines takes no room, each is centred. */
+/** Columns of workhorses, this host and other hosts, each centred; an empty column takes no room. */
 export function placeMachines(machines: readonly NetworkMachine[]): Map<string, { x: number; y: number }> {
   const columns = [
     machines.filter((machine) => machine.role === "workhorse"),

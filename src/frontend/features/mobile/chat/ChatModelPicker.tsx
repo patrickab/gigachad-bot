@@ -1,4 +1,4 @@
-// The phone's model picker of a chat: the groups of `modelGroups` (`@/lib/models`) in the model sheet.
+// The model picker of a chat on the phone.
 "use client"
 
 import type { ModelsResponse } from "@/lib/domain/types"
@@ -10,7 +10,6 @@ function sheetGroups(catalog: ModelsResponse): ModelGroup[] {
   return modelGroups(catalog).map(({ label, models }) => ({ label, models: models.map((model) => ({ value: model, label: displayName(model) })) }))
 }
 
-/** `catalog` is undefined while it loads. */
 export function ChatModelPicker({ catalog, current, onChange }: {
   catalog: ModelsResponse | undefined
   current: string | null

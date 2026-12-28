@@ -1,4 +1,3 @@
-// Tests of a task's history with the timeline read and the notice socket faked: its grouping by round, and when it is read on.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { RUNNING_FALLBACK_MS } from "@/hooks/useFactoryNotices"
@@ -117,7 +116,7 @@ describe("useTaskTimeline", () => {
 
   const readStored = async (_id: string, since: number): Promise<FactoryTimeline> => ({ entries: stored.slice(since), next: stored.length })
   const advance = (ms: number) => act(() => vi.advanceTimersByTimeAsync(ms))
-  /** A notice that arrives when no read rests any more. */
+  /** A notice after the rest that follows a read. */
   const notify = async (topics: FactoryTopic[] = ["session:s1"]) => {
     await advance(NOTICE_REST_MS)
     act(() => sendNotice(topics))

@@ -1,7 +1,4 @@
-/**
- * The one card of a conversation's turn, open or collapsed: the column's turns and the turn rail's scaled-down preview both render it.
- * Change a turn's look here, in `@gigachad/chat-ui`'s `turn.css` or in the caller's `renderBody`, never in the rail.
- */
+/** One turn of a conversation as a card, open or collapsed. */
 "use client"
 
 import { isValidElement, memo, useCallback, useState, type ReactNode } from "react"
@@ -9,8 +6,9 @@ import { motion, useReducedMotion } from "framer-motion"
 import { TurnCard, TurnHeader } from "@gigachad/chat-ui"
 import "@gigachad/chat-ui/turn.css"
 import { ResizeEdges, type ResizeStart } from "@/components/ui/columnResize"
+import { comparePropsBy } from "@/lib/utils"
 
-/** A collapsed turn renders its preview once it comes this close (px) to the viewport. */
+/** A collapsed turn renders its preview once it comes this close to the viewport. */
 const PREVIEW_MARGIN_PX = 400
 
 /** Same element type, key and shallowly equal props: a re-created element of a memoized turn changes nothing. */
@@ -23,10 +21,7 @@ function sameNode(a: ReactNode, b: ReactNode): boolean {
   return keys.length === Object.keys(right).length && keys.every((key) => Object.is(left[key], right[key]))
 }
 
-/**
- * A collapsed turn's preview, rendered once it nears the viewport (or `wake` is set): a long history then parses only what is read.
- * Until then it reserves the preview's height cap and holds `text` for screen readers. A card in a hidden tab (no size) waits for its intersection.
- */
+/** A collapsed turn's preview, rendered once it nears the viewport or `wake` is set; until then only `text` for screen readers. */
 function LazyPreview({ wake, text, children }: { wake: boolean; text: string | undefined; children: ReactNode }) {
   const [near, setNear] = useState(false)
   const attach = useCallback((host: HTMLDivElement | null) => {
@@ -50,18 +45,18 @@ function LazyPreview({ wake, text, children }: { wake: boolean; text: string | u
 }
 
 interface ConversationTurnCardProps {
-  /** Marks the turn's place in the column, unset for a copy beside it (the rail's). */
+  /** Marks the turn's place in the column, unset for a copy beside it. */
   turnKey?: string
   label: string
   icon?: ReactNode
   open: boolean
-  /** The live or last turn: never skipped off screen (see globals.css), so following the end always measures it. */
+  /** The live or last turn: never skipped off screen, so following the end measures it. */
   atEnd?: boolean
-  /** The turn is streaming right now: one that mounts live eases in, history does not. */
+  /** A turn that mounts live eases in. */
   live?: boolean
   /** Keyboard focus is on this turn. */
   focused?: boolean
-  /** Opens and collapses at once, without easing in: for the find bar, which does not find text that is still transparent. */
+  /** Opens and collapses at once: the find bar does not find text that is still transparent. */
   instant?: boolean
   /** The preview when collapsed, the card content when open. */
   content: ReactNode
@@ -71,10 +66,7 @@ interface ConversationTurnCardProps {
   onResizeStart?: ResizeStart
 }
 
-/**
- * One turn's card; skipped while its props hold, so a streamed frame re-renders the live turn only.
- * Open or collapsed, it is the same card element: a toggled card on screen stays rendered, so the column measures its real size.
- */
+// Skipped while its props hold, so a streamed frame re-renders the live turn only
 export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey, label, icon, open, atEnd = false, live = false, focused = false, instant = false, content, pendingText, onExpand, onResizeStart }: ConversationTurnCardProps) {
   // Focus inside the card (its header by Tab) loads the preview, so the next Tab reaches it
   const [woken, setWoken] = useState(false)
@@ -87,6 +79,7 @@ export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey
     setShownOpen(open)
     setToggledByUser(true)
   }
+  // Open and collapsed share one card element: a toggled card on screen stays rendered, so the column measures its real size
   return (
     <motion.div
       data-turn-key={turnKey}
@@ -116,5 +109,17 @@ export const ConversationTurnCard = memo(function ConversationTurnCard({ turnKey
       </TurnCard>
     </motion.div>
   )
-}, (prev, next) => prev.turnKey === next.turnKey && prev.label === next.label && prev.open === next.open && prev.atEnd === next.atEnd && prev.focused === next.focused && prev.instant === next.instant
-  && prev.pendingText === next.pendingText && prev.onExpand === next.onExpand && prev.onResizeStart === next.onResizeStart && sameNode(prev.icon, next.icon) && sameNode(prev.content, next.content))
+}, comparePropsBy<ConversationTurnCardProps>({
+  turnKey: Object.is,
+  label: Object.is,
+  icon: sameNode,
+  open: Object.is,
+  atEnd: Object.is,
+  live: Object.is,
+  focused: Object.is,
+  instant: Object.is,
+  content: sameNode,
+  pendingText: Object.is,
+  onExpand: Object.is,
+  onResizeStart: Object.is,
+}))

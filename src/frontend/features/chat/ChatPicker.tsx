@@ -13,12 +13,12 @@ import type { ChatRevealHit } from "./ChatContainer"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { cn } from "@/lib/utils"
 import { ChatPreview, prefetchChatPreviews } from "./ChatPreview"
-import { QUERY_MAX_LENGTH, useAllChats, useChatSearch } from "./useChatPicker"
+import { useAllChats, useChatSearch } from "./useChatPicker"
 
 const GENERAL = "General"
 
-/** A row: a chat, or one hit in it (`first`: the chat's first hit row, the one that names it). */
-interface Entry { chat: ChatListing; match?: ChatSearchMatch; first?: boolean }
+/** A row: a chat, or one hit in it. A hit row with `isNamed` shows its chat's title above the hit. */
+interface Entry { chat: ChatListing; match?: ChatSearchMatch; isNamed?: boolean }
 
 const entryKey = ({ chat, match }: Entry) => (match ? `${chat.historyFile}:${match.qaIndex}:${match.role}:${match.ordinal}` : chat.historyFile)
 
@@ -26,7 +26,7 @@ type OpenChat = (historyFile: string, qaIndex?: number, hit?: ChatRevealHit) => 
 
 const newestFirst = (left: ChatListing, right: ChatListing) => right.updatedAt.localeCompare(left.updatedAt)
 
-/** One group per project (chats without one in "General"), groups ordered by their newest chat, chats newest first. */
+/** One group per project, chats without one in "General"; groups ordered by their newest chat, chats newest first. */
 export function groupByProject(chats: readonly ChatListing[], projects: readonly ProjectListItem[]): PickerGroup<Entry>[] {
   const groups = new Map<string, PickerGroup<Entry>>()
   for (const chat of [...chats].sort(newestFirst)) {
@@ -49,8 +49,8 @@ function Snippet({ text, query }: { text: string; query: string }) {
   return <>{text.slice(0, at)}<strong className="font-semibold text-ink">{text.slice(at, at + query.length)}</strong>{text.slice(at + query.length)}</>
 }
 
-function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: Entry; query: string; now: number }) {
-  if (match && !first) {
+function ChatRow({ entry: { chat, match, isNamed = true }, query, now }: { entry: Entry; query: string; now: number }) {
+  if (match && !isNamed) {
     return <span className={cn("truncate py-0.5 text-[10px] text-ink-subtle", SESSION_TEXT_WIDTH)}><Snippet text={match.snippet} query={query} /></span>
   }
   return <SessionCard title={chat.title} at={Date.parse(chat.updatedAt)} now={now}
@@ -58,19 +58,17 @@ function ChatRow({ entry: { chat, match, first = true }, query, now }: { entry: 
 }
 
 /**
- * Panel over every chat of the login, opened by Alt+C in the active tab and docked under the top bar, the active tab's chat highlighted.
+ * Panel over every chat of the login, opened by Alt+C in the active tab.
  *
- * - Tab / Shift+Tab cycles the project filter: All, then projects by their newest chat
- * - No query: the chats grouped by project, the group with the newest chat first, chats newest first
- * - A query: chats whose title holds every word, each followed by its own content hits, then every content hit of the other chats, one row each
- * - Picking a chat opens it in the active tab, picking a hit reveals its pair and paints its match (`onOpenChat`)
+ * - Tab / Shift+Tab cycles the project filter
+ * - A query lists the chats whose title holds every word, then the content hits of the others
+ * - Picking a hit opens its chat at the match
  */
 export function ChatPicker({ onOpenChat }: { onOpenChat: OpenChat }) {
   const { open, close } = useAltKeyPicker("c")
   return open ? <ChatPickerPanel onOpenChat={onOpenChat} onClose={close} /> : null
 }
 
-/** The open picker: mounted per opening, so each opening reads the chats afresh and starts with an empty query. */
 function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClose: () => void }) {
   const { projects } = useProject()
   const now = useNowMs()
@@ -79,32 +77,28 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
   const { chats, error: listError } = useAllChats()
   const search = useChatSearch(query)
   const projectOf = (slug: string | null) => (slug === null ? GENERAL : projects.find((project) => project.slug === slug)?.name ?? slug)
-  // Projects by last use: chats newest first, so first appearance orders them
+  // Ordered by last use
   const filter = useProjectFilter([...new Set([...(chats ?? [])].sort(newestFirst).map((chat) => projectOf(chat.projectSlug)))])
   const inProject = (chat: { projectSlug: string | null }) => filter.active === null || projectOf(chat.projectSlug) === filter.active
 
-  // Cut as `useChatSearch` cuts it before sending, so the reveal paints what was searched
-  const trimmed = query.trim().slice(0, QUERY_MAX_LENGTH)
   const words = query.trim().toLowerCase().split(/\s+/).filter(Boolean)
   let groups: PickerGroup<Entry>[]
   if (words.length > 0) {
     const named = (chats ?? []).filter((chat) => inProject(chat) && words.every((word) => chat.title.toLowerCase().includes(word))).sort(newestFirst)
     const hitsOf = new Map((search.hits ?? []).map((hit) => [hit.historyFile, hit]))
-    // A chat whose title matches leads with its title row, its content hits follow as rows of their own
-    const namedItems = named.flatMap((chat): Entry[] => [{ chat }, ...(hitsOf.get(chat.historyFile)?.matches ?? []).map((match) => ({ chat, match, first: false }))])
+    const namedItems = named.flatMap((chat): Entry[] => [{ chat }, ...(hitsOf.get(chat.historyFile)?.matches ?? []).map((match) => ({ chat, match, isNamed: false }))])
     const shown = new Set(named.map((chat) => chat.historyFile))
     groups = [
       { key: "named", label: "Chats", items: namedItems },
       { key: "content", label: "Content", items: (search.hits ?? []).filter((hit) => !shown.has(hit.historyFile) && inProject(hit)).flatMap((hit): Entry[] => {
         const chat: ChatListing = { historyFile: hit.historyFile, projectSlug: hit.projectSlug, title: hit.title, updatedAt: hit.updatedAt }
-        return hit.matches.length > 0 ? hit.matches.map((match, index) => ({ chat, match, first: index === 0 })) : [{ chat }]
+        return hit.matches.length > 0 ? hit.matches.map((match, index) => ({ chat, match, isNamed: index === 0 })) : [{ chat }]
       }) },
     ]
   } else {
     groups = groupByProject((chats ?? []).filter(inProject), projects)
   }
   const error = search.error || listError
-  // The recent chats' previews are read ahead, so hovering shows them at once
   useEffect(() => (chats ? prefetchChatPreviews([...chats].sort(newestFirst)) : undefined), [chats])
   const loading = words.length > 0 ? search.hits === null : chats === null
   const rowState = chats === null || loading ? "loading" : search.error ? "failed" : "complete"
@@ -128,10 +122,10 @@ function ChatPickerPanel({ onOpenChat, onClose }: { onOpenChat: OpenChat; onClos
       : undefined}
     onKeyDown={(event) => filter.onKeyDown(event)}
     emptyText={loading ? (words.length > 0 ? "Searching…" : "Loading…") : "No chats"}
-    renderItem={(entry) => <ChatRow entry={entry} query={trimmed} now={now} />}
+    renderItem={(entry) => <ChatRow entry={entry} query={search.query} now={now} />}
     renderPreview={(entry) => <ChatPreview chat={entry.chat} />}
     onPick={({ chat, match }) => {
-      if (match) onOpenChat(chat.historyFile, match.qaIndex, { query: trimmed, role: match.role, ordinal: match.ordinal })
+      if (match) onOpenChat(chat.historyFile, match.qaIndex, { query: search.query, role: match.role, ordinal: match.ordinal })
       else onOpenChat(chat.historyFile)
       return true
     }}

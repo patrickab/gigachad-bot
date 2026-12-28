@@ -6,7 +6,6 @@ import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import type { ArchitectureElement } from "@/lib/domain/architecture"
 import { ArchitectureButton } from "./ArchitectureMenu"
 
-/** Asks whether elements just removed from a saved view should leave the model too; Enter and Escape come from `useRemoveFromViewOffer`. */
 export function RemoveReferenceDialog({ elements, onAnswer }: {
   elements: ArchitectureElement[]
   onAnswer: (remove: boolean) => void
