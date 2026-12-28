@@ -1,8 +1,8 @@
 # `src/lib/machine_sync`
 
-Keeps the user's machines in step (logins, settings, usage) and chooses a machine for a job.
+Keeps the user's machines in step, manages the Claude accounts Pi uses and chooses a machine for a job.
 
-The user runs the app on several hosts of one private network. This package exchanges between them what should be the same or counted together, and manages which machines' compute may be used.
+The user runs the app on several hosts of one private network. This package exchanges between them what should be the same or counted together, such as logins, settings, API keys and token usage, and manages which machines' compute may be used. It also manages the owner's Claude subscriptions: when the one Pi uses reaches its limit, Pi is moved to another, and only when none has room does a call get an API key.
 
 ## Parent
 

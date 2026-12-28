@@ -1,6 +1,6 @@
 # `src/lib/host_files/host_access.py`
 
-Decides which host files privileged logins may open outside their mounted folders: the home directory minus secrets.
+Decides which host files privileged logins may open outside their mounted folders: all but secrets and system folders.
 
 Some logins may already run commands as the host user. For them this is no confinement: it keeps credentials, the app's own included, from being handed out through the file APIs. It also lets such a login browse the host's folders to pick one to mount.
 
@@ -8,12 +8,14 @@ Consumes:
 - Paths already resolved by the caller; symlinks are not followed in the check itself
 
 Provides:
-- A yes/no answer whether a path is a credential store or may be opened
-- The linked git worktree that holds a path
+- A yes/no answer whether a path is a credential store
+- A yes/no answer whether host access may open a path
+- The linked git worktree or submodule that holds a path
 - The subfolders of any host folder, for picking a new mount
 
 Invariants:
-- The may-be-opened answer is yes only inside the home directory and outside its credential stores; the linked worktree lookup applies neither limit, and diff views admit such a worktree anywhere on the host
+- The may-be-opened answer is no for credential stores and for `/proc`, `/sys`, `/dev` and `/run` except `/run/media`; it is not limited to the home directory
+- The worktree or submodule lookup applies neither limit
 
 Facts:
 - Secrets are recognized by a fixed list of names; a new token file of the app or credential file of a tool is readable until it is added here
@@ -22,7 +24,7 @@ Facts:
 - Folder names match case-sensitively, file names in lower case
 - Every `.env` and `.env.*` file counts as a secret, example files included
 - Folder browsing covers the whole host and does not apply the secret check
-- The worktree lookup only checks for a `gitdir:` pointer, so a submodule is accepted as well
+- The worktree lookup only checks for a `gitdir:` pointer, which is why it accepts submodules
 
 ## Directory
 
