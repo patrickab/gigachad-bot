@@ -194,6 +194,29 @@ def test_open_pages_hear_of_watched_files_the_server_and_edits(folder, project):
     with_host(use)
 
 
+def test_a_page_that_fails_to_take_an_event_keeps_it_from_no_other(folder, project):
+    async def use(host):
+        failed: list[str] = []
+        heard: asyncio.Queue[str] = asyncio.Queue()
+
+        def page_listener():
+            async def listener(event):
+                # Pages are told in no fixed order, so whichever is told first fails
+                if not failed:
+                    failed.append(event)
+                    raise ConnectionError("the page is gone")
+                heard.put_nowait(event)
+
+            return listener
+
+        async with host.page(lab(), project, page_listener()), host.page(lab(), project, page_listener()):
+            await host.call(lab(), project, "note", {"text": "x"})
+            assert await asyncio.wait_for(heard.get(), EVENT_TIMEOUT_SECONDS) == "changed"
+            assert failed == ["changed"]
+
+    with_host(use)
+
+
 def test_the_server_stops_once_unused(folder, project, monkeypatch):
     monkeypatch.setattr(plugins, "IDLE_SECONDS", 0.1)
 
@@ -376,7 +399,6 @@ def test_the_routes_use_the_service_and_close_the_page_when_it_ends(service, fol
 
 
 def test_the_projects_packages_win_over_the_backends_modules(folder, project):
-    """`jupyter.py` and `plugins.py` also exist next to the runner."""
     assert (HOST_PROGRAMS / "jupyter.py").is_file()
     (project / "jupyter.py").write_text("Repo = 'the project'")
     (folder / "server.py").write_text(
