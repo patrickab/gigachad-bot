@@ -174,8 +174,6 @@ export type ThreadContextFold = {
   toItemId: string
   summary: string
   freedTokens: number | null
-  /** True when `freedTokens` was converted from characters, not counted by the harness. */
-  freedTokensEstimated?: boolean
   title?: string
   /** Decisions and user constraints kept verbatim, oldest first. */
   ledger?: string[]
@@ -199,7 +197,7 @@ export type ThreadItem = ItemBase & (
   /** The harness folded the items `fromItemId` to `toItemId` (inclusive) into `summary`. */
   | ({ kind: "contextFolded" } & ThreadContextFold)
   /** The harness pruned the outputs of the tool calls `callIds` from its context. */
-  | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null; freedTokensEstimated?: boolean }
+  | { kind: "contextPruned"; callIds: string[]; summary: string; freedTokens: number | null }
   /** Context given to the agent by someone other than the user; `processExit`: the ended process's output part paired with it. */
   | ({ kind: "contextInjected"; processExit?: ProcessExit } & Omit<InjectedContext, "react">)
   /** A harness-specific item passed through, e.g. Pi's `custom/<customType>` extension messages. */

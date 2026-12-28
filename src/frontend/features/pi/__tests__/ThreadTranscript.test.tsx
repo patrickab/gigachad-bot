@@ -149,7 +149,7 @@ describe("ThreadTranscript UI parts", () => {
 
 /** A fold of turns `fromTurn` to `toTurn` (0-based) of `history`. */
 function fold(title: string, fromTurn: number, toTurn: number, children: ThreadContextFold[] = []): ThreadContextFold {
-  return { fromItemId: `u${fromTurn}`, toItemId: `a${toTurn}`, summary: `${title} summary`, freedTokens: 900, freedTokensEstimated: true, title, ledger: [`${title} decision`], children }
+  return { fromItemId: `u${fromTurn}`, toItemId: `a${toTurn}`, summary: `${title} summary`, freedTokens: 900, title, ledger: [`${title} decision`], children }
 }
 
 const foldItem = (itemId: string, contextFold: ThreadContextFold): ThreadItem => ({ kind: "contextFolded", itemId, ...contextFold })
@@ -194,7 +194,7 @@ describe("folded context", () => {
   })
 
   it("shows the context before and after, estimating the freed tokens from the folded items when the harness reports none", () => {
-    const unmeasured = { ...fold("Setup", 0, 0), freedTokens: null, freedTokensEstimated: undefined, summary: "", ledger: [] }
+    const unmeasured = { ...fold("Setup", 0, 0), freedTokens: null, summary: "", ledger: [] }
     const longHistory: ThreadItem[] = [
       { kind: "user", itemId: "u0", text: "x".repeat(4000), images: [], contextLabels: [] },
       { kind: "assistant", itemId: "a0", text: "y".repeat(4000) },

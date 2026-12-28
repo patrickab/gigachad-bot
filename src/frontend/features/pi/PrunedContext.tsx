@@ -1,13 +1,14 @@
 // Pruned context: tool calls a harness replaced by a summary in what the model sees. A pruned call is hidden in its answer while
-// its summary row is closed, and shown boxed in its place while the row is open.
+// its summary row is closed, and shown boxed in its place while the row is open. Also holds the fold-out row that folded, injected
+// and pruned context share.
 "use client"
 
 import { createContext, useContext, useMemo, useSyncExternalStore, type ReactNode } from "react"
-import { ArrowUp, ChevronRight, Scissors } from "lucide-react"
+import { ArrowUp, ChevronRight, Scissors, type LucideIcon } from "lucide-react"
 import { Collapse } from "@/components/ui/Collapse"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
 import type { ThreadItem } from "@/lib/client"
-import { formatCount } from "@/lib/utils"
+import { cn, formatCount } from "@/lib/utils"
 
 export type PrunedItem = Extract<ThreadItem, { kind: "contextPruned" }>
 
@@ -26,7 +27,6 @@ export interface PrunedSummaryInfo {
   /** The id of its first call still in the transcript. */
   firstCall?: string
   freedTokens: number | null
-  freedTokensEstimated: boolean
   /** Characters taken out of the context: the calls minus what is kept. */
   freedChars: number
   /** Characters the model still gets in their place: the summary and the stubs. */
@@ -93,7 +93,6 @@ export function prunedIndex(turns: readonly { items: readonly ThreadItem[] }[]):
       answerCount: new Set(present.map((callId) => turnIndexByCall.get(callId))).size,
       firstCall: present[0],
       freedTokens: summary.freedTokens,
-      freedTokensEstimated: summary.freedTokensEstimated === true,
       freedChars: sentChars - keptChars,
       keptChars,
     })
@@ -204,6 +203,44 @@ export function holdInPlace(element: HTMLElement) {
   requestAnimationFrame(step)
 }
 
+interface ContextRowProps {
+  icon: LucideIcon
+  label: string
+  open: boolean
+  onToggle: () => void
+  /** What the row folds out; null leaves a plain line without a toggle. */
+  children: ReactNode
+}
+
+/** The dashed one-line row of context the harness changed or someone gave the agent, opening in place to its content. */
+export function ContextRow({ icon: Icon, label, open, onToggle, children }: ContextRowProps) {
+  const lineClass = "flex max-w-full items-center gap-1.5 rounded px-1 py-0.5 text-left"
+  const icon = <Icon size={12} aria-hidden="true" className="shrink-0" />
+  const text = <span className="truncate">{label}</span>
+  return (
+    <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted">
+      {children === null ? <div className={lineClass}>{icon}{text}</div> : (
+        <>
+          <button
+            type="button"
+            aria-expanded={open}
+            onClick={(event) => {
+              holdInPlace(event.currentTarget)
+              onToggle()
+            }}
+            className={cn(lineClass, "hover:text-ink")}
+          >
+            {icon}
+            <ChevronRight size={12} aria-hidden="true" className={cn("shrink-0 transition-transform", open && "rotate-90")} />
+            {text}
+          </button>
+          <Collapse open={open}><div className="mt-1 pl-5">{children}</div></Collapse>
+        </>
+      )}
+    </div>
+  )
+}
+
 /** The row where a prune ran: open, it shows the summary with a jump to its calls. */
 export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
   const store = useContext(PrunedContext)
@@ -213,42 +250,25 @@ export function PrunedSummaryRow({ item }: { item: PrunedItem }) {
   // The index has this summary only after its first frame
   const shown: PrunedSummaryInfo = indexed ?? {
     text: item.summary, callCount: item.callIds.length, answerCount: 0,
-    freedTokens: item.freedTokens, freedTokensEstimated: item.freedTokensEstimated === true, freedChars: 0,
+    freedTokens: item.freedTokens, freedChars: 0,
     keptChars: item.summary.length + item.callIds.length * STUB_CHARS,
   }
   const tokens = contextTokensLabel(shown.freedTokens, shown.freedChars, shown.keptChars)
   const label = ["Pruned context", `${shown.callCount} tool call${shown.callCount === 1 ? "" : "s"}`, tokens].filter(Boolean).join(" · ")
   return (
-    <div className="my-2 border-y border-dashed border-divider py-1 text-xs text-ink-muted" data-pruned-summary={key}>
-      <button
-        type="button"
-        aria-expanded={open}
-        onClick={(event) => {
-          holdInPlace(event.currentTarget)
-          store.toggle(key)
-        }}
-        className="flex items-center gap-1.5 rounded px-1 py-0.5 hover:text-ink"
-      >
-        <Scissors size={12} aria-hidden="true" />
-        <ChevronRight size={12} aria-hidden="true" className={open ? "rotate-90 transition-transform" : "transition-transform"} />
-        {label}
-      </button>
-      <Collapse open={open}>
-        <div className="mt-1 pl-5">
-          {shown.text && <div className="text-ink-muted"><LaTeXMarkdown content={shown.text} /></div>}
-          {shown.firstCall && (
-            <button
-              type="button"
-              onClick={() => store.reveal(shown.firstCall!)}
-              className="mt-1 flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink"
-            >
-              <ArrowUp size={12} aria-hidden="true" />
-              Show in {shown.answerCount} answer{shown.answerCount === 1 ? "" : "s"}
-            </button>
-          )}
-        </div>
-      </Collapse>
-    </div>
+    <ContextRow icon={Scissors} label={label} open={open} onToggle={() => store.toggle(key)}>
+      {shown.text && <LaTeXMarkdown content={shown.text} />}
+      {shown.firstCall && (
+        <button
+          type="button"
+          onClick={() => store.reveal(shown.firstCall!)}
+          className="mt-1 flex items-center gap-1 rounded px-1 py-0.5 hover:text-ink"
+        >
+          <ArrowUp size={12} aria-hidden="true" />
+          Show in {shown.answerCount} answer{shown.answerCount === 1 ? "" : "s"}
+        </button>
+      )}
+    </ContextRow>
   )
 }
 
