@@ -4,6 +4,8 @@
   review, so a round is recorded as it starts and ends (`lib.threads.thread_workspaces`, `lib.threads.workspace_follow_ups`)
 - The agent reports per finding whether it fixed or rejected it (its tool `report_fixes`, `record_fix`). Findings are numbered
   from 1 in the order the reviewer gave them, which is how the agent is told them
+- A review that failed judged nothing: its round keeps the reason, without a verdict and findings
+- A round's findings are stored as objects; those of older rounds are lines, read by `WorkspaceFinding.of_line`
 - `shown_rounds` answers them for the UI. It never waits for a summary: the first call for a round without one has the cheap
   model write it (`lib.model_access.genai_host.ask_cheap_model`), a later one carries it
   - It is stored with the round. Without an answer of the model a call after `RETRY_SECONDS` asks again
@@ -25,6 +27,7 @@ from psycopg.rows import dict_row
 from psycopg.types.json import Jsonb
 from pydantic import BaseModel
 
+from lib.factory_client.factory_workspaces import WorkspaceFinding
 from lib.foundation.upstream import UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.model_access import genai_host
 
@@ -36,8 +39,6 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 RETRY_SECONDS = 300.0
-Severity = Literal["blocker", "major", "minor"]
-_FINDING = re.compile(r"^(?P<place>\S+?(?::\d+(?:-\d+)?)?) (?P<severity>blocker|major|minor): (?P<text>.+)$", re.DOTALL)
 # A finding's number stands alone or before its problem's label: a numbered consequence is none
 _NUMBER_LINE = re.compile(r"^\**(\d+)\**[.:)]\**\s*((?:\**problem\b.*)?)$", re.IGNORECASE)
 _LABEL_LINE = re.compile(r"^\**(summary|problem|implications?)\**:\**\s*(.*)$", re.IGNORECASE)
@@ -67,16 +68,9 @@ class NoReviewToAnswer(Exception):
     """The workspace has no ended review with findings, or not the ones the agent names."""
 
 
-class ReviewFinding(BaseModel):
-    """One finding.
+class ReviewFinding(WorkspaceFinding):
+    """One finding; `problem` and `implications` are it in short, None and empty until the cheap model wrote them."""
 
-    - `place`: file with its line
-    - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
-    """
-
-    severity: Severity | None
-    place: str | None
-    text: str
     problem: str | None
     implications: list[str]
 
@@ -97,7 +91,7 @@ class ReviewFix(BaseModel):
 class ReviewRound(BaseModel):
     """One review with the fix that followed it.
 
-    - `state`: `failed` when the review broke off
+    - `state`: `failed` when the review judged nothing; `failure` says why, None when it broke off without a reason
     - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
     - `fix`: None until the agent reported it, for good when it never does
     - Times are None for a review of before rounds were recorded
@@ -108,6 +102,7 @@ class ReviewRound(BaseModel):
     verdict: Literal["approve", "changes"] | None
     started_at: str | None
     ended_at: str | None
+    failure: str | None = None
     summary: str | None = None
     is_summarizing: bool = False
     findings: list[ReviewFinding]
@@ -156,12 +151,14 @@ def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> N
 
 def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview | None) -> None:
     """The latest round ended with *review*, None when it broke off; nothing when its end is recorded already."""
-    verdict, findings = (None, []) if review is None else (review.verdict, review.findings)
+    verdict, findings, failure = (None, [], None) if review is None else (review.verdict, review.findings, review.failure)
+    stored_findings = Jsonb([finding.model_dump(mode="json") for finding in findings])
     with pool.connection() as connection:
         connection.execute(
-            "UPDATE workspace_reviews SET ended_at = now(), verdict = %s, findings = %s WHERE workspace_id = %s AND ended_at IS NULL"
+            "UPDATE workspace_reviews SET ended_at = now(), verdict = %s, findings = %s, failure = %s"
+            " WHERE workspace_id = %s AND ended_at IS NULL"
             " AND number = (SELECT max(number) FROM workspace_reviews WHERE workspace_id = %s)",
-            (verdict, Jsonb(findings), workspace_id, workspace_id),
+            (verdict, stored_findings, failure, workspace_id, workspace_id),
         )
 
 
@@ -198,7 +195,7 @@ def _rows(pool: ConnectionPool, workspace_id: str) -> list[dict]:
 
 
 def _shown_round(pool: ConnectionPool, row: dict, *, is_last: bool) -> ReviewRound:
-    findings: list[str] = row["findings"]
+    findings = _stored_findings(row)
     digest = _stored_digest(row)
     key = (row["workspace_id"], row["number"])
     if digest is None and findings:
@@ -210,12 +207,22 @@ def _shown_round(pool: ConnectionPool, row: dict, *, is_last: bool) -> ReviewRou
         verdict=row["verdict"],
         started_at=row["started_at"].isoformat(),
         ended_at=row["ended_at"] and row["ended_at"].isoformat(),
+        failure=row["failure"],
         summary=None if digest is None else digest.summary,
         is_summarizing=key in _writing,
-        findings=_parsed_all(findings, digest),
+        findings=_shown_findings(findings, digest),
         fix=row["fix"] and ReviewFix.model_validate(row["fix"]),
         fixed_at=row["fixed_at"] and row["fixed_at"].isoformat(),
     )
+
+
+def _stored_findings(row: dict) -> list[WorkspaceFinding]:
+    return [
+        WorkspaceFinding.of_line(stored, position, str(row["number"]))
+        if isinstance(stored, str)
+        else WorkspaceFinding.model_validate(stored)
+        for position, stored in enumerate(row["findings"], 1)
+    ]
 
 
 def _stored_digest(row: dict) -> _Digest | None:
@@ -225,7 +232,7 @@ def _stored_digest(row: dict) -> _Digest | None:
 
 def _unrecorded_round(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview) -> ReviewRound:
     digested, digest = _unrecorded_digests.get(workspace_id, ([], None))
-    if digested != review.findings:
+    if digested != [finding.text for finding in review.findings]:
         digest = None
     key = (workspace_id, _UNRECORDED)
     if digest is None and review.verdict and review.findings:
@@ -236,28 +243,28 @@ def _unrecorded_round(pool: ConnectionPool, workspace_id: str, review: Workspace
         verdict=review.verdict,
         started_at=None,
         ended_at=None,
+        failure=review.failure,
         summary=None if digest is None else digest.summary,
         is_summarizing=key in _writing,
-        findings=_parsed_all(review.findings, digest),
+        findings=_shown_findings(review.findings, digest),
     )
 
 
-def _parsed_all(findings: list[str], digest: _Digest | None) -> list[ReviewFinding]:
-    return [_parsed(text, None if digest is None else digest.findings.get(number)) for number, text in enumerate(findings, 1)]
+def _shown_findings(findings: list[WorkspaceFinding], digest: _Digest | None) -> list[ReviewFinding]:
+    """The *findings* with their short versions, as far as *digest* has them."""
+    short_versions = {} if digest is None else digest.findings
+    return [_shown_finding(finding, short_versions.get(number)) for number, finding in enumerate(findings, 1)]
 
 
-def _parsed(finding: str, short: _ShortFinding | None) -> ReviewFinding:
-    """The reviewer writes `path:line severity: text`; anything else is shown as it is."""
-    match = _FINDING.match(finding)
-    parts = {"severity": None, "place": None, "text": finding} if match is None else match.groupdict()
+def _shown_finding(finding: WorkspaceFinding, short: _ShortFinding | None) -> ReviewFinding:
     shortened = {"problem": None, "implications": []} if short is None else short.model_dump()
-    return ReviewFinding.model_validate({**parts, **shortened})
+    return ReviewFinding.model_validate(finding.model_dump() | shortened)
 
 
-def _write_digest_once(pool: ConnectionPool, key: tuple[str, int], findings: list[str]) -> None:
+def _write_digest_once(pool: ConnectionPool, key: tuple[str, int], findings: list[WorkspaceFinding]) -> None:
     if key in _writing or time.monotonic() - _failed_at.get(key, -RETRY_SECONDS) < RETRY_SECONDS:
         return
-    _writing[key] = asyncio.create_task(_write_digest(pool, key, findings))
+    _writing[key] = asyncio.create_task(_write_digest(pool, key, [finding.text for finding in findings]))
 
 
 async def _write_digest(pool: ConnectionPool, key: tuple[str, int], findings: list[str]) -> None:

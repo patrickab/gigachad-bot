@@ -40,8 +40,6 @@ function reviewNote({ state, verdict, findings }: ReviewRound): string {
     const count = findings.filter((finding) => finding.severity === severity).length
     return count > 0 ? [`${count} ${severity}`] : []
   })
-  const unrated = findings.filter((finding) => finding.severity === null).length
-  if (unrated > 0) counts.push(`${unrated} ${counts.length > 0 ? "other" : unrated === 1 ? "finding" : "findings"}`)
   if (verdict === "approve") return ["Approved", ...counts].join(", ")
   return counts.join(", ") || "Changes requested"
 }
