@@ -358,6 +358,65 @@ def test_a_move_with_an_unreadable_branch_is_refused(client, data_store, is_alre
     assert_move_is_refused(client, data_store)
 
 
+def test_a_merge_with_an_unreadable_sub_branch_is_refused(chats, data_store) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    grandchild = chats.branch(child, 1)["child_file"]
+    make_unreadable(data_store, grandchild)
+    before = chat_documents(data_store)
+
+    with pytest.raises(ValueError, match="cannot be read"):
+        chats.merge(child)
+
+    assert chat_documents(data_store) == before
+
+
+@pytest.fixture
+def before_next_read(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[str, Callable[[], object]], None]:
+    """Has another device act once, right before the next read of one chat."""
+    waiting: dict[str, Callable[[], object]] = {}
+    read_bytes = data_store.read_bytes
+
+    def read_after_waiting(key: str) -> object:
+        if action := waiting.pop(key, None):
+            action()
+        return read_bytes(key)
+
+    monkeypatch.setattr(data_store, "read_bytes", read_after_waiting)
+    return lambda filename, action: waiting.update({f"chat/{filename}": action})
+
+
+def delete_elsewhere(data_store: PostgresDataStore, filename: str) -> Callable[[], object]:
+    return lambda: ChatStore(data_store=data_store).delete(filename)
+
+
+def test_a_merge_passes_over_a_sub_branch_deleted_meanwhile(chats, data_store, before_next_read) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    grandchild = chats.branch(child, 1)["child_file"]
+    before_next_read(grandchild, delete_elsewhere(data_store, grandchild))
+
+    chats.merge(child)
+
+    assert chats.list_histories()["files"] == [ROOT]
+
+
+def test_a_move_of_a_chat_deleted_meanwhile_finds_nothing(chats, data_store, before_next_read) -> None:
+    before_next_read(ROOT, delete_elsewhere(data_store, ROOT))
+
+    with pytest.raises(FileNotFoundError):
+        chats.move(ROOT, SLUG)
+
+    assert chats.list_all() == []
+
+
+def test_a_move_goes_on_without_a_branch_deleted_meanwhile(chats, data_store, before_next_read) -> None:
+    deleted, kept = (chats.branch(ROOT, index)["child_file"] for index in (0, 1))
+    before_next_read(deleted, delete_elsewhere(data_store, deleted))
+
+    chats.move(ROOT, SLUG)
+
+    assert {listed["historyFile"] for listed in chats.list_all()} == {f"{SLUG}/{ROOT}", f"{SLUG}/{kept}"}
+
+
 @pytest.mark.parametrize("delete", [ChatStore.delete, ChatStore.cascade_delete])
 def test_an_unreadable_chat_can_be_deleted(chats, data_store, delete) -> None:
     make_unreadable(data_store, ROOT)

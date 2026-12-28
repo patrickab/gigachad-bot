@@ -131,6 +131,12 @@ class ChatStore:
     def _unreadable(self, key: str) -> ValueError:
         return ValueError(f"The stored chat {self._rel(key)} cannot be read and was left unchanged")
 
+    def _move_refusal(self, txn: ChatTxn, key: str) -> Exception:
+        """Why a move stops at the chat *key* that *txn* could not read: deleted meanwhile is a conflict, else unreadable."""
+        if txn.expected.get(key) == ABSENT:
+            return StorageConflictError(f"{key} was deleted on another device")
+        return self._unreadable(key)
+
     def _find(self, chat_id: str) -> str | None:
         if self._chat_id_index is None:
             self._chat_id_index = {}
@@ -304,7 +310,7 @@ class ChatStore:
         txn = ChatTxn()
         chat = self._read_for(txn, src)
         if chat is None:
-            raise self._unreadable(src)
+            raise self._move_refusal(txn, src)
         if target_dir and not self._docs.exists(f"{self._key(target_dir)}/{PROJECT_JSON}"):
             raise ValueError(f"'{target_dir}' is not a project")
         dst_dir = self._key(target_dir) if target_dir else CHAT
@@ -312,7 +318,7 @@ class ChatStore:
         if chat.parent_id is None and chat.children:
             for child_key, child in self._descendants(txn, chat).items():
                 if child is None:
-                    raise self._unreadable(child_key)
+                    raise self._move_refusal(txn, child_key)
                 is_already_there = f"{dst_dir}/{PurePosixPath(child_key).name}" == child_key
                 if is_already_there:
                     txn.writes[child_key] = _build_payload(child.as_dict())
@@ -386,6 +392,7 @@ class ChatStore:
 
         - The parent keeps its messages and gains the branch's from where the two histories differ
         - Raises ParentDiverged when the parent went on after the branch point
+        - Raises ValueError and changes nothing when a chat it would rewrite cannot be read
         """
         return self._on_stored_chats(lambda: self._merge(child_file, released))
 
@@ -420,6 +427,8 @@ class ChatStore:
         for sub_ref in child.children:
             sub_key = self._find(sub_ref.get("chat_id", ""))
             sub = self._read_for(txn, sub_key) if sub_key else None
+            if sub_key and sub is None and txn.expected.get(sub_key) != ABSENT:
+                raise self._unreadable(sub_key)
             if sub:
                 sub_idx = sub_ref.get("branch_message_idx", 0)
                 if sub_idx >= shared_pairs:
