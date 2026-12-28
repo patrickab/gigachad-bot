@@ -99,9 +99,9 @@ type ReadOnlyRole = "reviewer" | "orchestrator" | "architect" | "planner" | "sco
 const ONE_RUN_ROLES: ReadonlySet<ReadOnlyRole> = new Set(["scout", "explainer", "reviewer", "architect", "planner", "committer"]);
 
 /**
- * What a run hands over. `apply` takes an accepted value; it refuses by throwing a `FactoryError`, whose text the thread
- * is told, and gets the same id again only when its process died meanwhile. `check` is the receiver's check of a text
- * answer; a call of the contract's tool is checked by the tool.
+ * What a run hands over. `apply` takes an accepted value once per id and refuses by throwing a `FactoryError`, which the
+ * thread is told; a dead process's hand-over is read with `readHandOver` before launching again. `check` is the
+ * receiver's check of a text answer; a call of the contract's tool is checked by the tool.
  */
 export type RoleHandOver = TurnHandOver<unknown> & { check?: HandOverCheck<unknown>; apply?: (value: unknown, id: HandOverId) => Awaitable<void> };
 

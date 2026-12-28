@@ -221,23 +221,33 @@ describe("role children in reading folders", () => {
   const reviewerRow: RoleRow = ROLES.reviewer;
   afterEach(() => delete reviewerRow.findingCategories);
 
-  /** A reviewer thread whose row of `ROLES` declares `categories`, which none of the factory's does. */
-  const startWithRoleCategories = async (categories: Record<string, string>) => {
-    reviewerRow.findingCategories = categories;
-    return startThread(await agentEngine(() => {}), {
-      roleFile: await loadThreadRole("reviewer"),
-      agentRole: "reviewer",
+  const startRoleThread = async (role: "reviewer" | "planner") =>
+    startThread(await agentEngine(() => {}), {
+      roleFile: await loadThreadRole(role),
+      agentRole: role,
       agent: REVIEWER,
       systemPrompt: "",
-      message: "review it",
-      title: "reviewer:w1",
+      message: "start",
+      title: `${role}:w1`,
       session: { dir: join(caseDir, "reviews"), id: "wave-session" },
-      record: { role: "reviewer", systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
+      record: { role, systemPrompt: "", values: {}, startedAt: Date.now(), workspace: repo },
       hooks: {},
       onEngineWait: () => {},
       cancelled: () => false,
     });
+
+  /** A reviewer thread whose row of `ROLES` declares `categories`, which none of the factory's does. */
+  const startWithRoleCategories = async (categories: Record<string, string>) => {
+    reviewerRow.findingCategories = categories;
+    return startRoleThread("reviewer");
   };
+
+  test("a started thread's record holds the contracts of its granted hand-over tools", async () => {
+    const run = await startRoleThread("planner");
+    const record = await readThreadRecord(run!.session.id);
+    await run!.handoff.catch(() => {});
+    expect(record?.contracts?.map(({ name }) => name)).toEqual([PLANNER_DONE.name]);
+  });
 
   test("the thread record holds the repository's categories with its role's", async () => {
     commitCategories();
