@@ -57,7 +57,7 @@ export function ownAgentSource(options: OwnAgentSourceOptions = {}): AgentSource
       if (ref.version !== undefined) return null;
       try {
         const skill = await readSkill(ref.name, options.skillLibrary);
-        return { name: skill.name, path: skill.directory };
+        return { path: skill.directory };
       } catch (error) {
         if (error instanceof EngineError && error.code === "not_found") return null;
         throw error;

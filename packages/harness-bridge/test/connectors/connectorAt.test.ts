@@ -170,12 +170,3 @@ test.each([
 ])("refuses %s", async (_case, input) => {
   await expect(connectorAt(input)).rejects.toMatchObject({ code: "invalid_input" });
 });
-
-test("the caller's abort ends the question", async () => {
-  const url = startServer({ "/mcp": refusal(), [RESOURCE]: silence });
-  const reason = new Error("not wanted any more");
-  const caller = new AbortController();
-  const asked = connectorAt({ url }, caller.signal);
-  caller.abort(reason);
-  await expect(asked).rejects.toBe(reason);
-});

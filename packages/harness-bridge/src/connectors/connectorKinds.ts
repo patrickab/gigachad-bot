@@ -19,12 +19,12 @@ type LoginState = Login["state"] | "open" | "unreadable";
 type ServerOrIssue = { server: McpServer } | { issue: AgentIssue };
 type ServerQuestion = { isOpen: boolean; askAgainAt: number; answeredOrWaited: Promise<void> };
 
-/** Make them once per process: they remember which servers need no login. Of several sources, the first with a name wins. */
-export function connectorKinds(options: { sources: readonly ConnectorSource[]; logins: ConnectorLogins }): {
+/** Make them once per process: they remember which servers need no login. */
+export function connectorKinds(options: { source: ConnectorSource; logins: ConnectorLogins }): {
   layerKind: LayerKind;
   loginKind: LoginKind;
 } {
-  const { sources, logins } = options;
+  const { source, logins } = options;
   const isOpenServer = openServerMemory();
 
   async function loginState(connector: Connector): Promise<LoginState> {
@@ -41,7 +41,7 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
   }
 
   async function serverOrIssue(ref: LayerRef): Promise<ServerOrIssue> {
-    const connector = await findConnector(ref, sources);
+    const connector = await source.findConnector(ref);
     if (connector === null) {
       const text = `The connector "${ref.name}" is not available, so the agent runs without it.`;
       return { issue: { kind: "missing", layer: LAYER, name: ref.name, text } };
@@ -54,12 +54,12 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
       const text = `The login of ${connector.label} could not be read, so the agent runs without it.`;
       return { issue: missingIssue(connector, text) };
     }
-    const current = await findConnector({ name: connector.name }, sources);
+    const current = await source.findConnector({ name: connector.name });
     return { issue: withheldIssue(connector, state, current) };
   }
 
   async function connectorWithLogin(name: string): Promise<Connector | null> {
-    const connector = await findConnector({ name }, sources);
+    const connector = await source.findConnector({ name });
     return connector !== null && hasLogin(connector) ? connector : null;
   }
 
@@ -77,7 +77,7 @@ export function connectorKinds(options: { sources: readonly ConnectorSource[]; l
   const loginKind: LoginKind = {
     kind: LOGIN,
     async list() {
-      const connectors = (await currentConnectors(sources)).filter(hasLogin);
+      const connectors = (await source.listConnectors()).filter(hasLogin);
       return Promise.all(connectors.map(async (connector) => loginOf(connector, await loginState(connector))));
     },
     async signIn(name, _method, interaction) {
@@ -111,20 +111,6 @@ function parseConnectorRefs(value: Json, problems: string[]): LayerRef[] {
 function isConnectorRef(value: Json): boolean {
   if (!isPlainObject(value)) return false;
   return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
-}
-
-async function findConnector(ref: LayerRef, sources: readonly ConnectorSource[]): Promise<Connector | null> {
-  for (const source of sources) {
-    const connector = await source.findConnector(ref);
-    if (connector !== null) return connector;
-  }
-  return null;
-}
-
-async function currentConnectors(sources: readonly ConnectorSource[]): Promise<Connector[]> {
-  const connectors = (await Promise.all(sources.map((source) => source.listConnectors()))).flat();
-  const firstOfName = (name: string) => connectors.find((connector) => isSameConnectorName(connector.name, name));
-  return connectors.filter((connector) => firstOfName(connector.name) === connector);
 }
 
 function hasLogin({ signIn }: Connector): boolean {

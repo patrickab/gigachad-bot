@@ -53,7 +53,7 @@ async function startWithAgentNamingTracker() {
     send: async () => "turn-1",
   } as unknown as Engine;
 
-  const connectors = connectorKinds({ sources: [library], logins: piConnectorLogins({ agentDir: temporaryFolder() }) });
+  const connectors = connectorKinds({ source: library, logins: piConnectorLogins({ agentDir: temporaryFolder() }) });
   const bridge = createEngineBridge({
     connect: async () => engine,
     rolesDirectory,

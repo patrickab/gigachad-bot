@@ -33,7 +33,7 @@ export type ConnectorSignIn =
 
 /** Where defined connectors come from. */
 export type ConnectorSource = {
-  /** The current version of each. */
+  /** The current version of each, one per name. */
   listConnectors(): Promise<Connector[]>;
   /** null: unknown. A given version stays readable after an update or a removal. */
   findConnector(ref: { name: string; version?: string }): Promise<Connector | null>;

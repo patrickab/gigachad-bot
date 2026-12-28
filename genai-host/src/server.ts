@@ -183,7 +183,7 @@ if (import.meta.main) {
   const factoryGrants = createFactoryGrants(callFactoryCli, join(dirname(toolsStatePath), FACTORY_GRANTS_FILE));
   const configVersions = configVersionStore(join(dirname(toolsStatePath), CONFIG_VERSIONS_FILE));
   // One call: the agents' layer and the logins share what they learn about servers that need no login
-  const connectors = connectorKinds({ sources: [library], logins: piConnectorLogins() });
+  const connectors = connectorKinds({ source: library, logins: piConnectorLogins() });
   const engine = createEngineBridge({ factoryGrants, configVersions, connectorLayer: connectors.layerKind, perfInstance });
   let health: Health;
   let tools: ToolHost;
