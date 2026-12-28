@@ -39,14 +39,23 @@ class MachineSettings:
 
 def machine_settings() -> MachineSettings:
     """Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`."""
-    answer = subprocess.run([READER, "--json"], capture_output=True, text=True, check=False)
+    entries = json.loads(_ask_reader("--json"))
+    return MachineSettings(**{_snake_case(entry): setting["value"] for entry, setting in entries.items()})
+
+
+def is_machine_scarce() -> bool:
+    """Whether CPU or memory is scarce now; raises as `machine_settings` does."""
+    return json.loads(_ask_reader("scarce"))
+
+
+def _ask_reader(argument: str) -> str:
+    answer = subprocess.run([READER, argument], capture_output=True, text=True, check=False)
     reason = answer.stderr.strip()
     if answer.returncode == REFUSED_EXIT_CODE:
         raise MachineFileError(reason)
     if answer.returncode != 0:
         raise MachineSettingsUnavailable(f"{READER} failed with exit code {answer.returncode}: {reason}")
-    entries = json.loads(answer.stdout)
-    return MachineSettings(**{_snake_case(entry): setting["value"] for entry, setting in entries.items()})
+    return answer.stdout
 
 
 def _snake_case(entry: str) -> str:

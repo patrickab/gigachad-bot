@@ -431,6 +431,39 @@ def test_a_change_of_the_explorers_units_runs_the_python_tests_that_read_them(se
     assert set(steps) == {"packages", "types", "genai-host", "python"}
 
 
+EXPLORER_ZOOM = "packages/memory-store/apps/repo-map-explorer/page/zoom.ts"
+EXPLORER_STYLES = "packages/memory-store/ts/repo_map/visualize/styles.css"
+
+
+@pytest.mark.parametrize(
+    ("path", "mode", "frontend_tests"),
+    [
+        (EXPLORER_ZOOM, "--changed", "--changed"),
+        (EXPLORER_ZOOM, "--affected", "lib/platform/__tests__/platform.test.ts"),
+        (EXPLORER_STYLES, "--changed", "every"),
+        (EXPLORER_STYLES, "--affected", "every"),
+    ],
+)
+def test_a_change_of_the_explorers_zoom_or_styles_runs_the_frontend_tests_that_read_them(
+    selected_steps, path, mode, frontend_tests
+) -> None:
+    steps = selected_steps(path, mode)
+
+    assert "vitest run" in steps["frontend"]
+    if frontend_tests == "every":
+        assert not re.search(r"--changed|\.test\.", steps["frontend"])
+    else:
+        assert frontend_tests in steps["frontend"]
+    assert re.search(r"^-- packages/memory-store$", steps["packages"], re.M)
+
+
+def test_a_change_of_the_explorers_zoom_checks_the_frontend_that_compiles_against_it(selected_steps) -> None:
+    steps = selected_steps(EXPLORER_ZOOM, "--changed", "types")
+
+    checked = next(line for line in steps["types"].splitlines() if line.startswith("checked: "))
+    assert "frontend" in checked.split()
+
+
 # More than a summary holds.
 MANY_ERRORS = 60
 

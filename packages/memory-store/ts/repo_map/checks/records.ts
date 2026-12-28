@@ -1,15 +1,6 @@
 /**
- * What the map's store remembers about checks of its pages: the memory-store Log `checks.jsonl`, one item per checking scout.
- *
- * - An item is open from `recordStartedCheck` until `settleCheck` fills its `settlement` in one append, so a scout's
- *   checked pages, corrections and wrong documentation are stored together or not at all
- * - An item names the exploration its scout was started for, so that whichever run collects it knows where its findings go;
- *   the findings themselves live only there
- * - A check counts for exactly the text and source it was made on (`isChecked`): the digests hold no version, author or
- *   time, so confirming a page keeps it checked
- *   - Changing what a digest is computed from makes every page unchecked again
- * - Consumes the map's reads (ts/notes), ts/store.ts and ts/scouting/job-log.ts, which keeps the log; provides the records
- *   to the check pass
+ * Records in the map's store which scouts are checking pages and what each one checked and corrected. A check counts for
+ * exactly the text and source it was made on.
  */
 import { createHash } from "node:crypto";
 import { json, line, record } from "../../plugin-kit.ts";
@@ -61,17 +52,17 @@ export async function readPageStates(repositoryDir: string, kind: PageKind): Pro
   return states;
 }
 
-/** The noted files; one without content (missing on disk) has no source a check could compare with and is left out. */
 async function noteStates(repositoryDir: string, filePaths: readonly string[]): Promise<Map<string, PageState>> {
   const states = new Map<string, PageState>();
   for (const [path, { note, contentHash }] of await readNotes(repositoryDir, filePaths)) {
+    // A file missing on disk has no source a check could compare with
     if (note === null || contentHash === null) continue;
     states.set(path, { kind: "note", path, textDigest: digestOf(noteText(note)), sourceDigest: contentHash });
   }
   return states;
 }
 
-/** The words of a note in a fixed order. */
+// The stored digests depend on these parts and their order
 function noteText(note: FileNote): unknown[] {
   const { summary, entry = null, description, consumes, provides, invariants, state, facts } = note;
   return [summary, entry, description, consumes, provides, invariants, state, facts];

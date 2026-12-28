@@ -49,6 +49,7 @@ SECTION: dict[str, Any] = {
 }
 
 find_user_manager = app_slots._manager_environment
+ask_whether_machine_is_scarce = app_slots.is_machine_scarce
 
 
 @pytest.fixture(autouse=True)
@@ -57,7 +58,7 @@ def slots(tmp_path, monkeypatch):
     monkeypatch.setattr(app_slots, "_manager_environment", dict)
     monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 10**6)
     monkeypatch.setattr(app_slots, "_cpu_wait_percent", lambda: 0.0)
-    monkeypatch.setattr(app_slots, "_load", lambda: 0.0)
+    monkeypatch.setattr(app_slots, "is_machine_scarce", lambda: False)
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
     monkeypatch.setattr(app_slots, "PORT_RESERVE", 0)
@@ -291,16 +292,13 @@ def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the
     assert (_page(second.url), _pids()["web"]) == ("b", web)
 
 
-@pytest.mark.parametrize(("probe", "value"), [("_available_memory_mb", 19_000), ("_load", 8.1)])
-def test_a_scarce_machine_ends_apps_unused_for_5_minutes_but_never_one_in_use(
-    worktrees, monkeypatch, set_machine, probe, value,
-):
+def test_a_scarce_machine_ends_apps_unused_for_5_minutes_but_never_one_in_use(worktrees, monkeypatch, set_machine):
+    monkeypatch.setattr(app_slots, "is_machine_scarce", ask_whether_machine_is_scarce)
     a, _ = worktrees
-    set_machine(appStopBelowMb=18_000, cores=9)
+    set_machine(appStopBelowMb=0, cores=10**6)
     first = claim("main", "agent-a", a)
     _age(301)
-    set_machine(appStopBelowMb=20_000, cores=8)
-    monkeypatch.setattr(app_slots, probe, lambda: value)
+    set_machine(appStopBelowMb=10**9)  # more memory than any machine has
     assert maintain() == {}
     release("agent-a")
     assert maintain() == {}

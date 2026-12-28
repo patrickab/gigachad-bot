@@ -12,7 +12,12 @@ import pytest
 from tests.shell import REPOSITORY, environment_with, fake_command
 
 # TypeScript outside these folders is emptied in the copy, to save parsing it: no test may expect an import in it.
-READ_TYPESCRIPT = ("genai-host/", "packages/machine-settings/")
+READ_TYPESCRIPT = (
+    "genai-host/",
+    "packages/machine-settings/",
+    "packages/memory-store/apps/",
+    "src/frontend/lib/platform/__tests__/",
+)
 IMPORT_GRAPH_COMMAND = "packages/memory-store/ts/repo_map/cli.ts"
 EMPTY_MODULE = "export {};\n"
 

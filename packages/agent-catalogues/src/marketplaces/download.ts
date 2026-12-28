@@ -1,12 +1,5 @@
-// Puts what a marketplace offers into a folder of its own below the system's temp folder, ready for the library.
-// - From the marketplace's local copy, or from the other repository a plugin lies in, at the commit the marketplace names;
-//   of that only the plugin's own files are fetched
-// - Nothing delivered points outside itself: a link that does refuses the whole
-// - A git submodule is not fetched. Where a skill, or a plugin's agents, commands or skills would come from it, the whole is
-//   refused; elsewhere (build sources of a program that is also a plugin) its folder stays empty
-// - A plugin gets the plugin.json its marketplace entry and its own one make together
-// - Its folder has the name it has in the repository, since a skill without a name is called like its folder
-// Used by `../marketplaces.ts`; works with `git.ts` and `marketplace.ts`.
+// Puts what a marketplace offers into a temp folder for the library. A link that points outside it refuses the whole, as
+// does a git submodule that a skill, or a plugin's agents, commands or skills, would come from.
 import { mkdir, mkdtemp, readdir, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join, relative } from "node:path";
@@ -19,10 +12,11 @@ const SUBMODULE_MODE = "160000";
 const READ_PLUGIN_FOLDERS = /^(agents|commands|skills)(\/|$)/;
 
 export async function download(offer: Offer, marketplaceCopy: string, signal?: AbortSignal): Promise<LoadedContent> {
-  const { entry, place, manifest } = offer;
+  const { entry, place, addedManifestFields } = offer;
   const directory = await realpath(await mkdtemp(join(tmpdir(), "gigachad-catalogue-")));
   const release = () => rm(directory, { recursive: true, force: true });
   try {
+    // The library names a skill without a name after its folder, so the folder keeps its name.
     const folder = join(directory, "content", basename(place.folder || place.repository));
     await mkdir(folder, { recursive: true });
     const { gitDirectory, tree } = await contentTree(place, marketplaceCopy, join(directory, "repository"), signal);
@@ -30,8 +24,8 @@ export async function download(offer: Offer, marketplaceCopy: string, signal?: A
     await checkOutTree({ gitDirectory, tree, folder, scratchFolder: directory, signal });
     await refuseLinksToOutside(folder);
 
-    if (manifest === null) return { content: { kind: "skill", path: folder }, origin: entry.origin, release };
-    await writeManifest(folder, manifest);
+    if (addedManifestFields === null) return { content: { kind: "skill", path: folder }, origin: entry.origin, release };
+    await writeManifest(folder, addedManifestFields);
     return { content: { kind: "agent", path: folder }, origin: entry.origin, release };
   } catch (error) {
     await release();
@@ -39,7 +33,6 @@ export async function download(offer: Offer, marketplaceCopy: string, signal?: A
   }
 }
 
-/** The repository copy that holds the offered folder, and the folder's tree in it. */
 async function contentTree(
   place: Place,
   marketplaceCopy: string,
@@ -78,10 +71,10 @@ async function refuseLinksToOutside(folder: string): Promise<void> {
   }
 }
 
-async function writeManifest(folder: string, added: Manifest): Promise<void> {
+async function writeManifest(folder: string, addedFields: Manifest): Promise<void> {
   const path = join(folder, PLUGIN_MANIFEST);
   const text = await readFile(path, "utf8").catch(() => "{}");
-  const manifest = mergedManifest(parsedManifest(text), added);
+  const manifest = mergedManifest(parsedManifest(text), addedFields);
   await mkdir(dirname(path), { recursive: true });
   await writeFile(path, JSON.stringify(manifest, null, 2));
 }

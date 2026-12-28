@@ -1,18 +1,6 @@
 /**
  * What every scout of an exploring run is told about findings, how its findings are read, where they are kept and which
  * are known already.
- *
- * - The rule texts decide what the exploration records: every finder gets FINDING_RULES and FINDINGS_FORM
- * - MAP_RULES goes to every scout of the workflow and decoupling passes, not to a checking scout, which corrects pages
- * - The options named in the texts and the check of an entry come from the exploration plugin's record, so they cannot
- *   differ. The record takes any category and no area: that a scout's finding has one of the listed categories and an area
- *   is checked here
- * - A finder says what is wrong, never what to change: the explainer weighs gain and complexity
- * - An exploration lies below the map's store as a memory_store of its own; one name is one exploration, continued by every run
- * - A finder is pointed to a file of the known findings of all explorations, written once per pass into the run's work
- *   directory; one exploration that cannot be read fails the run
- * - Consumes `memory-store/exploration` (the plugin boundary forbids a relative import) and ts/scouting/report-block.ts;
- *   provides its texts and readers to ts/checks and to the exploring passes
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -99,7 +87,7 @@ export const FINDING_RULES: readonly string[] = [
   "",
 ];
 
-/** Overrules the scout's standing prompt, for scouts that only read the map. */
+/** Overrules the scout's standing prompt for scouts that only read the map. */
 export const MAP_RULES: readonly string[] = [
   "## Two of your standing instructions do not hold here",
   "",
@@ -164,6 +152,7 @@ export function findingsAt(value: unknown, place: string): FindingProposal[] {
 
 function findingAt(entry: unknown, place: string): FindingProposal {
   const finding = proposalAt(entry, place);
+  // The plugin's record takes any category and no area
   const categories: readonly string[] = EXPLORATION_CATEGORIES;
   if (!categories.includes(finding.category)) {
     throw new Error(`${place}: field category must be one of ${categories.join(", ")}, got ${JSON.stringify(finding.category)}`);

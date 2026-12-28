@@ -1,17 +1,12 @@
 /**
- * Shared test helpers of repo-map: temporary repositories and directories (e.g. a memory-store root), and commands played
- * within the test's process; cleanUpTestWorld removes them all.
- *
- * - Git builds each distinct starting repository once per test file; every test gets its own copy, written from memory
- * - A played command stands in for a process at `Bun.spawn`, the one call the code under test starts commands with. It is
- *   found on disk as the real one would be: a removed or unknown command still goes to the real `Bun.spawn` and fails there
- * - In a repository made here git answers a repeated read of the same state once; ../git.test.ts keeps every call real
+ * Shared test helpers of repo-map: temporary repositories and directories, and commands played within the test's process
+ * instead of started. While they are in use `Bun.spawn` is replaced; `cleanUpTestWorld` removes everything.
  */
 import { chmodSync, existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, realpathSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join, relative } from "node:path";
 
-/** The directories and files of a repository, its .git included; paths relative to its root, parents first. */
+/** A repository, its .git included; paths relative to its root, parents first. */
 interface RepositorySnapshot {
   directories: string[];
   files: Map<string, Uint8Array>;
@@ -22,7 +17,6 @@ export interface CommittedRepository {
   commit: string;
 }
 
-/** What a command leaves when it ends. */
 export interface CommandResult {
   stdout: string | Uint8Array;
   stderr: string;
@@ -35,7 +29,7 @@ export type PlayedCommand = (call: { args: string[]; stdin: string; directory: s
 type SpawnOptions = NonNullable<Parameters<typeof Bun.spawn>[1]>;
 
 const PLACEHOLDER_SCRIPT = "#!/bin/sh\necho 'played within the test process, never run' >&2\nexit 1\n";
-/** Git reads whose answer depends on nothing but the repository's place. */
+/** Git reads whose answer depends on nothing but where the repository lies. */
 const PLACE_READS = new Set(["rev-parse --show-toplevel", "rev-parse --path-format=absolute --git-common-dir"]);
 
 const spawnProcess = Bun.spawn;
@@ -54,7 +48,6 @@ function createTemporaryDir(prefix: string): string {
   return directory;
 }
 
-/** A fresh empty temporary directory, e.g. the memory-store root of a test; answer its absolute path. */
 export function createTemporaryDirectory(): string {
   return createTemporaryDir("repo-map-test-");
 }
@@ -66,13 +59,13 @@ export function git(root: string, ...args: string[]): string {
   return result.stdout.toString().trim();
 }
 
-/** Create a git repository in a fresh temporary directory; answer its absolute root. */
+/** Create an empty git repository; answer its absolute root. */
 export function createRepository(): string {
   emptyRepository ??= takeSnapshot(initRepository());
   return copyOf(emptyRepository);
 }
 
-/** Create a repository whose only commit holds `files` (path -> content). */
+/** Create a repository with one commit that holds `files` (path -> content). */
 export function createCommittedRepository(files: Record<string, string>): CommittedRepository {
   const key = JSON.stringify(files);
   let committed = committedRepositories.get(key);
@@ -126,7 +119,7 @@ export function commitAll(root: string, message: string): string {
   return git(root, "rev-parse", "HEAD");
 }
 
-/** Put a command at `path` that `play` answers within this process; only a call from this process reaches it. */
+/** Put a command at `path` that `play` answers within this process; a call from another process fails. */
 export function playCommand(path: string, play: PlayedCommand): void {
   writeFileSync(path, PLACEHOLDER_SCRIPT);
   chmodSync(path, 0o755);
@@ -150,7 +143,6 @@ function spawnOrPlay(command: string[], options: SpawnOptions = {}) {
   return playedProcess(textOf(options.stdin).then((text) => play({ args, stdin: text, directory })).catch(failedResult));
 }
 
-/** Keep `result` for the next call of `key`; a failed read runs again. */
 function rememberSuccess(key: string, result: Promise<CommandResult>): void {
   gitResults.set(key, result);
   void result.then(({ exitCode }) => {
@@ -201,7 +193,6 @@ function playedProcess(result: Promise<CommandResult>) {
   return { stdout: streamOf("stdout"), stderr: streamOf("stderr"), exited: result.then(({ exitCode }) => exitCode) };
 }
 
-/** Remove every directory the helpers created and every command they play. */
 export function cleanUpTestWorld(): void {
   Bun.spawn = spawnProcess;
   playedCommands.clear();

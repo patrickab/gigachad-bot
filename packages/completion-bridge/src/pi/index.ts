@@ -1,7 +1,4 @@
-// completion-bridge/pi: completions, the model list and the quota over Pi's own runtime and logins.
-// - Provides `createPiBridge`, the `CompletionBridge` over pi-ai; the only entry that imports the Pi SDK.
-// - Provides `renewLogin`, which renews a login of Pi before Pi itself would.
-// - Creating the bridge does nothing yet: Pi's runtime starts with the first call that needs it.
+// The entry `completion-bridge/pi`: the bridge over Pi's runtime and logins, and the renewal of a login before Pi would.
 import type { Models } from "@earendil-works/pi-ai";
 import type { ClaudeCredits, CompletionBridge } from "../contract";
 import { runCompletion } from "./completions";
@@ -11,7 +8,7 @@ import { reloadingPiRuntime } from "./runtime";
 export { renewLogin } from "./runtime";
 import { createUsage, type FetchJson, type PostJson } from "./usage";
 
-/** The bridge over Pi's runtime. `claudeCredits`: without it no API key is used; the other options are test seams. */
+/** Pi's runtime starts with the first call that needs it. Without `claudeCredits` no API key is used; the other options are test seams. */
 export function createPiBridge(
   options: { claudeCredits?: ClaudeCredits; models?: () => Promise<Models>; fetchJson?: FetchJson; postJson?: PostJson } = {},
 ): CompletionBridge {
@@ -27,6 +24,6 @@ export function createPiBridge(
     relieve: relief.relieve,
     hasCredit: relief.hasCredit,
     spent: relief.spent,
-    close() {}, // Pi's runtime runs in this process and holds nothing to end.
+    close() {},
   };
 }

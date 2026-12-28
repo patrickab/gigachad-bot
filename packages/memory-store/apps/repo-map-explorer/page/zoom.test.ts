@@ -1,4 +1,3 @@
-// Tests the zoom the app's keys and Ctrl+wheel ask for, and the fallback for a stored zoom (contract explorer-app).
 import { describe, expect, test } from "bun:test";
 import { DEFAULT_ZOOM, zoomForKey, zoomForWheel, zoomFromStored } from "./zoom.ts";
 

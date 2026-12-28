@@ -14,8 +14,6 @@ export interface LanguageUnit {
   extensions: readonly string[];
   grammar: string;
   codeFence: string;
-  // Bump whenever the queries or functions change what an extraction holds: cached ones are keyed by it
-  version: number;
   queries?: UnitQueries;
   /** From the comments directly above, or from the `@definition.documentation` node; "" for none. */
   documentation?: (commentTexts: readonly string[]) => string;

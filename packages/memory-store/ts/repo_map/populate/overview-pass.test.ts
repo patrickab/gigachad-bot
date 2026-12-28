@@ -1,11 +1,4 @@
-/**
- * Tests of ./overview-pass.ts on a temp git repository with a fake factory command.
- *
- * - The fake factory plays an overviews scout (./test-support.ts) following the test's plan; each call's params, the
- *   text of its part files and its start and end time are kept
- * - repo-map's store root points at a temp directory (MEMORY_STORE_ROOT); no real scout runs
- * - An overview's staleness baseline holds its children's overviews, so a test writes children before their parents
- */
+// An overview goes stale when a child's changes, so a test writes children before their parents
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readFileSync } from "node:fs";
 import { join } from "node:path";
@@ -34,11 +27,9 @@ const TEST_TIMEOUT_MS = 60_000;
 const LARGE_TARGET_TOKENS = 1_000_000;
 const AUTHOR = { role: "coder", id: "test" };
 
-/** What the fake factory does; directories as repo-map paths, the root "". */
+/** Directories as repo-map paths, the root "". */
 interface FakePlan {
-  /** Not written on a first run, written on the retry. */
   omitOnFirstRun?: string[];
-  /** Never written. */
   omitAlways?: string[];
 }
 
@@ -220,13 +211,12 @@ function directoryOfWrites(writesEntry: string): string {
   return writesEntry === "." ? "" : writesEntry;
 }
 
-/** Commits one small file per path into a new repository. */
 function createRepository(paths: string[]): void {
   const files = Object.fromEntries(paths.map((path) => [path, `export const value = "${path}";\n`]));
   repositoryDir = createCommittedRepository(files).repositoryDir;
 }
 
-/** Writes a structured overview, or free prose when `text` is given, over whatever the directory has now. */
+/** Writes a structured overview, or free prose when `text` is given. */
 async function writeTestOverview(directory: string, content: { text?: string } = {}): Promise<void> {
   const store = await repoStoreName(repositoryDir);
   const { directories } = await readRepository(repositoryDir);

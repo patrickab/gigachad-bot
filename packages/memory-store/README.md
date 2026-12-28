@@ -102,7 +102,7 @@ Then `import { ... } from "memory-store"`.
 - Types: `Field`, `Item`, `RecordType`, `RecordWrite`, `Op`, `Action`, `Fold`, `Change`, `LogView`, `SchemaOp`, `Schema`, `RecordTool`
 
 **Rendering and syncing**
-- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
+- `renderTree`, `TreeNode` (`path`, `label?`, `descriptor?`), `TreeRenderOptions` (`under?`, `depth?`): nested-bullet tree, one line per node in the given order (`- label — descriptor`, two spaces of indent per path level); a node with path `""` and a label is the root, the others are indented below it; `under` and `depth` only hide lines; pure; `invalid` for a bad node or `depth`, `not_found` for an unknown `under`
 - `syncPages`, `SyncOptions` (`owned?`), `SyncResult` (`files`, `written`, `removed`): make a folder hold exactly a map of relative path -> text; writes only pages whose bytes differ, removes owned files that are no page and then the owned folders left empty, never `dir` itself; `owned` (entries ending in `/` are folders) limits what it may touch, default all of `dir`; `invalid` before any write for a page path that is empty, absolute, holds `..` or an empty segment, or lies outside `owned`
 
 **Locks and files**
@@ -248,6 +248,7 @@ A user's memory as a tree of topics, each topic an append-only log of facts, so 
 - Topic `work/people/anna` is the log `user/work/people/anna.jsonl`, its subtopics lie in the folder `user/work/people/anna/`; every ancestor of a topic is a topic
 - A log line is a fact `add`/`edit`/`remove`/`purge` of `fact-<n>` (ids unique within their topic), or an `event` that sets the topic's descriptor or `pinned` flag or records a topic move
 - Everything else under `user/` (the `.json` memories, documents, other files) is ignored, never an error
+- `user/.pending_topic_move` exists only while a topic move is under way; after a crash the next `editTopics` finishes that move first. A damaged one rejects every edit with `corrupt` until it is removed by hand
 - `inbox` is the top-level topic for facts without one; the first fact added to it creates it
 
 **Functions**

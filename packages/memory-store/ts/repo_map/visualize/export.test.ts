@@ -1,7 +1,3 @@
-/**
- * Tests of the viewer's static copy: its fixed layout, graph.js as the StaticDocument with graphs, pages and search
- * indexes, refusals and a second export into the same directory.
- */
 import { afterEach, expect, test } from "bun:test";
 import { existsSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -21,7 +17,6 @@ const ASSETS: ViewerAssets = {
   vendor: { "lib.min.js": "lib();", "LICENSE.lib.txt": "licence" },
 };
 
-/** A committed repository with two files, recorded under `name` in `root`; answer its checkout. */
 async function createRecordedRepository(root: string, name: string): Promise<string> {
   const repositoryDir = createRepository();
   writeRepositoryFile(repositoryDir, "src/a.ts", 'import { b } from "./b";\n');
@@ -31,7 +26,6 @@ async function createRecordedRepository(root: string, name: string): Promise<str
   return repositoryDir;
 }
 
-/** Run graph.js as a classic script against a stand-in window; answer what it assigned. */
 function runStaticScript(script: string): StaticDocument {
   const window: { REPO_MAP_STATIC?: StaticDocument } = {};
   new Function("window", script)(window);
@@ -42,14 +36,12 @@ function readStaticDocument(outputDir: string): StaticDocument {
   return runStaticScript(readFileSync(join(outputDir, "graph.js"), "utf8"));
 }
 
-/** The page of every node of the repository's graph, each read on its own as the server reads it. */
 async function pagesOf(repositoryDir: string, name: string, root: string): Promise<Record<string, NodePage>> {
   const graph = await readMapGraph(repositoryDir, { store: name, root });
   const pages = await Promise.all(graph.nodes.map(async (node) => [node.id, await readNodePage(repositoryDir, node.id, { store: name, root })]));
   return Object.fromEntries(pages);
 }
 
-/** Every file below `directory` with its content, by relative path. */
 function directoryContents(directory: string): Record<string, string> {
   const entries = readdirSync(directory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
   return Object.fromEntries(entries.map((entry) => {
