@@ -1,42 +1,18 @@
 // The factory's change notices over a fake socket: one shared socket, and never two overlapping runs of a listener.
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
+import { FakeSocket, latestSocket, stubFakeSocket } from "@/__tests__/fakeSocket"
 import { connectionState } from "../connection"
 import { observeFactoryChanges } from "../factoryChanges"
 
 vi.mock("../../urls", () => ({ apiWsUrl: (path: string) => `ws://backend${path}` }))
 
-class FakeSocket {
-  static instances: FakeSocket[] = []
-  onopen: (() => void) | null = null
-  onmessage: ((event: { data: unknown }) => void) | null = null
-  onclose: (() => void) | null = null
-  isClosedByClient = false
-
-  constructor(readonly url: string) {
-    FakeSocket.instances.push(this)
-  }
-
-  close() {
-    this.isClosedByClient = true
-  }
-
-  open() { this.onopen?.() }
-
-  /** The connection breaks under the client. */
-  drop() { this.onclose?.() }
-
-  receive(data: unknown) { this.onmessage?.({ data }) }
-}
-
 const IDLE_CLOSE_MS = 2_000
 const REST_MS = 2_000
-const latestSocket = () => FakeSocket.instances.at(-1)!
 
 beforeEach(() => {
   vi.useFakeTimers()
-  FakeSocket.instances = []
-  vi.stubGlobal("WebSocket", FakeSocket)
+  stubFakeSocket()
   // The platform's online and focus signals listen on both, the only DOM a stream needs
   vi.stubGlobal("window", new EventTarget())
   vi.stubGlobal("document", new EventTarget())
@@ -57,8 +33,8 @@ describe("observeFactoryChanges", () => {
     expect(FakeSocket.instances.map((socket) => socket.url)).toEqual(["ws://backend/factory/changes"])
 
     latestSocket().open()
-    latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
-    latestSocket().receive(JSON.stringify({ type: "other" }))
+    latestSocket().receive({ type: "factory_changed" })
+    latestSocket().receive({ type: "other" })
     expect(first).toHaveBeenCalledTimes(1)
     expect(second).toHaveBeenCalledTimes(1)
 
@@ -72,12 +48,12 @@ describe("observeFactoryChanges", () => {
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
 
-    latestSocket().receive("not json")
+    latestSocket().receiveRaw("not json")
     expect(reported).toHaveBeenCalledTimes(1)
     expect(listener).not.toHaveBeenCalled()
     expect(connectionState()).toBe("open")
 
-    latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    latestSocket().receive({ type: "factory_changed" })
     expect(listener).toHaveBeenCalledTimes(1)
     expect(FakeSocket.instances).toHaveLength(1)
     expect(latestSocket().isClosedByClient).toBe(false)
@@ -88,7 +64,7 @@ describe("observeFactoryChanges", () => {
   it("never overlaps a listener's runs: notices meanwhile become one more run after its rest", async () => {
     const finish: (() => void)[] = []
     const listener = vi.fn(() => new Promise<void>((resolve) => { finish.push(resolve) }))
-    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const notice = () => latestSocket().receive({ type: "factory_changed" })
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
 
@@ -112,7 +88,7 @@ describe("observeFactoryChanges", () => {
 
   it("drops the run that waits when the listener leaves", async () => {
     const listener = vi.fn(() => Promise.resolve())
-    const notice = () => latestSocket().receive(JSON.stringify({ type: "factory_changed" }))
+    const notice = () => latestSocket().receive({ type: "factory_changed" })
     const stop = observeFactoryChanges(listener)
     latestSocket().open()
     notice()
@@ -155,7 +131,7 @@ describe("observeFactoryChanges", () => {
     const stops = [observeFactoryChanges(withTopics, ["task:1", "decisions"]), observeFactoryChanges(withoutTopics)]
     latestSocket().open()
 
-    latestSocket().receive(JSON.stringify({ type: "factory_changed", topics }))
+    latestSocket().receive({ type: "factory_changed", topics })
     expect(withTopics).toHaveBeenCalledTimes(isHeard ? 1 : 0)
     expect(withoutTopics).toHaveBeenCalledTimes(1)
     stops.forEach((stop) => stop())
