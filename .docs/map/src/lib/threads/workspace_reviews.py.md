@@ -5,13 +5,13 @@ Keeps every review round of a session's workspace, the agent's answer to its fin
 The factory keeps only a workspace's latest review, so each round is recorded here and shown to the user as a chain of review and fix.
 
 Consumes:
-- The factory's review of a workspace: verdict and typed findings, or why it failed
+- The factory's review of a workspace: its verdict and its findings as lines of text
 - The cheap model, asked for a summary and per finding a problem and implication
 - The table `workspace_reviews`
 - The agent's fix report: per finding number fixed or rejected with a note
 
 Provides:
-- Rounds with their typed findings or failure reason, plus summary, problem and implications once written
+- Rounds with their findings, plus summary, problem and implications once written
 - Findings numbered from 1 in the reviewer's order, the numbers a fix report uses
 
 Invariants:
@@ -22,8 +22,8 @@ State:
 - Digests of unrecorded reviews, running digest tasks and failure times in process memory
 
 Facts:
-- Stored findings are objects; rows of older rounds hold lines, read by `WorkspaceFinding.of_line` with the round number as the id's key
-- A round without a verdict is `running` while it is the last one and not ended, else `failed`; `failure` is null when it broke off without a reason
+- A finding is split into place, severity and text only when it reads `path:line severity: text`, else it is shown as it is
+- A round without a verdict is `running` while it is the last one and not ended, else `failed`
 - The cheap model's prose is parsed by number and label lines; an answer without a summary or any problem is dropped and asked again after 300 s
 - `shown_rounds` never waits for the digest
 

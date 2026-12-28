@@ -2,14 +2,20 @@
 
 Switches, adds and removes the owner's Claude subscriptions, of which Pi uses one at a time.
 
+The unused logins are parked beside the active one. Once the account in use reaches its limit, Pi is moved to another one, and only when none has room does a call get an API key.
+
 Consumes:
-- Pi's `auth.json` through login_sync, and genai-host's login renewal
+- Pi's `auth.json` and Claude account names through login_sync, and genai-host's login renewal
+- Quota reports from provider_usage and API keys from claude_api_keys
 
 Provides:
 - Account list, switch with rollback when the renewal is refused, add and remove
+- The automatic switch away from a used-up account, and the answer to a call that reached the limit
 
 Facts:
-- A new login is named by asking Anthropic up to three times; if all fail, the sign-in is lost
+- A new login whose account Anthropic does not tell is parked under an `Unnamed sign-in` name; listing the accounts moves it to its account until it expires
+- A login that only got its name does not count as the owner's choice of account
+- The functions that are not async block and must run in a worker thread of the event loop
 
 ## Directory
 
