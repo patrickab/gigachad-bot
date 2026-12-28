@@ -22,11 +22,10 @@ export function CardMeta({ stage, trailing, trailingLabel }: {
   )
 }
 
-/** A card whose title row opens and closes its content; description and meta line always show. */
-export function Container({ label, count, description, meta, defaultOpen, children }: {
+/** A card whose title row opens and closes its content; the meta line always shows. */
+export function Container({ label, count, meta, defaultOpen, children }: {
   label: string
   count: string
-  description: ReactNode
   meta: ReactNode
   defaultOpen: boolean
   children: ReactNode
@@ -42,12 +41,7 @@ export function Container({ label, count, description, meta, defaultOpen, childr
             <span aria-label="Progress" className="shrink-0 text-[11px] tabular-nums text-ink-faint">{count}</span>
           </>
         }
-        between={
-          <>
-            {description && <div className="px-3 pl-[1.625rem]">{description}</div>}
-            {meta}
-          </>
-        }
+        between={meta}
       >
         <div className="flex min-w-0 flex-col gap-2 px-2 pb-2">{children}</div>
       </Disclosure>
