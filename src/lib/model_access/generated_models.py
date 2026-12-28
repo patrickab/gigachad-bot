@@ -176,11 +176,12 @@ class StoreItemPage(ContractModel):
 
 
 class CheapAnswer(ContractModel):
+    # The arguments of the model's tool call as JSON text, not checked against the contract.
     text: str
     # The model that answered.
-    model: str | None = None
+    model: str
     # What the answer cost in dollars; null when unknown.
-    usd: float | None = None
+    usd: float | None
 
 
 class ZettelkastenEntry(ContractModel):

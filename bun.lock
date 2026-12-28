@@ -23,6 +23,7 @@
         "@mozilla/readability": "^0.6.0",
         "@silvia-odwyer/photon-node": "0.3.4",
         "agent-catalogues": "workspace:*",
+        "agent-definitions": "workspace:*",
         "completion-bridge": "workspace:*",
         "harness-bridge": "workspace:*",
         "linkedom": "^0.16.0",

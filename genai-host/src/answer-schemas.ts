@@ -88,9 +88,9 @@ const storeItemDetail = obj({
 const storeItemPage = obj({ items: arr(storeItem), nextCursor: nullable(str()), notice: nullable(str()) });
 
 const cheapAnswer = obj({
-  text: str(),
-  model: opt(str({ description: "The model that answered." })),
-  usd: opt(nullable(num(), { description: "What the answer cost in dollars; null when unknown." })),
+  text: str({ description: "The arguments of the model's tool call as JSON text, not checked against the contract." }),
+  model: str({ description: "The model that answered." }),
+  usd: nullable(num(), { description: "What the answer cost in dollars; null when unknown." }),
 });
 
 // The zettelkasten

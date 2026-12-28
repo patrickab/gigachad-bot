@@ -37,6 +37,7 @@ bridge.close();
 - **Errors:** a failure before the first chunk rejects, for streams too
   - `CompletionError` carries the upstream's status, and its JSON error body when it sent one
   - Any other error is internal (a 500 for the caller)
+- **Cost:** a completion's `usage.cost_usd` is what Pi counted for the call, in dollars
 - **Cancelling:** only the signal cancels the upstream call. A caller that stops iterating early must abort it
 - **Request:** mapped to Pi's SDK: clamps `reasoning_effort`, turns every `tool_choice` but `none` into `auto`, drops `temperature` while thinking
 
