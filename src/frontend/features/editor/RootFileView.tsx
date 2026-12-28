@@ -78,7 +78,7 @@ function TextPreview({ path, title, onShown }: { path: string; title: string; on
     if (loadError || isTextRead) onShown?.()
   }, [loadError, isTextRead, path, onShown])
   if (value === null || content === null) return <div className="flex flex-1 items-center justify-center text-xs text-ink-faint">{loadError ? LOAD_MESSAGES[loadError] : "Loading…"}</div>
-  if (content.kind === "html") return <HtmlFrame html={value} title={title} isFilling />
+  if (content.kind === "html") return <HtmlFrame html={value} title={title} />
   return (
     <div className="min-h-0 flex-1 overflow-y-auto px-6 py-4">
       {content.kind === "plot" ? <PlotElement figure={content.figure} /> : <LaTeXMarkdown outline content={asMarkdown(path, value)} />}
