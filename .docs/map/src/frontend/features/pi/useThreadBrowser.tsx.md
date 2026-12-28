@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - One node for the thread view's side area, holding the panel's lasting Browser tab and the Agent tab while open
 - The connection, page list and input functions the browser panel draws from
+- The plain key `b` toggles the Browser tab once the thread called the browser tool
 
 Invariants:
 - The stream is open only while the browser panel reports a size and the file panel shows its tab, not collapsed

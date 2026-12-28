@@ -22,12 +22,23 @@ The shared state dot in the plan graph's tones, for the card, the toolbar and th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 |  | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:22-25` |
+| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 | `share`: how much of the work is done, 0 to 1; shown only while it is on its way. | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:26-40` |
+| [`AT_WORK_TONES`](#interface-AT_WORK_TONES) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:23` |
 
 <a id="interface-StateDot"></a>
 
-**`StateDot`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:22-25` · function · ×3 files · ×8 uses
+**`StateDot`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:26-40` · function · ×3 files · ×8 uses
 
 ```tsx
-export function StateDot({ tone, className }: { tone: StateTone; className?: string })
+export function StateDot({ tone, share, className }: { tone: StateTone; share?: number | null; className?: string })
+```
+
+`share`: how much of the work is done, 0 to 1; shown only while it is on its way.
+
+<a id="interface-AT_WORK_TONES"></a>
+
+**`AT_WORK_TONES`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:23` · constant · ×1 files · ×1 uses
+
+```tsx
+export const AT_WORK_TONES: ReadonlySet<StateTone>
 ```

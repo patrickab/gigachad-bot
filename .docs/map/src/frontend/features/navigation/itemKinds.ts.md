@@ -9,7 +9,7 @@ Consumes:
 - Factory paths and workbench file kinds, to name those items
 
 Provides:
-- Whether opening an item again switches to its tab, a rename moves it and a deletion closes it
+- Whether an item holds a file, by its kind or as a view of one: opening it again switches to its tab, a rename moves it and a deletion closes it
 - Which input counts as working in the tab, for the tab picker's order
 - The category and name shown for an item, and its screen reader label
 
@@ -19,7 +19,7 @@ Invariants:
 - A label comes from the item, its tab's title and the project's display name, never from its mounted surface: a restored tab has none until it is first shown
 
 Facts:
-- Pi agent items and plugins do not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately
+- Pi agent items, plugins and views need not hold a file, yet reopening one still switches to its tab: the tab logic matches them separately
 - A null activity means the surface marks activity itself or never
 
 ## Directory

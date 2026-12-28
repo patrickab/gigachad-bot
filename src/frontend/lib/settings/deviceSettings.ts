@@ -86,7 +86,7 @@ export const DEVICE_SETTINGS = {
   /** Whose work the factory overview lists: this session's or every session's. */
   factoryPlanScope: choice("factory-plans-scope", ["local", "global"] as const, "local"),
   findingsScope: choice("findings-scope", ["local", "global"] as const, "local"),
-  /** How the factory overview shows the plans, once the factory answers their graph. */
+  /** How a plan's page shows its work, once the factory answers its graph. */
   factoryPlanView: choice("factory-plans-view", ["tree", "graph"] as const, "graph"),
   providerUsageOpen: flag("provider_usage_open", false),
 

@@ -19,10 +19,14 @@ export function isSidebarTool(view: OpenView): boolean {
   return snapViewKind(view.kind)?.sidebarTool !== undefined
 }
 
+export function useIsInSidebar(id: string): boolean {
+  return useStore(openViews, (views) => views.some((view) => view.id === id && view.dockedIn === SIDEBAR_DOCK))
+}
+
 /** Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. */
 export function useIsToolShown(id: string): boolean {
   const [isCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
-  const isInSidebar = useStore(openViews, (views) => views.some((view) => view.id === id && view.dockedIn === SIDEBAR_DOCK))
+  const isInSidebar = useIsInSidebar(id)
   const isContentShown = useIsContentShown(id)
   return isContentShown && !(isInSidebar && isCollapsed)
 }

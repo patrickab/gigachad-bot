@@ -7,10 +7,12 @@ Consumes:
 
 Provides:
 - Seeding, validation and one-time migration of old spellings
+- Defaults that always hold exactly the current keys, the shipped value where no usable one is stored
+- A strict check whether a document has the form this version saves, which the settings sync applies to another host's model documents
 
 Facts:
-- A defaults file whose keys differ from the current ones is overwritten with the shipped defaults, losing the user's choices
-- The settings sync special-cases that reset so it does not count as a user's choice
+- Reading defaults does not rewrite a file with other keys, so they stay stored until the user saves, which writes the current keys only
+- The settings sync does not take over a defaults document whose keys differ from this version's
 
 ## Directory
 

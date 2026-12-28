@@ -1,6 +1,22 @@
 # `src/frontend/features/conversation/composer/useDraftAttachments.ts`
 
-The composer's draft attachments: uploads in flight, intake of files and references, removal and preview.
+Keeps the files a composer sends along: uploads, references and previews, stored with the conversation's draft.
+
+Consumes:
+- The draft store, under the `gigachad:attachments:` prefix
+- The backend's upload and reference calls
+
+Provides:
+- Attachments, running uploads and their cancel, the MinerU choice for uploaded PDFs and the preview
+
+Invariants:
+- Chips, removal and preview tell attachments apart by name, so every intake must keep names unique
+
+State:
+- Attachments per draft key in `localStorage`; running uploads in the component and lost on unmount
+
+Facts:
+- An upload that finishes after the draft's key changed lands under the new key
 
 ## Directory
 

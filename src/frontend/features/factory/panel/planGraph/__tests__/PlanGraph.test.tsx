@@ -17,7 +17,7 @@ const plan = (title: string): WorkNode => ({ kind: "plan", id: "p", title, state
 
 it("keeps one function for opening cards across answers, which opens the latest node", () => {
   const onOpen = vi.fn()
-  const graph = (title: string) => <PlanGraph work={{ nodes: [plan(title)] }} graphNodes={[]} shownPlanIds={new Set(["p"])} decisionsByNodeId={new Map()} selectedId={null} onOpen={(node) => onOpen(node.title)} />
+  const graph = (title: string) => <PlanGraph work={{ nodes: [plan(title)] }} factsById={new Map()} shownPlanIds={new Set(["p"])} selectedId={null} onOpen={(node) => onOpen(node.title)} />
   const { rerender } = render(graph("old"))
   rerender(graph("new"))
   expect(new Set(surface.onSelect).size).toBe(1)

@@ -5,7 +5,7 @@ Translates an OpenAI-style chat request into the messages, tools and options Pi'
 It is the inbound half of the Pi adapter's mapping. It carries messages, images, tool calls with their results and signed thinking over, and adapts options that a provider would refuse.
 
 Consumes:
-- The request as it came from an unvalidated body, and the resolved model
+- The request as it came from an unvalidated body, the resolved model and the relief the call runs under
 - The network, for images given as a plain URL instead of a data URL
 
 Provides:
@@ -18,7 +18,8 @@ Invariants:
 Facts:
 - Every `tool_choice` except `none` becomes `auto`, so a forced tool is not enforced
 - System messages at the start form the system prompt, later ones stay in place as system messages
-- Mistral requests carry `metadata.call_source = "vibe_code"`, which bills them to the plan's quota instead of the API budget; Pi's own extension for this does not see the bridge's calls
+- Mistral requests carry `metadata.call_source = "vibe_code"`, which bills them to the plan's quota, except under an API-budget relief; set here because the bridge's calls run no Pi extension
+- A relief's API key replaces the login for that call
 - The reasoning level is clamped to what the model supports
 
 ## Directory

@@ -30,8 +30,10 @@ const TONE_INK: Record<StatusTone, string> = {
   "active-landing": "active-landing",
 }
 
-const ARC_SIZE = 14
-const ARC_RADIUS = 6.25
+// In units where the dot is 6 wide: the arc starts just inside the dot's edge, so no gap shows at any size
+const ARC_SIZE = 8.4
+const ARC_WIDTH = 1.4
+const ARC_RADIUS = (ARC_SIZE - ARC_WIDTH) / 2
 const ARC_LENGTH = 2 * Math.PI * ARC_RADIUS
 
 const TONE_RING: Record<StatusTone, string> = {
@@ -51,7 +53,7 @@ export function StatusDot({ tone, hollow = false, large = false, share = 0, labe
   /** Draws only the ring. */
   hollow?: boolean
   large?: boolean
-  /** Progress from 0 to 1, drawn as an arc around the dot. With one, `hollow`, `icon` and `className` have no effect. */
+  /** Progress from 0 to 1, drawn as an arc around the dot. With one, `hollow` and `icon` have no effect. */
   share?: number
   /** A sign inside the dot, where colour alone must not tell the state. It needs a larger size in `className`. */
   icon?: LucideIcon
@@ -63,15 +65,18 @@ export function StatusDot({ tone, hollow = false, large = false, share = 0, labe
   const size = large ? "h-2 w-2" : "h-1.5 w-1.5"
   if (share > 0) {
     return (
-      <span {...spoken} data-share={Math.round(share * 100)} className={cn("relative inline-flex shrink-0 items-center justify-center", size, TONE_INK[tone])}>
-        <span className={cn("h-full w-full rounded-full bg-current", tone === "active-landing" && "active-landing-dot")} />
-        <svg viewBox={`0 0 ${ARC_SIZE} ${ARC_SIZE}`} className="absolute left-1/2 top-1/2 h-3.5 w-3.5 -translate-x-1/2 -translate-y-1/2 fill-none stroke-current">
-          <circle
-            cx={ARC_SIZE / 2} cy={ARC_SIZE / 2} r={ARC_RADIUS} strokeWidth={1.25} strokeLinecap="round"
-            strokeDasharray={`${ARC_LENGTH * Math.min(1, share)} ${ARC_LENGTH}`}
-            className="origin-center animate-[spin_6s_linear_infinite] transition-[stroke-dasharray] duration-500 motion-reduce:animate-none motion-reduce:transition-none"
-          />
-        </svg>
+      <span {...spoken} data-share={Math.round(share * 100)} className={cn("relative inline-flex shrink-0", size, TONE_INK[tone], className)}>
+        <span className="relative h-full w-full blur-[0.4px] animate-[status-dot-breathe_2s_ease-in-out_infinite] motion-reduce:animate-none">
+          <span className={cn("absolute inset-0 rounded-full bg-current", tone === "active-landing" && "active-landing-dot")} />
+          <svg viewBox={`0 0 ${ARC_SIZE} ${ARC_SIZE}`} className="absolute -left-[20%] -top-[20%] h-[140%] w-[140%] max-w-none fill-none stroke-current">
+            <circle cx={ARC_SIZE / 2} cy={ARC_SIZE / 2} r={ARC_RADIUS} strokeWidth={ARC_WIDTH} className="opacity-25" />
+            <circle
+              cx={ARC_SIZE / 2} cy={ARC_SIZE / 2} r={ARC_RADIUS} strokeWidth={ARC_WIDTH}
+              strokeDasharray={`${ARC_LENGTH * Math.min(1, share)} ${ARC_LENGTH}`}
+              className="origin-center animate-[spin_6s_linear_infinite] transition-[stroke-dasharray] duration-500 motion-reduce:animate-none motion-reduce:transition-none"
+            />
+          </svg>
+        </span>
       </span>
     )
   }

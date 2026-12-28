@@ -1,6 +1,10 @@
 # `packages/harness-bridge/src/pi/service/visibility.ts`
 
-Operation group of a session's visibility (capability `visibility`): the calls that bring one into the service.
+Sets a session's visibility, and creates, forks and lists sessions with one.
+
+Facts:
+- These are methods of their own so that an older service rejects them `outdated` instead of ignoring the visibility and showing the session
+- A hidden session is marked before its file exists, so no listing or event shows it as listed
 
 ## Directory
 

@@ -3,9 +3,8 @@
 Writes the markdown overviews that the agent windows show for orchestrators, reviewers, scouts and plans
 
 Consumes:
-- The factory's typed orchestrator, wave detail and plan answers
-- The factory's shared detail texts for orchestrators and reviews, copied into `lib/factory-answers`
-- A scout shape written by hand, as `scouts.get` is not in the copied answer types
+- The factory's typed orchestrator, wave detail, plan and scout answers
+- The factory's shared detail texts for orchestrators, reviews and a plan's stage, copied into `lib/factory-answers`
 
 Provides:
 - One markdown string per overview, read by the agent window
