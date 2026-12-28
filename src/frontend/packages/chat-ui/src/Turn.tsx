@@ -1,6 +1,9 @@
+// The cards of a conversation's turns: header, preview, question and answer regions, and their actions such as copy and fork.
 import { Children, type CSSProperties, type ReactNode, type Ref } from "react"
-import { Check, ChevronDown, ChevronRight, Copy, GitFork, Wrench } from "lucide-react"
-import { useCopyFeedback } from "./useCopyFeedback.ts"
+import { ChevronDown, ChevronRight, GitFork, Wrench } from "lucide-react"
+import { CopyFailedAlert } from "./CopyFailedAlert.tsx"
+import { copyText } from "./copyText.ts"
+import { COPY_ICONS, useActionFeedback } from "./useActionFeedback.ts"
 
 const ACTION_SIZE_PX = 22
 const ACTION_GAP_PX = 4
@@ -116,12 +119,12 @@ export function TurnRegion({ role, tail = "text", actions, onCollapse, icon, chi
   )
 }
 
-/** Icon button in a region's action row. */
+/** Icon button in a region's action row. `tone="failed"` keeps it in sight and red. */
 export function TurnAction({ label, icon, onClick, tone }: {
   label: string
   icon: ReactNode
   onClick: () => void
-  tone?: "danger"
+  tone?: "danger" | "failed"
 }) {
   return (
     <button
@@ -139,10 +142,17 @@ export function TurnAction({ label, icon, onClick, tone }: {
   )
 }
 
-/** Copy `text` as markdown, confirmed by a check mark. */
+/** Copy `text` as markdown, answered by a check mark or a failure mark. */
 export function CopyAction({ text, label }: { text: string; label: string }) {
-  const { copied, copy } = useCopyFeedback(text)
-  return <TurnAction label={label} onClick={copy} icon={copied ? <Check size={14} aria-hidden="true" /> : <Copy size={14} aria-hidden="true" />} />
+  const { outcome, run } = useActionFeedback()
+  const CopyIcon = COPY_ICONS[outcome]
+  const hasFailed = outcome === "failed"
+  return (
+    <>
+      <TurnAction label={label} onClick={() => run(() => copyText(text))} tone={hasFailed ? "failed" : undefined} icon={<CopyIcon size={14} aria-hidden="true" />} />
+      {hasFailed && <CopyFailedAlert />}
+    </>
+  )
 }
 
 /** Start a new session or branch from this point. */

@@ -1,6 +1,8 @@
+// Turn control of the Pi engine end to end on the fake Pi: steers, queued messages, interrupts and keyed messages
+// (`sendOnce`, `sentTurn`).
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, open, rm, writeFile } from "node:fs/promises";
+import { appendFile, mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { promisify } from "node:util";
@@ -18,7 +20,13 @@ import {
 import { connectPi } from "harness-bridge/pi";
 
 import { transcriptWhen } from "../../src/conformance/subject";
-import { stopService } from "../../src/pi/client";
+import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
+import { PiEngine } from "../../src/pi/engine";
+import { decodeTurnId } from "../../src/pi/ids";
+import { parseSessionFile } from "../../src/pi/sessionFile";
+import { TURN_MARKER_TYPE } from "../../src/pi/piExtension";
+import { SEND_ONCE_METHODS } from "../../src/pi/wire/operations";
+import type { ServiceMethod } from "../../src/pi/wire/protocol";
 import {
   busyUntilAborted,
   failingTurn,
@@ -27,6 +35,7 @@ import {
   heldInput,
   holdSteer,
   reply,
+  revealPrompt,
   revealSteer,
   sendCustomMessage,
   streamedText,
@@ -527,6 +536,109 @@ test(
       expect((await engine.awaitTurn(await send(session, "hello"))).status).toBe("completed");
     } finally {
       await events.close();
+    }
+  },
+  TURN_TIMEOUT_MS,
+);
+
+const KEY = "message \"1\"\nof two lines";
+
+function sendOnce(session: SessionId, text: string): Promise<{ turn: TurnId; isRepeat: boolean }> {
+  return engine.sendOnce(session, { message: [{ type: "text", text }], key: KEY });
+}
+
+test(
+  "two overlapping sendOnce calls with one key start one turn, whose key neither the agent nor the transcript sees",
+  async () => {
+    const session = await newSession();
+    const calls = await Promise.all([sendOnce(session, revealPrompt()), sendOnce(session, revealPrompt())]);
+    const { turn } = calls[0]!;
+    await engine.awaitTurn(turn);
+
+    expect(calls).toEqual([{ turn, isRepeat: false }, { turn, isRepeat: true }]);
+    const { items } = await engine.transcript(session);
+    expect(items.map((item) => [item.type, item.turn])).toEqual([["user", turn], ["assistant", turn]]);
+    expect(items[0]).toMatchObject({ content: [{ type: "text", text: revealPrompt() }] });
+    expect(items[1]).toMatchObject({ text: revealPrompt() });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a rewind past the message frees its key",
+  async () => {
+    const session = await newSession();
+    const firstTurn = await send(session, "first");
+    await engine.awaitTurn(firstTurn);
+    const { turn: rewoundTurn } = await sendOnce(session, "keyed");
+    await engine.awaitTurn(rewoundTurn);
+    const checkpoint = (await engine.checkpoints(session)).find((candidate) => candidate.turn === firstTurn)!;
+    await engine.rewind(session, checkpoint.id, { restoreFiles: false });
+
+    expect(await engine.sentTurn(session, KEY)).toBeNull();
+    const { turn, isRepeat } = await sendOnce(session, "keyed");
+    await engine.awaitTurn(turn);
+    expect(isRepeat).toBe(false);
+    expect(turn).not.toBe(rewoundTurn);
+    expect(await engine.sentTurn(session, KEY)).toBe(turn);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a fork holds the key of a message it holds, as its own turn",
+  async () => {
+    const session = await newSession();
+    const { turn } = await sendOnce(session, "keyed");
+    await engine.awaitTurn(turn);
+    const fork = (await engine.fork(session)).id;
+
+    const forkedTurn = (await engine.sentTurn(fork, KEY))!;
+    expect(decodeTurnId(forkedTurn)).toEqual({ session: fork, key: decodeTurnId(turn).key });
+    expect(await sendOnce(fork, "keyed")).toEqual({ turn: forkedTurn, isRepeat: true });
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "a key whose turn marker was stored without its message, as after a crash, can be sent",
+  async () => {
+    const session = await newSession();
+    const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
+    const parentId = parseSessionFile(await readFile(file!)).entries.at(-1)!.id;
+    const data = { turn: "cut-off", messageKey: KEY };
+    const marker = { type: "custom", customType: TURN_MARKER_TYPE, id: "cutoff01", parentId, timestamp: new Date().toISOString(), data };
+    await appendFile(file!, `${JSON.stringify(marker)}\n`);
+
+    expect(await engine.sentTurn(session, KEY)).toBeNull();
+    const { turn, isRepeat } = await sendOnce(session, "keyed");
+    await engine.awaitTurn(turn);
+    expect(isRepeat).toBe(false);
+    expect(await engine.sentTurn(session, KEY)).toBe(turn);
+  },
+  TURN_TIMEOUT_MS,
+);
+
+test(
+  "on a service from before keyed messages sendOnce and sentTurn reject outdated and send nothing",
+  async () => {
+    const session = await newSession();
+    const client = await connectService({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+    const missingMethods = new Set<string>(Object.values(SEND_ONCE_METHODS));
+    const olderClient = Object.assign(Object.create(client) as ServiceClient, {
+      call: async <Input, Output>(method: ServiceMethod<Input, Output>, input: NoInfer<Input>): Promise<Output> => {
+        if (missingMethods.has(method)) throw new EngineError("outdated", `no method ${method}`);
+        return client.call(method, input);
+      },
+    });
+    const olderEngine = new PiEngine(olderClient);
+    try {
+      const sent = olderEngine.sendOnce(session, { message: [{ type: "text", text: "hello" }], key: KEY });
+      await expect(sent).rejects.toMatchObject({ code: "outdated" });
+      await expect(olderEngine.sentTurn(session, KEY)).rejects.toMatchObject({ code: "outdated" });
+      expect((await engine.transcript(session)).items).toEqual([]);
+    } finally {
+      await olderEngine.close();
     }
   },
   TURN_TIMEOUT_MS,

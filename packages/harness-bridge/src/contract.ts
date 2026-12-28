@@ -379,6 +379,9 @@ export type InjectedContext = {
   key?: string;
 };
 
+/** `turn`: the one the first `sendOnce` with the key started. `isRepeat`: this call added and started nothing. */
+export type SendOnceResult = { turn: TurnId; isRepeat: boolean };
+
 /** Where an injection went. A `failed` session counts as idle. */
 export type InjectResult =
   /**
@@ -792,6 +795,24 @@ export interface Engine {
       outputSchema?: JsonSchema;
     },
   ): Promise<TurnId>;
+  /**
+   * Sends `message` to an idle session at most once per `key`, the caller's own id of it, unique in the session; so a
+   * call that rejected or got no answer can be repeated with the same key. No capability.
+   * - First call with a key: as `send` with the default delivery. Resolves only once the session's stored conversation
+   *   holds the message, so an engine started anew recognises a repeat too
+   * - Later call: adds and starts nothing, whatever its message says, also while the first call or its turn still runs
+   * - The key is held as long as the message is in the conversation; after a rewind past it, it is free again. A fork
+   *   that holds the message holds its key too and answers its own turn
+   * - Rejects as `send`, `invalid_input` for an empty key, `unavailable` when the turn ended before the message was
+   *   stored, `outdated` when the running engine service does not know the operation
+   */
+  sendOnce(id: SessionId, input: { message: UserContent[]; key: string }): Promise<SendOnceResult>;
+  /**
+   * The turn that `sendOnce` started with `key`, null while the session holds no message with it; changes nothing.
+   * A first call still under way answers null or its turn. Rejects `not_found`, `invalid_input` for an empty key and
+   * `outdated` as `sendOnce`.
+   */
+  sentTurn(id: SessionId, key: string): Promise<TurnId | null>;
   /**
    * Asks a side question on the agent's whole context, on cached input. It leaves no item, event or turn in the session,
    * so the agent never knows. Capability `btw`.

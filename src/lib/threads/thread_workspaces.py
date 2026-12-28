@@ -162,6 +162,10 @@ class SessionBusy(WorkspaceEnded):
     """The session moves or its running turn is in the way: the same works in a moment."""
 
 
+class MessageAlreadySent(Exception):
+    """The thread holds a message with this key: the send is a repeat and must change nothing."""
+
+
 class NotReading(Exception):
     """The agent asked for a worktree though it can change files where it is."""
 
@@ -425,22 +429,34 @@ async def running_workspace_of(pool: ConnectionPool, thread_id: str) -> ThreadWo
     raise WorkspaceEnded(f"{_end_reason(workspace)} {_way_on(workspace)}")
 
 
+async def refuse_repeat(thread_id: str, message_key: str) -> None:
+    """`MessageAlreadySent` when the thread holds a message with *message_key*."""
+    if await engine.sent_turn(thread_id, message_key) is not None:
+        raise MessageAlreadySent
+
+
 @asynccontextmanager
-async def place_for_turn(pool: ConnectionPool, thread_id: str, starter: TurnStarter) -> AsyncIterator[TurnPlace | None]:
+async def place_for_turn(
+    pool: ConnectionPool, thread_id: str, starter: TurnStarter, message_key: str | None = None
+) -> AsyncIterator[TurnPlace | None]:
     """Keep the thread where its next turn belongs, moved there, while the body starts that turn; None without a workspace.
 
     - A message takes the place of the turn planned after a landing, also when it is refused: the user may object to that work
     - Work wants a worktree, so a landed workspace is replaced by a fresh one, as a released one always is
     - `WorkspaceEnded` when the turn cannot start now; the message says why
+    - With a *message_key* nothing changes before the lock is held and the message is known to be new, else
+      `MessageAlreadySent`: an earlier attempt may hold the lock. Without a workspace the caller checks
     """
     if await asyncio.to_thread(_binding_of, pool, thread_id) is None:
         yield None
         return
-    if starter == "message":
+    if starter == "message" and message_key is None:
         await workspace_follow_up_store.drop_planned_turn(pool, thread_id)
     async with workspace_follow_up_store.awaited_continuation_lock(pool, thread_id) as is_locked, AsyncExitStack() as held_folder:
         if not is_locked:
             raise SessionBusy("This session is being moved to another folder. Send again in a moment.")
+        if message_key is not None:
+            await refuse_repeat(thread_id, message_key)
         while not (place := await _place_now(pool, thread_id, starter)).is_reading:
             try:
                 await held_folder.enter_async_context(folder_for_turn(pool, thread_id, place.workspace.id))

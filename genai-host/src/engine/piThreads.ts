@@ -58,6 +58,7 @@ import {
   type Page,
   type PendingMessage,
   type ResourceUsage,
+  type SendOnceResult,
   type SearchMatch,
   type SessionId,
   type SessionSummary,
@@ -190,6 +191,14 @@ export class PiThreadsEngine implements Engine {
 
   send(id: SessionId, input: Parameters<Engine["send"]>[1]): Promise<TurnId> {
     return this.onPi(id, (session) => this.pi.send(session, input));
+  }
+
+  sendOnce(id: SessionId, input: Parameters<Engine["sendOnce"]>[1]): Promise<SendOnceResult> {
+    return this.onPi(id, (session) => this.pi.sendOnce(session, input));
+  }
+
+  sentTurn(id: SessionId, key: string): Promise<TurnId | null> {
+    return this.readable(id, (session) => this.pi.sentTurn(session, key), async () => null);
   }
 
   interrupt(id: SessionId): Promise<void> {

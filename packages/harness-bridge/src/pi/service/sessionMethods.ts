@@ -22,6 +22,7 @@ import rename from "./rename";
 import resourceUsage from "./resourceUsage";
 import runUsage from "./runUsage";
 import search from "./search";
+import sendOnce from "./sendOnce";
 import type { ServiceApi, ServiceModule } from "./server";
 import sessionDeletion from "./sessionDeletion";
 import setAgent from "./setAgent";
@@ -55,6 +56,7 @@ const OPERATION_GROUPS: Readonly<
   Record<Exclude<GroupName, GroupWithoutMethods>, OperationGroup> & Partial<Record<GroupWithoutMethods, OperationGroup>>
 > = {
   turnControl,
+  sendOnce,
   liveProgress,
   dialogs,
   commands,

@@ -269,6 +269,8 @@ export type ConformanceSubject = {
   /** Prefixes the suites' names. */
   name: string;
   connect(): Promise<Engine>;
+  /** Ends what serves the engine behind its connections, if anything does, so that a later `connect` starts it anew; no turn runs. */
+  stopEngine(): Promise<void>;
   /** The harness and model the suites run sessions on. */
   harness: HarnessId;
   model: ModelId;

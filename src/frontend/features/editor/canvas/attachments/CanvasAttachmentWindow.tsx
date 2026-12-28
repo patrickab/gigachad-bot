@@ -12,6 +12,7 @@ import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchi
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
+import { CanvasFailureLine, type CanvasFailure } from "../canvasFailures"
 import { CanvasDocumentAttachment } from "./CanvasDocumentAttachment"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
@@ -38,6 +39,9 @@ interface CanvasAttachmentWindowProps {
   onRemove: () => void
   onPatch: (id: string, patch: AttachmentPatch) => void
   onRetitle: (title: string) => void
+  /** The window's own failed action, shown under its title. */
+  failure: CanvasFailure | null
+  onDismissFailure: () => void
   onPdfAspect: (id: string, aspect: number) => void
   /** The canvas pen or highlighter, a stylus on a PDF window writes on the PDF with it. */
   pdfPen: { color: string; width: number; highlight: boolean }
@@ -53,7 +57,7 @@ interface CanvasAttachmentWindowProps {
  */
 export function CanvasAttachmentWindow({
   attachment: att, shownName, scale, offset, pdfAspect, full, inert,
-  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, onPdfAspect, pdfPen, renderNestedCanvas,
+  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, failure, onDismissFailure, onPdfAspect, pdfPen, renderNestedCanvas,
 }: CanvasAttachmentWindowProps) {
   const [editingTitle, setEditingTitle] = useState(false)
   useEscapeLayer(() => setEditingTitle(false), editingTitle)
@@ -141,10 +145,11 @@ export function CanvasAttachmentWindow({
           <X className="h-3 w-3" />
         </button>
       </div>
-      {/* Body height: fixed-size windows subtract the title bar, PDFs follow their measured aspect. */}
+      {failure && <CanvasFailureLine failure={failure} onDismiss={onDismissFailure} className="shrink-0" />}
+      {/* Body height: fixed-size windows subtract the title bar and shrink it for a failure, PDFs follow their measured aspect. */}
       <div
         data-canvas-attachment
-        className={cn(full && "flex-1 min-h-0")}
+        className={cn("min-h-0", full && "flex-1")}
         style={{ height: full ? undefined : fixedSize ? screenH - TITLE_BAR_PX : layoutW * aspect }}
         onPointerDown={(e) => e.stopPropagation()}
       >

@@ -73,6 +73,7 @@
 /* A click copies its LaTeX, the tint answers */
 [data-markdown-root] .katex-display:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); cursor: copy; }
 [data-markdown-root] .katex-display[data-copied] { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+[data-markdown-root] .gc-copy-failed { display: block; font-family: var(--font-sans); font-size: 0.75rem; color: var(--danger); }
 
 .gc-markdown :not(pre) > code,
 .gc-markdown-compact :not(pre) > code {

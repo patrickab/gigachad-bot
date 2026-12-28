@@ -65,6 +65,12 @@ function connectEngine() {
   return connectFakePi({ agentDir, stateDir });
 }
 
+/** Stops the service and starts the next one, quiet as the first: a `connect` would start an ordinary one. */
+async function replaceService(): Promise<void> {
+  await stopService(stateDir);
+  await startQuietService({ agentDir, stateDir });
+}
+
 async function createRepository(): Promise<void> {
   await mkdir(repository);
   const git = (...args: string[]) => execFileAsync("git", args, { cwd: repository });
@@ -91,6 +97,7 @@ async function closeIdleProcess(session: SessionId): Promise<void> {
 const PI_SUBJECT: Required<ConformanceSubject> & { scenarios: Required<ConformanceScenarios> } = {
   name: "pi",
   connect: connectEngine,
+  stopEngine: replaceService,
   harness: "pi-bare" as HarnessId,
   model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
   workspace: createWorkspace,

@@ -1,5 +1,5 @@
 // Plots through the real react-plotly component, with only Plotly itself faked: the layout and the redraws it receives.
-import { act, render } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -17,6 +17,8 @@ vi.mock("next/dynamic", async () => {
   const Plot = createPlotlyComponent(fakePlotly as never)
   return { default: () => Plot }
 })
+
+vi.mock("plotly.js-dist-min", () => ({ default: { toImage: async () => { throw new Error("no canvas") } } }))
 
 import { hasFormula, PlotElement } from "@/components/content/PlotElement"
 
@@ -120,5 +122,16 @@ describe("PlotElement", () => {
     await act(async () => {})
 
     expect(draws).toHaveLength(1)
+  })
+
+  it("shows that a drawn plot could not be exported, and nothing before it is drawn", async () => {
+    render(<PlotElement figure={{ data: [], layout: {} }} />)
+    const download = screen.getByRole("button", { name: "Download plot" })
+    fireEvent.click(download)
+    await act(async () => {})
+    expect(screen.queryByRole("alert")).toBeNull()
+
+    fireEvent.click(download)
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not download the plot")
   })
 })
