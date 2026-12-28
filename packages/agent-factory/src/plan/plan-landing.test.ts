@@ -25,6 +25,7 @@ import { readPlanState, runDir } from "./plan-state.ts";
 import { isPlanLanded, isPlanLanding } from "./plan-store.ts";
 import { appendWaveEvent, createWave, listWaves, pokeWave, readWave } from "../wave/wave-store.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
+import * as waveKit from "../wave/wave-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { syncMovedTarget } from "../workspace/target-moved-runner.ts";
 
@@ -33,18 +34,13 @@ const runners = useInProcessRunners();
 useCoreFixture();
 
 describe("plans.finish on a landing stop", () => {
-  const commit = (cwd: string, file: string, text: string) => {
-    writeFileSync(join(cwd, file), text);
-    git(cwd, "add", file);
-    git(cwd, "commit", "-qm", `feat: ${file}`);
-    return git(cwd, "rev-parse", "HEAD");
-  };
+  const commit = (cwd: string, file: string, text: string) => waveKit.commit(cwd, file, text, `feat: ${file}`);
   /** A wave of `plan` tagged `<plan name>/<name>` that rests in `stage`; `resolves`: declared for the plan's conflict with that commit. */
   const endedWave = async (plan: PlanState, name: string, stage: WaveStage, resolves?: string) => {
     const id = crypto.randomUUID();
     const base = git(plan.repo, "rev-parse", plan.branch);
     const tag = `${planNameOf(plan.plan)}/${name}`;
-    await createWave({ id, repo: plan.repo, tag, plan: plan.plan, title: "feat: w", request: "r", branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString(), overrides: {} });
+    await createWave(waveKit.declaration(id, { repo: plan.repo, tag, plan: plan.plan, title: "feat: w", branch: `${plan.branch}-${name}`, target: plan.branch, base, origin: null, createdAt: new Date().toISOString() }));
     if (resolves !== undefined) {
       await appendWaveEvent(id, { kind: "conflict", phase: "sync", key: "fix", head: base, onto: resolves, files: ["a.txt"], from: { kind: "target" } });
       await appendWaveEvent(id, { kind: "tasks", tasks: [{ key: "fix", title: "fix: a", request: "r", after: [], id: crypto.randomUUID() }] });
@@ -328,8 +324,7 @@ describe("plans.finish on a landing stop", () => {
 
   test("a tip whose proof failed starts the fix wave's task without a second proof once the proof's runner pokes the plan, central unmoved, also after more than PLAN_FIX_WAVES for conflicts", async () => {
     const repo = await registeredRepo();
-    writeFileSync(join(repo, "factory.yaml"), 'merge_gates:\n  - ["false"]\n');
-    git(repo, "commit", "-qam", "feat: red gate");
+    commit(repo, "factory.yaml", 'merge_gates:\n  - ["false"]\n');
     const { plan } = await approvedPlanStore(repo);
     commit(plan.worktree, "planned.txt", "planned\n");
     const conflictWaves = PLAN_FIX_WAVES + 1;
@@ -462,8 +457,7 @@ describe("plans.finish on a landing stop", () => {
   test.each(interruptions)("a landing killed $at is finished by the next plans.finish, each step once", async ({ afterMerge, prePush }) => {
     const repo = await registeredRepo();
     const hookRuns = join(caseDir, "after-land-runs");
-    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], hooks: { after_merge: afterMerge, after_land: [["bash", "-c", `echo "$FACTORY_COMMIT" >> ${hookRuns}`]] } }));
-    git(repo, "commit", "-qam", "feat: hooks");
+    commit(repo, "factory.yaml", Bun.YAML.stringify({ gates: [], hooks: { after_merge: afterMerge, after_land: [["bash", "-c", `echo "$FACTORY_COMMIT" >> ${hookRuns}`]] } }));
     const { plan } = await approvedPlanStore(repo);
     const upstream = join(caseDir, "upstream.git");
     git(repo, "init", "--quiet", "--bare", upstream);
@@ -499,8 +493,7 @@ describe("plans.finish on a landing stop", () => {
     const repo = await registeredRepo();
     const [started, release] = [join(caseDir, "started"), join(caseDir, "release")];
     const holdLanding = `touch ${started}; while [ ! -e ${release} ]; do sleep 0.05; done`;
-    writeFileSync(join(repo, "factory.yaml"), Bun.YAML.stringify({ gates: [], hooks: { after_merge: [["bash", "-c", holdLanding]] } }));
-    git(repo, "commit", "-qam", "feat: hooks");
+    commit(repo, "factory.yaml", Bun.YAML.stringify({ gates: [], hooks: { after_merge: [["bash", "-c", holdLanding]] } }));
     const { plan } = await approvedPlanStore(repo);
     commit(plan.worktree, "bun.lock", "{}\n");
     await endedWave(plan, "w1", "merged");
@@ -529,8 +522,7 @@ describe("plans.finish on a landing stop", () => {
   /** A plan without a fix slot left whose merge gate is `gate`, its merged wave and its central tip. */
   async function planPastFixWaves(gate: string) {
     const repo = await registeredRepo();
-    writeFileSync(join(repo, "factory.yaml"), `merge_gates:\n  - ["${gate}"]\n`);
-    git(repo, "commit", "-qam", "feat: merge gate");
+    commit(repo, "factory.yaml", `merge_gates:\n  - ["${gate}"]\n`);
     const { plan } = await approvedPlanStore(repo);
     const tip = commit(plan.worktree, "planned.txt", "planned\n");
     const mergedWave = await endedWave(plan, "w1", "merged");

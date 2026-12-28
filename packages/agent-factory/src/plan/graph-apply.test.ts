@@ -3,21 +3,20 @@
  * starts, in the wave fixture's home. A plan name that gets a worktree is unique in this file.
  */
 import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
-import { appendFileSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
-import { join } from "node:path";
-import { failure, git } from "../base/base-test-kit.ts";
-import { loadDefaults } from "../base/settings.ts";
+import { appendFileSync, readFileSync, writeFileSync } from "node:fs";
+import { failure } from "../base/base-test-kit.ts";
 import { callAction } from "../core.ts";
 import { lookNotices } from "../notify/notice-look.ts";
 import * as waveStore from "../wave/wave-store.ts";
 import { appendWaveEvent, listWaves, wavePath } from "../wave/wave-store.ts";
 import { waveContractName, writeWaveContract } from "../wave/contracts.ts";
-import { addGoal, beforePlanRecordsLock, caseDir, commit, editGoal, spec, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { addGoal, beforePlanRecordsLock, editGoal, spec, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { openBrainstorm } from "./brainstorm.ts";
 import { applyGraph, type GraphAuthor, type GraphChange } from "./graph-apply.ts";
 import { readGraph } from "./graph.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { storeOf } from "./plan-startable.ts";
+import { registeredRepoOnMain } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
 
@@ -33,14 +32,7 @@ beforeEach(() => {
 afterEach(() => mock.restore());
 
 async function world() {
-  process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-  const repo = join(caseDir, "repo");
-  mkdirSync(repo);
-  git(repo, "init", "--quiet", "-b", "main");
-  mkdirSync(join(caseDir, "agent", "factory"), { recursive: true });
-  writeFileSync(join(caseDir, "agent", "factory", "models.yaml"), Bun.YAML.stringify(Object.values(loadDefaults().models)));
-  commit(repo, "factory.yaml", "gates: []\n", "init");
-  await callAction("repos.add", {}, { cwd: repo });
+  const repo = await registeredRepoOnMain();
   const brainstorm = await openBrainstorm(repo);
   const { specification, plan } = brainstorm.logs;
 

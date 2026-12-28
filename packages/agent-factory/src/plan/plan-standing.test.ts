@@ -5,18 +5,19 @@
  * nothing starts.
  */
 import { expect } from "bun:test";
-import { mkdirSync, rmSync } from "node:fs";
-import { basename, join } from "node:path";
+import { rmSync } from "node:fs";
+import { basename } from "node:path";
 import type { WaveStage, WorkCause, WorkLink, WorkState } from "../answers.ts";
 import { lockFile } from "../base/lock.ts";
 import { git } from "../base/base-test-kit.ts";
 import { appendWaveEvent, createWave, listWaves, removeWave, UnreadableWave } from "../wave/wave-store.ts";
-import { caseDir, commit, declaration, makeUnreadable, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
+import { declaration, makeUnreadable, standStill, useWaveFixture } from "../wave/wave-test-kit.ts";
 import { lookWave } from "../wave/wave-views.ts";
 import { appendArchitectEvent, architectJob, MAX_CUT_OFF_TURNS } from "./architect.ts";
 import { lookBrainstorm, openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { planStandings, planStoreWaves } from "./plan-standing.ts";
 import { appendPlanEvent } from "./plan-state.ts";
+import { repoOnMain, startPlanByHand } from "./plan-test-kit.ts";
 
 const test = useWaveFixture();
 
@@ -31,11 +32,7 @@ class World {
   ) {}
 
   static async create(): Promise<World> {
-    process.env.MEMORY_STORE_ROOT = join(caseDir, "stores");
-    const repo = join(caseDir, "repo");
-    mkdirSync(repo);
-    git(repo, "init", "--quiet", "-b", "main");
-    commit(repo, "factory.yaml", "gates: []\n", "init");
+    const repo = repoOnMain();
     return new World(await openBrainstorm(repo), repo);
   }
 
@@ -67,16 +64,8 @@ class World {
 
   /** Adds a store in the new repository `other` to the started plan `id`, without a wave or a specification. */
   async otherStore(id: string): Promise<{ repo: string; store: string }> {
-    const repo = join(caseDir, "other");
-    mkdirSync(repo);
-    git(repo, "init", "--quiet", "-b", "main");
-    const { plan } = this.brainstorm.logs;
-    const record = (await plan.get(id))!;
-    const planName = String(record.plan_name);
-    const store = `other/${planName}`;
-    await appendPlanEvent(store, { kind: "declared", repo, planName, branch: planName, worktree: repo, target: "main", brainstormRepo: this.repo, origin: null });
-    await plan.edit(id, { factory_plans: [...(record.factory_plans as string[]), store] }, "factory", record.seq);
-    return { repo, store };
+    const repo = repoOnMain("other");
+    return { repo, store: await startPlanByHand(this.repo, id, repo) };
   }
 
   /** A started plan with an unmerged specification, that asks for the architect its `other` store still needs. */
@@ -96,11 +85,7 @@ class World {
   /** An approved plan that has started, with its store. */
   async startedPlan(planName: string): Promise<{ id: string; store: string }> {
     const id = await this.plan(planName);
-    const store = `${basename(this.repo)}/${planName}`;
-    await appendPlanEvent(store, { kind: "declared", repo: this.repo, planName, branch: planName, worktree: this.repo, target: "main", brainstormRepo: this.repo, origin: null });
-    const { plan } = this.brainstorm.logs;
-    await plan.edit(id, { factory_plans: [store] }, "factory", (await plan.get(id))!.seq);
-    return { id, store };
+    return { id, store: await startPlanByHand(this.repo, id) };
   }
 
   /** A wave of `store` in `stage`, serving every specification of its plan unless `specifications` says otherwise. */
