@@ -8,6 +8,7 @@ import { startIdleScouts } from "./scout-test-kit.ts";
 import { acquireSlot, lookPiSlots } from "../pool/pi-slots.ts";
 import { acquireReadingFolder, lookReadingFolders } from "../pool/reading-folders.ts";
 import { callAction } from "../core.ts";
+import { writeOverview } from "memory-store/repo-map";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
 import { writeTask } from "../task/tasks.ts";
 import { SCOUT_REPORT_BUDGETS } from "./prompts.ts";
@@ -163,6 +164,24 @@ test.each([
   expect(text).toContain("1. who writes it?\n2. when?");
   expect(text.includes("only the overviews of: src.")).toBe(isWriter);
   expect(text.includes(SCOUT_REPORT_BUDGETS.brief)).toBe(isWriter);
+});
+
+test("the first message of a scout with writes holds the whole overview of a directory it may write", async () => {
+  const repo = makeRepo();
+  mkdirSync(join(repo, "src"));
+  writeFileSync(join(repo, "src", "a.ts"), "/** A. */\n");
+  git(repo, "add", "src");
+  git(repo, "commit", "-qm", "src");
+  const parts = { summary: "Sources.", boundaries: ["BOUNDARY"], whereToChange: [{ change: "CHANGE", paths: ["src/a.ts"] }] };
+  const written = await writeOverview({ store: basename(repo), repositoryDir: repo, directory: "src", base: null, author: { role: "scout", id: "earlier" }, parts });
+  writeFileSync(join(repo, "src", "added.ts"), "/** Added. */\n");
+  git(repo, "add", "src");
+  git(repo, "commit", "-qm", "added");
+
+  const { text } = await scoutBrief({ ...declarationIn(repo), params: { questions: ["QUESTION"], writes: ["src"], length: "brief" } }, repo);
+
+  expect(written.ok).toBe(true);
+  for (const shown of [written.ok ? written.overview.version : "", "src/added.ts", "BOUNDARY", "CHANGE: `src/a.ts`"]) expect(text).toContain(shown);
 });
 
 test("a done scout's report ends with a MEMORY section of its written log", async () => {

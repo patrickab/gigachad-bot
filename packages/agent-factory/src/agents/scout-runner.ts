@@ -5,7 +5,7 @@
  *   read-only tools, a read-only `git` and the map tools (`context-map.ts`)
  * - The scout runs as its declaration's role: the role table picks its tools and the parts of its brief
  * - Its main runs through `runJob` (`base/job.ts`): a thrown error records `failed`, the snapshot ref is deleted, then the job module gives the lock up
- * - The brief is the first message itself; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
+ * - The brief is the first message itself and holds whole each overview the scout may write; `prompt.md` keeps it for the record; the scout's fixed prompt is its system
  *   prompt (its definition and protocol, `compose`)
  * - Its run facts carry its caller's wave (a task caller's: the task record's, null once the task is gone) and the
  *   declaration's plan
@@ -39,7 +39,7 @@ const mapEntryName = (path: string) => path || "(the root)";
 
 /**
  * The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
- * directories and their description views at its declaration's commit), concern, numbered questions and the report
+ * directories and their description views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
  * budget of its length; and the overviews it delivered.
  */
 export async function scoutBrief(declaration: ScoutDeclaration, root: string): Promise<ComposedPrompt & { delivered: DeliveredOverview[] }> {
@@ -49,7 +49,7 @@ export async function scoutBrief(declaration: ScoutDeclaration, root: string): P
   const paths = (await isAtNamedCommit(root, declaration.id))
     ? `You write the notes your concern asks for and ${overviews}. Your folder holds commit ${declaration.commit}; your map tools read and write the map at it.`
     : `You write the note of every file you read, wherever it lies, and ${overviews}. Your folder holds your caller's folder as it is, with its uncommitted and new files; your map tools read and write the map at commit ${declaration.commit}, which may lack files git does not track there.`;
-  const map = await taskMap(root, writes, declaration.commit);
+  const map = await taskMap(root, writes, declaration.commit, writes);
   const inputs = { ...map.inputs, paths, concern: declaration.concern, questions, budget: SCOUT_REPORT_BUDGETS[length] };
   return { ...composedPrompt(await compose(declaration.role, { root, ...inputs })), delivered: map.delivered };
 }
