@@ -9,7 +9,6 @@ Consumes:
 - The command lines of the CLI, the wave runner and the task runner, which it lists as interfaces between releases
 - The runner entries under src/, which it lists by path with who starts them
 - The table of `CentralRules` fields in `.docs/central-worktree.md`, which it requires to change with those fields
-- The headers of the takeover modules of the switch to coder message pools, whose deletion conditions it collects
 
 Provides:
 - The area directories and their one-way import order, from shared helpers up to the Pi extension and entry points
@@ -20,8 +19,9 @@ Provides:
 - The separation of the pure link rules in src/wave-graph from src/central-worktree: neither imports the other, and wave-graph imports nothing else of the package but base/util.ts and answers.ts
 - Where the graph of waves is written, where authors' rights and the caller's identity are decided, and the one home of the prompt on links
 - Who holds the message pools, the one client, the one home of their addresses and how a new kind of pool is added
-- That a task's host (its runner, or the user's Pi holding the task's lock, never both) alone fetches and confirms its coder's messages (except the hand-over to older runners), and what a runner's inbox file may carry
-- Which takeover code of the old coder tools can be deleted under which condition
+- That a task's host (its runner, or the user's Pi holding the task's lock, never both) alone fetches and confirms its coder's messages, and what a runner's inbox file may carry
+- When the remaining takeover code of the switch from the old coder tools may be deleted
+- The rule for comments and file headers: a header states purpose, reasons, invariants and traps, and whoever changes a file keeps its header true
 - The procedure for a stored-format change: a one-time script that a release promotion runs once
 - The compatibility rule for published answers: additive changes only, a break raises that answer's version and regenerates the committed shapes
 - The interfaces through which one release (the factory's code as one landed commit) starts work in another, and the rule to change them additively
@@ -37,7 +37,7 @@ Facts:
 - The import order test does not check that code outside src/central-worktree imports only central.ts
 - New runners start from the promoted release, not from landed code, so a reader of the previous release must still read what the new one writes, or rollback is lost
 - After a rollback a newer chat calls an older release, so the interfaces between releases must hold in both directions
-- `src/task/coder-messages.ts` marks a release whose runners fetch pool messages: moving or renaming it breaks that detection
+- It forbids moving `src/task/coder-messages.ts`, by whose presence a release was told to have runners that fetch pool messages; the factory's code here no longer checks for that file, older releases do
 - The factory reads the release a wave runs on from its runner's command line, which also protects that release from deletion: spawning the runner through the `current` link would lose both
 - A failed one-time format script is never run again: the old release stays current and the supervisor repairs by hand
 - A break in the brainstorm answer also raises the version of the waves listing, which nests it
