@@ -162,9 +162,9 @@ function edgePath(edge: DiagramEdge, source: NodeRect, target: NodeRect, bend: n
 }
 
 /** Space between a compound's border and its outermost children. */
-const COMPOUND_PADDING = 32
+export const COMPOUND_PADDING = 32
 /** Room above the first child for the compound's own title. */
-const COMPOUND_TITLE = 64
+export const COMPOUND_TITLE = 64
 /** Between the arranged part of a view and elements added to it since. */
 const BLOCK_GAP = 120
 

@@ -1,8 +1,5 @@
-// What the details panel of the architecture diagram says about the selected element or connection.
-// - Reads the graph of the open view alone: a connection the view does not show is not listed
-// - Every other end is a button that hands its id to `onSelect`; the surface selects and reveals it
-// - A connection only knows how many relationships of the model it stands for, the graph carries no more of them
-// Mounted by ArchitectureDiagramSurface inside the shared DiagramDetails, keyed by the selected item.
+// What the details panel of the architecture diagram says about the selected element or connection. Connections the open view
+// does not show are not listed.
 import type { ReactNode } from "react"
 import { ArrowLeft, ArrowRight, type LucideIcon } from "lucide-react"
 import type { DiagramEdge, DiagramGraph, DiagramNode } from "./diagramGraph"
@@ -15,7 +12,6 @@ interface DetailsProps {
 /** The title of an element in the graph; a dangling id stands for itself. */
 export const titleOf = (graph: DiagramGraph, elementId: string) => graph.nodes.find((node) => node.id === elementId)?.title ?? elementId
 
-/** An element's kind, full description and connections in both directions. */
 export function ElementDetails({ element, graph, onSelect }: DetailsProps & { element: DiagramNode }) {
   const outgoing = graph.edges.filter((edge) => edge.source === element.id)
   const incoming = graph.edges.filter((edge) => edge.target === element.id)
@@ -41,7 +37,6 @@ export function ElementDetails({ element, graph, onSelect }: DetailsProps & { el
   )
 }
 
-/** A connection's label, its two ends and the relationships behind it. */
 export function ConnectionDetails({ connection, graph, onSelect }: DetailsProps & { connection: DiagramEdge }) {
   const relationshipCount = connection.relations.length
   return (
@@ -71,7 +66,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** Leads to another element; its padding hangs outside the text column, so titles line up with the text around them. */
+/** A button that leads to another element, its title in line with the text around it. */
 function ElementLink({ icon: Icon, title, label, onClick }: { icon?: LucideIcon; title: string; label?: string; onClick: () => void }) {
   return (
     <button type="button" onClick={onClick}

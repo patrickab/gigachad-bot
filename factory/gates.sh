@@ -450,6 +450,8 @@ set_reached_steps() {
         packages/*) reached_steps="packages types genai-host" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
+        # The frontend's diagramGraph.test.ts compares its frame sizes with the service's.
+        src/c4/layout.ts) reached_steps="types c4 python frontend" ;;
         # tests/test_postgres_mode_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;

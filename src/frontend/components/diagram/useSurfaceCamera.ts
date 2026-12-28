@@ -186,6 +186,18 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     revealStretch({ x: rect.x * zoom, y: rect.y * zoom, width: width * zoom, height: height * zoom })
   }, [flow, revealStretch])
 
+  const afterResize = useCallback((moveCamera: () => void) => {
+    const box = boxRef.current
+    if (!box || typeof ResizeObserver === "undefined") return () => {}
+    // A new observer reports once after the next layout, and after the older ones: those that size the box and carry the view over
+    const observer = new ResizeObserver(() => {
+      observer.disconnect()
+      moveCamera()
+    })
+    observer.observe(box)
+    return () => observer.disconnect()
+  }, [boxRef])
+
   const handleFocus = (event: FocusEvent<HTMLElement>) => {
     const { target } = event
     const isTextField = target.matches("input, textarea")
@@ -292,6 +304,6 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     move()
   }
 
-  const commands = useMemo(() => ({ fitAll, reveal, hold }), [fitAll, reveal, hold])
+  const commands = useMemo(() => ({ fitAll, reveal, hold, afterResize }), [fitAll, reveal, hold, afterResize])
   return { flow, setFlow, firstViewport, commands, zoomIn, zoomOut, handleKeyDown, handleFocus, handleMeasured, takeCamera }
 }
