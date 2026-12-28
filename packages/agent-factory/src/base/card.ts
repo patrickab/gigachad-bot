@@ -4,13 +4,15 @@
  * - `FactoryCard.cost` is in cents, every other cost in unrounded dollars. A card has no undefined field and no empty
  *   list: it survives a JSON round trip unchanged
  */
+import type { Severity } from "agent-definitions/contracts";
+
 /** The type of the session message whose card shows what changed in the session's brainstorm. */
 export const BRAINSTORM_DIFF = "brainstorm-diff";
 
 export type CardKind = "wave" | "task" | "scout" | "proof" | "contract" | "decision" | "action" | "brainstorm" | "plan";
 export type CardTone = "attention" | "quiet";
 export type CardRow = { label: string; text: string };
-export type CardFinding = { severity: "blocker" | "major" | "minor"; file?: string; line?: number; text: string };
+export type CardFinding = { severity: Severity; file?: string; line?: number; text: string };
 /** A commit: `sha` short (8 characters), `subject` its subject line. */
 export type CardCommit = { sha: string; subject: string };
 /** A wave's task; `commit` the one it landed, absent when it landed none. */
@@ -60,7 +62,7 @@ export interface FactoryCard {
   time?: number;
   /** Plan card: one per specification of the plan, in its order. */
   specifications?: CardSpecification[];
-  /** Plan card: minor findings over all its waves. */
+  /** Plan card: medium findings over all its waves. */
   minors?: { fixed: number; open: number };
   /**
    * string -> a merged wave's card: Markdown for the user, every view shows it whole and unfolded

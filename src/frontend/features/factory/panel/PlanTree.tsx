@@ -15,7 +15,7 @@
 //   task count, title (where the elbow enters) and figures, then its timeline bar on the plan's axis, as an agent's
 // - Agent, branch and plan rows show only values in fixed-width, right-aligned cells, units (M, k) in the value,
 //   uncached input as a plain count; an absent figure shows "–"
-// - A branch title drops what every row repeats: a minors branch reads "minor findings", a specification's
+// - A branch title drops what every row repeats: a minors branch reads "medium findings", a specification's
 //   `type(scope):` prefix becomes a small tag (the scope, else the type)
 // - A finished plan shows only its header and plan row; the plan row toggles the rest. An active plan starts open
 // - A plan that is not loaded opens like any other: `unloadedPart` then stands where its agents and branches will be
@@ -370,10 +370,10 @@ const BRANCH_TITLE = "min-w-0 truncate font-sans text-[13px] font-medium text-in
 /** A conventional commit title: type, optional scope, the rest. */
 const CONVENTIONAL_TITLE = /^(\w+)(?:\(([^)]+)\))?!?:\s+(.*)$/
 
-/** A branch's title without what every row repeats: a minors branch reads "minor findings" (muted), a specification
+/** A branch's title without what every row repeats: a minors branch reads "medium findings" (muted), a specification
  * drops its `type(scope):` prefix and keeps the scope (else the type) as a small tag. */
 function branchTitleParts(branch: PlanTreeBranch): { tag: string | null; text: string; isMinors: boolean } {
-  if (branch.kind === "minors") return { tag: null, text: "minor findings", isMinors: true }
+  if (branch.kind === "minors") return { tag: null, text: "medium findings", isMinors: true }
   return { ...conventionalParts(branch.title), isMinors: false }
 }
 

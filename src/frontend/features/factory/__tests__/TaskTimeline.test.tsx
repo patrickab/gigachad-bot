@@ -16,7 +16,7 @@ const ENTRIES = [
   { at: "", kind: "gate", data: { round: 2, phase: "gates", argv: ["factory/gates.sh"], exitCode: null, killed: true, durationMs: 60000, outputTail: "" } },
   {
     at: "", kind: "review",
-    data: { round: 2, status: "ok", approved: false, findings: [{ file: "src/a.ts", line: 12, severity: "blocker", text: "Leaks the handle" }], model: "haiku", usage: USAGE, wallMs: 4000 },
+    data: { round: 2, status: "ok", approved: false, findings: [{ file: "src/a.ts", line: 12, severity: "critical", text: "Leaks the handle" }], model: "haiku", usage: USAGE, wallMs: 4000 },
   },
   { at: "", kind: "state", data: { state: "blocked", round: 2, reason: "max_rounds" } },
 ] as unknown as FactoryTimelineEntry[]
@@ -104,8 +104,20 @@ describe("TaskTimeline", () => {
     expect(second.getByText("rejected")).toBeTruthy()
     expect(second.getByText("10 in / 5 out · $0.25 · 4s")).toBeTruthy()
     expect(second.getByText("src/a.ts:12")).toBeTruthy()
-    expect(second.getByText("blocker")).toBeTruthy()
+    expect(second.getByText("critical")).toBeTruthy()
     expect(second.getByText("Leaks the handle").closest("details")!.open).toBe(true)
+  })
+
+  it("shows the findings of an older factory release under today's severities", () => {
+    const findings = ["blocker", "major", "minor"].map((severity) => ({ file: "src/a.ts", line: 1, severity, text: `was ${severity}` }))
+    const entries = [
+      { at: "", kind: "round", data: { round: 1, trigger: "start" } },
+      { at: "", kind: "review", data: { round: 1, status: "ok", approved: false, findings, model: null, usage: USAGE, wallMs: 1000 } },
+    ] as unknown as FactoryTimelineEntry[]
+    const round = within(render(<TaskTimeline entries={entries} usage={null} error="" />).getByLabelText("Round 1"))
+
+    for (const severity of ["critical", "high", "medium"]) expect(round.getByText(severity)).toBeTruthy()
+    for (const severity of ["blocker", "major", "minor"]) expect(round.queryByText(severity)).toBeNull()
   })
 
   it("shows the merge result in the newest round", () => {
@@ -132,7 +144,7 @@ describe("TaskTimeline", () => {
       { at: "", kind: "round", data: { round: 1, trigger: "tests" } },
       {
         at: "", kind: "review",
-        data: { round: 1, status: "ok", approved: false, findings: [{ file: "src/b.ts", line: null, severity: "major", text: "Misses a case" }], model: null, usage: USAGE, wallMs: 1000 },
+        data: { round: 1, status: "ok", approved: false, findings: [{ file: "src/b.ts", line: null, severity: "high", text: "Misses a case" }], model: null, usage: USAGE, wallMs: 1000 },
       },
     ] as unknown as FactoryTimelineEntry[]
     const view = render(<TaskTimeline entries={entries} usage={null} error="" />)

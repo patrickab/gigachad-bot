@@ -7,7 +7,7 @@
  * - A rejected task review's finding led to a change when the task's next `task_review` tree differs from its tree in the
  *   finding's file
  */
-import { isRejecting } from "agent-definitions/contracts";
+import { isRejecting, SEVERITIES } from "agent-definitions/contracts";
 import type { CoderFigures, OrchestratorFigures, ReviewerFigures, ScoutFigures, Severity, Usage } from "../answers.ts";
 import { diffFileCountsIfPresent } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -73,7 +73,7 @@ function longestAfterChain(tasks: readonly Pick<WaveFold["tasks"][number], "key"
 /** The reviewer's findings, verdicts and tokens over the wave's task and wave reviews; `repo` holds their trees. */
 export async function reviewerFigures(repo: string, fold: Pick<WaveFold, "reviews" | "taskReviews">): Promise<ReviewerFigures> {
   const reviews = [...fold.taskReviews, ...fold.reviews];
-  const findings: Record<Severity, number> = { blocker: 0, major: 0, minor: 0 };
+  const findings = Object.fromEntries(SEVERITIES.map((severity) => [severity, 0])) as Record<Severity, number>;
   const verdicts = { approved: 0, rejected: 0, failed: 0 };
   for (const review of reviews) {
     verdicts[review.verdict] += 1;

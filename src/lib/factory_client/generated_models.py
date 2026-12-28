@@ -54,8 +54,8 @@ class WorkspaceReviewRunning(AnswerModel):
     brief: str | None = None
 
 
-# blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects
-Severity = Literal["blocker", "major", "minor"]
+# critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects
+Severity = Literal["critical", "high", "medium"]
 
 
 class Finding(AnswerModel):

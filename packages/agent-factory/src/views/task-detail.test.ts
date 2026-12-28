@@ -17,7 +17,7 @@ test("the brief, the final message of a finished task only, and what was said in
     entry(5, "coder", { text: "done, see the handoff" }),
     entry(6, "gate", { round: 1, argv: ["bun", "test"], exitCode: 1, outputTail: "1 failed" }),
     entry(7, "gate", { round: 2, argv: ["bun", "test"], exitCode: 0, outputTail: "ok" }),
-    entry(8, "review", { round: 2, approved: false, findings: [{ file: "a.ts", line: 3, severity: "major", text: "wrong" }] }),
+    entry(8, "review", { round: 2, approved: false, findings: [{ file: "a.ts", line: 3, severity: "high", text: "wrong" }] }),
     entry(9, "coder", { text: "FINAL" }),
   ];
   const running = taskDetail(task({ lastMessage: "FINAL" }), entries);
@@ -25,7 +25,7 @@ test("the brief, the final message of a finished task only, and what was said in
   expect(running).not.toContain("## Final message");
   expect(running).not.toContain("narration");
   expect(running.split("## Messages")[1]).not.toContain("THE BRIEF");
-  const said = ["reading", "which branch?", "master", "done, see the handoff", "1 failed", "major `a.ts:3` wrong", "FINAL"];
+  const said = ["reading", "which branch?", "master", "done, see the handoff", "1 failed", "high `a.ts:3` wrong", "FINAL"];
   const places = said.map((text) => running.indexOf(text, running.indexOf("## Messages")));
   expect(places.every((place) => place > 0)).toBe(true);
   expect([...places].sort((a, b) => a - b)).toEqual(places);

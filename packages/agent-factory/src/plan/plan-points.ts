@@ -36,7 +36,7 @@ export interface Point {
   kind: PointKind;
   state: "open" | "closed";
   text: string;
-  /** Its place in the code: a minor finding's file and line; null for a note, and for a finding that cites none. */
+  /** Its place in the code: a medium finding's file and line; null for a note, and for a finding that cites none. */
   file: string | null;
   line: number | null;
   /** The wave it came from. */
@@ -165,7 +165,7 @@ const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
 function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
   const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
-  const request = `The plan's reviews kept these minor findings. Fix the valid ones. Answer every point in \`findings\` of \`coder_done\`, its id without the brackets as \`finding\`: \`fixed\`, \`rejected\` when it is wrong or needs no change, or \`left_open\` when it is valid but not done, each with the reason. A point you do not answer counts as open.\n\n${points.map(pointLine).join("\n")}`;
+  const request = `The plan's reviews kept these medium findings. Fix the valid ones. Answer every point in \`findings\` of \`coder_done\`, its id without the brackets as \`finding\`: \`fixed\`, \`rejected\` when it is wrong or needs no change, or \`left_open\` when it is valid but not done, each with the reason. A point you do not answer counts as open.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
   const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
@@ -226,7 +226,7 @@ async function carryMinorPoints(store: string, view: WaveView): Promise<void> {
   if (others.some((wave) => wave.fold.tasks.some((task) => task.key === minorsKey(view.id)))) return;
   const next = others.find((wave) => isTarget(wave.fold.stage));
   if (next === undefined) return;
-  const title = `fix: the minor findings of wave ${view.tag}`;
+  const title = `fix: the medium findings of wave ${view.tag}`;
   const target = next.declaration.id;
   const appended = await appendWaveEvents(target, (fold) => (isTarget(fold.stage) ? (minorsTask(fold, view.id, title, own, false)?.events ?? null) : null));
   if (appended === null) return;
@@ -257,9 +257,9 @@ export async function recordWavePoints(view: WaveView, events: readonly WaveEven
 
 /**
  * The closing minors task of `fold`, its plan's last wave about to merge (contract minors-carry): every open minor
- * point of the store without a why and the wave's own minor findings so far, but those a done minors task of the wave
+ * point of the store without a why and the wave's own medium findings so far, but those a done minors task of the wave
  * answered. Null without a plan record, with `fixMinors` off, while another wave of the store is not final, or with no
- * point left. `pending`: the events the stage choice will append, not yet in the log; the minor findings of a `review`
+ * point left. `pending`: the events the stage choice will append, not yet in the log; the medium findings of a `review`
  * among them count as the wave's own. The caller checks that the wave has no closing task yet (`hasClosingMinorsTask`).
  */
 export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWaveEvent[]): Promise<{ key: string; events: NewWaveEvent[] } | null> {
@@ -276,7 +276,7 @@ export async function closingMinorsTask(fold: WaveFold, pending: readonly NewWav
   const byId = new Map([...listed, ...own].map((point) => [point.id, point]));
   const points = [...byId.values()].filter((point) => !answeredHere.has(point.id));
   if (points.length === 0) return null;
-  return minorsTask(fold, fold.id, `fix: the open minor findings of plan ${planNameOf(store)}`, points, true);
+  return minorsTask(fold, fold.id, `fix: the open medium findings of plan ${planNameOf(store)}`, points, true);
 }
 
 /** What `points.close` answers: the points as they were before, and the list's open count after. */

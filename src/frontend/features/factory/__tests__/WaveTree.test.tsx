@@ -140,8 +140,8 @@ describe("WaveContainers", () => {
   it("shows a wave's reviews newest first: a rejected one with its findings open, an approved one", async () => {
     renderTree([factoryWave("a", { tag: "w1", reviews: [
       review({ round: 1, verdict: "rejected", agent: { tier: "big", model: "gpt-5", thinking: null }, findings: [
-        { severity: "blocker", file: "src/app.ts", line: 12, text: "Leaks the token" },
-        { severity: "minor", file: "README.md", line: null, text: "Typo" },
+        { severity: "critical", file: "src/app.ts", line: 12, text: "Leaks the token" },
+        { severity: "medium", file: "README.md", line: null, text: "Typo" },
       ] }),
       review({ round: 2, at: "2026-01-01T02:00:00Z" }),
     ] })])
@@ -155,9 +155,18 @@ describe("WaveContainers", () => {
     expect(rows[1]).toHaveTextContent("rejected")
     expect(rows[1]).toHaveTextContent("2 findings")
     expect(rows[1]).toHaveTextContent("src/app.ts:12")
-    expect(rows[1]).toHaveTextContent("blocker")
+    expect(rows[1]).toHaveTextContent("critical")
     expect(rows[1]).toHaveTextContent("Leaks the token")
     expect(within(rows[1]).getByText("README.md")).toBeTruthy()
+  })
+
+  it("shows a review of an older factory release under today's severities, a former minor finding not as a rejecting one", async () => {
+    const older = ["blocker", "major", "minor"].map((severity) => ({ severity, file: "src/app.ts", line: 1, text: `was ${severity}` }))
+    renderTree([factoryWave("a", { tag: "w1", reviews: [review({ verdict: "rejected", findings: older as unknown as FactoryWaveReview["findings"] })] })])
+
+    const outcome = within(await screen.findByRole("list", { name: "Outcome" }))
+    for (const severity of ["critical", "high"]) expect(outcome.getByText(severity)).toHaveClass("text-diff-removed")
+    expect(outcome.getByText("medium")).not.toHaveClass("text-diff-removed")
   })
 
   it("names a failed review by its status", async () => {

@@ -118,7 +118,7 @@ export function spentUntil(snapshot: Snapshot, interrupted: boolean, now: string
 }
 
 /** The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise it with every change of Snapshot or of the summary. */
-export const SNAPSHOT_VERSION = 19;
+export const SNAPSHOT_VERSION = 20;
 
 /** What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. */
 export interface Snapshot {
@@ -143,7 +143,7 @@ export interface Snapshot {
   failure: string | null;
   /** The last review, null before one. */
   review: (Pick<ReviewData, "round" | "status" | "approved"> & { findings: Finding[] }) | null;
-  /** The minor findings of every review, oldest first. */
+  /** The medium findings of every review, oldest first. */
   minors: MinorFinding[];
   /** The `flaky` names of the gate records, in order, each once. */
   flaky: string[];

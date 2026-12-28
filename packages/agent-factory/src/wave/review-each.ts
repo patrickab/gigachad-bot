@@ -255,7 +255,7 @@ async function reviewTask(fold: WaveFold, key: string, record: TaskRecord, round
       `Review task ${key} "${spec.title}", round ${round}, of the wave "${fold.title}" (it merges into ${fold.branch}).`,
       `Its worktree is ${folder}: read its files there by absolute path. read_diff shows ${since === null ? "its whole change against its base" : `what changed since the tree you judged in its round ${since.round}`}; it is the only diff you get.`,
       ...earlier,
-      `Only blocker and major findings send the task back to its coder; minor ones are kept and never start a round. Finish with ${VERDICT_ENDING}.`,
+      `Only critical and high findings send the task back to its coder; medium ones are kept and never start a round. Finish with ${VERDICT_ENDING}.`,
     ]),
   });
   deps.log(`review of task ${key}, round ${round}`);
@@ -359,7 +359,7 @@ export async function reviewFit(fold: WaveFold, input: FinalReviewInput, deps: R
       ...earlier,
       ...scope.judged,
       ...previewInstruction(preview, uiChecks),
-      `Only blocker and major findings count; the factory turns them into one fix: task of the wave. Finish with ${VERDICT_ENDING}.`,
+      `Only critical and high findings count; the factory turns them into one fix: task of the wave. Finish with ${VERDICT_ENDING}.`,
       ...report,
     ]),
   });

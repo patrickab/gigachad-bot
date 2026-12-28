@@ -19,7 +19,7 @@
  * - An orchestrator closes by the call `CLOSING`. The answer to that call reaches `afterTool` too: it must end the turn
  *   then (`isClosingAnswer`), or the orchestrator closes again and again
  */
-import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT } from "agent-definitions/contracts";
+import { CODER_DONE, ORCHESTRATION_DONE, SUBMIT_VERDICT, type Severity } from "agent-definitions/contracts";
 import { missingHandOverPrompt } from "../agents/hand-over.ts";
 import { registerRepo } from "../base/home.ts";
 import { existsSync, mkdirSync, mkdtempSync, realpathSync, writeFileSync } from "node:fs";
@@ -106,7 +106,7 @@ export const write = (path: string, content: string): ToolCall => ({ name: "writ
 export const bash = (command: string): ToolCall => ({ name: "bash", args: { command } });
 /** A question of a coder in no orchestrated wave to its supervisor that pauses the task. */
 export const askSupervisor = (question: string): ToolCall => ({ name: MESSAGE_TOOL_NAME, args: { action: "ask", to: "post:supervisor", message: question } });
-export const verdict = (...findings: { file: string; severity: "blocker" | "major" | "minor"; claim: string }[]): Reply => [
+export const verdict = (...findings: { file: string; severity: Severity; claim: string }[]): Reply => [
   { name: SUBMIT_VERDICT.name, args: { findings: findings.map((finding) => ({ line: null, failing_scenario: "the check fails", fix: "correct it", ...finding })) } },
 ];
 

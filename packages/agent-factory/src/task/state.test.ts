@@ -78,18 +78,18 @@ describe("rebuild", () => {
     expect([feedback.includes("src/a.ts"), feedback.includes("src/b.ts"), feedback.includes("map_write")]).toEqual([true, true, false]);
   });
 
-  test("the minor findings of every review are kept with their round, oldest first", () => {
-    const review = (round: number) => custom("factory-review", { round, status: "ok", approved: false, findings: [finding("major"), { ...finding("minor"), claim: `m${round}` }] });
+  test("the medium findings of every review are kept with their round, oldest first", () => {
+    const review = (round: number) => custom("factory-review", { round, status: "ok", approved: false, findings: [finding("high"), { ...finding("medium"), claim: `m${round}` }] });
     expect(rebuild([custom("factory-task", task), review(1), review(2)])?.minors.map((minor) => [minor.round, minor.text])).toEqual([[1, "m1"], [2, "m2"]]);
   });
 
   test("a review recorded in the old form rebuilds with its findings and minors in the new one", () => {
-    const older = (severity: Severity) => ({ file: "a.ts", line: 1, severity, text: `${severity} text` });
+    const older = (severity: "major" | "minor") => ({ file: "a.ts", line: 1, severity, text: `${severity} text` });
     const review = custom("factory-review", { round: 1, status: "ok", approved: false, findings: [older("major"), older("minor")] });
     const snapshot = rebuild([custom("factory-task", task), review]);
-    const [major, minor] = snapshot!.review!.findings;
-    expect(major).toMatchObject({ id: expect.any(String), claim: "major text", failing_scenario: null, fix: null });
-    expect(snapshot!.minors).toMatchObject([{ round: 1, id: minor!.id, claim: "minor text", text: "minor text" }]);
+    const [high, medium] = snapshot!.review!.findings;
+    expect(high).toMatchObject({ id: expect.any(String), severity: "high", claim: "major text", failing_scenario: null, fix: null });
+    expect(snapshot!.minors).toMatchObject([{ round: 1, id: medium!.id, claim: "minor text", text: "minor text" }]);
   });
 
   test("a factory-question and waiting_answer rebuild into the resting state with the open question; the answer clears it", () => {
@@ -155,11 +155,11 @@ describe("rebuild", () => {
 });
 
 describe("verdict rules", () => {
-  test("approved needs status ok and no blocker or major finding", () => {
+  test("approved needs status ok and no critical or high finding", () => {
     expect(approvedFrom("ok", [])).toBe(true);
-    expect(approvedFrom("ok", [finding("minor")])).toBe(true);
-    expect(approvedFrom("ok", [finding("minor"), finding("major")])).toBe(false);
-    expect(approvedFrom("ok", [finding("blocker")])).toBe(false);
+    expect(approvedFrom("ok", [finding("medium")])).toBe(true);
+    expect(approvedFrom("ok", [finding("medium"), finding("high")])).toBe(false);
+    expect(approvedFrom("ok", [finding("critical")])).toBe(false);
     expect(approvedFrom("malformed", [])).toBe(false);
     expect(approvedFrom("no_diff", [])).toBe(false);
   });

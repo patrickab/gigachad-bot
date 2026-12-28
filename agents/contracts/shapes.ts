@@ -26,19 +26,22 @@ export const decision = obj({
 });
 
 /** Most severe first. */
-const SEVERITIES = ["blocker", "major", "minor"] as const;
+export const SEVERITIES = ["critical", "high", "medium"] as const;
 
 export const severity = oneOf(SEVERITIES, {
-  description: "blocker: breaks the task or the build. major: a real bug or a missed requirement. Only these reject. minor: everything else; stored, it never rejects",
+  description: "critical: breaks the task or the build. high: a real bug or a missed requirement. Only these reject. medium: everything else; stored, it never rejects",
 });
 export type Severity = Static<typeof severity>;
 
 /** Whether a finding of this severity rejects a review and starts a fix round. */
-export const isRejecting = (level: Severity): boolean => level !== "minor";
+export const isRejecting = (level: Severity): boolean => level !== "medium";
 
-/** The severity of a stored or received name; throws on a name that never was one. */
+/** The names older records and threads still hold. */
+const OLDER_NAMES: ReadonlyMap<string, Severity> = new Map([["blocker", "critical"], ["major", "high"], ["minor", "medium"]]);
+
+/** The severity of a stored or received name, an older one included; throws on a name that never was one. */
 export function readSeverity(name: string): Severity {
-  const known = SEVERITIES.find((candidate) => candidate === name);
+  const known = SEVERITIES.find((candidate) => candidate === name) ?? OLDER_NAMES.get(name);
   if (known === undefined) throw new Error(`unknown severity ${JSON.stringify(name)}, expected one of ${SEVERITIES.join(", ")}`);
   return known;
 }

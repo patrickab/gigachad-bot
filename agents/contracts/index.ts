@@ -30,7 +30,16 @@ export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done
 export { ERROR_KINDS, PAGE_VERDICT_CHOICES, PAGE_VERDICTS, type PageVerdicts } from "./page-verdicts.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
 export {
-  EXPLORATION_CATEGORIES, finding, findingAnswer, IMPACTS, isRejecting, readSeverity, severity, type Finding, type FindingAnswer,
+  EXPLORATION_CATEGORIES,
+  finding,
+  findingAnswer,
+  IMPACTS,
+  isRejecting,
+  readSeverity,
+  SEVERITIES,
+  severity,
+  type Finding,
+  type FindingAnswer,
   type Severity,
 } from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";

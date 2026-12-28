@@ -706,7 +706,7 @@ REVIEW_FINDING = {
     "id": "f1",
     "file": "a.py",
     "line": 1,
-    "severity": "major",
+    "severity": "high",
     "claim": "x",
     "failing_scenario": "Save twice",
     "fix": "Lock it",
@@ -735,7 +735,7 @@ REVIEW_FINDING = {
             {
                 "state": "done",
                 "verdict": "changes",
-                "findings": ["a.py:1 major: x"],
+                "findings": ["a.py:1 high: x"],
                 "typedFindings": [REVIEW_FINDING],
                 "failure": None,
                 "brief": "secret",

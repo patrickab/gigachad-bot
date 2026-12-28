@@ -987,7 +987,7 @@ describe("a wave that stands still", () => {
 
   test("a ruling on a task out of review rounds is given its recorded findings whole", async () => {
     await builtWave(true);
-    const finding = { id: "0a1b2c3d", file: "src/a.ts", line: 3, severity: "major" as const, claim: "CLAIM", failing_scenario: "SCENARIO", fix: "FIX" };
+    const finding = { id: "0a1b2c3d", file: "src/a.ts", line: 3, severity: "high" as const, claim: "CLAIM", failing_scenario: "SCENARIO", fix: "FIX" };
     await appendWaveEvent(WAVE(), { kind: "task_review", key: "b", taskId: taskId(2), round: 1, tree: "t", base: "b", change: "c", contracts: null, sessionId: WAVE(), agent: { tier: "small", model: "test/reviewer", thinking: null }, verdict: "rejected", status: "ok", findings: [finding], usage: NO_USAGE, wallMs: 1 });
     block("b", "max_rounds: review");
     await runWave(WAVE());

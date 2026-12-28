@@ -222,7 +222,7 @@ export const PLANS = namespace({
     "points.close": action({
       summary: "Close or drop points of a plan's open-points list",
       help: [
-        "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a minor finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges",
+        "- A point: something a reviewer or coder noted in a merged wave that no round acted on: a medium finding, a handover, a risk or a contract change request. The factory appends a wave's points to its plan's list when the wave merges",
         "- `ids`: whole point ids, 8 hex chars computed from the point's content, as `plans.report` lists them",
         "- Default: the points are marked closed (handled) and stay on the list; `drop: true` removes them for good (never valid, or of no interest): a dropped point never comes back",
         "- Answers `{store, changed: Point[] (the points as they were before), dropped, open: the list's open count after}`",
