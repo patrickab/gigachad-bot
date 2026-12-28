@@ -208,44 +208,32 @@ describe("DiffViewer", () => {
     expect(sidebar.getByRole("button", { name: /^a\.ts/ })).toBeVisible()
   })
 
-  it("collects line notes and sends them as one review, keeping them when sending fails", async () => {
-    const send = vi.fn<(text: string) => Promise<void>>().mockRejectedValueOnce(new Error("Agent is busy")).mockResolvedValue()
-    const view = render(<DiffViewer root="/repo" review={{ send, canSend: true }} />)
+  it("lists a line note and marks its file", async () => {
+    const view = render(<DiffViewer root="/repo" />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox", { name: "Note on a.txt line 2" }), { target: { value: "say why" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
     expect(view.getByText("say why")).toBeVisible()
     expect(within(view.getByLabelText("Changed files")).getByLabelText("1 notes")).toBeVisible()
-
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    expect(await view.findByRole("alert")).toHaveTextContent("Agent is busy")
-    expect(view.getByText("say why")).toBeVisible()
-
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    await waitFor(() => expect(view.queryByText("say why")).toBeNull())
-    expect(send.mock.lastCall![0]).toContain("`a.txt:2`")
-    expect(send.mock.lastCall![0]).toContain("Selected code:\n```\nnew\n```")
-    expect(send.mock.lastCall![0]).toContain("say why")
-    expect(view.queryByRole("button", { name: "Send review" })).toBeNull()
   })
 
-  it("keeps unsent notes across remounts and shows a note whose line changed above the diff", async () => {
-    const first = render(<DiffViewer root="/repo" review={{ send: vi.fn(), canSend: false }} />)
+  it("keeps notes across remounts and shows a note whose line changed above the diff", async () => {
+    const first = render(<DiffViewer root="/repo" />)
     await openComment(first)
     fireEvent.change(first.getByRole("textbox"), { target: { value: "tighten" } })
     fireEvent.keyDown(first.getByRole("textbox"), { key: "Enter" })
-    expect(first.getByRole("button", { name: "Send review" })).toBeDisabled()
     first.unmount()
 
     api.fetchRootFileDiff.mockResolvedValue({ supported: true, status: "modified", patch: PATCH.replace("+new", "+renewed") })
-    const second = render(<DiffViewer root="/repo" review={{ send: vi.fn(), canSend: true }} />)
+    const second = render(<DiffViewer root="/repo" />)
     expect(await second.findByText("Line 2 changed since this note")).toBeVisible()
     expect(second.getByText("tighten")).toBeVisible()
   })
 
-  it("sends refreshed line numbers rather than the stored anchor number", async () => {
-    const send = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
-    const view = render(<DiffViewer root="/repo" review={{ send, canSend: true }} />)
+  it("copies refreshed line numbers rather than the stored anchor number", async () => {
+    const writeText = vi.fn<(text: string) => Promise<void>>().mockResolvedValue()
+    Object.defineProperty(navigator, "clipboard", { configurable: true, value: { writeText } })
+    const view = render(<DiffViewer root="/repo" />)
     await openComment(view)
     fireEvent.change(view.getByRole("textbox"), { target: { value: "explain this" } })
     fireEvent.keyDown(view.getByRole("textbox"), { key: "Enter" })
@@ -254,9 +242,9 @@ describe("DiffViewer", () => {
     api.fetchRootFileDiff.mockResolvedValue({ supported: true, status: "modified", patch: "@@ -1,2 +1,3 @@\n+inserted\n keep\n-old\n+new" })
     fireEvent.focus(window)
     await within(view.getByLabelText("Diff")).findByText("inserted")
-    fireEvent.click(view.getByRole("button", { name: "Send review" }))
-    await waitFor(() => expect(send).toHaveBeenCalledWith(expect.stringContaining("`a.txt:3`")))
-    expect(send.mock.calls[0]![0]).not.toContain("outdated")
+    fireEvent.click(view.getByRole("button", { name: "Copy review" }))
+    await waitFor(() => expect(writeText).toHaveBeenCalledWith(expect.stringContaining("`a.txt:3`")))
+    expect(writeText.mock.calls[0]![0]).not.toContain("outdated")
   })
 
   it("comments on selected blocks in ordinary diffs and copies them without clearing drafts", async () => {
