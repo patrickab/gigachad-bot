@@ -4,12 +4,14 @@
  */
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
-import type { CodeFindings } from "agent-definitions/contracts";
+import { CODE_FINDINGS, type CodeFindings } from "agent-definitions/contracts";
 import {
-  EXPLORATION_CATEGORIES, findingProposal, IMPACTS, placesLine, readFindings, startExploration, type Finding, type FindingProposal,
+  addFindings, EXPLORATION_CATEGORIES, findingProposal, placesLine, readFindings, startExploration, type Finding, type FindingProposal,
 } from "memory-store/exploration";
-import { MemoryStoreError, splitPath } from "../../plugin-kit.ts";
+import { MemoryStoreError, readAnswer, splitPath, type AgentAnswer } from "../../plugin-kit.ts";
 import type { ResolvedStore } from "../store.ts";
+import { acceptIfReadable } from "./recorded-jobs.ts";
+import type { RecordedPass, ReportVerdict } from "./types.ts";
 
 const EXPLORATIONS_DIRECTORY = "explorations";
 const KNOWN_FINDINGS_FILE = "known-findings.txt";
@@ -23,27 +25,15 @@ const EXPLORATION_YARDSTICK = [
   "For separation of concerns: each file and folder has one purpose that one line of the module map can state, owns its state and rules, and is used only through its public interface, so that a reader finds the place of a change from the map without opening neighbouring folders.",
 ].join(" ");
 
-const IMPACT_MEANINGS: Record<(typeof IMPACTS)[number], string> = {
-  critical: "data loss, a security hole, or a bottleneck that slows the whole system",
-  high: "a clear gain in a frequently used path, one abstraction that replaces several copies, or a separation that lets a frequently changed part be understood and changed on its own",
-  medium: "a real but local gain at little added complexity",
-};
-
-const IMPACT_RULES: readonly string[] = [
-  "Impact, as the evidence shows it, not the worst case one can imagine:",
-  ...IMPACTS.map((impact) => `- \`${impact}\`: ${IMPACT_MEANINGS[impact]}`),
-  "- Low impact is not recorded. Between two impacts take the lower one",
-];
-
-const CATEGORY_MEANINGS: Record<(typeof EXPLORATION_CATEGORIES)[number], string> = {
-  bug: "the code does something other than what its callers or users rely on: lost or wrong data, a race, a swallowed error, an unhandled input that really occurs",
-  security: "someone reaches data or actions they should not: a missing check, an injection, an exposed secret. Name the secret's place, never quote its value",
+/** Beyond what the answer's contract says a category means. */
+const CATEGORY_GUIDANCE: Record<(typeof EXPLORATION_CATEGORIES)[number], string> = {
+  bug: "lost or wrong data, a race, a swallowed error, an unhandled input that really occurs",
+  security: "a missing check, an injection, an exposed secret. Name the secret's place, never quote its value",
   performance:
-    "time or memory spent without need: work repeated per item, request or render, reads of everything for a part, sequential waits that could run together, data kept that grows without bound",
+    "work repeated per item, request or render, reads of everything for a part, sequential waits that could run together, data kept that grows without bound",
   structure:
-    "one piece of knowledge kept in several places, a missing abstraction or one that costs more than it hides, or mixed concerns: a file or folder with several unrelated purposes, one concern spread over several folders, state or rules with more than one owner, a dependency that points the wrong way or reaches past a folder's public interface",
-  "map error":
-    "a page of the repository's map that you may not correct says something the source contradicts. What you correct yourself is no finding, nor is a wrong docstring or README",
+    "mixed concerns are a file or folder with several unrelated purposes, one concern spread over several folders, state or rules with more than one owner, a dependency that points the wrong way or reaches past a folder's public interface",
+  "map error": "what you correct yourself is no finding, nor is a wrong docstring or README",
 };
 
 export const FINDING_RULES: readonly string[] = [
@@ -53,10 +43,8 @@ export const FINDING_RULES: readonly string[] = [
   "",
   `Yardstick: ${EXPLORATION_YARDSTICK}`,
   "",
-  "Categories, and what to look for:",
-  ...EXPLORATION_CATEGORIES.map((category) => `- \`${category}\`: ${CATEGORY_MEANINGS[category]}`),
-  "",
-  ...IMPACT_RULES,
+  "What to look for, by category:",
+  ...EXPLORATION_CATEGORIES.map((category) => `- \`${category}\`: ${CATEGORY_GUIDANCE[category]}`),
   "",
   "Before you record one:",
   "- Prove it from code that executes: name the path from its trigger (a request, a user's action, a job, a start) to the line that goes wrong, and quote the lines",
@@ -66,14 +54,13 @@ export const FINDING_RULES: readonly string[] = [
   "- For performance say how often the path runs and what the cost grows with. State a number only when you measured it or counted it in the source",
   "- Search the whole repository for the same problem and for a place that solves it already",
   "  - Name the file of an existing solution in `problem`",
-  "  - The same problem in several places is one finding: `evidence` lists them all, the clearest first",
-  "- Say what is wrong and whom it costs what, not how to change it: the explainer weighs what a change gains and adds",
-  "- `area` is the deepest directory of the repository that holds all code concerned, written as its path (`.` for the root), so that findings of one part get the same word",
+  "  - The same problem in several places is one finding: `evidence` lists them all",
+  "- Rate its impact as the evidence shows it, not the worst case one can imagine",
   "",
   "A decoupling finding is one of category `structure` about a line to draw or restore between parts. It names:",
   "- in `problem`: the concerns that are mixed, and the usual change that has to touch both sides",
   "- in `evidence`: the lines on each side",
-  "- in `boundary`: for each side the deepest folder that holds that side's files, at least two different ones. When one folder is to be split, the folders its parts would live in",
+  "- in `boundary`: for each side the deepest folder that holds that side's files. When one folder is to be split, the folders its parts would live in",
   "",
   "Not a finding:",
   "- Taste and style: naming, formatting, comments, the order of code, a library or pattern you would prefer",
@@ -133,7 +120,6 @@ export const FINDING_EXAMPLES: readonly string[] = [
   ...JSON.stringify({ findings: [EXAMPLE_FINDING, EXAMPLE_DECOUPLING_FINDING] }, null, 2).split("\n"),
   "```",
   "",
-  "- Always give the list `findings`, empty when there is nothing to record",
   "- One finding that breaks a rule refuses your whole answer",
   "",
 ];
@@ -147,6 +133,23 @@ export function findingProposals(findings: CodeFindings["findings"]): FindingPro
       throw new Error(`findings[${index}]: ${(error as Error).message}`);
     }
   });
+}
+
+/** Stores the findings of a scout's answer in the pass's exploration and tells `countAdded` how many were new; refuses an unreadable answer. */
+export function acceptFindings(
+  { store, exploration }: Pick<RecordedPass, "store" | "exploration">,
+  given: AgentAnswer,
+  scoutId: string,
+  countAdded: (addedCount: number) => void,
+): Promise<ReportVerdict> {
+  return acceptIfReadable(
+    () => findingProposals(readAnswer(CODE_FINDINGS, given).findings),
+    async (proposals) => {
+      const added = await addFindings(exploration, proposals, `scout:${scoutId}`, { root: store.root });
+      countAdded(added.length);
+      return { kind: "accepted", missed: new Map(), workflows: [] };
+    },
+  );
 }
 
 /**
@@ -212,21 +215,25 @@ function knownFindingLine(exploration: string, finding: Finding): string {
 /** The memory_store path of the run's exploration, which is started when missing and else continued. */
 export async function openRunExploration(store: ResolvedStore, name: string): Promise<string> {
   const exploration = explorationPath(store, name);
-  if (await isStarted(store, exploration)) return exploration;
+  if ((await findingsIfStarted(store, exploration)) !== null) return exploration;
   const start = { goal: EXPLORATION_GOAL, yardstick: EXPLORATION_YARDSTICK, repository: store.store };
   await startExploration(exploration, start, { root: store.root });
   return exploration;
 }
 
-async function isStarted(store: ResolvedStore, exploration: string): Promise<boolean> {
+/** The findings of `exploration`, null when it was never started. */
+export async function findingsIfStarted(store: ResolvedStore, exploration: string): Promise<Finding[] | null> {
   try {
-    await readFindings(exploration, { root: store.root });
-    return true;
+    return await readFindings(exploration, { root: store.root });
   } catch (error) {
-    const isMissing = error instanceof MemoryStoreError && error.code === "not_found";
-    if (!isMissing) throw error;
-    return false;
+    if (!isMissingExploration(error)) throw error;
+    return null;
   }
+}
+
+/** Whether a call on an exploration failed because there is none: never started, or deleted. */
+export function isMissingExploration(error: unknown): boolean {
+  return error instanceof MemoryStoreError && error.code === "not_found";
 }
 
 /** The memory_store path of the exploration `name`; throws for a name that is no valid path part. */

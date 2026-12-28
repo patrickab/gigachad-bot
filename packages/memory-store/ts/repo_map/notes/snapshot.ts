@@ -2,12 +2,11 @@
 import { readTree, readTreeAt, type ModuleTree } from "../module-map/tree.ts";
 import { overviewVersions, type StoredOverview } from "../pages/overviews.ts";
 import { directoriesFrom, directoryContentsOf, overviewsForTree, overviewWithReasons } from "../pages/page.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import { resolveStore } from "../store.ts";
 import type { DirectoryPath } from "../types.ts";
 import { readFileViewsWithHeaders, readHeaders } from "./read.ts";
 import type { DirectoryView, NotesReadOptions, RepositorySnapshot } from "./types.ts";
-
-const ROOT_DIRECTORY = "";
 
 export interface DirectoriesRead {
   /** Equal to RepositorySnapshot.directories of readRepository at the same tree and store. */

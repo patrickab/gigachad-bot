@@ -5,14 +5,8 @@ import type { InterfaceKind } from "../notes/types.ts";
 export type LanguageId = string;
 
 export type LanguageSupport =
-  | { language: null; grammar: false; importResolution: false }
-  | {
-      language: LanguageId;
-      grammar: true;
-      /** false: definitions only, no edges, no cross-file counts. */
-      importResolution: boolean;
-      codeFence: string;
-    };
+  | { language: null; grammar: false }
+  | { language: LanguageId; grammar: true; codeFence: string };
 
 /** "errors": the tree has error or missing nodes but is still used; "failed": no tree. */
 export type ParseOutcome = "ok" | "errors" | "failed" | "no-grammar";
@@ -33,8 +27,6 @@ export interface ImportRecord {
   resolved: string[];
   /** Empty when the statement names nothing, e.g. a namespace or side-effect import. */
   names: ImportedName[];
-  /** The statement takes the module as a whole. */
-  wholeModule: boolean;
   /** How often each member is reached through the module's binding; only for languages that count this. */
   memberUses?: Record<string, number>;
   /** Set for an `import type` or `export type` statement, which loads nothing at run time. */
@@ -74,7 +66,6 @@ export interface NameUse {
 
 export interface FileAnalysis {
   path: string;
-  support: LanguageSupport;
   outcome: ParseOutcome;
   /** Sorted by line. */
   imports: ImportRecord[];

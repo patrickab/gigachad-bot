@@ -1,42 +1,10 @@
+/** Tests what the analysis tells of Python files: imports and where they resolve, definitions and name uses. */
 import { describe, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
-import { analyseFiles, type Definition, type FileAnalysis } from "../index.ts";
-
-const NO_CONFIGS = new Map<string, string>();
+import { analyse, definitionIn, edgesOf, usesOf } from "./test-support.ts";
 
 function fixture(name: string): string {
   return readFileSync(new URL(`./fixtures/python/${name}`, import.meta.url), "utf8");
-}
-
-async function analyse(path: string, content: string, files: string[] = []): Promise<FileAnalysis> {
-  const context = { files: new Set([path, ...files]), configs: NO_CONFIGS, storeDirectory: null };
-  const analyses = await analyseFiles([{ path, content }], context);
-  return analyses.get(path)!;
-}
-
-async function edgesOf(path: string, content: string, files: string[]): Promise<string[]> {
-  const analysis = await analyse(path, content, files);
-  return [...new Set(analysis.imports.flatMap((record) => record.resolved))].sort();
-}
-
-async function usesOf(path: string, content: string, files: string[]) {
-  const analysis = await analyse(path, content, files);
-  const usesByPath = new Map<string, { path: string; names: string[]; wholeModule: boolean }>();
-  for (const record of analysis.imports) {
-    for (const resolvedPath of record.resolved) {
-      const use = usesByPath.get(resolvedPath) ?? { path: resolvedPath, names: [], wholeModule: false };
-      use.names = [...new Set([...use.names, ...record.names.map(({ name }) => name)])].sort();
-      use.wholeModule ||= record.wholeModule;
-      usesByPath.set(resolvedPath, use);
-    }
-  }
-  return [...usesByPath.values()].sort((a, b) => a.path.localeCompare(b.path));
-}
-
-function definitionIn(analysis: FileAnalysis, name: string): Pick<Definition, "kind" | "signature" | "documentation"> & { line: number | null } {
-  const definition = analysis.definitions.find((candidate) => candidate.name === name);
-  if (definition === undefined) return { kind: "unknown", line: null, signature: "", documentation: "" };
-  return { kind: definition.kind, line: definition.startLine, signature: definition.signature, documentation: definition.documentation };
 }
 
 describe("statement forms", () => {
@@ -84,19 +52,19 @@ describe("bases", () => {
 
 describe("import uses", () => {
   const files = ["pkg/__init__.py", "pkg/a.py", "pkg/b.py", "pkg/sub/__init__.py", "top.py"];
-  const cases: [string, string, { path: string; names: string[]; wholeModule: boolean }[]][] = [
-    ["from-import of names", "from top import a, b as c", [{ path: "top.py", names: ["a", "b"], wholeModule: false }]],
+  const cases: [string, string, { path: string; names: string[] }[]][] = [
+    ["from-import of names", "from top import a, b as c", [{ path: "top.py", names: ["a", "b"] }]],
     [
       "from-import of a submodule and a name",
       "from pkg import b, name",
       [
-        { path: "pkg/__init__.py", names: ["name"], wholeModule: false },
-        { path: "pkg/b.py", names: [], wholeModule: true },
+        { path: "pkg/__init__.py", names: ["name"] },
+        { path: "pkg/b.py", names: [] },
       ],
     ],
-    ["star", "from pkg.sub import *", [{ path: "pkg/sub/__init__.py", names: [], wholeModule: true }]],
-    ["import", "import top as t", [{ path: "top.py", names: [], wholeModule: true }]],
-    ["import of a dotted module", "import pkg.sub", [{ path: "pkg/sub/__init__.py", names: [], wholeModule: true }]],
+    ["star", "from pkg.sub import *", [{ path: "pkg/sub/__init__.py", names: [] }]],
+    ["import", "import top as t", [{ path: "top.py", names: [] }]],
+    ["import of a dotted module", "import pkg.sub", [{ path: "pkg/sub/__init__.py", names: [] }]],
   ];
   test.each(cases)("%s", async (_form, content, expected) => {
     expect(await usesOf("pkg/a.py", content, files)).toEqual(expected);

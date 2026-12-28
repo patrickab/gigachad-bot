@@ -85,14 +85,18 @@ test("a second run names no written file", async () => {
 });
 
 test.each([
-  { name: "no argument", args: (): string[] => [] },
-  { name: "two arguments", args: (repository: string): string[] => [repository, repository] },
-  { name: "an unknown flag", args: (repository: string): string[] => [repository, "--force"] },
-  { name: "--out without value", args: (repository: string): string[] => [repository, "--out"] },
-])("$name exits 2 and writes nothing", async ({ args }) => {
+  { name: "no argument", args: (): string[] => [], culprit: "got 0" },
+  { name: "two arguments", args: (repository: string): string[] => [repository, repository], culprit: "got 2" },
+  { name: "an unknown flag", args: (repository: string): string[] => [repository, "--force"], culprit: "--force" },
+  { name: "--out without value", args: (repository: string): string[] => [repository, "--out"], culprit: "--out" },
+  { name: "--out followed by a flag", args: (repository: string): string[] => [repository, "--out", "--x"], culprit: "--out" },
+  { name: "--out to a lone dash", args: (repository: string): string[] => [repository, "--out", "-"], culprit: '"-"' },
+])("$name exits 2 and writes nothing", async ({ args, culprit }) => {
   const repository = createTestRepository();
   const result = await runCommand(args(repository), repository, createTemporaryDirectory());
   expect(result.exitCode).toBe(EXIT_USAGE);
+  expect(result.stderr).toContain(culprit);
+  expect(result.stderr).toContain("\nusage: repo-map render");
   expect(result.stdout).toBe("");
   expect(existsSync(join(repository, ".docs"))).toBe(false);
 });

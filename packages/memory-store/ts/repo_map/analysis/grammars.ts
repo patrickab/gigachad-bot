@@ -7,6 +7,7 @@ import { existsSync, readFileSync } from "node:fs";
 import { createRequire } from "node:module";
 import { join } from "node:path";
 import { Language, Parser, Query, type Tree } from "web-tree-sitter";
+import { isRecord } from "../../plugin-kit.ts";
 import { RepoMapError } from "../types.ts";
 
 export type { Language, Node, Query, QueryMatch, Tree } from "web-tree-sitter";
@@ -90,7 +91,7 @@ function installedVersion(packageName: string): string {
   const manifestPath = lookupDirectories.map((directory) => join(directory, packageName, "package.json")).find(existsSync);
   if (manifestPath === undefined) throw new RepoMapError("grammar_unavailable", `The package ${packageName} is not installed (bun install)`);
   const manifest: unknown = JSON.parse(readFileSync(manifestPath, "utf8"));
-  const version = typeof manifest === "object" && manifest !== null && "version" in manifest ? manifest.version : undefined;
+  const version = isRecord(manifest) ? manifest.version : undefined;
   if (typeof version !== "string") throw new RepoMapError("grammar_unavailable", `The package ${packageName} has no version in ${manifestPath}`);
   return version;
 }

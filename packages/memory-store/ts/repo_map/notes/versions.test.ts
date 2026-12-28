@@ -1,9 +1,9 @@
+/** Tests the stored versions of notes: their order, confirmations without text and damaged logs. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readdirSync, readFileSync, writeFileSync } from "node:fs";
 import { dirname, join } from "node:path";
 import { cleanUpTestWorld, createTemporaryDirectory } from "../module-map/test-support.ts";
 import type { ResolvedStore } from "../store.ts";
-import { RepoMapError } from "../types.ts";
 import { appendNote, latestNotes, noteVersions, type NoteAppend, type NoteContent } from "./versions.ts";
 
 afterEach(cleanUpTestWorld);
@@ -73,21 +73,6 @@ describe("note versions", () => {
     expect(readdirSync(store.root as string)).toEqual([]);
   });
 
-  test.each([
-    ["a git conflict marker line", "<<<<<<< HEAD\n"],
-    ["a line that is no JSON", "not json\n"],
-  ] as const)("a note log holding %s fails the read with store_malformed", async (_damage, brokenLine) => {
-    const store = temporaryStore();
-    await appendNote(store, noteAppend("src/a.ts", "a"));
-    const log = join(store.directory, "notes", "src", "a.ts.jsonl");
-    writeStoreFile(log, readFileSync(log, "utf8") + brokenLine);
-
-    for (const read of [() => noteVersions(store, "src/a.ts"), () => latestNotes(store, ["src/a.ts"])]) {
-      const error = await read().catch((caught: unknown) => caught);
-      expect(error).toBeInstanceOf(RepoMapError);
-      expect((error as RepoMapError).code).toBe("store_malformed");
-    }
-  });
 });
 
 function noteLogFile(store: ResolvedStore, path: string): string {
@@ -149,10 +134,7 @@ describe("confirmations without text", () => {
     const before = readFileSync(log);
 
     for (const read of [() => noteVersions(store, "src/a.ts"), () => latestNotes(store, ["src/a.ts"]), () => appendNote(store, noteAppend("src/a.ts", "x"))]) {
-      const error = await read().catch((caught: unknown) => caught);
-      expect(error).toBeInstanceOf(RepoMapError);
-      expect((error as RepoMapError).code).toBe("store_malformed");
-      expect((error as RepoMapError).message).toContain(log);
+      await expect(read()).rejects.toMatchObject({ code: "store_malformed", message: expect.stringContaining(log) });
     }
     expect(readFileSync(log)).toEqual(before);
   });

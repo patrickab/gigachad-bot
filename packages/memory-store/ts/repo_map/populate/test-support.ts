@@ -2,10 +2,7 @@
 import { chmodSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { readRepository, repoStoreName, writeNote, writeOverview } from "../index.ts";
-import { playCommand } from "../module-map/test-support.ts";
-
-/** What `factory actions scouts.start --json` prints, as far as the scout engine reads it. */
-export const START_LISTING = { params: { properties: { type: {}, task: {}, answer: {}, params: {} } } };
+import { playCommand, type CommandResult } from "../module-map/test-support.ts";
 
 const FAKE_SCOUT = { role: "scout", id: "fake" };
 
@@ -29,7 +26,7 @@ export interface FactoryReply {
 
 /**
  * Play a `factory` command at `scriptPath` that answers each `scouts.start` with `replyToStart` and each `scouts.get`
- * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`. Listings are not told.
+ * with `replyToWait`; a rejected reply fails the call, and so does every wait without `replyToWait`.
  */
 export function playFactory(
   scriptPath: string,
@@ -41,20 +38,22 @@ export function playFactory(
     return replyToStart({ argv, params: params as ScoutParams });
   }
   playCommand(scriptPath, async ({ args, stdin }) => {
-    if (args[0] === "actions") return { stdout: JSON.stringify(START_LISTING), stderr: "", exitCode: 0 };
     const { answer, exitCode } = await replyTo({ argv: args, params: JSON.parse(stdin) });
     return { stdout: JSON.stringify(answer), stderr: "", exitCode };
   });
 }
 
 export function playRepomix(scriptPath: string): void {
-  playCommand(scriptPath, ({ args, stdin, directory }) => {
-    const paths = stdin.split("\n").filter(Boolean);
-    if (args.includes("--token-count-tree")) return { stdout: tokenCountTree(paths), stderr: "", exitCode: 0 };
-    const files = paths.map((path) => `<file path="${path}">\n${readFileSync(join(directory, path), "utf8")}</file>\n`);
-    writeFileSync(args[args.indexOf("--output") + 1]!, files.join(""));
-    return { stdout: "", stderr: "", exitCode: 0 };
-  });
+  playCommand(scriptPath, answerRepomix);
+}
+
+/** One `repomix` call on the paths in `stdin`: prints their token count tree, or packs them into the `--output` file. */
+export function answerRepomix({ args, stdin, directory }: { args: string[]; stdin: string; directory: string }): CommandResult {
+  const paths = stdin.split("\n").filter(Boolean);
+  if (args.includes("--token-count-tree")) return { stdout: tokenCountTree(paths), stderr: "", exitCode: 0 };
+  const files = paths.map((path) => `<file path="${path}">\n${readFileSync(join(directory, path), "utf8")}</file>\n`);
+  writeFileSync(args[args.indexOf("--output") + 1]!, files.join(""));
+  return { stdout: "", stderr: "", exitCode: 0 };
 }
 
 function tokenCountTree(paths: string[]): string {
@@ -74,6 +73,16 @@ export function writeExecutable(path: string, script: string): void {
 export function finishedScoutReply(scoutChanges: Record<string, unknown> = {}): FactoryReply {
   const scout = { id: crypto.randomUUID(), state: "done", error: null, interrupted: false, usage: null, report: null, ...scoutChanges };
   return { answer: { result: { scout, timedOut: false, joined: false } }, exitCode: 0 };
+}
+
+/** The finished scout `scoutId` with its report of `openReports`; rejects for a scout without one. */
+export async function openScoutReply(
+  openReports: Readonly<Record<string, string>> | undefined,
+  scoutId: string,
+): Promise<FactoryReply> {
+  const report = openReports?.[scoutId];
+  if (report === undefined) throw new Error(`scout ${scoutId} is not known`);
+  return finishedScoutReply({ id: scoutId, report });
 }
 
 export function runningScoutReply(scoutId: string): FactoryReply {

@@ -5,7 +5,7 @@
 import { appendFile, readFile, truncate } from "node:fs";
 import { promisify } from "node:util";
 import { withLock } from "../lock.ts";
-import { MemoryStoreError, ifMissing, jsonLines, writeAtomic } from "../util.ts";
+import { MemoryStoreError, ifMissing, isRecord, jsonLines, writeAtomic } from "../util.ts";
 
 const readText = promisify(readFile);
 const appendText = promisify(appendFile);
@@ -317,18 +317,8 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   async add(data: Partial<Values<F>>, by: string, reason?: string): Promise<Item<F>> {
-    const filled = this.withDefaults(data as Record<string, unknown>);
-    this.record.check(filled);
-    const action = await this.append((seq, actions) => {
-      const id = itemId(this.record.name, nextIdNumber(actions));
-      const live = liveItems(actions);
-      this.validateWrite(live, id, filled);
-      const draft = { op: "add" as const, id, data: filled, seq, by, reason };
-      applyAction(live, { ...draft, at: new Date().toISOString() });
-      this.validateWrittenResult(live, [draft]);
-      return draft;
-    });
-    return (await this.get(action.id as string)) as Item<F>;
+    const added = await this.write({ op: "add", data, reason }, by);
+    return (await this.get(added.id as string)) as Item<F>;
   }
 
   async edit(id: string, changes: Partial<Values<F>>, by: string, based_on_seq: number, reason?: string): Promise<Item<F>> {
@@ -350,24 +340,17 @@ export class Log<F extends Fields = Fields, S = unknown> {
   }
 
   async remove(id: string, by: string, reason?: string): Promise<void> {
-    await this.locked(async () => {
-      const actions = await this.readActions();
-      if (!replay(actions).some((live) => live.id === id)) throw new MemoryStoreError("not_found", `no item ${id} in ${this.file}`);
-      await this.appendLocked(actions, [{ op: "remove", id, seq: lastSeq(actions) + 1, by, reason }]);
-    });
+    await this.write({ op: "remove", id, reason }, by);
   }
 
   /** Erases the item's data from the file; its id is never given again. */
   async purge(id: string, by: string, reason?: string): Promise<void> {
-    await this.locked(async () => {
-      const actions = await this.readActions();
-      await this.writeLocked(actions, this.draftChanges(actions, [{ op: "purge", id, reason }], by));
-    });
+    await this.write({ op: "purge", id, reason }, by);
   }
 
   /** Something that happened and forms no state, e.g. a notice. */
   async event(data: Record<string, unknown>, by: string): Promise<Action> {
-    return this.append((seq) => ({ op: "event", data, seq, by }));
+    return this.write({ op: "event", data }, by);
   }
 
   /**
@@ -424,14 +407,6 @@ export class Log<F extends Fields = Fields, S = unknown> {
 
   async lastSeq(): Promise<number> {
     return lastSeq(await this.readActions());
-  }
-
-  async render(schemaName: string): Promise<string> {
-    return this.schema(schemaName).render(await this.state());
-  }
-
-  async diff(schemaName: string, seq: number): Promise<string> {
-    return this.schema(schemaName).diff(await this.since(seq));
   }
 
   /** Runs one write op as a generated tool takes it; answers the item after add and edit, null after remove and purge. */
@@ -529,11 +504,11 @@ export class Log<F extends Fields = Fields, S = unknown> {
     return parseActions(this.file, await ifMissing(readText(this.file, "utf8"), ""));
   }
 
-  private async append(build: (seq: number, actions: Action[]) => Omit<Action, "at">): Promise<Action> {
+  private async write(change: Change<F>, by: string): Promise<Action> {
     return this.locked(async () => {
       const actions = await this.readActions();
-      const [action] = await this.appendLocked(actions, [build(lastSeq(actions) + 1, actions)]);
-      return action as Action;
+      const [written] = await this.writeLocked(actions, this.draftChanges(actions, [change], by));
+      return written;
     });
   }
 
@@ -699,14 +674,12 @@ function parseAction(file: string, fileLine: string, lineNumber: number): Action
 
 const OPS: ReadonlySet<string> = new Set<Op>(["add", "edit", "remove", "purge", "event"]);
 
-const isJsonObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
-
 function isAction(value: Record<string, unknown>): value is Action {
   const hasRequiredFields = typeof value.seq === "number" && typeof value.at === "string" && typeof value.by === "string" && OPS.has(value.op as string);
   const hasValidOptionalFields =
     (value.id === undefined || typeof value.id === "string") &&
     (value.based_on_seq === undefined || typeof value.based_on_seq === "number") &&
-    (value.data === undefined || isJsonObject(value.data)) &&
+    (value.data === undefined || isRecord(value.data)) &&
     (value.reason === undefined || typeof value.reason === "string");
   return hasRequiredFields && hasValidOptionalFields;
 }
@@ -790,8 +763,7 @@ export class Role {
         if (needsId && typeof params.id !== "string") return errorAnswer(`${op} of ${params.record} needs id`);
         if (op === "edit" && typeof params.based_on_seq !== "number") return errorAnswer(`edit of ${params.record} needs based_on_seq`);
         const data = params.data ?? {};
-        const isObject = typeof data === "object" && data !== null && !Array.isArray(data);
-        if (!isObject) return errorAnswer(`data of ${params.record} ${op} must be an object of field values`);
+        if (!isRecord(data)) return errorAnswer(`data of ${params.record} ${op} must be an object of field values`);
         return target.log.answer(target.schemaName, op, { ...data, id: params.id, based_on_seq: params.based_on_seq, reason: params.reason }, role.name);
       },
     };

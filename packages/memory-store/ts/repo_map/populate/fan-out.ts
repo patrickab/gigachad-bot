@@ -9,8 +9,6 @@ import { runScoutJobs, type ScoutPass } from "../scouting/scout-rounds.ts";
 import type { Group, GroupPack } from "../scouting/types.ts";
 import type { GroupOutcome } from "./types.ts";
 
-export { MAX_CONCURRENT_SCOUTS } from "../scouting/scout-rounds.ts";
-
 export interface FanOutOptions {
   repositoryDir: string;
   groups: readonly Group[];
@@ -60,8 +58,7 @@ function notesTask(paths: readonly string[], pack: GroupPack, isRewrite: boolean
     "",
     "- The first part starts with each file's content hash, one line `<path>\\t<contentHash>` per file",
     "- Read these parts and nothing else of the source, unless a file's content is cut off in the pack",
-    "- Write the notes with the batched `notes` mode of `map_write`, passing each file's content hash from that list;"
-      + " when your `map_write` has no `notes` mode, write one note per call",
+    "- Write the notes with the batched `notes` mode of `map_write`, passing each file's content hash from that list",
     "- When a file has a header comment, the note agrees with it or corrects it from the source; never copy it blindly",
     ...(isRewrite ? [REWRITE_RULE] : []),
     ...entryLineRules(pack.entryCandidates),

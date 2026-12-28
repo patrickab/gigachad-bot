@@ -106,7 +106,7 @@ test("sessions narrow to what they saw; sessions that saw nothing get the whole 
   expect(ids(own.explored)).toEqual(["finding-2"]);
   expect(ids(own.important)).toEqual(["finding-1"]);
   expect(ids(own.medium)).toEqual(["finding-3"]);
-  expect(own.categories).toEqual([{ category: "friction", reported: 3, open: 3, fixed: 0, dismissed: 0, notReal: 0 }]);
+  expect(own.categories).toEqual([{ category: "friction", reported: 3, fixed: 0, dismissed: 0, notReal: 0 }]);
 
   const unseen = await read({ sessions: ["nobody"], exploration: SEARCH });
   expect(unseen).toMatchObject({ scope: "repository", exploration: SEARCH, explorations: ["shop/explorations/foreign", SEARCH] });
@@ -153,9 +153,19 @@ test("categories count the reported findings, the most reported first", async ()
   await resolveFindings(REPORTED, ["finding-3"], { resolution: "dropped", reason: "r" }, "user", { root });
 
   expect((await read()).categories).toEqual([
-    { category: "friction", reported: 3, open: 1, fixed: 1, dismissed: 1, notReal: 0 },
-    { category: "rare", reported: 1, open: 1, fixed: 0, dismissed: 0, notReal: 0 },
+    { category: "friction", reported: 3, fixed: 1, dismissed: 1, notReal: 0 },
+    { category: "rare", reported: 1, fixed: 0, dismissed: 0, notReal: 0 },
   ]);
+});
+
+test("the details of a finding hold what its page shows, its sightings as their number", async () => {
+  await store({ task: "task-1", plan: "plan-1", wave: "wave-1", chat: "chat-1" });
+
+  expect(await readFindingDetails([ref(REPORTED, 1)], root, { root })).toStrictEqual([{
+    ...ref(REPORTED, 1), number: "1", category: "friction", impact: "high", title: "Finding 0", problem: "p", evidence: [],
+    gain: null, complexity: null, sightings: 1, isOutdated: false, explanationState: "waiting", explanation: null,
+    proposedChange: "", expectedGain: "", addedComplexity: "", task: "task-1", plan: "plan-1",
+  }]);
 });
 
 test("an explained, a waiting and a failed finding answer their state, in the panel and in the details", async () => {
@@ -204,7 +214,7 @@ test("details keep the asked order and refuse an unknown ref", async () => {
   const details = await readFindingDetails([ref(SEARCH, 1), ref(REPORTED, 1)], root, { root });
   expect(details).toMatchObject([
     { exploration: SEARCH, number: "1", title: "explored", evidence: [{ file: "a.ts", line: 1 }], proposedChange: "" },
-    { exploration: REPORTED, title: "reported", sightings: [{ session: "other" }] },
+    { exploration: REPORTED, title: "reported", sightings: 1 },
   ]);
   expect(readFindingDetails([ref(REPORTED, 1), ref(SEARCH, 9)], root, { root })).rejects.toMatchObject({ code: "not_found" });
 });

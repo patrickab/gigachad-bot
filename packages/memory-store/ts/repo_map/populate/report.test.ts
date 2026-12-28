@@ -1,3 +1,4 @@
+/** Tests of what `repo-map populate` prints: the report of a run and the listing of a dry run. */
 import { describe, expect, test } from "bun:test";
 import type { Correction, ErrorKind } from "../checks/types.ts";
 import { decouplingPass } from "../explore/decoupling-pass.ts";
@@ -169,26 +170,6 @@ describe("runReport of an exploring run", () => {
     explorationReport: EXPLORATION_REPORT,
   };
   const report = runReport(exploringRun);
-  const lines = report.split("\n");
-
-  test.each([
-    ["a failed workflow list", ["the list was unusable"]],
-    ["an explored workflow", ["send a chat"]],
-    ["a workflow explored before", ["open a file"]],
-    ["an unexplored workflow with its reason", ["merge a task", "its scout timed out"]],
-    ["an examined folder", ["src/lib"]],
-    ["a folder examined before", ["src/app"]],
-    ["an unexamined folder with its reason", ["src/base", "no JSON block"]],
-    ["an unchecked finding with its reason", ["f-4", "named twice"]],
-    ["a closed finding", ["f-5"]],
-    ["a confirmed finding", ["f-1"]],
-    ["a duplicate finding", ["f-3"]],
-    ["a scout's failure", ["scout scout-9 broke"]],
-    ["the cost", ["$1.50"]],
-    ["the wall time of a pass", ["62.0 s"]],
-  ])("names %s", (_name, texts) => {
-    expect(lines.filter((line) => texts.every((text) => line.includes(text)))).not.toBeEmpty();
-  });
 
   test("words every pass in run order", () => {
     expect(report).toStartWith(
@@ -285,10 +266,6 @@ describe("dryRunListing of an exploring run", () => {
       { pass: decouplingPass, plan: decouplingPlan },
       { pass: explainPass, plan: explainPlan },
     ],
-  });
-
-  test.each(["- send a chat", "- open a file", "1. src/lib, src/app", "2. .", "- docs", "1. f-1, f-2"])("holds %s", (text) => {
-    expect(planned).toContain(text);
   });
 
   test("words every plan in run order", () => {

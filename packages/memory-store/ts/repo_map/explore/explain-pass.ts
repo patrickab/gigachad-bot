@@ -5,14 +5,14 @@
 import { join } from "node:path";
 import { FINDING_OUTCOMES } from "agent-definitions/contracts";
 import {
-  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type AgentAnswer, type ExplainerReport, type ExplainerRun, type Finding,
+  applyExplainerReport, explainerBrief, isJudgementDue, readExplainerAnswer, readFindings, type ExplainerReport, type ExplainerRun, type Finding,
 } from "memory-store/exploration";
 import { headCommit } from "../git.ts";
-import { MemoryStoreError } from "../../plugin-kit.ts";
 import { isInScope } from "../scouting/measure.ts";
 import { effortLines, leftOverText, pathListLines, plannedGroupLines, scoutFailureLines } from "../scouting/report-lines.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
+import { findingsIfStarted } from "./findings.ts";
 import { acceptIfReadable, collectOpenJobs, pathsOfJob, runRecordedJobs } from "./recorded-jobs.ts";
 import type {
   AcceptedReport,
@@ -109,18 +109,8 @@ async function explainUntilNoneIsDue(
 /** The groups explainers would get now; explainers an aborted run left open are not waited for. */
 async function planExplanation(options: ExplorePlanOptions): Promise<ExplainPlan> {
   const store = await resolveStore(options.repositoryDir);
-  const findings = await findingsIfStarted(options.exploration, store);
+  const findings = (await findingsIfStarted(store, options.exploration)) ?? [];
   return { groups: explainerGroups(dueFindings(findings), options.scope) };
-}
-
-async function findingsIfStarted(exploration: string, store: ResolvedStore): Promise<Finding[]> {
-  try {
-    return await readFindings(exploration, { root: store.root });
-  } catch (error) {
-    const isNotStarted = error instanceof MemoryStoreError && error.code === "not_found";
-    if (!isNotStarted) throw error;
-    return [];
-  }
 }
 
 function planLines(plan: ExplainPlan): string[] {
