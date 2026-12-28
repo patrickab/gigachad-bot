@@ -10,7 +10,7 @@ import { architectureSlug, architectureSource, defaultArchitectureEntry } from "
 import { errorMessage } from "@/lib/utils"
 import { useElementSize } from "@/hooks/useElementSize"
 import { useLoaded } from "@/hooks/useLoaded"
-import { useFilePainted } from "../ui"
+import { AlertNote, useFilePainted } from "../ui"
 import { LoadingPlaceholder } from "@/components/ui/DocumentLoadState"
 import { clampScale, connectionPath, fitCamera, MAX_SCALE, MIN_SCALE, type Camera, type Point } from "./architectureGeometry"
 import { ViewControlButton, ViewControls } from "./ViewControls"
@@ -26,15 +26,11 @@ function viewForSource(workspace: ArchitectureWorkspace, source: string): Archit
 export function ArchitectureFileView({ path }: { path: string }) {
   const { value: workspace, error } = useLoaded(architectureSlug(path), readArchitecture)
   useFilePainted(!!workspace, !!error)
-  if (error) return <Notice text={errorMessage(error, "Could not load the architecture")} />
+  if (error) return <AlertNote>{errorMessage(error, "Could not load the architecture")}</AlertNote>
   if (!workspace) return <LoadingPlaceholder />
   const view = viewForSource(workspace, architectureSource(path))
-  if (!view) return <Notice text="This architecture has no view to show" />
+  if (!view) return <AlertNote>This architecture has no view to show</AlertNote>
   return <ArchitectureDiagram view={view} />
-}
-
-function Notice({ text }: { text: string }) {
-  return <p role="alert" className="px-4 py-6 text-center text-sm text-ink-faint">{text}</p>
 }
 
 function ArchitectureDiagram({ view }: { view: ArchitectureView }) {

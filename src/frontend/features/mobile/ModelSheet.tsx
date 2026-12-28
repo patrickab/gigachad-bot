@@ -3,8 +3,8 @@
 "use client"
 
 import { useEffect, useRef, useState } from "react"
-import { Check, ChevronDown, Search } from "lucide-react"
-import { BottomSheet, EmptyNote, SectionHeading, Segments, SheetRow } from "./ui"
+import { Check, ChevronDown } from "lucide-react"
+import { BottomSheet, EmptyNote, SearchField, SectionHeading, Segments, SheetRow } from "./ui"
 
 export interface ModelGroup {
   label: string
@@ -46,11 +46,7 @@ function ModelChoices({ groups, value, thinking, onPick }: Pick<ModelSheetProps,
     .filter((group) => group.models.length > 0)
   return <>
     <div className="sticky top-0 z-10 bg-surface pb-1">
-      <label className="mx-1 flex items-center gap-2 rounded-full border border-divider bg-paper px-4">
-        <Search className="h-4 w-4 shrink-0 text-ink-faint" aria-hidden="true" />
-        <input type="search" aria-label="Search models" placeholder="Search models" value={query} onChange={(event) => setQuery(event.target.value)}
-          spellCheck={false} autoCapitalize="off" className="min-h-11 min-w-0 flex-1 bg-transparent text-base text-ink outline-none [&::-webkit-search-cancel-button]:hidden placeholder:text-ink-faint" />
-      </label>
+      <SearchField label="Search models" query={query} onChange={setQuery} className="mx-1 bg-paper" />
       {thinking && <Segments label="Thinking" value={thinking.value} onChange={thinking.onChange} options={thinking.levels.map((level) => ({ value: level, label: level }))} />}
     </div>
     <div ref={listRef}>
