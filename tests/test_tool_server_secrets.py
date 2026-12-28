@@ -10,19 +10,16 @@ from uuid import UUID
 import httpx
 import pytest
 
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import threads, tool_server
-from lib.model_access import genai_host
-from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_secrets import ThreadSecrets
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
-from tests.support.routes import route_client
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import AUTHORIZED, TOKEN, genai_host_token_fixture, serve_genai_host  # noqa: F401
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
+from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture, thread_owner  # noqa: F401
 
-pytestmark = pytest.mark.usefixtures("clean_database")
+pytestmark = pytest.mark.usefixtures("clean_database", "genai_host_token")
 
-GENAI_HOST_TOKEN = "genai-host-full-token"
-AUTHORIZED = {"Authorization": f"Bearer {GENAI_HOST_TOKEN}"}
 SECRET_VALUE = "s3cr3t-value-never-stored"
 REQUEST_OPENED_WITHIN_SECONDS = 10
 POLL_SECONDS = 0.02
@@ -47,14 +44,6 @@ def fake_op(tmp_path, monkeypatch) -> Path:
     return executable
 
 
-@pytest.fixture(autouse=True)
-def genai_host_token(tmp_path, monkeypatch) -> Path:
-    path = tmp_path / "genai-host.token"
-    path.write_text(GENAI_HOST_TOKEN)
-    monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(path))
-    return path
-
-
 @pytest.fixture
 def allow_list(tmp_path, monkeypatch) -> Path:
     path = tmp_path / "secrets.env"
@@ -65,22 +54,13 @@ def allow_list(tmp_path, monkeypatch) -> Path:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def secrets(pool) -> ThreadSecrets:
     return ThreadSecrets(pool)
 
 
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    ThreadOwners(pool, user_id).register("other")
-    return user_id
+    return thread_owner(pool, "mine", "other")
 
 
 def _internal_client():
@@ -113,7 +93,7 @@ def _wait_for_open_request(secrets: ThreadSecrets) -> str:
 
 
 @pytest.mark.parametrize(
-    "headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": GENAI_HOST_TOKEN}, {"X-Tailscale-User": "me"}]
+    "headers", [{}, {"Authorization": "Bearer wrong"}, {"Authorization": TOKEN}, {"X-Tailscale-User": "me"}]
 )
 def test_every_internal_route_refuses_a_request_without_genai_hosts_token(secrets, alice, allow_list, headers):
     client = _internal_client()
@@ -207,35 +187,25 @@ def test_resolve_by_handle_distinguishes_unknown_unusable_and_unresolvable(secre
 
 
 def _user_client(user_id: UUID):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
-    return route_client(threads.router, overrides={get_request_identity: identity})
+    return route_client(threads.router, overrides={get_request_identity: request_identity(user_id=user_id)})
 
 
 def test_a_value_answer_reaches_genai_host_and_is_stored_nowhere(secrets, pool, alice, monkeypatch):
-    received: list[httpx.Request] = []
-
-    def fake_genai_host(request: httpx.Request) -> httpx.Response:
-        received.append(request)
-        return httpx.Response(204)
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(fake_genai_host))
+    received = serve_genai_host(monkeypatch, (204, None)).requests
     request_id = secrets.open("mine", "TOKEN", "deploy")
 
     response = _user_client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"value": SECRET_VALUE})
 
     assert response.status_code == 204
     assert [(request.method, request.url.path) for request in received] == [("PUT", f"/tools/secret-values/{request_id}")]
-    assert received[0].headers["authorization"] == f"Bearer {GENAI_HOST_TOKEN}"
+    assert received[0].headers["authorization"] == f"Bearer {TOKEN}"
     assert json.loads(received[0].content) == {"threadId": "mine", "value": SECRET_VALUE}
     assert secrets.open_requests("mine") == []
     assert all(SECRET_VALUE not in row for row in _stored_rows(pool))
 
 
 def test_a_value_answer_while_genai_host_is_down_is_503_and_the_request_stays_open(secrets, pool, alice, monkeypatch):
-    def unreachable(request: httpx.Request) -> httpx.Response:
-        raise httpx.ConnectError("connection refused", request=request)
-
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(unreachable))
+    serve_genai_host(monkeypatch, {})
     request_id = secrets.open("mine", "TOKEN", "deploy")
 
     response = _user_client(alice).post(f"/api/threads/mine/secrets/{request_id}", json={"value": SECRET_VALUE})
