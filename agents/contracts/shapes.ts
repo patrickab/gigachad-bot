@@ -41,9 +41,14 @@ export const isRejecting = (level: Severity): boolean => level !== "medium";
 /** The names older records and threads still hold. */
 const OLDER_NAMES: ReadonlyMap<string, Severity> = new Map([["blocker", "critical"], ["major", "high"], ["minor", "medium"]]);
 
-/** The severity of a stored or received name, an older one included; throws on a name that never was one. */
+/** The severity of a stored or received name, an older one included; undefined on a name that never was one. */
+export function findSeverity(name: string): Severity | undefined {
+  return SEVERITIES.find((candidate) => candidate === name) ?? OLDER_NAMES.get(name);
+}
+
+/** As `findSeverity`, but throws on a name that never was a severity. */
 export function readSeverity(name: string): Severity {
-  const known = SEVERITIES.find((candidate) => candidate === name) ?? OLDER_NAMES.get(name);
+  const known = findSeverity(name);
   if (known === undefined) throw new Error(`unknown severity ${JSON.stringify(name)}, expected one of ${SEVERITIES.join(", ")}`);
   return known;
 }
