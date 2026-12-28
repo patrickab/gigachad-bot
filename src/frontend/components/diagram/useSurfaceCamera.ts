@@ -178,13 +178,26 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
     // The default glide zooms out and in again: a next reveal in the middle of it would keep the zoom it finds
     void flow.setViewport({ x: revealedX, y: revealedY, zoom }, { duration: glideMs(), interpolate: "linear" })
   }, [flow, boxRef, takeCamera])
+  /** The card asked for before React Flow was ready. */
+  const earlyRevealRef = useRef<{ cardId: string, part?: ViewportSize } | null>(null)
   const reveal = useCallback((cardId: string, part?: ViewportSize) => {
+    if (!flow) {
+      earlyRevealRef.current = { cardId, part }
+      return
+    }
     const rect = cardRects(latestRef.current.nodes).get(cardId)
-    if (!rect || !flow) return
+    if (!rect) return
     const { zoom } = flow.getViewport()
     const { width, height } = part ?? rect
     revealStretch({ x: rect.x * zoom, y: rect.y * zoom, width: width * zoom, height: height * zoom })
   }, [flow, revealStretch])
+  // Below the effect of the first framing, which would undo it
+  useEffect(() => {
+    const early = earlyRevealRef.current
+    if (!flow || !early) return
+    earlyRevealRef.current = null
+    reveal(early.cardId, early.part)
+  }, [flow, reveal])
 
   const handleFocus = (event: FocusEvent<HTMLElement>) => {
     const { target } = event

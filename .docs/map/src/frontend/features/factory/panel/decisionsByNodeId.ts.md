@@ -14,18 +14,17 @@ The owner's open decisions by the node of the plan graph they belong to, for the
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
-- [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDecisionsByNodeId`](#interface-useDecisionsByNodeId) | function | ×2 | ×2 | The inbox's `decisions` by their node of `work`; the same map until its content changes, as the graph computes all… | `src/frontend/features/factory/panel/decisionsByNodeId.ts:10-17` |
+| [`useDecisionsByNodeId`](#interface-useDecisionsByNodeId) | function | ×1 | ×1 | The inbox's `decisions` by their node of `work`; the same map until its content changes, as the graph computes all… | `src/frontend/features/factory/panel/decisionsByNodeId.ts:10-17` |
 
 <a id="interface-useDecisionsByNodeId"></a>
 
-**`useDecisionsByNodeId`** · `src/frontend/features/factory/panel/decisionsByNodeId.ts:10-17` · function · ×2 files · ×2 uses
+**`useDecisionsByNodeId`** · `src/frontend/features/factory/panel/decisionsByNodeId.ts:10-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function useDecisionsByNodeId(

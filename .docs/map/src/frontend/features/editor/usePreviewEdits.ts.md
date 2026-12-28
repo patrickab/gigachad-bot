@@ -1,6 +1,20 @@
 # `src/frontend/features/editor/usePreviewEdits.ts`
 
-Edits made in a rendered Markdown preview, written straight to the file: for the workbench and for the document editor…
+Stores edits made in the rendered Markdown preview beside Neovim, and says what the preview shows meanwhile.
+
+While Neovim runs it holds the text, so an edit made in the preview cannot go through the editor: it is written to the file and, beside unsaved edits, handed to Neovim too. The text document editor and the Markdown workbench use it.
+
+Consumes:
+- The file's last read text and Neovim's unsaved text
+- Callbacks to write the file, edit Neovim's buffer, read the file again and report a failure
+
+Provides:
+- The preview shows the latest edit until the file has it; an edit that could not be saved is reported and disappears
+- Writes run one at a time, so an older text cannot land last
+- A way to wait for the edits made so far
+
+Invariants:
+- The callbacks passed in must be stable: the edit handler changes with them, and the memoized preview then renders again
 
 ## Directory
 

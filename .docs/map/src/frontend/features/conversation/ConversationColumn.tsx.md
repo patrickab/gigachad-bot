@@ -7,6 +7,7 @@ A turn is one question with its answer. The chat and the agent thread view hand 
 Consumes:
 - Turn keys that stay the same for the life of a turn
 - The app-wide column width, the top bar's fit state and the active-tab context
+- The turn card's side margin and corner radius as CSS variables of chat-ui's turn.css, which the clip reads
 
 Provides:
 - Opens at the end and follows it while the reader is near it
@@ -14,11 +15,11 @@ Provides:
 - A reveal request mounts, opens and scrolls to a turn once per sequence number
 - Ctrl/Cmd+Up/Down moves a keyboard focus over turns, Enter toggles it, Escape drops it
 - Older turns the caller still has to load are asked for as soon as the reader leaves the end, and from the turn rail
+- The find bar can have it open a turn that is collapsed or not mounted; unless the reader takes it over, the turn closes again after
 
 Invariants:
 - One key press reaches one column only
 - The scroller's parent element is the column's surface: the composer must sit in it
-- The card margin constant must match the turn card margin in chat-ui's turn.css
 
 State:
 - Open turns, window anchor, focused turn and own wide mode live in the component and are lost on remount
@@ -26,8 +27,9 @@ State:
 Facts:
 - At most the newest 20 turns mount at first
 - Until the reader first interacts (wheel, touch, pointer or key on the scroller), a resize observer keeps it at the end; a synthetic wheel event counts
-- The clip behind the top bar also clips hit-testing, so wheel events on the parent are forwarded
+- The cards are clipped only while the top bar's controls cover the column, by `roundedPageClip`, which the workbench's PDF pane uses too
 - Jumping to a turn re-reads its position every frame and holds it after landing
+- The clip also clips hit-testing, so wheel events on the parent are forwarded
 
 ## Directory
 

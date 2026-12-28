@@ -6,19 +6,27 @@ A new note is written by the calling thread's model beside its conversation, so 
 
 Consumes:
 - The note store, the cheap model for folder and tags, and the thread's model asked aside
+- Engine and backend answering for the thread: a write waits until both do before asking the model and before showing the link
 - GIGACHAD_ZK_ABSOLUTE_PATHS, which previews set so search answers real paths instead of `$ZK_ROOT/...`
 
 Provides:
 - Search answering file paths
 - Writing a new note in the background
-- A report of notes lost to a restart
+- Finishing at the next start the note writes a stop interrupted: an unstored note is written, a stored one only gets its link
+
+Invariants:
+- A write leaves the state file only once it succeeded or its failure reached the thread
+- `interruptNotes` runs before anything a write needs is closed, so a write failing from then on stays recorded
 
 State:
-- zettelkasten-writes.json in the tool state directory: status keys of notes being written
+- zettelkasten-writes.json in the tool state directory: each unfinished write by its status key, with what is needed to finish it, the stored note or the untold failure
 
 Facts:
-- A restart loses a note being written: only its status key and topic are kept, to clear the status and tell user and agent
-- `reportLostNotes` works on the instance the production factory created; the server calls it after the tool host started
+- An entry without a role, as an older genai-host wrote it, cannot be finished and is reported as lost
+- An engine answer `unavailable` to the model question is retried at most 3 times, since the engine also says it for failures of its own
+- A failure whose notice could not be delivered is stored and reported at the next start without writing the note again
+- A note saved but not yet marked as stored in the state file is written again by the next start
+- `resumeNotes` and `interruptNotes` work on the instance the production factory created
 
 ## Directory
 

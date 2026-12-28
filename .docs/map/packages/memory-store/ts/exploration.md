@@ -27,7 +27,7 @@ An explainer is a read-only agent that checks findings in the code, rates them a
 | [`records.ts`](exploration/records.ts.md)         | Defines what an exploration and a finding consist of, and the rules a finding, its verdict and resolution must keep. |
 | [`report-tool.ts`](exploration/report-tool.ts.md) | Defines the `report_finding` tool: its categories, parameter schema and the checks of a call's arguments. |
 | [`report.ts`](exploration/report.ts.md)           | Renders the findings of a repository search as a Markdown report and as a short overview to decide from. |
-| [`reported.ts`](exploration/reported.ts.md)       | The rules for findings that agents report while working on something else, kept in one log per repository: what a… |
+| [`reported.ts`](exploration/reported.ts.md)       | Decides what a finding reported during other work does to those already held, and which findings are outdated. |
 
 ## Entry points
 

@@ -2,17 +2,18 @@
 
 The background service that runs Pi agent sessions and serves them to applications over a local socket.
 
-Pi is a coding agent whose running sessions each have a Pi process. This service owns those processes in a process of its own, by default detached, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes or the application asked for a service that ends with its process group, and a client that reconnects with the cursor of its last event gets the stored events it missed, or `cursor_expired` when the cursor is from before a removal of idle session logs. The harness-bridge client for Pi launches it and calls its methods; a second service for the same state directory gives way to the one that owns it, until that one's shutdown is complete.
+This service owns the Pi processes of the running sessions in a process of its own, by default detached, so sessions keep running when the application that started them goes away, unless a stop of that application's systemd unit ends all the unit's processes or the application asked for a service that ends with its process group. `server.ts` holds the shared basics (event log, writer lock, busy checks), `sessions.ts` the state of all sessions, and each feature is an operation group that `sessionMethods.ts` registers; the methods are declared in `wire/`.
 
-The server holds the shared basics (an event log on disk, a writer lock per session), and each feature, such as forking, search or side questions, is an operation group that registers the handlers of its methods there; the methods themselves are declared in the sibling directory `wire/`. A message that starts a turn goes through turn control, which holds what the agent has not read yet, to the shared session state, which takes the writer lock, gets a Pi process and sends the turn; a message with a key of the caller instead goes through `sendOnce.ts` to that state and is sent at most once per key, as the session file records; a steer read during a running turn goes from turn control straight to the Pi process; the live session turns Pi's event stream into transcript events, which the event log stores and replays. Conversations are read from Pi's session files, or from the live session while a turn runs, and the event log keeps their items as events too; agent setups, archive and pin marks, tool gates and the list of running turns are files in the state directory, while pending messages, open dialogs and unread injected context are held in memory and lost on a restart. MCP servers over http that need a login are reached through `connectorRelay.ts`, a loopback server that adds the login to each request; every Pi process gets a token of its own for it, which ends with the process. After a crash of the service, `lifecycle.ts` ends the turns recorded as running before any client is answered; a turn whose start never reached the session file gets no end event.
+Writer lock: a turn holds its session's lock from before its turn marker until it ended, so other writes wait or are sent through that turn's Pi process. The lock is not reentrant, so a caller that already holds it starts a Pi process with `liveSessionHoldingFile` instead of `writeThroughPi`, which would take the lock again. Deleting a session first checks without the lock that no outside Pi holds it, asking the session's own Pi to tell a running turn's writes from another writer's, so a refused deletion leaves the turn running; it checks again under the lock. Event order: a live session takes Pi's events one at a time, and steps of other modules run between two of them, so what they read of the running turn holds until they are done. Turn end: once the live session's ending work is done, the end event is logged and the turn stops running in one synchronous step, end listeners start the next held message, the session is announced and only then the turn's result resolves. Injection and steering: `turnControl.ts` holds unread messages until Pi asks for steers between two model calls, and `injectedContext.ts` tracks each injection until Pi reports it read, delivering it again when the turn ended first; steers wait while an injection is unread.
+
+A turn's message goes from turn control to the sessions, which take the lock, get a Pi process and send the turn; the live session turns Pi's events into transcript events that the event log stores. Agent setups, marks, tool gates, step hooks and the running turns are files in the state directory; pending messages, open dialogs and unread injections are memory and lost on a restart, after which `lifecycle.ts` ends the turns recorded as running before any client is answered.
 
 ## Boundaries
 
 - The service writes a session file only inside that session's writer lock or through the Pi process that already has the session open
-- The writer lock is not reentrant; it refuses a session that a Pi outside the service holds, except for callers that lock by bare session id or name a run already under way
-- Clients reach the service through the socket protocol, whose three core methods never change shape
+- The writer lock refuses a session that a Pi outside the service holds, except for callers that lock by bare session id or name a run already under way
 - The server holds no session logic: session features register with it, never the other way round
-- Programs that connect load nothing from here; outside this directory only the loader of extra modules (types) and tests import it
+- Programs that connect load nothing from here
 
 ## Where to change
 
@@ -32,7 +33,7 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`btw.ts`](service/btw.ts.md)                           | Asks a Pi session's model a side question with the session's whole context, without adding to its conversation. |
 | [`checkpoints.ts`](service/checkpoints.ts.md)           | Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn. |
 | [`commands.ts`](service/commands.ts.md)                 | Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name. |
-| [`connectorRelay.ts`](service/connectorRelay.ts.md)     | The connector relay of the Pi service: one loopback HTTP server through which sessions reach every MCP server with a… |
+| [`connectorRelay.ts`](service/connectorRelay.ts.md)     | Lets agent sessions reach MCP servers that need a login without any session holding the login. |
 | [`contextEdits.ts`](service/contextEdits.ts.md)         | Declares that Pi sessions report folded and pruned context as transcript items. |
 | [`contextUsage.ts`](service/contextUsage.ts.md)         | Answers how full a session's context window is and what fills it, and announces changes. |
 | [`dialogs.ts`](service/dialogs.ts.md)                   | Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers. |
@@ -65,9 +66,9 @@ The server holds the shared basics (an event log on disk, a writer lock per sess
 | [`stepHooks.ts`](service/stepHooks.ts.md)               | Holds an agent's run after each tool step until a connected client decides whether it continues or stops. |
 | [`structuredOutput.ts`](service/structuredOutput.ts.md) | Declares that Pi sessions can answer a message in a requested output schema. |
 | [`toolHooks.ts`](service/toolHooks.ts.md)               | Holds an agent's tool calls until a client allows or denies them. |
-| [`toolLimit.ts`](service/toolLimit.ts.md)               | Operation group of a definition's tool limits, `AgentDefinition.toolLimit` (capability `toolLimit`) and… |
+| [`toolLimit.ts`](service/toolLimit.ts.md)               | Takes the sessions and setups whose agent definition limits its tools. |
 | [`turnControl.ts`](service/turnControl.ts.md)           | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
-| [`visibility.ts`](service/visibility.ts.md)             | Operation group of a session's visibility (capability `visibility`): the calls that bring one into the service. |
+| [`visibility.ts`](service/visibility.ts.md)             | Sets a session's visibility, and creates, forks and lists sessions with one. |
 | [`writerLock.ts`](service/writerLock.ts.md)             | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points

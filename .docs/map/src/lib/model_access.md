@@ -2,7 +2,11 @@
 
 The backend's access to language models: model calls, the model catalogue, stored prompts and usage figures.
 
-Backend routes and other modules of the app reach models through this package, so that provider settings, prompts and usage have one home. Completions go to genai-host, the companion service that runs model calls, whose client also lives here and serves the code that drives agent threads.
+Backend routes and other modules of the app reach models through this package, so that provider settings, prompts and usage have one home. Completions go to genai-host, the companion service that runs model calls. The one client of that service also lives here (`genai_host.py`): it serves the code that drives agent threads and also genai-host's other routes, such as sign-in, the store, the user's memory and notes and the findings, and checks their answers against models generated from genai-host's schemas. The package also reads the session files of coding harnesses that are not agent threads, as transcripts and for usage counts.
+
+## Boundaries
+
+- `generated_models.py` is written by `scripts/sync-factory-answers.sh` and never edited by hand
 
 ## Parent
 

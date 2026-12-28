@@ -4,10 +4,12 @@ The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs
 
 Consumes:
 - The web app manifest and icons in `public`
+- The mobile feature's client setup, which configures the data layer and performance recording for all phone pages
 
 Provides:
 - Metadata that lets a phone install the UI as an app
 - A viewport that reaches under the notch, so the phone screens add the safe-area padding themselves
+- Pages under `/m` render in the browser only, after the server-address prompt where the app has no server address
 
 Invariants:
 - The theme colour equals the dark page colour of the shared palette and the manifest's colour; all three are kept in step by hand
@@ -15,7 +17,6 @@ Invariants:
 Facts:
 - There is no service worker on purpose: the export changes with every deploy and a cache would serve stale code
 - The icons here replace the root layout's, so the favicon is repeated
-- The data layer is not set up here but by the mobile screen component that the phone pages render
 
 ## Directory
 

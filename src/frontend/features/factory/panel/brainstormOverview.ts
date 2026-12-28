@@ -128,6 +128,10 @@ export interface PlanCard extends CardBase {
 }
 export type OverviewCard = IdeaCard | PlanCard
 
+/** Whether one of the sessions `ownerIds` owns the card's record; a record older than the owner field has none. */
+export const isOwnedBy = (card: OverviewCard, ownerIds: ReadonlySet<string>): boolean =>
+  ((card.kind === "idea" ? card.idea : card.plan).sessions ?? []).some((session) => ownerIds.has(session))
+
 const SECTION_TITLES: Record<OverviewSectionKey, string> = {
   needsYou: "Needs you", building: "Building", ideas: "Ideas", landed: "Landed", parked: "Parked",
 }

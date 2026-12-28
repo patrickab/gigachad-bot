@@ -1,8 +1,8 @@
 # `packages/memory-store/ts/repo_map/deploy`
 
-Service definition that keeps the map viewer running permanently on a host and reachable over Tailscale.
+Service and launch script that keep the map viewer running permanently on a host, reachable over Tailscale.
 
-This systemd user service runs the map viewer, the web page for browsing a repository's map, from the main checkout and restarts it when it fails. The viewer listens on loopback only; Tailscale Serve, a reverse proxy, makes it reachable from the private network. The install steps are in repo-map's own README, `packages/memory-store/ts/repo_map/README.md`.
+A systemd user service runs the map viewer, the web page for browsing a repository's map, from the main checkout and restarts it when it fails. It starts the viewer through a script that adds the host name of the private network (tailnet) under which the viewer is to answer, taken from the environment or the machine's settings file. The viewer listens on loopback only; Tailscale Serve, a reverse proxy, makes it reachable from the private network. The install steps are in repo-map's own README, `packages/memory-store/ts/repo_map/README.md`.
 
 ## Boundaries
 

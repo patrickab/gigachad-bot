@@ -8,10 +8,10 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 ## Boundaries
 
-- Lowest area of the factory: apart from its tests it imports no other area of src/, and of the files directly in src/ only answers.ts; names another area needs too, such as the path of a wave's lock, are therefore defined here
+- Lowest area of the factory: apart from its tests it imports no other area of src/, and of the files directly in src/ only the published answers.ts and, for a type, answer-schemas.ts; names another area needs too, such as the path of a wave's lock, are therefore defined here
 - Every other area of the factory may import it
 - spawn.ts imports only Node built-ins, control-group.ts and read-only-view.ts, which keep to the same, and store.ts nothing heavy, because a task's runner loads them
-- util.ts imports only Node built-ins, memory-store, harness-bridge/schema and a type of answers.ts, so that every module can import it
+- util.ts imports only Node built-ins, memory-store, harness-bridge/schema and types of the published answer files, so that every module can import it
 
 ## Where to change
 
@@ -62,7 +62,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`store-test-kit.ts`](base/store-test-kit.ts.md)                 | Test helper that fills and reads memory stores directly on disk. |
 | [`store.ts`](base/store.ts.md)                                   | The factory's access to memory stores, where plans, briefs and their facts are kept. |
 | [`thread-record.ts`](base/thread-record.ts.md)                   | Where the record of an engine thread lies (contract factory-thread-agents) and the variable naming it to the thread's… |
-| [`util.ts`](base/util.ts.md)                                     | Small helpers shared by the whole factory: its error type, id lookup, text formatting and usage sums. |
+| [`util.ts`](base/util.ts.md)                                     | Small helpers shared by the whole factory: its error type, undo reporting, id lookup, text formats and usage sums. |
 
 ## Entry points
 

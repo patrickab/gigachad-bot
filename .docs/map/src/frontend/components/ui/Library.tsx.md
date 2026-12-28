@@ -17,6 +17,7 @@ The look of a library: a searchable list of entries in sections, and the page of
 
 - [`src/frontend/components/ui/EditorPage.tsx`](EditorPage.tsx.md)
 - [`src/frontend/features/factory/AgentPage.tsx`](../../features/factory/AgentPage.tsx.md)
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/memory/MemoryLibrary.tsx`](../../features/memory/MemoryLibrary.tsx.md)
@@ -33,9 +34,9 @@ The look of a library: a searchable list of entries in sections, and the page of
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`LIBRARY_CLASS`](#interface-LIBRARY_CLASS) | constant | ×9 | ×9 | The box around a library: the container its parts measure themselves by, on the sidebar's surface also in a window,… | `src/frontend/components/ui/Library.tsx:13` |
-| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×11 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:17` |
+| [`LIBRARY_ICON_CLASS`](#interface-LIBRARY_ICON_CLASS) | constant | ×5 | ×12 | Icon buttons on a card or a section's row. | `src/frontend/components/ui/Library.tsx:17` |
 | [`LibraryNote`](#interface-LibraryNote) | function | ×5 | ×20 | A quiet line in place of cards, e.g. "No matches". | `src/frontend/components/ui/Library.tsx:41-43` |
-| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×4 | ×4 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:118-125` |
+| [`LibraryPageHead`](#interface-LibraryPageHead) | function | ×5 | ×5 | The top row of a card's page: where the page belongs and its actions. | `src/frontend/components/ui/Library.tsx:118-125` |
 | [`LibraryScroll`](#interface-LibraryScroll) | function | ×4 | ×10 | The scrolling part below the search or a page's head. | `src/frontend/components/ui/Library.tsx:36-38` |
 | [`LibrarySearch`](#interface-LibrarySearch) | function | ×4 | ×4 | The search line with the library's `actions` at its right. | `src/frontend/components/ui/Library.tsx:25-33` |
 | [`LibrarySection`](#interface-LibrarySection) | function | ×4 | ×10 | Cards under a name that folds them away. | `src/frontend/components/ui/Library.tsx:46-62` |
@@ -55,7 +56,7 @@ The box around a library: the container its parts measure themselves by, on the 
 
 <a id="interface-LIBRARY_ICON_CLASS"></a>
 
-**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:17` · constant · ×5 files · ×11 uses
+**`LIBRARY_ICON_CLASS`** · `src/frontend/components/ui/Library.tsx:17` · constant · ×5 files · ×12 uses
 
 ```tsx
 export const LIBRARY_ICON_CLASS
@@ -75,7 +76,7 @@ A quiet line in place of cards, e.g. "No matches".
 
 <a id="interface-LibraryPageHead"></a>
 
-**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:118-125` · function · ×4 files · ×4 uses
+**`LibraryPageHead`** · `src/frontend/components/ui/Library.tsx:118-125` · function · ×5 files · ×5 uses
 
 ```tsx
 export function LibraryPageHead({ place, actions }: { place?: ReactNode; actions?: ReactNode })
