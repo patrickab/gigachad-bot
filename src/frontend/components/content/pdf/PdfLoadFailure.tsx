@@ -8,9 +8,8 @@ function fileNameOfUrl(url: string): string {
   return baseName(searchParams.get("path") ?? decodeURIComponent(pathname))
 }
 
-/** Whether pdf.js reports the file as gone: its `ResponseException` sets `missing` for a 404. */
 function isMissingFileError(error: Error | null): boolean {
-  // By name: pdf.js is only loaded with the viewers, its class is not importable here
+  // By name: importing pdf.js's error class would load pdf.js here
   return error?.name === "ResponseException" && "missing" in error && error.missing === true
 }
 

@@ -1,6 +1,6 @@
 # `packages/agent-catalogues/src/marketplaces.ts`
 
-The agent and skill catalogues read from marketplace repositories on GitHub, cached below `cacheDirectory`.
+The agent and skill catalogues read from marketplace repositories on GitHub. `load` delivers the content as the…
 
 ## Directory
 
@@ -22,12 +22,12 @@ The agent and skill catalogues read from marketplace repositories on GitHub, cac
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`marketplaceCatalogues`](#interface-marketplaceCatalogues) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces.ts:30-35` |
-| [`unlessAborted`](#interface-unlessAborted) | function | ×1 | ×1 | Lets one caller leave while the shared reading goes on for the others. | `packages/agent-catalogues/src/marketplaces.ts:86-97` |
+| [`marketplaceCatalogues`](#interface-marketplaceCatalogues) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces.ts:27-32` |
+| [`unlessAborted`](#interface-unlessAborted) | function | ×1 | ×1 | Lets one caller leave while the shared reading goes on for the others. | `packages/agent-catalogues/src/marketplaces.ts:83-94` |
 
 <a id="interface-marketplaceCatalogues"></a>
 
-**`marketplaceCatalogues`** · `packages/agent-catalogues/src/marketplaces.ts:30-35` · function · ×1 files · ×1 uses
+**`marketplaceCatalogues`** · `packages/agent-catalogues/src/marketplaces.ts:27-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function marketplaceCatalogues(options: { cacheDirectory: string }): WholeCatalogue[]
@@ -35,7 +35,7 @@ export function marketplaceCatalogues(options: { cacheDirectory: string }): Whol
 
 <a id="interface-unlessAborted"></a>
 
-**`unlessAborted`** · `packages/agent-catalogues/src/marketplaces.ts:86-97` · function · ×1 files · ×1 uses
+**`unlessAborted`** · `packages/agent-catalogues/src/marketplaces.ts:83-94` · function · ×1 files · ×1 uses
 
 ```ts
 export async function unlessAborted<Result>(work: Promise<Result>, signal: AbortSignal | undefined): Promise<Result>

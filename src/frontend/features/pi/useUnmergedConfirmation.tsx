@@ -1,5 +1,5 @@
-// Asks before a session with unmerged work is archived or deleted, for every desktop list that does so; the phone asks in its own sheet (`SessionActions`).
-// The caller renders `dialog` where it stays mounted while the list that asked closes.
+// Asks before a session with unmerged work is archived or deleted.
+// Render `dialog` where it stays mounted while the list that asked closes.
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
@@ -10,7 +10,7 @@ import { unmergedWarning } from "@/features/threads/threadWorkspace"
 type Removal = "archive" | "delete"
 
 export function useUnmergedConfirmation(): {
-  /** Whether to archive or delete the thread: true at once without unmerged work, else the user's answer. `onAsk` runs before the question shows. */
+  /** True at once without unmerged work, else the user's answer. `onAsk` runs before the question shows. */
   confirmRemoval: (threadId: string, title: string, action: Removal, onAsk?: () => void) => Promise<boolean>
   dialog: ReactNode
 } {

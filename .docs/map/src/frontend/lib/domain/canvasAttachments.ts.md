@@ -36,22 +36,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`attachmentTraits`](#interface-attachmentTraits) | constant | ×6 | ×6 | Everything that differs between attachment kinds, in one place. | `src/frontend/lib/domain/canvasAttachments.ts:19-25` |
-| [`attachmentName`](#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:28-31` |
+| [`attachmentTraits`](#interface-attachmentTraits) | constant | ×6 | ×6 |  | `src/frontend/lib/domain/canvasAttachments.ts:18-24` |
+| [`attachmentName`](#interface-attachmentName) | function | ×2 | ×2 | Title shown on an attachment window; `shownName` is the display name its project gives the file, if any. | `src/frontend/lib/domain/canvasAttachments.ts:27-30` |
 
 <a id="interface-attachmentTraits"></a>
 
-**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:19-25` · constant · ×6 files · ×6 uses
+**`attachmentTraits`** · `src/frontend/lib/domain/canvasAttachments.ts:18-24` · constant · ×6 files · ×6 uses
 
 ```ts
 export const attachmentTraits: Record<AttachmentKind, AttachmentTraits>
 ```
 
-Everything that differs between attachment kinds, in one place.
-
 <a id="interface-attachmentName"></a>
 
-**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:28-31` · function · ×2 files · ×2 uses
+**`attachmentName`** · `src/frontend/lib/domain/canvasAttachments.ts:27-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function attachmentName(attachment: CanvasAttachment, shownName?: string): string

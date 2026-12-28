@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/features/editor/canvas/attachments/CanvasAddMenu.tsx`](../../features/editor/canvas/attachments/CanvasAddMenu.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasList.tsx`](../../features/mobile/canvas/CanvasList.tsx.md)
 - [`src/frontend/features/mobile/files/FileBrowser.tsx`](../../features/mobile/files/FileBrowser.tsx.md)
+- [`src/frontend/features/mobile/sessions/sessionEntries.ts`](../../features/mobile/sessions/sessionEntries.ts.md)
 - [`src/frontend/features/mobile/workbench/WorkbenchList.tsx`](../../features/mobile/workbench/WorkbenchList.tsx.md)
 - [`src/frontend/features/navigation/useProjectActions.ts`](../../features/navigation/useProjectActions.ts.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
@@ -47,16 +48,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDocument`](#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:13-16` |
-| [`ProjectListItem`](#interface-ProjectListItem) | type | ×9 | ×16 | A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has… | `src/frontend/lib/domain/projects.ts:28` |
-| [`ProjectData`](#interface-ProjectData) | type | ×2 | ×11 |  | `src/frontend/lib/domain/projects.ts:22` |
-| [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:20` |
-| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:18` |
-| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:34-36` |
+| [`ProjectDocument`](#interface-ProjectDocument) | type | ×10 | ×31 | A project file; `name` is its display name, else its file name. A folder entry (`mime` "inode/directory", a promoted… | `src/frontend/lib/domain/projects.ts:12-15` |
+| [`ProjectListItem`](#interface-ProjectListItem) | type | ×10 | ×17 | `file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:… | `src/frontend/lib/domain/projects.ts:27` |
+| [`ProjectData`](#interface-ProjectData) | type | ×2 | ×8 |  | `src/frontend/lib/domain/projects.ts:21` |
+| [`KanbanCard`](#interface-KanbanCard) | type | ×1 | ×4 |  | `src/frontend/lib/domain/projects.ts:19` |
+| [`KanbanColumnId`](#interface-KanbanColumnId) | type | ×1 | ×11 |  | `src/frontend/lib/domain/projects.ts:17` |
+| [`displayName`](#interface-displayName) | function | ×1 | ×1 | The display name project `slug` gives its file `path`, undefined when it has none. | `src/frontend/lib/domain/projects.ts:32-34` |
 
 <a id="interface-ProjectDocument"></a>
 
-**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:13-16` · type · ×10 files · ×31 uses
+**`ProjectDocument`** · `src/frontend/lib/domain/projects.ts:12-15` · type · ×10 files · ×31 uses
 
 ```ts
 export type ProjectDocument
@@ -68,18 +69,18 @@ A PDF's extraction, listed in a project, names the PDF's path in `extraction_of`
 
 <a id="interface-ProjectListItem"></a>
 
-**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:28` · type · ×9 files · ×16 uses
+**`ProjectListItem`** · `src/frontend/lib/domain/projects.ts:27` · type · ×10 files · ×17 uses
 
 ```ts
 export type ProjectListItem
 ```
 
-A listed project; `file_names` holds the display names it gives its files, by path (a file shown under its own name has none).
-`folder` is its folder on disk: `linked_root`, what the user linked, else the mount named like its slug.
+`file_names` holds the display names the project gives its files, by path. `folder` is its folder on disk:
+`linked_root`, what the user linked, else the mount named like its slug.
 
 <a id="interface-ProjectData"></a>
 
-**`ProjectData`** · `src/frontend/lib/domain/projects.ts:22` · type · ×2 files · ×11 uses
+**`ProjectData`** · `src/frontend/lib/domain/projects.ts:21` · type · ×2 files · ×8 uses
 
 ```ts
 export type ProjectData
@@ -87,7 +88,7 @@ export type ProjectData
 
 <a id="interface-KanbanCard"></a>
 
-**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:20` · type · ×1 files · ×4 uses
+**`KanbanCard`** · `src/frontend/lib/domain/projects.ts:19` · type · ×1 files · ×4 uses
 
 ```ts
 export type KanbanCard
@@ -95,7 +96,7 @@ export type KanbanCard
 
 <a id="interface-KanbanColumnId"></a>
 
-**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:18` · type · ×1 files · ×11 uses
+**`KanbanColumnId`** · `src/frontend/lib/domain/projects.ts:17` · type · ×1 files · ×11 uses
 
 ```ts
 export type KanbanColumnId
@@ -103,7 +104,7 @@ export type KanbanColumnId
 
 <a id="interface-displayName"></a>
 
-**`displayName`** · `src/frontend/lib/domain/projects.ts:34-36` · function · ×1 files · ×1 uses
+**`displayName`** · `src/frontend/lib/domain/projects.ts:32-34` · function · ×1 files · ×1 uses
 
 ```ts
 export function displayName(projects: ProjectDisplayNames[], slug: string | null | undefined, path: string): string | undefined

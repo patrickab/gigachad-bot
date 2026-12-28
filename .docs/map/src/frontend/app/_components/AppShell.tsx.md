@@ -86,6 +86,7 @@ Facts:
 - [`src/frontend/lib/hostHandoff.ts`](../../lib/hostHandoff.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/settings/deviceSettings.ts`](../../lib/settings/deviceSettings.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 - [`src/frontend/packages/chat-ui/src/hints.css`](../../packages/chat-ui/src/hints.css.md)
 - [`src/frontend/packages/chat-ui/src/hints.ts`](../../packages/chat-ui/src/hints.ts.md)
 
@@ -97,14 +98,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 | Keep project navigation and memory shared while each tab retains its own workspace. | `src/frontend/app/_components/AppShell.tsx:64-312` |
+| [`AppShell`](#interface-AppShell) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppShell.tsx:61-306` |
 
 <a id="interface-AppShell"></a>
 
-**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:64-312` · function · ×1 files · ×1 uses
+**`AppShell`** · `src/frontend/app/_components/AppShell.tsx:61-306` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppShell()
 ```
-
-Keep project navigation and memory shared while each tab retains its own workspace.

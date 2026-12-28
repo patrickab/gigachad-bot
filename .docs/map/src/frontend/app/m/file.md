@@ -1,8 +1,8 @@
 # `src/frontend/app/m/file`
 
-The phone page `/m/file`: shows a file attached to a canvas full screen, as Markdown, plot, PDF or diagram.
+The phone page `/m/file`: shows one file full screen, a canvas attachment or a file of a mounted folder.
 
-The address carries the file's kind and path, and the kind decides which view opens; an invalid one gets a notice. The page does not know which canvas the file came from, so its back button leads to the canvas list, while the browser's own back returns to the canvas.
+The address carries the file's path and, for a canvas attachment or a diagram, its kind, which decides the view; an invalid kind or a missing path gets a notice. With a kind, the address also carries the screen the file was opened from, so Back leads to that canvas or files screen, and to the canvas list without a valid one; a file without a kind goes back to its folder.
 
 ## Parent
 

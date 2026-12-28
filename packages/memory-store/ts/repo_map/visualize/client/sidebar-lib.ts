@@ -1,20 +1,12 @@
-/**
- * The sidebar's pure logic: the file tree model of a graph document and the rows a set of open directories shows.
- *
- * - Nesting follows node ids alone: a file's id is its path, a directory's its path plus "/", the root "/"
- *   (types.ts); every node's parent directory must be a node of the same graph, else `buildTree` throws
- * - Siblings: directories before files, each group by name in code-unit order
- * - `visibleRows` descends only into open directories, so the rows of a closed directory are never built
- * - No DOM access; sidebar.ts owns the DOM and calls in here
- */
+/** The file tree of a graph and the rows it shows for a set of open directories. */
 import { ROOT_ID, ancestorIds, parentId } from "../client-lib.ts";
 import type { MapGraph, MapNode } from "../types.ts";
 
 export interface TreeEntry {
   node: MapNode;
-  /** The last segment of the path; the root's is the repository's name. */
+  /** The root's is the repository's name. */
   name: string;
-  /** Sorted siblings; [] for a file. */
+  /** Directories before files, each by name; [] for a file. */
   children: TreeEntry[];
 }
 
@@ -24,7 +16,7 @@ export interface TreeRow {
   depth: number;
 }
 
-/** The root entry of the graph's tree. */
+/** Answers the root; throws for a graph without one or with a node whose directory is missing. */
 export function buildTree(graph: MapGraph): TreeEntry {
   const entryById = new Map(graph.nodes.map((node) => [node.id, { node, name: entryName(node, graph.repository), children: [] as TreeEntry[] }]));
   const root = entryById.get(ROOT_ID);
@@ -40,7 +32,7 @@ export function buildTree(graph: MapGraph): TreeEntry {
   return root;
 }
 
-/** The rows shown: the root, then depth-first the children of every open directory. */
+/** The root, then depth-first the children of every open directory. */
 export function visibleRows(root: TreeEntry, openIds: ReadonlySet<string>): TreeRow[] {
   const rows: TreeRow[] = [];
   const addRows = (entry: TreeEntry, depth: number): void => {

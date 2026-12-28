@@ -1,5 +1,3 @@
-// Tests of the factory overview's release indicator (FactoryRelease): the tint and button only while behind, the button
-// disabled with its reason while work runs, one promotion per click, the outcome shown, and when the status is read.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { resetResources } from "@/lib/client"
@@ -29,7 +27,7 @@ const PROMOTION = {
   startedAt: "2026-12-15T21:00:00.000Z", endedAt: null, log: "/factory/promotions/last.log", error: null,
 }
 
-/** Answer `release.status` with each of `statuses` in turn, the last one from then on; `release.promote` with `promote`. */
+/** Answers `release.status` with each of `statuses` in turn, the last one from then on. */
 function serveRelease(statuses: FactoryReleaseStatus[], promote: () => Promise<unknown> = async () => PROMOTION) {
   let next = 0
   api.callFactory.mockImplementation(async (action: string) => {
@@ -44,7 +42,7 @@ const statusReads = () => api.callFactory.mock.calls.filter(([action]) => action
 const advance = (ms: number) => act(async () => { await vi.advanceTimersByTimeAsync(ms) })
 const notify = (topics = ["release"]) => act(async () => { sendNotice(topics) })
 
-/** The status reads of the shown row per minute, over three minutes of a factory noticing other work twice a second. */
+/** The status reads of the shown row while the factory notices other work twice a second. */
 async function countReadsPerMinute(): Promise<number> {
   const MINUTES = 3
   const readsBefore = statusReads()

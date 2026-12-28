@@ -1,14 +1,8 @@
-// The UI-free half of a chat turn, shared by the desktop chat (`features/chat/chatStore.ts`), the phone's chat session
-// (`features/mobile/chat`) and the assistant side panels (`components/content/AssistantChat.tsx`): the prior messages the model
-// reads, one assistant reply streamed and folded into its message, and the save that keeps turns another device stored meanwhile.
-// - `createFlush` paces the streamed text of the side panels and of the editor's OCR (`features/editor/useOcrStream.ts`)
-// - The reply is mutated in place; callers publish copies on `onAnswer`
-// - A stream that dies before its first event is sent again over a fresh connection pool, at most twice
-// - Every exit settles the tool calls still running, so a saved chat never reloads a spinner
-// - Only `saveOverBase` decides whether a chat was continued elsewhere
+// A chat turn without its display: the prior messages the model reads, the reply streamed into its message, and the save
+// that keeps turns another device stored meanwhile.
 import {
-  ApiError, applyChatStreamEvent, createChatStream, currentConnectionPool, decodeChatStreamEvent, leaveConnectionPool,
-  loadChatHistory, saveChat, settleRunningToolCalls,
+  ApiError, applyToolCallEvent, createChatStream, currentConnectionPool, decodeChatStreamEvent, leaveConnectionPool,
+  loadChatHistory, saveChat, settleRunningToolCalls, UnansweredRequestError,
 } from "@/lib/client"
 import { answerText, appendAnswerLine } from "@/lib/answerSegments"
 import { toolPayload } from "@/lib/toolCalls"
@@ -31,7 +25,7 @@ function pictureSource(call: ToolCallRecord): { family: string; source: string }
   return null
 }
 
-/** The source of the conversation's latest mind map, diagram and plot, by the call that drew it. */
+/** The source of the latest mind map, diagram and plot, by the call that drew it. */
 function latestPictureSources(messages: Message[]): Map<ToolCallRecord, string> {
   const latestByFamily = new Map<string, [ToolCallRecord, string]>()
   for (const call of messages.flatMap((message) => message.tool_calls ?? [])) {
@@ -42,9 +36,8 @@ function latestPictureSources(messages: Message[]): Map<ToolCallRecord, string> 
 }
 
 /**
- * The prior messages as the model reads them: hidden attachment text before user turns, answers without their reasoning,
- * the source of the latest mind map, diagram and plot after the turn that drew it. An answer of nothing but reasoning is
- * left out.
+ * The prior messages as the model reads them: user turns with their hidden attachment text, answers without their
+ * reasoning but with the source of the latest mind map, diagram and plot. An answer of nothing but reasoning is left out.
  */
 export function buildHistory(messages: Message[]): ChatHistoryEntry[] {
   const pictureSources = latestPictureSources(messages)
@@ -60,7 +53,7 @@ export function buildHistory(messages: Message[]): ChatHistoryEntry[] {
     .filter((entry) => entry.role === "user" || entry.content !== "")
 }
 
-/** Takes the reply's text as it streams; the desktop paces it, by default it lands at once. */
+/** Takes the reply's text as it streams and hands it over at its own pace. */
 export interface ReplyTextSink {
   push: (text: string) => void
   /** Hand over everything held now. */
@@ -70,7 +63,7 @@ export interface ReplyTextSink {
 }
 
 export interface ChatReplyHandlers {
-  /** The answer changed in place. */
+  /** The answer object itself changed: publish a copy. */
   onAnswer: () => void
   onUsage: (usage: Usage) => void
   /** The open stream's abort, once per connection attempt. */
@@ -83,7 +76,7 @@ export interface ChatReplyHandlers {
   onCutOff?: () => void
 }
 
-/** Throttle `onFlush` to one call per FLUSH_MS. `final` runs a pending call at once, without one it does nothing. */
+/** Paces `onFlush`: `schedule` asks for a call soon, `final` runs a pending one at once. */
 export function createFlush(onFlush: () => void) {
   let last = 0
   let timer: ReturnType<typeof setTimeout> | null = null
@@ -111,10 +104,8 @@ function isAbort(error: unknown): boolean {
 }
 
 /**
- * Stream the reply to `request` into `answer`. Resolves to whether the backend completed it (`done`).
- *
- * - An abort keeps what streamed; without `onFailure`, an error event or a transport failure is appended to the answer as
- *   its last text, also when the model was still reasoning
+ * Stream the reply to `request` into `answer`. Resolves to whether the backend completed it, also after a failure, which
+ * goes to `handlers`. An abort keeps what streamed. No tool call is left running.
  */
 export async function streamChatReply(request: ChatRequest, answer: Message, handlers: ChatReplyHandlers): Promise<boolean> {
   const appendText = (text: string) => {
@@ -157,26 +148,26 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
             textSink.push(decoded.text)
             continue
           }
-          // An error event is the turn's last content: append it, then stop reading.
           if (decoded.kind === "error") {
             isEndReported = true
             unresolvedReason = decoded.message
             failReply(new Error(decoded.message))
             break
           }
-          applyChatStreamEvent(answer, decoded)
+          applyToolCallEvent(answer, decoded)
           handlers.onAnswer()
         }
         if (!isEndReported) handlers.onCutOff?.()
         break
       } catch (error) {
-        const isRetryable = !received && attempt < MAX_STREAM_ATTEMPTS && error instanceof TypeError
+        // The transport has repeated an unanswered request already
+        const isConnectionLost = error instanceof TypeError && !(error instanceof UnansweredRequestError)
+        const isRetryable = isConnectionLost && !received && attempt < MAX_STREAM_ATTEMPTS
         if (!isRetryable) throw error
         leaveConnectionPool(pool)
       }
     }
   } catch (error) {
-    // A transport failure also says so in the reply, or it would show an empty bubble.
     unresolvedReason = isAbort(error) ? "Cancelled" : errorMessage(error, "Stream failed")
     if (!isAbort(error)) failReply(error)
   } finally {
@@ -190,7 +181,6 @@ export async function streamChatReply(request: ChatRequest, answer: Message, han
 /** The chat as this client last read or saved it. */
 export interface ChatBase { messages: Message[]; revision: string }
 
-/** Where and as what a chat is saved. */
 export interface ChatTarget { historyFile: string; projectSlug: string | null; chatId: string; title: string; usage?: Usage }
 
 /** The stored chat was continued elsewhere and `messages` changes what was there: nothing was written. */
@@ -201,12 +191,12 @@ export class ChatContinuedElsewhere extends Error {
   }
 }
 
-/** Whether `messages` begins with the turns of `start`, by role and content. */
+/** Compares role and content only. */
 export function startsWithConversation(messages: Message[], start: Message[]): boolean {
   return start.every(({ role, content }, index) => messages[index]?.role === role && messages[index].content === content)
 }
 
-/** Whether both hold the same turns, by role and content. */
+/** Compares role and content only. */
 export function isSameConversation(left: Message[], right: Message[]): boolean {
   return left.length === right.length && startsWithConversation(left, right)
 }

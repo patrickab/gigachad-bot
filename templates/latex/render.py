@@ -7,9 +7,10 @@ import subprocess
 import sys
 import tempfile
 
+# Run by its path, which gives it no other import root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[2] / "src"))
 
-from lib.host_files import latex_templates  # noqa: E402 - needs `src` on the path
+from lib.host_files import latex_templates
 
 PREVIEW_WIDTH = 480
 PREVIEW_COLORS = 128

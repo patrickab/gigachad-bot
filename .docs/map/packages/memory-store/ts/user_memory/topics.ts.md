@@ -44,34 +44,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserMemoryOptions`](#interface-UserMemoryOptions) | type | ×4 | ×3 | The memory-store root; same meaning and default as `StoreOptions`. | `packages/memory-store/ts/user_memory/topics.ts:27` |
-| [`EditResult`](#interface-EditResult) | type | ×3 | ×4 |  | `packages/memory-store/ts/user_memory/topics.ts:45` |
-| [`TopicEdit`](#interface-TopicEdit) | type | ×3 | ×2 |  | `packages/memory-store/ts/user_memory/topics.ts:35-42` |
-| [`UserMemoryError`](#interface-UserMemoryError) | class | ×3 | ×31 |  | `packages/memory-store/ts/user_memory/topics.ts:47-54` |
-| [`readTopic`](#interface-readTopic) | function | ×3 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:199-204` |
-| [`topicTree`](#interface-topicTree) | function | ×3 | ×3 | The children of `path` (the top level without it), all levels below. | `packages/memory-store/ts/user_memory/topics.ts:190-197` |
-| [`INBOX`](#interface-INBOX) | constant | ×2 | ×3 | The top-level topic `memory_remember` files a fact under when it names none. | `packages/memory-store/ts/user_memory/topics.ts:59` |
-| [`Topic`](#interface-Topic) | type | ×2 | ×1 | `facts` in the order they were added. | `packages/memory-store/ts/user_memory/topics.ts:33` |
-| [`TopicFact`](#interface-TopicFact) | type | ×2 | ×1 | `at`, `by` and `why` of the fact's last change. | `packages/memory-store/ts/user_memory/topics.ts:31` |
-| [`TopicNode`](#interface-TopicNode) | type | ×2 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:29` |
-| [`UserMemoryErrorCode`](#interface-UserMemoryErrorCode) | type | ×2 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:44` |
-| [`INBOX_DESCRIPTOR`](#interface-INBOX_DESCRIPTOR) | constant | ×1 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:60` |
-| [`TopicState`](#interface-TopicState) | type | ×1 | ×4 | A topic's log reduced: what the reads answer, plus what the edits check against. | `packages/memory-store/ts/user_memory/topics.ts:70-82` |
-| [`factRecord`](#interface-factRecord) | constant | ×1 | ×2 | A topic's log: the one-field record `fact`, no schemas, no fold. | `packages/memory-store/ts/user_memory/topics.ts:66` |
-| [`isExistingTopic`](#interface-isExistingTopic) | function | ×1 | ×6 |  | `packages/memory-store/ts/user_memory/topics.ts:178-180` |
-| [`readTopicState`](#interface-readTopicState) | function | ×1 | ×1 | The reduced state of the log `file`; a missing file is a topic that does not exist. | `packages/memory-store/ts/user_memory/topics.ts:128-136` |
-| [`reduceTopic`](#interface-reduceTopic) | function | ×1 | ×1 | The topic's state after `actions`, in seq order (contract user-memory-storage, reduction). | `packages/memory-store/ts/user_memory/topics.ts:139-156` |
-| [`topicFile`](#interface-topicFile) | function | ×1 | ×3 | The topic's log file; rejects with `invalid` when a symlink takes it out of the root. | `packages/memory-store/ts/user_memory/topics.ts:104-107` |
-| [`topicFolder`](#interface-topicFolder) | function | ×1 | ×3 | The folder of the topic's children. | `packages/memory-store/ts/user_memory/topics.ts:110-112` |
-| [`topicLog`](#interface-topicLog) | function | ×1 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:123-125` |
-| [`topicSegments`](#interface-topicSegments) | function | ×1 | ×2 | The segments of topic `path`; rejects a bad path with `invalid`. | `packages/memory-store/ts/user_memory/topics.ts:85-96` |
-| [`userStoreDir`](#interface-userStoreDir) | function | ×1 | ×1 | `&lt;root>/user`. | `packages/memory-store/ts/user_memory/topics.ts:99-101` |
-| [`TopicLog`](#interface-TopicLog) | type | ×0 | ×0 |  | `packages/memory-store/ts/user_memory/topics.ts:67` |
-| [`USER_STORE`](#interface-USER_STORE) | constant | ×0 | ×0 | The memory_store that holds the topics. | `packages/memory-store/ts/user_memory/topics.ts:57` |
+| [`UserMemoryOptions`](#interface-UserMemoryOptions) | type | ×4 | ×3 | The memory-store root; same meaning and default as `StoreOptions`. | `packages/memory-store/ts/user_memory/topics.ts:19` |
+| [`EditResult`](#interface-EditResult) | type | ×3 | ×4 |  | `packages/memory-store/ts/user_memory/topics.ts:37` |
+| [`TopicEdit`](#interface-TopicEdit) | type | ×3 | ×2 |  | `packages/memory-store/ts/user_memory/topics.ts:27-34` |
+| [`UserMemoryError`](#interface-UserMemoryError) | class | ×3 | ×35 |  | `packages/memory-store/ts/user_memory/topics.ts:39-46` |
+| [`readTopic`](#interface-readTopic) | function | ×3 | ×3 | The topic at `path` with its facts; an unknown one rejects with `not_found`. | `packages/memory-store/ts/user_memory/topics.ts:186-191` |
+| [`topicTree`](#interface-topicTree) | function | ×3 | ×2 | The topics below `path`, or the whole tree without it; an unknown `path` rejects with `not_found`. | `packages/memory-store/ts/user_memory/topics.ts:176-183` |
+| [`INBOX`](#interface-INBOX) | constant | ×2 | ×3 | The topic of facts that name none; the first fact added creates it. | `packages/memory-store/ts/user_memory/topics.ts:51` |
+| [`Topic`](#interface-Topic) | type | ×2 | ×1 | `facts` in the order they were added. | `packages/memory-store/ts/user_memory/topics.ts:25` |
+| [`TopicFact`](#interface-TopicFact) | type | ×2 | ×1 | `at`, `by` and `why` of the fact's last change. | `packages/memory-store/ts/user_memory/topics.ts:23` |
+| [`TopicNode`](#interface-TopicNode) | type | ×2 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:21` |
+| [`UserMemoryErrorCode`](#interface-UserMemoryErrorCode) | type | ×2 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:36` |
+| [`INBOX_DESCRIPTOR`](#interface-INBOX_DESCRIPTOR) | constant | ×1 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:52` |
+| [`TopicState`](#interface-TopicState) | type | ×1 | ×4 |  | `packages/memory-store/ts/user_memory/topics.ts:60-71` |
+| [`checkTopicExists`](#interface-checkTopicExists) | function | ×1 | ×1 | Rejects with `not_found` when no topic lies at `path`, with `invalid` for a bad path. | `packages/memory-store/ts/user_memory/topics.ts:171-173` |
+| [`factRecord`](#interface-factRecord) | constant | ×1 | ×2 |  | `packages/memory-store/ts/user_memory/topics.ts:57` |
+| [`isExistingTopic`](#interface-isExistingTopic) | function | ×1 | ×7 |  | `packages/memory-store/ts/user_memory/topics.ts:160-162` |
+| [`readTopicState`](#interface-readTopicState) | function | ×1 | ×4 | The state of the topic whose log is `file`; a missing file is a topic that does not exist. | `packages/memory-store/ts/user_memory/topics.ts:116-124` |
+| [`reduceTopic`](#interface-reduceTopic) | function | ×1 | ×1 |  | `packages/memory-store/ts/user_memory/topics.ts:126-142` |
+| [`topicFile`](#interface-topicFile) | function | ×1 | ×7 | The topic's log file; rejects with `invalid` when a symlink takes it out of the root. | `packages/memory-store/ts/user_memory/topics.ts:92-95` |
+| [`topicFolder`](#interface-topicFolder) | function | ×1 | ×3 | The folder of the topic's children. | `packages/memory-store/ts/user_memory/topics.ts:98-100` |
+| [`topicLog`](#interface-topicLog) | function | ×1 | ×3 |  | `packages/memory-store/ts/user_memory/topics.ts:111-113` |
+| [`topicSegments`](#interface-topicSegments) | function | ×1 | ×4 | The segments of topic `path`; rejects a bad path with `invalid`. | `packages/memory-store/ts/user_memory/topics.ts:74-85` |
+| [`userStoreDir`](#interface-userStoreDir) | function | ×1 | ×2 |  | `packages/memory-store/ts/user_memory/topics.ts:87-89` |
+| [`TopicLog`](#interface-TopicLog) | type | ×0 | ×0 |  | `packages/memory-store/ts/user_memory/topics.ts:58` |
+| [`USER_STORE`](#interface-USER_STORE) | constant | ×0 | ×0 | The memory_store that holds the topics. | `packages/memory-store/ts/user_memory/topics.ts:49` |
 
 <a id="interface-UserMemoryOptions"></a>
 
-**`UserMemoryOptions`** · `packages/memory-store/ts/user_memory/topics.ts:27` · type · ×4 files · ×3 uses
+**`UserMemoryOptions`** · `packages/memory-store/ts/user_memory/topics.ts:19` · type · ×4 files · ×3 uses
 
 ```ts
 export type UserMemoryOptions
@@ -81,7 +82,7 @@ The memory-store root; same meaning and default as `StoreOptions`.
 
 <a id="interface-EditResult"></a>
 
-**`EditResult`** · `packages/memory-store/ts/user_memory/topics.ts:45` · type · ×3 files · ×4 uses
+**`EditResult`** · `packages/memory-store/ts/user_memory/topics.ts:37` · type · ×3 files · ×4 uses
 
 ```ts
 export type EditResult
@@ -89,7 +90,7 @@ export type EditResult
 
 <a id="interface-TopicEdit"></a>
 
-**`TopicEdit`** · `packages/memory-store/ts/user_memory/topics.ts:35-42` · type · ×3 files · ×2 uses
+**`TopicEdit`** · `packages/memory-store/ts/user_memory/topics.ts:27-34` · type · ×3 files · ×2 uses
 
 ```ts
 export type TopicEdit
@@ -97,7 +98,7 @@ export type TopicEdit
 
 <a id="interface-UserMemoryError"></a>
 
-**`UserMemoryError`** · `packages/memory-store/ts/user_memory/topics.ts:47-54` · class · ×3 files · ×31 uses
+**`UserMemoryError`** · `packages/memory-store/ts/user_memory/topics.ts:39-46` · class · ×3 files · ×35 uses
 
 ```ts
 export class UserMemoryError extends Error
@@ -105,35 +106,37 @@ export class UserMemoryError extends Error
 
 <a id="interface-readTopic"></a>
 
-**`readTopic`** · `packages/memory-store/ts/user_memory/topics.ts:199-204` · function · ×3 files · ×3 uses
+**`readTopic`** · `packages/memory-store/ts/user_memory/topics.ts:186-191` · function · ×3 files · ×3 uses
 
 ```ts
 export async function readTopic(path: string, options: UserMemoryOptions): Promise<Topic>
 ```
 
+The topic at `path` with its facts; an unknown one rejects with `not_found`.
+
 <a id="interface-topicTree"></a>
 
-**`topicTree`** · `packages/memory-store/ts/user_memory/topics.ts:190-197` · function · ×3 files · ×3 uses
+**`topicTree`** · `packages/memory-store/ts/user_memory/topics.ts:176-183` · function · ×3 files · ×2 uses
 
 ```ts
 export async function topicTree(path: string | undefined, options: UserMemoryOptions): Promise<TopicNode[]>
 ```
 
-The children of `path` (the top level without it), all levels below.
+The topics below `path`, or the whole tree without it; an unknown `path` rejects with `not_found`.
 
 <a id="interface-INBOX"></a>
 
-**`INBOX`** · `packages/memory-store/ts/user_memory/topics.ts:59` · constant · ×2 files · ×3 uses
+**`INBOX`** · `packages/memory-store/ts/user_memory/topics.ts:51` · constant · ×2 files · ×3 uses
 
 ```ts
 export const INBOX
 ```
 
-The top-level topic `memory_remember` files a fact under when it names none.
+The topic of facts that name none; the first fact added creates it.
 
 <a id="interface-Topic"></a>
 
-**`Topic`** · `packages/memory-store/ts/user_memory/topics.ts:33` · type · ×2 files · ×1 uses
+**`Topic`** · `packages/memory-store/ts/user_memory/topics.ts:25` · type · ×2 files · ×1 uses
 
 ```ts
 export type Topic
@@ -143,7 +146,7 @@ export type Topic
 
 <a id="interface-TopicFact"></a>
 
-**`TopicFact`** · `packages/memory-store/ts/user_memory/topics.ts:31` · type · ×2 files · ×1 uses
+**`TopicFact`** · `packages/memory-store/ts/user_memory/topics.ts:23` · type · ×2 files · ×1 uses
 
 ```ts
 export type TopicFact
@@ -153,7 +156,7 @@ export type TopicFact
 
 <a id="interface-TopicNode"></a>
 
-**`TopicNode`** · `packages/memory-store/ts/user_memory/topics.ts:29` · type · ×2 files · ×3 uses
+**`TopicNode`** · `packages/memory-store/ts/user_memory/topics.ts:21` · type · ×2 files · ×3 uses
 
 ```ts
 export type TopicNode
@@ -161,7 +164,7 @@ export type TopicNode
 
 <a id="interface-UserMemoryErrorCode"></a>
 
-**`UserMemoryErrorCode`** · `packages/memory-store/ts/user_memory/topics.ts:44` · type · ×2 files · ×1 uses
+**`UserMemoryErrorCode`** · `packages/memory-store/ts/user_memory/topics.ts:36` · type · ×2 files · ×1 uses
 
 ```ts
 export type UserMemoryErrorCode
@@ -169,7 +172,7 @@ export type UserMemoryErrorCode
 
 <a id="interface-INBOX_DESCRIPTOR"></a>
 
-**`INBOX_DESCRIPTOR`** · `packages/memory-store/ts/user_memory/topics.ts:60` · constant · ×1 files · ×1 uses
+**`INBOX_DESCRIPTOR`** · `packages/memory-store/ts/user_memory/topics.ts:52` · constant · ×1 files · ×1 uses
 
 ```ts
 export const INBOX_DESCRIPTOR
@@ -177,27 +180,33 @@ export const INBOX_DESCRIPTOR
 
 <a id="interface-TopicState"></a>
 
-**`TopicState`** · `packages/memory-store/ts/user_memory/topics.ts:70-82` · type · ×1 files · ×4 uses
+**`TopicState`** · `packages/memory-store/ts/user_memory/topics.ts:60-71` · type · ×1 files · ×4 uses
 
 ```ts
 export type TopicState
 ```
 
-A topic's log reduced: what the reads answer, plus what the edits check against.
+<a id="interface-checkTopicExists"></a>
+
+**`checkTopicExists`** · `packages/memory-store/ts/user_memory/topics.ts:171-173` · function · ×1 files · ×1 uses
+
+```ts
+export async function checkTopicExists(path: string, options: UserMemoryOptions): Promise<void>
+```
+
+Rejects with `not_found` when no topic lies at `path`, with `invalid` for a bad path.
 
 <a id="interface-factRecord"></a>
 
-**`factRecord`** · `packages/memory-store/ts/user_memory/topics.ts:66` · constant · ×1 files · ×2 uses
+**`factRecord`** · `packages/memory-store/ts/user_memory/topics.ts:57` · constant · ×1 files · ×2 uses
 
 ```ts
 export const factRecord
 ```
 
-A topic's log: the one-field record `fact`, no schemas, no fold.
-
 <a id="interface-isExistingTopic"></a>
 
-**`isExistingTopic`** · `packages/memory-store/ts/user_memory/topics.ts:178-180` · function · ×1 files · ×6 uses
+**`isExistingTopic`** · `packages/memory-store/ts/user_memory/topics.ts:160-162` · function · ×1 files · ×7 uses
 
 ```ts
 export function isExistingTopic(state: TopicState): boolean
@@ -205,27 +214,25 @@ export function isExistingTopic(state: TopicState): boolean
 
 <a id="interface-readTopicState"></a>
 
-**`readTopicState`** · `packages/memory-store/ts/user_memory/topics.ts:128-136` · function · ×1 files · ×1 uses
+**`readTopicState`** · `packages/memory-store/ts/user_memory/topics.ts:116-124` · function · ×1 files · ×4 uses
 
 ```ts
 export async function readTopicState(file: string): Promise<TopicState>
 ```
 
-The reduced state of the log `file`; a missing file is a topic that does not exist.
+The state of the topic whose log is `file`; a missing file is a topic that does not exist.
 
 <a id="interface-reduceTopic"></a>
 
-**`reduceTopic`** · `packages/memory-store/ts/user_memory/topics.ts:139-156` · function · ×1 files · ×1 uses
+**`reduceTopic`** · `packages/memory-store/ts/user_memory/topics.ts:126-142` · function · ×1 files · ×1 uses
 
 ```ts
 export function reduceTopic(actions: readonly Action[]): TopicState
 ```
 
-The topic's state after `actions`, in seq order (contract user-memory-storage, reduction).
-
 <a id="interface-topicFile"></a>
 
-**`topicFile`** · `packages/memory-store/ts/user_memory/topics.ts:104-107` · function · ×1 files · ×3 uses
+**`topicFile`** · `packages/memory-store/ts/user_memory/topics.ts:92-95` · function · ×1 files · ×7 uses
 
 ```ts
 export async function topicFile(root: string, segments: readonly string[]): Promise<string>
@@ -235,7 +242,7 @@ The topic's log file; rejects with `invalid` when a symlink takes it out of the 
 
 <a id="interface-topicFolder"></a>
 
-**`topicFolder`** · `packages/memory-store/ts/user_memory/topics.ts:110-112` · function · ×1 files · ×3 uses
+**`topicFolder`** · `packages/memory-store/ts/user_memory/topics.ts:98-100` · function · ×1 files · ×3 uses
 
 ```ts
 export function topicFolder(root: string, segments: readonly string[]): string
@@ -245,7 +252,7 @@ The folder of the topic's children.
 
 <a id="interface-topicLog"></a>
 
-**`topicLog`** · `packages/memory-store/ts/user_memory/topics.ts:123-125` · function · ×1 files · ×1 uses
+**`topicLog`** · `packages/memory-store/ts/user_memory/topics.ts:111-113` · function · ×1 files · ×3 uses
 
 ```ts
 export function topicLog(file: string): TopicLog
@@ -253,7 +260,7 @@ export function topicLog(file: string): TopicLog
 
 <a id="interface-topicSegments"></a>
 
-**`topicSegments`** · `packages/memory-store/ts/user_memory/topics.ts:85-96` · function · ×1 files · ×2 uses
+**`topicSegments`** · `packages/memory-store/ts/user_memory/topics.ts:74-85` · function · ×1 files · ×4 uses
 
 ```ts
 export function topicSegments(path: unknown): string[]
@@ -263,17 +270,15 @@ The segments of topic `path`; rejects a bad path with `invalid`.
 
 <a id="interface-userStoreDir"></a>
 
-**`userStoreDir`** · `packages/memory-store/ts/user_memory/topics.ts:99-101` · function · ×1 files · ×1 uses
+**`userStoreDir`** · `packages/memory-store/ts/user_memory/topics.ts:87-89` · function · ×1 files · ×2 uses
 
 ```ts
 export function userStoreDir(root: string): string
 ```
 
-`<root>/user`.
-
 <a id="interface-TopicLog"></a>
 
-**`TopicLog`** · `packages/memory-store/ts/user_memory/topics.ts:67` · type · ×0 files · ×0 uses
+**`TopicLog`** · `packages/memory-store/ts/user_memory/topics.ts:58` · type · ×0 files · ×0 uses
 
 ```ts
 export type TopicLog
@@ -281,7 +286,7 @@ export type TopicLog
 
 <a id="interface-USER_STORE"></a>
 
-**`USER_STORE`** · `packages/memory-store/ts/user_memory/topics.ts:57` · constant · ×0 files · ×0 uses
+**`USER_STORE`** · `packages/memory-store/ts/user_memory/topics.ts:49` · constant · ×0 files · ×0 uses
 
 ```ts
 export const USER_STORE

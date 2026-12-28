@@ -1,10 +1,4 @@
-// `createAgentRegistry` (contract `agent-definition`): the one part that knows several agent sources, layer kinds and
-// harnesses. A new one is passed in and changes nothing here.
-// - Only the registry splits an `AgentId`: the text before the first `:` is the id of its source
-// - Everything is read anew at each call; nothing is cached
-// - `list` logs and leaves out what is broken, `resolve` rejects with `PlaceError`; a layer that has no effect or names
-//   something unavailable is an issue in both
-// Works with `layerKinds.ts` (built-in kinds, the check of an agent); `resolvePlace` takes the registry as an option.
+// The registry of agents: lists those of all sources and resolves one into the settings it adds to a thread.
 import type { HarnessId } from "../contract";
 import { PlaceError, type ThreadDeviations } from "../places/types";
 import { builtinLayerKinds, checkAgent } from "./layerKinds";
@@ -23,6 +17,7 @@ type ListedAgent = Awaited<ReturnType<AgentRegistry["list"]>>[number];
 type ResolvedAgent = Awaited<ReturnType<AgentRegistry["resolve"]>>;
 type ReadAgent = { agent: GeneralAgent; issues: AgentIssue[] };
 
+/** The registry reads its sources anew at each call. */
 export function createAgentRegistry(options: AgentRegistryOptions): AgentRegistry {
   const { sources, harnesses } = options;
   const listingHarness = harnesses[0]?.id;
@@ -102,7 +97,7 @@ function unknownKindIssues(agent: GeneralAgent, kinds: readonly LayerKind[]): Ag
   return unknownKinds.map((field) => ({ kind: "unapplied", field, text: `The field "${field}" has no effect here.` }));
 }
 
-/** What `read` answers; null, with the reason logged, when it fails. */
+/** null, with the reason logged, when `read` fails. */
 async function loggedUnlessBroken<Result>(what: string, read: () => Promise<Result>): Promise<Result | null> {
   try {
     return await read();

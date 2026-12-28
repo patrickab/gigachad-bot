@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatModelPicker`](#interface-ChatModelPicker) | function | ×2 | ×2 | `catalog` is undefined while it loads. | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-24` |
+| [`ChatModelPicker`](#interface-ChatModelPicker) | function | ×2 | ×2 |  | `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` |
 
 <a id="interface-ChatModelPicker"></a>
 
-**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:14-24` · function · ×2 files · ×2 uses
+**`ChatModelPicker`** · `src/frontend/features/mobile/chat/ChatModelPicker.tsx:13-23` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ChatModelPicker({ catalog, current, onChange }: {
@@ -46,5 +46,3 @@ export function ChatModelPicker({ catalog, current, onChange }: {
   onChange: (model: string) => void
 })
 ```
-
-`catalog` is undefined while it loads.

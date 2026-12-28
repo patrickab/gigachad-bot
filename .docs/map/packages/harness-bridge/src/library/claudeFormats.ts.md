@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/library/claudeFormats.ts`
 
-The outside agent formats the library reads by itself (contract `agent-library`): Claude's plugin bundle and Claude's…
+The outside agent formats the library reads by default: Claude's plugin bundle and Claude's agent file. What they read…
 
 ## Directory
 
@@ -20,11 +20,11 @@ The outside agent formats the library reads by itself (contract `agent-library`)
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`claudeFormats`](#interface-claudeFormats) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeFormats.ts:10-13` |
+| [`claudeFormats`](#interface-claudeFormats) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/library/claudeFormats.ts:7-10` |
 
 <a id="interface-claudeFormats"></a>
 
-**`claudeFormats`** · `packages/harness-bridge/src/library/claudeFormats.ts:10-13` · constant · ×1 files · ×1 uses
+**`claudeFormats`** · `packages/harness-bridge/src/library/claudeFormats.ts:7-10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const claudeFormats: readonly AgentFormat[]

@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/conformance/resourceUsage.ts`
 
-Conformance suite: resource usage (`resourceUsage`) on a harness with the capability; `capabilities.ts` checks the…
+Conformance suite: `resourceUsage` counts a session's own processes. Counting goes unchecked on a machine that cannot…
 
 ## Directory
 
@@ -18,11 +18,11 @@ Conformance suite: resource usage (`resourceUsage`) on a harness with the capabi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerResourceUsageSuite`](#interface-registerResourceUsageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/resourceUsage.ts:14-84` |
+| [`registerResourceUsageSuite`](#interface-registerResourceUsageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/resourceUsage.ts:21-88` |
 
 <a id="interface-registerResourceUsageSuite"></a>
 
-**`registerResourceUsageSuite`** · `packages/harness-bridge/src/conformance/resourceUsage.ts:14-84` · function · ×1 files · ×1 uses
+**`registerResourceUsageSuite`** · `packages/harness-bridge/src/conformance/resourceUsage.ts:21-88` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerResourceUsageSuite(subject: ConformanceSubject): void

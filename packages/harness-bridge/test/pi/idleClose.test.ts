@@ -1,8 +1,3 @@
-// `setAgent` against a session's resting Pi process, on the fake Pi's native mode with throwaway agent and state dirs:
-// an idle process is closed so the next turn starts from the new setup, unless only copied agent dir files changed;
-// an equal definition closes it only when a context file's text changed;
-// a process running a turn is left alive.
-// `moveSession` likewise: the next turn's process runs in the new workspace, with setup and conversation kept.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
 import { mkdir, mkdtemp, readFile, readlink, realpath, rm, writeFile } from "node:fs/promises";
@@ -23,6 +18,7 @@ import {
   streamedText,
 } from "../support/fakePi";
 import { startQuietService } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 const PI_BARE = "pi-bare" as HarnessId;
@@ -51,17 +47,15 @@ afterAll(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** A definition whose system prompt is a marker of its own. */
 function markedDefinition(): AgentDefinition {
   const systemPrompt = `marker-${crypto.randomUUID().slice(0, 8)}`;
   return { systemPrompt, tools: [], mcpServers: [], skills: [], contextFiles: [] };
 }
 
 async function newSession(agent = markedDefinition()): Promise<SessionId> {
-  return (await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent, workspace });
 }
 
-/** The system prompt the session's Pi process was started with, as the fake's `loadedDefinition` reports it. */
 async function loadedInstructionsOf(session: SessionId): Promise<string> {
   const turn = await engine.send(session, { message: [{ type: "text", text: loadedDefinition() }] });
   expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
@@ -83,7 +77,6 @@ async function isAlive(pid: number): Promise<boolean> {
   return commandLine !== "";
 }
 
-/** Resolves once the session's events show a turn started. */
 async function turnStarted(session: SessionId): Promise<void> {
   const isTurnStarted = (event: EngineEvent) => event.type === "turn.started";
   for await (const event of engine.events({ session })) if (isTurnStarted(event)) return;

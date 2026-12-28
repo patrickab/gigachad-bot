@@ -1,7 +1,3 @@
-"""What the backend does by itself after a review or merge was asked for (contract workspace-follow-ups).
-
-The factory CLI and the engine are faked."""
-
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
@@ -13,6 +9,8 @@ from uuid import UUID
 
 import psycopg
 from psycopg import OperationalError
+from psycopg.sql import SQL, Identifier
+from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 import pytest
 
@@ -54,8 +52,10 @@ FIXED = engine.TurnOutcome("completed")
 
 
 class FakeFactory:
-    """The factory CLI over one open workspace per id; a review puts its workspace in state `reviewing`, a landing in
-    `landing` until `fail_landing`. `conflict` is the one recorded for the workspace of `THREAD`."""
+    """The factory CLI over one open workspace per id.
+
+    Reviews and landings run until `finish_review` and `fail_landing`; `conflict` belongs to the workspace of `THREAD`.
+    """
 
     def __init__(self) -> None:
         self.calls: list[str] = []
@@ -66,6 +66,7 @@ class FakeFactory:
         self.is_still_approved = False
         self.changelog_refusal: FactoryCallError | None = None
         self.land_refusal: FactoryCallError | None = None
+        self.open_refusal: FactoryCallError | None = None
         self.views: dict[str, dict[str, Any]] = {}
         self.conflict: dict[str, Any] | None = None
         self.unreadable_id: str | None = None
@@ -97,12 +98,14 @@ class FakeFactory:
                 raise self.report_failure
             self.reported.append(params["target"])
             return params
+        if action == "workspaces.open" and self.open_refusal is not None:
+            raise self.open_refusal
         view = self.view_of(params["id"])
         if params["id"] == self.forgotten_id:
             raise FactoryCallError("not_found", f"No workspace {params['id']}")
         if params["id"] == self.unreadable_id:
             raise FactoryCallError("failed", "the record is broken")
-        await asyncio.sleep(0)  # a real call lets the other driver run
+        await asyncio.sleep(0)  # as a real call, lets the other driver run
         if action == "workspaces.review":
             if self.review_refusal is not None:
                 raise self.review_refusal
@@ -147,7 +150,7 @@ QUEUED_TURN = "queued-turn"
 
 
 class FakeEngine:
-    """Threads that take everything they are told; `outcome` is how the turn of the last injection ended, None while it runs."""
+    """Threads that take everything they are told."""
 
     def __init__(self) -> None:
         self.status: engine.ThreadStatus = "idle"
@@ -159,7 +162,7 @@ class FakeEngine:
         self.added: list[str] = []  # context before a user's message
         self.messages: list[str] = []
         self.failure: Exception | None = None
-        self.outcome: engine.TurnOutcome | None = None
+        self.outcome: engine.TurnOutcome | None = None  # how the turn of the last injection ended, None while it runs
         self.stuck_thread: str | None = None
         self.user_outcome: engine.TurnOutcome | None = None  # how the turn of the user's message ended
         self.reading: set[str] = set()
@@ -266,7 +269,6 @@ def fake_engine(monkeypatch) -> FakeEngine:
 
 @pytest.fixture
 def client(pool, factory, fake_engine, monkeypatch):
-    """The user's two threads, each in a workspace of its own."""
     monkeypatch.setattr(workspace_preview, "status", lambda _workspace_id: None)
     monkeypatch.setattr(workspace_preview, "forget", lambda _workspace_id: None)
     user = create_user(pool)
@@ -289,6 +291,10 @@ def _bind_workspace(pool: ConnectionPool, user: UUID, thread_id: str) -> None:
 def _at_work(thread_id: str, *, is_side_question: bool = False) -> dict[str, Any]:
     """The thread as `waits_for` names it."""
     return {"thread_id": thread_id, "title": f"work of {thread_id}", "is_side_question": is_side_question}
+
+
+def _scheduled_merge(waits_for: list[dict[str, Any]]) -> dict[str, Any]:
+    return {"kind": "merge", "attempt": None, "max_attempts": 2, "waits_for": waits_for}
 
 
 def _share_workspace(pool: ConnectionPool, *, is_side_question: bool = False) -> str:
@@ -317,6 +323,93 @@ def _advance(pool, rounds: int = 1) -> None:
 
 def _notices(pool) -> list[Any]:
     return [part.content for part in ThreadUiParts(pool).parts(THREAD) if part.tool == thread_workspaces.NOTICE_TOOL]
+
+
+def _store_raw(pool: ConnectionPool, column: str, stored: dict[str, Any]) -> None:
+    with pool.connection() as connection:
+        query = SQL("UPDATE thread_workspaces SET {} = %s WHERE thread_id = %s").format(Identifier(column))
+        connection.execute(query, (Jsonb(stored), THREAD))
+
+
+def _stored_raw(pool: ConnectionPool, column: str) -> dict[str, Any] | None:
+    with pool.connection() as connection:
+        query = SQL("SELECT {} FROM thread_workspaces WHERE thread_id = %s").format(Identifier(column))
+        [(stored,)] = connection.execute(query, (THREAD,)).fetchall()
+    return stored
+
+
+def _let_review_run(factory: FakeFactory) -> None:
+    factory.view_of(f"ws-{THREAD}")["state"] = "reviewing"
+
+
+def _approve_review(factory: FakeFactory) -> None:
+    _let_review_run(factory)
+    factory.finish_review("approve", [])
+
+
+def _fail_landing(factory: FakeFactory) -> None:
+    factory.view_of(f"ws-{THREAD}")["state"] = "landing"
+    factory.fail_landing()
+
+
+def _land_without_a_free_slot(factory: FakeFactory) -> None:
+    factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
+    factory.open_refusal = FactoryCallError("busy", "no free pi-slot")
+
+
+STORED_REVIEW = {
+    "kind": "review",
+    "attempt": 2,
+    "step": "reviewing",
+    "turn": None,
+    "skips_gates": False,
+    "is_merge_called_off": False,
+    "after_merge": "Then the table.",
+    "new_worktree": True,
+}
+STORED_MERGE = STORED_REVIEW | {"kind": "fix", "attempt": None, "step": "waiting", "turn": TURN}
+STORED_WAKE = STORED_REVIEW | {"kind": "continue", "attempt": None, "step": "landed"}
+STORED_REQUEST = {"task": "Build the chart.", "step": "waiting", "attempt": None}
+
+
+@pytest.mark.parametrize(
+    ("column", "stored", "arrange", "advanced"),
+    [
+        pytest.param("follow_up", STORED_REVIEW | {"step": "starting"}, _let_review_run, STORED_REVIEW, id="review"),
+        pytest.param("follow_up", STORED_REVIEW, _approve_review, STORED_MERGE, id="approved-review"),
+        pytest.param(
+            "follow_up",
+            STORED_MERGE | {"attempt": 1, "step": "landing", "turn": USER_TURN, "skips_gates": True},
+            _fail_landing,
+            STORED_MERGE | {"attempt": 2, "skips_gates": True},
+            id="merge",
+        ),
+        pytest.param(
+            "follow_up", STORED_WAKE | {"attempt": 3}, _land_without_a_free_slot, STORED_WAKE | {"attempt": 4}, id="wake"
+        ),
+        pytest.param(
+            "worktree_request", STORED_REQUEST, _land_without_a_free_slot, STORED_REQUEST | {"attempt": 1}, id="worktree-request"
+        ),
+    ],
+)
+def test_a_stored_follow_up_is_read_advanced_and_written_back_in_the_same_form(
+    client, pool, factory, fake_engine, column, stored, arrange, advanced
+):
+    _store_raw(pool, column, stored)
+    arrange(factory)
+
+    _advance(pool)
+
+    assert _stored_raw(pool, column) == advanced
+
+
+def test_a_landed_merge_is_stored_as_the_wake_of_its_agent(client, pool, factory, fake_engine):
+    _store_raw(pool, "follow_up", STORED_MERGE | {"attempt": 1, "step": "landing", "skips_gates": True})
+    factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
+
+    _workspace(client)
+
+    assert _stored_raw(pool, "follow_up") == STORED_WAKE
 
 
 def test_a_review_click_has_the_agent_start_it(client, pool, factory, fake_engine):
@@ -439,7 +532,7 @@ def test_an_approved_review_merges_with_its_gates_once_the_agents_turn_completed
 
     assert fake_engine.told == [(THREAD, "Review 1 of 3: approved, 2 minor")]
     assert "merge starts by itself" in fake_engine.texts[0]
-    assert (landings_during_the_turn, shown) == ([], {"kind": "merge", "attempt": None, "waits_for": []})
+    assert (landings_during_the_turn, shown) == ([], _scheduled_merge([]))
     assert factory.landings == [{"id": f"ws-{THREAD}"}]
 
 
@@ -593,7 +686,7 @@ def test_a_merge_click_waits_for_the_running_turn(client, pool, factory, fake_en
     landings_during_the_turn = list(factory.landings)
     _advance(pool)
 
-    assert (follow_up, landings_during_the_turn) == ({"kind": "merge", "attempt": None, "waits_for": [_at_work(THREAD)]}, [])
+    assert (follow_up, landings_during_the_turn) == (_scheduled_merge([_at_work(THREAD)]), [])
     assert factory.landings == [{"id": f"ws-{THREAD}", "skipGates": True}]
 
 
@@ -690,7 +783,7 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
     factory.finish_review()
     now_seconds = 0
     tries_at: list[int] = []
-    read_workspace = thread_workspaces.workspace_of
+    read_workspace = thread_workspaces.reconciled_workspace_of
 
     async def broken(_pool: ConnectionPool, _thread_id: str) -> None:
         tries_at.append(now_seconds)
@@ -703,9 +796,9 @@ def test_a_step_that_keeps_failing_pauses_longer_and_is_still_taken(client, pool
             now_seconds += workspace_follow_ups.POLL_SECONDS
 
     monkeypatch.setattr(workspace_follow_ups.time, "monotonic", lambda: now_seconds)
-    monkeypatch.setattr(thread_workspaces, "workspace_of", broken)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", broken)
     advance_until(200)
-    monkeypatch.setattr(thread_workspaces, "workspace_of", read_workspace)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", read_workspace)
     advance_until(300)
 
     assert tries_at == [0, 4, 12, 28, 60, 120, 180]
@@ -853,7 +946,7 @@ def test_locks_freed_by_a_broken_connection_are_taken_again(pool, database_url):
                 return not is_locked_by_another
 
     with ConnectionPool(database_url, min_size=1, max_size=1) as own_pool:
-        # The pool's only connection, so the one the locks are taken on.
+        # The pool's only connection, so the locks are taken on it.
         with own_pool.connection() as connection:
             lock_backend_pid = connection.info.backend_pid
         assert asyncio.run(is_still_locked_after_the_connection_broke(own_pool))
@@ -945,7 +1038,7 @@ def test_a_scheduled_merge_lands_once_its_turn_completed(client, pool, factory, 
     fake_engine.status = "idle"
     _advance(pool)
 
-    assert shown == {"kind": "merge", "attempt": None, "waits_for": [_at_work(THREAD)]}
+    assert shown == _scheduled_merge([_at_work(THREAD)])
     assert (landings_while_running, factory.landing_count) == (0, 1)
     assert _workspace(client)["state"] == "landing"
 
@@ -1010,7 +1103,7 @@ def test_shell_output_of_a_message_taken_back_goes_with_the_next_one(client, poo
     fake_engine.status = "running"
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     ui_parts = ThreadUiParts(pool)
-    # An output that looks like a block's end, and one run twice.
+    # One output looks like a block's end.
     for output in ("a\n```\n\nb", "same", "same"):
         ui_parts.add(THREAD, thread_shell.shell_part("cmd", thread_shell.ShellRun(output, 0, False), is_context=True))
     ui_parts.add(THREAD, thread_shell.shell_part("cmd", thread_shell.ShellRun("same", 0, False), is_context=False))
@@ -1098,7 +1191,7 @@ def test_a_merge_shows_as_pending_while_a_message_is_sent(client, pool, factory,
     asyncio.run(thread_workspaces.merge_now(pool, THREAD))
     asyncio.run(thread_workspaces.pause_merge(pool, THREAD))
 
-    assert _workspace(client)["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
+    assert _workspace(client)["follow_up"] == _scheduled_merge([])
 
 
 def test_a_merge_whose_worker_died_during_a_message_ends_with_a_notice_and_can_be_started_again(
@@ -1215,18 +1308,10 @@ def test_a_reading_fork_holds_up_no_landing(client, pool, factory, fake_engine):
     assert _click_merge(client)["state"] == "landing"
 
 
-def test_a_request_without_a_free_slot_is_tried_again_and_then_told(client, pool, factory, fake_engine, monkeypatch):
-    factory.view_of(f"ws-{THREAD}").update(state="landed", path=None)
+def test_a_request_without_a_free_slot_is_tried_again_and_then_told(client, pool, factory, fake_engine):
+    _land_without_a_free_slot(factory)
     _workspace(client)
     asyncio.run(thread_workspaces.request_worktree(pool, THREAD, "Build the chart."))
-    call = factory.call
-
-    async def call_without_a_slot(action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
-        if action == "workspaces.open":
-            raise FactoryCallError("busy", "no free pi-slot")
-        return await call(action, params, origin)
-
-    monkeypatch.setattr(factory_cli, "factory_call", call_without_a_slot)
     _advance(pool, rounds=workspace_follow_ups.MAX_WAKE_TRIES - 1)
     pending = workspace_follow_up_store.due_worktree_requests(pool)
     notices_while_trying = [notice for notice in _notices(pool) if "no free pi-slot" in notice]
@@ -1342,7 +1427,7 @@ def test_a_failed_landing_is_fixed_by_the_agent_and_lands_again(client, pool, fa
     _advance(pool)
 
     assert (clicked["state"], clicked["follow_up"]) == ("landing", None)
-    assert failed["follow_up"] == while_fixing["follow_up"] == {"kind": "fix", "attempt": 1, "waits_for": []}
+    assert failed["follow_up"] == while_fixing["follow_up"] == {"kind": "fix", "attempt": 1, "max_attempts": 2, "waits_for": []}
     assert fake_engine.told == [(THREAD, "Merge failed, a fix is requested")]
     assert GATE_FAILURE in fake_engine.texts[0]
     assert (landings_while_fixing, factory.landing_count) == (1, 2)
@@ -1475,7 +1560,7 @@ def test_a_merge_waits_until_every_session_of_the_worktree_is_idle(
 
     waits_for = [_at_work(sharing, is_side_question=is_side_question)]
     assert landings_while_at_work == []
-    assert shown == [{"kind": "merge", "attempt": None, "waits_for": waits_for}] * 2
+    assert shown == [_scheduled_merge(waits_for)] * 2
     assert (len(factory.landings), _notices(pool)) == (1, [])
 
 
@@ -1492,7 +1577,7 @@ def test_the_next_try_after_a_fix_waits_for_a_running_fork(client, pool, factory
     del fake_engine.status_by_thread[fork]
     _advance(pool)
 
-    assert shown == {"kind": "fix", "attempt": 1, "waits_for": [_at_work(fork)]}
+    assert shown == {"kind": "fix", "attempt": 1, "max_attempts": 2, "waits_for": [_at_work(fork)]}
     assert (landings_while_running, len(factory.landings)) == (1, 2)
 
 
@@ -1585,7 +1670,7 @@ def test_a_fork_only_reads_once_the_merge_came_first(
             return awaited_folder_lock(*args)
 
         async def ask_with_the_turn_about_to_start(*args: Any) -> bool:
-            """Runs while the merge holds the folder and has not claimed its step."""
+            # Runs while the merge holds the folder and has not claimed its step.
             starting.append(asyncio.create_task(start_turn(pool, fork)))
             await folder_is_wanted.wait()
             return await are_sessions_idle(*args)
@@ -1648,8 +1733,8 @@ def test_a_merge_the_busy_factory_refused_stays_pending_and_starts_in_the_next_r
     factory.land_refusal = None
     _advance(pool)
 
-    assert clicked["follow_up"] == {"kind": "merge", "attempt": None, "waits_for": []}
-    assert (pending.step, pending.attempt, _notices(pool)) == ("waiting", None, [])
+    assert clicked["follow_up"] == _scheduled_merge([])
+    assert (pending.step, pending.fix_attempt, _notices(pool)) == ("waiting", None, [])
     assert factory.landings == [{"id": f"ws-{THREAD}", "skipGates": True}]
 
 
@@ -1686,7 +1771,7 @@ CONFLICT = {"files": ["README.md"], "target": "master"}
 
 @pytest.fixture
 def moved_target(client, pool, tmp_path) -> Callable[..., str]:
-    """Puts both threads' workspaces on a real repository whose `master` is a commit ahead of `ws/work`; runs git there."""
+    """Runs git in the repository of the threads' workspaces, whose `master` is a commit ahead of `ws/work`."""
 
     def git(*args: str) -> str:
         return run_git(tmp_path, "-c", "user.name=t", "-c", "user.email=t@example.test", *args).stdout

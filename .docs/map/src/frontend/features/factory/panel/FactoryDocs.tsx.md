@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/FactoryDocs.tsx`
 
-The agent docs page, opened from the factory overview: what an agent of the chosen role loads of the session repo's map…
+The agent docs page: what an agent of the chosen role loads of the repository's map, as a directory tree with token…
 
 ## Directory
 
@@ -26,14 +26,12 @@ The agent docs page, opened from the factory overview: what an agent of the chos
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 | The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer. | `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` |
+| [`FactoryDocs`](#interface-FactoryDocs) | function | ×0 | ×0 |  | `src/frontend/features/factory/panel/FactoryDocs.tsx:141-172` |
 
 <a id="interface-FactoryDocs"></a>
 
-**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:154-185` · function · ×0 files · ×0 uses
+**`FactoryDocs`** · `src/frontend/features/factory/panel/FactoryDocs.tsx:141-172` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryDocs({ repo }: { repo: string })
 ```
-
-The agent docs page of `repo`: its map as an agent of the chosen role loads it, or the map's explorer.

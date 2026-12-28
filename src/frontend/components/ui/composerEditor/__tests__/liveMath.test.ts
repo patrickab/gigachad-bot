@@ -1,4 +1,4 @@
-// liveMath(): which `$`/`$$` spans render as KaTeX, source shown under the cursor or a selection.
+// Tests which formulas of a draft are rendered and which show their source.
 import { afterEach, beforeAll, describe, expect, it } from "vitest"
 import { markdown } from "@codemirror/lang-markdown"
 import { EditorSelection, EditorState } from "@codemirror/state"
@@ -22,7 +22,7 @@ function editor(doc: string, selection: EditorSelection = EditorSelection.single
   return view
 }
 
-/** TeX sources of the rendered math, from KaTeX's annotation, in document order. */
+/** TeX sources of the rendered formulas, in document order. */
 function renderedTex(editorView: EditorView): string[] {
   return [...editorView.contentDOM.querySelectorAll(".cm-liveMath")].map(
     (element) => element.querySelector("annotation")?.textContent ?? "",

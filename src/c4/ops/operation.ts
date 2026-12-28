@@ -1,4 +1,4 @@
-// The structured edits the UI requests, and what planning one produces.
+// The edits the diagram editor can request, and what applying them produces.
 import type { NodePin, Pins, Snapshots } from '../layout.ts'
 import type { ModelPayload } from '../payload.ts'
 import type { Sources } from '../workspace.ts'
@@ -25,7 +25,6 @@ export type Operation =
 
 export type OperationName = Operation['op']
 
-/** The operation named `K`. */
 export type Op<K extends OperationName> = Extract<Operation, { op: K }>
 
 export interface ApplyResult {

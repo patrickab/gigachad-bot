@@ -1,41 +1,5 @@
-// Run hooks of one Pi engine connection (contract `pi-engine-internals`, "Hooks"): `createSession`'s `hooks` and
-// `attachHooks`, run client-side on this connection, ended by `close` or the session's deletion.
-// - A hooked session has one follower: its event stream (`turn.started`, items, `turn.ended`) and, with `onUsage`,
-//   a long poll of the service's `runUsage.next` (`service/runUsage.ts`) while a turn runs. Registering resolves once
-//   the service holds the subscription, so no run end after that is missed; earlier ones are not reported
-// - The stream resumes from its last cursor when the connection to the service is lost (the service was replaced or
-//   restarted), so a run end in between is still reported; a `cursor_expired` resumes from now. Before its first event
-//   that cursor is the position asked of the service ahead of the subscription. Exception: an older busy service that
-//   cannot tell it is followed from now, so there a loss before the first event misses the run ends in between
-// - Following gives up after `MAX_RESUME_ATTEMPTS` failures in a row, or when the session is gone. Reaching a service
-//   again ends the row: while a newer client replaces the services older clients start, a connection is lost several
-//   times without any event
-// - `onRunEnd`: one call per `turn.ended`, in order, one at a time; `result` is the event's (what `awaitTurn`
-//   answers), `finalText` the turn's last non-blank assistant item: from the events when this follower saw the turn
-//   start, else from the transcript. `continue` sends the message, queued behind a turn that started meanwhile;
-//   `stop` interrupts, which drops every pending message and stops a follow-up that started from the queue
-// - `onFollowLost`: called when following gives up because the service stays out of reach, after the run ends already
-//   taken were handled; no further run end is reported
-// - `onUsage`: calls never overlap and coalesce to the latest update; updates from before the registration are not
-//   reported. `context` holds the update's used tokens (the run's latest message, also one still streaming), and
-//   the window `contextUsage` answers where the capability is declared, else none. `stop` interrupts the run unless
-//   this follower saw it end
-// - A throwing hook counts as its neutral answer (`done`, `continue`); a failing follow-up action (send, interrupt, a
-//   poll) is dropped, since no caller waits for it. A turn that never reached its Pi process has no `turn.ended`, so
-//   no run end
-// - `beforeTool` (capability `toolHooks`, `service/toolHooks.ts`): `createSession` hands `create` the session's tool
-//   gate, which the service stores with the session before announcing it, for the session's life; `attachHooks`
-//   requires `beforeTool` exactly on a gated session (else `invalid_input`). A gated session's registration long-polls the service's waiting calls and decides each
-//   with the `decide` registered at that moment, several at once; a throwing `decide` denies with
-//   `FAILED_HOOK_DECISION`, a deny reason goes out as one line. A call this connection could not answer (it closed,
-//   the service was lost) stays waiting, its tool not run, and is offered again to the next poll of any connection.
-//   The poll resumes across a lost connection like the event stream, and ends when the session is gone
-// - `afterStep` (capability `stepHooks`, `service/stepHooks.ts`): fixed at `createSession`, polled and decided as
-//   `beforeTool` is, so a step this connection could not decide stays waiting; a throwing hook continues
-// - `createSession` with `hooks` answers a session with its hooks registered or leaves none: a failed registration
-//   deletes the new session again before its failure is rethrown
-// Created per connection by `engine.ts`, which hands it the engine itself: every follow-up goes through the engine's
-// own operations.
+// Runs a program's run hooks for the sessions of one engine connection: calls them as the sessions run and carries out
+// what they answer. Hooks survive a lost connection to the service; what fails in them is logged with its session.
 import {
   EngineError,
   type Awaitable,
@@ -84,7 +48,7 @@ export type HookSetup = { toolGate: ToolGate | undefined; hasStepHook: boolean }
 /** An ask of the service that waits for a hook's decision. */
 type Ask = { requestId: string };
 
-/** The service methods of one hook the service waits on: whether a session has it, its next ask and its answer. */
+/** The service methods behind one hook the service waits on. */
 type AskMethods<HookAsk extends Ask, Decision> = {
   isHooked: ServiceMethod<SessionInput, boolean>;
   next: ServiceMethod<NextAskInput, HookAsk | null>;
@@ -114,7 +78,7 @@ export class ConnectionRunHooks {
     private readonly connection: ServiceClient,
   ) {}
 
-  /** Creates a session through `create` with what `hooks` needs from creation, and registers `hooks` on this connection. */
+  /** Creates a session with `hooks` registered, or leaves none and rejects. `create` gets what the hooks need from creation. */
   async createHookedSession(
     hooks: RunHooks | undefined,
     create: (setup: HookSetup) => Promise<SessionSummary>,
@@ -126,14 +90,15 @@ export class ConnectionRunHooks {
     try {
       await this.register(created.id, hooks);
     } catch (error) {
-      // A session without its hooks is not what the caller asked for; the registration's failure is the one reported.
-      await ignoringFailure(this.engine.deleteSession(created.id));
+      await this.engine
+        .deleteSession(created.id)
+        .catch((deletionError: unknown) => logFailure(created.id, "deleting it without its hooks", deletionError));
       throw error;
     }
     return created;
   }
 
-  /** Registers `hooks` for the session on this connection, replacing an earlier registration. */
+  /** Replaces the hooks registered here. Rejects `invalid_input` unless `beforeTool` and `afterStep` are given as at creation. */
   async attach(id: SessionId, hooks: RunHooks): Promise<void> {
     await this.requireAsCreated(id, "beforeTool", TOOL_CALL_ASKS.isHooked, hooks.beforeTool !== undefined);
     await this.requireAsCreated(id, "afterStep", STEP_ASKS.isHooked, hooks.afterStep !== undefined);
@@ -162,7 +127,6 @@ export class ConnectionRunHooks {
     }
   }
 
-  /** Ends every hook of this connection. */
   close(): void {
     for (const follower of this.followers.values()) follower.stop();
     this.followers.clear();
@@ -218,17 +182,17 @@ export class ConnectionRunHooks {
 function toolCallAnswer(beforeTool: RunHooks["beforeTool"]): AnswerAsk<ToolCallAsk, ToolDecision> | undefined {
   if (beforeTool === undefined) return undefined;
   return async ({ call }) => {
-    const decision = await answerOrFallback(() => beforeTool.decide(call), FAILED_HOOK_DECISION);
+    const decision = await answerOrFallback(call.session, "beforeTool", () => beforeTool.decide(call), FAILED_HOOK_DECISION);
     return decision.allow ? decision : { allow: false, reason: oneLine(decision.reason) };
   };
 }
 
 function stepAnswer(hooks: RunHooks): AnswerAsk<StepAsk, StepDecision> | undefined {
   if (hooks.afterStep === undefined) return undefined;
-  return ({ step }) => answerOrFallback(() => hooks.afterStep!(step), FAILED_STEP_DECISION);
+  return ({ step }) => answerOrFallback(step.session, "afterStep", () => hooks.afterStep!(step), FAILED_STEP_DECISION);
 }
 
-/** Long-polls what one session's hook is asked and answers each ask; see the header. */
+/** Decides what the service asks one session's hook, until it is stopped or the session is gone. */
 class AskDecider<HookAsk extends Ask, Decision> {
   /** The request ids of the asks being decided now: the poll is not offered them again. */
   private readonly deciding = new Set<string>();
@@ -270,8 +234,12 @@ class AskDecider<HookAsk extends Ask, Decision> {
         failedAttempts = 0;
         if (waiting !== null && !this.isStopped) void this.decide(waiting);
       } catch (error) {
+        if (this.isStopped) break;
         const isConnectionLost = error instanceof EngineError && error.code === "unavailable";
-        if (this.isStopped || !isConnectionLost || failedAttempts === MAX_RESUME_ATTEMPTS) break;
+        if (!isConnectionLost || failedAttempts === MAX_RESUME_ATTEMPTS) {
+          logFailedCall(this.session, "waiting for what its hooks are asked", error);
+          break;
+        }
         failedAttempts += 1;
         await Bun.sleep(RESUME_PAUSE_MS);
         isReconnectNeeded = true;
@@ -280,11 +248,16 @@ class AskDecider<HookAsk extends Ask, Decision> {
     this.stop();
   }
 
-  /** Decides one ask; one left unanswered keeps waiting in the service and is offered again. */
+  /** An ask left unanswered keeps waiting in the service and is offered again. */
   private async decide(ask: HookAsk): Promise<void> {
     this.deciding.add(ask.requestId);
-    await ignoringFailure(this.answer(ask));
-    this.deciding.delete(ask.requestId);
+    try {
+      await this.answer(ask);
+    } catch (error) {
+      if (!this.isStopped) logFailedCall(this.session, "answering what its hook was asked", error);
+    } finally {
+      this.deciding.delete(ask.requestId);
+    }
   }
 
   private async answer(ask: HookAsk): Promise<void> {
@@ -294,12 +267,12 @@ class AskDecider<HookAsk extends Ask, Decision> {
   }
 }
 
-/** Follows one hooked session's events and running turns and calls its hooks; see the header. */
+/** Calls the run end and usage hooks of one session as its turns run, until it is stopped or the session is gone. */
 class SessionFollower {
   /** Resolves once the service holds the subscription; rejects when the session cannot be followed. */
   readonly started: Promise<void>;
   private events: AsyncIterator<EngineEvent> | null = null;
-  /** Where the stream resumes: the last event taken, before the first one the position the subscription started at. */
+  /** Where the stream resumes: at the last event taken, before the first one where the subscription started. */
   private cursor: Cursor | undefined;
   private isStopped = false;
 
@@ -360,7 +333,7 @@ class SessionFollower {
     this.events = this.engine.events({ session: this.session }, this.cursor)[Symbol.asyncIterator]();
   }
 
-  /** The position of now in the session's events; `undefined` when an older busy service cannot tell it. */
+  /** `undefined` when an older service cannot tell it: the session is then followed from now. */
   private async currentCursor(): Promise<Cursor | undefined> {
     try {
       return await this.connection.call(SESSION_METHODS.currentCursor, { id: this.session });
@@ -389,9 +362,10 @@ class SessionFollower {
         failedAttempts = 0;
         this.take(step.value);
       } catch (error) {
-        if (this.isStopped || !isResumable(error)) break;
-        if (failedAttempts === MAX_RESUME_ATTEMPTS) {
-          if (error.code === "unavailable") lostError = error;
+        if (this.isStopped) break;
+        if (!isResumable(error) || failedAttempts === MAX_RESUME_ATTEMPTS) {
+          logFailedCall(this.session, "following its events", error);
+          if (isResumable(error) && error.code === "unavailable") lostError = error;
           break;
         }
         failedAttempts += 1;
@@ -407,7 +381,7 @@ class SessionFollower {
   private async reportLoss(error: EngineError): Promise<void> {
     await this.runEndReports;
     if (this.isStopped) return;
-    await ignoringFailure(Promise.resolve(this.hooks.onFollowLost?.(error)));
+    await answerOrFallback(this.session, "onFollowLost", () => this.hooks.onFollowLost?.(error), undefined);
   }
 
   private take(event: EngineEvent): void {
@@ -422,7 +396,9 @@ class SessionFollower {
       case "turn.ended": {
         this.endedTurns.add(event.turn);
         const texts = this.takeAssistantTexts(event.turn);
-        this.runEndReports = this.runEndReports.then(() => ignoringFailure(this.reportRunEnd(event.turn, event.result, texts)));
+        this.runEndReports = this.runEndReports.then(() =>
+          this.loggingFailure("handling its run end", this.reportRunEnd(event.turn, event.result, texts)),
+        );
         return;
       }
       case "session.deleted":
@@ -435,7 +411,7 @@ class SessionFollower {
     this.assistantTexts.get(item.turn)?.set(item.id, item.text);
   }
 
-  /** The turn's assistant texts in item order, forgotten here; `undefined` when its start was not seen. */
+  /** The turn's assistant texts in order; `undefined` when its start was not seen. */
   private takeAssistantTexts(turn: TurnId): string[] | undefined {
     const texts = this.assistantTexts.get(turn);
     this.assistantTexts.delete(turn);
@@ -447,7 +423,7 @@ class SessionFollower {
     if (this.isStopped || onRunEnd === undefined) return;
     const finalText = lastNonBlank(texts ?? (await this.storedAssistantTexts(turn)));
     const runEnd: RunEnd = { session: this.session, turn, result, finalText };
-    const decision = await answerOrFallback(() => onRunEnd(runEnd), RUN_END_FALLBACK);
+    const decision = await answerOrFallback(this.session, "onRunEnd", () => onRunEnd(runEnd), RUN_END_FALLBACK);
     if (this.isStopped) return;
     switch (decision.action) {
       case "done":
@@ -476,14 +452,13 @@ class SessionFollower {
     }
   }
 
-  /** Polls the service's usage of the session's running turn, unless a poll runs already. */
   private startUsagePolling(): void {
     if (this.hooks.onUsage === undefined || this.isStopped) return;
     this.isUsagePollWanted = true;
     if (!this.isUsagePolling) void this.pollUsage();
   }
 
-  /** Polls until no turn runs, again for every start asked for meanwhile; a failed poll ends it until the next. */
+  /** Polls until no turn runs; a failed poll ends it until the next turn starts. */
   private async pollUsage(): Promise<void> {
     this.isUsagePolling = true;
     try {
@@ -491,8 +466,8 @@ class SessionFollower {
         this.isUsagePollWanted = false;
         await this.pollWhileTurnRuns();
       }
-    } catch {
-      return;
+    } catch (error) {
+      if (!this.isStopped) logFailedCall(this.session, "polling its usage", error);
     } finally {
       this.isUsagePolling = false;
     }
@@ -515,7 +490,7 @@ class SessionFollower {
     if (!this.isUsageCallRunning) void this.deliverUsage();
   }
 
-  /** Calls `onUsage` with the latest update until none is left; one call at a time. */
+  /** Calls `onUsage` with the latest update, one call at a time, until none is left. */
   private async deliverUsage(): Promise<void> {
     this.isUsageCallRunning = true;
     try {
@@ -524,7 +499,7 @@ class SessionFollower {
         this.latestUsage = undefined;
         const onUsage = this.hooks.onUsage;
         if (onUsage === undefined) return;
-        await ignoringFailure(this.deliverUsageTo(onUsage, usage));
+        await this.loggingFailure("handling its usage", this.deliverUsageTo(onUsage, usage));
       }
     } finally {
       this.isUsageCallRunning = false;
@@ -535,9 +510,18 @@ class SessionFollower {
     const isContextUsageDeclared = this.engine.capabilities.has("contextUsage");
     const windowTokens = isContextUsageDeclared ? (await this.engine.contextUsage(this.session)).windowTokens : null;
     const context = { ...usage.context, windowTokens };
-    const decision = await answerOrFallback(() => onUsage({ ...usage, context }), USAGE_FALLBACK);
+    const decision = await answerOrFallback(this.session, "onUsage", () => onUsage({ ...usage, context }), USAGE_FALLBACK);
     const isRunActive = !this.endedTurns.has(usage.turn);
     if (decision === "stop" && isRunActive && !this.isStopped) await this.engine.interrupt(this.session);
+  }
+
+  /** For an action no caller waits for. */
+  private async loggingFailure(what: string, action: Promise<void>): Promise<void> {
+    try {
+      await action;
+    } catch (error) {
+      if (!this.isStopped) logFailedCall(this.session, what, error);
+    }
   }
 }
 
@@ -553,20 +537,27 @@ function lastNonBlank(texts: string[]): string | null {
   return texts.findLast((text) => text.trim() !== "") ?? null;
 }
 
-/** The hook's answer, or `fallback` when it throws: the contract's neutral answer of a failing hook. */
-async function answerOrFallback<Answer>(hook: () => Awaitable<Answer>, fallback: Answer): Promise<Answer> {
+/** The hook's answer; one that throws counts as `fallback`. */
+async function answerOrFallback<Answer>(
+  session: SessionId,
+  hookName: keyof RunHooks,
+  hook: () => Awaitable<Answer>,
+  fallback: Answer,
+): Promise<Answer> {
   try {
     return await hook();
-  } catch {
+  } catch (error) {
+    logFailure(session, `its ${hookName} hook`, error);
     return fallback;
   }
 }
 
-/** A follow-up action nobody awaits: its failure is dropped, the session's state shows its outcome. */
-async function ignoringFailure(action: Promise<void>): Promise<void> {
-  try {
-    await action;
-  } catch {
-    return;
-  }
+/** Logs a failed call to the service, except `not_found`: the session, or what its hook was asked, is gone by then. */
+function logFailedCall(session: SessionId, what: string, error: unknown): void {
+  const isGone = error instanceof EngineError && error.code === "not_found";
+  if (!isGone) logFailure(session, what, error);
+}
+
+function logFailure(session: SessionId, what: string, error: unknown): void {
+  console.error(`Pi session ${session}: ${what} failed:`, error);
 }

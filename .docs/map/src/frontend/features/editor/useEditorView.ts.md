@@ -34,25 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ARTIFACT_FILL`](#interface-ARTIFACT_FILL) | constant | ×3 | ×3 | Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the… | `src/frontend/features/editor/useEditorView.ts:19` |
-| [`followFileLink`](#interface-followFileLink) | function | ×2 | ×2 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:22-27` |
-| [`isToolArtifact`](#interface-isToolArtifact) | function | ×2 | ×2 | Plots, mind maps and diagrams open rendered, their text is the secondary view. | `src/frontend/features/editor/useEditorView.ts:13-16` |
-| [`EditorView`](#interface-EditorView) | type | ×1 | ×4 |  | `src/frontend/features/editor/useEditorView.ts:10` |
-| [`useEditorView`](#interface-useEditorView) | function | ×1 | ×1 | Edit or preview mode, defaulted once per document when its content first loads: preview for tool artifacts. | `src/frontend/features/editor/useEditorView.ts:30-37` |
-
-<a id="interface-ARTIFACT_FILL"></a>
-
-**`ARTIFACT_FILL`** · `src/frontend/features/editor/useEditorView.ts:19` · constant · ×3 files · ×3 uses
-
-```ts
-export const ARTIFACT_FILL
-```
-
-Classes that give a diagram its container's whole height (`PictureFrame`) instead of its size in a chat, below the heading a Mermaid document starts with.
+| [`followFileLink`](#interface-followFileLink) | function | ×2 | ×2 | A click on a rendered `#file:&lt;path>` link hands `&lt;path>` to `onNavigate` instead of changing the URL hash. | `src/frontend/features/editor/useEditorView.ts:17-22` |
+| [`isToolArtifact`](#interface-isToolArtifact) | function | ×2 | ×2 | Whether the document is a plot, mind map or diagram a tool made, which opens rendered. | `src/frontend/features/editor/useEditorView.ts:11-14` |
+| [`EditorView`](#interface-EditorView) | type | ×1 | ×4 |  | `src/frontend/features/editor/useEditorView.ts:8` |
+| [`useEditorView`](#interface-useEditorView) | function | ×1 | ×1 | Edit or preview mode, chosen for each document when its content first loads. | `src/frontend/features/editor/useEditorView.ts:25-32` |
 
 <a id="interface-followFileLink"></a>
 
-**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:22-27` · function · ×2 files · ×2 uses
+**`followFileLink`** · `src/frontend/features/editor/useEditorView.ts:17-22` · function · ×2 files · ×2 uses
 
 ```ts
 export function followFileLink(event: MouseEvent, onNavigate: ((path: string) => void) | undefined): void
@@ -62,17 +51,17 @@ A click on a rendered `#file:<path>` link hands `<path>` to `onNavigate` instead
 
 <a id="interface-isToolArtifact"></a>
 
-**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:13-16` · function · ×2 files · ×2 uses
+**`isToolArtifact`** · `src/frontend/features/editor/useEditorView.ts:11-14` · function · ×2 files · ×2 uses
 
 ```ts
 export function isToolArtifact(path: string, content: string): boolean
 ```
 
-Plots, mind maps and diagrams open rendered, their text is the secondary view.
+Whether the document is a plot, mind map or diagram a tool made, which opens rendered.
 
 <a id="interface-EditorView"></a>
 
-**`EditorView`** · `src/frontend/features/editor/useEditorView.ts:10` · type · ×1 files · ×4 uses
+**`EditorView`** · `src/frontend/features/editor/useEditorView.ts:8` · type · ×1 files · ×4 uses
 
 ```ts
 export type EditorView
@@ -80,10 +69,10 @@ export type EditorView
 
 <a id="interface-useEditorView"></a>
 
-**`useEditorView`** · `src/frontend/features/editor/useEditorView.ts:30-37` · function · ×1 files · ×1 uses
+**`useEditorView`** · `src/frontend/features/editor/useEditorView.ts:25-32` · function · ×1 files · ×1 uses
 
 ```ts
-export function useEditorView(path: string, content: string | null, loadedPath: string | null)
+export function useEditorView(path: string, content: string | null)
 ```
 
-Edit or preview mode, defaulted once per document when its content first loads: preview for tool artifacts.
+Edit or preview mode, chosen for each document when its content first loads.

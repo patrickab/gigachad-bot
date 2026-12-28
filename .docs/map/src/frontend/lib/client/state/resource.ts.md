@@ -9,6 +9,7 @@ Consumes:
 
 Provides:
 - At most one request at a time per value, however many callers load or invalidate it
+- A forced re-read that also reads a value never loaded and leaves a running read alone unless it hangs
 - Families of resources by key, a re-read that can be awaited, and a retry of failed re-reads
 - A reset of every value between tests, which modules keeping state beside a resource can join
 
@@ -48,31 +49,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`refresh`](#interface-refresh) | function | ×9 | ×11 | `invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value. | `src/frontend/lib/client/state/resource.ts:210-214` |
-| [`createResource`](#interface-createResource) | function | ×7 | ×25 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:55-183` |
-| [`Resource`](#interface-Resource) | interface | ×5 | ×10 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:7-20` |
-| [`onResourcesReset`](#interface-onResourcesReset) | function | ×5 | ×5 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:230-232` |
-| [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×9 | One resource per key, created on first use with `options`, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:193-207` |
-| [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×2 | ×2 | The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection. | `src/frontend/lib/client/state/resource.ts:47` |
-| [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×2 | One resource per key, created on first use, and the members created so far. | `src/frontend/lib/client/state/resource.ts:186-190` |
-| [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every resource's value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:235-238` |
-| [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:222-227` |
-| [`revalidateStale`](#interface-revalidateStale) | function | ×1 | ×1 | Invalidate every resource whose latest re-read failed and that no read is running for, and read failed quiet first… | `src/frontend/lib/client/state/resource.ts:217-219` |
-| [`ResourceOptions`](#interface-ResourceOptions) | interface | ×0 | ×0 |  | `src/frontend/lib/client/state/resource.ts:49-52` |
+| [`refresh`](#interface-refresh) | function | ×9 | ×11 | Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing. | `src/frontend/lib/client/state/resource.ts:208-212` |
+| [`createResource`](#interface-createResource) | function | ×7 | ×25 | Share `read`'s result between every caller and subscriber. | `src/frontend/lib/client/state/resource.ts:50-181` |
+| [`onResourcesReset`](#interface-onResourcesReset) | function | ×5 | ×5 | Run `forget` with every `resetResources`, for state kept beside a resource. | `src/frontend/lib/client/state/resource.ts:228-230` |
+| [`resourceFamily`](#interface-resourceFamily) | function | ×5 | ×9 | Share `read`'s result per key, e.g. the reasoning levels of each model. | `src/frontend/lib/client/state/resource.ts:191-205` |
+| [`Resource`](#interface-Resource) | interface | ×4 | ×13 | One backend value shared by every subscriber. | `src/frontend/lib/client/state/resource.ts:4-19` |
+| [`HUNG_REQUEST_MS`](#interface-HUNG_REQUEST_MS) | constant | ×1 | ×1 | How long a request may go unanswered before it counts as hanging on a dead connection. | `src/frontend/lib/client/state/resource.ts:42` |
+| [`ResourceFamily`](#interface-ResourceFamily) | interface | ×1 | ×5 | One resource per key, created on first use. | `src/frontend/lib/client/state/resource.ts:184-188` |
+| [`resetResources`](#interface-resetResources) | function | ×1 | ×1 | Forget every value and read in progress without notifying, so one test's values never reach the next. | `src/frontend/lib/client/state/resource.ts:233-236` |
+| [`retryWhenStale`](#interface-retryWhenStale) | function | ×1 | ×1 | Run `read` once at the next `revalidateStale`, unless `signal` aborted by then. | `src/frontend/lib/client/state/resource.ts:220-225` |
+| [`revalidateStale`](#interface-revalidateStale) | function | ×1 | ×1 | Read every resource again whose latest re-read failed, and run what `retryWhenStale` holds. | `src/frontend/lib/client/state/resource.ts:215-217` |
+| [`ResourceOptions`](#interface-ResourceOptions) | interface | ×0 | ×0 |  | `src/frontend/lib/client/state/resource.ts:44-47` |
 
 <a id="interface-refresh"></a>
 
-**`refresh`** · `src/frontend/lib/client/state/resource.ts:210-214` · function · ×9 files · ×11 uses
+**`refresh`** · `src/frontend/lib/client/state/resource.ts:208-212` · function · ×9 files · ×11 uses
 
 ```ts
 export async function refresh<T>(resource: Resource<T>): Promise<void>
 ```
 
-`invalidate` `resource`, resolving once a value subscribers see is read again. A failed read keeps that value.
+Invalidate `resource` and wait for the re-read of a subscribed value. A failed read keeps the value and rejects nothing.
 
 <a id="interface-createResource"></a>
 
-**`createResource`** · `src/frontend/lib/client/state/resource.ts:55-183` · function · ×7 files · ×25 uses
+**`createResource`** · `src/frontend/lib/client/state/resource.ts:50-181` · function · ×7 files · ×25 uses
 
 ```ts
 export function createResource<T>(
@@ -83,19 +84,9 @@ export function createResource<T>(
 
 Share `read`'s result between every caller and subscriber.
 
-<a id="interface-Resource"></a>
-
-**`Resource`** · `src/frontend/lib/client/state/resource.ts:7-20` · interface · ×5 files · ×10 uses
-
-```ts
-export interface Resource<T>
-```
-
-One backend value shared by every subscriber.
-
 <a id="interface-onResourcesReset"></a>
 
-**`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:230-232` · function · ×5 files · ×5 uses
+**`onResourcesReset`** · `src/frontend/lib/client/state/resource.ts:228-230` · function · ×5 files · ×5 uses
 
 ```ts
 export function onResourcesReset(forget: () => void): void
@@ -105,7 +96,7 @@ Run `forget` with every `resetResources`, for state kept beside a resource.
 
 <a id="interface-resourceFamily"></a>
 
-**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:193-207` · function · ×5 files · ×9 uses
+**`resourceFamily`** · `src/frontend/lib/client/state/resource.ts:191-205` · function · ×5 files · ×9 uses
 
 ```ts
 export function resourceFamily<T>(
@@ -114,41 +105,51 @@ export function resourceFamily<T>(
 ): ResourceFamily<T>
 ```
 
-One resource per key, created on first use with `options`, e.g. the reasoning levels of each model.
+Share `read`'s result per key, e.g. the reasoning levels of each model.
+
+<a id="interface-Resource"></a>
+
+**`Resource`** · `src/frontend/lib/client/state/resource.ts:4-19` · interface · ×4 files · ×13 uses
+
+```ts
+export interface Resource<T>
+```
+
+One backend value shared by every subscriber.
 
 <a id="interface-HUNG_REQUEST_MS"></a>
 
-**`HUNG_REQUEST_MS`** · `src/frontend/lib/client/state/resource.ts:47` · constant · ×2 files · ×2 uses
+**`HUNG_REQUEST_MS`** · `src/frontend/lib/client/state/resource.ts:42` · constant · ×1 files · ×1 uses
 
 ```ts
 export const HUNG_REQUEST_MS
 ```
 
-The startup read's bound: an outdated request older than this is aborted, it may hang on a dead connection.
+How long a request may go unanswered before it counts as hanging on a dead connection.
 
 <a id="interface-ResourceFamily"></a>
 
-**`ResourceFamily`** · `src/frontend/lib/client/state/resource.ts:186-190` · interface · ×1 files · ×2 uses
+**`ResourceFamily`** · `src/frontend/lib/client/state/resource.ts:184-188` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface ResourceFamily<T>
 ```
 
-One resource per key, created on first use, and the members created so far.
+One resource per key, created on first use.
 
 <a id="interface-resetResources"></a>
 
-**`resetResources`** · `src/frontend/lib/client/state/resource.ts:235-238` · function · ×1 files · ×1 uses
+**`resetResources`** · `src/frontend/lib/client/state/resource.ts:233-236` · function · ×1 files · ×1 uses
 
 ```ts
 export function resetResources(): void
 ```
 
-Forget every resource's value and read in progress without notifying, so one test's values never reach the next.
+Forget every value and read in progress without notifying, so one test's values never reach the next.
 
 <a id="interface-retryWhenStale"></a>
 
-**`retryWhenStale`** · `src/frontend/lib/client/state/resource.ts:222-227` · function · ×1 files · ×1 uses
+**`retryWhenStale`** · `src/frontend/lib/client/state/resource.ts:220-225` · function · ×1 files · ×1 uses
 
 ```ts
 export function retryWhenStale(read: () => void, signal: AbortSignal): void
@@ -158,17 +159,17 @@ Run `read` once at the next `revalidateStale`, unless `signal` aborted by then.
 
 <a id="interface-revalidateStale"></a>
 
-**`revalidateStale`** · `src/frontend/lib/client/state/resource.ts:217-219` · function · ×1 files · ×1 uses
+**`revalidateStale`** · `src/frontend/lib/client/state/resource.ts:215-217` · function · ×1 files · ×1 uses
 
 ```ts
 export function revalidateStale(): void
 ```
 
-Invalidate every resource whose latest re-read failed and that no read is running for, and read failed quiet first reads again.
+Read every resource again whose latest re-read failed, and run what `retryWhenStale` holds.
 
 <a id="interface-ResourceOptions"></a>
 
-**`ResourceOptions`** · `src/frontend/lib/client/state/resource.ts:49-52` · interface · ×0 files · ×0 uses
+**`ResourceOptions`** · `src/frontend/lib/client/state/resource.ts:44-47` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ResourceOptions<T>

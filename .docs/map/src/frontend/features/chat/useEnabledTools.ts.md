@@ -40,25 +40,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's. | `src/frontend/features/chat/useEnabledTools.ts:73-96` |
-| [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Keep in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:60-70` |
+| [`useEnabledTools`](#interface-useEnabledTools) | function | ×3 | ×3 | The enabled tools of the enclosing tab's chat; in the app's chrome, of the tab in front. | `src/frontend/features/chat/useEnabledTools.ts:63-86` |
+| [`useSeedEnabledTools`](#interface-useSeedEnabledTools) | function | ×1 | ×1 | Store in the enclosing tab the tools its chat starts with, once the saved choice is known. | `src/frontend/features/chat/useEnabledTools.ts:50-60` |
 
 <a id="interface-useEnabledTools"></a>
 
-**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:73-96` · function · ×3 files · ×3 uses
+**`useEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:63-86` · function · ×3 files · ×3 uses
 
 ```ts
 export function useEnabledTools(): EnabledToolsState
 ```
 
-The enabled tools of the enclosing tab's chat, in the app's chrome of the tab in front's.
+The enabled tools of the enclosing tab's chat; in the app's chrome, of the tab in front.
 
 <a id="interface-useSeedEnabledTools"></a>
 
-**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:60-70` · function · ×1 files · ×1 uses
+**`useSeedEnabledTools`** · `src/frontend/features/chat/useEnabledTools.ts:50-60` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSeedEnabledTools(): void
 ```
 
-Keep in the enclosing tab the tools its chat starts with, once the saved choice is known.
+Store in the enclosing tab the tools its chat starts with, once the saved choice is known.

@@ -25,8 +25,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/visibility.ts:24` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/visibility.ts:19` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/visibility.ts:24` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/visibility.ts:19` · unknown · ×1 files · ×1 uses

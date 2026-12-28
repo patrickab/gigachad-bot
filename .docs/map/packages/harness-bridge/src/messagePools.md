@@ -51,39 +51,35 @@ An agent calls the tool, which finds the recipient through the owner and hands t
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MessagePools`](messagePools/types.ts.md#interface-MessagePools) | interface | ×1 | ×1 | The open pools of one message store. They belong to one tool server at most, which delivers to sessions; without one… | `packages/harness-bridge/src/messagePools/types.ts:109-143` |
-| [`OfferedMessage`](messagePools/sessionDelivery.ts.md#interface-OfferedMessage) | type | ×1 | ×1 | The data of a `message` event (contract `outside-session-messages`). | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19` |
-| [`sessionDeliveryOf`](messagePools/sessionDelivery.ts.md#interface-sessionDeliveryOf) | function | ×1 | ×1 | Throws `EngineError` `invalid_input` for pools `openMessagePools` did not make. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:48-52` |
+| [`MessagePools`](messagePools/types.ts.md#interface-MessagePools) | interface | ×1 | ×1 | The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart. | `packages/harness-bridge/src/messagePools/types.ts:103-131` |
+| [`OfferedMessage`](messagePools/sessionDelivery.ts.md#interface-OfferedMessage) | type | ×1 | ×1 | The data of a `message` event. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:16` |
+| [`sessionDeliveryOf`](messagePools/sessionDelivery.ts.md#interface-sessionDeliveryOf) | function | ×1 | ×1 | Throws `EngineError` `invalid_input` for pools `openMessagePools` did not make. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:40-44` |
 
-**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:109-143` · interface · ×1 files · ×1 uses
+**`MessagePools`** · `packages/harness-bridge/src/messagePools/types.ts:103-131` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MessagePools
 ```
 
-The open pools of one message store. They belong to one tool server at most, which delivers to sessions; without one
-everything works except reaching sessions addressed by their own id.
-- Stored before the tool or `post` answers: a message whose id was answered survives a crash and a restart
-- One inbox per address across its pools. A message reaches its address only after every earlier one there was
-  delivered, returned or confirmed
-- A plain session is woken with its message. A message to a post is never pushed: only `pending` and `confirm` move
-  it
-- Before each delivery attempt and before each `pending` answer, `standing` is asked. For `ended` and `unknown` the
-  undelivered messages go back to their sender as `returned`, once each; a `returned` one whose sender also ended is
-  dropped and logged
-- A failed attempt keeps the message and is repeated, at least once a minute
-- Undelivered messages are never pruned. Delivered ones, open questions included, stay readable and answerable for
-  30 days at least
+The open pools of one message store. What the tool or `post` answered as stored survives a crash and a restart.
+- A plain session is woken with its message, for which the pools need a tool server; a message to a post waits for
+  `pending` and `confirm`
+- Each address gets its messages in the order stored, across its pools. A failed attempt is repeated at least once a
+  minute
+- What an address can no longer receive goes back to its sender as `returned`, once; it is dropped and logged when
+  the sender ended too
+- Undelivered messages are kept without limit; delivered ones, open questions included, stay readable and answerable
+  for 30 days at least
 
-**`OfferedMessage`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19` · type · ×1 files · ×1 uses
+**`OfferedMessage`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:16` · type · ×1 files · ×1 uses
 
 ```ts
 export type OfferedMessage
 ```
 
-The data of a `message` event (contract `outside-session-messages`).
+The data of a `message` event.
 
-**`sessionDeliveryOf`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:48-52` · function · ×1 files · ×1 uses
+**`sessionDeliveryOf`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:40-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionDeliveryOf(pools: MessagePools): SessionDelivery

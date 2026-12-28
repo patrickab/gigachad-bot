@@ -37,26 +37,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyPdfViewer`](#interface-LazyPdfViewer) | constant | ×4 | ×4 | The single lazy entry point into PdfViewer and PdfPages. It lives in its own module on purpose: a dynamic import is… | `src/frontend/components/content/LazyPdfViewer.tsx:10-13` |
-| [`LazyPdfPages`](#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:15-18` |
+| [`LazyPdfViewer`](#interface-LazyPdfViewer) | constant | ×4 | ×4 | Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle | `src/frontend/components/content/LazyPdfViewer.tsx:7-10` |
+| [`LazyPdfPages`](#interface-LazyPdfPages) | constant | ×1 | ×1 |  | `src/frontend/components/content/LazyPdfViewer.tsx:12-15` |
 
 <a id="interface-LazyPdfViewer"></a>
 
-**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:10-13` · constant · ×4 files · ×4 uses
+**`LazyPdfViewer`** · `src/frontend/components/content/LazyPdfViewer.tsx:7-10` · constant · ×4 files · ×4 uses
 
 ```tsx
 export const LazyPdfViewer
 ```
 
-The single lazy entry point into PdfViewer and PdfPages. It lives in its own
-module on purpose: a dynamic import is only code-split and client-only while
-nothing static pulls the target module in, so re-exporting this from
-PdfViewer.tsx itself would drag react-pdf and pdf.js into every importer's
-server bundle.
+Import both only from here: one static import puts react-pdf and pdf.js back into the importer's bundle
 
 <a id="interface-LazyPdfPages"></a>
 
-**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:15-18` · constant · ×1 files · ×1 uses
+**`LazyPdfPages`** · `src/frontend/components/content/LazyPdfViewer.tsx:12-15` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const LazyPdfPages

@@ -1,3 +1,4 @@
+// Pan and zoom arithmetic of an unbounded canvas.
 import type { Point } from "./edgeRouting"
 
 export interface ViewportSize {
@@ -21,7 +22,6 @@ export function cameraToOffset(camera: InfiniteViewportCamera, viewport: Viewpor
   }
 }
 
-/** Inverse of `cameraToOffset` at a given scale. */
 export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera {
   return {
     scale,
@@ -57,9 +57,7 @@ export function zoomCamera(
   }
 }
 
-// Carry a view across a frame resize and an optional host zoom `factor`. The world
-// point at the frame center stays centered, so an embedded canvas magnifies with its
-// host while still showing the same view.
+/** Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. */
 export function reframeCamera(offset: Point, scale: number, previous: ViewportSize, next: ViewportSize, factor = 1): { offset: Point, scale: number } {
   const camera = offsetToCamera(offset, scale, previous)
   const scaled = { ...camera, scale: camera.scale * factor }

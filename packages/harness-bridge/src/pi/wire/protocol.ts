@@ -1,15 +1,5 @@
-// The wire between a Pi service and its clients: one JSON frame per line over the service's unix socket.
-// - A client calls a method by name (`call`) and gets its `result` or `failure`; it opens an event stream (`subscribe`)
-//   that sends `event` frames until it is ended (`unsubscribe`), fails once (`failure`) or the connection closes
-// - A `call` may carry the caller's performance trace (`perf`), under which the service records what it does for it; a
-//   service from before this field ignores it
-// - A failure carries every field of `EngineError`, so the client rebuilds it whole
-// - `Uint8Array` values survive the wire as tagged base64 objects; a `Set` or `Map` is refused, since JSON would turn it
-//   into `{}` silently
-// - The core methods below exist in every protocol version and never change shape: they carry the replacement rule
-//   (a client meeting an older service replaces it once no turn runs, contract `pi-engine-internals`)
-// - A service is older when its `PROTOCOL_VERSION` is lower or it lacks a method the client serves (`client.ts`), so
-//   a new method needs no version raise; the methods besides the core ones are declared in `operations.ts`
+// The wire between a Pi service and its clients: one JSON frame per line over a unix socket, for method calls and event
+// streams.
 import {
   EngineError,
   type Capability,
@@ -20,7 +10,7 @@ import {
   type SessionId,
 } from "harness-bridge";
 
-/** Which events a subscription gets: one session's, or the all-scope events of every session (`service/eventLog.ts`). */
+/** One session's events, or the all-scope events of every session. */
 export type EventScope = { session: SessionId } | { all: true };
 
 declare const signature: unique symbol;
@@ -33,12 +23,10 @@ export function serviceMethod<Input, Output>(name: string): ServiceMethod<Input,
   return name as ServiceMethod<Input, Output>;
 }
 
-/**
- * Raised with a change to an existing method's shape, to the core methods or to which events a scope carries; a new
- * method needs no raise.
- */
+/** Raised when the shape of a method or the events of a scope change; a new method needs no raise. */
 export const PROTOCOL_VERSION = 8;
 
+/** Never change their shape: clients of any version replace an older service through them. */
 export const CORE_METHODS = {
   hello: serviceMethod<null, ServiceInfo>("service.hello"),
   /** Stops the service when it runs no turn. */
@@ -51,11 +39,11 @@ export type ServiceInfo = {
   protocolVersion: number;
   pid: number;
   agentDir: string;
-  /** The directory of its session files; a service from before this field has none and serves `<agentDir>/sessions`. */
+  /** The directory of its session files; absent from an older service, which serves `<agentDir>/sessions`. */
   sessionsDir?: string;
   /** Every method the service answers, core methods included. */
   methods: string[];
-  /** Of the sources the service was started from (`sourceFingerprint.ts`); a service from before this field has none. */
+  /** Of the sources the service was started from; absent from an older service. */
   sourceFingerprint?: string;
 };
 
@@ -122,14 +110,12 @@ export function decodeEngineError(error: EncodedEngineError): EngineError {
   return new EngineError(error.code, error.message, error.capability, unappliedField, error.conflict);
 }
 
-/**
- * Splits a stream of text chunks into complete lines, holding a partial last line until its end arrives.
- * - Only the new chunk is searched: searching the held part again would cost the square of a line's length
- */
+/** Splits a stream of text chunks into its lines, holding a partial last one until its end arrives. */
 export class LineSplitter {
   private partialLine = "";
 
   push(chunk: string): string[] {
+    // Not the held part too: searching it again would cost the square of a line's length
     const lines = chunk.split("\n");
     lines[0] = this.partialLine + lines[0];
     this.partialLine = lines.pop() ?? "";

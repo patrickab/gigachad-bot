@@ -1,4 +1,3 @@
-/** Tests of ./page.ts on temporary git repositories: the contents of a directory, its overview's writes, versions and stale reasons. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -17,8 +16,9 @@ import {
   RepoMapError,
   type Author,
   type Overview,
+  type OverviewConfirm,
+  type OverviewContent,
   type OverviewPartsWrite,
-  type OverviewWrite,
   type StaleReason,
   type WriteResult,
 } from "../types.ts";
@@ -26,7 +26,7 @@ import { headCommit } from "../git.ts";
 import { readNote } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
 import { writeNote } from "../notes/write.ts";
-import { directoryContentsOf, writeOverview } from "./page.ts";
+import { confirmOverview, directoryContentsOf, writeOverview } from "./page.ts";
 
 afterEach(cleanUpTestWorld);
 
@@ -63,8 +63,14 @@ async function shownOverview(world: World, directory: string, commit?: string): 
   return directories.find((candidate) => candidate.path === directory)?.overview;
 }
 
-function write(world: World, request: Pick<OverviewWrite, "directory" | "base"> & Partial<OverviewWrite>): Promise<WriteResult> {
+type ConfirmRequest = Pick<OverviewConfirm, "directory" | "base"> & Partial<OverviewConfirm>;
+
+function write(world: World, request: ConfirmRequest & OverviewContent): Promise<WriteResult> {
   return writeOverview({ repositoryDir: world.repositoryDir, store: STORE, root: world.storeRoot, author: coder, ...request });
+}
+
+function confirm(world: World, request: ConfirmRequest): Promise<WriteResult> {
+  return confirmOverview({ repositoryDir: world.repositoryDir, store: STORE, root: world.storeRoot, author: coder, ...request });
 }
 
 function writtenOf(result: WriteResult): Overview {
@@ -72,7 +78,6 @@ function writtenOf(result: WriteResult): Overview {
   return result.overview;
 }
 
-/** Write a first overview of `directory`; answer it. */
 async function writeFirst(world: World, directory: string, text: string): Promise<Overview> {
   return writtenOf(await write(world, { directory, base: null, text }));
 }
@@ -203,7 +208,7 @@ const stalenessCases: StalenessCase[] = [
     before: writeSubOverview,
     change: async (world) => {
       const child = await shownOverview(world, "ts/sub") as Overview;
-      writtenOf(await write(world, { directory: "ts/sub", base: child.version, author: scout }));
+      writtenOf(await confirm(world, { directory: "ts/sub", base: child.version, author: scout }));
     },
     expected: [],
   },
@@ -229,7 +234,7 @@ describe("writeOverview", () => {
     const first = await writeFirst(world, "ts", "The sources.");
     await commitFile("ts/new.ts", "// New.\n")(world);
 
-    const confirmed = writtenOf(await write(world, { directory: "ts", base: first.version, author: scout }));
+    const confirmed = writtenOf(await confirm(world, { directory: "ts", base: first.version, author: scout }));
 
     expect(confirmed).toMatchObject({ text: "The sources.", author: scout, stale: [] });
     expect(confirmed.version).not.toBe(first.version);
@@ -262,13 +267,37 @@ describe("writeOverview", () => {
     expect((await writeFirst(world, "ts", "  The sources.\n\n")).text).toBe("The sources.");
   });
 
-  const refusedWrites: { name: string; request: Partial<OverviewWrite>; code: RepoMapError["code"] }[] = [
+  test("a confirm of an older base answers stale_base with the newer overview and stores nothing", async () => {
+    const world = createWorld();
+    const first = await writeFirst(world, "ts", "First.");
+    const second = writtenOf(await write(world, { directory: "ts", base: first.version, text: "Second." }));
+
+    const refused = await confirm(world, { directory: "ts", base: first.version, author: scout });
+
+    expect(refused).toEqual({ ok: false, reason: "stale_base", current: second });
+    expect(await shownOverview(world, "ts")).toEqual(second);
+  });
+
+  test("a confirm without overview is refused and stores no overview", async () => {
+    const world = createWorld();
+    await expectRepoMapError(confirm(world, { directory: "ts", base: null }), "no_overview");
+    expect(await shownOverview(world, "ts")).toBeNull();
+  });
+
+  test("a write without content is refused with invalid_overview and stores nothing", async () => {
+    const world = createWorld();
+    const first = await writeFirst(world, "ts", "The sources.");
+    const withoutContent = { directory: "ts", base: first.version } as ConfirmRequest & OverviewContent;
+    await expectRepoMapError(write(world, withoutContent), "invalid_overview");
+    expect(await shownOverview(world, "ts")).toEqual(first);
+  });
+
+  const refusedWrites: { name: string; request: Partial<OverviewConfirm> & { text?: string }; code: RepoMapError["code"] }[] = [
     { name: "an empty text", request: { text: "  \n " }, code: "invalid_text" },
     { name: "an oversized text", request: { text: "x".repeat(MAX_TEXT_CHARACTERS + 1) }, code: "invalid_text" },
     { name: "an empty author role", request: { author: { role: " ", id: "c-1" } }, code: "invalid_author" },
     { name: "a two-line author id", request: { author: { role: "coder", id: "c\n1" } }, code: "invalid_author" },
     { name: "an unknown directory", request: { directory: "nope" }, code: "no_such_directory" },
-    { name: "a confirm without overview", request: { text: undefined }, code: "no_overview" },
     { name: "a base without overview", request: { base: "v-unknown" }, code: "no_overview" },
   ];
 
@@ -362,7 +391,7 @@ describe("the overview version of a tree", () => {
   test("a confirm of the version this tree shows is accepted though another tree's is newer, and keeps its text", async () => {
     const { world, masterOverview, branchOverview, branchCommit } = await createTwoBranchWorld();
 
-    const confirmed = writtenOf(await write(world, { directory: "ts/sub", base: masterOverview.version, author: scout }));
+    const confirmed = writtenOf(await confirm(world, { directory: "ts/sub", base: masterOverview.version, author: scout }));
 
     expect(confirmed).toMatchObject({ text: "Master text.", author: scout, stale: [] });
     expect(await shownOverview(world, "ts/sub")).toEqual(confirmed);
@@ -379,13 +408,11 @@ describe("the overview version of a tree", () => {
   });
 });
 
-/** Write `content` to `path` and commit it; answer the commit. */
 function commitWrite(world: World, path: string, content: string): string {
   writeRepositoryFile(world.repositoryDir, path, content);
   return commitAll(world.repositoryDir, `write ${path}`);
 }
 
-/** Write a note on `path` against its content on disk. */
 async function writeNoteOn(world: World, path: string, summary: string): Promise<void> {
   const storeOptions = { store: STORE, root: world.storeRoot };
   const { contentHash } = await readNote(world.repositoryDir, path, storeOptions);
@@ -415,7 +442,6 @@ const sourceParts: OverviewPartsWrite = {
   whereToChange: [{ change: " A new export ", paths: ["ts/sub", " ts/a.ts", "ts/a.ts"] }],
 };
 
-/** Write `parts` as the first overview of "ts"; answer it. */
 async function writeFirstParts(world: World, parts: OverviewPartsWrite = sourceParts): Promise<Overview> {
   return writtenOf(await write(world, { directory: "ts", base: null, parts }));
 }
@@ -487,7 +513,8 @@ describe("writeOverview with parts", () => {
 
   test("text and parts together are refused with invalid_overview and store nothing", async () => {
     const world = createWorld();
-    await expectRepoMapError(write(world, { directory: "ts", base: null, text: "The sources.", parts: sourceParts }), "invalid_overview");
+    const bothContents = { directory: "ts", base: null, text: "The sources.", parts: sourceParts } as unknown as ConfirmRequest & OverviewContent;
+    await expectRepoMapError(write(world, bothContents), "invalid_overview");
     expect(await shownOverview(world, "ts")).toBeNull();
   });
 
@@ -519,11 +546,12 @@ describe("writeOverview with parts", () => {
     expect(overview).toMatchObject({ text: "Old sources.", parts: { summary: null, description: "Old sources.", boundaries: [], whereToChange: [] } });
   });
 
-  test("a confirm keeps the parts and the text", async () => {
+  test("a confirm keeps the parts and the text and clears the reasons", async () => {
     const world = createWorld();
     const first = await writeFirstParts(world);
-    const confirmed = writtenOf(await write(world, { directory: "ts", base: first.version, author: scout }));
-    expect(confirmed).toMatchObject({ text: first.text, parts: first.parts, author: scout });
+    await commitFile("ts/new.ts", "// New.\n")(world);
+    const confirmed = writtenOf(await confirm(world, { directory: "ts", base: first.version, author: scout }));
+    expect(confirmed).toMatchObject({ text: first.text, parts: first.parts, author: scout, stale: [] });
   });
 
   const subParts: OverviewPartsWrite = { summary: "Gamma folder.", description: "Holds gamma.", whereToChange: [{ change: "Gamma", paths: ["ts/sub/c.ts"] }] };

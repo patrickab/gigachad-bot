@@ -1,6 +1,4 @@
-// Pointer drags of the canvas: moves and resizes of frames, windows and text notes, and the session the ink selection drags through.
-// - A drag follows only the pointer that pressed it; a press by another pointer is ignored until that one is released or cancelled
-// - Only the release of a drag closes the history gesture: a click inside an edited text note must leave its typing gesture open
+// Pointer drags on the canvas: moves and resizes of frames, windows and text notes, and drags of the ink selection.
 "use client"
 
 import { useCallback, useRef } from "react"
@@ -26,7 +24,6 @@ const MIN_HEIGHT: Record<"attachments" | "texts", number> = { attachments: 180, 
 
 const withPatch = <T extends { id: string }>(items: T[], id: string, patch: DragPatch): T[] => items.map((item) => item.id === id ? { ...item, ...patch } : item)
 
-/** The document with `patch` applied to entity `id` of `target`. */
 function patchEntity(doc: CanvasDocument, target: DragTarget, id: string, patch: DragPatch): CanvasDocument {
   switch (target) {
     case "frames": return { ...doc, frames: withPatch(doc.frames, id, patch) }
@@ -44,8 +41,8 @@ interface CanvasDragOptions {
 }
 
 /**
- * Window-level pointer drags: one session at a time follows its pointer until release or cancel, which also closes the history gesture.
- * `startDrag` moves or resizes frames, attachments and text notes, one undo step per drag.
+ * One drag at a time follows the pointer that pressed it until its release or cancel; other pointers' presses are ignored.
+ * A move or resize by `startDrag` is one undo step.
  */
 export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture }: CanvasDragOptions) {
   const sessionRef = useRef<{ session: DragSession; press: DragPress } | null>(null)
@@ -56,8 +53,6 @@ export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, en
     sessionRef.current = { session, press: { pointerId, clientX, clientY } }
   }, [])
 
-  // A move shifts the origin. A resize grows the width; text notes and the fixed-height
-  // attachments (architecture, document) also grow their height, frames and PDFs keep their aspect.
   const startDrag = useCallback((target: DragTarget, id: string, mode: DragMode, press: DragPress) => {
     const doc = liveRef.current.doc
     const item = doc[target].find((entity) => entity.id === id)
@@ -89,6 +84,7 @@ export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, en
     if (!active || active.press.pointerId !== e.pointerId) return
     sessionRef.current = null
     active.session.end?.(e.type === "pointercancel" ? null : e)
+    // Only here: a click inside an edited text note must leave its typing gesture open
     endGesture()
   }
   useEventListener("window", "pointerup", endDrag)

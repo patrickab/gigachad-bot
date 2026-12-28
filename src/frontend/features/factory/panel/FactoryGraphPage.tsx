@@ -3,7 +3,8 @@
 // - Local shows the plans of the page's sessions; sessions without a plan see all
 "use client"
 
-import { useMemo, useState } from "react"
+import { useState } from "react"
+import { useUnchangedValue } from "@/components/diagram/useUnchangedItems"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { LibraryPageHead } from "@/components/ui/Library"
 import { ROW_SWITCH_CLASSES, ViewSwitch } from "@/components/ui/ViewSwitch"
@@ -23,22 +24,20 @@ export function FactoryGraphPage({ brainstormRef, origin, ownIds, isShown = true
   isShown?: boolean
   onOpenItem: (target: DocumentTarget, title: string) => void
 }) {
-  const { brainstorm, answer, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
+  const { brainstorm, answer, work, cards, factsById, unloadedPlans } = usePlanPages(brainstormRef, origin, isShown)
   const openAgentWindow = useAgentWindow()
   const [scope, setScope] = useDeviceSetting(DEVICE_SETTINGS.factoryPlanScope)
   const [selectedId, setSelectedId] = useState<string | null>(null)
   const plans = cards.filter((card) => card.kind === "plan")
   const ownPlans = plans.filter((card) => isOwnedBy(card, new Set(ownIds)))
-  const idsAsText = JSON.stringify((scope === "local" && ownPlans.length > 0 ? ownPlans : plans).map(({ id }) => id))
-  // The same set until its content changes, as the graph lays out anew for another
-  const shownPlanIds = useMemo(() => new Set(JSON.parse(idsAsText) as string[]), [idsAsText])
+  const shownPlanIds = useUnchangedValue(new Set((scope === "local" && ownPlans.length > 0 ? ownPlans : plans).map(({ id }) => id)))
   return (
     <div className="flex h-full min-h-0 flex-col bg-surface">
       <LibraryPageHead place="All plans" actions={ownPlans.length > 0 && <ViewSwitch label="Plans of" value={scope} onChange={setScope} options={PLAN_SCOPES} {...ROW_SWITCH_CLASSES} />} />
       {brainstorm.readError !== null && <ErrorText className="px-4 py-3">The plans could not be read: {brainstorm.readError}</ErrorText>}
-      {answer?.work && factsById && (
+      {answer !== null && work && factsById && (
         <div className="relative min-h-0 flex-1">
-          <LazyPlanGraph work={answer.work} factsById={factsById} shownPlanIds={shownPlanIds} selectedId={selectedId} unloadedPlans={unloadedPlans}
+          <LazyPlanGraph work={work} factsById={factsById} shownPlanIds={shownPlanIds} selectedId={selectedId} unloadedPlans={unloadedPlans}
             onClear={() => setSelectedId(null)}
             onOpen={({ id, title }) => {
               if (id !== selectedId) return setSelectedId(id)

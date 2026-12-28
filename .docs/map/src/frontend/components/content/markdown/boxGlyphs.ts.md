@@ -30,22 +30,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TASK_CHECKBOX`](#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects task checkboxes, which have a `[ ]` in the source. | `src/frontend/components/content/markdown/boxGlyphs.ts:20` |
-| [`remarkBoxGlyphs`](#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` |
+| [`TASK_CHECKBOX`](#interface-TASK_CHECKBOX) | constant | ×1 | ×1 | Selects the checkboxes that have a `[ ]` in the source: `readonly` marks the others, as the sanitizer drops other… | `src/frontend/components/content/markdown/boxGlyphs.ts:19` |
+| [`remarkBoxGlyphs`](#interface-remarkBoxGlyphs) | function | ×1 | ×1 | Remark plugin: box characters become read-only checkboxes. | `src/frontend/components/content/markdown/boxGlyphs.ts:68-70` |
 
 <a id="interface-TASK_CHECKBOX"></a>
 
-**`TASK_CHECKBOX`** · `src/frontend/components/content/markdown/boxGlyphs.ts:20` · constant · ×1 files · ×1 uses
+**`TASK_CHECKBOX`** · `src/frontend/components/content/markdown/boxGlyphs.ts:19` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TASK_CHECKBOX
 ```
 
-Selects task checkboxes, which have a `[ ]` in the source.
+Selects the checkboxes that have a `[ ]` in the source: `readonly` marks the others, as the sanitizer drops other attributes.
 
 <a id="interface-remarkBoxGlyphs"></a>
 
-**`remarkBoxGlyphs`** · `src/frontend/components/content/markdown/boxGlyphs.ts:69-71` · function · ×1 files · ×1 uses
+**`remarkBoxGlyphs`** · `src/frontend/components/content/markdown/boxGlyphs.ts:68-70` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkBoxGlyphs()

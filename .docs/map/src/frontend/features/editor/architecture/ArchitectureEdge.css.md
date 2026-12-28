@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/architecture/ArchitectureEdge.css`
 
-The bend handle of a selected connection (ArchitectureEdge.tsx). Its reach keeps its size on the screen at every zoom;…
+The bend handle of a selected connection, whose reach keeps its size on the screen at every zoom. `--line-zoom` comes…
 
 ## Directory
 

@@ -1,6 +1,6 @@
 # `src/backend/routes/logins.py`
 
-`/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only.
+`/api/logins`: signing in to and out of everything that needs a login, through genai-host. Host access only.
 
 ## Directory
 
@@ -22,20 +22,20 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SignInAnswer`](#interface-SignInAnswer) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:34-36` |
-| [`SignInRequest`](#interface-SignInRequest) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:29-31` |
-| [`SignOutRequest`](#interface-SignOutRequest) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:39-40` |
-| [`delete_sign_in`](#interface-delete_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:64-65` |
-| [`get_logins`](#interface-get_logins) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:44-45` |
-| [`get_sign_in`](#interface-get_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:54-55` |
-| [`post_sign_in`](#interface-post_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:49-50` |
-| [`post_sign_in_answer`](#interface-post_sign_in_answer) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:59-60` |
-| [`post_sign_out`](#interface-post_sign_out) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:69-74` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/logins.py:24-26` |
+| [`SignInAnswer`](#interface-SignInAnswer) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:32-34` |
+| [`SignInRequest`](#interface-SignInRequest) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:27-29` |
+| [`SignOutRequest`](#interface-SignOutRequest) | class | ×0 | ×0 |  | `src/backend/routes/logins.py:37-38` |
+| [`delete_sign_in`](#interface-delete_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:62-63` |
+| [`get_logins`](#interface-get_logins) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:42-43` |
+| [`get_sign_in`](#interface-get_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:52-53` |
+| [`post_sign_in`](#interface-post_sign_in) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:47-48` |
+| [`post_sign_in_answer`](#interface-post_sign_in_answer) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:57-58` |
+| [`post_sign_out`](#interface-post_sign_out) | function | ×0 | ×0 |  | `src/backend/routes/logins.py:67-72` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/logins.py:19-24` |
 
 <a id="interface-SignInAnswer"></a>
 
-**`SignInAnswer`** · `src/backend/routes/logins.py:34-36` · class · ×0 files · ×0 uses
+**`SignInAnswer`** · `src/backend/routes/logins.py:32-34` · class · ×0 files · ×0 uses
 
 ```python
 class SignInAnswer(BaseModel)
@@ -43,7 +43,7 @@ class SignInAnswer(BaseModel)
 
 <a id="interface-SignInRequest"></a>
 
-**`SignInRequest`** · `src/backend/routes/logins.py:29-31` · class · ×0 files · ×0 uses
+**`SignInRequest`** · `src/backend/routes/logins.py:27-29` · class · ×0 files · ×0 uses
 
 ```python
 class SignInRequest(BaseModel)
@@ -51,7 +51,7 @@ class SignInRequest(BaseModel)
 
 <a id="interface-SignOutRequest"></a>
 
-**`SignOutRequest`** · `src/backend/routes/logins.py:39-40` · class · ×0 files · ×0 uses
+**`SignOutRequest`** · `src/backend/routes/logins.py:37-38` · class · ×0 files · ×0 uses
 
 ```python
 class SignOutRequest(BaseModel)
@@ -59,7 +59,7 @@ class SignOutRequest(BaseModel)
 
 <a id="interface-delete_sign_in"></a>
 
-**`delete_sign_in`** · `src/backend/routes/logins.py:64-65` · function · ×0 files · ×0 uses
+**`delete_sign_in`** · `src/backend/routes/logins.py:62-63` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_sign_in(flow: str) -> None
@@ -67,7 +67,7 @@ async def delete_sign_in(flow: str) -> None
 
 <a id="interface-get_logins"></a>
 
-**`get_logins`** · `src/backend/routes/logins.py:44-45` · function · ×0 files · ×0 uses
+**`get_logins`** · `src/backend/routes/logins.py:42-43` · function · ×0 files · ×0 uses
 
 ```python
 async def get_logins(kind: str | None = None) -> list[Login]
@@ -75,7 +75,7 @@ async def get_logins(kind: str | None = None) -> list[Login]
 
 <a id="interface-get_sign_in"></a>
 
-**`get_sign_in`** · `src/backend/routes/logins.py:54-55` · function · ×0 files · ×0 uses
+**`get_sign_in`** · `src/backend/routes/logins.py:52-53` · function · ×0 files · ×0 uses
 
 ```python
 async def get_sign_in(flow: str) -> SignInFlow
@@ -83,7 +83,7 @@ async def get_sign_in(flow: str) -> SignInFlow
 
 <a id="interface-post_sign_in"></a>
 
-**`post_sign_in`** · `src/backend/routes/logins.py:49-50` · function · ×0 files · ×0 uses
+**`post_sign_in`** · `src/backend/routes/logins.py:47-48` · function · ×0 files · ×0 uses
 
 ```python
 async def post_sign_in(body: SignInRequest) -> SignInFlow
@@ -91,7 +91,7 @@ async def post_sign_in(body: SignInRequest) -> SignInFlow
 
 <a id="interface-post_sign_in_answer"></a>
 
-**`post_sign_in_answer`** · `src/backend/routes/logins.py:59-60` · function · ×0 files · ×0 uses
+**`post_sign_in_answer`** · `src/backend/routes/logins.py:57-58` · function · ×0 files · ×0 uses
 
 ```python
 async def post_sign_in_answer(flow: str, body: SignInAnswer) -> SignInFlow
@@ -99,7 +99,7 @@ async def post_sign_in_answer(flow: str, body: SignInAnswer) -> SignInFlow
 
 <a id="interface-post_sign_out"></a>
 
-**`post_sign_out`** · `src/backend/routes/logins.py:69-74` · function · ×0 files · ×0 uses
+**`post_sign_out`** · `src/backend/routes/logins.py:67-72` · function · ×0 files · ×0 uses
 
 ```python
 def post_sign_out(body: SignOutRequest) -> None
@@ -107,7 +107,7 @@ def post_sign_out(body: SignOutRequest) -> None
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/logins.py:24-26` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/logins.py:19-24` · constant · ×0 files · ×0 uses
 
 ```python
 router

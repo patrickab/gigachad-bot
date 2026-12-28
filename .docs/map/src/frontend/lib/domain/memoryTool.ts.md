@@ -35,27 +35,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MEMORY_TOOL_NAMES`](#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 | The memory tools' names; the backend expands the chat's `memory` toggle into these. | `src/frontend/lib/domain/memoryTool.ts:7` |
-| [`MEMORY_MCP_PREFIX`](#interface-MEMORY_MCP_PREFIX) | constant | ×1 | ×1 | How Pi names the memory MCP server's tools: `mcp__&lt;server>__&lt;tool>`. | `src/frontend/lib/domain/memoryTool.ts:10` |
-| [`MemoryOpLine`](#interface-MemoryOpLine) | interface | ×1 | ×1 | One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names. | `src/frontend/lib/domain/memoryTool.ts:15-19` |
-| [`memoryToolView`](#interface-memoryToolView) | function | ×1 | ×1 | The summary and op lines of a memory tool call; null for another tool or arguments that cannot be read. | `src/frontend/lib/domain/memoryTool.ts:51-70` |
-| [`MemoryToolKind`](#interface-MemoryToolKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/memoryTool.ts:12` |
-| [`MemoryToolView`](#interface-MemoryToolView) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/memoryTool.ts:21-25` |
-| [`memoryToolKind`](#interface-memoryToolKind) | function | ×0 | ×0 | The kind of a memory tool, by its bare or `mcp__memory__` name; null for any other tool. | `src/frontend/lib/domain/memoryTool.ts:30-33` |
+| [`MEMORY_TOOL_NAMES`](#interface-MEMORY_TOOL_NAMES) | constant | ×2 | ×2 |  | `src/frontend/lib/domain/memoryTool.ts:5` |
+| [`MEMORY_MCP_PREFIX`](#interface-MEMORY_MCP_PREFIX) | constant | ×1 | ×1 | How Pi names the memory MCP server's tools: `mcp__&lt;server>__&lt;tool>`. | `src/frontend/lib/domain/memoryTool.ts:8` |
+| [`MemoryOpLine`](#interface-MemoryOpLine) | interface | ×1 | ×1 | One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `describe`), `ref` the id or path it names. | `src/frontend/lib/domain/memoryTool.ts:13-17` |
+| [`memoryToolView`](#interface-memoryToolView) | function | ×1 | ×1 | The summary and op lines of a memory tool call; null for another tool or arguments that cannot be read. | `src/frontend/lib/domain/memoryTool.ts:49-68` |
+| [`MemoryToolKind`](#interface-MemoryToolKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/memoryTool.ts:10` |
+| [`MemoryToolView`](#interface-MemoryToolView) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/memoryTool.ts:19-23` |
+| [`memoryToolKind`](#interface-memoryToolKind) | function | ×0 | ×0 | The kind of a memory tool, by its bare or `mcp__memory__` name; null for any other tool. | `src/frontend/lib/domain/memoryTool.ts:28-31` |
 
 <a id="interface-MEMORY_TOOL_NAMES"></a>
 
-**`MEMORY_TOOL_NAMES`** · `src/frontend/lib/domain/memoryTool.ts:7` · constant · ×2 files · ×2 uses
+**`MEMORY_TOOL_NAMES`** · `src/frontend/lib/domain/memoryTool.ts:5` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MEMORY_TOOL_NAMES
 ```
 
-The memory tools' names; the backend expands the chat's `memory` toggle into these.
-
 <a id="interface-MEMORY_MCP_PREFIX"></a>
 
-**`MEMORY_MCP_PREFIX`** · `src/frontend/lib/domain/memoryTool.ts:10` · constant · ×1 files · ×1 uses
+**`MEMORY_MCP_PREFIX`** · `src/frontend/lib/domain/memoryTool.ts:8` · constant · ×1 files · ×1 uses
 
 ```ts
 export const MEMORY_MCP_PREFIX
@@ -65,7 +63,7 @@ How Pi names the memory MCP server's tools: `mcp__<server>__<tool>`.
 
 <a id="interface-MemoryOpLine"></a>
 
-**`MemoryOpLine`** · `src/frontend/lib/domain/memoryTool.ts:15-19` · interface · ×1 files · ×1 uses
+**`MemoryOpLine`** · `src/frontend/lib/domain/memoryTool.ts:13-17` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface MemoryOpLine
@@ -75,7 +73,7 @@ One op of an `apply_memory_ops` call: `marker` (`+`, `~`, `−`, `write_doc`, `d
 
 <a id="interface-memoryToolView"></a>
 
-**`memoryToolView`** · `src/frontend/lib/domain/memoryTool.ts:51-70` · function · ×1 files · ×1 uses
+**`memoryToolView`** · `src/frontend/lib/domain/memoryTool.ts:49-68` · function · ×1 files · ×1 uses
 
 ```ts
 export function memoryToolView(name: string, args: unknown): MemoryToolView | null
@@ -85,7 +83,7 @@ The summary and op lines of a memory tool call; null for another tool or argumen
 
 <a id="interface-MemoryToolKind"></a>
 
-**`MemoryToolKind`** · `src/frontend/lib/domain/memoryTool.ts:12` · type · ×0 files · ×0 uses
+**`MemoryToolKind`** · `src/frontend/lib/domain/memoryTool.ts:10` · type · ×0 files · ×0 uses
 
 ```ts
 export type MemoryToolKind
@@ -93,7 +91,7 @@ export type MemoryToolKind
 
 <a id="interface-MemoryToolView"></a>
 
-**`MemoryToolView`** · `src/frontend/lib/domain/memoryTool.ts:21-25` · interface · ×0 files · ×0 uses
+**`MemoryToolView`** · `src/frontend/lib/domain/memoryTool.ts:19-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface MemoryToolView
@@ -101,7 +99,7 @@ export interface MemoryToolView
 
 <a id="interface-memoryToolKind"></a>
 
-**`memoryToolKind`** · `src/frontend/lib/domain/memoryTool.ts:30-33` · function · ×0 files · ×0 uses
+**`memoryToolKind`** · `src/frontend/lib/domain/memoryTool.ts:28-31` · function · ×0 files · ×0 uses
 
 ```ts
 export function memoryToolKind(name: string): MemoryToolKind | null

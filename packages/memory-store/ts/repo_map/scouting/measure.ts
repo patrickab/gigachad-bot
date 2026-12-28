@@ -1,14 +1,4 @@
-/**
- * Measure: how many Repomix tokens each of the given files is, and whether a path lies in a run's scope.
- *
- * - Consumes the `repomix` command (child process)
- * - Provides the `Measurement` that ./split.ts groups (shapes in ./types.ts) and `isInScope`
- * - The spawn passes `env: process.env`: without it Bun resolves `repomix` from the PATH the process started with
- * - Every Repomix call passes `--output` into the work directory: without it Repomix writes `repomix-output.xml`
- *   into the repository
- * - A file above MAX_FILE_TOKENS (a notebook with its outputs, a dump) is `tooLarge`: a scout could not read it whole
- * - Repomix silently leaves out what it does not pack (missing, binary, ignored); such a candidate is `skipped`
- */
+/** Measures the Repomix token count of each file, and tells whether a path lies in a run's scope. */
 import { join } from "node:path";
 import type { Measurement, SizedFile } from "./types.ts";
 
@@ -21,6 +11,7 @@ const EMPTY_TREE_LINE = "No files found.";
 /** `<indent><├── or └── ><name> (<count> tokens)`; the indent is 4 columns per level of `│` and spaces. */
 const TREE_LINE = /^(?<indent>[│ ]*)[├└]── (?<name>.+) \((?<count>[\d,]+) tokens?\)$/;
 const MEASURE_OUTPUT_FILE = "measure-output.xml";
+// A larger file (a notebook with its outputs, a dump) is more than a scout can read whole
 export const MAX_FILE_TOKENS = 100_000;
 
 /** Whether `path` is one of `scope` or lies below one; an empty scope holds everything. */
@@ -33,7 +24,6 @@ function byCodeUnit(left: string, right: string): number {
   return left < right ? -1 : 1;
 }
 
-/** Pure: the files of Repomix's token count tree with their counts. */
 export function parseTokenCountTree(output: string): SizedFile[] {
   const lines = output.replace(ANSI_ESCAPE, "").split("\n").map((line) => line.replace(/\r/g, "").trimEnd());
   const headerIndex = lines.findIndex((line) => line.endsWith(TREE_HEADER));
@@ -61,7 +51,6 @@ export function parseTokenCountTree(output: string): SizedFile[] {
   return files;
 }
 
-/** Runs Repomix over exactly `candidatePaths`; a candidate absent from the tree is `skipped`. */
 export async function measureTokens(
   repositoryDir: string,
   candidatePaths: readonly string[],
@@ -76,6 +65,7 @@ export async function measureTokens(
   if (unrequested.length > 0) {
     throw new Error(`Repomix measured files that were not asked for: ${unrequested.map((file) => file.path).join(", ")}`);
   }
+  // Repomix silently leaves out what it does not pack (missing, binary, ignored)
   const measuredPaths = new Set(measured.map((file) => file.path));
   const sorted = measured.sort((left, right) => byCodeUnit(left.path, right.path));
   const files = sorted.filter((file) => file.tokens <= MAX_FILE_TOKENS);
@@ -84,8 +74,8 @@ export async function measureTokens(
   return { files, skipped, tooLarge };
 }
 
-/** Repomix's stdout for the token count tree of `paths`; throws with its stderr on a non-zero exit. */
 async function runTokenCountTree(repositoryDir: string, paths: readonly string[], workDirectory: string): Promise<string> {
+  // Without --output, Repomix writes `repomix-output.xml` into the repository
   const outputFile = join(workDirectory, MEASURE_OUTPUT_FILE);
   const repomix = Bun.spawn(["repomix", "--stdin", "--no-files", "--token-count-tree", "--output", outputFile], {
     cwd: repositoryDir,

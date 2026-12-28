@@ -38,14 +38,16 @@ Facts:
 - [`packages/memory-store/ts/repo_map/notes/interfaces.ts`](../notes/interfaces.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/render/pages.ts`](../render/pages.ts.md)
+- [`packages/memory-store/ts/repo_map/test-setups.ts`](../test-setups.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`languageOf`](#interface-languageOf) | function | ×4 | ×5 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` |
-| [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×2 | ×9 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
-| [`LanguageId`](types.ts.md#interface-LanguageId) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`languageOf`](#interface-languageOf) | function | ×5 | ×6 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` |
+| [`FileAnalysis`](types.ts.md#interface-FileAnalysis) | re-export | ×3 | ×16 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`LanguageId`](types.ts.md#interface-LanguageId) | re-export | ×2 | ×2 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
+| [`ImportRecord`](types.ts.md#interface-ImportRecord) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`NameUse`](types.ts.md#interface-NameUse) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`ParseOutcome`](types.ts.md#interface-ParseOutcome) | re-export | ×1 | ×1 | from packages/memory-store/ts/repo_map/analysis/types.ts | `packages/memory-store/ts/repo_map/analysis/index.ts:12` |
 | [`analyseFiles`](#interface-analyseFiles) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/index.ts:20-34` |
@@ -53,7 +55,7 @@ Facts:
 
 <a id="interface-languageOf"></a>
 
-**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` · function · ×4 files · ×5 uses
+**`languageOf`** · `packages/memory-store/ts/repo_map/analysis/index.ts:14-16` · function · ×5 files · ×6 uses
 
 ```ts
 export function languageOf(path: string): LanguageSupport
@@ -61,15 +63,21 @@ export function languageOf(path: string): LanguageSupport
 
 <a id="interface-FileAnalysis"></a>
 
-**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×9 uses
+**`FileAnalysis`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×3 files · ×16 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-FileAnalysis)
 
 <a id="interface-LanguageId"></a>
 
-**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
+**`LanguageId`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×2 files · ×2 uses
 
 Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-LanguageId)
+
+<a id="interface-ImportRecord"></a>
+
+**`ImportRecord`** · `packages/memory-store/ts/repo_map/analysis/index.ts:12` · re-export · ×1 files · ×1 uses
+
+Defined in [`packages/memory-store/ts/repo_map/analysis/types.ts`](types.ts.md#interface-ImportRecord)
 
 <a id="interface-NameUse"></a>
 

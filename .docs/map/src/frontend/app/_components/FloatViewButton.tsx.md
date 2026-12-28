@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/FloatViewButton.tsx`
 
-?
+The buttons that take what a tab shows out into a floating window.
 
 ## Directory
 
@@ -26,29 +26,27 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×5 | Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:22-56` |
-| [`FloatWorkbenchButton`](#interface-FloatWorkbenchButton) | function | ×1 | ×1 | Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then… | `src/frontend/app/_components/FloatViewButton.tsx:59-64` |
+| [`FloatViewButton`](#interface-FloatViewButton) | function | ×1 | ×5 | Move what the tab shows into a floating window, by a click or by dragging the button out. | `src/frontend/app/_components/FloatViewButton.tsx:21-55` |
+| [`FloatWorkbenchButton`](#interface-FloatWorkbenchButton) | function | ×1 | ×1 | Move the workbench's document into a floating window, by a click or by dragging the button out; the chat then fills the… | `src/frontend/app/_components/FloatViewButton.tsx:58-63` |
 
 <a id="interface-FloatViewButton"></a>
 
-**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:22-56` · function · ×1 files · ×5 uses
+**`FloatViewButton`** · `src/frontend/app/_components/FloatViewButton.tsx:21-55` · function · ×1 files · ×5 uses
 
 ```tsx
 export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string })
 ```
 
-Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out.
-
-- A tab opened for it closes, which shows the tab it was opened over again; views docked in it float too
-- Any other tab shows its chat again
-- Unsaved text is stored first, as the window reads the stored one; when that fails, or the tab shows something else by then, nothing moves
+Move what the tab shows into a floating window, by a click or by dragging the button out.
+- A tab opened for it closes and its docked views float too, any other tab shows its chat again
+- Unsaved text is stored first: nothing moves when that fails, or the tab shows something else by then
 
 <a id="interface-FloatWorkbenchButton"></a>
 
-**`FloatWorkbenchButton`** · `src/frontend/app/_components/FloatViewButton.tsx:59-64` · function · ×1 files · ×1 uses
+**`FloatWorkbenchButton`** · `src/frontend/app/_components/FloatViewButton.tsx:58-63` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FloatWorkbenchButton({ path, projectSlug }: { path: string; projectSlug: string | null })
 ```
 
-Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then fills the tab.
+Move the workbench's document into a floating window, by a click or by dragging the button out; the chat then fills the tab.

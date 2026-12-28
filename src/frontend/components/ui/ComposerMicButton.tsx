@@ -1,22 +1,15 @@
-// The composer's dictation button with its live transcript, and the class of the action row's round buttons.
-// Apart from `Composer` because the phone composer uses it without the draft editor, whose CodeMirror a phone never needs.
+// The composer's dictation button with its live transcript, usable without loading the draft editor.
 "use client"
 
 import { Loader2, Mic, Square } from "lucide-react"
 import { useSpeechInput } from "@/hooks/useSpeechInput"
 import { cn } from "@/lib/utils"
 
-/** Round icon button of the composer's action row, e.g. its "+" and tools menus. */
 export const COMPOSER_ICON_BUTTON = "rounded-full p-1.5 text-ink-faint transition-colors hover:bg-hover hover:text-ink disabled:opacity-30"
 
 /**
- * Dictation toggle that writes into `value`.
- *
- * - Mic starts recording, the button turns into stop
- * - While recording, a panel above the composer card streams the transcript, settled words normal and tentative ones faint; nothing enters `value` yet
- * - `disabled` blocks starting only: a running recording can always be stopped
- * - Stop transcribes the last segment and appends the whole transcript to `value`
- * - The panel is positioned against the card, whose class is `relative`
+ * Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
+ * to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
  */
 export function ComposerMicButton({ value, onValueChange, disabled }: { value: string; onValueChange: (value: string) => void; disabled?: boolean }) {
   const { isListening, isTranscribing, preview, toggleListening } = useSpeechInput(value, onValueChange)

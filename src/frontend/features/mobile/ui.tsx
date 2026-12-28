@@ -1,8 +1,5 @@
-// The phone UI's shared parts (contract mobile-ui): bottom sheet, sheet rows, choice sheet and header picker, section headings,
-// segmented views and buttons, and what screens share to mark themselves in the performance records (`lib/perf`).
-// - Every control is a touch target of at least 44 px (`min-h-11`)
-// - `BottomSheet` renders into `document.body`: a screen's scrolling body never clips it. Escape, the backdrop, the close
-//   button and a pull on its header close it; focus moves in on open and back on close
+// The phone UI's shared parts: sheets, pickers, rows, buttons and the performance marks of screens. Controls are touch targets
+// of at least 44 px.
 "use client"
 
 import Link from "next/link"
@@ -14,24 +11,22 @@ import { liveThread } from "@/lib/client"
 import { cancelInteraction, interactionPainted, showSurface, startInteraction, type Surface } from "@/lib/perf"
 import { cn } from "@/lib/utils"
 
-/** How far (px) a pull on the header must go to close the sheet. */
 const CLOSE_PULL_PX = 90
 
 export const PRIMARY_BUTTON = "button-primary flex min-h-11 items-center justify-center gap-2 rounded-full px-5 text-sm font-medium active:opacity-80 disabled:opacity-40"
 export const QUIET_BUTTON = "flex min-h-11 items-center justify-center gap-2 rounded-full border border-divider px-4 text-sm text-ink active:bg-hover disabled:opacity-40"
 export const ICON_BUTTON = "flex h-11 w-11 shrink-0 items-center justify-center rounded-full text-ink-subtle active:bg-hover disabled:opacity-40"
-/** 16 px text: iOS zooms into smaller inputs on focus */
+// 16 px text: iOS zooms into smaller inputs on focus
 export const FIELD = "w-full rounded-xl border border-divider bg-surface px-3.5 py-2.5 text-base text-ink outline-none placeholder:text-ink-faint focus:border-divider-strong"
 
 const subscribeToNothing = () => () => {}
 
-/** Report what a screen shows, with the `count` of what it lists; once `isReady` its content is painted, which ends `app_load`. */
+/** Records what a screen shows, `count` being what it lists; `isReady` once that content is painted. */
 export function useShownSurface(surface: Surface, { count, isReady }: { count?: number; isReady: boolean }) {
   useEffect(() => showSurface(surface, count), [surface, count])
   useEffect(() => { if (isReady) interactionPainted("app_load", "ready", { count }) }, [isReady, count])
 }
 
-/** A file's content is painted: the end of its opening, or of the app's load. A failed load drops the opening. */
 export function useFilePainted(isPainted: boolean, hasFailed = false) {
   useEffect(() => {
     if (hasFailed) cancelInteraction("open_file")
@@ -43,16 +38,13 @@ export function useFilePainted(isPainted: boolean, hasFailed = false) {
   }, [isPainted])
 }
 
-/** Call at the tap on a session's row: a thread whose transcript is loaded is returned to, another one is opened. */
+/** Records the opening of a session; call at the tap on its row. */
 export function startSessionOpening(threadId: string) {
   const { isLoaded } = liveThread(threadId).store.get()
   startInteraction(isLoaded ? "return_session" : "open_session", { key: threadId })
 }
 
-/**
- * Renders `children` in the browser only. The phone's screens read this device's storage (drafts, last picks) and abilities
- * (microphone) in their first render, which the prerendered page cannot know.
- */
+/** Renders `children` in the browser only: phone screens read device storage and abilities in their first render. */
 export function BrowserOnly({ children }: { children: ReactNode }) {
   const isBrowser = useSyncExternalStore(subscribeToNothing, () => true, () => false)
   return isBrowser ? children : null
@@ -63,7 +55,7 @@ export function BottomSheet({ title, isOpen, onClose, children, footer }: {
   isOpen: boolean
   onClose: () => void
   children: ReactNode
-  /** Stays below the scrolling content, e.g. the sheet's one action. */
+  /** Stays below the scrolling content. */
   footer?: ReactNode
 }) {
   return isOpen ? <OpenSheet title={title} onClose={onClose} footer={footer}>{children}</OpenSheet> : null
@@ -124,7 +116,7 @@ function OpenSheet({ title, onClose, children, footer }: { title: string; onClos
 
 export interface RowIssue {
   text: string
-  /** A control that settles the issue, beside its text. */
+  /** A control that settles the issue. */
   action?: ReactNode
 }
 
@@ -135,17 +127,13 @@ export function IssueLine({ text, action }: RowIssue) {
   </div>
 }
 
-/**
- * One action or choice of a sheet. The issues lie beside the button, as a button must not hold their controls; its
- * press area (`after:`) spans them all the same, below the controls.
- */
+// The issues lie beside the button, as a button must not hold their controls; its `after:` press area spans them
 export function SheetRow({ icon: Icon, label, detail, isProse = false, issues = [], selected, danger = false, disabled, onClick, trailing }: {
   icon?: LucideIcon
   label: string
   detail?: string
-  /** The detail is text to read, not a path: it wraps instead of being cut to one line. */
+  /** The detail is text to read, not a path: it wraps. */
   isProse?: boolean
-  /** What does not work with this choice, each shown whole. */
   issues?: readonly RowIssue[]
   /** For a choice: whether it is the current one. */
   selected?: boolean
@@ -180,7 +168,6 @@ export interface Choice {
   disabled?: boolean
 }
 
-/** From this many choices on, the sheet offers a search. */
 const SEARCHABLE_COUNT = 8
 
 /** The choices of one setting in a sheet; a pick closes it. */
@@ -206,7 +193,7 @@ export function ChoiceSheet({ label, choices, value, isOpen, onChange, onClose }
   )
 }
 
-/** The choice a whole screen is about, in its header (`MobileScreen`'s `actions`); a tap opens the choices in a sheet. */
+/** The choice a whole screen is about, for its header. */
 export function HeaderPicker({ label, choices, current, onChange }: { label: string; choices: readonly Choice[]; current: Choice; onChange: (value: string) => void }) {
   const [isOpen, setOpen] = useState(false)
   return <>
@@ -217,7 +204,6 @@ export function HeaderPicker({ label, choices, current, onChange }: { label: str
   </>
 }
 
-/** A list row leading to another screen. */
 export function LinkRow({ href, onClick, icon: Icon, label, detail, trailing }: {
   href: string
   onClick?: () => void

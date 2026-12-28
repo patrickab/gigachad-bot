@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/factory/factoryPaths.ts`
 
-The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed and…
+The `path` of a factory entry's page: which record or node, of which repository, and the thread it is changed from. The…
 
 ## Directory
 

@@ -43,18 +43,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BtwThread`](#interface-BtwThread) | interface | ×2 | ×3 |  | `src/frontend/features/pi/btw.ts:16-24` |
-| [`parseSideQuestion`](#interface-parseSideQuestion) | function | ×2 | ×2 | The question of a `/btw &lt;question>` command; null for any other text, also the extension's `/btw-*` commands. | `src/frontend/features/pi/btw.ts:39-41` |
-| [`sideQuestionText`](#interface-sideQuestionText) | function | ×2 | ×3 |  | `src/frontend/features/pi/btw.ts:43-45` |
-| [`sideQuestionThread`](#interface-sideQuestionThread) | function | ×2 | ×2 | A side-question fork as the panel shows it; null while it has nothing to show. | `src/frontend/features/pi/btw.ts:81-104` |
-| [`isBtwCommand`](#interface-isBtwCommand) | function | ×1 | ×1 |  | `src/frontend/features/pi/btw.ts:29-31` |
-| [`BtwFollowUp`](#interface-BtwFollowUp) | interface | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:14` |
-| [`BtwStatus`](#interface-BtwStatus) | type | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:12` |
-| [`SIDE_QUESTION_PREFIX`](#interface-SIDE_QUESTION_PREFIX) | constant | ×0 | ×0 | Opens every side question and follow-up sent to a fork: marks it as one and keeps the fork from acting. | `src/frontend/features/pi/btw.ts:34` |
+| [`BtwThread`](#interface-BtwThread) | interface | ×2 | ×2 |  | `src/frontend/features/pi/btw.ts:8-16` |
+| [`parseSideQuestion`](#interface-parseSideQuestion) | function | ×2 | ×2 | The question of a `/btw &lt;question>` command; null for any other text, also the extension's `/btw-*` commands. | `src/frontend/features/pi/btw.ts:31-33` |
+| [`sideQuestionText`](#interface-sideQuestionText) | function | ×2 | ×3 |  | `src/frontend/features/pi/btw.ts:35-37` |
+| [`sideQuestionThread`](#interface-sideQuestionThread) | function | ×2 | ×2 | A side-question fork as the panel shows it; null while it has nothing to show. | `src/frontend/features/pi/btw.ts:72-95` |
+| [`isBtwCommand`](#interface-isBtwCommand) | function | ×1 | ×1 |  | `src/frontend/features/pi/btw.ts:21-23` |
+| [`BtwFollowUp`](#interface-BtwFollowUp) | interface | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:6` |
+| [`BtwStatus`](#interface-BtwStatus) | type | ×0 | ×0 |  | `src/frontend/features/pi/btw.ts:4` |
+| [`SIDE_QUESTION_PREFIX`](#interface-SIDE_QUESTION_PREFIX) | constant | ×0 | ×0 | Opens every side question and follow-up sent to a fork: marks it as one and keeps the fork from acting. | `src/frontend/features/pi/btw.ts:26` |
 
 <a id="interface-BtwThread"></a>
 
-**`BtwThread`** · `src/frontend/features/pi/btw.ts:16-24` · interface · ×2 files · ×3 uses
+**`BtwThread`** · `src/frontend/features/pi/btw.ts:8-16` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface BtwThread
@@ -62,7 +62,7 @@ export interface BtwThread
 
 <a id="interface-parseSideQuestion"></a>
 
-**`parseSideQuestion`** · `src/frontend/features/pi/btw.ts:39-41` · function · ×2 files · ×2 uses
+**`parseSideQuestion`** · `src/frontend/features/pi/btw.ts:31-33` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseSideQuestion(text: string): string | null
@@ -72,7 +72,7 @@ The question of a `/btw <question>` command; null for any other text, also the e
 
 <a id="interface-sideQuestionText"></a>
 
-**`sideQuestionText`** · `src/frontend/features/pi/btw.ts:43-45` · function · ×2 files · ×3 uses
+**`sideQuestionText`** · `src/frontend/features/pi/btw.ts:35-37` · function · ×2 files · ×3 uses
 
 ```ts
 export function sideQuestionText(question: string): string
@@ -80,7 +80,7 @@ export function sideQuestionText(question: string): string
 
 <a id="interface-sideQuestionThread"></a>
 
-**`sideQuestionThread`** · `src/frontend/features/pi/btw.ts:81-104` · function · ×2 files · ×2 uses
+**`sideQuestionThread`** · `src/frontend/features/pi/btw.ts:72-95` · function · ×2 files · ×2 uses
 
 ```ts
 export function sideQuestionThread(
@@ -90,12 +90,11 @@ export function sideQuestionThread(
 
 A side-question fork as the panel shows it; null while it has nothing to show.
 
-- `askedQuestion` stands in while the transcript holds no exchange yet (just asked, not read yet)
-- `failure` (the ask or a follow-up was refused) marks the newest exchange as failed
+`askedQuestion` stands in while the transcript holds no exchange yet, `failure` marks the newest exchange as failed.
 
 <a id="interface-isBtwCommand"></a>
 
-**`isBtwCommand`** · `src/frontend/features/pi/btw.ts:29-31` · function · ×1 files · ×1 uses
+**`isBtwCommand`** · `src/frontend/features/pi/btw.ts:21-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function isBtwCommand(text: string): boolean
@@ -103,7 +102,7 @@ export function isBtwCommand(text: string): boolean
 
 <a id="interface-BtwFollowUp"></a>
 
-**`BtwFollowUp`** · `src/frontend/features/pi/btw.ts:14` · interface · ×0 files · ×0 uses
+**`BtwFollowUp`** · `src/frontend/features/pi/btw.ts:6` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface BtwFollowUp
@@ -111,7 +110,7 @@ export interface BtwFollowUp
 
 <a id="interface-BtwStatus"></a>
 
-**`BtwStatus`** · `src/frontend/features/pi/btw.ts:12` · type · ×0 files · ×0 uses
+**`BtwStatus`** · `src/frontend/features/pi/btw.ts:4` · type · ×0 files · ×0 uses
 
 ```ts
 export type BtwStatus
@@ -119,7 +118,7 @@ export type BtwStatus
 
 <a id="interface-SIDE_QUESTION_PREFIX"></a>
 
-**`SIDE_QUESTION_PREFIX`** · `src/frontend/features/pi/btw.ts:34` · constant · ×0 files · ×0 uses
+**`SIDE_QUESTION_PREFIX`** · `src/frontend/features/pi/btw.ts:26` · constant · ×0 files · ×0 uses
 
 ```ts
 export const SIDE_QUESTION_PREFIX

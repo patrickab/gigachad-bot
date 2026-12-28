@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. One refused for its limit is repeated once as `desk` says, and… | `packages/completion-bridge/src/pi/completions.ts:81-129` |
+| [`runCompletion`](#interface-runCompletion) | function | ×1 | ×1 | Run one chat completion on the model the request names. One refused for its limit is repeated once as `desk` says, and… | `packages/completion-bridge/src/pi/completions.ts:74-122` |
 
 <a id="interface-runCompletion"></a>
 
-**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:81-129` · function · ×1 files · ×1 uses
+**`runCompletion`** · `packages/completion-bridge/src/pi/completions.ts:74-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runCompletion(

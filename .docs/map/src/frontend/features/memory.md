@@ -26,9 +26,9 @@ The app's shell registers the view that `snapMemoryView.tsx` defines, which load
 | Name                                                   | Description |
 | ------------------------------------------------------ | --- |
 | [`EditableText.tsx`](memory/EditableText.tsx.md)       | Text in the Memory window that becomes an input on click and saves in place. |
-| [`MemoryLibrary.tsx`](memory/MemoryLibrary.tsx.md)     | A memory-store plugin as a library: the overview of its topics, one per line, a topic with subtopics as a section… |
+| [`MemoryLibrary.tsx`](memory/MemoryLibrary.tsx.md)     | A memory-store plugin as a library: an overview of its topics, and one topic as a page to edit. A source that takes no… |
 | [`memoryUtils.ts`](memory/memoryUtils.ts.md)           | Pure helpers for the Memory window's topic tree and facts: flattening, naming, inserting and sorting. |
-| [`snapMemoryView.tsx`](memory/snapMemoryView.tsx.md)   | The adapter that makes a memory-store plugin a tool of the left sidebar, and the user's memory, the first of them. |
+| [`snapMemoryView.tsx`](memory/snapMemoryView.tsx.md)   | Makes a memory-store plugin, whose content reads as topics with facts, a tool of the left sidebar, and the user's… |
 | [`useMemoryLibrary.ts`](memory/useMemoryLibrary.ts.md) | State of the Memory window: reads topics and facts and writes the user's hand edits back in order. |
 
 ## Imports from

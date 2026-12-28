@@ -44,34 +44,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isArchitecturePath`](#interface-isArchitecturePath) | constant | ×8 | ×11 | Any `.c4` source in a project's workspace, nested folders included: `graph/&lt;slug>/backend/api.c4`. | `src/frontend/lib/domain/architecturePaths.ts:6` |
-| [`architectureSlug`](#interface-architectureSlug) | constant | ×7 | ×7 | `graph/&lt;slug>/backend/api.c4` -> `&lt;slug>`. | `src/frontend/lib/domain/architecturePaths.ts:8` |
-| [`architectureSource`](#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:10` |
-| [`defaultArchitectureEntry`](#interface-defaultArchitectureEntry) | constant | ×2 | ×3 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:12-13` |
+| [`isArchitecturePath`](#interface-isArchitecturePath) | constant | ×8 | ×11 |  | `src/frontend/lib/domain/architecturePaths.ts:4` |
+| [`architectureSlug`](#interface-architectureSlug) | constant | ×7 | ×7 |  | `src/frontend/lib/domain/architecturePaths.ts:5` |
+| [`architectureSource`](#interface-architectureSource) | constant | ×6 | ×6 | `graph/&lt;slug>/backend/api.c4` -> `backend/api.c4`, the path inside the workspace. | `src/frontend/lib/domain/architecturePaths.ts:7` |
+| [`defaultArchitectureEntry`](#interface-defaultArchitectureEntry) | constant | ×2 | ×3 | The entry a window opens without a file: the first system, else the first entry that has a view. | `src/frontend/lib/domain/architecturePaths.ts:9-10` |
 
 <a id="interface-isArchitecturePath"></a>
 
-**`isArchitecturePath`** · `src/frontend/lib/domain/architecturePaths.ts:6` · constant · ×8 files · ×11 uses
+**`isArchitecturePath`** · `src/frontend/lib/domain/architecturePaths.ts:4` · constant · ×8 files · ×11 uses
 
 ```ts
 export const isArchitecturePath
 ```
 
-Any `.c4` source in a project's workspace, nested folders included: `graph/<slug>/backend/api.c4`.
-
 <a id="interface-architectureSlug"></a>
 
-**`architectureSlug`** · `src/frontend/lib/domain/architecturePaths.ts:8` · constant · ×7 files · ×7 uses
+**`architectureSlug`** · `src/frontend/lib/domain/architecturePaths.ts:5` · constant · ×7 files · ×7 uses
 
 ```ts
 export const architectureSlug
 ```
 
-`graph/<slug>/backend/api.c4` -> `<slug>`.
-
 <a id="interface-architectureSource"></a>
 
-**`architectureSource`** · `src/frontend/lib/domain/architecturePaths.ts:10` · constant · ×6 files · ×6 uses
+**`architectureSource`** · `src/frontend/lib/domain/architecturePaths.ts:7` · constant · ×6 files · ×6 uses
 
 ```ts
 export const architectureSource
@@ -81,7 +77,7 @@ export const architectureSource
 
 <a id="interface-defaultArchitectureEntry"></a>
 
-**`defaultArchitectureEntry`** · `src/frontend/lib/domain/architecturePaths.ts:12-13` · constant · ×2 files · ×3 uses
+**`defaultArchitectureEntry`** · `src/frontend/lib/domain/architecturePaths.ts:9-10` · constant · ×2 files · ×3 uses
 
 ```ts
 export const defaultArchitectureEntry

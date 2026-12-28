@@ -1,6 +1,3 @@
-// The marketplace catalogues against git repositories made here: what they list, when a version changes, what `load`
-// delivers to the real library, what is refused, and the cached copy.
-// The `git` found first on PATH is a script that leads https://github.com/ to a local folder, so nothing leaves the machine.
 import { afterAll, afterEach, beforeEach, expect, setSystemTime, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { chmod, mkdir, mkdtemp, readFile, realpath, rename, rm, symlink, writeFile } from "node:fs/promises";
@@ -24,6 +21,7 @@ let world: string;
 
 beforeEach(async () => {
   world = await realpath(await mkdtemp(join(tmpdir(), "marketplaces-test-")));
+  // The `git` first on PATH leads https://github.com/ to a local folder, so nothing leaves the machine.
   const script = `#!/bin/sh
 GIT_ALLOW_PROTOCOL=file exec "${REAL_GIT}" -c "url.file://${world}/github/.insteadOf=https://github.com/" "$@"
 `;
@@ -56,7 +54,7 @@ function git(folder: string, ...args: string[]): string {
   return result.stdout.toString().trim();
 }
 
-/** Commits `files` on top of what the repository holds, which is made when missing; answers the commit. */
+/** Commits `files`, creating the repository when missing; answers the commit. */
 async function commit(repository: string, files: Files): Promise<string> {
   const folder = join(world, "github", repository);
   await writeFiles(folder, files);
@@ -77,7 +75,6 @@ function skill(name: string, description = `Does ${name}`): string {
   return `---\nname: ${name}\ndescription: ${description}\n---\nSteps of ${name}.\n`;
 }
 
-/** A plugin folder with a manifest and one skill. */
 function pluginFiles(folder: string, name: string): Files {
   return {
     [`${folder}/.claude-plugin/plugin.json`]: JSON.stringify({ name, description: `${name} of its own` }),
@@ -393,6 +390,21 @@ test("a source is asked again only after an hour", async () => {
   expect(await plugins.entries()).toHaveLength(1);
   setSystemTime(Date.now() + TWO_HOURS_MS);
   expect(await plugins.entries()).toHaveLength(2);
+});
+
+test("an old copy that is used again survives a clean-up that runs before its state is written", async () => {
+  const head = await commit(OFFICIAL, marketplace({ name: "legal", source: "./legal" }));
+  await officialPlugins().entries();
+  setSystemTime(Date.now() + TWO_HOURS_MS);
+  await officialPlugins().entries();
+  const cache = join(world, "cache/claude-plugins-official");
+  // Without the state the other reader does not know that the copy is in use.
+  await rm(join(cache, "state.json"));
+  await commit(OFFICIAL, marketplace({ name: "sales", source: "./sales" }));
+
+  await officialPlugins().entries();
+
+  expect(existsSync(join(cache, head))).toBe(true);
 });
 
 test("several users of one cache directory read a source for the first time at once", async () => {

@@ -1,21 +1,16 @@
-// Asks an MCP server who it is and whether it needs a login. Internal.
-// - Lists the tools too: some servers let everyone connect and ask for the login only then
-// - The MCP SDK is imported at the first question: loading it takes longer than loading this whole entry
-// Works with `connectorKinds.ts`, which decides when to ask and remembers the answer, and `connectorAt.ts`, which finds out
-// from the refusal how to sign in.
+// Asks an MCP server who it is and whether it needs a login.
 import type { Implementation } from "@modelcontextprotocol/sdk/types.js";
 import { EngineError } from "../contract";
 
-const QUESTION_LIMIT_MS = 10_000;
+export const QUESTION_LIMIT_MS = 10_000;
 const UNAUTHORIZED = 401;
 const CLIENT_INFO = { name: "harness-bridge", version: "1" };
 
 type HttpServer = { url: string; headers?: Record<string, string> };
 
-/** `refusal`: the 401 a client without a login got, its body already read; null when it needs none. */
+/** `refusal`: the 401 answer, its body already read; null when the server needs no login. */
 type ServerAnswer = { introduction: Implementation | undefined; refusal: Response | null };
 
-/** Whether the server refuses a client without a login. Rejects as `askServer` does. */
 export async function needsSignIn(server: HttpServer, signal?: AbortSignal): Promise<boolean> {
   const { refusal } = await askServer(server, signal);
   return refusal !== null;
@@ -34,6 +29,7 @@ export async function askServer(server: HttpServer, signal?: AbortSignal): Promi
   );
   const { ResultSchema } = await import("@modelcontextprotocol/sdk/types.js");
   signal?.throwIfAborted();
+  // The MCP SDK is imported above, at the first question, so that the package entry stays light.
 
   let refusal: Response | null = null;
   const fetchNotingRefusal = async (url: string | URL, init?: RequestInit) => {
@@ -52,6 +48,7 @@ export async function askServer(server: HttpServer, signal?: AbortSignal): Promi
         fetch: fetchNotingRefusal,
       }),
     );
+    // Some servers let everyone connect and ask for the login only when tools are listed.
     const hasTools = client.getServerCapabilities()?.tools !== undefined;
     if (hasTools) await client.request({ method: "tools/list" }, ResultSchema);
     return { introduction: client.getServerVersion(), refusal: null };

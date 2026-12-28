@@ -1,5 +1,5 @@
 // The zettelkasten's notes and folders as the window shows them, and the changes the user makes to them.
-// - The folder on disk reports no change, so what is shown is read again every few seconds while the page is visible, and right after a change
+// Polled: the folder on disk reports no change.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -18,7 +18,7 @@ const REFRESH_MS = 10_000
 
 const deleteKey = (name: string) => `zettelkasten:${name}`
 
-/** What `read` last answered, read again while `isShown` and when `version` changes; `key` names what it reads. A failure keeps the earlier value of the same key. */
+/** Polls `read` while `isShown`, at once when `version` changes. A failure keeps the earlier value of the same `key`. */
 export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Promise<T>, isShown: boolean, version = 0): { value: T | undefined; error: string | null } {
   const [held, setHeld] = useState<{ key: string; value?: T; error: string | null }>({ key, error: null })
   usePolling(async (signal) => {
@@ -32,28 +32,26 @@ export function useRefreshed<T>(key: string, read: (signal: AbortSignal) => Prom
   return held.key === key ? { value: held.value, error: held.error } : { value: undefined, error: null }
 }
 
-/** The notes of one folder, "" for the unsorted ones. */
 export interface NoteFolder {
+  /** "" for the unsorted notes. */
   name: string
   notes: ZettelkastenEntry[]
 }
 
 export interface ZettelkastenLibrary {
-  /** Every note, undefined until they were read. */
   notes: ZettelkastenEntry[] | undefined
-  /** Those that match the search, undefined until it answered. */
+  /** The notes that match the search. */
   found: ZettelkastenEntry[] | undefined
   folders: string[]
-  /** Raised by every change, to read again what is shown. */
+  /** Raised by every change. */
   version: number
-  /** Why reading or the last change failed. */
   error: string | null
   /** Each change answers whether it worked; a failure is in `error`. */
   createFolder: (name: string) => Promise<boolean>
   renameFolder: (name: string, to: string) => Promise<boolean>
   deleteFolder: (name: string) => Promise<boolean>
   moveNote: (name: string, folder: string) => Promise<boolean>
-  /** Replaces the note's file; a failure is thrown, for the editor to show beside the text. */
+  /** Unlike the other changes, throws a failure. */
   editNote: (name: string, source: string, replaced: string) => Promise<void>
   /** Deletes once the time to undo it is over. */
   deleteNote: (note: ZettelkastenEntry) => void
@@ -63,7 +61,7 @@ export interface ZettelkastenLibrary {
 const changeCount = createStore(0)
 const noteChange = () => changeCount.set(changeCount.get() + 1)
 
-/** Every note and folder, and the notes that match `query`: all of them for "". Reads only while `isShown`. */
+/** `query` "" matches every note. Reads only while `isShown`. */
 export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLibrary {
   const version = useStore(changeCount)
   const [changeError, setChangeError] = useState<string | null>(null)
@@ -109,7 +107,7 @@ export function useZettelkasten(query: string, isShown: boolean): ZettelkastenLi
   }
 }
 
-/** `notes` by folder: the unsorted ones first when there are any, then every folder of `folders` by name. */
+/** The unsorted notes first when there are any, then the folders by name. */
 export function byFolder(notes: readonly ZettelkastenEntry[], folders: readonly string[]): NoteFolder[] {
   // A folder made since `folders` was read already has notes
   const names = [...new Set([...folders, ...notes.map(({ folder }) => folder)])].filter(Boolean).sort((a, b) => a.localeCompare(b))

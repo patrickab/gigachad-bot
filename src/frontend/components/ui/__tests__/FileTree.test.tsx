@@ -43,6 +43,23 @@ describe("FileTree childLimit", () => {
   })
 })
 
+describe("FileTree create form", () => {
+  afterEach(cleanup)
+
+  it("puts the focus into the name once the last choice is made", () => {
+    const template = { label: "Template", options: ["Blank", "Letter"], initial: "Blank", floating: true }
+    const choice = { label: "File type", options: ["Markdown", "LaTeX"], initial: "Markdown", floating: true, then: { LaTeX: template } }
+    render(<FileTree items={[]} controller={controller} label="Files" create={{ label: "New file", placeholder: "File name", choice, onSubmit: async () => {} }} />)
+    fireEvent.click(screen.getByRole("button", { name: "New file" }))
+
+    fireEvent.click(screen.getByRole("option", { name: "LaTeX" }))
+    expect(screen.getByPlaceholderText("File name")).not.toHaveFocus()
+    fireEvent.click(screen.getByRole("option", { name: "Letter" }))
+    expect(screen.queryByRole("dialog")).toBeNull()
+    expect(screen.getByPlaceholderText("File name")).toHaveFocus()
+  })
+})
+
 describe("FileTree row actions", () => {
   afterEach(cleanup)
 

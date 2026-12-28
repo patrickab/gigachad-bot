@@ -1,4 +1,3 @@
-// Copy and Save of a visual (`VisualActions`): only on outputs, nothing stored before Save, and where a saved one goes.
 import { fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { VisualActions, visualFileName, VisualOutputs, type Visual } from "@/components/content/VisualActions"
@@ -51,6 +50,19 @@ it("keeps the form open and says so when the name is taken", async () => {
 
   expect(await screen.findByText("This name is taken")).toBeInTheDocument()
   expect(screen.getByRole("textbox", { name: "Name" })).toBeInTheDocument()
+})
+
+it("shows a failed copy as failed, until the next one works", async () => {
+  const copy = vi.fn<Visual["copy"]>().mockRejectedValueOnce(new Error("refused")).mockResolvedValueOnce()
+  render(<VisualOutputs><VisualActions visual={{ ...visual, copy }} /></VisualOutputs>)
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy" }))
+  expect(await screen.findByRole("alert")).toHaveTextContent("Could not copy")
+  expect(screen.queryByRole("button", { name: "Copied" })).toBeNull()
+
+  fireEvent.click(screen.getByRole("button", { name: "Copy failed" }))
+  expect(await screen.findByRole("button", { name: "Copied" })).toBeInTheDocument()
+  expect(screen.queryByRole("alert")).toBeNull()
 })
 
 it("makes a file name of any title", () => {

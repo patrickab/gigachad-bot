@@ -37,36 +37,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PAGE_UNITS`](#interface-PAGE_UNITS) | constant | ×2 | ×3 | Page width in stroke units, so canvas pen widths look the same on a page. | `src/frontend/features/editor/pdf/pdfInk.ts:5` |
-| [`strokesByPage`](#interface-strokesByPage) | function | ×2 | ×3 | Strokes grouped by the PDF page they are anchored to, in first-seen order. Strokes carry page units, points may lie… | `src/frontend/features/editor/pdf/pdfInk.ts:8-16` |
-| [`PageBox`](#interface-PageBox) | interface | ×1 | ×1 |  | `src/frontend/features/editor/pdf/pdfInk.ts:18-21` |
-| [`annotatedFileName`](#interface-annotatedFileName) | function | ×1 | ×1 | Download name of a PDF with its annotations: `notes/paper.pdf` -> `paper-annotated.pdf`. | `src/frontend/features/editor/pdf/pdfInk.ts:51-54` |
-| [`pageAt`](#interface-pageAt) | function | ×1 | ×1 | Page a stroke starting at the pointer belongs to. | `src/frontend/features/editor/pdf/pdfInk.ts:28-42` |
-| [`toPagePoint`](#interface-toPagePoint) | function | ×1 | ×4 | Client point in page units of the page drawn at `rect`. | `src/frontend/features/editor/pdf/pdfInk.ts:45-48` |
+| [`PAGE_UNITS`](#interface-PAGE_UNITS) | constant | ×2 | ×3 | Page width in stroke units, so canvas pen widths look the same on a page | `src/frontend/features/editor/pdf/pdfInk.ts:6` |
+| [`strokesByPage`](#interface-strokesByPage) | function | ×2 | ×3 | By PDF page, in first-seen order. Points may lie outside the page (margin notes). | `src/frontend/features/editor/pdf/pdfInk.ts:9-17` |
+| [`PageBox`](#interface-PageBox) | interface | ×1 | ×1 |  | `src/frontend/features/editor/pdf/pdfInk.ts:19-22` |
+| [`annotatedFileName`](#interface-annotatedFileName) | function | ×1 | ×1 | `notes/paper.pdf` -> `paper-annotated.pdf`. | `src/frontend/features/editor/pdf/pdfInk.ts:51-54` |
+| [`pageAt`](#interface-pageAt) | function | ×1 | ×1 | Page a stroke starting at the pointer belongs to. | `src/frontend/features/editor/pdf/pdfInk.ts:29-43` |
+| [`toPagePoint`](#interface-toPagePoint) | function | ×1 | ×4 |  | `src/frontend/features/editor/pdf/pdfInk.ts:45-48` |
 
 <a id="interface-PAGE_UNITS"></a>
 
-**`PAGE_UNITS`** · `src/frontend/features/editor/pdf/pdfInk.ts:5` · constant · ×2 files · ×3 uses
+**`PAGE_UNITS`** · `src/frontend/features/editor/pdf/pdfInk.ts:6` · constant · ×2 files · ×3 uses
 
 ```ts
 export const PAGE_UNITS
 ```
 
-Page width in stroke units, so canvas pen widths look the same on a page.
+Page width in stroke units, so canvas pen widths look the same on a page
 
 <a id="interface-strokesByPage"></a>
 
-**`strokesByPage`** · `src/frontend/features/editor/pdf/pdfInk.ts:8-16` · function · ×2 files · ×3 uses
+**`strokesByPage`** · `src/frontend/features/editor/pdf/pdfInk.ts:9-17` · function · ×2 files · ×3 uses
 
 ```ts
 export function strokesByPage(strokes: StrokeData[]): Map<number | undefined, StrokeData[]>
 ```
 
-Strokes grouped by the PDF page they are anchored to, in first-seen order. Strokes carry page units, points may lie outside the page (margin notes).
+By PDF page, in first-seen order. Points may lie outside the page (margin notes).
 
 <a id="interface-PageBox"></a>
 
-**`PageBox`** · `src/frontend/features/editor/pdf/pdfInk.ts:18-21` · interface · ×1 files · ×1 uses
+**`PageBox`** · `src/frontend/features/editor/pdf/pdfInk.ts:19-22` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PageBox
@@ -80,11 +80,11 @@ export interface PageBox
 export function annotatedFileName(path: string): string
 ```
 
-Download name of a PDF with its annotations: `notes/paper.pdf` -> `paper-annotated.pdf`.
+`notes/paper.pdf` -> `paper-annotated.pdf`.
 
 <a id="interface-pageAt"></a>
 
-**`pageAt`** · `src/frontend/features/editor/pdf/pdfInk.ts:28-42` · function · ×1 files · ×1 uses
+**`pageAt`** · `src/frontend/features/editor/pdf/pdfInk.ts:29-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function pageAt(pages: PageBox[], clientX: number, clientY: number, insideOnly: boolean): PageBox | null
@@ -102,5 +102,3 @@ Page a stroke starting at the pointer belongs to.
 ```ts
 export function toPagePoint(rect: DOMRect, clientX: number, clientY: number): [number, number]
 ```
-
-Client point in page units of the page drawn at `rect`.

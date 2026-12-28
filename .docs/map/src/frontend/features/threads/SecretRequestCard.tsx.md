@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SecretRequestCard`](#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:18-76` |
+| [`SecretRequestCard`](#interface-SecretRequestCard) | function | ×1 | ×1 |  | `src/frontend/features/threads/SecretRequestCard.tsx:15-73` |
 
 <a id="interface-SecretRequestCard"></a>
 
-**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:18-76` · function · ×1 files · ×1 uses
+**`SecretRequestCard`** · `src/frontend/features/threads/SecretRequestCard.tsx:15-73` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SecretRequestCard({ request, onAnswer, onDecline }: {

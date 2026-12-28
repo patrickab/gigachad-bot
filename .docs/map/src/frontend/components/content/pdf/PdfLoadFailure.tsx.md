@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfLoadFailure`](#interface-PdfLoadFailure) | function | ×2 | ×2 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:18-21` |
+| [`PdfLoadFailure`](#interface-PdfLoadFailure) | function | ×2 | ×2 | `error` is what react-pdf's `onLoadError` got for `url`. | `src/frontend/components/content/pdf/PdfLoadFailure.tsx:17-20` |
 
 <a id="interface-PdfLoadFailure"></a>
 
-**`PdfLoadFailure`** · `src/frontend/components/content/pdf/PdfLoadFailure.tsx:18-21` · function · ×2 files · ×2 uses
+**`PdfLoadFailure`** · `src/frontend/components/content/pdf/PdfLoadFailure.tsx:17-20` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PdfLoadFailure({ url, error }: { url: string; error: Error | null })

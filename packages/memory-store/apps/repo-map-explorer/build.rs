@@ -1,6 +1,5 @@
-// Tauri build step: embeds tauri.conf.json, the capabilities and the icons into the binary, and declares the app's
-// commands so the capabilities grant them like plugin commands (capabilities/default.json for the app's own page,
-// src/main.rs at runtime for the stored server's origin).
+// Tauri's build step: embeds configuration, capabilities and icons into the binary, and declares the app's commands
+// so that a page can call only those a capability grants it.
 fn main() {
     const COMMANDS: &[&str] = &[
         "stored_server_address",

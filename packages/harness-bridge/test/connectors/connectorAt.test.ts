@@ -1,5 +1,3 @@
-// `connectorAt` against local servers: which sign-in it finds behind an address, what it calls the connector, and that it
-// gives up on addresses without an MCP server.
 import { afterEach, expect, spyOn, test } from "bun:test";
 import { connectorAt, parseConnector, type ConnectorSignIn } from "../../src/index";
 
@@ -14,7 +12,7 @@ afterEach(async () => {
 });
 
 type Reply = Response | Promise<Response>;
-/** What the server answers by path; every other path is a 404. */
+/** Answers by path; every other path is a 404. */
 type Paths = Record<string, (request: Request, origin: string) => Reply>;
 
 function startServer(paths: Paths): string {

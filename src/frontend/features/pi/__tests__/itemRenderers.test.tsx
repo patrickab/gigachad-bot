@@ -1,4 +1,3 @@
-// Tests of the cards Pi's custom messages show in a transcript: each reached through its registered renderer, then card by card.
 import { fireEvent, render, renderHook, screen, waitFor } from "@testing-library/react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { renderHarnessItem, type HarnessItem } from "@/features/threads/renderers"

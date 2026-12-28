@@ -1,6 +1,6 @@
 # `src/frontend/features/latex/LatexComments.tsx`
 
-Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by the source lines…
+Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines.
 
 ## Directory
 
@@ -26,11 +26,11 @@ Comments and questions on the built PDF of a LaTeX project: they go to the proje
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexComments`](#interface-LatexComments) | function | ×1 | ×2 |  | `src/frontend/features/latex/LatexComments.tsx:41-92` |
+| [`LatexComments`](#interface-LatexComments) | function | ×1 | ×2 |  | `src/frontend/features/latex/LatexComments.tsx:39-90` |
 
 <a id="interface-LatexComments"></a>
 
-**`LatexComments`** · `src/frontend/features/latex/LatexComments.tsx:41-92` · function · ×1 files · ×2 uses
+**`LatexComments`** · `src/frontend/features/latex/LatexComments.tsx:39-90` · function · ×1 files · ×2 uses
 
 ```tsx
 export function LatexComments({ root, path, showPassage, comments, saveUnsaved, onNotice, children }: {

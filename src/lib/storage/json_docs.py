@@ -1,4 +1,4 @@
-"""JSON documents over a ``DataStore``: one reader with a fallback, one writer in the stored byte format."""
+"""Reads and writes JSON documents in a `DataStore`."""
 
 from __future__ import annotations
 
@@ -15,13 +15,11 @@ JsonValue = dict[str, Any] | list[Any]
 
 
 class JsonDocs:
-    """Read and write JSON values by storage key."""
-
     def __init__(self, store: DataStore) -> None:
         self._store = store
 
     def read(self, key: str, default: object = None) -> Any:  # noqa: ANN401 - untyped until the caller checks it
-        """Parsed JSON at *key*, *default* when it is missing or malformed."""
+        """The JSON at *key*, *default* when it is missing or malformed."""
         try:
             content, _ = self._store.read_bytes(key)
             return load_json(content)
@@ -31,7 +29,7 @@ class JsonDocs:
             return default
 
     def read_many(self, keys: Iterable[str], default: object = None) -> dict[str, Any]:
-        """Parsed JSON of every key in *keys*, read in one round trip, *default* for a missing or malformed one."""
+        """The JSON at each of *keys*, *default* for a missing or malformed one."""
         keys = list(keys)
         stored = self._store.read_many(keys)
         return {key: _parse(stored[key][0], default) if key in stored else default for key in keys}
@@ -39,9 +37,9 @@ class JsonDocs:
     def list_meta(
         self, prefix: str, select: Callable[[str], bool], derive: Callable[[Any], Meta | None], *, require: Sequence[str] = ()
     ) -> dict[str, Meta | None]:
-        """Meta of each file under *prefix* that *select* accepts, in listing order.
+        """Meta of each file under *prefix* whose key *select* accepts, in listing order.
 
-        Missing meta, or meta without one of the fields *require* (stored by code predating that field), is derived and stored back.
+        Meta that is missing or lacks a field of *require* is made from the content by *derive* and stored.
         """
         found = {key: meta for key, meta in self._store.list_meta(prefix).items() if select(key)}
         missing = [key for key, meta in found.items() if meta is None or any(name not in meta for name in require)]
@@ -57,16 +55,18 @@ class JsonDocs:
         return found
 
     def read_with_revision(self, key: str) -> tuple[Any, Revision]:
-        """Parsed JSON at *key* plus its revision. StorageNotFoundError when missing, ValueError when malformed."""
+        """The JSON at *key* and its revision. StorageNotFoundError when missing, ValueError when malformed."""
         content, revision = self._store.read_bytes(key)
         return load_json(content), revision
 
     def write(self, key: str, data: JsonValue, *, expected: Revision | None = None, meta: Meta | None = None) -> Revision:
-        """Store *data* in the shared JSON format with its *meta*, guarded by *expected* when given."""
         return self._store.write_bytes(key, dump_json(data), expected=expected, meta=meta)
 
     def overwrite(self, key: str, data: JsonValue) -> Revision:
-        """Store *data* over the current value of *key*, guarded by the revision read just before."""
+        """Replace whatever *key* holds.
+
+        StorageConflictError when an existing file changes meanwhile; one created meanwhile is overwritten.
+        """
         return overwrite_bytes(self._store, key, dump_json(data))
 
     def apply(
@@ -74,10 +74,9 @@ class JsonDocs:
         meta: Mapping[str, Meta] | None = None, expected: Mapping[str, Revision] | None = None,
         continued: Mapping[str, Revision] | None = None,
     ) -> list[Revision]:
-        """Write (with ``meta[key]`` where given) and delete several documents in one transaction.
+        """Write and delete several documents, all or, when one of the *expected* revisions is stale, nothing.
 
-        - A write or delete is guarded by ``expected[key]`` where given, else the last writer wins
-        - ``continued[key]`` is the revision of the file a write moves to the new *key*, see `DataStore.apply`
+        A key without an expected revision is written or deleted whatever it holds. *continued* is that of `DataStore.apply`.
         """
         expected = expected or {}
         expected_deletes = {key: expected[key] for key in deletes if key in expected}
@@ -103,7 +102,6 @@ class JsonDocs:
 
 
 def _parse(content: bytes, default: object) -> Any:  # noqa: ANN401 - untyped until the caller checks it
-    """*content* parsed as JSON, *default* when it is malformed."""
     try:
         return load_json(content)
     except ValueError:

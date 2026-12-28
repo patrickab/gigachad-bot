@@ -45,29 +45,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`deleteElements`](#interface-deleteElements) | function | ×1 | ×1 | Deleting takes every use of the deleted elements along: their connections and the view entries, views and `extend`… | `src/c4/ops/plan-delete.ts:67-76` |
-| [`pruneDangling`](#interface-pruneDangling) | function | ×1 | ×1 | Takes the uses of the elements a hand edit removed along, as deleting them in the diagram does. An unresolved reference… | `src/c4/ops/plan-delete.ts:112-123` |
+| [`deleteElements`](#interface-deleteElements) | function | ×1 | ×1 |  | `src/c4/ops/plan-delete.ts:57-66` |
+| [`pruneDangling`](#interface-pruneDangling) | function | ×1 | ×1 | Removes the uses of elements a hand edit removed; a changed id counts as removed. An unresolved reference is such a use… | `src/c4/ops/plan-delete.ts:101-112` |
 
 <a id="interface-deleteElements"></a>
 
-**`deleteElements`** · `src/c4/ops/plan-delete.ts:67-76` · function · ×1 files · ×1 uses
+**`deleteElements`** · `src/c4/ops/plan-delete.ts:57-66` · function · ×1 files · ×1 uses
 
 ```ts
 export function deleteElements(c: PlanContext, op: Op<'delete'>): Plan
 ```
 
-Deleting takes every use of the deleted elements along: their connections and the
-view entries, views and `extend` blocks naming them.
-
 <a id="interface-pruneDangling"></a>
 
-**`pruneDangling`** · `src/c4/ops/plan-delete.ts:112-123` · function · ×1 files · ×1 uses
+**`pruneDangling`** · `src/c4/ops/plan-delete.ts:101-112` · function · ×1 files · ×1 uses
 
 ```ts
 export async function pruneDangling(c: PlanContext, op: Op<'pruneDangling'>): Promise<Plan>
 ```
 
-Takes the uses of the elements a hand edit removed along, as deleting them in the diagram does.
-An unresolved reference is such a use when it is written as the full id of a removed element,
-or when the same name in the same file named only removed ones before.
-An element whose id changed counts as removed.
+Removes the uses of elements a hand edit removed; a changed id counts as removed.
+An unresolved reference is such a use when it is a removed element's full id,
+or the same name in the same file named only removed ones before.

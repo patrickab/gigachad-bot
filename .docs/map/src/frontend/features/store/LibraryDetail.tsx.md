@@ -1,6 +1,6 @@
 # `src/frontend/features/store/LibraryDetail.tsx`
 
-The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and…
+The store's detail view of an agent, skill or connector: what it is and brings, with install, update and remove.…
 
 ## Directory
 
@@ -26,14 +26,14 @@ The right side of the store for an agent, a skill or a connector: what it is and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LibraryDetail`](#interface-LibraryDetail) | function | ×1 | ×1 |  | `src/frontend/features/store/LibraryDetail.tsx:47-51` |
-| [`LibraryEntry`](#interface-LibraryEntry) | interface | ×1 | ×3 |  | `src/frontend/features/store/LibraryDetail.tsx:25-27` |
-| [`OWN_CATALOGUE`](#interface-OWN_CATALOGUE) | constant | ×1 | ×1 | The catalogue of the owner's own agents. | `src/frontend/features/store/LibraryDetail.tsx:19` |
-| [`toLibraryEntry`](#interface-toLibraryEntry) | function | ×1 | ×1 |  | `src/frontend/features/store/LibraryDetail.tsx:29-39` |
+| [`LibraryDetail`](#interface-LibraryDetail) | function | ×1 | ×1 |  | `src/frontend/features/store/LibraryDetail.tsx:45-49` |
+| [`LibraryEntry`](#interface-LibraryEntry) | interface | ×1 | ×3 |  | `src/frontend/features/store/LibraryDetail.tsx:23-25` |
+| [`OWN_CATALOGUE`](#interface-OWN_CATALOGUE) | constant | ×1 | ×1 |  | `src/frontend/features/store/LibraryDetail.tsx:16` |
+| [`toLibraryEntry`](#interface-toLibraryEntry) | function | ×1 | ×1 |  | `src/frontend/features/store/LibraryDetail.tsx:27-37` |
 
 <a id="interface-LibraryDetail"></a>
 
-**`LibraryDetail`** · `src/frontend/features/store/LibraryDetail.tsx:47-51` · function · ×1 files · ×1 uses
+**`LibraryDetail`** · `src/frontend/features/store/LibraryDetail.tsx:45-49` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LibraryDetail({ entry, onChanged }: { entry: LibraryEntry; onChanged: () => void })
@@ -41,7 +41,7 @@ export function LibraryDetail({ entry, onChanged }: { entry: LibraryEntry; onCha
 
 <a id="interface-LibraryEntry"></a>
 
-**`LibraryEntry`** · `src/frontend/features/store/LibraryDetail.tsx:25-27` · interface · ×1 files · ×3 uses
+**`LibraryEntry`** · `src/frontend/features/store/LibraryDetail.tsx:23-25` · interface · ×1 files · ×3 uses
 
 ```tsx
 export interface LibraryEntry extends StoreEntry
@@ -49,17 +49,15 @@ export interface LibraryEntry extends StoreEntry
 
 <a id="interface-OWN_CATALOGUE"></a>
 
-**`OWN_CATALOGUE`** · `src/frontend/features/store/LibraryDetail.tsx:19` · constant · ×1 files · ×1 uses
+**`OWN_CATALOGUE`** · `src/frontend/features/store/LibraryDetail.tsx:16` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const OWN_CATALOGUE
 ```
 
-The catalogue of the owner's own agents.
-
 <a id="interface-toLibraryEntry"></a>
 
-**`toLibraryEntry`** · `src/frontend/features/store/LibraryDetail.tsx:29-39` · function · ×1 files · ×1 uses
+**`toLibraryEntry`** · `src/frontend/features/store/LibraryDetail.tsx:27-37` · function · ×1 files · ×1 uses
 
 ```tsx
 export function toLibraryEntry(item: StoreItem): LibraryEntry

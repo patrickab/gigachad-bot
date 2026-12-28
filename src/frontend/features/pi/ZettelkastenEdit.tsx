@@ -1,11 +1,12 @@
-// The link below a file change in a Pi transcript whose file is a zettelkasten note: a new note is shown by its card (./ThreadWidgets), a revised one by this.
-// - Agents name notes as `zettelkasten_search` answers them, `$ZK_ROOT/<folder>/<note>.md`, or by their path in the default folder
+// Adds a link to the note below a transcript's `edit` or `write` call that changed a zettelkasten note.
+// Importing this module registers it.
 "use client"
 
 import { LibraryBig } from "lucide-react"
 import { openZettelkastenNote } from "@/features/zettelkasten/snapZettelkastenView"
 import { registerToolRenderer } from "./renderers"
 
+/** Agents name notes as `zettelkasten_search` does, below `$ZK_ROOT`, or by their path in the default folder. */
 const NOTE_PATH = /^(?:\$ZK_ROOT|\$\{ZK_ROOT\}|~\/zettelkasten|\/(?:home|Users)\/[^/]+\/zettelkasten)\/(?:[^./][^/]*\/)?([^./][^/]*)\.md$/
 
 /** The name of the note at `path`, null for any other file. */

@@ -35,16 +35,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexBuildStatus`](#interface-LatexBuildStatus) | function | ×1 | ×1 | Build status in the top bar: a dot and a few words. A failure opens the parsed TeX errors and the log tail. | `src/frontend/features/latex/LatexBuildStatus.tsx:31-64` |
+| [`LatexBuildStatus`](#interface-LatexBuildStatus) | function | ×1 | ×1 |  | `src/frontend/features/latex/LatexBuildStatus.tsx:25-58` |
 
 <a id="interface-LatexBuildStatus"></a>
 
-**`LatexBuildStatus`** · `src/frontend/features/latex/LatexBuildStatus.tsx:31-64` · function · ×1 files · ×1 uses
+**`LatexBuildStatus`** · `src/frontend/features/latex/LatexBuildStatus.tsx:25-58` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LatexBuildStatus({ build, path, folder }: { build: LatexBuildState; path: string; folder: string })
 ```
-
-Build status in the top bar: a dot and a few words. A failure opens the parsed TeX errors and the log tail.
-
-- An error in another file than the shown `path` names its file, relative to the project `folder`

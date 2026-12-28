@@ -1,21 +1,7 @@
 """Threads prepared ahead of use: a new thread takes one over instead of waiting for its worktree and its agent's process.
 
-- A spare is a whole thread (session, owner, record, workspace) whose process runs, hidden from every list by its row in
-  `thread_spares`. `start_thread` claims one that fits, else it starts a thread the slow way
-- A thread started without a spare gets its process started behind the answer, so that the first message need not wait
-  for it. A failure is only logged: the first message starts the process as usual
-- One is kept per place (`StartPlace`) used within `KEPT_FOR`, the most recent places first, at most a tenth of the
-  machine's agent slots. A start or a turn (`place_for_turn`) that finds no room for its worktree gives every spare up and
-  tries again, so spares never cost a user either
-- `keep_forever` replaces claimed spares at once, syncs their worktrees with the target branch and starts the process again
-  that the engine closed as idle. A spare whose instruction files changed is replaced: its agent read the old ones. The
-  factory syncs a resting worktree too, so they are compared with what the process was started with, not with a commit
-- What is fixed when the process starts, as the user's memory in the prompt, is as old as that process: at most the
-  engine's idle time
-- A claim that falls behind meanwhile is synced by its first message like every thread (`thread_workspaces.place_for_turn`)
-- Several workers: rows change under conditional updates, and one worker at a time holds the upkeep's lock
-- Not in a preview, whose database may name another backend's spares: it neither keeps nor claims any
-- Each `start_thread` records `session` `start` (`lib.foundation.perf`) with `spare`: `used`, or why not
+One hidden spare is kept for each of the places used last and given up when a user's thread needs its room. A preview
+neither keeps nor claims any, since its database may name another backend's spares.
 """
 
 from __future__ import annotations
@@ -24,7 +10,6 @@ import asyncio
 from contextlib import AsyncExitStack, asynccontextmanager, suppress
 from dataclasses import dataclass
 from datetime import timedelta
-from functools import partial
 import hashlib
 import logging
 from pathlib import Path
@@ -35,7 +20,7 @@ from psycopg.types.json import Jsonb
 
 from config import is_preview
 from lib.factory_client import factory_workspaces
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation import perf
 from lib.foundation.git import git_ok
 from lib.foundation.machine_settings import machine_settings
@@ -44,7 +29,7 @@ from lib.previews.preview_runtime import NoFreePreviewPort, PreviewError
 from lib.threads import engine, thread_workspaces, user_threads
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ThreadImports
-from lib.threads.thread_owners import ThreadOwners
+from lib.threads.thread_owners import SparePlace, ThreadOwners
 from lib.threads.workspace_follow_up_store import follow_up_lock
 
 if TYPE_CHECKING:
@@ -58,7 +43,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 KEPT_FOR = timedelta(hours=24)
-# A row that is not ready for longer belongs to a preparation or claim that died.
+# A spare unready for longer was being prepared or claimed by a worker that died.
 ABANDONED_AFTER = timedelta(minutes=5)
 UPKEEP_SECONDS = 60
 SLOTS_PER_SPARE = 10
@@ -68,7 +53,7 @@ _NO_ROOM = (factory_workspaces.FactoryBusy, NoFreePreviewPort)
 _UPKEEP_LOCK = "spare-threads"
 _FAILURES = (
     engine.EngineRejected, engine.ThreadNotFound, UpstreamRequestFailed, UpstreamContractError, UpstreamUnavailable,
-    FactoryCallError, FactoryPluginMissing, PreviewError, thread_workspaces.WorkspaceEnded, thread_workspaces.SessionsAtWork,
+    FactoryCallError, FactoryCliMissing, PreviewError, thread_workspaces.WorkspaceEnded, thread_workspaces.SessionsAtWork,
 )
 
 _claimed = asyncio.Event()
@@ -112,7 +97,7 @@ async def start_thread(
     pool: ConnectionPool, user_id: UUID, cwd: Path, *, role: str, model: engine.ModelRef | None,
     agent: AgentRef | None, title: str | None, branch: str | None,
 ) -> engine.ThreadSummary:
-    """A new thread of the user in *cwd*: a spare that fits, else one started now (`user_threads.start_in_resolved_place`)."""
+    """A new thread of the user in *cwd*: a spare that fits and else, or with a *title*, one started now."""
     with perf.measure("session", "start") as detail:
         if is_preview():
             detail["spare"] = "preview"
@@ -138,26 +123,27 @@ async def start_thread(
 
 
 @asynccontextmanager
-async def place_for_turn(pool: ConnectionPool, thread_id: str, starter: TurnStarter) -> AsyncIterator[TurnPlace | None]:
-    """`thread_workspaces.place_for_turn`, with the spares given up when the thread's next worktree finds no room."""
+async def place_for_turn(
+    pool: ConnectionPool, thread_id: str, starter: TurnStarter, message_key: str | None = None
+) -> AsyncIterator[TurnPlace | None]:
+    """`thread_workspaces.place_for_turn`, which gives the spares up when the thread's next worktree finds no room."""
     async with AsyncExitStack() as held:
         try:
-            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter))
+            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter, message_key))
         except _NO_ROOM:
             if not await _give_up_all(pool):
                 raise
-            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter))
+            place = await held.enter_async_context(thread_workspaces.place_for_turn(pool, thread_id, starter, message_key))
         yield place
 
 
 async def _start(
     pool: ConnectionPool, user_id: UUID, cwd: Path, role: str, model: engine.ModelRef | None,
-    agent: AgentRef | None, title: str | None, branch: str | None, spare: StartPlace | None = None,
+    agent: AgentRef | None, title: str | None, branch: str | None, spare_place: SparePlace | None = None,
 ) -> engine.ThreadSummary:
-    owners = ThreadOwners(pool, user_id)
     return await user_threads.start_in_resolved_place(
         pool,
-        owners,
+        ThreadOwners(pool, user_id),
         ThreadConfigs(pool),
         cwd,
         ThreadConfig(role=role, deviations=Deviations.of_model(model)),
@@ -165,12 +151,12 @@ async def _start(
         title=title,
         workspace_owner=str(user_id),
         branch=branch,
-        register=None if spare is None else partial(_register, owners, spare),
+        spare_place=spare_place,
     )
 
 
 def _start_process_behind(thread_id: str) -> None:
-    """Start the thread's agent process without making the caller wait for it."""
+    """Start the thread's agent process without making the caller wait; a failure leaves it to the first message."""
     task = asyncio.create_task(_start_process(thread_id))
     _process_starts.add(task)
     task.add_done_callback(_process_starts.discard)
@@ -178,7 +164,7 @@ def _start_process_behind(thread_id: str) -> None:
 
 async def _start_process(thread_id: str) -> None:
     try:
-        await engine.commands(thread_id)  # the cheapest call that needs the process
+        await engine.start_process(thread_id)
     except _FAILURES as exc:
         log.warning("The process of thread %s was not started early: %s", thread_id, exc)
 
@@ -188,7 +174,7 @@ async def _claim(
 ) -> engine.ThreadSummary | None:
     """The place's spare as a thread of the user; None without one that still is what a new thread would be.
 
-    `detail["spare"]` gets `used`, or why not: `none` to take, `outdated` instructions, `changed` setup or thread, `failed`.
+    Notes in `detail["spare"]` that it was `used`, or why not.
     """
     spare = await asyncio.to_thread(_take, pool, place)
     if spare is None:
@@ -203,7 +189,7 @@ async def _claim(
         resolution, summary, workspace, targets = await asyncio.gather(
             engine.resolve(Path(place.cwd), place.role, Deviations.of_model(place.model), agent),
             engine.get_thread(spare.thread_id),
-            thread_workspaces.workspace_of(pool, spare.thread_id),
+            thread_workspaces.reconciled_workspace_of(pool, spare.thread_id),
             _targets_of(spare),
         )
         is_same_setup = (
@@ -239,11 +225,11 @@ async def _targets_of(spare: _Spare) -> factory_workspaces.WorkspaceTargets | No
 
 
 def _fits_worktrees(workspace: ThreadWorkspace | None, targets: factory_workspaces.WorkspaceTargets | None) -> bool:
-    """Whether a new thread would have a workspace or none as the spare does: the user may have changed the setup since it started."""
+    """Whether a new thread would have a workspace or none as the spare does."""
     if targets is None:
         return True
     if workspace is not None:
-        return targets.no_worktree != "off"  # without a setup on the default branch a picked one still gives worktrees
+        return targets.no_worktree != "off"  # without a setup on the default branch another branch still gives worktrees
     return targets.current is None or targets.no_worktree is not None
 
 
@@ -262,7 +248,8 @@ def _instructions(folder: Path) -> str:
 
 
 def _has_current_instructions(spare: _Spare, folder: Path, workspace: ThreadWorkspace | None) -> bool:
-    """Whether the instruction files the spare's process was started with are still its folder's and the target's."""
+    """Whether the spare's process was started with the instruction files its folder and its target branch have now."""
+    # By content and not by commit, as the factory syncs a resting worktree too.
     if _instructions(folder) != spare.instructions:
         return False
     if workspace is None or workspace.path is None or workspace.behind == 0:
@@ -272,7 +259,7 @@ def _has_current_instructions(spare: _Spare, folder: Path, workspace: ThreadWork
 
 
 async def keep_forever(pool: ConnectionPool) -> None:
-    """Run `keep` once a minute, and at once after a start in this worker."""
+    """Run `keep` again and again until cancelled, at once after a start in this worker."""
     while True:
         _claimed.clear()
         try:
@@ -284,7 +271,7 @@ async def keep_forever(pool: ConnectionPool) -> None:
 
 
 async def keep(pool: ConnectionPool) -> None:
-    """Have one spare that is up to date for each place in use, and no other."""
+    """Have one up-to-date spare for each of the places used last, as many as the machine allows, and no other."""
     async with follow_up_lock(pool, _UPKEEP_LOCK) as is_locked:
         if not is_locked:
             return
@@ -305,17 +292,18 @@ async def keep(pool: ConnectionPool) -> None:
 
 
 async def _prepare(pool: ConnectionPool, place: StartPlace) -> None:
-    """Start the place's spare and its process. A place that is refused is forgotten until it is used again."""
+    """Start a spare for the place, with its process; a place that is refused is forgotten until it is used again."""
     agent = AgentRef(id=place.agent) if place.agent else None
     thread = None
     try:
         resolution = await engine.resolve(Path(place.cwd), place.role, Deviations.of_model(place.model), agent)
         thread = await _start(
-            pool, place.user_id, Path(place.cwd), place.role, place.model, agent, None, place.branch or None, spare=place
+            pool, place.user_id, Path(place.cwd), place.role, place.model, agent, None, place.branch or None,
+            spare_place=SparePlace(place.cwd, place.branch, place.role, place.agent, _json(place.model)),
         )
         # Before the process reads them: a change in between replaces the spare once too often, never too rarely
         instructions = await asyncio.to_thread(_instructions, Path(thread.cwd))
-        await engine.commands(thread.thread_id)  # the cheapest call that needs the process
+        await engine.start_process(thread.thread_id)
     except _FAILURES as exc:
         log.warning("No spare thread for %s: %s", place.cwd, exc)
         if thread is not None:
@@ -327,9 +315,9 @@ async def _prepare(pool: ConnectionPool, place: StartPlace) -> None:
 
 
 async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
-    """Whether the spare could be brought up to date, with its process running; also while the engine does not answer."""
+    """Bring the spare up to date, with its process running; False when it needs replacing."""
     try:
-        workspace = await thread_workspaces.workspace_of(pool, spare.thread_id)
+        workspace = await thread_workspaces.reconciled_workspace_of(pool, spare.thread_id)
         thread = await engine.get_thread(spare.thread_id)
         if not _is_untouched(thread, workspace):
             return False
@@ -338,8 +326,8 @@ async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
         is_behind = workspace is not None and workspace.behind > 0
         if is_behind and await factory_workspaces.sync_workspace(workspace.id) is not None:
             return False
-        await engine.commands(spare.thread_id)
-    except UpstreamUnavailable as exc:  # it restarts: the next round asks again
+        await engine.start_process(spare.thread_id)
+    except UpstreamUnavailable as exc:  # no reason to replace it: the next round asks again
         log.warning("The spare thread %s was not checked: %s", spare.thread_id, exc)
     except _FAILURES as exc:
         log.warning("The spare thread %s was not brought up to date: %s", spare.thread_id, exc)
@@ -348,7 +336,7 @@ async def _is_refreshed(pool: ConnectionPool, spare: _Spare) -> bool:
 
 
 async def _give_up_all(pool: ConnectionPool) -> bool:
-    """Discard every ready spare to make room; whether one went."""
+    """Discard every ready spare to make room; whether any went."""
     if is_preview():
         return False
     ready = [spare for spare in await asyncio.to_thread(_spares, pool) if spare.is_ready]
@@ -356,7 +344,7 @@ async def _give_up_all(pool: ConnectionPool) -> bool:
 
 
 async def _discard(pool: ConnectionPool, spare: _Spare) -> bool:
-    """Delete the spare's thread and release its workspace; False when it was claimed meanwhile or that failed."""
+    """Delete the spare's thread and release its workspace; False when it was claimed meanwhile or the deletion failed."""
     if spare.is_ready and not await asyncio.to_thread(_withdraw, pool, spare.thread_id):
         return False
     owners = ThreadOwners(pool, spare.place.user_id)
@@ -379,7 +367,7 @@ def _place(user_id: UUID, cwd: str, branch: str, role: str, agent: str, model: o
 
 
 def _remember_place(pool: ConnectionPool, place: StartPlace) -> None:
-    """A failure is logged: the thread was started."""
+    """Count a start as use of the place; a failure is only logged, as the thread has started."""
     try:
         with pool.connection() as connection:
             connection.execute(
@@ -400,9 +388,9 @@ def _forget_place(pool: ConnectionPool, place: StartPlace) -> None:
 
 
 def note_use(pool: ConnectionPool, thread_id: str) -> None:
-    """A message to the thread counts as use of the places in its workspace's repository.
+    """Count a message to the thread as use of the places in its workspace's repository.
 
-    A failure is logged: the message was sent, and an error would have the user send it again.
+    A failure is only logged: the message was sent, and an error would have the user send it again.
     """
     try:
         with pool.connection() as connection:
@@ -410,7 +398,7 @@ def note_use(pool: ConnectionPool, thread_id: str) -> None:
                 "UPDATE thread_start_places place SET last_used_at = now() FROM thread_workspaces workspace"
                 " JOIN agent_threads owner USING (thread_id)"
                 " WHERE workspace.thread_id = %s AND place.cwd = workspace.repo AND place.user_id = owner.user_id"
-                # A place left alone for that long is not taken up again by work in older threads.
+                # Work in older threads does not revive a place left alone for that long.
                 " AND place.last_used_at > now() - %s",
                 (thread_id, KEPT_FOR),
             )
@@ -428,10 +416,6 @@ def _places_in_use(pool: ConnectionPool, limit: int) -> list[StartPlace]:
     return [_place(*row) for row in rows]
 
 
-def _register(owners: ThreadOwners, place: StartPlace, thread_id: str) -> None:
-    owners.register_spare(thread_id, (*place.key[1:], _json(place.model)))
-
-
 def _mark_ready(pool: ConnectionPool, thread_id: str, asks_worktree: bool, instructions: str) -> None:
     with pool.connection() as connection:
         connection.execute(
@@ -442,7 +426,7 @@ def _mark_ready(pool: ConnectionPool, thread_id: str, asks_worktree: bool, instr
 
 
 def _abandon(pool: ConnectionPool, thread_id: str) -> None:
-    """Have the next upkeep delete the withdrawn or unfinished spare instead of waiting `ABANDONED_AFTER`."""
+    """Have the next upkeep delete the withdrawn or unfinished spare."""
     with pool.connection() as connection:
         connection.execute("UPDATE thread_spares SET changed_at = '-infinity' WHERE thread_id = %s", (thread_id,))
 

@@ -30,14 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CLI_PATH`](#interface-CLI_PATH) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/test-support.ts:12` |
-| [`CommandRun`](#interface-CommandRun) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/test-support.ts:14-18` |
-| [`runCommandInProcess`](#interface-runCommandInProcess) | function | ×0 | ×0 | Run `repo-map &lt;args>` within this process, its working directory and `environment` in place for the call only. | `packages/memory-store/ts/repo_map/cli/test-support.ts:27-52` |
-| [`runCommandProcess`](#interface-runCommandProcess) | function | ×0 | ×0 | Run `repo-map &lt;args>` as a process in `cwd`, with `environment` over the test's own. | `packages/memory-store/ts/repo_map/cli/test-support.ts:21-24` |
+| [`CLI_PATH`](#interface-CLI_PATH) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/test-support.ts:9` |
+| [`CommandRun`](#interface-CommandRun) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/test-support.ts:11-15` |
+| [`runCommandInProcess`](#interface-runCommandInProcess) | function | ×0 | ×0 | `cwd` and `environment` hold for this call only. | `packages/memory-store/ts/repo_map/cli/test-support.ts:23-48` |
+| [`runCommandProcess`](#interface-runCommandProcess) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/test-support.ts:17-20` |
 
 <a id="interface-CLI_PATH"></a>
 
-**`CLI_PATH`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:12` · constant · ×0 files · ×0 uses
+**`CLI_PATH`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:9` · constant · ×0 files · ×0 uses
 
 ```ts
 export const CLI_PATH
@@ -45,7 +45,7 @@ export const CLI_PATH
 
 <a id="interface-CommandRun"></a>
 
-**`CommandRun`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:14-18` · interface · ×0 files · ×0 uses
+**`CommandRun`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:11-15` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CommandRun
@@ -53,7 +53,7 @@ export interface CommandRun
 
 <a id="interface-runCommandInProcess"></a>
 
-**`runCommandInProcess`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:27-52` · function · ×0 files · ×0 uses
+**`runCommandInProcess`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:23-48` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runCommandInProcess(
@@ -63,14 +63,12 @@ export async function runCommandInProcess(
 ): Promise<CommandRun>
 ```
 
-Run `repo-map <args>` within this process, its working directory and `environment` in place for the call only.
+`cwd` and `environment` hold for this call only.
 
 <a id="interface-runCommandProcess"></a>
 
-**`runCommandProcess`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:21-24` · function · ×0 files · ×0 uses
+**`runCommandProcess`** · `packages/memory-store/ts/repo_map/cli/test-support.ts:17-20` · function · ×0 files · ×0 uses
 
 ```ts
 export function runCommandProcess(args: readonly string[], cwd: string, environment: Record<string, string>): CommandRun
 ```
-
-Run `repo-map <args>` as a process in `cwd`, with `environment` over the test's own.

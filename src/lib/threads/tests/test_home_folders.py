@@ -1,5 +1,3 @@
-"""Pi's agent folder and the memory store are found where their variables point (contract home-folders)."""
-
 from pathlib import Path
 
 import pytest
@@ -11,10 +9,10 @@ from lib.model_access import pi_models_json, pi_session_files, usage_report
 from lib.threads import factory_sessions
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
-# Built before any test sets a variable, as the backend builds its one watch at import.
+# Built before any test sets a variable, as the backend builds its one watch at import
 IMPORTED_WATCH = FactoryChanges()
 
-# Per case the values of `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT`, and the folders below the home they lead to.
+# Per case the values of `PI_CODING_AGENT_DIR` and `MEMORY_STORE_ROOT`, and the folders below the home they lead to
 DEFAULT_FOLDERS = (".pi/agent", ".pi/memory_store")
 CASES = {
     "moved": (("{home}/pi", "{home}/memory"), ("pi", "memory")),

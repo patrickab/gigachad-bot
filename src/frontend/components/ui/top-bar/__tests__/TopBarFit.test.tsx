@@ -1,10 +1,9 @@
-/** TopBar's fit against the chat column: measured from fake rects, re-measured when cards arrive or the window resizes. */
 import { act, render } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { NO_TOP_BAR_FIT, type TopBarFit } from "@/components/ui/top-bar/TopBarFit"
 import { TopBar } from "../TopBar"
 
-// jsdom has no layout: every element gets the box its test name gives it
+// jsdom has no layout
 const BOXES: Record<string, { left: number; width: number }> = {
   MAIN: { left: 0, width: 1000 },
   HEADER: { left: 0, width: 1000 },
@@ -24,7 +23,6 @@ beforeEach(() => {
     const { left, width } = BOXES[key]
     return { left, right: left + width, width, top: 0, bottom: 0, height: 0, x: left, y: 0, toJSON() {} } as DOMRect
   })
-  // One animation frame is one microtask turn here
   vi.stubGlobal("requestAnimationFrame", (callback: FrameRequestCallback) => setTimeout(() => callback(0), 0) as unknown as number)
   vi.stubGlobal("cancelAnimationFrame", (handle: number) => clearTimeout(handle))
 })

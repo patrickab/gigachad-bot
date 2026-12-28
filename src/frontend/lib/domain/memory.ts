@@ -1,8 +1,4 @@
-// Shapes of the host's user memory (memory-store's user_memory plugin, contract user-memory-plugin), served through the
-// backend relay `/api/pi/memory/*` (contract user-memory-wiring).
-// - Answers are the frontend's names for the generated schema types (`generated/openapi.ts`), named after the plugin's
-// - `TopicEdit` stays hand-written: the relay takes edits as free JSON and the plugin reports a bad one in its result
-// - Consumed by lib/client/api/memory.ts and the memory views (features/memory)
+// Types of the user memory, a tree of topics with facts, as `/api/pi/memory/*` serves it.
 import type { components } from "@/lib/client/generated/openapi"
 
 type Schemas = components["schemas"]

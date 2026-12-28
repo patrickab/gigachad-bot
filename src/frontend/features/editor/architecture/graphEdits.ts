@@ -1,17 +1,15 @@
-// Pure edits the architecture surface applies to its graph, and where a new or
-// dropped node belongs, with absolute positions throughout.
+// Pure edits of the architecture graph, and where a new or dropped node belongs. Positions are absolute unless a type says otherwise.
 import type { Point, Rect } from "@/lib/domain/edgeRouting"
 import { isDraft, nextDraftId, type DiagramNode } from "./diagramGraph"
 import { GRID_SIZE, snapToGrid, type NodePatch } from "./architectureFlow"
 
-/** A node as React Flow reports it at the end of a drag: positioned relative to its parent. */
 export interface DraggedNode {
   id: string
+  /** Relative to the node's parent. */
   position: Point
   measured?: { width?: number, height?: number }
 }
 
-/** Applies a card's patch, turning its parent-relative position into an absolute one. */
 export function patchNode(nodes: readonly DiagramNode[], id: string, patch: NodePatch): DiagramNode[] {
   const node = nodes.find((candidate) => candidate.id === id)
   const parent = node?.parent ? nodes.find((candidate) => candidate.id === node.parent) : undefined
@@ -21,12 +19,11 @@ export function patchNode(nodes: readonly DiagramNode[], id: string, patch: Node
   return nodes.map((candidate) => candidate.id === id ? { ...candidate, ...absolute } : candidate)
 }
 
-/** Whether a new node may go into `parent`: a view without its own canvas element (a saved view) takes none outside every element. */
 export function takesNewNode(parent: string | null, topLevelDrawing: boolean): boolean {
   return parent !== null || topLevelDrawing
 }
 
-/** Which element replaced each draft that was saved between two graphs: the new node with the draft's place and size. */
+/** The element id of each draft that was saved between two graphs, recognised by its place and size. */
 export function savedDraftIds(before: readonly DiagramNode[], after: readonly DiagramNode[]): Map<string, string> {
   const idsBefore = new Set(before.map((node) => node.id))
   const idsAfter = new Set(after.map((node) => node.id))
@@ -41,14 +38,9 @@ export function savedDraftIds(before: readonly DiagramNode[], after: readonly Di
   return savedAs
 }
 
-/**
- * Clones `candidates` as titled drafts, so each copy becomes a new element,
- * offset diagonally so the copies read as new objects rather than sitting
- * exactly on their sources. Ids avoid `occupied` and each other.
- * Compounds are skipped: copying one would not copy what it contains.
- */
-export function duplicateNodes(candidates: readonly DiagramNode[], occupied: Iterable<string>): DiagramNode[] {
-  const taken = new Set(occupied)
+/** Copies of the `candidates` as titled drafts, a little below and to the right; frames are left out, as their contents would not come along. */
+export function duplicateNodes(candidates: readonly DiagramNode[], occupiedIds: Iterable<string>): DiagramNode[] {
+  const taken = new Set(occupiedIds)
   const clones: DiagramNode[] = []
   for (const node of candidates) {
     if (node.compound) continue
@@ -59,29 +51,24 @@ export function duplicateNodes(candidates: readonly DiagramNode[], occupied: Ite
   return clones
 }
 
-/**
- * The deepest node whose box holds the point: where a drawn or dropped node
- * belongs. Drawing may nest into any element (a leaf then becomes a parent),
- * dropping only into one that already frames others. Ids are element FQNs, so
- * nesting depth is the FQN's length, and `excluded` drops a node's own subtree.
- */
-export function innermostNode(nodes: readonly DiagramNode[], x: number, y: number, excluded: ReadonlySet<string>, compoundsOnly: boolean): string | null {
-  let best: string | null = null
-  for (const node of nodes) {
-    if ((compoundsOnly && !node.compound) || isDraft(node.id) || [...excluded].some((id) => node.id === id || node.id.startsWith(`${id}.`))) continue
-    if (x < node.position.x || y < node.position.y || x > node.position.x + node.width || y > node.position.y + node.height) continue
-    if (best === null || node.id.split(".").length > best.split(".").length) best = node.id
-  }
-  return best
+const holdsPoint = ({ position, width, height }: DiagramNode, { x, y }: Point) =>
+  x >= position.x && y >= position.y && x <= position.x + width && y <= position.y + height
+
+/** How deep an element lies in the model, whose ids are dotted paths. */
+const modelDepth = (id: string) => id.split(".").length
+
+/** Id of the innermost saved element whose card holds the point. */
+export function elementToDrawIn(nodes: readonly DiagramNode[], point: Point): string | null {
+  const holders = nodes.filter((node) => !isDraft(node.id) && holdsPoint(node, point)).map((node) => node.id)
+  return holders.reduce<string | null>((innermost, id) => innermost === null || modelDepth(id) > modelDepth(innermost) ? id : innermost, null)
 }
+
+const frameToDropInto = (nodes: readonly DiagramNode[], point: Point) => elementToDrawIn(nodes.filter((node) => node.compound), point)
 
 /** Room kept between a new card and its neighbours, and the edge of the view. */
 const PLACE_GAP = GRID_SIZE * 3
 
-/**
- * Where a new card of that size overlaps no node: as much inside `view` as possible, then as near its middle as possible.
- * Such a place is in the middle, at a neighbour's gap or at the view's edge on each axis, so only these are tried.
- */
+/** Where a new card of that size overlaps no node: as much inside `view` as possible, then as near its middle as possible. */
 export function freePlace(nodes: readonly DiagramNode[], { width, height }: { width: number, height: number }, view: Rect): Point {
   const middle = { x: view.x + (view.width - width) / 2, y: view.y + (view.height - height) / 2 }
   // How far off the middle the card is still inside the view
@@ -97,6 +84,7 @@ export function freePlace(nodes: readonly DiagramNode[], { width, height }: { wi
   }))
   const isFree = ({ x, y }: Point) => !blocked.some(({ left, right, top, bottom }) => x > left && x < right && y > top && y < bottom)
 
+  // On each axis the best place is in the middle, at a neighbour's gap or at the view's edge
   const columns = [middle.x, middle.x - slack.x, middle.x + slack.x, ...blocked.flatMap(({ left, right }) => [left, right])]
   const rows = [middle.y, middle.y - slack.y, middle.y + slack.y, ...blocked.flatMap(({ top, bottom }) => [top, bottom])]
   const places = columns.flatMap((x) => rows.map((y) => ({ x, y }))).filter(isFree)
@@ -105,11 +93,7 @@ export function freePlace(nodes: readonly DiagramNode[], { width, height }: { wi
   return { x: snapToGrid(best.x), y: snapToGrid(best.y) }
 }
 
-/**
- * Snaps every dragged node, carries nested nodes along (React Flow moves them
- * relative to their parent; the graph stores absolute positions), and a
- * single node dropped into a different compound moves into that element.
- */
+/** The nodes after a drag: the dragged ones on the grid, nested ones carried along, and a single card dropped into another frame moved into that element. */
 export function settleDrag(nodes: readonly DiagramNode[], dragged: readonly DraggedNode[]): DiagramNode[] {
   const byId = new Map(nodes.map((node) => [node.id, node]))
   const shifts = new Map<string, Point>()
@@ -136,7 +120,7 @@ export function settleDrag(nodes: readonly DiagramNode[], dragged: readonly Drag
     const at = placed.get(lone.id)!
     const width = single.measured?.width ?? lone.width
     const height = single.measured?.height ?? lone.height
-    const parent = innermostNode(nodes, at.x + width / 2, at.y + height / 2, new Set([lone.id]), true)
+    const parent = frameToDropInto(nodes, { x: at.x + width / 2, y: at.y + height / 2 })
     if (parent !== lone.parent) reparent = { id: lone.id, parent }
   }
   return nodes.map((node) => {

@@ -1,7 +1,4 @@
 // The Pi adapter's conformance subject: pi-ai's faux provider, registered as `anthropic`, plays the scripted steps.
-// - A refusal is a response factory that throws "<status> <message>": the stream then fails before its `start` event,
-//   as pi-ai reports an upstream HTTP error. A message with `stopReason: "error"` would send `start` first.
-// - The faux provider cannot send text and then wait, so `hang` is an event stream of its own.
 import {
   type AssistantMessage,
   type AssistantMessageEventStream,
@@ -59,10 +56,12 @@ function fauxResponse(step: Exclude<ProviderStep, HangStep> | undefined): FauxRe
   return fauxAssistantMessage(content, { stopReason: toolCalls.length ? "toolUse" : "stop" });
 }
 
+// Thrown, so the stream fails before its `start` event as on a real HTTP error; `stopReason: "error"` would send `start`
 const fauxRefusal = (status: number, message: string): FauxResponseStep => () => {
   throw new Error(`${status} ${message}`);
 };
 
+// The faux provider cannot send text and then wait
 function hangingStream({ text }: HangStep, cancelled: Promise<void>): AssistantMessageEventStream {
   const stream = createAssistantMessageEventStream();
   if (text) {
@@ -83,12 +82,14 @@ export const piSubject: ConformanceSubject = {
   async start() {
     const steps: ProviderStep[] = [];
     const calls: ProviderCall[] = [];
+    const { promise: firstCall, resolve: announceCall } = Promise.withResolvers<ProviderCall>();
     const faux = fauxProvider({ provider: "anthropic", models: [{ id: MODEL_ID, reasoning: true }] });
     const provider: Provider = {
       ...faux.provider,
       streamSimple(model, context, options) {
         const call = providerCall(context, options);
         calls.push(call);
+        announceCall(call);
         const step = steps.shift();
         if (step?.type === "hang") return hangingStream(step, call.cancelled);
         faux.setResponses([fauxResponse(step)]);
@@ -103,6 +104,7 @@ export const piSubject: ConformanceSubject = {
       model: `anthropic/${MODEL_ID}`,
       script: (...added) => void steps.push(...added),
       calls,
+      firstCall,
       close: async () => completer.close(),
     };
   },

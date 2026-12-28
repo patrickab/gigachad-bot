@@ -1,4 +1,4 @@
-// Dialog asking for one name to save something under. The caller closes it, so a failed save can keep it open with its `error`.
+// Dialog asking for one name to save something under. Saving leaves it open: the caller closes it or shows an `error`.
 "use client"
 
 import { useState } from "react"
@@ -11,7 +11,7 @@ import { useResetOnOpen } from "@/hooks/useResetOnChange"
 interface SaveAsModalProps {
   open: boolean
   onClose: () => void
-  /** Receives the trimmed name; blank names are ignored. */
+  /** Receives the trimmed name, never a blank one. */
   onSave: (name: string) => void
   title?: string
   icon?: LucideIcon
@@ -19,11 +19,9 @@ interface SaveAsModalProps {
   error?: string
 }
 
-/** Modal with one text input; Enter submits the trimmed value. */
 export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save, error }: SaveAsModalProps) {
   const [name, setName] = useState("")
 
-  // Start empty on each opening.
   useResetOnOpen(open, () => setName(""))
 
   return (

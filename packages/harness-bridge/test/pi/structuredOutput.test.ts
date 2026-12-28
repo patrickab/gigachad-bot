@@ -1,7 +1,3 @@
-// Structured output of the Pi engine end to end, on the fake Pi's native mode with throwaway agent and state dirs:
-// a turn sent with an output schema ends with the value its final message holds (also inside one code fence), or
-// fails `output_invalid` / `output_missing`; `awaitTurn` and `turn.ended` agree, a service started again answers the
-// same results from the session file, and the turn's user item holds exactly the sent text.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -93,7 +89,6 @@ test("a service started again answers the same results and user items from the s
   expect(await userTextsOf(sentTurns)).toEqual(sentTurns.map(({ sentText }) => sentText));
 });
 
-/** Sends a turn with `VERDICT_SCHEMA` whose final message is `replyText`; its `turn.ended` agrees with `awaitTurn`. */
 async function sendWithSchema(replyText: string): Promise<TurnResult> {
   const sentText = fakePiPrompt("judge it", reply(replyText));
   const events = engine.events({ session })[Symbol.asyncIterator]();
@@ -108,7 +103,6 @@ async function sendWithSchema(replyText: string): Promise<TurnResult> {
   }
 }
 
-/** The result the `turn.ended` event of `turn` carries. */
 async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
   while (true) {
     const step = await events.next();
@@ -117,7 +111,6 @@ async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): 
   }
 }
 
-/** The text of each turn's user item, in the order of `turns`. */
 async function userTextsOf(turns: readonly SentTurn[]): Promise<string[]> {
   const { items } = await engine.transcript(session);
   return turns.map(({ turn }) => {

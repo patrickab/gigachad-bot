@@ -30,22 +30,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ShowAsToggle`](#interface-ShowAsToggle) | function | ×1 | ×1 | C4 "Show as" switch for tool artifacts: rendered view first, source text second. | `src/frontend/features/editor/EditorViewSwitch.tsx:18-29` |
-| [`ViewPills`](#interface-ViewPills) | function | ×1 | ×1 |  | `src/frontend/features/editor/EditorViewSwitch.tsx:4-15` |
+| [`ShowAsToggle`](#interface-ShowAsToggle) | function | ×1 | ×1 | The "Show as" switch of tool artifacts. | `src/frontend/features/editor/EditorViewSwitch.tsx:19-30` |
+| [`ViewPills`](#interface-ViewPills) | function | ×1 | ×1 |  | `src/frontend/features/editor/EditorViewSwitch.tsx:5-16` |
 
 <a id="interface-ShowAsToggle"></a>
 
-**`ShowAsToggle`** · `src/frontend/features/editor/EditorViewSwitch.tsx:18-29` · function · ×1 files · ×1 uses
+**`ShowAsToggle`** · `src/frontend/features/editor/EditorViewSwitch.tsx:19-30` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ShowAsToggle({ view, onViewChange }: { view: EditorView; onViewChange: (v: EditorView) => void })
 ```
 
-C4 "Show as" switch for tool artifacts: rendered view first, source text second.
+The "Show as" switch of tool artifacts.
 
 <a id="interface-ViewPills"></a>
 
-**`ViewPills`** · `src/frontend/features/editor/EditorViewSwitch.tsx:4-15` · function · ×1 files · ×1 uses
+**`ViewPills`** · `src/frontend/features/editor/EditorViewSwitch.tsx:5-16` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ViewPills({ view, onViewChange }: { view: EditorView; onViewChange: (v: EditorView) => void })

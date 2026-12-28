@@ -1,4 +1,4 @@
-// Full-screen editor of a database-stored canvas, over its collaboration in `CanvasEditor.tsx`.
+// Full-screen editor of a canvas stored in the database, synced live.
 "use client"
 
 import { CollaborativeCanvasEditor } from "./CanvasEditor"
@@ -9,7 +9,6 @@ import { useDisplayName } from "@/contexts/ProjectContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useModeLabel } from "@/hooks/useModeLabel"
 
-/** Database canvas: its collaboration owns loading and saving. */
 export function CanvasDocumentEditor({ path, slug, onClose, onModeLabel }: DocumentEditorProps) {
   const shownName = useDisplayName()(slug, path) ?? baseName(path)
 

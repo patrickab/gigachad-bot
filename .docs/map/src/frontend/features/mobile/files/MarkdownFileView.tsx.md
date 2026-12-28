@@ -48,14 +48,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 | A document at full width: rendered markdown, or the figure of a plot document. | `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-60` |
+| [`MarkdownFileView`](#interface-MarkdownFileView) | function | ×3 | ×2 |  | `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` |
 
 <a id="interface-MarkdownFileView"></a>
 
-**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:51-60` · function · ×3 files · ×2 uses
+**`MarkdownFileView`** · `src/frontend/features/mobile/files/MarkdownFileView.tsx:44-53` · function · ×3 files · ×2 uses
 
 ```tsx
 export function MarkdownFileView({ path }: { path: string })
 ```
-
-A document at full width: rendered markdown, or the figure of a plot document.

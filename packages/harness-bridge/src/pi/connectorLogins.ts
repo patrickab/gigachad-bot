@@ -1,14 +1,7 @@
-// The connector logins of Pi (contract `wave-agent-library-specification-237`): `ConnectorLogins` for the program that
-// embeds harness-bridge and, inside `src/pi`, `ConnectorCredentials` for using a login.
-// - One login per connector name and address in Pi's `mcp-auth.json`, shared with every session and a Pi in a terminal.
-//   Nothing is cached: each call reads the file, so a login changed elsewhere counts at once.
-// - `expired` is an entry without a usable access token: Pi drops the tokens a service refuses to renew, and
-//   `endRefusedLogin` marks the refusals Pi leaves as they are. A Pi in a terminal leaves such an entry also when its
-//   first sign-in was given up.
-// - A renewal that fails for a passing reason (no network, a server error) changes nothing in the file. A final OAuth
-//   code is final whatever its status, and so is a 4xx answer of the token endpoint without a code.
-// Works with `mcpAuthFile.ts` (the file and its locks) and `connectorSignIn.ts` (asking the owner). Pi's MCP package
-// loads with the first use, never with the import: every engine client imports this module through `harness-bridge/pi`.
+// Signs in to and out of connectors and sends requests with their logins, which are shared with Pi. A renewal that
+// fails for a passing reason keeps the login; one refused for good makes it `expired`.
+
+// Pi's MCP package is imported on first use only: every engine client loads this module.
 import type { McpOAuthState } from "@earendil-works/pi-mcp/oauth";
 import {
   EngineError,
@@ -24,12 +17,10 @@ import { fetchOrUnreachable, PI_CLIENT, signInWithBrowser, signInWithKey, Unreac
 import { isPlainObject, parsedJson } from "../values";
 import { loginKey, McpAuthFile } from "./mcpAuthFile";
 
-/** Uses the logins of the harness for a server with `signIn`. Internal to src/pi. */
 export type ConnectorCredentials = {
   /**
-   * Sends one request to the http server's `url` with its own `headers`, the caller's, and its login: renewed when due, and
-   * renewed and repeated once after a 401. Without a login it goes out without one. The server's answer comes back
-   * unread, so that streams pass through; when the login cannot be renewed, that is the server's 401.
+   * Sends one request to an http server with its login, if any, renewed when due or after a 401. The answer comes back
+   * unread; when the login cannot be renewed, it is the server's 401.
    */
   fetch(server: McpServer, request: ConnectorRequest): Promise<Response>;
   /** The environment variables a stdio server's key fills; none without a login. */
@@ -47,15 +38,12 @@ const TOO_EARLY = 425;
 const TOO_MANY_REQUESTS = 429;
 const FIRST_SERVER_ERROR = 500;
 
-/** OAuth's codes that refuse for good, also when sent with a status that would pass. */
+// Final also when sent with a status that would pass.
 const FINAL_RENEWAL_ERRORS = new Set(["invalid_client", "invalid_grant", "unauthorized_client"]);
-/** Stands for a refusal that names no code, which Pi would take as passing. */
+// Pi would take a refusal that names no code as passing.
 const UNNAMED_REFUSAL = "refused_without_code";
 
-/**
- * Error codes of a renewal that may work later. Any other refuses it for good: services have codes of their own for a
- * dead refresh token, such as GitHub's `bad_refresh_token`.
- */
+// Every other code is final: services have their own for a dead refresh token, as GitHub's `bad_refresh_token`.
 const PASSING_RENEWAL_ERRORS = new Set([
   "internal_error",
   "rate_limit_exceeded",
@@ -69,7 +57,6 @@ const PASSING_RENEWAL_ERRORS = new Set([
   "too_many_requests",
 ]);
 
-/** `agentDir`: the user's Pi agent dir, default `piAgentDir()`. */
 export function piConnectorLogins({ agentDir = piAgentDir() }: { agentDir?: string } = {}): ConnectorLogins & ConnectorCredentials {
   const file = new McpAuthFile(agentDir);
 
@@ -109,18 +96,15 @@ export function piConnectorLogins({ agentDir = piAgentDir() }: { agentDir?: stri
     try {
       await provider.onUnauthorized?.({ response, serverUrl: new URL(server.url), fetch: fetchForRenewal, token });
     } catch (cause) {
-      await endRefusedLogin(key, token, cause);
+      await expireRefusedLogin(key, token, cause);
       return response;
     }
     await response.body?.cancel();
     return send(server, request, bearerHeader(await provider.token()));
   }
 
-  /**
-   * Makes the login count as expired when `cause` says that only the owner can renew it: the service refused for good,
-   * or it gave no refresh token. A login that changed since `token` was sent stays as it is.
-   */
-  async function endRefusedLogin(key: string, token: string | undefined, cause: unknown): Promise<void> {
+  /** Expires the login sent as `token` when `cause` says that only the owner can renew it. */
+  async function expireRefusedLogin(key: string, token: string | undefined, cause: unknown): Promise<void> {
     const { McpOAuthAuthorizationRequiredError, OAuthError } = await import("@earendil-works/pi-mcp/oauth");
     const isRefusedForGood = cause instanceof OAuthError && !PASSING_RENEWAL_ERRORS.has(cause.code);
     const isNotRenewed = cause instanceof McpOAuthAuthorizationRequiredError;
@@ -177,13 +161,11 @@ async function newLogin(connector: Connector, interaction: SignInInteraction): P
   throw new EngineError("invalid_input", `The connector ${connector.name} has no sign-in`);
 }
 
-/**
- * Judges the answers of the token endpoint, the one address a renewal POSTs to: an overloaded or failing service counts
- * as unreachable unless it names a final code, and a refusal without a code as final. Discovery answers stay Pi's to read.
- */
+/** `fetch` that has an overloaded token endpoint count as unreachable and a refusal without a code as final. */
 async function fetchForRenewal(input: string | URL, init?: RequestInit): Promise<Response> {
   const response = await fetchOrUnreachable(input, init);
   const { status } = response;
+  // Only the token endpoint is POSTed to; discovery answers stay Pi's to read.
   if (init?.method !== "POST" || status < FIRST_CLIENT_ERROR) return response;
 
   const errorCode = await oauthErrorCode(response.clone());

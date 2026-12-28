@@ -1,22 +1,19 @@
-// Conformance suite: `status` items a harness declaring `statusItems` emits, live and in the transcript.
-// A key's first line arrives as `item.added`, every later change of it as `item.updated` of the same id (clearing:
-// `text: null`); the transcript holds the lines set now, not the cleared ones; a resume from before the changes
-// replays the same status events. Runs only when the subject's harness declares `statusItems`; the lines are set by
-// the subject's `setStatus` scenario. Uses the `Engine` contract only.
+// Conformance suite: each status line of the harness is one `status` item per key, updated live; the transcript holds
+// only the lines still set.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, TranscriptItem } from "harness-bridge";
+import type { EngineEvent, TranscriptItem } from "harness-bridge";
 
 import {
+  createSubjectSession,
   readEvents,
+  requiredScenario,
   transcriptOf,
   useEngine,
   useHarnessCapabilities,
-  type ConformanceScenarios,
   type ConformanceSubject,
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 
 type StatusItem = Extract<TranscriptItem, { type: "status" }>;
 type StatusEvent = Extract<EngineEvent, { type: "item.added" | "item.updated" }> & { item: StatusItem };
@@ -31,14 +28,8 @@ export function registerStatusItemSuite(subject: ConformanceSubject): void {
       "status lines arrive added, updated and cleared, the transcript holds the set ones and a resume replays them",
       async () => {
         if (!harnessCapabilities().has("statusItems")) return;
-        const setStatus = setStatusScenario(subject);
-        const created = await engine().createSession({
-          agent: EMPTY_AGENT,
-          harness: subject.harness,
-          model: subject.model,
-          workspace: await subject.workspace(),
-        });
-        const session = created.id;
+        const setStatus = requiredScenario(subject, "setStatus");
+        const session = (await createSubjectSession(engine(), subject)).id;
         const events = readEvents(engine().events({ session }));
         try {
           const playStatusTurn = async (key: string, text: string | null): Promise<StatusEvent> => {
@@ -80,14 +71,6 @@ export function registerStatusItemSuite(subject: ConformanceSubject): void {
       TURN_TIMEOUT_MS,
     );
   });
-}
-
-/** The subject's status scenario; a harness that declares `statusItems` must provide it. */
-function setStatusScenario(subject: ConformanceSubject): NonNullable<ConformanceScenarios["setStatus"]> {
-  if (subject.scenarios.setStatus === undefined) {
-    throw new Error(`${subject.name}: the harness declares statusItems, so scenarios.setStatus is required`);
-  }
-  return subject.scenarios.setStatus;
 }
 
 function isStatusItem(item: TranscriptItem): item is StatusItem {

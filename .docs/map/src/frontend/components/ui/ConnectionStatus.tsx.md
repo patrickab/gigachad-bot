@@ -28,14 +28,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectionStatus`](#interface-ConnectionStatus) | function | ×2 | ×2 | The connection state as a small status line: dot and word, nothing while the backend is reachable. | `src/frontend/components/ui/ConnectionStatus.tsx:16-25` |
+| [`ConnectionStatus`](#interface-ConnectionStatus) | function | ×2 | ×2 |  | `src/frontend/components/ui/ConnectionStatus.tsx:15-24` |
 
 <a id="interface-ConnectionStatus"></a>
 
-**`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:16-25` · function · ×2 files · ×2 uses
+**`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:15-24` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ConnectionStatus({ className }: { className?: string })
 ```
-
-The connection state as a small status line: dot and word, nothing while the backend is reachable.

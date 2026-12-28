@@ -42,35 +42,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`splitOutputRequest`](#interface-splitOutputRequest) | function | ×3 | ×4 | `text` without the instructions `outputRequestPrompt` appended, and the schema they hold. | `packages/harness-bridge/src/pi/structuredOutput.ts:43-51` |
-| [`outputRequestPrompt`](#interface-outputRequestPrompt) | function | ×2 | ×2 | The prompt asking for a final message valid against `schema`; `invalid_input` for a schema that does not compile. | `packages/harness-bridge/src/pi/structuredOutput.ts:33-40` |
-| [`outputOf`](#interface-outputOf) | function | ×1 | ×1 | The JSON value of a final message when it is valid against `schema`, else why it is not. | `packages/harness-bridge/src/pi/structuredOutput.ts:97-111` |
-| [`structuredResultOf`](#interface-structuredResultOf) | function | ×1 | ×2 | The result of completed turn `turn` that asked for `schema`, from its last non-blank assistant text. | `packages/harness-bridge/src/pi/structuredOutput.ts:58-72` |
-| [`OutputRequest`](#interface-OutputRequest) | type | ×0 | ×0 | A user message's text split into what the consumer sent and the schema the turn asked for, if any. | `packages/harness-bridge/src/pi/structuredOutput.ts:30` |
+| [`splitOutputRequest`](#interface-splitOutputRequest) | function | ×3 | ×4 | Undoes `outputRequestPrompt`; text without a request comes back as it is. | `packages/harness-bridge/src/pi/structuredOutput.ts:34-42` |
+| [`outputRequestPrompt`](#interface-outputRequestPrompt) | function | ×2 | ×2 | `text` with the request for JSON matching `schema`; `invalid_input` for a schema that does not compile. | `packages/harness-bridge/src/pi/structuredOutput.ts:24-31` |
+| [`outputOf`](#interface-outputOf) | function | ×1 | ×1 | The JSON value of a final message when it is valid against `schema`, else why it is not. | `packages/harness-bridge/src/pi/structuredOutput.ts:82-96` |
+| [`structuredResultOf`](#interface-structuredResultOf) | function | ×1 | ×1 | The result of a completed turn that asked for `schema`; `finalText` is `undefined` when the agent wrote none. | `packages/harness-bridge/src/pi/structuredOutput.ts:45-59` |
+| [`OutputRequest`](#interface-OutputRequest) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/structuredOutput.ts:21` |
 
 <a id="interface-splitOutputRequest"></a>
 
-**`splitOutputRequest`** · `packages/harness-bridge/src/pi/structuredOutput.ts:43-51` · function · ×3 files · ×4 uses
+**`splitOutputRequest`** · `packages/harness-bridge/src/pi/structuredOutput.ts:34-42` · function · ×3 files · ×4 uses
 
 ```ts
 export function splitOutputRequest(text: string): OutputRequest
 ```
 
-`text` without the instructions `outputRequestPrompt` appended, and the schema they hold.
+Undoes `outputRequestPrompt`; text without a request comes back as it is.
 
 <a id="interface-outputRequestPrompt"></a>
 
-**`outputRequestPrompt`** · `packages/harness-bridge/src/pi/structuredOutput.ts:33-40` · function · ×2 files · ×2 uses
+**`outputRequestPrompt`** · `packages/harness-bridge/src/pi/structuredOutput.ts:24-31` · function · ×2 files · ×2 uses
 
 ```ts
 export function outputRequestPrompt(text: string, schema: JsonSchema): string
 ```
 
-The prompt asking for a final message valid against `schema`; `invalid_input` for a schema that does not compile.
+`text` with the request for JSON matching `schema`; `invalid_input` for a schema that does not compile.
 
 <a id="interface-outputOf"></a>
 
-**`outputOf`** · `packages/harness-bridge/src/pi/structuredOutput.ts:97-111` · function · ×1 files · ×1 uses
+**`outputOf`** · `packages/harness-bridge/src/pi/structuredOutput.ts:82-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function outputOf(finalText: string, schema: JsonSchema): { value: Json } | { problem: string }
@@ -80,7 +80,7 @@ The JSON value of a final message when it is valid against `schema`, else why it
 
 <a id="interface-structuredResultOf"></a>
 
-**`structuredResultOf`** · `packages/harness-bridge/src/pi/structuredOutput.ts:58-72` · function · ×1 files · ×2 uses
+**`structuredResultOf`** · `packages/harness-bridge/src/pi/structuredOutput.ts:45-59` · function · ×1 files · ×1 uses
 
 ```ts
 export function structuredResultOf(
@@ -91,16 +91,12 @@ export function structuredResultOf(
 ): TurnResult
 ```
 
-The result of completed turn `turn` that asked for `schema`, from its last non-blank assistant text.
-
-`finalText` `undefined`: the turn gave no assistant text.
+The result of a completed turn that asked for `schema`; `finalText` is `undefined` when the agent wrote none.
 
 <a id="interface-OutputRequest"></a>
 
-**`OutputRequest`** · `packages/harness-bridge/src/pi/structuredOutput.ts:30` · type · ×0 files · ×0 uses
+**`OutputRequest`** · `packages/harness-bridge/src/pi/structuredOutput.ts:21` · type · ×0 files · ×0 uses
 
 ```ts
 export type OutputRequest
 ```
-
-A user message's text split into what the consumer sent and the schema the turn asked for, if any.

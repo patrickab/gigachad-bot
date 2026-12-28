@@ -20,26 +20,28 @@ Records how the backend performs (requests, socket messages, event loop lag) and
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`COMPACT_INTERVAL_SECONDS`](#interface-COMPACT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:58` |
-| [`COMPACT_MODULE`](#interface-COMPACT_MODULE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:57` |
-| [`FACTORY_EXPORT_INTERVAL_SECONDS`](#interface-FACTORY_EXPORT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:60` |
-| [`FACTORY_EXPORT_MODULE`](#interface-FACTORY_EXPORT_MODULE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:59` |
-| [`LOOP_SAMPLE_SECONDS`](#interface-LOOP_SAMPLE_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:54` |
-| [`LOOP_STALL_MS`](#interface-LOOP_STALL_MS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:53` |
-| [`LOOP_TICK_SECONDS`](#interface-LOOP_TICK_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:52` |
-| [`NO_ROUTE`](#interface-NO_ROUTE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:40` |
-| [`PAGE_HEADER`](#interface-PAGE_HEADER) | constant | ×0 | ×0 |  | `src/backend/request_records.py:39` |
-| [`PROCESS_NAME`](#interface-PROCESS_NAME) | constant | ×0 | ×0 |  | `src/backend/request_records.py:37` |
-| [`REPOSITORY`](#interface-REPOSITORY) | constant | ×0 | ×0 |  | `src/backend/request_records.py:56` |
-| [`RequestRecordsMiddleware`](#interface-RequestRecordsMiddleware) | class | ×0 | ×0 | Record every HTTP answer, and every message sent over a WebSocket. | `src/backend/request_records.py:63-101` |
-| [`TRACE_HEADER`](#interface-TRACE_HEADER) | constant | ×0 | ×0 |  | `src/backend/request_records.py:38` |
-| [`compact_forever`](#interface-compact_forever) | function | ×0 | ×0 | Compact the days that have ended, now and then regularly. | `src/backend/request_records.py:228-234` |
-| [`export_factory_figures_forever`](#interface-export_factory_figures_forever) | function | ×0 | ×0 | Bring the stored factory figures up to date, now and then regularly. | `src/backend/request_records.py:237-243` |
-| [`watch_event_loop`](#interface-watch_event_loop) | function | ×0 | ×0 | Record every stall of the event loop from `LOOP_STALL_MS` on and samples of its lag, until cancelled. | `src/backend/request_records.py:201-225` |
+| [`COMPACT_INTERVAL_SECONDS`](#interface-COMPACT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:50` |
+| [`COMPACT_MODULE`](#interface-COMPACT_MODULE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:49` |
+| [`FACTORY_EXPORT_INTERVAL_SECONDS`](#interface-FACTORY_EXPORT_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:52` |
+| [`FACTORY_EXPORT_MODULE`](#interface-FACTORY_EXPORT_MODULE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:51` |
+| [`LOOP_SAMPLE_SECONDS`](#interface-LOOP_SAMPLE_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:46` |
+| [`LOOP_STALL_MS`](#interface-LOOP_STALL_MS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:45` |
+| [`LOOP_TICK_SECONDS`](#interface-LOOP_TICK_SECONDS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:44` |
+| [`MAX_PARSED_MESSAGE_CHARACTERS`](#interface-MAX_PARSED_MESSAGE_CHARACTERS) | constant | ×0 | ×0 |  | `src/backend/request_records.py:32` |
+| [`NO_ROUTE`](#interface-NO_ROUTE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:29` |
+| [`PAGE_HEADER`](#interface-PAGE_HEADER) | constant | ×0 | ×0 |  | `src/backend/request_records.py:28` |
+| [`PROCESS_NAME`](#interface-PROCESS_NAME) | constant | ×0 | ×0 |  | `src/backend/request_records.py:26` |
+| [`REPOSITORY`](#interface-REPOSITORY) | constant | ×0 | ×0 |  | `src/backend/request_records.py:48` |
+| [`RequestRecordsMiddleware`](#interface-RequestRecordsMiddleware) | class | ×0 | ×0 | Records every HTTP answer and sent WebSocket message, and gives each request a trace, named in its answer. | `src/backend/request_records.py:55-95` |
+| [`TRACE_HEADER`](#interface-TRACE_HEADER) | constant | ×0 | ×0 |  | `src/backend/request_records.py:27` |
+| [`UNNAMED_MESSAGE`](#interface-UNNAMED_MESSAGE) | constant | ×0 | ×0 |  | `src/backend/request_records.py:30` |
+| [`compact_forever`](#interface-compact_forever) | function | ×0 | ×0 | Compact the performance records of past days, now and then regularly. | `src/backend/request_records.py:239-245` |
+| [`export_factory_figures_forever`](#interface-export_factory_figures_forever) | function | ×0 | ×0 |  | `src/backend/request_records.py:248-253` |
+| [`watch_event_loop`](#interface-watch_event_loop) | function | ×0 | ×0 | Record stalls of the event loop from `LOOP_STALL_MS` on and, regularly, by how much its timers came late. | `src/backend/request_records.py:214-236` |
 
 <a id="interface-COMPACT_INTERVAL_SECONDS"></a>
 
-**`COMPACT_INTERVAL_SECONDS`** · `src/backend/request_records.py:58` · constant · ×0 files · ×0 uses
+**`COMPACT_INTERVAL_SECONDS`** · `src/backend/request_records.py:50` · constant · ×0 files · ×0 uses
 
 ```python
 COMPACT_INTERVAL_SECONDS
@@ -47,7 +49,7 @@ COMPACT_INTERVAL_SECONDS
 
 <a id="interface-COMPACT_MODULE"></a>
 
-**`COMPACT_MODULE`** · `src/backend/request_records.py:57` · constant · ×0 files · ×0 uses
+**`COMPACT_MODULE`** · `src/backend/request_records.py:49` · constant · ×0 files · ×0 uses
 
 ```python
 COMPACT_MODULE
@@ -55,7 +57,7 @@ COMPACT_MODULE
 
 <a id="interface-FACTORY_EXPORT_INTERVAL_SECONDS"></a>
 
-**`FACTORY_EXPORT_INTERVAL_SECONDS`** · `src/backend/request_records.py:60` · constant · ×0 files · ×0 uses
+**`FACTORY_EXPORT_INTERVAL_SECONDS`** · `src/backend/request_records.py:52` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_EXPORT_INTERVAL_SECONDS
@@ -63,7 +65,7 @@ FACTORY_EXPORT_INTERVAL_SECONDS
 
 <a id="interface-FACTORY_EXPORT_MODULE"></a>
 
-**`FACTORY_EXPORT_MODULE`** · `src/backend/request_records.py:59` · constant · ×0 files · ×0 uses
+**`FACTORY_EXPORT_MODULE`** · `src/backend/request_records.py:51` · constant · ×0 files · ×0 uses
 
 ```python
 FACTORY_EXPORT_MODULE
@@ -71,7 +73,7 @@ FACTORY_EXPORT_MODULE
 
 <a id="interface-LOOP_SAMPLE_SECONDS"></a>
 
-**`LOOP_SAMPLE_SECONDS`** · `src/backend/request_records.py:54` · constant · ×0 files · ×0 uses
+**`LOOP_SAMPLE_SECONDS`** · `src/backend/request_records.py:46` · constant · ×0 files · ×0 uses
 
 ```python
 LOOP_SAMPLE_SECONDS
@@ -79,7 +81,7 @@ LOOP_SAMPLE_SECONDS
 
 <a id="interface-LOOP_STALL_MS"></a>
 
-**`LOOP_STALL_MS`** · `src/backend/request_records.py:53` · constant · ×0 files · ×0 uses
+**`LOOP_STALL_MS`** · `src/backend/request_records.py:45` · constant · ×0 files · ×0 uses
 
 ```python
 LOOP_STALL_MS
@@ -87,15 +89,23 @@ LOOP_STALL_MS
 
 <a id="interface-LOOP_TICK_SECONDS"></a>
 
-**`LOOP_TICK_SECONDS`** · `src/backend/request_records.py:52` · constant · ×0 files · ×0 uses
+**`LOOP_TICK_SECONDS`** · `src/backend/request_records.py:44` · constant · ×0 files · ×0 uses
 
 ```python
 LOOP_TICK_SECONDS
 ```
 
+<a id="interface-MAX_PARSED_MESSAGE_CHARACTERS"></a>
+
+**`MAX_PARSED_MESSAGE_CHARACTERS`** · `src/backend/request_records.py:32` · constant · ×0 files · ×0 uses
+
+```python
+MAX_PARSED_MESSAGE_CHARACTERS
+```
+
 <a id="interface-NO_ROUTE"></a>
 
-**`NO_ROUTE`** · `src/backend/request_records.py:40` · constant · ×0 files · ×0 uses
+**`NO_ROUTE`** · `src/backend/request_records.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 NO_ROUTE
@@ -103,7 +113,7 @@ NO_ROUTE
 
 <a id="interface-PAGE_HEADER"></a>
 
-**`PAGE_HEADER`** · `src/backend/request_records.py:39` · constant · ×0 files · ×0 uses
+**`PAGE_HEADER`** · `src/backend/request_records.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 PAGE_HEADER
@@ -111,7 +121,7 @@ PAGE_HEADER
 
 <a id="interface-PROCESS_NAME"></a>
 
-**`PROCESS_NAME`** · `src/backend/request_records.py:37` · constant · ×0 files · ×0 uses
+**`PROCESS_NAME`** · `src/backend/request_records.py:26` · constant · ×0 files · ×0 uses
 
 ```python
 PROCESS_NAME
@@ -119,7 +129,7 @@ PROCESS_NAME
 
 <a id="interface-REPOSITORY"></a>
 
-**`REPOSITORY`** · `src/backend/request_records.py:56` · constant · ×0 files · ×0 uses
+**`REPOSITORY`** · `src/backend/request_records.py:48` · constant · ×0 files · ×0 uses
 
 ```python
 REPOSITORY
@@ -127,52 +137,58 @@ REPOSITORY
 
 <a id="interface-RequestRecordsMiddleware"></a>
 
-**`RequestRecordsMiddleware`** · `src/backend/request_records.py:63-101` · class · ×0 files · ×0 uses
+**`RequestRecordsMiddleware`** · `src/backend/request_records.py:55-95` · class · ×0 files · ×0 uses
 
 ```python
 class RequestRecordsMiddleware
 ```
 
-Record every HTTP answer, and every message sent over a WebSocket.
+Records every HTTP answer and sent WebSocket message, and gives each request a trace, named in its answer.
+
+It has to be the outermost middleware, so that it sees compressed bytes and the refusals of the others.
 
 <a id="interface-TRACE_HEADER"></a>
 
-**`TRACE_HEADER`** · `src/backend/request_records.py:38` · constant · ×0 files · ×0 uses
+**`TRACE_HEADER`** · `src/backend/request_records.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 TRACE_HEADER
 ```
 
+<a id="interface-UNNAMED_MESSAGE"></a>
+
+**`UNNAMED_MESSAGE`** · `src/backend/request_records.py:30` · constant · ×0 files · ×0 uses
+
+```python
+UNNAMED_MESSAGE
+```
+
 <a id="interface-compact_forever"></a>
 
-**`compact_forever`** · `src/backend/request_records.py:228-234` · function · ×0 files · ×0 uses
+**`compact_forever`** · `src/backend/request_records.py:239-245` · function · ×0 files · ×0 uses
 
 ```python
 async def compact_forever() -> None
 ```
 
-Compact the days that have ended, now and then regularly.
+Compact the performance records of past days, now and then regularly.
 
 <a id="interface-export_factory_figures_forever"></a>
 
-**`export_factory_figures_forever`** · `src/backend/request_records.py:237-243` · function · ×0 files · ×0 uses
+**`export_factory_figures_forever`** · `src/backend/request_records.py:248-253` · function · ×0 files · ×0 uses
 
 ```python
 async def export_factory_figures_forever() -> None
 ```
 
-Bring the stored factory figures up to date, now and then regularly.
-
 <a id="interface-watch_event_loop"></a>
 
-**`watch_event_loop`** · `src/backend/request_records.py:201-225` · function · ×0 files · ×0 uses
+**`watch_event_loop`** · `src/backend/request_records.py:214-236` · function · ×0 files · ×0 uses
 
 ```python
 async def watch_event_loop() -> None
 ```
 
-Record every stall of the event loop from `LOOP_STALL_MS` on and samples of its lag, until cancelled.
+Record stalls of the event loop from `LOOP_STALL_MS` on and, regularly, by how much its timers came late.
 
-- A stall's `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is
-  missed
-- A sample every `LOOP_SAMPLE_SECONDS` tells by how much the ticks since the last one came late
+A stall's recorded time can be up to one tick longer than the stall.

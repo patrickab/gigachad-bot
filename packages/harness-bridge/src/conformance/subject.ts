@@ -1,10 +1,8 @@
-// What a conformance suite is run against, and the per-suite engine connection, event reader and helpers every suite
-// file shares; a helper two suite files need lives here, not as a private copy in each.
-// Suites use only the `Engine` contract, never anything of an adapter.
-// A suite gates on the capabilities of the subject's harness as `harnesses()` lists it, never on the engine's whole set.
+// What an adapter passes to `runConformance`, and the helpers the suites share.
 import { afterAll, beforeAll, expect } from "bun:test";
 import {
   EngineError,
+  type AgentDefinition,
   type BuiltinTool,
   type Capability,
   type Engine,
@@ -13,27 +11,34 @@ import {
   type Json,
   type ModelId,
   type SessionId,
+  type SessionSummary,
   type TranscriptItem,
   type TurnId,
+  type TurnResult,
   type UserContent,
 } from "harness-bridge";
 
 /** Suites start the engine themselves; allow a slow adapter to connect. */
 export const CONNECT_TIMEOUT_MS = 30_000;
 
+export const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
+
 const TRANSCRIPT_POLL_MS = 100;
 const TRANSCRIPT_WAIT_MS = 15_000;
 
-/** The session's transcript once `isComplete` holds for it; items and their outputs land after the turn ends. */
+/**
+ * Polls until the transcript satisfies `isAdded`, for items added while a turn runs or after it.
+ * A turn's own items need no wait once it ended.
+ */
 export async function transcriptWhen(
   engine: Engine,
   session: SessionId,
-  isComplete: (items: TranscriptItem[]) => boolean,
+  isAdded: (items: TranscriptItem[]) => boolean,
 ): Promise<TranscriptItem[]> {
   const deadline = Date.now() + TRANSCRIPT_WAIT_MS;
   while (true) {
     const { items } = await engine.transcript(session);
-    if (isComplete(items)) return items;
+    if (isAdded(items)) return items;
     if (Date.now() > deadline) {
       throw new Error(`The transcript of ${session} did not complete within ${TRANSCRIPT_WAIT_MS} ms`);
     }
@@ -45,12 +50,26 @@ export function pause(milliseconds: number): Promise<void> {
   return new Promise((resolve) => setTimeout(resolve, milliseconds));
 }
 
-/** A user message of one text part. */
 export function textMessage(text: string): UserContent[] {
   return [{ type: "text", text }];
 }
 
-/** The rejection of `operation` as an `EngineError`; fails the test when it resolves or rejects otherwise. */
+/** Creates a session of the subject's harness and model, by default with an empty agent in a fresh workspace. */
+export async function createSubjectSession(
+  engine: Engine,
+  subject: ConformanceSubject,
+  options: Partial<Parameters<Engine["createSession"]>[0]> = {},
+): Promise<SessionSummary> {
+  return engine.createSession({
+    agent: EMPTY_AGENT,
+    harness: subject.harness,
+    model: subject.model,
+    ...options,
+    workspace: options.workspace ?? (await subject.workspace()),
+  });
+}
+
+/** The rejection of `operation`; fails the test unless it rejects with an `EngineError`. */
 export async function rejectionOf(operation: Promise<unknown>): Promise<EngineError> {
   const rejection = await operation.then(
     (value) => {
@@ -62,16 +81,28 @@ export async function rejectionOf(operation: Promise<unknown>): Promise<EngineEr
   return rejection as EngineError;
 }
 
+export async function expectAllNotFound(operations: (() => Promise<unknown>)[]): Promise<void> {
+  // One at a time: a rejection started early would stand unhandled while another is awaited.
+  for (const operation of operations) {
+    expect((await rejectionOf(operation())).code).toBe("not_found");
+  }
+}
+
 export async function transcriptOf(engine: Engine, session: SessionId): Promise<TranscriptItem[]> {
   return (await engine.transcript(session)).items;
 }
 
-/** The turns the session's transcript holds items of, in transcript order and repeated per item. */
+export async function assistantTextsOf(engine: Engine, session: SessionId, turn: TurnId): Promise<string[]> {
+  const items = await transcriptOf(engine, session);
+  return items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
+}
+
+/** The turn of each transcript item, in transcript order. */
 export async function turnsOfTranscript(engine: Engine, session: SessionId): Promise<TurnId[]> {
   return (await transcriptOf(engine, session)).map((item) => item.turn);
 }
 
-/** Items of `item.added` / `item.updated` events up to the end of `turn`. */
+/** The items of `item.added` and `item.updated` events up to the end of `turn`. */
 export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TranscriptItem[]> {
   const items: TranscriptItem[] = [];
   for (;;) {
@@ -82,11 +113,24 @@ export async function itemEventsUntilEnded(events: AsyncIterator<EngineEvent>, t
   }
 }
 
+/** The result the `turn.ended` event of `turn` carries. */
+export async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
+  while (true) {
+    const step = await events.next();
+    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
+    const event = step.value;
+    if (event.type === "turn.ended" && event.turn === turn) return event.result;
+  }
+}
+
 export function isAssistantItemAdded(event: EngineEvent): boolean {
   return event.type === "item.added" && event.item.type === "assistant";
 }
 
-/** The text of one user message per turn shape; sent as `[{ type: "text", text }]` it makes the subject's harness run that turn. */
+/**
+ * Each scenario returns the text of a user message; sent to a session, it makes the subject's (typically fake) harness
+ * play the described turn. Without an optional scenario, its tests fail or are skipped, as noted on each.
+ */
 export type ConformanceScenarios = {
   /** Streams assistant text in several steps over about a second, then completes. */
   slowReply(): string;
@@ -96,64 +140,90 @@ export type ConformanceScenarios = {
   toolCall(opts?: { fails?: boolean }): string;
   /** Completes after writing `content` to `path` (relative to the session's workspace). */
   writeFile(path: string, content: string): string;
-  /** Completes after one call of the harness's built-in read tool on `path` (relative to the session's workspace); needed with `toolHooks`. */
+  /** Calls the built-in read tool once on `path` (relative to the workspace). Fails without it on `toolHooks`. */
   readFile?(path: string): string;
   /** Ends `failed` with reason `error`. */
   fail(): string;
   /** Keeps running until interrupted. */
   busy(): string;
-  /** Runs a tool whose child process uses `cpuMs` of CPU time, then keeps running until interrupted; needed with `resourceUsage`. */
+  /**
+   * Runs a tool whose child process uses `cpuMs` of CPU time, then keeps running until interrupted. The CPU time test
+   * of `resourceUsage` is skipped without it.
+   */
   childProcess?(cpuMs: number): string;
-  /** Reports its token usage at least once while it runs (several times where the harness streams it), then keeps running until interrupted. */
+  /** Reports token usage at least once (several times where streamed), then keeps running until interrupted. */
   reportUsage(): string;
   /** Completes with `text` as its only assistant message; with `""` it completes without any assistant message. */
   reply(text: string): string;
   /** Completes with one assistant message whose text is the JSON of a `LoadedDefinition`. */
   loadedDefinition(): string;
   /**
-   * Answers one assistant message, then runs until a steer arrives, leaves it unread for a few seconds (the harness
-   * holds it pending), then reads it and completes with one more assistant message; an interrupt drops the unread
-   * steer. Needed for the steer tests of the pending messages suite.
+   * Answers one assistant message, then runs until a steer arrives, holds it pending for a few seconds, reads it and
+   * completes with one more assistant message; an interrupt drops the unread steer. The steer tests of pending
+   * messages are skipped without it.
    */
   holdSteer?(): string;
   /**
-   * Completes with one assistant message whose text is the JSON array of the injected context texts (`InjectedContext.text`)
-   * the harness holds in the session's conversation at this turn, oldest first, each as received (any wrapping the engine
-   * adds included, so a suite checks containment). Needed with `idleContext`.
+   * Completes with one assistant message: the JSON array of the injected context texts in the session's conversation,
+   * oldest first, each as received (engine wrapping included). Without it, what an idle injection gave the agent goes
+   * unchecked.
    */
   revealInjectedContext?(): string;
-  /** Completes with one assistant message holding the whole prompt the harness received; with it the injected context suite checks what the agent got of an injection that started a turn. */
+  /**
+   * Completes with one assistant message holding the whole prompt received. Without it, what an injection that started
+   * a turn gave the agent goes unchecked.
+   */
   revealPrompt?(): string;
-  /** Runs until a steer arrives, then completes with one assistant message holding the steer as the harness received it; with it the injected context suite checks what the agent got of an injection into a running turn. */
+  /**
+   * Runs until a steer arrives, then completes with one assistant message holding the steer as received. Without it,
+   * what an injection into a running turn gave the agent goes unchecked.
+   */
   revealSteer?(): string;
-  /** Completes with one assistant message whose text is the JSON array of the tool names MCP server `server` of the session's definition lists to this session; needed with `callServerTool` for the tool server suite. */
+  /**
+   * Completes with one assistant message: the JSON array of the tool names MCP server `server` lists to this session.
+   * The tool server suite is skipped without it and `callServerTool`.
+   */
   listServerTools?(server: string): string;
-  /** Calls `tool` of MCP server `server` with `input` as one tool call (a `tool_call` and its `tool_result`, `output` the result's text), then completes; a JSON-RPC error answer is a failed call (`isError`) holding its message. */
+  /**
+   * Calls `tool` of MCP server `server` with `input` as one tool call (a `tool_call` and its `tool_result`, `output` the
+   * result's text), then completes; a JSON-RPC error answer is a failed call (`isError`) holding its message.
+   */
   callServerTool?(server: string, tool: string, input: { [key: string]: Json }): string;
-  /** Asks the user through one extension dialog, then completes with one assistant message holding the answer as the harness received it: the value for select and input, `true` / `false` for confirm, `cancelled` for a cancelled or ended request; needed with `dialogs`. */
+  /**
+   * Asks the user through one extension dialog, then completes with one assistant message holding the answer as
+   * received: the value for select and input, `true` / `false` for confirm, `cancelled` for a cancelled or ended
+   * request. Fails without it on `dialogs`.
+   */
   askDialog?(
     dialog:
       | { kind: "select"; title: string; options: string[] }
       | { kind: "confirm"; title: string; message: string }
       | { kind: "input"; title: string; multiline: boolean; prefill?: string },
   ): string;
-  /** Sets the harness's own status line `key` to `text`, or clears it with `null`, then completes with one assistant message; needed with `statusItems`. */
+  /**
+   * Sets the harness's own status line `key` to `text`, or clears it with `null`, then completes with one assistant
+   * message. Fails without it on `statusItems`.
+   */
   setStatus?(key: string, text: string | null): string;
-  /** Raises one notice of the harness, then completes with one assistant message; needed with `statusItems`. */
+  /** Raises one harness notice, then completes with one assistant message. The notice suite is skipped without it. */
   notify?(notice: { level: "info" | "warning" | "error"; text: string }): string;
-  /** Reports the harness's own token counts of its context parts, then completes with one assistant message; needed with `contextUsage` where the harness reports numbers. */
+  /**
+   * Reports the harness's own token counts of its context parts, then completes with one assistant message. The tests
+   * of reported counts are skipped without it.
+   */
   reportContextUsage?(report: ReportedContextUsage): string;
   /**
-   * Folds the session's turns `fromTurn`..`toTurn` (1-based, in the session's turn order, the running turn included)
-   * into `summary`, then completes; needed with `contextFold`. A fold whose range contains earlier folds of the session
-   * covers them: they become its children (an epoch).
+   * Folds the session's turns `fromTurn`..`toTurn` (1-based, the running turn included) into `summary`, then completes.
+   * Earlier folds within the range become the new fold's children. Fails without it on `contextFold`.
    */
   foldContext?(fold: ScenarioFold): string;
-  /** Calls two tools with outputs long enough that pruning them frees tokens, then prunes both calls' outputs from its context into `summary`, then completes; needed with `contextPrune`. */
+  /**
+   * Calls two tools with outputs long enough that pruning frees tokens, prunes both outputs into `summary`, then
+   * completes. Fails without it on `contextPrune`.
+   */
   pruneContext?(summary: string): string;
 };
 
-/** A fold the `foldContext` scenario makes. */
 export type ScenarioFold = {
   summary: string;
   fromTurn: number;
@@ -165,7 +235,6 @@ export type ScenarioFold = {
   freedTokens?: number;
 };
 
-/** A named token count a harness reports inside a part. */
 export type ReportedRow = { name: string; tokens: number };
 
 /** Token counts a harness reports for the parts of its context that a `ContextBreakdown` names. */
@@ -200,6 +269,8 @@ export type ConformanceSubject = {
   /** Prefixes the suites' names. */
   name: string;
   connect(): Promise<Engine>;
+  /** Ends what serves the engine behind its connections, if anything does, so that a later `connect` starts it anew; no turn runs. */
+  stopEngine(): Promise<void>;
   /** The harness and model the suites run sessions on. */
   harness: HarnessId;
   model: ModelId;
@@ -208,9 +279,9 @@ export type ConformanceSubject = {
   scenarios: ConformanceScenarios;
   /** The harness's own name of each built-in tool it can enable; a tool absent here must reject `unsupported`, field `tools`. */
   toolNames: Partial<Record<BuiltinTool, string>>;
-  /** An `extras` value the harness applies; left out when the harness takes none: then any `extras` must reject `unsupported`, field `extras`. */
+  /** An `extras` value the harness applies; absent when it takes none, and then any `extras` must reject `unsupported`. */
   extras?: Json;
-  /** What the definitions suite checks a `toolLimit` with; needed with `toolLimit`. */
+  /** Required with the capability `toolLimit`. */
   toolLimit?: {
     /** An `extras` value that gives the session the tool `extrasTool`. */
     extras: Json;
@@ -218,11 +289,11 @@ export type ConformanceSubject = {
     /** The name `tool_call` items give `tool` of MCP server `server`. */
     mcpToolName(server: string, tool: string): string;
   };
-  /** Whether the `extras` of the subject's harness are `PiExtras`; the definitions suite then checks that invalid `agentDirEntries` and `agentDirFiles` keys are refused. */
+  /** Whether the harness's `extras` are `PiExtras`: then invalid `agentDirEntries` and `agentDirFiles` must be refused. */
   readsPiExtras?: boolean;
   /** Whether a completed turn of the harness carries token counts; when false its `usage` must be `null`. */
   reportsTurnUsage: boolean;
-  /** Two commands a fresh session of the harness lists, by name without the slash; needed with `commands`. */
+  /** Two commands a fresh session lists, by name without the slash. Required with the capability `commands`. */
   commands?: {
     /** Starts a turn that completes with an assistant message. */
     turnStarting: string;
@@ -230,17 +301,24 @@ export type ConformanceSubject = {
     turnless: string;
   };
   /**
-   * Ends the harness process of the idle `session` as the engine's own idle close does, so that its next turn starts a
-   * fresh process. Needed for the `setAgent` suite's check that a new process starts with the new definition; that check
-   * is skipped without it.
+   * Ends the idle `session`'s harness process as an idle close does, so its next turn starts a fresh one. The check
+   * that a new process loads a replaced definition is skipped without it.
    */
   closeIdleProcess?(session: SessionId): Promise<void>;
 };
 
-/**
- * Connects once before the enclosing `describe`'s tests and closes after them.
- * Call inside a `describe`; read the engine from the returned getter inside tests.
- */
+export function requiredScenario<Name extends keyof ConformanceScenarios>(
+  subject: ConformanceSubject,
+  name: Name,
+): NonNullable<ConformanceScenarios[Name]> {
+  const scenario = subject.scenarios[name];
+  if (scenario === undefined) {
+    throw new Error(`${subject.name}: the harness declares the capability, so scenarios.${name} is required`);
+  }
+  return scenario;
+}
+
+/** Connects before the enclosing `describe`'s tests and closes after them; answers a getter for use inside tests. */
 export function useEngine(subject: ConformanceSubject): () => Engine {
   let engine: Engine | undefined;
   beforeAll(async () => {
@@ -263,8 +341,8 @@ export function conversationOnlyUnlessFileRestore(
 }
 
 /**
- * Reads the capabilities `engine().harnesses()` lists for `subject.harness` once before the enclosing `describe`'s tests.
- * Call inside a `describe`, after `useEngine`; read the set from the returned getter inside tests.
+ * The capabilities `harnesses()` lists for the subject's harness, which may be fewer than the engine's; suites gate on
+ * these. Call after `useEngine`; answers a getter for use inside tests.
  */
 export function useHarnessCapabilities(
   subject: ConformanceSubject,
@@ -311,7 +389,7 @@ export function readEvents(stream: AsyncIterable<EngineEvent>): EventReader {
   };
 }
 
-/** Whether `event` is one of the contract's live events, which no replay holds. */
+/** Whether `event` is a live event, which no replay holds. */
 export function isLiveEvent(event: EngineEvent): boolean {
   return event.type === "activity" || event.type === "tool.output";
 }

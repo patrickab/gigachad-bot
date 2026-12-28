@@ -1,12 +1,4 @@
-"""Postgres-mode document routes: state lands in the database, not on disk.
-
-The route functions are called directly with explicit request-scoped stores —
-the same objects ``get_document_store``/``get_asset_store`` hand FastAPI — so a
-test needs no HTTP client and no environment fiddling.
-The ``documents_root`` fixture redirects the Nextcloud mirror at a tmp_path so the only filesystem
-writes a test can produce are deliberate PDF mirrors. Any other file below that
-root is a policy violation.
-"""
+"""The document routes, called as functions: state lands in the database, and on disk only the mirrored PDFs."""
 
 from io import BytesIO
 import json
@@ -42,7 +34,7 @@ def written_files(root):
 
 
 class Stores:
-    """The three request-scoped stores a documents route is handed, for one user."""
+    """What the document routes are handed for one user."""
 
     def __init__(self, pool, login):
         self.pool = pool
@@ -390,7 +382,8 @@ def test_a_failed_reference_rewrite_moves_the_file_back(alice, tmp_path):
         raise StorageConflictError("the database refused")
 
     alice.relocate = failing
-    assert status_of(lambda: rename(alice, str(source), slug, "ideas", mounted_roots(folder))) == 409
+    with pytest.raises(StorageConflictError):
+        rename(alice, str(source), slug, "ideas", mounted_roots(folder))
 
     assert source.read_text(encoding="utf-8") == "hello" and not (folder / "ideas.md").exists()
     assert alice.projects.list_files(slug) == [str(source)]
@@ -589,6 +582,16 @@ def test_deleting_a_renamed_workbench_tex_removes_its_folder_and_chat_link(alice
     assert not renamed.parent.exists() and not renamed.parent.parent.exists() and (workbench / "latex").is_dir()
     assert alice.projects.list_files(slug) == []
     assert json.loads(alice.docs.read_bytes(WORKBENCH_CHATS)[0]) == {"/elsewhere/a.md": "s3"}
+
+
+def test_a_malformed_links_file_keeps_the_workbench_folder(alice, workbench):
+    slug = alice.projects.create_project("Thesis")["slug"]
+    source = workbench_document(alice, workbench, slug, "paper", "paper.tex")
+    alice.docs.write_bytes(WORKBENCH_CHATS, b"[]")
+
+    remove(alice, slug, source)
+
+    assert source.is_file() and alice.docs.read_bytes(WORKBENCH_CHATS)[0] == b"[]"
 
 
 def test_deleting_a_promoted_folder_entry_removes_the_workbench_folder(alice, workbench):

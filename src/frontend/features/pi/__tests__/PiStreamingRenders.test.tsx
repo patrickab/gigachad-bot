@@ -1,7 +1,3 @@
-// What a transcript change renders in a Pi tab.
-// - On a thread (faked backend, `fakeThreadBackend`) a streamed frame renders neither the top bar, the composer nor a settled turn
-// - In the bare `ThreadTranscript` a settled turn still follows every change that concerns it
-// - Text is counted where it renders (`LaTeXMarkdown`)
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
@@ -14,7 +10,7 @@ import { assistantItem, backend, type FakeSocket, installFakeThreadBackend, PI_H
 
 const { renders, stable } = vi.hoisted(() => ({
   renders: new Map<string, number>(),
-  // Stable identities, like the real providers'
+  // One lasting object each, like the real providers'
   stable: {
     enabledTools: { enabledTools: [], toggleTool: () => {} },
     settings: { ocrModel: "" },
@@ -35,15 +31,16 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/contexts/SettingsContext")>(),
   useSettings: () => stable.settings,
   useNeovimSetting: () => stable.neovim,
 }))
-vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useFreePanelFront: () => () => {}, useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
+vi.mock("@/features/editor/FilePanel", () => ({ usePanelView: () => ({ isShown: false, open: () => {}, close: () => {}, toggle: () => {} }), useOpenFile: () => () => {}, useRevealPanelTab: () => () => {}, usePanelTabShown: () => false, PanelLauncher: () => null }))
 
-// The top bar's model dropdown and the composer, counted around the real components
 vi.mock("@/features/settings/ModelDropdown", async (importOriginal) => {
   const actual = await importOriginal<typeof import("@/features/settings/ModelDropdown")>()
   return { ...actual, ModelDropdown: (props: ComponentProps<typeof actual.ModelDropdown>) => { count("ModelDropdown"); return <actual.ModelDropdown {...props} /> } }
@@ -55,7 +52,7 @@ vi.mock("../PiComposer", async (importOriginal) => {
 
 beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
-// The composer keeps its draft there, jsdom under this Node has none
+// The composer keeps its draft there; jsdom under this Node has none
 const stored = new Map<string, string>()
 vi.stubGlobal("localStorage", {
   getItem: (key: string) => stored.get(key) ?? null,
@@ -65,11 +62,11 @@ vi.stubGlobal("localStorage", {
 
 const noop = () => {}
 
-/** Socket frames each test streams. A part that renders per frame shows after one; the others tell a stray render from a steady one. */
+/** Several, to tell a stray render from one per frame. */
 const STREAMED_FRAMES = 10
 const SETTLED_TURNS = 5
 
-/** A Pi tab with its top bar slots on running thread `threadId` of `SETTLED_TURNS` settled turns and a live prompt: answers the thread's socket. */
+/** A Pi tab on a running thread with settled turns and a live prompt; answers the thread's socket. */
 async function streamingTab(threadId: string) {
   const settledItems = Array.from({ length: SETTLED_TURNS }, (_, index): TranscriptItem[] => [
     userItem(`u${index}`, `t${index}`, `Prompt ${index}`),
@@ -91,7 +88,6 @@ async function streamingTab(threadId: string) {
   return { thread: threadSocket, setActive: (isActive: boolean) => rerender(tabWhile(isActive)) }
 }
 
-/** The output the live thread holds for tool call `callId`. */
 function toolOutputOf(threadId: string, callId: string): string | undefined {
   const { items } = liveThread(threadId).store.get().thread.transcript
   const call = items.find((item) => item.kind === "toolCall" && item.callId === callId)
@@ -111,7 +107,7 @@ function deltaStream(thread: FakeSocket, threadId: string): StreamStep {
   }
 }
 
-/** Outputs of a tool call, which it starts in the live turn. */
+/** Starts a tool call in the live turn and streams its output. */
 function toolOutputStream(thread: FakeSocket, threadId: string): StreamStep {
   thread.emit(threadId, { type: "item.added", item: { id: "bash-1", turn: "t-live", at: "", type: "tool_call", callId: "bash-1", name: "bash", input: { command: "make" } } })
   let line = 0
@@ -133,7 +129,7 @@ async function shownToolOutputStream(thread: FakeSocket, threadId: string): Prom
   }
 }
 
-/** Renders of the top bar's model dropdown and of the composer while `step` runs `STREAMED_FRAMES` times (one socket frame each). */
+/** How often the model dropdown and the composer render while `step` streams `STREAMED_FRAMES` frames. */
 async function barAndComposerRenders(step: StreamStep) {
   await step()
   await step()
@@ -143,7 +139,6 @@ async function barAndComposerRenders(step: StreamStep) {
   return Object.fromEntries(watched.map((key) => [key, (renders.get(key) ?? 0) - before[key]]))
 }
 
-/** Renders so far of the settled turns' texts, by text. */
 function settledTurnRenders(): Record<string, number> {
   return Object.fromEntries([...renders].filter(([text]) => /^(Prompt|Answer) \d+$/.test(text)))
 }
@@ -166,7 +161,6 @@ describe("a Pi tab while its answer streams", () => {
   ])("renders neither the top bar nor the composer per $frame frame", async ({ frame, startStream }) => {
     const threadId = `t-chrome-${frame}`
     const { thread } = await streamingTab(threadId)
-    // The view reads its chrome through selectors: a streamed frame renders the transcript only
     expect(await barAndComposerRenders(startStream(thread, threadId))).toEqual({ ModelDropdown: 0, PiComposer: 0 })
   })
 

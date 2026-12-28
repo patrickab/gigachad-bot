@@ -47,36 +47,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`delete`](#interface-delete) | function | ×0 | ×0 | Delete the thread and its side questions. | `src/lib/threads/user_threads.py:193-205` |
-| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread from the checkpoint with a copy of the parent's record. | `src/lib/threads/user_threads.py:128-139` |
-| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; those of *only* when given. | `src/lib/threads/user_threads.py:220-228` |
-| [`search`](#interface-search) | function | ×0 | ×0 | The threads `list_threads` shows that match *query*. | `src/lib/threads/user_threads.py:231-234` |
-| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 | Archive or unarchive the thread; whether the engine keeps that state, so that the caller has to announce it. | `src/lib/threads/user_threads.py:176-190` |
-| [`side_questions`](#interface-side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/lib/threads/user_threads.py:237-240` |
-| [`start`](#interface-start) | function | ×0 | ×0 | Start a thread in *folder* itself, whatever its place says of worktrees; *register* replaces `owners.register`. | `src/lib/threads/user_threads.py:46-55` |
-| [`start_in_resolved_place`](#interface-start_in_resolved_place) | function | ×0 | ×0 | Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`. | `src/lib/threads/user_threads.py:77-105` |
-| [`start_side_question`](#interface-start_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched. | `src/lib/threads/user_threads.py:151-173` |
-| [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and its role, the latter only when it is another one than `coding`. | `src/lib/threads/user_threads.py:69-74` |
-| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, read in one query. | `src/lib/threads/user_threads.py:252-255` |
-| [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:243-249` |
+| [`delete`](#interface-delete) | function | ×0 | ×0 | Delete the thread and its side questions; when the engine would refuse one of them, nothing changes. | `src/lib/threads/user_threads.py:173-191` |
+| [`fork`](#interface-fork) | function | ×0 | ×0 | A new thread from the checkpoint, with a copy of the parent's record and in its workspace, if any. | `src/lib/threads/user_threads.py:114-122` |
+| [`list_threads`](#interface-list_threads) | function | ×0 | ×0 | The user's threads but side questions, newest registered first; those of *only* when given. | `src/lib/threads/user_threads.py:214-222` |
+| [`search`](#interface-search) | function | ×0 | ×0 | The threads `list_threads` shows that match *query*. | `src/lib/threads/user_threads.py:225-228` |
+| [`set_archived`](#interface-set_archived) | function | ×0 | ×0 | Archive or unarchive the thread; whether the caller has to announce it. | `src/lib/threads/user_threads.py:157-170` |
+| [`side_questions`](#interface-side_questions) | function | ×0 | ×0 | The thread's side questions, oldest first. | `src/lib/threads/user_threads.py:231-234` |
+| [`start`](#interface-start) | function | ×0 | ×0 | Start a thread in *folder* itself, also where its place asks for a worktree; as a hidden spare with a *spare_place*. | `src/lib/threads/user_threads.py:31-43` |
+| [`start_in_resolved_place`](#interface-start_in_resolved_place) | function | ×0 | ×0 | Start a thread in *cwd*, or in a workspace of its own when its place asks for a worktree and the repository allows one. | `src/lib/threads/user_threads.py:64-91` |
+| [`start_side_question`](#interface-start_side_question) | function | ×0 | ×0 | A hidden fork of the thread at its latest checkpoint for a /btw question, with its record and in its workspace. | `src/lib/threads/user_threads.py:134-154` |
+| [`with_record`](#interface-with_record) | function | ×0 | ×0 | The summary with the record's agent and with its role unless that is `coding`. | `src/lib/threads/user_threads.py:56-61` |
+| [`with_records`](#interface-with_records) | function | ×0 | ×0 | The summaries with the role and agent of each thread's record, which the engine does not know. | `src/lib/threads/user_threads.py:246-249` |
+| [`with_running_subagents`](#interface-with_running_subagents) | function | ×0 | ×0 | The user's listed threads a subagent still works for, also after their turn ended. | `src/lib/threads/user_threads.py:237-243` |
 
 <a id="interface-delete"></a>
 
-**`delete`** · `src/lib/threads/user_threads.py:193-205` · function · ×0 files · ×0 uses
+**`delete`** · `src/lib/threads/user_threads.py:173-191` · function · ×0 files · ×0 uses
 
 ```python
 async def delete(pool: ConnectionPool, owners: ThreadOwners, imports: ThreadImports, thread_id: str) -> None
 ```
 
-Delete the thread and its side questions.
+Delete the thread and its side questions; when the engine would refuse one of them, nothing changes.
 
-- Forgetting the owner drops an import's record too; a read-only import has no engine thread to delete
-- Deleting the thread a workspace was opened for ends its turn and releases the workspace first; a refused release, as
-  while a fork or side question works in it, fails the delete
+Deleting the thread a workspace was opened for ends its turn and releases the workspace first. A refused release, as
+while a fork or side question works in it, fails the delete.
 
 <a id="interface-fork"></a>
 
-**`fork`** · `src/lib/threads/user_threads.py:128-139` · function · ×0 files · ×0 uses
+**`fork`** · `src/lib/threads/user_threads.py:114-122` · function · ×0 files · ×0 uses
 
 ```python
 async def fork(
@@ -84,13 +83,11 @@ async def fork(
 ) -> engine.ThreadSummary
 ```
 
-A new thread from the checkpoint with a copy of the parent's record.
-
-- It works in its parent's workspace, if any, without releasing it
+A new thread from the checkpoint, with a copy of the parent's record and in its workspace, if any.
 
 <a id="interface-list_threads"></a>
 
-**`list_threads`** · `src/lib/threads/user_threads.py:220-228` · function · ×0 files · ×0 uses
+**`list_threads`** · `src/lib/threads/user_threads.py:214-222` · function · ×0 files · ×0 uses
 
 ```python
 async def list_threads(
@@ -102,7 +99,7 @@ The user's threads but side questions, newest registered first; those of *only* 
 
 <a id="interface-search"></a>
 
-**`search`** · `src/lib/threads/user_threads.py:231-234` · function · ×0 files · ×0 uses
+**`search`** · `src/lib/threads/user_threads.py:225-228` · function · ×0 files · ×0 uses
 
 ```python
 async def search(owners: ThreadOwners, imports: ThreadImports, query: str) -> list[engine.ThreadSearchResult]
@@ -112,21 +109,20 @@ The threads `list_threads` shows that match *query*.
 
 <a id="interface-set_archived"></a>
 
-**`set_archived`** · `src/lib/threads/user_threads.py:176-190` · function · ×0 files · ×0 uses
+**`set_archived`** · `src/lib/threads/user_threads.py:157-170` · function · ×0 files · ×0 uses
 
 ```python
 async def set_archived(pool: ConnectionPool, imports: ThreadImports, thread_id: str, archived: bool) -> bool
 ```
 
-Archive or unarchive the thread; whether the engine keeps that state, so that the caller has to announce it.
+Archive or unarchive the thread; whether the caller has to announce it.
 
-- A read-only import keeps it in its record, whose every write announces itself
-- Archiving the thread a workspace was opened for ends its turn and releases the workspace first; a refused release,
-  as while a fork or side question works in it, fails the archive
+Archiving the thread a workspace was opened for ends its turn and releases the workspace first. A refused release, as
+while a fork or side question works in it, fails the archive.
 
 <a id="interface-side_questions"></a>
 
-**`side_questions`** · `src/lib/threads/user_threads.py:237-240` · function · ×0 files · ×0 uses
+**`side_questions`** · `src/lib/threads/user_threads.py:231-234` · function · ×0 files · ×0 uses
 
 ```python
 async def side_questions(owners: ThreadOwners, secrets: ThreadSecrets, thread_id: str) -> list[engine.ThreadSummary]
@@ -136,20 +132,20 @@ The thread's side questions, oldest first.
 
 <a id="interface-start"></a>
 
-**`start`** · `src/lib/threads/user_threads.py:46-55` · function · ×0 files · ×0 uses
+**`start`** · `src/lib/threads/user_threads.py:31-43` · function · ×0 files · ×0 uses
 
 ```python
 async def start(
     owners: ThreadOwners, configs: ThreadConfigs, folder: Path, config: ThreadConfig, title: str | None = None,
-    register: Callable[[str], None] | None = None,
+    spare_place: SparePlace | None = None,
 ) -> engine.ThreadSummary
 ```
 
-Start a thread in *folder* itself, whatever its place says of worktrees; *register* replaces `owners.register`.
+Start a thread in *folder* itself, also where its place asks for a worktree; as a hidden spare with a *spare_place*.
 
 <a id="interface-start_in_resolved_place"></a>
 
-**`start_in_resolved_place`** · `src/lib/threads/user_threads.py:77-105` · function · ×0 files · ×0 uses
+**`start_in_resolved_place`** · `src/lib/threads/user_threads.py:64-91` · function · ×0 files · ×0 uses
 
 ```python
 async def start_in_resolved_place(
@@ -163,20 +159,19 @@ async def start_in_resolved_place(
     title: str | None,
     workspace_owner: str,
     branch: str | None,
-    register: Callable[[str], None] | None = None,
+    spare_place: SparePlace | None = None,
 ) -> engine.ThreadSummary
 ```
 
-Start a thread in *cwd*, or in a factory workspace of its own when its resolved place sets `worktree`.
+Start a thread in *cwd*, or in a workspace of its own when its place asks for a worktree and the repository allows one.
 
-- The thread's record gets the *agent* the place resolved with, also none
 - The workspace forks from and merges into *branch*, None is the repository's default branch
-- A repository unknown to the factory, without a committed `factory.yaml` or with `worktree: false` in it starts as without
-  `worktree`; any other refusal fails
+- The *agent* is recorded in the version the place resolves it to
+- A *spare_place* starts the thread as a hidden spare of that place
 
 <a id="interface-start_side_question"></a>
 
-**`start_side_question`** · `src/lib/threads/user_threads.py:151-173` · function · ×0 files · ×0 uses
+**`start_side_question`** · `src/lib/threads/user_threads.py:134-154` · function · ×0 files · ×0 uses
 
 ```python
 async def start_side_question(
@@ -184,36 +179,33 @@ async def start_side_question(
 ) -> engine.ThreadSummary
 ```
 
-A hidden fork of the thread at its latest checkpoint for a /btw question; the thread itself is untouched.
+A hidden fork of the thread at its latest checkpoint for a /btw question, with its record and in its workspace.
 
-- Without a checkpoint it is a new thread of the parent's role, deviations and agent; a parent without record (made
-  before records existed) gives role `coding` on its current model. A reading parent's one is made read-only before
-  anybody can use it, as a fork is by itself
-- The side question gets a copy of the parent's record, or of the one it was created with, and its workspace
+Without a checkpoint it is a new thread that is set up like its parent.
 
 <a id="interface-with_record"></a>
 
-**`with_record`** · `src/lib/threads/user_threads.py:69-74` · function · ×0 files · ×0 uses
+**`with_record`** · `src/lib/threads/user_threads.py:56-61` · function · ×0 files · ×0 uses
 
 ```python
 def with_record(summary: engine.ThreadSummary, record: ThreadIdentity | None) -> engine.ThreadSummary
 ```
 
-The summary with the record's agent and its role, the latter only when it is another one than `coding`.
+The summary with the record's agent and with its role unless that is `coding`.
 
 <a id="interface-with_records"></a>
 
-**`with_records`** · `src/lib/threads/user_threads.py:252-255` · function · ×0 files · ×0 uses
+**`with_records`** · `src/lib/threads/user_threads.py:246-249` · function · ×0 files · ×0 uses
 
 ```python
 async def with_records(configs: ThreadConfigs, summaries: list[engine.ThreadSummary]) -> list[engine.ThreadSummary]
 ```
 
-The summaries with the role and agent of each thread's record, read in one query.
+The summaries with the role and agent of each thread's record, which the engine does not know.
 
 <a id="interface-with_running_subagents"></a>
 
-**`with_running_subagents`** · `src/lib/threads/user_threads.py:243-249` · function · ×0 files · ×0 uses
+**`with_running_subagents`** · `src/lib/threads/user_threads.py:237-243` · function · ×0 files · ×0 uses
 
 ```python
 async def with_running_subagents(owners: ThreadOwners) -> list[str]

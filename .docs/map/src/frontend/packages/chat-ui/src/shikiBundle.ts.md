@@ -16,6 +16,7 @@ Invariants:
 - It is only imported dynamically; a static import would pull Shiki into the page bundle
 - The first name of an entry is the name Shiki registers the grammar under, otherwise its blocks fall back to plain text
 - A language without an entry shows as plain text, even when another grammar embeds it
+- The vendored LikeC4 grammar must match the LikeC4 version `src/c4` parses with
 
 Facts:
 - A grammar brings the grammars it embeds: Ruby alone brings nineteen others (about 1.9 MB minified), C++ about 0.9 MB
@@ -38,16 +39,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GrammarSource`](#interface-GrammarSource) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:14-18` |
-| [`createHighlighterCore`](#interface-createHighlighterCore) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` |
-| [`createJavaScriptRegexEngine`](#interface-createJavaScriptRegexEngine) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:9` |
-| [`grammarSources`](#interface-grammarSources) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:31-68` |
-| [`hastToHtml`](#interface-hastToHtml) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` |
-| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:12` |
+| [`GrammarSource`](#interface-GrammarSource) | interface | ×1 | ×2 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:9-13` |
+| [`createHighlighterCore`](#interface-createHighlighterCore) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
+| [`createJavaScriptRegexEngine`](#interface-createJavaScriptRegexEngine) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:4` |
+| [`grammarSources`](#interface-grammarSources) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:24-61` |
+| [`hastToHtml`](#interface-hastToHtml) | re-export | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` |
+| [`themes`](#interface-themes) | constant | ×0 | ×0 |  | `src/frontend/packages/chat-ui/src/shikiBundle.ts:7` |
 
 <a id="interface-GrammarSource"></a>
 
-**`GrammarSource`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:14-18` · interface · ×1 files · ×2 uses
+**`GrammarSource`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:9-13` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface GrammarSource
@@ -55,15 +56,15 @@ export interface GrammarSource
 
 <a id="interface-createHighlighterCore"></a>
 
-**`createHighlighterCore`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` · re-export · ×0 files · ×0 uses
+**`createHighlighterCore`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` · re-export · ×0 files · ×0 uses
 
 <a id="interface-createJavaScriptRegexEngine"></a>
 
-**`createJavaScriptRegexEngine`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:9` · re-export · ×0 files · ×0 uses
+**`createJavaScriptRegexEngine`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:4` · re-export · ×0 files · ×0 uses
 
 <a id="interface-grammarSources"></a>
 
-**`grammarSources`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:31-68` · constant · ×0 files · ×0 uses
+**`grammarSources`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:24-61` · constant · ×0 files · ×0 uses
 
 ```ts
 export const grammarSources: GrammarSource[]
@@ -71,11 +72,11 @@ export const grammarSources: GrammarSource[]
 
 <a id="interface-hastToHtml"></a>
 
-**`hastToHtml`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:8` · re-export · ×0 files · ×0 uses
+**`hastToHtml`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:3` · re-export · ×0 files · ×0 uses
 
 <a id="interface-themes"></a>
 
-**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:12` · constant · ×0 files · ×0 uses
+**`themes`** · `src/frontend/packages/chat-ui/src/shikiBundle.ts:7` · constant · ×0 files · ×0 uses
 
 ```ts
 export const themes

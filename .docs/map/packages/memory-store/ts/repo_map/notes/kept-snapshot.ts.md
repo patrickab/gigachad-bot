@@ -6,7 +6,7 @@ Reading a whole map analyses every source file, too costly to repeat at each req
 
 Consumes:
 - The whole read of a repository's map
-- The git index, the ignore file, every file of the module tree, the note logs and the overview logs of the tree's directories, as named by their owners
+- The record of every file and directory the whole read opened (`file-reads.ts`)
 
 Provides:
 - The current snapshot with a fingerprint that stays equal while nothing it was read from changed
@@ -14,15 +14,16 @@ Provides:
 - A kept snapshot can be dropped by repository name
 
 Invariants:
-- Whatever else the whole read comes to depend on must be added to the fingerprint, else the kept snapshot goes stale
-- The fingerprint is taken before the read it covers, so a change during a read leads to another read
+- Whatever else the whole read comes to depend on must be recorded with `recordFileRead`, else the kept snapshot goes stale
+- Each file is stamped right before it is read, so a change during a read leads to another read
 
 State:
 - One pending or finished read per repository name, in the memory of the process
 
 Facts:
-- A write during a read that keeps the size and falls within the file system's timestamp granularity goes unseen
+- A snapshot is not reused when one of its files changed within 20 ms before the read began or during it; a file system with coarser times, such as whole seconds, is not covered
 - A kept read is also dropped from use when the repository is asked for with another checkout directory
+- A test that counts reads must wait about 40 ms after writing files, because a snapshot of just-written files is read again
 
 ## Directory
 
@@ -30,15 +31,10 @@ Facts:
 
 ## Imports
 
-- [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
-- [`packages/memory-store/ts/repo_map/module-map/tree.ts`](../module-map/tree.ts.md)
+- [`packages/memory-store/ts/repo_map/file-reads.ts`](../file-reads.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/snapshot.ts`](snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
-- [`packages/memory-store/ts/repo_map/notes/versions.ts`](versions.ts.md)
-- [`packages/memory-store/ts/repo_map/pages/overviews.ts`](../pages/overviews.ts.md)
-- [`packages/memory-store/ts/repo_map/pages/page.ts`](../pages/page.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
-- [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
 ## Imported by
 
@@ -48,26 +44,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createSnapshotKeeper`](#interface-createSnapshotKeeper) | function | ×1 | ×1 | A keeper of the last snapshot of each repository read from its store under `root` (default memory-store's). | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:58-82` |
-| [`KeptSnapshot`](#interface-KeptSnapshot) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:35-39` |
-| [`SnapshotKeeper`](#interface-SnapshotKeeper) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:45-50` |
+| [`createSnapshotKeeper`](#interface-createSnapshotKeeper) | function | ×1 | ×1 | A keeper of the snapshots of repositories whose stores lie under `root` (default memory-store's). | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:26-50` |
+| [`KeptSnapshot`](#interface-KeptSnapshot) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:7-11` |
+| [`SnapshotKeeper`](#interface-SnapshotKeeper) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:18-23` |
 
 <a id="interface-createSnapshotKeeper"></a>
 
-**`createSnapshotKeeper`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:58-82` · function · ×1 files · ×1 uses
+**`createSnapshotKeeper`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:26-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function createSnapshotKeeper(root?: string): SnapshotKeeper
 ```
 
-A keeper of the last snapshot of each repository read from its store under `root` (default memory-store's).
-
-- The check at each request takes about 10 ms at 5,700 files
-- Concurrent requests share one pending read; a failed read is not kept
+A keeper of the snapshots of repositories whose stores lie under `root` (default memory-store's).
 
 <a id="interface-KeptSnapshot"></a>
 
-**`KeptSnapshot`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:35-39` · interface · ×0 files · ×0 uses
+**`KeptSnapshot`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:7-11` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface KeptSnapshot
@@ -75,7 +68,7 @@ export interface KeptSnapshot
 
 <a id="interface-SnapshotKeeper"></a>
 
-**`SnapshotKeeper`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:45-50` · interface · ×0 files · ×0 uses
+**`SnapshotKeeper`** · `packages/memory-store/ts/repo_map/notes/kept-snapshot.ts:18-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SnapshotKeeper

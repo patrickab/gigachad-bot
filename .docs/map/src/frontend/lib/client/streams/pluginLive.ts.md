@@ -33,23 +33,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`watchPlugin`](#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called. | `src/frontend/lib/client/streams/pluginLive.ts:20-39` |
-| [`PluginEvent`](#interface-PluginEvent) | type | ×0 | ×0 |  | `src/frontend/lib/client/streams/pluginLive.ts:8` |
+| [`watchPlugin`](#interface-watchPlugin) | function | ×1 | ×1 | Report the plugin's events to `onEvent` until the returned function is called, after a reconnect a `changed`. | `src/frontend/lib/client/streams/pluginLive.ts:19-38` |
+| [`PluginEvent`](#interface-PluginEvent) | type | ×0 | ×0 | `changed`: the plugin's data changed. `reload`: its files did, so its page has to load again. | `src/frontend/lib/client/streams/pluginLive.ts:7` |
 
 <a id="interface-watchPlugin"></a>
 
-**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:20-39` · function · ×1 files · ×1 uses
+**`watchPlugin`** · `src/frontend/lib/client/streams/pluginLive.ts:19-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function watchPlugin(slug: string, name: string, onEvent: (event: PluginEvent) => void): () => void
 ```
 
-Report the plugin's events to `onEvent` until the returned function is called.
+Report the plugin's events to `onEvent` until the returned function is called, after a reconnect a `changed`.
 
 <a id="interface-PluginEvent"></a>
 
-**`PluginEvent`** · `src/frontend/lib/client/streams/pluginLive.ts:8` · type · ×0 files · ×0 uses
+**`PluginEvent`** · `src/frontend/lib/client/streams/pluginLive.ts:7` · type · ×0 files · ×0 uses
 
 ```ts
 export type PluginEvent
 ```
+
+`changed`: the plugin's data changed. `reload`: its files did, so its page has to load again.

@@ -1,6 +1,7 @@
+// Tells the tab stack how each tab shows while another one comes to the front: dissolving in, still visible behind it, or not at all.
 "use client"
 
-import { useCallback, useEffect, useState, useSyncExternalStore, type SetStateAction } from "react"
+import { useState, useSyncExternalStore } from "react"
 
 export const WORKSPACE_SWITCH_MS = 160
 
@@ -14,37 +15,24 @@ function prefersReducedMotion() {
   return window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? true
 }
 
-/** Which tab is frontmost and which one dissolves out behind it; reduced motion skips the dissolve. */
-export function useWorkspaceSwitch(initialTab: string) {
-  const reduceMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => true)
-  const [{ activeTab, outgoingTab }, setVisibleTabs] = useState<{ activeTab: string; outgoingTab: string | null }>({ activeTab: initialTab, outgoingTab: null })
+/** How the tab `activeId` dissolves in over the one in front before it. Reduced motion skips the dissolve. */
+export function useWorkspaceSwitch(activeId: string) {
+  const reducesMotion = useSyncExternalStore(subscribeReducedMotion, prefersReducedMotion, () => true)
+  const [{ incomingId, outgoingId }, setSwitch] = useState<{ incomingId: string; outgoingId: string | null }>({ incomingId: activeId, outgoingId: null })
 
-  const setActiveTab = useCallback((next: SetStateAction<string>) => {
-    setVisibleTabs((current) => {
-      const id = typeof next === "function" ? next(current.activeTab) : next
-      if (id === current.activeTab) return current
-      return { activeTab: id, outgoingTab: reduceMotion ? null : current.activeTab }
-    })
-  }, [reduceMotion])
-
-  useEffect(() => {
-    if (!outgoingTab || !reduceMotion) return
-    const timer = window.setTimeout(() => {
-      setVisibleTabs((current) => current.activeTab === activeTab && current.outgoingTab === outgoingTab
-        ? { ...current, outgoingTab: null }
-        : current)
-    }, 0)
-    return () => window.clearTimeout(timer)
-  }, [activeTab, outgoingTab, reduceMotion])
+  // Set while rendering, so the dissolve begins in the commit that brings the tab to the front
+  if (activeId !== incomingId) setSwitch({ incomingId: activeId, outgoingId: reducesMotion ? null : incomingId })
+  else if (reducesMotion && outgoingId !== null) setSwitch({ incomingId, outgoingId: null })
 
   /** Ends the switch once the incoming tab `id` finished dissolving in. */
-  const onAnimationEnd = useCallback((id: string, animationName: string) => {
-    if (id !== activeTab || animationName !== "workspace-dissolve-in") return
-    setVisibleTabs((current) => current.activeTab === id ? { ...current, outgoingTab: null } : current)
-  }, [activeTab])
+  const onAnimationEnd = (id: string, animationName: string) => {
+    if (animationName !== "workspace-dissolve-in") return
+    setSwitch((current) => current.incomingId === id ? { ...current, outgoingId: null } : current)
+  }
 
-  const phaseOf = (id: string) => id === activeTab ? outgoingTab && !reduceMotion ? "incoming" : "idle" : "outgoing"
-  const isShown = (id: string) => id === activeTab || id === outgoingTab && !reduceMotion
+  const activePhase = outgoingId === null ? "idle" : "incoming"
+  const phaseOf = (id: string) => id === activeId ? activePhase : "outgoing"
+  const isShown = (id: string) => id === activeId || id === outgoingId
 
-  return { activeTab, setActiveTab, phaseOf, isShown, onAnimationEnd }
+  return { phaseOf, isShown, onAnimationEnd }
 }

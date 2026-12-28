@@ -34,18 +34,19 @@ Facts:
 - [`packages/harness-bridge/src/places/layerFile.ts`](layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](merge.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](resolvePlace.ts.md)
+- [`packages/harness-bridge/src/roles/loadRole.ts`](../roles/loadRole.ts.md)
 - [`packages/harness-bridge/src/roles/runRole.ts`](../roles/runRole.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlaceLayer`](#interface-PlaceLayer) | type | ×4 | ×39 |  | `packages/harness-bridge/src/places/layer.ts:10-35` |
-| [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | The element type of `Role["contextFiles"]`. | `packages/harness-bridge/src/places/layer.ts:8` |
+| [`PlaceLayer`](#interface-PlaceLayer) | type | ×5 | ×38 |  | `packages/harness-bridge/src/places/layer.ts:8-30` |
+| [`ContextFileRef`](#interface-ContextFileRef) | type | ×3 | ×11 | `path`: absolute for `role`, relative to the workspace for `workspace`. | `packages/harness-bridge/src/places/layer.ts:6` |
 
 <a id="interface-PlaceLayer"></a>
 
-**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:10-35` · type · ×4 files · ×39 uses
+**`PlaceLayer`** · `packages/harness-bridge/src/places/layer.ts:8-30` · type · ×5 files · ×38 uses
 
 ```ts
 export type PlaceLayer
@@ -53,10 +54,10 @@ export type PlaceLayer
 
 <a id="interface-ContextFileRef"></a>
 
-**`ContextFileRef`** · `packages/harness-bridge/src/places/layer.ts:8` · type · ×3 files · ×11 uses
+**`ContextFileRef`** · `packages/harness-bridge/src/places/layer.ts:6` · type · ×3 files · ×11 uses
 
 ```ts
 export type ContextFileRef
 ```
 
-The element type of `Role["contextFiles"]`.
+`path`: absolute for `role`, relative to the workspace for `workspace`.

@@ -17,6 +17,7 @@ Facts:
 - Switching tabs or reloading the page does not stop the kernel, the backend's idle cull ends it then
 - On a rename the backend moves the kernel first, so the shutdown of the old path finds none
 - Shutdown errors are swallowed
+- An editor that goes away while its tab stays open ends nothing: the backend's idle cull does
 
 ## Directory
 
@@ -34,18 +35,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useKernelShutdown`](#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
+| [`useKernelShutdown`](#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which… | `src/frontend/features/notebook/useKernelShutdown.ts:11-15` |
 
 <a id="interface-useKernelShutdown"></a>
 
-**`useKernelShutdown`** · `src/frontend/features/notebook/useKernelShutdown.ts:14-18` · function · ×1 files · ×1 uses
+**`useKernelShutdown`** · `src/frontend/features/notebook/useKernelShutdown.ts:11-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function useKernelShutdown(): void
 ```
 
-Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab opened another file.
-
-- Mounted once for the app, so it also hears the closing of a notebook whose editor was already unmounted (its tab stayed, showing the chat)
-- A rename moves the kernel on the backend first, so the old path then has none to shut down
-- An editor that goes away with its tab still open (switching tabs, reloading the page) leaves the kernel to the backend's idle cull
+Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which can go
+away while the tab stays.

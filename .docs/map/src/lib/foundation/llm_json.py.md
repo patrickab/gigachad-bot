@@ -24,16 +24,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`extract_json_from_llm`](#interface-extract_json_from_llm) | function | ×1 | ×1 | Strip fences, then parse the first JSON object, ignoring any prose around it. | `src/lib/foundation/llm_json.py:7-25` |
+| [`extract_json_from_llm`](#interface-extract_json_from_llm) | function | ×1 | ×1 | The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses. | `src/lib/foundation/llm_json.py:7-22` |
 
 <a id="interface-extract_json_from_llm"></a>
 
-**`extract_json_from_llm`** · `src/lib/foundation/llm_json.py:7-25` · function · ×1 files · ×1 uses
+**`extract_json_from_llm`** · `src/lib/foundation/llm_json.py:7-22` · function · ×1 files · ×1 uses
 
 ```python
 def extract_json_from_llm(text: str) -> dict[str, Any]
 ```
 
-Strip fences, then parse the first JSON object, ignoring any prose around it.
-
-Raises ValueError (or its subclass `json.JSONDecodeError`) when no object parses.
+The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses.

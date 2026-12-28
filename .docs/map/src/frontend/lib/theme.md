@@ -8,9 +8,10 @@
 
 ## Contents
 
-| Name                                        | Description |
-| ------------------------------------------- | --- |
-| [`customTheme.ts`](theme/customTheme.ts.md) | The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors. |
+| Name                                          | Description |
+| --------------------------------------------- | --- |
+| [`customTheme.ts`](theme/customTheme.ts.md)   | The user's own theme: turns one hue, an accent strength, a tint and two surface levels per mode into the app's colors.… |
+| [`startupTheme.ts`](theme/startupTheme.ts.md) | Shows the user's stored theme before the first paint, as an inline script of the page. |
 
 ## Imports from
 
@@ -19,6 +20,7 @@
 
 ## Imported by
 
+- [`src/frontend/app/`](../app.md)
 - [`src/frontend/features/settings/`](../features/settings.md)
 - [`src/frontend/lib/settings/`](settings.md)
 
@@ -26,42 +28,43 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CustomTheme`](theme/customTheme.ts.md#interface-CustomTheme) | type | ×2 | ×10 |  | `src/frontend/lib/theme/customTheme.ts:11` |
-| [`applyCustomTheme`](theme/customTheme.ts.md#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>`, null the app's own look. The stylesheet follows at once. | `src/frontend/lib/theme/customTheme.ts:280-290` |
-| [`ACCENTS`](theme/customTheme.ts.md#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:27-31` |
-| [`DEFAULT_THEME`](theme/customTheme.ts.md#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:22` |
-| [`LEVEL_RANGE`](theme/customTheme.ts.md#interface-LEVEL_RANGE) | constant | ×1 | ×1 | Range of both surface levels. The middle grays between the modes are left out: no text color reads well on them. | `src/frontend/lib/theme/customTheme.ts:19` |
-| [`PASTEL_CHROMA`](theme/customTheme.ts.md#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:25` |
-| [`PRESETS`](theme/customTheme.ts.md#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:36-45` |
-| [`accentFill`](theme/customTheme.ts.md#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:204` |
-| [`inGamut`](theme/customTheme.ts.md#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:126-130` |
-| [`rememberCustomTheme`](theme/customTheme.ts.md#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps the derived variables in this browser, for the startup script. | `src/frontend/lib/theme/customTheme.ts:293-296` |
-| [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:218-230` |
-| [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:132` |
+| [`CustomTheme`](theme/customTheme.ts.md#interface-CustomTheme) | type | ×2 | ×8 |  | `src/frontend/lib/theme/customTheme.ts:8` |
+| [`applyCustomTheme`](theme/customTheme.ts.md#interface-applyCustomTheme) | function | ×2 | ×5 | Shows `theme` on `&lt;html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that… | `src/frontend/lib/theme/customTheme.ts:271-277` |
+| [`ACCENTS`](theme/customTheme.ts.md#interface-ACCENTS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:21-25` |
+| [`DEFAULT_THEME`](theme/customTheme.ts.md#interface-DEFAULT_THEME) | constant | ×1 | ×1 | The app's own look, as the values the controls start from. | `src/frontend/lib/theme/customTheme.ts:16` |
+| [`LEGACY_THEME_KEYS`](theme/startupTheme.ts.md#interface-LEGACY_THEME_KEYS) | constant | ×1 | ×1 | Keys of a browser that has not cached its user settings yet. | `src/frontend/lib/theme/startupTheme.ts:7` |
+| [`LEVEL_RANGE`](theme/customTheme.ts.md#interface-LEVEL_RANGE) | constant | ×1 | ×1 | Range of both surface levels in percent, without the middle grays: no text color reads well on them. | `src/frontend/lib/theme/customTheme.ts:13` |
+| [`PASTEL_CHROMA`](theme/customTheme.ts.md#interface-PASTEL_CHROMA) | constant | ×1 | ×4 | Accent strength a hue starts with when there was no accent. | `src/frontend/lib/theme/customTheme.ts:19` |
+| [`PRESETS`](theme/customTheme.ts.md#interface-PRESETS) | constant | ×1 | ×1 |  | `src/frontend/lib/theme/customTheme.ts:30-39` |
+| [`USER_SETTINGS_CACHE_KEY`](theme/startupTheme.ts.md#interface-USER_SETTINGS_CACHE_KEY) | constant | ×1 | ×3 |  | `src/frontend/lib/theme/startupTheme.ts:4` |
+| [`accentFill`](theme/customTheme.ts.md#interface-accentFill) | constant | ×1 | ×5 | The accent's fill at a strength of 0 to 100 percent. | `src/frontend/lib/theme/customTheme.ts:198` |
+| [`inGamut`](theme/customTheme.ts.md#interface-inGamut) | function | ×1 | ×1 | The color with the most chroma up to `chroma` that sRGB can show. | `src/frontend/lib/theme/customTheme.ts:120-124` |
+| [`rememberCustomTheme`](theme/customTheme.ts.md#interface-rememberCustomTheme) | function | ×1 | ×1 | Keeps `theme` in this browser for the next start, null forgets it. | `src/frontend/lib/theme/customTheme.ts:280-283` |
+| [`startupThemeScript`](theme/startupTheme.ts.md#interface-startupThemeScript) | function | ×1 | ×1 | The inline script that shows the stored theme; dark without glass where none is stored. | `src/frontend/lib/theme/startupTheme.ts:44-46` |
+| [`themeColors`](theme/customTheme.ts.md#interface-themeColors) | function | ×1 | ×3 | The colors `theme` gives one mode. | `src/frontend/lib/theme/customTheme.ts:212-224` |
+| [`toCss`](theme/customTheme.ts.md#interface-toCss) | constant | ×1 | ×13 |  | `src/frontend/lib/theme/customTheme.ts:126` |
 
-**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:11` · type · ×2 files · ×10 uses
+**`CustomTheme`** · `src/frontend/lib/theme/customTheme.ts:8` · type · ×2 files · ×8 uses
 
 ```ts
 export type CustomTheme
 ```
 
-**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:280-290` · function · ×2 files · ×5 uses
+**`applyCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:271-277` · function · ×2 files · ×5 uses
 
 ```ts
 export function applyCustomTheme(theme: CustomTheme | null)
 ```
 
-Shows `theme` on `<html>`, null the app's own look. The stylesheet follows at once.
+Shows `theme` on `<html>` at once, null the app's own look; `data-palette` follows once the colors rest, for views that redraw expensively.
 
-`data-palette` changes only once the colors rest: diagrams, plots and terminals redraw on it (`hooks/usePaletteKey.ts`).
-
-**`ACCENTS`** · `src/frontend/lib/theme/customTheme.ts:27-31` · constant · ×1 files · ×1 uses
+**`ACCENTS`** · `src/frontend/lib/theme/customTheme.ts:21-25` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ACCENTS: { name: string; hue: number }[]
 ```
 
-**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:22` · constant · ×1 files · ×1 uses
+**`DEFAULT_THEME`** · `src/frontend/lib/theme/customTheme.ts:16` · constant · ×1 files · ×1 uses
 
 ```ts
 export const DEFAULT_THEME: CustomTheme
@@ -69,15 +72,23 @@ export const DEFAULT_THEME: CustomTheme
 
 The app's own look, as the values the controls start from.
 
-**`LEVEL_RANGE`** · `src/frontend/lib/theme/customTheme.ts:19` · constant · ×1 files · ×1 uses
+**`LEGACY_THEME_KEYS`** · `src/frontend/lib/theme/startupTheme.ts:7` · constant · ×1 files · ×1 uses
+
+```ts
+export const LEGACY_THEME_KEYS
+```
+
+Keys of a browser that has not cached its user settings yet.
+
+**`LEVEL_RANGE`** · `src/frontend/lib/theme/customTheme.ts:13` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LEVEL_RANGE: Record<ThemeName, { min: number; max: number }>
 ```
 
-Range of both surface levels. The middle grays between the modes are left out: no text color reads well on them.
+Range of both surface levels in percent, without the middle grays: no text color reads well on them.
 
-**`PASTEL_CHROMA`** · `src/frontend/lib/theme/customTheme.ts:25` · constant · ×1 files · ×4 uses
+**`PASTEL_CHROMA`** · `src/frontend/lib/theme/customTheme.ts:19` · constant · ×1 files · ×4 uses
 
 ```ts
 export const PASTEL_CHROMA
@@ -85,13 +96,19 @@ export const PASTEL_CHROMA
 
 Accent strength a hue starts with when there was no accent.
 
-**`PRESETS`** · `src/frontend/lib/theme/customTheme.ts:36-45` · constant · ×1 files · ×1 uses
+**`PRESETS`** · `src/frontend/lib/theme/customTheme.ts:30-39` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PRESETS: { name: string; theme: CustomTheme }[]
 ```
 
-**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:204` · constant · ×1 files · ×5 uses
+**`USER_SETTINGS_CACHE_KEY`** · `src/frontend/lib/theme/startupTheme.ts:4` · constant · ×1 files · ×3 uses
+
+```ts
+export const USER_SETTINGS_CACHE_KEY
+```
+
+**`accentFill`** · `src/frontend/lib/theme/customTheme.ts:198` · constant · ×1 files · ×5 uses
 
 ```ts
 export const accentFill
@@ -99,7 +116,7 @@ export const accentFill
 
 The accent's fill at a strength of 0 to 100 percent.
 
-**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:126-130` · function · ×1 files · ×1 uses
+**`inGamut`** · `src/frontend/lib/theme/customTheme.ts:120-124` · function · ×1 files · ×1 uses
 
 ```ts
 export function inGamut(lightness: number, chroma: number, hue: number): Oklch
@@ -107,15 +124,23 @@ export function inGamut(lightness: number, chroma: number, hue: number): Oklch
 
 The color with the most chroma up to `chroma` that sRGB can show.
 
-**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:293-296` · function · ×1 files · ×1 uses
+**`rememberCustomTheme`** · `src/frontend/lib/theme/customTheme.ts:280-283` · function · ×1 files · ×1 uses
 
 ```ts
 export function rememberCustomTheme(theme: CustomTheme | null)
 ```
 
-Keeps the derived variables in this browser, for the startup script.
+Keeps `theme` in this browser for the next start, null forgets it.
 
-**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:218-230` · function · ×1 files · ×3 uses
+**`startupThemeScript`** · `src/frontend/lib/theme/startupTheme.ts:44-46` · function · ×1 files · ×1 uses
+
+```ts
+export function startupThemeScript(): string
+```
+
+The inline script that shows the stored theme; dark without glass where none is stored.
+
+**`themeColors`** · `src/frontend/lib/theme/customTheme.ts:212-224` · function · ×1 files · ×3 uses
 
 ```ts
 export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors
@@ -123,7 +148,7 @@ export function themeColors(theme: CustomTheme, mode: ThemeName): ThemeColors
 
 The colors `theme` gives one mode.
 
-**`toCss`** · `src/frontend/lib/theme/customTheme.ts:132` · constant · ×1 files · ×13 uses
+**`toCss`** · `src/frontend/lib/theme/customTheme.ts:126` · constant · ×1 files · ×13 uses
 
 ```ts
 export const toCss

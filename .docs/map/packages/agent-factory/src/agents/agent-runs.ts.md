@@ -38,6 +38,7 @@ Facts:
 
 - [`packages/agent-factory/src/agents/agent-contexts.ts`](agent-contexts.ts.md)
 - [`packages/agent-factory/src/agents/agent-roles.ts`](agent-roles.ts.md)
+- [`packages/agent-factory/src/answers.ts`](../answers.ts.md)
 - [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md)
 - [`packages/agent-factory/src/base/lock.ts`](../base/lock.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](../base/util.ts.md)
@@ -81,7 +82,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`sessionFile`](#interface-sessionFile) | function | ×13 | ×23 | The session's file `&lt;time>_&lt;id>.jsonl` in its dir, null before it exists. | `packages/agent-factory/src/agents/agent-runs.ts:84-87` |
-| [`AgentCaller`](#interface-AgentCaller) | type | ×10 | ×22 | `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's… | `packages/agent-factory/src/agents/agent-runs.ts:27` |
+| [`AgentCaller`](../answers.ts.md#interface-AgentCaller) | re-export | ×10 | ×22 | from packages/agent-factory/src/answers.ts | `packages/agent-factory/src/agents/agent-runs.ts:27` |
 | [`sessionEntries`](#interface-sessionEntries) | function | ×9 | ×13 | The entries of the session file at `path` (none: none), only the `custom` ones of `customType` when given. A torn line… | `packages/agent-factory/src/agents/agent-runs.ts:94-97` |
 | [`readAgentRecords`](#interface-readAgentRecords) | function | ×6 | ×8 | The caller's records in file order; none without a log. | `packages/agent-factory/src/agents/agent-runs.ts:46-48` |
 | [`agentSessions`](#interface-agentSessions) | function | ×5 | ×5 | The distinct sessions the records of `handle` name, in order of their first launch. | `packages/agent-factory/src/agents/agent-runs.ts:61-63` |
@@ -108,13 +109,9 @@ The session's file `<time>_<id>.jsonl` in its dir, null before it exists.
 
 <a id="interface-AgentCaller"></a>
 
-**`AgentCaller`** · `packages/agent-factory/src/agents/agent-runs.ts:27` · type · ×10 files · ×22 uses
+**`AgentCaller`** · `packages/agent-factory/src/agents/agent-runs.ts:27` · re-export · ×10 files · ×22 uses
 
-```ts
-export type AgentCaller
-```
-
-`id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner, its repository's primary checkout (null for a caller without one: the CLI).
+Defined in [`packages/agent-factory/src/answers.ts`](../answers.ts.md#interface-AgentCaller)
 
 <a id="interface-sessionEntries"></a>
 

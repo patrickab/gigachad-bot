@@ -1,6 +1,6 @@
 # `src/frontend/lib/perf/index.ts`
 
-Records what the user waits for in the page (contract browser-records): views import this entry to mark their places.
+Records what the user waits for in the page: views import this entry to mark when an interaction starts and what is…
 
 ## Directory
 
@@ -39,6 +39,7 @@ Records what the user waits for in the page (contract browser-records): views im
 - [`src/frontend/features/factory/TaskView.tsx`](../../features/factory/TaskView.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../../features/factory/panel/FactorySidebar.tsx.md)
 - [`src/frontend/features/latex/LatexWorkbench.tsx`](../../features/latex/LatexWorkbench.tsx.md)
+- [`src/frontend/features/mobile/MobileClient.tsx`](../../features/mobile/MobileClient.tsx.md)
 - [`src/frontend/features/mobile/MobileComposer.tsx`](../../features/mobile/MobileComposer.tsx.md)
 - [`src/frontend/features/mobile/MobileScreen.tsx`](../../features/mobile/MobileScreen.tsx.md)
 - [`src/frontend/features/mobile/canvas/CanvasList.tsx`](../../features/mobile/canvas/CanvasList.tsx.md)
@@ -69,95 +70,102 @@ Records what the user waits for in the page (contract browser-records): views im
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×60 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`showSurface`](view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:19` |
-| [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
-| [`Surface`](view.ts.md#interface-Surface) | re-export | ×3 | ×3 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:20` |
-| [`setStreaming`](#interface-setStreaming) | function | ×3 | ×6 | Note whether an answer streams in the view in front; its frames are counted meanwhile. | `src/frontend/lib/perf/index.ts:34-37` |
-| [`handOutTrace`](interactions.ts.md#interface-handOutTrace) | re-export | ×2 | ×2 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:17` |
-| [`startPageRecording`](#interface-startPageRecording) | function | ×2 | ×2 | Turn recording on for this page load, which starts `app_load`; a repeated call and the prerender change nothing. | `src/frontend/lib/perf/index.ts:23-31` |
-| [`PickerKind`](interactions.ts.md#interface-PickerKind) | re-export | ×1 | ×4 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
-| [`SearchKind`](interactions.ts.md#interface-SearchKind) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
-| [`Step`](interactions.ts.md#interface-Step) | re-export | ×0 | ×0 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:18` |
+| [`cancelInteraction`](interactions.ts.md#interface-cancelInteraction) | re-export | ×35 | ×60 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`interactionPainted`](interactions.ts.md#interface-interactionPainted) | re-export | ×26 | ×43 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`startInteraction`](interactions.ts.md#interface-startInteraction) | re-export | ×20 | ×29 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`showSurface`](view.ts.md#interface-showSurface) | re-export | ×6 | ×6 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:14` |
+| [`InteractionName`](interactions.ts.md#interface-InteractionName) | re-export | ×3 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
+| [`Surface`](view.ts.md#interface-Surface) | re-export | ×3 | ×3 | from src/frontend/lib/perf/view.ts | `src/frontend/lib/perf/index.ts:15` |
+| [`setStreaming`](#interface-setStreaming) | function | ×3 | ×6 | Note whether an answer streams in the view in front. | `src/frontend/lib/perf/index.ts:29-32` |
+| [`handOutTrace`](interactions.ts.md#interface-handOutTrace) | re-export | ×2 | ×2 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`startPageRecording`](#interface-startPageRecording) | function | ×2 | ×2 | Turn recording on for this page load and start `app_load`; a repeated call and the prerender change nothing. | `src/frontend/lib/perf/index.ts:18-26` |
+| [`PickerKind`](interactions.ts.md#interface-PickerKind) | re-export | ×1 | ×3 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
+| [`SearchKind`](interactions.ts.md#interface-SearchKind) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
+| [`endInteraction`](interactions.ts.md#interface-endInteraction) | re-export | ×1 | ×1 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:12` |
+| [`Step`](interactions.ts.md#interface-Step) | re-export | ×0 | ×0 | from src/frontend/lib/perf/interactions.ts | `src/frontend/lib/perf/index.ts:13` |
 
 <a id="interface-cancelInteraction"></a>
 
-**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×35 files · ×60 uses
+**`cancelInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×35 files · ×60 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-cancelInteraction)
 
 <a id="interface-interactionPainted"></a>
 
-**`interactionPainted`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×26 files · ×43 uses
+**`interactionPainted`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×26 files · ×43 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-interactionPainted)
 
 <a id="interface-startInteraction"></a>
 
-**`startInteraction`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×20 files · ×29 uses
+**`startInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×20 files · ×29 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-startInteraction)
 
 <a id="interface-showSurface"></a>
 
-**`showSurface`** · `src/frontend/lib/perf/index.ts:19` · re-export · ×6 files · ×6 uses
+**`showSurface`** · `src/frontend/lib/perf/index.ts:14` · re-export · ×6 files · ×6 uses
 
 Defined in [`src/frontend/lib/perf/view.ts`](view.ts.md#interface-showSurface)
 
 <a id="interface-InteractionName"></a>
 
-**`InteractionName`** · `src/frontend/lib/perf/index.ts:18` · re-export · ×3 files · ×3 uses
+**`InteractionName`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-InteractionName)
 
 <a id="interface-Surface"></a>
 
-**`Surface`** · `src/frontend/lib/perf/index.ts:20` · re-export · ×3 files · ×3 uses
+**`Surface`** · `src/frontend/lib/perf/index.ts:15` · re-export · ×3 files · ×3 uses
 
 Defined in [`src/frontend/lib/perf/view.ts`](view.ts.md#interface-Surface)
 
 <a id="interface-setStreaming"></a>
 
-**`setStreaming`** · `src/frontend/lib/perf/index.ts:34-37` · function · ×3 files · ×6 uses
+**`setStreaming`** · `src/frontend/lib/perf/index.ts:29-32` · function · ×3 files · ×6 uses
 
 ```ts
 export function setStreaming(isStreaming: boolean): void
 ```
 
-Note whether an answer streams in the view in front; its frames are counted meanwhile.
+Note whether an answer streams in the view in front.
 
 <a id="interface-handOutTrace"></a>
 
-**`handOutTrace`** · `src/frontend/lib/perf/index.ts:17` · re-export · ×2 files · ×2 uses
+**`handOutTrace`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×2 files · ×2 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-handOutTrace)
 
 <a id="interface-startPageRecording"></a>
 
-**`startPageRecording`** · `src/frontend/lib/perf/index.ts:23-31` · function · ×2 files · ×2 uses
+**`startPageRecording`** · `src/frontend/lib/perf/index.ts:18-26` · function · ×2 files · ×2 uses
 
 ```ts
 export function startPageRecording(): void
 ```
 
-Turn recording on for this page load, which starts `app_load`; a repeated call and the prerender change nothing.
+Turn recording on for this page load and start `app_load`; a repeated call and the prerender change nothing.
 
 <a id="interface-PickerKind"></a>
 
-**`PickerKind`** · `src/frontend/lib/perf/index.ts:18` · re-export · ×1 files · ×4 uses
+**`PickerKind`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×1 files · ×3 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-PickerKind)
 
 <a id="interface-SearchKind"></a>
 
-**`SearchKind`** · `src/frontend/lib/perf/index.ts:18` · re-export · ×1 files · ×1 uses
+**`SearchKind`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-SearchKind)
 
+<a id="interface-endInteraction"></a>
+
+**`endInteraction`** · `src/frontend/lib/perf/index.ts:12` · re-export · ×1 files · ×1 uses
+
+Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-endInteraction)
+
 <a id="interface-Step"></a>
 
-**`Step`** · `src/frontend/lib/perf/index.ts:18` · re-export · ×0 files · ×0 uses
+**`Step`** · `src/frontend/lib/perf/index.ts:13` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/lib/perf/interactions.ts`](interactions.ts.md#interface-Step)

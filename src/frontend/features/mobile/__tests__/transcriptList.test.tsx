@@ -1,4 +1,3 @@
-// The window of items the phone's transcript shows, on the thread's real live store with a backend that never answers.
 // jsdom has no layout: every row counts as `ROW_HEIGHT_PX`, and scrolling sets `scrollTop` and fires the event.
 import { act, fireEvent, render, screen, within } from "@testing-library/react"
 import { afterAll, beforeAll, describe, expect, it, vi } from "vitest"

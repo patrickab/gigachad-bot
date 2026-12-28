@@ -1,18 +1,5 @@
-// Operation group of `fork` (capability `fork`, contract `pi-session-tree`, "Fork").
-// - The service writes the fork's session file itself, as Pi's own fork writes one: beside the source's file, named
-//   `<timestamp>_<id>.jsonl`, a header with `parentSession` = the source's path as the catalogue holds it (the
-//   catalogue derives the fork's `parent` from it), then the source's active branch from the root to the cut, every
-//   entry unchanged (ids, `parentId`s, timestamps, turn markers, so turn keys carry over)
-// - The cut: the end of the checkpoint's turn, without one the end of the last ended turn, without any ended turn the
-//   entries before the first turn. The turn running here has no checkpoint, so a fork never holds a part of it
-// - The source is only read: no entry, no leaf move, its Pi process untouched. So forking while it runs is allowed
-// - A source held by a Pi outside the service refuses `conflict` / `open_elsewhere` (contract `pi-engine`, "One
-//   writer"): the fork reads it under its writer lock, whose check decides that. Not while a turn runs here: the turn
-//   holds that lock until it ends, and the service is then the source's one writer. No Pi process is started
-// - The fork gets a fresh id and the source's stored setup; workspace, model and thinking level are what its copied
-//   entries name, i.e. those at the cut: no `model_change` is appended. The fork of a read-only session is read-only
-// - Not copied: the source's marks (they are keyed by session id, a fork starts unmarked but for a `visibility` given)
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `FORK_METHODS`. The cut is `checkpoints.ts`'s.
+// Forks a session: a new session holding the source's active branch up to a checkpoint, by default the end of the last
+// ended turn. The source is only read, so it may be forked while it runs; its marks are not copied.
 import { writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
 
@@ -20,8 +7,8 @@ import type { SessionId, SessionSummary } from "harness-bridge";
 
 import type { CatalogueEntry } from "../catalogue";
 import { markNewSession } from "../marks";
+import { TURN_MARKER_TYPE } from "../piExtension";
 import { activeBranch, type PiEntry, type PiSessionHeader } from "../sessionFile";
-import { TURN_MARKER_TYPE } from "../transcriptItems";
 import { FORK_METHODS, OPERATIONS, type ForkInput } from "../wire/operations";
 import { checkpointsOf, cutOfCheckpoint } from "./checkpoints";
 import { SESSION_FORMAT_VERSION, sessionFileName, type Sessions } from "./sessions";
@@ -38,19 +25,19 @@ const fork: OperationGroup = {
 export default fork;
 
 /**
- * Writes the fork of `input.id` at its cut as a new session and announces it. Rejects `not_found` for an unknown
- * session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service holds the source.
+ * Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service
+ * holds the source.
  */
 export async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary> {
   const source = await sessions.sessionOnDisk(input.id);
-  const writeForkFile = () => writeFork(service, sessions, source, input);
+  const writeForkFile = () => writeForkedSessionFile(service, sessions, source, input);
   const isTurnRunningHere = sessions.runningTurnOf(input.id) !== undefined;
+  // A running turn holds the source's writer lock until it ends
   const file = isTurnRunningHere ? await writeForkFile() : await service.withSessionWriter(source, writeForkFile);
   return sessions.sessionFileAdded(file);
 }
 
-/** Writes the fork's session file and setup; answers the file's path. */
-async function writeFork(
+async function writeForkedSessionFile(
   service: ServiceApi,
   sessions: Sessions,
   source: CatalogueEntry,
@@ -80,14 +67,12 @@ async function writeFork(
   return file;
 }
 
-/** The source's active branch `branch` from the root to the fork's cut. */
 function conversationUpToCut(input: ForkInput, branch: PiEntry[], runningTurnKey: string | undefined): PiEntry[] {
   const checkpoint = input.checkpoint ?? checkpointsOf(input.id, branch, runningTurnKey).at(-1)?.id;
   if (checkpoint === undefined) return entriesBeforeFirstTurn(branch);
   return cutOfCheckpoint(input.id, branch, checkpoint, runningTurnKey).conversation;
 }
 
-/** The entries before the first turn's start: its turn marker, or the user message opening a terminal Pi's turn. */
 function entriesBeforeFirstTurn(branch: PiEntry[]): PiEntry[] {
   const isTurnStart = (entry: PiEntry) =>
     (entry.type === "custom" && entry.customType === TURN_MARKER_TYPE) ||

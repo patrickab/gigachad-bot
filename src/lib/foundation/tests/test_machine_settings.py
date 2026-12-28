@@ -1,7 +1,4 @@
-"""The machine file reads the same in Python, in the shell and in TypeScript: same values and sources, or same refusal.
-
-The shell and TypeScript readers run as real processes. Python offers no sources, so there only the values are compared.
-"""
+"""The machine file reads the same in Python, in the shell and in TypeScript: same values and sources, or same refusal."""
 
 from dataclasses import astuple, dataclass
 import json
@@ -11,7 +8,13 @@ from typing import Any
 
 import pytest
 
-from lib.foundation.machine_settings import MachineFileError, MachineSettings, MachineSettingsUnavailable, machine_settings
+from lib.foundation.machine_settings import (
+    MachineFileError,
+    MachineSettings,
+    MachineSettingsUnavailable,
+    is_machine_scarce,
+    machine_settings,
+)
 
 REPOSITORY = Path(__file__).resolve().parents[4]
 SCRIPT = REPOSITORY / "scripts" / "machine-settings.sh"
@@ -39,7 +42,7 @@ FULL_FILE = {
 
 @dataclass
 class Reading:
-    """What a reader's process answered: every entry's value and source, or the message of its refusal."""
+    """What a reader answered: every entry's value and source, or the message of its refusal."""
 
     entries: dict[str, dict[str, Any]] | None
     refusal: str | None
@@ -84,7 +87,7 @@ def test_every_reader_gives_the_same_values_and_sources(machine_file, text, entr
     assert shell == typescript
     from_file = {name: entry["value"] for name, entry in shell.entries.items() if entry["source"] == "file"}
     assert from_file == entries_of_the_file
-    # `MachineSettings` declares its attributes in the order of the entries.
+    # Python offers no sources, and its attributes stand in the order of the entries.
     assert astuple(machine_settings()) == tuple(entry["value"] for entry in shell.entries.values())
 
 
@@ -116,6 +119,26 @@ def test_every_reader_refuses_a_faulty_file_with_the_same_message(machine_file, 
     assert shell.refusal == typescript.refusal == str(refused.value)
     assert shell.refusal.startswith(f"{machine_file}: {entry_at_fault}")
     assert "\n" not in shell.refusal
+
+
+@pytest.mark.parametrize(
+    ("entries", "is_scarce"),
+    [
+        pytest.param({"appStopBelowMb": 0, "cores": 10**6}, False, id="neither short"),
+        pytest.param({"appStopBelowMb": 10**9}, True, id="memory short"),
+    ],
+)
+def test_scarcity_is_the_commands_answer_for_the_machine_file(machine_file, entries, is_scarce):
+    machine_file.write_text(json.dumps(entries))
+
+    assert is_machine_scarce() is is_scarce
+
+
+def test_scarcity_of_a_refused_file_is_no_answer(machine_file):
+    machine_file.write_text("cores: 0\n")
+
+    with pytest.raises(MachineFileError, match="cores: "):
+        is_machine_scarce()
 
 
 def test_a_reader_that_cannot_run_is_not_taken_for_a_refused_file(tmp_path, monkeypatch):

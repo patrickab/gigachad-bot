@@ -15,6 +15,7 @@ from backend.sync import CHANNEL, QUEUE_MAXSIZE, ChangeBroker
 from lib.storage.changes import UserScope, head_cursor, latest_changes
 from lib.storage.db_schema import SCHEMA_DIRECTORY
 from tests.support.database import clean_database_fixture, create_device, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.listeners import terminate_listeners, wait_until_listening
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -28,7 +29,7 @@ def listener(database_url):
 
 
 def _change(pool, user_id, resource_key, *, kind="document", version=1, device_id=None) -> int:
-    """Commit one change without pruning and return its final number."""
+    """Commit one change, keeping the ones it supersedes, and return its number."""
     with pool.connection() as connection:
         connection.execute(
             """
@@ -42,37 +43,6 @@ def _change(pool, user_id, resource_key, *, kind="document", version=1, device_i
 
 async def _collect(events) -> list[dict]:
     return [event async for event in events]
-
-
-def _listener_pids(pool) -> list[int]:
-    with pool.connection() as connection:
-        return [
-            row[0]
-            for row in connection.execute(
-                "SELECT pid FROM pg_stat_activity WHERE query = %s AND datname = current_database() AND pid <> pg_backend_pid()",
-                (f"LISTEN {CHANNEL}",),
-            ).fetchall()
-        ]
-
-
-def _terminate_listeners(pool) -> None:
-    with pool.connection() as connection:
-        connection.execute(
-            "SELECT pg_terminate_backend(pid) FROM pg_stat_activity"
-            " WHERE query = %s AND datname = current_database() AND pid <> pg_backend_pid()",
-            (f"LISTEN {CHANNEL}",),
-        )
-
-
-async def _await_listener(pool) -> None:
-    """Block until the broker's LISTEN is actually issued.
-
-    A fixed sleep is a bet: a NOTIFY sent before the LISTEN lands is lost, because the
-    channel is at-most-once.
-    """
-    async with asyncio.timeout(20):
-        while not await asyncio.to_thread(_listener_pids, pool):
-            await asyncio.sleep(0.02)
 
 
 def test_insert_notifies_once_with_metadata_only(postgres_pool, listener):
@@ -253,15 +223,14 @@ def test_record_skips_rows_another_transaction_holds(postgres_pool, database_url
     assert len(_rows(postgres_pool)) == 1
 
 
-
-async def test_broker_delivers_only_the_subscribed_user(postgres_pool, database_url):
+async def test_broker_delivers_only_the_subscribed_user(postgres_pool):
     alice = create_user(postgres_pool, "alice@example.test")
     bob = create_user(postgres_pool, "bob@example.test")
     broker = ChangeBroker()
-    await broker.start(database_url)
+    await broker.start(postgres_pool)
     try:
         async with broker.subscribe(alice) as events:
-            await _await_listener(postgres_pool)
+            await wait_until_listening(postgres_pool, CHANNEL)
             await asyncio.to_thread(_change, postgres_pool, bob, "bob.md")
             seq = await asyncio.to_thread(_change, postgres_pool, alice, "alice.md")
             event = await asyncio.wait_for(anext(events), timeout=5)
@@ -283,19 +252,19 @@ async def test_broker_closes_subscriber_that_stops_reading():
     assert len(delivered) <= QUEUE_MAXSIZE
 
 
-async def test_stream_replays_missed_changes_then_live_ones(postgres_pool, database_url, monkeypatch):
+async def test_stream_replays_missed_changes_then_live_ones(postgres_pool, monkeypatch):
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.sync.get_change_broker", lambda: broker)
     user_id = create_user(postgres_pool, "alice@example.test")
     missed = _change(postgres_pool, user_id, "old.md")
     identity = RequestIdentity(user_id=user_id, login="alice@example.test", device_id=create_device(postgres_pool, user_id))
-    await broker.start(database_url)
+    await broker.start(postgres_pool)
     try:
         response = await stream_changes(since=0, identity=identity)
         events = response.body_iterator
         replayed = await asyncio.wait_for(anext(events), timeout=5)
-        await _await_listener(postgres_pool)
+        await wait_until_listening(postgres_pool, CHANNEL)
         live_seq = await asyncio.to_thread(_change, postgres_pool, user_id, "new.md", version=2)
         live = await asyncio.wait_for(anext(events), timeout=5)
         await events.aclose()
@@ -323,7 +292,7 @@ async def test_stream_replays_missed_changes_then_live_ones(postgres_pool, datab
     }
 
 
-async def test_stream_without_since_announces_the_head_then_only_later_changes(postgres_pool, database_url, monkeypatch):
+async def test_stream_without_since_announces_the_head_then_only_later_changes(postgres_pool, monkeypatch):
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.sync.get_change_broker", lambda: broker)
@@ -331,12 +300,12 @@ async def test_stream_without_since_announces_the_head_then_only_later_changes(p
     _change(postgres_pool, user_id, "old.md")
     head = _change(postgres_pool, user_id, "older.md")
     identity = RequestIdentity(user_id=user_id, login="alice@example.test", device_id=create_device(postgres_pool, user_id))
-    await broker.start(database_url)
+    await broker.start(postgres_pool)
     try:
         response = await stream_changes(since=None, identity=identity)
         events = response.body_iterator
         cursor = await asyncio.wait_for(anext(events), timeout=5)
-        await _await_listener(postgres_pool)
+        await wait_until_listening(postgres_pool, CHANNEL)
         live_seq = await asyncio.to_thread(_change, postgres_pool, user_id, "new.md")
         live = await asyncio.wait_for(anext(events), timeout=5)
         await events.aclose()
@@ -359,8 +328,7 @@ async def test_a_closed_subscriber_gets_no_change_that_follows_a_discarded_one()
     assert [event["seq"] for event in delivered] == list(range(len(delivered)))
 
 
-async def test_broker_reconnects_after_its_connection_is_terminated(postgres_pool, database_url, monkeypatch):
-    """A change committed while the listener is away reaches the client that resumes after its stream was ended."""
+async def test_a_change_missed_while_the_listener_was_cut_reaches_the_client_that_resumes(postgres_pool, monkeypatch):
     monkeypatch.setattr(sync, "_BACKOFF_SECONDS", (0.05,))
     broker = ChangeBroker()
     monkeypatch.setattr("backend.routes.sync.get_postgres_pool", lambda: postgres_pool)
@@ -374,18 +342,15 @@ async def test_broker_reconnects_after_its_connection_is_terminated(postgres_poo
         await may_reconnect.wait()
         return await connect(*args, **kwargs)
 
-    await broker.start(database_url)
+    await broker.start(postgres_pool)
     try:
-        await _await_listener(postgres_pool)
+        await wait_until_listening(postgres_pool, CHANNEL)
         stream = (await stream_changes(since=0, identity=identity)).body_iterator
         seen_seq = await asyncio.to_thread(_change, postgres_pool, user_id, "seen.md")
         seen = await asyncio.wait_for(anext(stream), timeout=5)
 
         monkeypatch.setattr(psycopg.AsyncConnection, "connect", connect_when_allowed)
-        await asyncio.to_thread(_terminate_listeners, postgres_pool)
-        async with asyncio.timeout(20):
-            while await asyncio.to_thread(_listener_pids, postgres_pool):
-                await asyncio.sleep(0.02)
+        await terminate_listeners(postgres_pool, CHANNEL)
         await asyncio.to_thread(_change, postgres_pool, user_id, "missed.md")
         may_reconnect.set()
         rest_of_stream = await asyncio.wait_for(_collect(stream), timeout=20)

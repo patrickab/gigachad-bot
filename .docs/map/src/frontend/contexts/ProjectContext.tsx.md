@@ -2,7 +2,7 @@
 
 Gives the app its project list and the actions to create, rename, archive and delete projects.
 
-Every change goes to the backend and then re-reads the shared project list, so all views show the same names. It does not say which project a chat belongs to: that is stored on the tab.
+Every change goes to the backend and then re-reads the shared project list, so all views show the same names. It does not say which project a chat belongs to: that is kept with the tab.
 
 Consumes:
 - The shared project list resource and the project endpoints of the API client
@@ -12,7 +12,7 @@ Provides:
 - The display name a project gives a file, for any component
 
 Invariants:
-- A chat's project is the tab's `projectSlug`, never state of this provider
+- Which project a chat belongs to is read from its tab (`chatProjectOf`), never kept as state of this provider
 - Deleting a project, or renaming it to a new slug, forgets the cached documents of the old slug
 
 Facts:
@@ -49,23 +49,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDisplayName`](#interface-useDisplayName) | function | ×9 | ×9 | `(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider. | `src/frontend/contexts/ProjectContext.tsx:33-36` |
-| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:26-28` |
-| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 | Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`,… | `src/frontend/contexts/ProjectContext.tsx:39-73` |
+| [`useDisplayName`](#interface-useDisplayName) | function | ×9 | ×9 | Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`. | `src/frontend/contexts/ProjectContext.tsx:32-35` |
+| [`useProject`](#interface-useProject) | function | ×4 | ×4 |  | `src/frontend/contexts/ProjectContext.tsx:25-27` |
+| [`ProjectProvider`](#interface-ProjectProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/ProjectContext.tsx:37-71` |
 
 <a id="interface-useDisplayName"></a>
 
-**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:33-36` · function · ×9 files · ×9 uses
+**`useDisplayName`** · `src/frontend/contexts/ProjectContext.tsx:32-35` · function · ×9 files · ×9 uses
 
 ```tsx
 export function useDisplayName(): (slug: string | null | undefined, path: string) => string | undefined
 ```
 
-`(slug, path)` to the display name project `slug` gives its file `path`; none outside a ProjectProvider.
+Looks up the name a project gives one of its files; finds none outside a `ProjectProvider`.
 
 <a id="interface-useProject"></a>
 
-**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:26-28` · function · ×4 files · ×4 uses
+**`useProject`** · `src/frontend/contexts/ProjectContext.tsx:25-27` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useProject(): ProjectContextState
@@ -73,10 +73,8 @@ export function useProject(): ProjectContextState
 
 <a id="interface-ProjectProvider"></a>
 
-**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:39-73` · function · ×1 files · ×2 uses
+**`ProjectProvider`** · `src/frontend/contexts/ProjectContext.tsx:37-71` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ProjectProvider({ children }: { children: ReactNode })
 ```
-
-Binds the project mutations to the shared project list. Which project a chat belongs to is the tab's `projectSlug`, never provider state.

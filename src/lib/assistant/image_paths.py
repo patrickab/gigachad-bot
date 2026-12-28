@@ -1,11 +1,4 @@
-"""Turn the images a chat request names into payloads for the model.
-
-- A name with a `/` is the storage key of an upload of any chat of the user: names like `img-01.png` repeat in every chat,
-  and a branched, merged or moved chat shows uploads that lie elsewhere
-- A bare name, all that older clients send, is an upload of the open chat
-- Missing files, invalid names and keys outside the chat uploads are skipped
-- Works with `lib.storage.storage_namespace` (upload keys) and `lib.storage.asset_store`, whose store holds one user's files only
-"""
+"""Loads the uploaded images a chat request names, for the model."""
 
 from __future__ import annotations
 
@@ -20,8 +13,11 @@ if TYPE_CHECKING:
     from collections.abc import Iterator
 
 
+_DOWNSCALED_MAX_TOKENS = 2048
+
+
 def _upload_key(image: str) -> str:
-    """The storage key *image* spells. Raises InvalidStorageKey when it lies outside the chat uploads."""
+    """*image* as a storage key. Raises InvalidStorageKey when it lies outside the chat uploads."""
     key = validate_key(image)
     if upload_id(key) is None:
         raise InvalidStorageKey(f"Not a chat upload: {key}")
@@ -29,7 +25,7 @@ def _upload_key(image: str) -> str:
 
 
 def _read_upload(assets: AssetStore, key: str) -> Asset:
-    """The upload at *key*, found under its project's new slug when a chat open during the rename still names the old one."""
+    """The upload at *key*, also when its project was renamed since."""
     try:
         return assets.read(key)
     except StorageNotFoundError:
@@ -42,7 +38,6 @@ def _read_upload(assets: AssetStore, key: str) -> Asset:
 
 
 def _chat_uploads(assets: AssetStore, chat_id: str, slug: str | None, images: list[str]) -> Iterator[Asset]:
-    """Each upload *images* name, once."""
     seen: set[str] = set()
     for image in images:
         try:
@@ -61,9 +56,14 @@ def resolve_chat_image_paths(
     downscale: bool,
     assets: AssetStore,
 ) -> list[bytes | str]:
-    """Load the named uploads, optionally downscaled to 2048 tokens."""
+    """The uploads *images* name, each once. Missing ones and names of anything but a chat upload are skipped.
+
+    images : list[str]
+        with a `/` -> storage key of an upload of any of the user's chats
+        bare name -> an upload of this chat, as older clients send it
+    """
     return [
-        downscale_img(asset.content, max_tokens=2048) if downscale else asset.content
+        downscale_img(asset.content, max_tokens=_DOWNSCALED_MAX_TOKENS) if downscale else asset.content
         for asset in _chat_uploads(assets, chat_id, slug, images)
         if asset.content is not None
     ]

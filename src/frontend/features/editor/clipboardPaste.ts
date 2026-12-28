@@ -1,16 +1,14 @@
-// Images for LaTeX and Markdown files, stored in `imgs/` beside the document: a pasted screenshot, a saved plot or diagram. Pastes clipboard text too.
+// Puts images into LaTeX and Markdown files: a pasted screenshot, a saved plot or a diagram is stored in `imgs/` beside the document.
 import { drawDiagramForPrint } from "@gigachad/chat-ui"
 import { storeWorkbenchDiagram, storeWorkbenchImage, storeWorkbenchPlot, announceFileChange } from "@/lib/client"
 import type { StoredImage } from "@/lib/domain/latex"
 import { errorMessage } from "@/lib/utils"
 
-/** Whether a screenshot can be pasted into the file at *path*: an absolute LaTeX or Markdown file. */
 function takesImages(path: string): boolean {
   return path.startsWith("/") && /\.(tex|md)$/i.test(path)
 }
 
-/** Store the PNG in `imgs/` next to the document at *path*, announce what changed, resolve to the stored image. Rejects with a readable message. */
-export async function storeClipboardImage(path: string, image: Blob): Promise<StoredImage> {
+async function storeClipboardImage(path: string, image: Blob): Promise<StoredImage> {
   if (!takesImages(path)) throw new Error("Images paste only into LaTeX or Markdown files on disk")
   try {
     return announced(await storeWorkbenchImage(path, image))
@@ -19,12 +17,12 @@ export async function storeClipboardImage(path: string, image: Blob): Promise<St
   }
 }
 
-/** Store the saved plot *plot* as a still image next to the document at *path*, like `storeClipboardImage`. */
+/** Store the saved plot *plot* as a still image next to the document at *path*. */
 export async function storePlotImage(path: string, plot: string): Promise<StoredImage> {
   return announced(await storeWorkbenchPlot(path, plot))
 }
 
-/** Store the diagram *fence* as a PDF next to the LaTeX file at *path*, like `storePlotImage`, named after *name*. */
+/** Store the diagram *fence* as a PDF next to the LaTeX file at *path*, named after *name*. */
 export async function storeDiagramImage(path: string, name: string, fence: string): Promise<StoredImage> {
   return announced(await storeWorkbenchDiagram(path, name, await drawDiagramForPrint(fence)))
 }
@@ -34,7 +32,27 @@ function announced(stored: StoredImage): StoredImage {
   return stored
 }
 
-/** What the browser clipboard pastes into the document at *path*: the plain text, else a PNG as its stored reference and a newline. Rejects with a readable message. */
+/** The PNG a paste carries. None when it also carries plain text: copied spreadsheet cells come with a picture and paste as text. */
+function pastedImage(clipboard: DataTransfer | null): Blob | null {
+  if (!clipboard) return null
+  const items = Array.from(clipboard.items)
+  if (items.some((item) => item.kind === "string" && item.type === "text/plain")) return null
+  return items.find((item) => item.kind === "file" && item.type === "image/png")?.getAsFile() ?? null
+}
+
+/** Take PNGs pasted inside `element` and store each next to the document `documentPath()` names. Other pastes stay with the element. */
+export function storePastedImages(element: HTMLElement, documentPath: () => string, { onStored, onFailed }: { onStored: (image: StoredImage) => void; onFailed: (message: string) => void }) {
+  // Capturing, so the paste stops before the handlers of what lies inside
+  element.addEventListener("paste", (event) => {
+    const image = pastedImage(event.clipboardData)
+    if (!image) return
+    event.preventDefault()
+    event.stopPropagation()
+    storeClipboardImage(documentPath(), image).then(onStored, (error) => onFailed(errorMessage(error, "Could not store the image")))
+  }, true)
+}
+
+/** What the browser clipboard pastes into the document at *path*: its plain text, else a PNG, stored, as the reference to it. Rejects with a readable message. */
 export async function readClipboardForPaste(path: string): Promise<string> {
   let items: ClipboardItems
   try {

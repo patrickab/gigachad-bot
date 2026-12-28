@@ -1,12 +1,11 @@
 // The list-and-preview picker behind every finder of the app, with its project filter and Alt+key open state.
-// - The preview lets the pointer through and is hidden from assistive technology, unless it holds `PreviewControls`
-// - Records each opening and search (`@/lib/perf`) by the picker's `kind`: a preview that loads by itself calls `useReportPreview`
+// Its preview is a picture: the pointer passes through it, except on `PreviewControls`.
 "use client"
 
 import { Search } from "lucide-react"
 import {
   createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useLayoutEffect, useRef, useState,
-  type CSSProperties, type KeyboardEvent, type ReactNode,
+  type KeyboardEvent, type ReactNode,
 } from "react"
 import { createPortal } from "react-dom"
 import { useIsPresent } from "framer-motion"
@@ -15,89 +14,58 @@ import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useOutsidePress } from "@/hooks/useOutsidePress"
 import { useResetOnChange } from "@/hooks/useResetOnChange"
-import { cancelInteraction, interactionPainted, startInteraction, type PickerKind, type SearchKind } from "@/lib/perf"
-import { cn, isAltOnly, isTerminalKeyEvent } from "@/lib/utils"
+import { cancelInteraction, endInteraction, interactionPainted, startInteraction, type PickerKind, type SearchKind } from "@/lib/perf"
+import { scrollForReader } from "@/lib/readerScroll"
+import { cn, isAltOnly, isKeyOwnedByTarget } from "@/lib/utils"
 import { FLOATING_PANEL_CLASS, FloatingPanel } from "./FloatingWindow"
 import { ModalBackdrop } from "./ModalBackdrop"
 import { AmbientCopy } from "./AmbientCopy"
 import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "./SidePanel"
 import { PillPopover, usePillPopover, type PillPopoverState } from "./PillPopover"
 
-/** Look of the list and the preview window alike: the floating window's panel. */
-const PICKER_PANEL_CLASS = FLOATING_PANEL_CLASS
-/** Corner radius of `PICKER_PANEL_CLASS` (rounded-2xl), a tab previewed in the window is clipped to it. */
+/** Corner radius of the preview window. */
 export const PICKER_PANEL_RADIUS_PX = 16
 
-/** Headed section of a picker list, `label` omitted for a list without headings. */
+/** Section of a picker list, headed by its `label`. */
 export interface PickerGroup<T> { key: string; label?: string; items: T[] }
 
-/**
- * List and preview of every picker: a search field over one list of headed groups, the highlighted row's preview in a floating window.
- *
- * The search field takes focus as the list opens and keeps it. One row is always highlighted, `initialKey` or the first on open,
- * the first on every filter change. ArrowDown/ArrowUp move it across groups, wrapping, Home/End jump to the ends, the pointer
- * moves it too, Enter or a click picks it.
- *
- * Attributes
- * ----------
- * label : string
- *     Accessible name of the list.
- * groups : PickerGroup<T>[]
- *     Sections of the list, in order. Groups without a shown item hide.
- * searchPlaceholder : string
- *     Placeholder and accessible name of the search field.
- * searchText : ((item: T) => string) | undefined
- *     Set -> rows show while every word typed is in it.
- *     Unset -> `groups` are already filtered by the caller, who owns the search through `query` and `onQueryChange`.
- * header : ReactNode | undefined
- *     Row between the search field and the list, e.g. the folder shown.
- * renderPreview : ((item: T, neighbours: T[]) => ReactNode) | undefined
- *     Set -> the page dims while the list is open and the highlighted row shows in a floating window at `previewAspect`.
- *     The list becomes a sidebar-shaped floating card left of the window, as tall as it. Returning null shows no window.
- *     `neighbours` are the shown rows directly above and below `item`.
- * previewHasControls : boolean | undefined
- *     Set -> the preview holds `PreviewControls`, so it is not hidden from assistive technology.
- * failure : ReactNode | undefined
- *     Set -> shown in place of a list without rows, e.g. why it could not be loaded.
- * previewAspect : number | undefined
- *     Width over height of the preview window, the window's own by default: a tab or file previews as the page it opens.
- * searchAction : ((close: () => void) => ReactNode) | undefined
- *     Set -> a control at the end of the search row, e.g. a create button.
- * onKeyDown : ((event, item: T | undefined, list: PickerKeyContext) => boolean) | undefined
- *     Keys the list does not handle, with the highlighted item and the shown row keys in order. Returning true stops the list's own handling.
- * onPick : (item: T) => boolean
- *     Runs the picked item, returning false keeps the list open, e.g. a folder that opened inside it.
- * kind : PickerKind | undefined
- *     Name under which openings and searches are recorded, "other" by default.
- * isLoading : boolean | undefined
- *     true -> rows of the query are still being read, so there are no search results yet.
- *     false -> a list without rows is empty, its opening is not recorded.
- *     undefined -> unknown, rows may still arrive.
- * hasSearchFailed : boolean | undefined
- *     true -> the query's search failed, so it is not recorded.
- */
+/** Whether a picker shows every row of its query. After a failed search it may still show rows found without it. */
+export type PickerRowState = "unknown" | "loading" | "complete" | "failed"
+
 interface PickerListProps<T> {
+  /** Accessible name of the list. */
   label: string
+  /** Groups without a shown item hide. */
   groups: PickerGroup<T>[]
   itemKey: (item: T) => string
   renderItem: (item: T) => ReactNode
   searchPlaceholder: string
+  /** Text of a row that every typed word must be in; without it the caller filters `groups` by `query`. */
   searchText?: (item: T) => string
   query?: string
   onQueryChange?: (query: string) => void
+  /** Row between the search field and the list. */
   header?: ReactNode
   emptyText?: string
+  /** The highlighted row in a window over the dimmed page, null for no window. `neighbours` are the rows directly above and below. */
   renderPreview?: (item: T, neighbours: T[]) => ReactNode
+  /** Width over height of the preview, by default that of the app window. */
   previewAspect?: number
+  /** The preview holds `PreviewControls`: assistive technology sees it. */
   previewHasControls?: boolean
+  /** Shown in place of a list without rows. */
   failure?: ReactNode
+  /** Control at the end of the search row. */
   searchAction?: (close: () => void) => ReactNode
+  /** Row highlighted on opening, the first by default. */
   initialKey?: string
+  /** Handles a key before the list does; true keeps it from the list. */
   onKeyDown?: (event: KeyboardEvent<HTMLInputElement>, item: T | undefined, list: PickerKeyContext) => boolean
+  /** Returning false keeps the picker open. */
   onPick: (item: T) => boolean
+  /** Name under which openings and searches are recorded. */
   kind?: PickerKind
-  isLoading?: boolean
-  hasSearchFailed?: boolean
+  rowState?: PickerRowState
 }
 
 const PreviewReportContext = createContext<() => void>(() => {})
@@ -112,26 +80,15 @@ function isSearchKind(kind: PickerKind): kind is SearchKind {
   return kind !== "tabs" && kind !== "visuals" && kind !== "other"
 }
 
-/** Cancel `name` once a step just marked is recorded: cancelling now would drop that step too. Returns what calls it off. */
-function cancelAfterPaint(name: `picker_${PickerKind}`): () => void {
-  let timer: ReturnType<typeof setTimeout> | undefined
-  const frame = requestAnimationFrame(() => { timer = setTimeout(() => cancelInteraction(name)) })
-  return () => {
-    cancelAnimationFrame(frame)
-    clearTimeout(timer)
-  }
-}
-
 /**
- * Record a picker's opening, from its mount to its rows, and each search, from the typed query to its results.
- * The preview is reported by `useReportPreview`. `onQueryTyped` takes every change of the search field.
+ * Record a picker's opening until its rows and preview show, and each search until its results show.
+ * An empty list and a failed search are not recorded. `onQueryTyped` takes every change of the search field.
  */
-function usePickerRecords({ kind, isOpen, query, isLoading, hasSearchFailed, rowCount, hasPreview }: {
+function usePickerRecords({ kind, isOpen, query, rowState, rowCount, hasPreview }: {
   kind: PickerKind
   isOpen: boolean
   query: string
-  isLoading: boolean | undefined
-  hasSearchFailed: boolean | undefined
+  rowState: PickerRowState
   rowCount: number
   /** The highlighted row shows a preview. */
   hasPreview: boolean
@@ -152,23 +109,22 @@ function usePickerRecords({ kind, isOpen, query, isLoading, hasSearchFailed, row
   const hasRows = rowCount > 0
   const markShown = useEffectEvent(() => {
     interactionPainted(opening, "shown", { count: rowCount })
-    if (!hasPreview) return cancelAfterPaint(opening)
+    if (!hasPreview) endInteraction(opening)
   })
-  // Strict Mode starts the opening anew: the cancelling of the first one must not reach it
-  useEffect(() => hasRows ? markShown() : undefined, [hasRows])
-  const isEmpty = !hasRows && isLoading === false
+  useEffect(() => { if (hasRows) markShown() }, [hasRows])
+  const isEmpty = !hasRows && (rowState === "complete" || rowState === "failed")
   useEffect(() => { if (isEmpty) cancelInteraction(opening) }, [isEmpty, opening])
   // Marked here: a preview's own effects run before this picker's, and `preview` ends the opening, so it must follow `shown`
   const [hasPreviewContent, setHasPreviewContent] = useState(false)
   const reportPreview = useCallback(() => setHasPreviewContent(true), [])
   useEffect(() => { if (hasPreviewContent) interactionPainted(opening, "preview") }, [hasPreviewContent, opening])
 
-  // Before the results are marked: a failed search has rows too, those the caller filters by itself
-  useEffect(() => { if (search && hasSearchFailed) cancelInteraction(search) }, [search, hasSearchFailed])
-  const markResults = useEffectEvent(() => {
-    if (search && query.trim()) interactionPainted(search, "results", { key: query, count: rowCount })
+  const finishSearch = useEffectEvent(() => {
+    if (!search || !query.trim()) return
+    if (rowState === "failed") cancelInteraction(search)
+    else interactionPainted(search, "results", { key: query, count: rowCount })
   })
-  useEffect(() => { if (!isLoading) markResults() }, [query, isLoading])
+  useEffect(() => { if (rowState !== "loading") finishSearch() }, [query, rowState])
 
   const onQueryTyped = (typed: string) => {
     if (!search) return
@@ -178,7 +134,7 @@ function usePickerRecords({ kind, isOpen, query, isLoading, hasSearchFailed, row
   return { onQueryTyped, reportPreview }
 }
 
-/** The shown rows of a picker for a key handler: `keys` in order, `highlight` moves the highlight to one of them. */
+/** The shown rows of a picker for a key handler: their `keys` in order. */
 export interface PickerKeyContext { keys: string[]; highlight: (key: string) => void }
 
 /** A bare Delete with the search caret at its end (before that it edits the search): the key that removes the highlighted row. */
@@ -188,39 +144,30 @@ export function isRemoveRowKey(event: KeyboardEvent<HTMLInputElement>): boolean 
   return event.key === "Delete" && caretAtEnd && !event.ctrlKey && !event.metaKey && !event.altKey && !event.shiftKey
 }
 
-/** The row after `key` in `list`, the one before it at the end: where the highlight goes once `key`'s row is removed. */
+/** The row after `key`, for the last one the row before it: where the highlight goes once `key`'s row is removed. */
 export function neighbourKey(list: PickerKeyContext, key: string): string | undefined {
   const index = list.keys.indexOf(key)
   return list.keys[index + 1] ?? list.keys[index - 1]
 }
 
-/** Margin of a picker's preview to the window edges, the gap between finder and preview. */
 const PICKER_MARGIN = 24
 const PICKER_GAP = 12
-/** The top bar (h-11) stays clear of the preview. */
-const TOP_BAR_PX = 44
-/** Width of the finder card beside a preview. */
+/** Kept free above the preview for the page's top bar. */
+const TOP_CLEARANCE_PX = 44
 const FINDER_WIDTH = 300
-/** The preview's height is this share of the largest that fits, so the page behind stays visible around it. */
+/** The preview's height as a share of the largest that fits, so the page behind stays visible around it. */
 const PREVIEW_SHARE = 0.8
-/** The finder of a picker with a preview: a sidebar card floating beside the preview, placed by `PickerPreview`. */
 const FINDER_CARD_CLASS = cn("fixed flex flex-col overflow-hidden", SIDEBAR_CARD_CLASS)
 
-/** The list's panel: a sidebar card beside a preview, else a small floating window at its trigger. */
 function listPanelClass(hasPreview: boolean): string {
-  return hasPreview ? FINDER_CARD_CLASS : PICKER_PANEL_CLASS
+  return hasPreview ? FINDER_CARD_CLASS : FLOATING_PANEL_CLASS
 }
 
 export interface Box { left: number; top: number; width: number; height: number }
 
-/**
- * Where a picker with a preview goes: the preview of `aspect` centered on the window, the finder card beside it on its left.
- *
- * - The preview is the box of `aspect` within symmetric margins that keep the top bar and the finder clear, its height scaled by `PREVIEW_SHARE`
- * - The finder is `FINDER_WIDTH` wide, `PICKER_GAP` left of the preview, as tall as it
- */
+/** Where a picker with a preview goes: the preview of `aspect` centered in the window, the finder left of it and as tall. */
 export function pickerLayout(viewport: { width: number; height: number }, aspect: number): { preview: Box; finder: Box } {
-  const vertical = TOP_BAR_PX + PICKER_MARGIN / 2
+  const vertical = TOP_CLEARANCE_PX + PICKER_MARGIN / 2
   const side = FINDER_WIDTH + PICKER_GAP + PICKER_MARGIN
   const width = Math.max(0, Math.min(viewport.width - 2 * side, (viewport.height - 2 * vertical) * aspect * PREVIEW_SHARE))
   const height = width / aspect
@@ -243,13 +190,13 @@ function firstScrollable(root: HTMLElement | null): HTMLElement | null {
   return [root, ...root.querySelectorAll<HTMLElement>("*")].find(scrolls) ?? null
 }
 
-/** The clickable part of a picker's preview, which lets the pointer through elsewhere: a press on it keeps the picker open and its search focused. */
+/** The clickable part of a picker's preview: a press on it keeps the picker open and its search focused. */
 export function PreviewControls({ children }: { children: ReactNode }) {
   return <div className="pointer-events-auto" onClick={(event) => event.stopPropagation()}
     onMouseDown={(event) => { event.preventDefault(); event.stopPropagation() }}>{children}</div>
 }
 
-/** The dimmed page and the floating preview window centered on it, the `finder` card placed left of it, the window backed by `AmbientCopy`, so no page content shows through it. A click on the dimmed page runs `onClose`. */
+/** The dimmed page with the preview window, `finder` placed beside it. A click on the page runs `onClose`, a wheel over the window scrolls the preview. */
 function PickerPreview({ finder, aspect, hasControls, onClose, children }: { finder: HTMLElement | null; aspect: number; hasControls?: boolean; onClose: () => void; children: ReactNode }) {
   const [box, setBox] = useState<Box | null>(null)
   useLayoutEffect(() => {
@@ -264,32 +211,31 @@ function PickerPreview({ finder, aspect, hasControls, onClose, children }: { fin
     window.addEventListener("resize", place)
     return () => window.removeEventListener("resize", place)
   }, [aspect, finder])
-  // The window lets clicks through to the dimmed page, so a wheel over it scrolls its first scrollable content instead.
-  // The content also gets the wheel event itself: a transcript holds its view at the end until it sees the reader's wheel.
+  // The window lets the pointer through to the dimmed page, so the wheel never reaches its content
   const content = useRef<HTMLDivElement>(null)
   useEventListener("window", "wheel", (event) => {
     if (!box || finder?.contains(event.target as Node) || !isInside(box, event.clientX, event.clientY)) return
     const scrollable = firstScrollable(content.current)
-    if (!scrollable) return
-    scrollable.dispatchEvent(new WheelEvent("wheel", { deltaX: event.deltaX, deltaY: event.deltaY, deltaMode: event.deltaMode }))
-    scrollable.scrollBy({ top: event.deltaY, left: event.deltaX })
+    if (scrollable) scrollForReader(scrollable, { top: event.deltaY, left: event.deltaX })
   }, { passive: true })
   const shown = children !== null && children !== undefined && children !== false
-  // The page washes out in its own paper color and blurs, a modal's dark scrim would turn a light page grey.
-  // Both appear at once: a picker is opened by key many times an hour, so a fade is only a wait
+  // Instant: a picker is opened by key many times an hour, so a fade is only a wait
   return createPortal(<ModalBackdrop isInstant onClose={onClose} className="z-[var(--z-picker)] bg-paper/50 backdrop-blur-[14px]">
-    {shown && box && <FloatingPanel isInstant aria-hidden={!hasControls} className={cn(PICKER_PANEL_CLASS, "pointer-events-none fixed")}
-      style={{ left: box.left, top: box.top, width: box.width, height: box.height } as CSSProperties}>
+    {shown && box && <FloatingPanel isInstant data-picker-preview aria-hidden={!hasControls} className="pointer-events-none fixed"
+      style={{ left: box.left, top: box.top, width: box.width, height: box.height, borderRadius: PICKER_PANEL_RADIUS_PX }}>
       <AmbientCopy left={box.left} top={box.top} />
       <div ref={content} className="contents">{children}</div>
     </FloatingPanel>}
   </ModalBackdrop>, document.body)
 }
 
-/** The search field, list and preview of an open picker, `close` ends it. Remounted per opening, so each starts unfiltered. */
+/**
+ * The search field, list and preview of an open picker; mounted anew it starts unfiltered.
+ * The search field holds the focus while arrows, Home, End and the pointer move the highlight; Enter or a click picks.
+ */
 function PickerList<T>({
   label, groups, itemKey, renderItem, searchPlaceholder, searchText, query: controlledQuery, onQueryChange, header, emptyText = "Nothing to select",
-  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, kind = "other", isLoading, hasSearchFailed, close,
+  renderPreview, previewAspect, previewHasControls, failure, searchAction, initialKey, onKeyDown, onPick, kind = "other", rowState = "unknown", close,
 }: PickerListProps<T> & { close: () => void }) {
   // A closed list fades out in place: unreachable meanwhile, its preview and dimmed page gone at once
   const present = useIsPresent()
@@ -325,7 +271,7 @@ function PickerList<T>({
   const pick = (item: T) => { if (onPick(item)) close() }
   const preview = activeItem !== undefined ? renderPreview?.(activeItem, neighbours) : null
   const { onQueryTyped, reportPreview } = usePickerRecords({
-    kind, isOpen: present, query, isLoading, hasSearchFailed, rowCount: shownItems.length, hasPreview: Boolean(preview),
+    kind, isOpen: present, query, rowState, rowCount: shownItems.length, hasPreview: Boolean(preview),
   })
 
   useLayoutEffect(() => {
@@ -445,12 +391,11 @@ function PickerList<T>({
   </div>
 }
 
-/** Picker behind a pill trigger: the list opens at the trigger, the preview floats over the page. See `PickerList` for the rest. */
+/** Picker behind a pill trigger: the list opens at the trigger, with a preview beside that. */
 export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassName, disabled, placement = "above", panelClassName, popover: controlledPopover, ...list }: PickerListProps<T> & {
   triggerLabel: string
   triggerContent: ReactNode
   triggerClassName?: string
-  /** The trigger opens nothing. */
   disabled?: boolean
   placement?: "above" | "below"
   panelClassName?: string
@@ -459,7 +404,7 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
 }) {
   const ownPopover = usePillPopover()
   const popover = controlledPopover ?? ownPopover
-  // The list lies in a portal, outside the tab: a tab sent to the background takes its open list along
+  // The list lies in a portal, outside the tab: it does not go to the background with it
   const tabActive = useTabActive()
   const { open, close } = popover
   useEffect(() => { if (!tabActive && open) close() }, [tabActive, open, close])
@@ -480,13 +425,11 @@ export function CommandPicker<T>({ triggerLabel, triggerContent, triggerClassNam
 }
 
 /**
- * Project filter of a picker: "All", then `projects` in the order given (most recently used first), then `extras` (views that are no
- * project, e.g. an archive), Tab / Shift+Tab cycles it.
+ * Filter of a picker that Tab / Shift+Tab cycles through "All", `projects` and `extras`, views that are no project.
  *
- * - `active`: the chosen project or extra, null for All (also when the chosen one is gone)
- * - `bar`: the row to pass as the picker's `header`, its active entry kept centered; null while there is only one project and no extra
- * - `onKeyDown`: handles Tab / Shift+Tab, call it from the picker's `onKeyDown`
- * - `reset`: back to All
+ * - `active`: the chosen project or extra, null for All
+ * - `bar`: for the picker's `header`, null while there is nothing to choose
+ * - `onKeyDown`: call it first in the picker's `onKeyDown`, true when it took the key
  */
 export function useProjectFilter(projects: readonly string[], extras: readonly string[] = []) {
   const [selected, setSelected] = useState<string | null>(null)
@@ -514,8 +457,8 @@ export function useProjectFilter(projects: readonly string[], extras: readonly s
 }
 
 /**
- * Open state of a `FloatingPicker`: Alt+`key` (only modifier, not from a terminal) toggles it in the active tab while `enabled`.
- * A tab sent to the background closes it, and so does another tab coming to the front of the app's chrome.
+ * Open state of a `FloatingPicker` that Alt+`key` toggles in the active tab, except from a terminal.
+ * Another tab coming to the front closes it.
  */
 export function useAltKeyPicker(key: string, enabled = true): { open: boolean; show: () => void; close: () => void } {
   const tabActive = useTabActive()
@@ -524,19 +467,17 @@ export function useAltKeyPicker(key: string, enabled = true): { open: boolean; s
   const show = useCallback(() => setOpen(true), [])
   const close = useCallback(() => setOpen(false), [])
   useEventListener("window", "keydown", (event) => {
-    if (!isAltOnly(event) || event.key.toLowerCase() !== key || isTerminalKeyEvent(event)) return
+    if (!isAltOnly(event) || event.key.toLowerCase() !== key || isKeyOwnedByTarget(event)) return
     event.preventDefault()
     setOpen((current) => !current)
   }, { active: tabActive && enabled, capture: true })
-  // The list lies in a portal, a tab sent to the background takes its open list along
   useResetOnChange(tabActive && tabId, close)
   return { open: open && tabActive, show, close }
 }
 
-/** Picker opened without a trigger (a shortcut): the list docks under the top bar's left end, `onClose` ends it. See `PickerList`. */
+/** Picker without a trigger, open while mounted: the list docks under the top bar's left end, or beside its preview. */
 export function FloatingPicker<T>({ onClose, panelClassName, ...list }: PickerListProps<T> & { onClose: () => void; panelClassName?: string }) {
   const panelRef = useRef<HTMLDivElement>(null)
-  // Escape above every layer underneath, a press outside the list (the preview's dimmed page too) closes it
   useEscapeLayer(onClose)
   useOutsidePress(panelRef, onClose)
   return createPortal(<div ref={panelRef} role="dialog" data-floating-picker aria-label={list.label}

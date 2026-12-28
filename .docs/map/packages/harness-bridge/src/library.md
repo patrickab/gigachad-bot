@@ -21,11 +21,11 @@ An install takes the lock that all processes share, copies the content into a fo
 | ------------------------------------------------------- | --- |
 | [`claudeAgentFile.ts`](library/claudeAgentFile.ts.md)   | Reads Claude's agent file as a general agent, as leniently as Claude reads its frontmatter. |
 | [`claudeBundle.ts`](library/claudeBundle.ts.md)         | Reads Claude's plugin bundle as one agent with the skills and connectors it brings. |
-| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads by itself (contract `agent-library`): Claude's plugin bundle and Claude's… |
+| [`claudeFormats.ts`](library/claudeFormats.ts.md)       | The outside agent formats the library reads by default: Claude's plugin bundle and Claude's agent file. What they read… |
 | [`claudeMcpServers.ts`](library/claudeMcpServers.ts.md) | Reads the MCP servers of a Claude bundle as connectors. |
 | [`library.ts`](library/library.ts.md)                   | Installs, updates, lists and removes the owner's agents, skills and connectors, and is a source of all three. |
 | [`storage.ts`](library/storage.ts.md)                   | The library's files on disk: the index of everything ever installed and the copied content. |
-| [`types.ts`](library/types.ts.md)                       | Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it… |
+| [`types.ts`](library/types.ts.md)                       | Public types of the library: what the owner installed, the operations on it and the outside agent formats it reads. |
 
 ## Imports from
 
@@ -42,9 +42,9 @@ An install takes the lock that all processes share, copies the content into a fo
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openLibrary`](library/library.ts.md#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:54-138` |
+| [`openLibrary`](library/library.ts.md#interface-openLibrary) | function | ×1 | ×0 |  | `packages/harness-bridge/src/library/library.ts:39-123` |
 
-**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:54-138` · function · ×1 files · ×0 uses
+**`openLibrary`** · `packages/harness-bridge/src/library/library.ts:39-123` · function · ×1 files · ×0 uses
 
 ```ts
 export function openLibrary(options: LibraryOptions = {}): Library

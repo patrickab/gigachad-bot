@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadViewerAssets`](#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:69-84` |
+| [`loadViewerAssets`](#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` |
 
 <a id="interface-loadViewerAssets"></a>
 
-**`loadViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/assets.ts:69-84` · function · ×1 files · ×2 uses
+**`loadViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` · function · ×1 files · ×2 uses
 
 ```ts
 export async function loadViewerAssets(): Promise<ViewerAssets>

@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/chat/page.tsx:36-42` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/chat/page.tsx:34-40` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/chat/page.tsx:36-42` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/chat/page.tsx:34-40` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileChatPage()

@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - One callback per changed path on the event loop, with the path as the caller registered it
 - Each path that is new in a watch is reported once that watch runs, changed or not
+- A wait until every folder of the current set is watched or its watch has failed
 
 Invariants:
 - A path belongs to exactly one folder watch
@@ -42,27 +43,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileWatcher`](#interface-FileWatcher) | class | ×2 | ×4 | Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole. | `src/lib/host_files/file_watch.py:131-213` |
-| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:37` |
-| [`QUIET_BATCH_MS`](#interface-QUIET_BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:39` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:35` |
+| [`FileWatcher`](#interface-FileWatcher) | class | ×2 | ×5 | Tells *on_change* the changed paths of one watch set, spelled as the caller gave them. | `src/lib/host_files/file_watch.py:122-206` |
+| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:31` |
+| [`QUIET_BATCH_MS`](#interface-QUIET_BATCH_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:33` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/file_watch.py:29` |
 
 <a id="interface-FileWatcher"></a>
 
-**`FileWatcher`** · `src/lib/host_files/file_watch.py:131-213` · class · ×2 files · ×4 uses
+**`FileWatcher`** · `src/lib/host_files/file_watch.py:122-206` · class · ×2 files · ×5 uses
 
 ```python
 class FileWatcher
 ```
 
-Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole.
-
-Every watch blocks a thread of its own, started here and never taken from the event loop's executor or anyio's shared
-pool, which sync routes depend on. A watch ends within a polling step of its folder leaving the set or `close`.
+Tells *on_change* the changed paths of one watch set, spelled as the caller gave them.
 
 <a id="interface-DEBOUNCE_MS"></a>
 
-**`DEBOUNCE_MS`** · `src/lib/host_files/file_watch.py:37` · constant · ×0 files · ×0 uses
+**`DEBOUNCE_MS`** · `src/lib/host_files/file_watch.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 DEBOUNCE_MS
@@ -70,7 +68,7 @@ DEBOUNCE_MS
 
 <a id="interface-QUIET_BATCH_MS"></a>
 
-**`QUIET_BATCH_MS`** · `src/lib/host_files/file_watch.py:39` · constant · ×0 files · ×0 uses
+**`QUIET_BATCH_MS`** · `src/lib/host_files/file_watch.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 QUIET_BATCH_MS
@@ -78,7 +76,7 @@ QUIET_BATCH_MS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/host_files/file_watch.py:35` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/host_files/file_watch.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 log

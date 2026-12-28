@@ -1,4 +1,3 @@
-/** Tests of the viewer page's shared pure logic: the fragment codec, the title and the start page. */
 import { expect, test } from "bun:test";
 import type { KnownRepository } from "../index.ts";
 import {

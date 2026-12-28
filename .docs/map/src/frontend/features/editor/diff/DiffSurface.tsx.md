@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/diff/DiffSurface.tsx`
 
-The diff view itself: the changed files beside per-file diff sections with review comments.
+The diff view: the changed files as a tree, in the app's sidebar where there is one, beside one section of diff and…
 
 ## Directory
 
@@ -40,15 +40,15 @@ The diff view itself: the changed files beside per-file diff sections with revie
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | Changed files as a tree and one section per file, unified or split. | `src/frontend/features/editor/diff/DiffSurface.tsx:112-231` |
-| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 | The pending review comments, the open draft, what edits them, and the patches they are anchored in. | `src/frontend/features/editor/diff/DiffSurface.tsx:52-58` |
-| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×1 | ×1 | The choice of what a branch's changes are compared with; the end is always its current state. | `src/frontend/features/editor/diff/DiffSurface.tsx:44-47` |
-| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | Editing files from the diff; while a file opens or is edited, file selection is blocked. | `src/frontend/features/editor/diff/DiffSurface.tsx:89-98` |
-| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:36` |
+| [`DiffSurface`](#interface-DiffSurface) | function | ×2 | ×2 | - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no… | `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` |
+| [`DiffReview`](#interface-DiffReview) | interface | ×1 | ×1 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` |
+| [`DiffStartChoice`](#interface-DiffStartChoice) | interface | ×1 | ×1 | What a branch's current state is compared with. | `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` |
+| [`DiffEditing`](#interface-DiffEditing) | interface | ×0 | ×0 | While a file opens or is edited, no other file can be selected. | `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` |
+| [`DiffSurfaceFile`](#interface-DiffSurfaceFile) | type | ×0 | ×0 |  | `src/frontend/features/editor/diff/DiffSurface.tsx:31` |
 
 <a id="interface-DiffSurface"></a>
 
-**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:112-231` · function · ×2 files · ×2 uses
+**`DiffSurface`** · `src/frontend/features/editor/diff/DiffSurface.tsx:102-219` · function · ×2 files · ×2 uses
 
 ```tsx
 export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
@@ -58,57 +58,51 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   unavailable?: string
   editing?: DiffEditing
   footer?: ReactNode
-  /** Answers a question about selected code, absent where nobody does. */
   renderAsk?: (props: AskProps) => ReactNode
-  /** Closes the diff when the user shuts the sidebar on its changed files; without it only the files hide. Keep it stable. */
+  /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
   onClose?: () => void
-  /** False while its place in the tab hides it, e.g. behind another panel tab. */
+  /** False while e.g. another panel tab hides it. */
   isShown?: boolean
-  /** Absent where there is one start only. */
   start?: DiffStartChoice
 })
 ```
 
-Changed files as a tree and one section per file, unified or split.
-
-- `files` is undefined until a listing was read; `unavailable` says why there is no diff to read
-- `root` names the folder or branch in the tree's label
-- Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
-  above their file or under the tree
+- `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no diff
+- `root` names the folder or branch
+- Comments whose line or file left the diff show above their file or under the tree
+- Left and right arrows jump between comments
 
 <a id="interface-DiffReview"></a>
 
-**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:52-58` · interface · ×1 files · ×1 uses
+**`DiffReview`** · `src/frontend/features/editor/diff/DiffSurface.tsx:46-52` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface DiffReview
 ```
 
-The pending review comments, the open draft, what edits them, and the patches they are anchored in.
-
 <a id="interface-DiffStartChoice"></a>
 
-**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:44-47` · interface · ×1 files · ×1 uses
+**`DiffStartChoice`** · `src/frontend/features/editor/diff/DiffSurface.tsx:39-42` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface DiffStartChoice
 ```
 
-The choice of what a branch's changes are compared with; the end is always its current state.
+What a branch's current state is compared with.
 
 <a id="interface-DiffEditing"></a>
 
-**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:89-98` · interface · ×0 files · ×0 uses
+**`DiffEditing`** · `src/frontend/features/editor/diff/DiffSurface.tsx:81-90` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface DiffEditing
 ```
 
-Editing files from the diff; while a file opens or is edited, file selection is blocked.
+While a file opens or is edited, no other file can be selected.
 
 <a id="interface-DiffSurfaceFile"></a>
 
-**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:36` · type · ×0 files · ×0 uses
+**`DiffSurfaceFile`** · `src/frontend/features/editor/diff/DiffSurface.tsx:31` · type · ×0 files · ×0 uses
 
 ```tsx
 export type DiffSurfaceFile

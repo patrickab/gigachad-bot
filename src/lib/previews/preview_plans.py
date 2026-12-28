@@ -1,26 +1,7 @@
-"""Feed a running preview with the owner's present plans, so that the plan graph is judged in the real app.
+"""Feeds a running preview with a copy of the owner's plans, so that the plan views are judged on real data.
 
-- Run as `factory/preview.sh plans <preview url>`; `factory/preview.sh start` feeds the review preview the same way
-- Invariant: nothing a fed preview does changes the owner's stores, repositories, wave homes or running agents. Reads go
-  to the owner's factory data; every write lands in a copy or is refused
-- The factory that runs is that of the checkout that feeds (`FACTORY_CLI`), not the installed release, so that a change
-  of its answers and the views reading them are judged together
-- The copy: the brainstorm's logs and, of the plan stores its plans name, `plan.jsonl` and each wave's `wave.jsonl`, in
-  the preview's own `MEMORY_STORE_ROOT`. Recorded repository paths become throwaway repositories of the same name (a
-  store is named after its repository's folder) without a `factory.yaml`, for which the factory refuses to start a plan
-- The factory takes a plan store's wave only when `<factory home>/waves/<id>` leads to the home in that store: the read
-  factory home has a `waves/` of its own whose links lead to the copied homes, the other entries to the owner's
-- Live: tasks, running processes and what a wave's home holds beside its log (linked). A copy's state: each wave's log,
-  so a wave's own progress since the feeding is not shown, nor is a wave declared since
-- The copied records belong to no session: a thread of the preview may then change them, as their own sessions may
-- A repository that is gone stays gone in the copy: its plans read as stuck there as well
-- `factory/preview_factory.py` stands in for the `factory` command: `lib.previews.preview_runtime` puts `STAND_IN_FOLDER` first on
-  every preview's PATH, and it exists in a fed preview alone
-- `factory/preview_sample_plan.py` shows a claimed app a made-up plan through the same folders and stand-in
-  (`FedFolders`, `install_stand_in`), so that a feeding replaces it like an earlier feeding
-- Feeding ends with a harmless changing call through the preview's backend. Unless the stand-in refuses it, all that was
-  fed is removed. genai-host offers no such call: that it finds the stand-in is read from its process environment
-- Feeding again replaces the copy, changes made to it included
+Nothing a fed preview does changes the owner's plans, repositories, waves or agents: reads reach the owner's factory
+data, every write lands in the copy or is refused. Runs as `factory/preview.sh plans <preview url>`.
 """
 
 from dataclasses import dataclass
@@ -52,6 +33,7 @@ from lib.previews.preview_runtime import (
 
 CHECKOUT = Path(__file__).resolve().parents[3]
 STAND_IN = CHECKOUT / "factory" / "preview_factory.py"
+# Not the installed release: a change of the factory's answers and of the views reading them are judged together.
 FACTORY_CLI = CHECKOUT / "packages" / "agent-factory" / "src" / "cli.ts"
 STAND_IN_CONFIG = "stand_in.json"
 FED_FOLDER = "plans"
@@ -66,7 +48,7 @@ _PREVIEW_PORT = re.compile(r"/preview/(\d+)")
 
 @dataclass(frozen=True)
 class PlanSource:
-    """Whose plans are shown: a repository's brainstorm in *stores*, read by the factory's CLI *command* from *agent_dir*."""
+    """Whose plans are shown, and how the factory that knows them is called."""
 
     repository: Path
     stores: Path
@@ -76,7 +58,7 @@ class PlanSource:
 
 @dataclass(frozen=True)
 class FedFolders:
-    """Where a preview with the data folder *data_dir* and the memory stores *stores* keeps what it is fed."""
+    """Where a preview keeps what it is fed."""
 
     data_dir: Path
     stores: Path
@@ -100,7 +82,7 @@ class FedFolders:
 
     @property
     def copy_agent_dir(self) -> Path:
-        """The agent folder the stand-in changes the brainstorm from: its factory knows no repository, wave or task."""
+        """The agent folder the stand-in changes the brainstorm from. Its factory knows no repository, wave or task."""
         return self.root / "copy-agent"
 
     def copy_of(self, repository: str) -> Path:
@@ -140,9 +122,9 @@ class StandInScope:
 
 
 def feed_preview(preview_url: str, repository: Path) -> str:
-    """Feed the preview at *preview_url* with the plans of *repository*'s brainstorm; what was fed, for a person to read.
+    """Feed the preview at *preview_url* with the plans of *repository*, replacing an earlier feeding; a report to read.
 
-    `PreviewError` when no fed state could be reached that keeps the owner's data safe; nothing fed is left then.
+    `PreviewError` when the preview cannot be fed without risk to the owner's data; nothing fed is left then.
     """
     state = _preview_at(preview_url)
     environment = _factory_caller_environment(state)
@@ -162,7 +144,7 @@ def feed_preview(preview_url: str, repository: Path) -> str:
 
 
 def write_fed_data(source: PlanSource, folders: FedFolders) -> int:
-    """Put the stand-in in place, then the copy of *source*'s plans; the number of plans copied."""
+    """Install the stand-in and copy *source*'s plans; the number of plans copied."""
     brainstorm = f"{source.repository.name}/brainstorm"
     plan_log = source.stores / brainstorm / "run" / "plan.jsonl"
     if not plan_log.exists():
@@ -192,11 +174,12 @@ def write_fed_data(source: PlanSource, folders: FedFolders) -> int:
 
 
 def remove_fed_data(folders: FedFolders) -> None:
-    """Remove all a feeding wrote, the stand-in last: while fed data is there, it guards it."""
+    """Remove all a feeding wrote."""
     config = folders.root / STAND_IN_CONFIG
     fed_stores = json.loads(config.read_text())["fed_stores"] if config.exists() else []
     for store in fed_stores:
         shutil.rmtree(folders.stores / store, ignore_errors=True)
+    # After the stores: while fed data is there, the stand-in guards it.
     shutil.rmtree(folders.stand_in.parent, ignore_errors=True)
     shutil.rmtree(folders.root, ignore_errors=True)
 
@@ -235,7 +218,6 @@ def _environment_of(pid: int) -> dict[str, str]:
 
 
 def _plan_source(repository: Path, environment: dict[str, str]) -> PlanSource:
-    """The owner's plans, read by this checkout's factory with the bun of the preview's processes."""
     agent_dir = environment.get("PI_CODING_AGENT_DIR") or Path(environment["HOME"], ".pi", "agent")
     command = [bun_program(environment["PATH"]), str(FACTORY_CLI)]
     return PlanSource(repository=repository, stores=memory_store_root(), agent_dir=Path(agent_dir), command=command)
@@ -250,7 +232,7 @@ def bun_program(path: str) -> str:
 
 
 def install_stand_in(command: list[str], folders: FedFolders, scope: StandInScope) -> None:
-    """Write the stand-in for the factory's CLI *command*, its two factory homes, what it runs with, and last the command itself."""
+    """Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows."""
     git_only = folders.root / "git-only"
     git = shutil.which("git")
     if git is None:
@@ -286,7 +268,7 @@ def install_stand_in(command: list[str], folders: FedFolders, scope: StandInScop
 
 
 def _link_factory_home(real: Path, read_home: Path) -> None:
-    """Fill *read_home* with links to the *real* one's entries, its files and summary cache copied."""
+    """Fill *read_home* from the *real* one: links to its folders, copies of its files and summary cache."""
     for entry in real.iterdir():
         target = read_home / entry.name
         if entry.name == "cache":
@@ -302,7 +284,7 @@ def _link_factory_home(real: Path, read_home: Path) -> None:
 
 
 def _agents_without_engine(file: Path) -> str:
-    """The factory's agent configuration without its engine: a read from another agent folder would start a second one."""
+    # A read from another agent folder would start a second engine.
     configuration = yaml.safe_load(file.read_text()) or {}
     configuration.pop("engine", None)
     return yaml.safe_dump(configuration)
@@ -314,14 +296,14 @@ def _copy_brainstorm(source: Path, target: Path, folders: FedFolders) -> None:
         changes = [json.loads(line) for line in log.read_text().splitlines()]
         for change in changes:
             data = change.get("data", {})
-            data.pop("sessions", None)
+            data.pop("sessions", None)  # so that a thread of the preview may change the record
             if data.get("repo"):
                 data["repo"] = _moved_repository(data["repo"], folders)
         _write_lines(target / "run" / log.name, changes)
 
 
 def _link_waves(real: Path, read: Path, copied_homes: dict[Path, Path]) -> None:
-    """The *read* home's `waves/`: links to the *real* one's entries, a wave of *copied_homes* to its copy instead."""
+    """Link every wave of the *real* home into *read*, one of *copied_homes* to its copy instead."""
     read.mkdir()
     for entry in real.iterdir():
         target = read / entry.name
@@ -332,12 +314,9 @@ def _link_waves(real: Path, read: Path, copied_homes: dict[Path, Path]) -> None:
 
 
 def _copy_plan_store(source: Path, target: Path, folders: FedFolders) -> dict[Path, Path]:
-    """Copy a plan store's log and its waves' logs; each wave's home, resolved, with the home of its copy.
-
-    A store its plan claims but that was never made has none.
-    """
+    """Copy a plan store's log and its waves' logs; each wave's home, resolved, with the home of its copy."""
     plan_log = source / "run" / "plan.jsonl"
-    if not plan_log.exists():
+    if not plan_log.exists():  # a plan may claim a store that was never made
         return {}
     events = [json.loads(line) for line in plan_log.read_text().splitlines()]
     declared = events[0]["data"]
@@ -359,16 +338,14 @@ def _copy_plan_store(source: Path, target: Path, folders: FedFolders) -> dict[Pa
 
 
 def _copy_wave_home(home: Path, copy: Path, folders: FedFolders) -> None:
-    """Copy a wave's log; link what else its home holds, but for the log's kept fold and the sessions.
-
-    Sessions are recorded by their own paths, which lead to the owner's home.
-    """
+    """Copy a wave's log and link what else its home holds."""
     declaration_line, *event_lines = (home / "wave.jsonl").read_text().splitlines(keepends=True)
     declaration = json.loads(declaration_line)
     declaration["data"]["repo"] = _moved_repository(declaration["data"]["repo"], folders)
     copy.mkdir(parents=True)
     (copy / "wave.jsonl").write_text(json.dumps(declaration) + "\n" + "".join(event_lines))
     for entry in home.iterdir():
+        # The log's kept fold belongs to the original, and sessions are recorded by paths into the owner's home.
         if not entry.name.startswith("wave.") and entry.name != "sessions":
             (copy / entry.name).symlink_to(entry)
 
@@ -395,7 +372,7 @@ def _write_lines(file: Path, records: list[dict]) -> None:
 
 
 def _require_stand_in_answers(state: PreviewState, thread_folder: Path) -> None:
-    """Cancel a task that does not exist through the preview's backend: the stand-in refuses it, the real factory finds none."""
+    # Harmless when it fails: the stand-in refuses to cancel this task, the real factory finds none.
     status, answer = _post(state, "/api/factory/call", {"action": "tasks.cancel", "params": {"id": "no-such-task"}})
     refusal = answer.get("detail") if isinstance(answer, dict) else None
     is_stand_in = isinstance(refusal, dict) and refusal.get("code") == "refused" and str(thread_folder) in refusal.get("message", "")
@@ -427,7 +404,6 @@ def _post(state: PreviewState, path: str, body: dict) -> tuple[int, object]:
 
 
 def _main(arguments: list[str]) -> int:
-    """Feed the preview at the one argument with the plans of the repository of the working directory."""
     if len(arguments) != 1:
         print("usage: python -m lib.previews.preview_plans <preview url>", file=sys.stderr)
         return 2

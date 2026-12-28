@@ -1,20 +1,16 @@
-// One entry of a list in a sidebar on a single line, with an optional second one, and the card that carries such a line as its head.
-// - `ListRow`: state dot, title, details, and icon buttons that take the details' place on hover or focus
-// - `StatusCard`: a card whose head is such a line (`StatusCardHead`), for an entry with more to show below it, e.g. a plan with its tree
-// - What is open beside the list has the brighter title, the others are muted: a selection never changes the background
-// - Holds no data: the caller says what a press and each action do
+// One entry of a sidebar list on a line: state dot, title, details, and icon buttons that take the details' place on hover or focus.
+// Also the card that has such a line as its head, for an entry with more to show below it.
 "use client"
 
 import type { ReactNode } from "react"
 import type { LucideIcon } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-/** The title of an entry in a sidebar: bright for the one that is open. */
 export const entryTitleClass = (isShown: boolean) => isShown ? "text-ink" : "text-ink-muted"
 
 export interface RowAction {
   icon: LucideIcon
-  /** Accessible name, the button has no visible text. */
+  /** Accessible name. */
   label: string
   onClick: () => void
   isDisabled?: boolean
@@ -22,22 +18,21 @@ export interface RowAction {
 
 export interface ListRowProps {
   title: ReactNode
-  /** The state dot (`StatusDot`). null keeps its column free, so titles line up; left out, there is no column. */
+  /** The state dot. null keeps its column free, so titles line up; left out, there is no column. */
   mark?: ReactNode
   /** Quiet details at the end, cut before the title is. */
   meta?: ReactNode
-  /** The last column, right-aligned and never cut: an age or a count. */
+  /** The last column, right-aligned and never cut. */
   end?: ReactNode
-  /** A quiet second line, e.g. what the entry needs from the user. */
+  /** A quiet second line. */
   note?: ReactNode
   actions?: readonly RowAction[]
   /** Accessible name, by default all the row says. */
   label?: string
-  /** Shown on hover, e.g. a title that may be cut or a description. */
+  /** Shown on hover. */
   hint?: string
-  /** What it opens is on screen beside the list. */
+  /** Whether what it opens is on screen beside the list. */
   isShown?: boolean
-  /** Fainter than the others, e.g. paused. */
   isMuted?: boolean
   /** Absent for a line that opens nothing. */
   onOpen?: () => void
@@ -45,7 +40,7 @@ export interface ListRowProps {
 }
 
 const LINE_CLASS = "flex h-7 min-w-0 items-center gap-2"
-/** Without width until shown, so that they stay reachable by keyboard. Without a mouse they always show, beside the details. */
+/** Hidden by width, so that they stay reachable by keyboard. */
 const ACTIONS_CLASS = "flex h-7 w-0 shrink-0 items-center overflow-hidden opacity-0 group-hover/line:w-auto group-hover/line:opacity-100 group-has-[:focus-visible]/line:w-auto group-has-[:focus-visible]/line:opacity-100 [@media(hover:none)]:w-auto [@media(hover:none)]:opacity-100"
 
 export function ListRow({ title, mark, meta, end, note, actions = [], label, hint, isShown = false, isMuted = false, onOpen, className }: ListRowProps) {
@@ -76,12 +71,12 @@ export function ListRow({ title, mark, meta, end, note, actions = [], label, hin
   )
 }
 
-/** The card around a `StatusCardHead` and what belongs below it; `name` is its accessible name. */
+/** The card around a `StatusCardHead` and what belongs below it. */
 export function StatusCard({ name, children }: { name: string; children: ReactNode }) {
   return <div role="group" aria-label={name} className="flex min-w-0 flex-col gap-0.5 rounded-lg bg-surface-elevated px-3 py-1.5 text-[11px] text-ink-muted">{children}</div>
 }
 
-/** The line at the top of a `StatusCard`. A child of its own, since a tree draws it as its root row. */
+/** The line at the top of a `StatusCard`. */
 export function StatusCardHead(row: Omit<ListRowProps, "className">) {
   return <ListRow {...row} className="px-0 font-medium hover:bg-transparent has-[:focus-visible]:bg-hover" />
 }

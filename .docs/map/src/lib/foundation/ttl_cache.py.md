@@ -28,17 +28,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TtlCache`](#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. A raising compute stores nothing. | `src/lib/foundation/ttl_cache.py:12-33` |
+| [`TtlCache`](#interface-TtlCache) | class | ×2 | ×5 | Holds the last computed value until it is *seconds* old. Threads that miss at the same time each compute. | `src/lib/foundation/ttl_cache.py:12-29` |
 
 <a id="interface-TtlCache"></a>
 
-**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-33` · class · ×2 files · ×5 uses
+**`TtlCache`** · `src/lib/foundation/ttl_cache.py:12-29` · class · ×2 files · ×5 uses
 
 ```python
 class TtlCache[T]
 ```
 
-Holds the last computed value until it is *seconds* old. A raising compute stores nothing.
-
-Holds no lock: concurrent misses compute in parallel and the last one stored wins. Callers that
-must serialize the computation wrap it in their own lock.
+Holds the last computed value until it is *seconds* old. Threads that miss at the same time each compute.

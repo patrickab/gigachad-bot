@@ -30,6 +30,7 @@ Facts:
 - [`src/frontend/hooks/useResource.ts`](../../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/files.ts`](../../lib/domain/files.ts.md)
+- [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
 
 ## Imported by
 
@@ -39,19 +40,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFilePicker`](#interface-useFilePicker) | function | ×1 | ×1 | Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise. | `src/frontend/features/chat/useFilePicker.ts:19-56` |
+| [`useFilePicker`](#interface-useFilePicker) | function | ×1 | ×1 | `tell` sets the composer's notice, an empty one clears it. | `src/frontend/features/chat/useFilePicker.ts:20-60` |
 
 <a id="interface-useFilePicker"></a>
 
-**`useFilePicker`** · `src/frontend/features/chat/useFilePicker.ts:19-56` · function · ×1 files · ×1 uses
+**`useFilePicker`** · `src/frontend/features/chat/useFilePicker.ts:20-60` · function · ×1 files · ×1 uses
 
 ```ts
-export function useFilePicker({ hasMessages, chatInputRef, track, onOpenItem }: {
+export function useFilePicker({ hasMessages, chatInputRef, track, tell, onOpenItem }: {
   hasMessages: boolean
   chatInputRef: RefObject<ChatInputHandle | null>
   track: <T>(work: () => Promise<T>) => Promise<T>
+  tell: (notice: string) => void
   onOpenItem: (item: WorkspaceItem) => void
 })
 ```
 
-Own the mounted-file picker: the root file listing, opening in an empty chat, and staging on the composer otherwise.
+`tell` sets the composer's notice, an empty one clears it.

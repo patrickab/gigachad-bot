@@ -1,21 +1,12 @@
 /**
- * The search palette's pure logic: ranking the search index's entries for a query and marking what matched.
- *
- * - Words: the query split at whitespace, case-folded; every word must match the entry somewhere
- * - A word's best match decides its class: the node's name, the rest of its path, its summary, its page text (in this
- *   order). Path matching skips separators (`/ . _ -`), so `visualizeclient` finds `visualize/client`
- * - Order: sum of the words' classes, then their skipped separators (tighter), then their positions (earlier),
- *   then the id by code units, so equal scores keep a stable order
- * - `prepareSearch` folds and compacts every entry once per index; `rankEntries` runs per keystroke and builds the
- *   marks only for the results it returns
- * - No DOM access; palette.ts owns the DOM and calls in here. Entries come from the SearchIndex (contract explorer-api)
- *   or, until it arrived, from the graph's nodes with an empty text
+ * Ranks the search index's entries for a query and marks what matched. Every word of the query must match; a match in
+ * the name ranks before the rest of the path, the summary and the page text. Case and the separators of paths are ignored.
  */
 import type { FileState } from "../../index.ts";
 import { escapeHtml } from "../client-lib.ts";
 import type { SearchEntry } from "../types.ts";
 
-/** A half-open range of code units, `[start, end)`. */
+/** Half-open, in code units. */
 export interface TextRange {
   start: number;
   end: number;
@@ -23,7 +14,7 @@ export interface TextRange {
 
 export interface MarkedText {
   text: string;
-  /** Sorted, non-overlapping ranges of `text` that matched a word. */
+  /** Sorted and without overlap. */
   marks: TextRange[];
 }
 
@@ -31,13 +22,13 @@ export interface SearchResult {
   id: string;
   /** Where the node's name begins in `id`; a directory's name ends before its trailing "/". */
   nameStart: number;
-  /** Sorted, non-overlapping ranges of `id` matched by the words whose best match lies in the path. */
+  /** Ranges of `id`, sorted and without overlap. */
   pathMarks: TextRange[];
-  /** The text line a word matched only in, else the summary; every word's occurrences in it marked. */
+  /** The line of page text a word matched only in, else the summary. */
   detail: MarkedText | null;
 }
 
-/** An entry with what ranking compares, computed once per index. */
+/** An entry with what every query compares, so that it is computed once. */
 export interface PreparedEntry {
   entry: SearchEntry;
   nameStart: number;
@@ -45,7 +36,6 @@ export interface PreparedEntry {
   compactPath: string;
   /** The index in `id` of each character of `compactPath`. */
   compactToIdIndex: number[];
-  /** Where the name begins in `compactPath`. */
   compactNameStart: number;
   foldedSummary: string | null;
   foldedText: string;
@@ -58,9 +48,8 @@ interface WordMatch {
   matchClass: MatchClass;
   /** In the id (name: from the name's start), the summary or the text. */
   position: number;
-  /** Separators skipped inside a path match. */
   skippedCount: number;
-  /** The matched range of `compactPath` for a name or path match. */
+  /** The matched range of `compactPath`; null for a match in the summary or text. */
   compactRange: TextRange | null;
 }
 
@@ -80,7 +69,7 @@ export function prepareSearch(entries: readonly SearchEntry[]): PreparedEntry[] 
   return entries.map(prepareEntry);
 }
 
-/** The entries matching every word of `query`, best first, at most `limit`; none for a query without words. */
+/** Best first; none for a query without words. */
 export function rankEntries(prepared: readonly PreparedEntry[], query: string, limit = Number.POSITIVE_INFINITY): SearchResult[] {
   const words = queryWords(query);
   if (words.length === 0) return [];
@@ -92,8 +81,6 @@ export function rankEntries(prepared: readonly PreparedEntry[], query: string, l
   candidates.sort(compareCandidates);
   return candidates.slice(0, limit).map((candidate) => searchResult(candidate, words));
 }
-
-// --- Preparation ------------------------------------------------------------------
 
 function prepareEntry(entry: SearchEntry): PreparedEntry {
   const nameStart = nameStartOf(entry.id);
@@ -133,14 +120,12 @@ function withoutSeparators(word: string): string {
   return [...word].filter((character) => !PATH_SEPARATORS.has(character)).join("");
 }
 
-/** The query's words, case-folded; a word of separators only is no word. */
+/** A word of separators only is no word. */
 function queryWords(query: string): string[] {
   return foldCase(query)
     .split(/\s+/)
     .filter((word) => withoutSeparators(word) !== "");
 }
-
-// --- Matching ----------------------------------------------------------------------
 
 function matchEntry(prepared: PreparedEntry, words: readonly string[]): Candidate | null {
   const matches: WordMatch[] = [];
@@ -158,7 +143,6 @@ function matchEntry(prepared: PreparedEntry, words: readonly string[]): Candidat
   return { prepared, matches, classSum, skippedSum, positionSum };
 }
 
-/** The word's best match: name, then path, then summary, then text; null when it matches nowhere. */
 function matchWord(prepared: PreparedEntry, word: string): WordMatch | null {
   const pathMatch = matchPath(prepared, withoutSeparators(word));
   if (pathMatch !== null) return pathMatch;
@@ -169,7 +153,7 @@ function matchWord(prepared: PreparedEntry, word: string): WordMatch | null {
   return null;
 }
 
-/** The earliest match in the name if there is one, else the earliest in the path. */
+/** A match in the name wins over an earlier one in the path. */
 function matchPath(prepared: PreparedEntry, compactWord: string): WordMatch | null {
   const { compactPath, compactNameStart, compactToIdIndex, nameStart } = prepared;
   const lastStart = compactPath.lastIndexOf(compactWord);
@@ -200,8 +184,6 @@ function compareCodeUnits(first: string, second: string): number {
   if (first === second) return 0;
   return first < second ? -1 : 1;
 }
-
-// --- Marks ---------------------------------------------------------------------------
 
 function searchResult(candidate: Candidate, words: readonly string[]): SearchResult {
   const { prepared, matches } = candidate;
@@ -251,7 +233,6 @@ function textLineAround(text: string, position: number): TextSlice {
   return { text: shownLine, foldedText: foldCase(shownLine) };
 }
 
-/** The text with every occurrence of every word marked. */
 function markedText(slice: TextSlice, words: readonly string[]): MarkedText {
   const ranges: TextRange[] = [];
   for (const word of words) {
@@ -264,12 +245,7 @@ function markedText(slice: TextSlice, words: readonly string[]): MarkedText {
   return { text: slice.text, marks: mergeRanges(ranges) };
 }
 
-// --- HTML ----------------------------------------------------------------------------
-
-/**
- * One result row: state marker, path with its name emphasised, then the detail line; marks as `<mark>`.
- * `state` is null for an id the graph does not hold (yet).
- */
+/** `state` is null for an id the graph does not hold. */
 export function resultRowHtml(result: SearchResult, state: FileState | null, rowIndex: number, rowId: string): string {
   const kind = result.id.endsWith("/") ? "directory" : "file";
   const stateClass = state === null ? "" : ` state-${state}`;
@@ -286,7 +262,7 @@ export function resultRowHtml(result: SearchResult, state: FileState | null, row
   );
 }
 
-/** `text[from, to)` escaped, with the parts of `marks` inside it wrapped in `<mark>`. */
+/** `text[from, to)`, escaped. */
 function markedHtml(text: string, marks: readonly TextRange[], from: number, to: number): string {
   let html = "";
   let cursor = from;

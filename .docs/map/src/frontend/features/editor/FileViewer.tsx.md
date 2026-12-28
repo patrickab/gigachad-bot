@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in… | `src/frontend/features/editor/FileViewer.tsx:105-196` |
+| [`FileViewer`](#interface-FileViewer) | function | ×2 | ×2 | ArrowRight opens the highlighted folder, ArrowLeft goes up. | `src/frontend/features/editor/FileViewer.tsx:100-188` |
 
 <a id="interface-FileViewer"></a>
 
-**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:105-196` · function · ×2 files · ×2 uses
+**`FileViewer`** · `src/frontend/features/editor/FileViewer.tsx:100-188` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FileViewer({
@@ -78,8 +78,8 @@ export function FileViewer({
   onArrowLeft,
   nameOf = baseName,
   kind = "files",
-  isLoading,
+  rowState,
 }: FileViewerProps)
 ```
 
-File picker with fuzzy search, directory drill-down (ArrowRight in, ArrowLeft up) and the highlighted file previewed in the picker's window.
+ArrowRight opens the highlighted folder, ArrowLeft goes up.

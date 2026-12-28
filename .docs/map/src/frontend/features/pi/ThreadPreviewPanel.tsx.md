@@ -34,13 +34,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×2 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` |
-| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:37-43` |
-| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 | The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app. | `src/frontend/features/pi/ThreadPreviewPanel.tsx:22-35` |
+| [`PREVIEW_TAB_ID`](#interface-PREVIEW_TAB_ID) | constant | ×1 | ×4 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:10` |
+| [`PreviewTab`](#interface-PreviewTab) | function | ×1 | ×1 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:30-36` |
+| [`ThreadPreviewPanel`](#interface-ThreadPreviewPanel) | function | ×0 | ×0 |  | `src/frontend/features/pi/ThreadPreviewPanel.tsx:15-28` |
 
 <a id="interface-PREVIEW_TAB_ID"></a>
 
-**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:16` · constant · ×1 files · ×2 uses
+**`PREVIEW_TAB_ID`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:10` · constant · ×1 files · ×4 uses
 
 ```tsx
 export const PREVIEW_TAB_ID
@@ -48,7 +48,7 @@ export const PREVIEW_TAB_ID
 
 <a id="interface-PreviewTab"></a>
 
-**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:37-43` · function · ×1 files · ×1 uses
+**`PreviewTab`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:30-36` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PreviewTab(props: PanelProps)
@@ -56,10 +56,8 @@ export function PreviewTab(props: PanelProps)
 
 <a id="interface-ThreadPreviewPanel"></a>
 
-**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:22-35` · function · ×0 files · ×0 uses
+**`ThreadPreviewPanel`** · `src/frontend/features/pi/ThreadPreviewPanel.tsx:15-28` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ThreadPreviewPanel({ preview, actions, pageRound, isShownAsApp }: PanelProps)
 ```
-
-The panel: the preview's address and "open as app" above its body; a note instead while it is shown as the app.

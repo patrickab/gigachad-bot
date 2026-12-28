@@ -1,6 +1,6 @@
 # `src/backend/machine_samples.py`
 
-Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment.
+Records regularly what the whole machine was doing, so that a slow moment can be explained by it.
 
 ## Directory
 
@@ -20,20 +20,20 @@ Records about every 10 s what the whole machine was doing, so that a slow record
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KERNEL_THREAD_FLAG`](#interface-KERNEL_THREAD_FLAG) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:37` |
-| [`Kind`](#interface-Kind) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:39-53` |
-| [`LOCK_NAME`](#interface-LOCK_NAME) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:31` |
-| [`MAX_BUSIEST_OUTSIDE`](#interface-MAX_BUSIEST_OUTSIDE) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:32` |
-| [`MachineSampler`](#interface-MachineSampler) | class | ×0 | ×0 | Compares each reading of the machine with the one before and records the difference. | `src/backend/machine_samples.py:163-251` |
-| [`PAGE_BYTES`](#interface-PAGE_BYTES) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:35` |
-| [`SAMPLE_INTERVAL_SECONDS`](#interface-SAMPLE_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:30` |
-| [`SECTOR_BYTES`](#interface-SECTOR_BYTES) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:36` |
-| [`TICK_MS`](#interface-TICK_MS) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:34` |
-| [`sample_forever`](#interface-sample_forever) | function | ×0 | ×0 | Sample the machine regularly, or stand by while another process does. | `src/backend/machine_samples.py:152-160` |
+| [`KERNEL_THREAD_FLAG`](#interface-KERNEL_THREAD_FLAG) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:30` |
+| [`Kind`](#interface-Kind) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:32-46` |
+| [`LOCK_NAME`](#interface-LOCK_NAME) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:24` |
+| [`MAX_BUSIEST_OUTSIDE`](#interface-MAX_BUSIEST_OUTSIDE) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:25` |
+| [`MachineSampler`](#interface-MachineSampler) | class | ×0 | ×0 | Compares each reading of the machine with the one before and records the difference. | `src/backend/machine_samples.py:157-245` |
+| [`PAGE_BYTES`](#interface-PAGE_BYTES) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:28` |
+| [`SAMPLE_INTERVAL_SECONDS`](#interface-SAMPLE_INTERVAL_SECONDS) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:23` |
+| [`SECTOR_BYTES`](#interface-SECTOR_BYTES) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:29` |
+| [`TICK_MS`](#interface-TICK_MS) | constant | ×0 | ×0 |  | `src/backend/machine_samples.py:27` |
+| [`sample_forever`](#interface-sample_forever) | function | ×0 | ×0 | Sample the machine regularly, or stand by while another process does. | `src/backend/machine_samples.py:146-154` |
 
 <a id="interface-KERNEL_THREAD_FLAG"></a>
 
-**`KERNEL_THREAD_FLAG`** · `src/backend/machine_samples.py:37` · constant · ×0 files · ×0 uses
+**`KERNEL_THREAD_FLAG`** · `src/backend/machine_samples.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 KERNEL_THREAD_FLAG
@@ -41,7 +41,7 @@ KERNEL_THREAD_FLAG
 
 <a id="interface-Kind"></a>
 
-**`Kind`** · `src/backend/machine_samples.py:39-53` · constant · ×0 files · ×0 uses
+**`Kind`** · `src/backend/machine_samples.py:32-46` · constant · ×0 files · ×0 uses
 
 ```python
 Kind
@@ -49,7 +49,7 @@ Kind
 
 <a id="interface-LOCK_NAME"></a>
 
-**`LOCK_NAME`** · `src/backend/machine_samples.py:31` · constant · ×0 files · ×0 uses
+**`LOCK_NAME`** · `src/backend/machine_samples.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 LOCK_NAME
@@ -57,7 +57,7 @@ LOCK_NAME
 
 <a id="interface-MAX_BUSIEST_OUTSIDE"></a>
 
-**`MAX_BUSIEST_OUTSIDE`** · `src/backend/machine_samples.py:32` · constant · ×0 files · ×0 uses
+**`MAX_BUSIEST_OUTSIDE`** · `src/backend/machine_samples.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_BUSIEST_OUTSIDE
@@ -65,7 +65,7 @@ MAX_BUSIEST_OUTSIDE
 
 <a id="interface-MachineSampler"></a>
 
-**`MachineSampler`** · `src/backend/machine_samples.py:163-251` · class · ×0 files · ×0 uses
+**`MachineSampler`** · `src/backend/machine_samples.py:157-245` · class · ×0 files · ×0 uses
 
 ```python
 class MachineSampler
@@ -75,7 +75,7 @@ Compares each reading of the machine with the one before and records the differe
 
 <a id="interface-PAGE_BYTES"></a>
 
-**`PAGE_BYTES`** · `src/backend/machine_samples.py:35` · constant · ×0 files · ×0 uses
+**`PAGE_BYTES`** · `src/backend/machine_samples.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 PAGE_BYTES
@@ -83,7 +83,7 @@ PAGE_BYTES
 
 <a id="interface-SAMPLE_INTERVAL_SECONDS"></a>
 
-**`SAMPLE_INTERVAL_SECONDS`** · `src/backend/machine_samples.py:30` · constant · ×0 files · ×0 uses
+**`SAMPLE_INTERVAL_SECONDS`** · `src/backend/machine_samples.py:23` · constant · ×0 files · ×0 uses
 
 ```python
 SAMPLE_INTERVAL_SECONDS
@@ -91,7 +91,7 @@ SAMPLE_INTERVAL_SECONDS
 
 <a id="interface-SECTOR_BYTES"></a>
 
-**`SECTOR_BYTES`** · `src/backend/machine_samples.py:36` · constant · ×0 files · ×0 uses
+**`SECTOR_BYTES`** · `src/backend/machine_samples.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 SECTOR_BYTES
@@ -99,7 +99,7 @@ SECTOR_BYTES
 
 <a id="interface-TICK_MS"></a>
 
-**`TICK_MS`** · `src/backend/machine_samples.py:34` · constant · ×0 files · ×0 uses
+**`TICK_MS`** · `src/backend/machine_samples.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 TICK_MS
@@ -107,7 +107,7 @@ TICK_MS
 
 <a id="interface-sample_forever"></a>
 
-**`sample_forever`** · `src/backend/machine_samples.py:152-160` · function · ×0 files · ×0 uses
+**`sample_forever`** · `src/backend/machine_samples.py:146-154` · function · ×0 files · ×0 uses
 
 ```python
 async def sample_forever() -> None

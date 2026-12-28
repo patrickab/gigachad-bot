@@ -42,7 +42,6 @@ def _stub_gateway(monkeypatch: pytest.MonkeyPatch, ladders: dict[str, list[str]]
 def test_levels_are_the_gateways_ladder_under_its_model_id(
     monkeypatch: pytest.MonkeyPatch, selector: str, gateway_id: str, ladder: list[str], expected: list[str]
 ) -> None:
-    """Pi's `off` (present only when thinking can be off) is the app's `none`."""
     requested = _stub_gateway(monkeypatch, {gateway_id: ladder})
     assert asyncio.run(get_reasoning_levels(selector)) == {"levels": expected}
     assert requested == [gateway_id]

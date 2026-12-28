@@ -1,6 +1,4 @@
-// Overviews at the left, content at the right: what is picked in an overview (a tool of the sidebar) opens in the side panel of the tab in front.
-// - `showContent` opens it; `useShownContent` tells the overview which of its entries is on screen, to mark it
-// - The app names the tab in front (`frontTab`); without one the content opens as a window
+// Opens what is picked in an overview beside the tab in front, and tells which of it is on screen.
 "use client"
 
 import { useEffect } from "react"
@@ -9,10 +7,10 @@ import { createStore } from "@/lib/store"
 import type { SnapViewKind } from "./defineSnapView"
 import { openViews, showBeside, SIDEBAR_DOCK, tabViewId, type OpenView, type SnapParams } from "./openViews"
 
-/** Id of the tab in front, null before there is one. */
+/** Id of the tab in front, null before there is one; set by the app. */
 export const frontTab = createStore<string | null>(null)
 
-/** Show `path` of `kind` beside the tab in front, in place of what an overview opened there before. Returns the view's id. */
+/** Show `path` of `kind` beside the tab in front, in place of what an overview opened there before, or as a window without a tab. Returns the view's id. */
 export function showContent({ kind }: SnapViewKind, params: Pick<SnapParams, "path" | "title">): string {
   return showBeside(kind, { projectSlug: null, ...params }, frontTab.get())
 }
@@ -26,7 +24,7 @@ export function useShownContent({ kind }: Pick<SnapViewKind, "kind">): string | 
 /** Views docked in a tab whose side panel shows something else or is collapsed. */
 const coveredViews = createStore<ReadonlySet<string>>(new Set())
 
-/** Of several `kinds` one overview opens: the view on screen that came to the front last, null without one. */
+/** The view of one of `kinds` that came to the front last, one on screen before a covered one; null without any. */
 export function useFrontContent(kinds: readonly string[]): OpenView | null {
   const tabId = useStore(frontTab)
   const covered = useStore(coveredViews)
@@ -36,7 +34,7 @@ export function useFrontContent(kinds: readonly string[]): OpenView | null {
   })
 }
 
-/** The side panel tells whether it covers the view `id` docked in it. */
+/** Reports from a side panel whether something covers the view `id` docked in it. */
 export function useReportCovered(id: string, isCovered: boolean) {
   useEffect(() => {
     if (!isCovered) return
@@ -45,7 +43,7 @@ export function useReportCovered(id: string, isCovered: boolean) {
   }, [id, isCovered])
 }
 
-/** Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel, where it need not refresh. */
+/** Whether the view `id` can be seen: false beside a tab that is not in front or behind another tab of the side panel. */
 export function useIsContentShown(id: string): boolean {
   const tabId = useStore(frontTab)
   const isCovered = useStore(coveredViews, (covered) => covered.has(id))

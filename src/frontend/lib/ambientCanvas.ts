@@ -1,9 +1,4 @@
-/**
- * The canvas the app background draws on, for windows that show the same picture (`AmbientCopy`).
- *
- * The background owns it (`AmbientBackdrop` sets it, null while it has none), readers subscribe, so a replaced canvas
- * after a lost graphics context reaches them too.
- */
+// Shares the canvas the app background draws on with windows that show the same picture; null while there is none.
 let canvas: HTMLCanvasElement | null = null
 const listeners = new Set<() => void>()
 

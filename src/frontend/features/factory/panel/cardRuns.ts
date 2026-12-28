@@ -1,5 +1,4 @@
-// Runs the owner's changes of a brainstorm card and keeps a failed one's message with its card, until it is dismissed or a later change succeeds.
-// - Shared by the overview (./FactorySidebar) and a card's page (./FactoryItemPage), each with its own messages
+// Runs the owner's changes of a brainstorm card and keeps a failed one's message with the card until dismissed or a later success.
 "use client"
 
 import { useCallback, useState } from "react"
@@ -8,9 +7,8 @@ import { describeError } from "@/lib/utils"
 export interface CardRuns {
   refusalOf: (cardId: string) => string | null
   dismiss: (cardId: string) => void
-  /** Settles after `action`: whether it succeeded. */
+  /** Resolves to whether `action` succeeded. */
   run: (cardId: string, action: () => Promise<unknown>) => Promise<boolean>
-  /** Forget the messages of cards that are gone. */
   keepOnly: (cardIds: ReadonlySet<string>) => void
 }
 

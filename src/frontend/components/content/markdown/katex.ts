@@ -1,6 +1,4 @@
-// KaTeX, loaded with the first formula: most texts and drafts have none, and it weighs more than the app's own start code.
-// - Used by the rendered formulas (formulas.tsx) and the drafts' live math (components/ui/composerEditor/liveMath.ts)
-// - Until it is there a formula shows as its source (`formulaSource`); a failed load is tried again by the next formula
+// Loads KaTeX with the first formula, as it is heavy and most texts have none. A failed load is tried again by the next one.
 import { useSyncExternalStore } from "react"
 
 type Katex = typeof import("katex").default
@@ -9,7 +7,6 @@ let loaded: Katex | null = null
 let loading: Promise<Katex> | null = null
 const waiting = new Set<() => void>()
 
-/** KaTeX if it is loaded already. */
 export const katexIfLoaded = (): Katex | null => loaded
 
 export function loadKatex(): Promise<Katex> {
@@ -26,17 +23,17 @@ export function loadKatex(): Promise<Katex> {
 
 function subscribe(notify: () => void): () => void {
   waiting.add(notify)
-  // The formula keeps showing its source
+  // A failure needs no notice: the formula keeps showing its source
   if (!loaded) loadKatex().catch(() => {})
   return () => { waiting.delete(notify) }
 }
 
-/** KaTeX once it is loaded, which the first caller starts. */
+/** KaTeX, null until it is loaded. */
 export function useKatex(): Katex | null {
   return useSyncExternalStore(subscribe, katexIfLoaded, () => null)
 }
 
-/** The formula as it is written, so what is copied before KaTeX is there is right too. */
+/** The formula as it is written in markdown, shown until KaTeX is loaded. */
 export function formulaSource(tex: string, isDisplay: boolean): string {
   const delimiter = isDisplay ? "$$" : "$"
   return `${delimiter}${tex}${delimiter}`

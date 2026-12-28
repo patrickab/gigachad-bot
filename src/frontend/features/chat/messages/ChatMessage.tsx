@@ -1,10 +1,4 @@
-/**
- * One message of a chat: a question with its attachments, or an answer with its reasoning folded (split in `answerSegments.ts`).
- * - Copying an answer takes its text without the reasoning
- * - `data-chat-text` tags the searched text; a hit revealed in an answer needs its reasoning mounted (`reasoningRevealSeq`, set by `ChatContainer`)
- * - The texts between an answer's reasoning share one outline and one set of heading links: they are direct children of the answer's element (`anchors.ts`)
- * - Trap: a handler or object created per render re-renders a settled message on every streamed frame
- */
+// One message of a chat: a question with its attachments, or an answer with its reasoning folded.
 "use client"
 
 import { motion, useReducedMotion } from "framer-motion"
@@ -28,21 +22,17 @@ interface ChatMessageProps {
   role: "user" | "assistant"
   content: string
   index: number
-  /** The question's edit, confirmed first when later pairs go with it. */
   onEdit?: (index: number, text: string) => void
-  /** Counts the pairs after the one at `index`, for the edit's confirmation. */
+  /** Counts the pairs after the one at `index`. */
   laterTurnsOf?: (index: number) => number
-  /** The answer's branch. */
   onBranch?: (index: number) => void
-  /** A tool call of this message is still running; suppresses the "Processing…" placeholder (ChatContainer renders the tool element). */
+  /** Hides the waiting dot of a still empty answer. */
   toolRunning?: boolean
   isStreaming?: boolean
   attachments?: Attachment[]
-  /** Opens an attachment of the message at `index`: a stable handler, this message binds its index (a closure per render would re-render the question on every streamed frame). */
+  /** Must be stable: a new handler per render re-renders the question on every streamed frame. */
   onAttachmentClick?: (messageIndex: number, attachment: Attachment) => void
-  /** Makes the question's avatar and top strip collapse the pair, alongside a keyboard-accessible chevron. */
   onCollapse?: () => void
-  /** See `AssistantMessageContent`. */
   reasoningRevealSeq?: number
 }
 
@@ -50,13 +40,12 @@ interface AssistantMessageContentProps {
   content: string
   isStreaming?: boolean
   compact?: boolean
-  /** Only the first part of the answer's text, for a collapsed card. */
   headOnly?: boolean
   /** Each new value opens the answer's reasoning: a search hit is revealed in this answer. */
   reasoningRevealSeq?: number
 }
 
-/** Reasoning folded to its header, mounted only while open. The header is a button: the search skips a button's text, so its label is no hit. */
+// The header is a button because the search skips a button's text, so its label is no hit
 function ReasoningFold({ reasoning, isThinking, revealSeq }: { reasoning: string; isThinking: boolean; revealSeq?: number }) {
   const contentId = useId()
   const reduceMotion = useReducedMotion()
@@ -93,7 +82,6 @@ function ReasoningFold({ reasoning, isThinking, revealSeq }: { reasoning: string
   )
 }
 
-/** An answer: its text with each reasoning block folded where the model wrote it. */
 export function AssistantMessageContent({ content, isStreaming = false, compact, headOnly = false, reasoningRevealSeq }: AssistantMessageContentProps) {
   const answerRef = useRef<HTMLDivElement>(null)
   const segments = useMemo(() => {
@@ -101,6 +89,7 @@ export function AssistantMessageContent({ content, isStreaming = false, compact,
     return headOnly ? segmentsHead(all) : all
   }, [content, isStreaming, headOnly])
 
+  // The texts stay direct children of this element: that way they share one outline and one set of heading links
   return (
     <div ref={answerRef} className="relative text-ink" onClick={followAnchorLink}>
       {!compact && !isStreaming && <Outline root={answerRef} />}

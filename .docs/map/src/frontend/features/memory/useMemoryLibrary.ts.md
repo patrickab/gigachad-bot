@@ -53,44 +53,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryPage`](#interface-MemoryPage) | type | ×1 | ×1 |  | `src/frontend/features/memory/useMemoryLibrary.ts:24` |
-| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×3 | The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life. | `src/frontend/features/memory/useMemoryLibrary.ts:43-150` |
-| [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 | The `why` every hand edit records: the plugin keeps it with the change. | `src/frontend/features/memory/useMemoryLibrary.ts:17` |
-| [`writeError`](#interface-writeError) | constant | ×0 | ×0 | Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it. | `src/frontend/features/memory/useMemoryLibrary.ts:32` |
+| [`MemoryPage`](#interface-MemoryPage) | interface | ×1 | ×1 |  | `src/frontend/features/memory/useMemoryLibrary.ts:21-24` |
+| [`useMemoryLibrary`](#interface-useMemoryLibrary) | function | ×1 | ×3 | The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life. | `src/frontend/features/memory/useMemoryLibrary.ts:40-145` |
+| [`WINDOW_EDIT_REASON`](#interface-WINDOW_EDIT_REASON) | constant | ×0 | ×0 |  | `src/frontend/features/memory/useMemoryLibrary.ts:15` |
+| [`writeError`](#interface-writeError) | constant | ×0 | ×0 | Outlives the page: leaving a topic is what commits an edit in it | `src/frontend/features/memory/useMemoryLibrary.ts:32` |
 
 <a id="interface-MemoryPage"></a>
 
-**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:24` · type · ×1 files · ×1 uses
+**`MemoryPage`** · `src/frontend/features/memory/useMemoryLibrary.ts:21-24` · interface · ×1 files · ×1 uses
 
 ```ts
-export type MemoryPage
+export interface MemoryPage
 ```
 
 <a id="interface-useMemoryLibrary"></a>
 
-**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:43-150` · function · ×1 files · ×3 uses
+**`useMemoryLibrary`** · `src/frontend/features/memory/useMemoryLibrary.ts:40-145` · function · ×1 files · ×3 uses
 
 ```ts
 export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean)
 ```
 
-The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life.
+The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life.
 
-- Read again every few seconds while `isShown`, as agents write too
-- Edits show at once and are written in order, one batch at a time; once no write is pending every
-  open library is read again
-- A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
-- A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message in every open library, also once its topic was left
+- Edits show at once; a failed one is reported in `error`, also after its topic was left
+- A removal is written once the time to undo it is over
 
 <a id="interface-WINDOW_EDIT_REASON"></a>
 
-**`WINDOW_EDIT_REASON`** · `src/frontend/features/memory/useMemoryLibrary.ts:17` · constant · ×0 files · ×0 uses
+**`WINDOW_EDIT_REASON`** · `src/frontend/features/memory/useMemoryLibrary.ts:15` · constant · ×0 files · ×0 uses
 
 ```ts
 export const WINDOW_EDIT_REASON
 ```
-
-The `why` every hand edit records: the plugin keeps it with the change.
 
 <a id="interface-writeError"></a>
 
@@ -100,4 +95,4 @@ The `why` every hand edit records: the plugin keeps it with the change.
 export const writeError
 ```
 
-Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it.
+Outlives the page: leaving a topic is what commits an edit in it

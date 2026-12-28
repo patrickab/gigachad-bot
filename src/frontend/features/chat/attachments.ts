@@ -1,19 +1,12 @@
-// The chat's side of attachments: normalizing stored URLs, the model-facing hidden content and request, and deleting uploads.
-// - A persisted attachment URL is rebased onto the current API origin, keeping its path
-// - An app document loads from its `vaultPath` instead: a rename rewrites that key, not the stored URL
-// - A request and a removal name an upload by the storage key in its URL: names like `img-01.png` repeat in every chat
-// - A branch shows uploads of its parent: only the chat an upload was made in deletes it
+// A chat message's attachments: their URLs, the text the model reads of them, the send request and deleting uploads.
 import type { Attachment, ChatRequest, Message } from "@/lib/domain/types"
 import { apiRoot, chatFileUrl, deleteAttachment, fileViewerRawUrl, ApiError } from "@/lib/client"
 import { isImageAttachment, withReferenceRead, type ReferenceReads } from "@/features/conversation/attachments"
 
 const isActiveImage = (a: Attachment) => a.active && isImageAttachment(a)
 
-// Stored `url`s are absolute against whatever API origin was active at upload time
-// (e.g. an old localhost dev backend), so trusting them breaks loads on other origins.
-// Path+query is the only reliable locator: chat_id/slug are NOT stable, since uploads
-// stay under the project active at send time even when a chat is moved or branched.
-// Rebase its `/api/...` path onto the current backend, and rebuild from (chatId, slug) only without a stored URL.
+// Stored URLs name the API origin of upload time, and only their path still finds the upload:
+// a moved or branched chat's uploads stay under their first chat and project
 function rebaseOnApiOrigin(url: string): string | null {
   try {
     const u = new URL(url)
@@ -23,13 +16,14 @@ function rebaseOnApiOrigin(url: string): string | null {
   }
 }
 
-/** Whether `vaultPath` is the key of an app document (e.g. `project/<slug>/document/...`), not a file on disk or a library PDF. */
+/** A key like `project/<slug>/document/...`, not a file on disk or a library PDF. */
 function isAppDocumentKey(vaultPath: string): boolean {
   return !vaultPath.startsWith("/") && !vaultPath.startsWith("PDFs/")
 }
 
 export function normalizeAttachment(a: Attachment, chatId: string | null, slug: string | null): Attachment {
   const active = a.active !== undefined ? a.active : !isImageAttachment(a)
+  // A rename rewrites an app document's key, not its stored URL
   if (a.vaultPath && isAppDocumentKey(a.vaultPath)) return { ...a, active, url: fileViewerRawUrl(a.vaultPath) }
   const rebased = a.url ? rebaseOnApiOrigin(a.url) : null
   const url = rebased ?? (a.vaultPath ? fileViewerRawUrl(a.vaultPath) : chatId ? chatFileUrl(chatId, a.name, slug) : a.url)
@@ -59,12 +53,11 @@ export function withAttachments(msg: Message, attachments: Attachment[]): Messag
   return { ...msg, attachments, hiddenContent: buildHiddenContent(attachments) || undefined }
 }
 
-/** The attachment of `msg` named `name`, if any. */
 export function findAttachment(msg: Message | undefined, name: string): Attachment | undefined {
   return msg?.attachments?.find((a) => a.name === name)
 }
 
-/** `msg` with its attachment `name` replaced by `update(attachment)` (null drops it) and `hiddenContent` rebuilt; null when `msg` has no attachments. */
+/** `update` answering null drops the attachment; returns null when `msg` has no attachments. */
 export function withAttachment(msg: Message, name: string, update: (attachment: Attachment) => Attachment | null): Message | null {
   if (!msg.attachments) return null
   return withAttachments(msg, msg.attachments.flatMap((a) => a.name === name ? (update(a) ?? []) : [a]))
@@ -72,7 +65,6 @@ export function withAttachment(msg: Message, name: string, update: (attachment: 
 
 const ATTACHMENT_ONLY_PROMPT = "Please review the attached document and provide a summary."
 
-/** The text the model receives for a user turn: attached-file content ahead of the prompt, with a default prompt for attachment-only turns. */
 export function composeUserMessage(text: string, hiddenContent = ""): string {
   const prompt = text.trim() ? text : ATTACHMENT_ONLY_PROMPT
   return hiddenContent ? `${hiddenContent}\n\n${prompt}` : prompt
@@ -80,36 +72,27 @@ export function composeUserMessage(text: string, hiddenContent = ""): string {
 
 const UPLOAD_KEY_IN_URL = /\/api\/assets\/(attachment\/[^?#]+)/
 
-/** The storage key of the upload the attachment's URL shows, null when it shows none. */
 function uploadKey(attachment: Attachment): string | null {
   const encodedKey = UPLOAD_KEY_IN_URL.exec(attachment.url)?.[1]
   return encodedKey ? decodeURIComponent(encodedKey) : null
 }
 
-/**
- * What `img_paths` calls an image: the storage key its URL shows it from.
- *
- * - An image without an upload URL goes by its name, which the backend looks up in the open chat
- * - A live reference is no upload and has none: its name could be another image of the chat
- */
+// `img_paths` names an upload by its storage key, as names like `img-01.png` repeat in every chat. Without an upload URL the
+// backend looks the name up in the open chat; a live reference has none, its name could be another image there
 function imagePath(image: Attachment): string | null {
   return uploadKey(image) ?? (image.vaultPath ? null : image.name)
 }
 
 const activeImagePaths = (attachments: Attachment[]) => attachments.filter(isActiveImage).flatMap((a) => imagePath(a) ?? [])
 
-/** The `img_paths` of every image switched on in `messages`. */
+/** The `img_paths` of every image switched on in the user's messages. */
 export function collectActiveImagePaths(messages: Message[]): string[] {
   return messages.filter((m) => m.role === "user").flatMap((m) => activeImagePaths(m.attachments ?? []))
 }
 
 type ParseAttachments = (chatId: string, names: string[], slug: string | null) => Promise<{ name: string; parsedMd: string | null; extractionFailed: boolean; extractionAdvice?: string | null }[]>
 
-/**
- * Parse the uploaded non-image attachments that carry no text yet (PDFs, unless declined) and merge the markdown in.
- *
- * - Rejects when an extraction failed, of an upload or of an active reference, which its read reports and is never parsed here
- */
+/** Add the text of uploads that carry none yet; rejects when the extraction of an upload or an active reference failed. */
 export async function withParsedAttachments(attachments: Attachment[], chatId: string, slug: string | null, parse: ParseAttachments): Promise<Attachment[]> {
   const lackingText = attachments.filter((a) => !isImageAttachment(a) && !a.content && !a.parsedMd && !a.noExtract)
   const needsParsing = lackingText.filter((a) => !a.vaultPath)
@@ -128,7 +111,7 @@ export async function withParsedAttachments(attachments: Attachment[], chatId: s
   })
 }
 
-/** `messages` with every reference in `reads` updated and the text the model reads rebuilt. Untouched messages keep their identity. */
+/** Untouched messages keep their identity. */
 export function applyReferenceReads(messages: Message[], reads: ReferenceReads): Message[] {
   if (reads.size === 0) return messages
   return messages.map((m) => m.attachments?.some((a) => a.vaultPath && reads.has(a.vaultPath))
@@ -140,15 +123,12 @@ const CHAT_UPLOAD_KEY = /^attachment\/(?:project\/([^/]+)\/)?chat\/([^/]+)\/(.+)
 
 /**
  * Delete the stored upload of an attachment removed from chat `chatId`, if that chat owns it.
- *
- * - An upload of another chat (a branch shows its parent's) and the source of a live reference stay
- * - Without an upload URL the attachment is the chat's own upload of that name
- * - The URL's project comes first: a moved chat's uploads stay there, and the open project can hold another file of that name
- * - A renamed project took its uploads along, so one missing under the URL's project is deleted under `projectSlug`
+ * The source of a live reference stays, as does another chat's upload, which a branch shows.
  */
 export async function deleteOwnUpload(attachment: Attachment, chatId: string, projectSlug: string | null): Promise<void> {
   if (attachment.vaultPath) return
   const key = uploadKey(attachment)
+  // Then it is the chat's own upload of that name
   if (key === null) return deleteAttachment(chatId, attachment.name, projectSlug)
 
   const upload = CHAT_UPLOAD_KEY.exec(key)
@@ -159,20 +139,19 @@ export async function deleteOwnUpload(attachment: Attachment, chatId: string, pr
     await deleteAttachment(chatId, uploadName, uploadSlug)
   } catch (error) {
     const isMissing = error instanceof ApiError && error.status === 404
+    // A moved chat's uploads stay under the URL's project, but a renamed project takes them along
     const mayBeRenamed = uploadSlug !== null && projectSlug !== null && uploadSlug !== projectSlug
     if (!isMissing || !mayBeRenamed) throw error
     await deleteAttachment(chatId, uploadName, projectSlug)
   }
 }
 
-// Pure attachment-intake transform: parses unparsed non-image attachments (via injected
-// `parse`), merges results back, and assembles the ChatRequest with prior + new image
-// paths. The optimistic placeholder and post-parse patch stay in the caller. Throws if
-// `parse` throws or an extraction failed, and the caller renders the failure.
+/** Parse what is still unparsed and build the request with prior and new image paths; rejects when the parsing fails. */
 export async function buildAttachedSend(
   opts: {
     text: string
-    attachments: Attachment[] // already marked active
+    /** Already marked active. */
+    attachments: Attachment[]
     priorMessages: Message[]
     chatId: string
     slug: string | null
@@ -198,7 +177,7 @@ export async function buildAttachedSend(
   return { enriched, request }
 }
 
-/** Switch off the images a request named in its `img_paths`. */
+/** Switch off the images named in `sentPaths`. */
 export function deactivateSentImages(messages: Message[], sentPaths: string[]): Message[] {
   if (sentPaths.length === 0) return messages
   const sent = new Set(sentPaths)

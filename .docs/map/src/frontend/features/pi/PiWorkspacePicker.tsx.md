@@ -53,13 +53,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×2 | ×2 | Dropdown that picks the directory a Pi session starts in, `None` is a plain chat. | `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` |
-| [`PiStartDirectory`](#interface-PiStartDirectory) | interface | ×0 | ×0 | A directory a Pi session can be asked to start in, with the newest session that ran in it or below it. | `src/frontend/features/pi/PiWorkspacePicker.tsx:21-25` |
-| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first,… | `src/frontend/features/pi/PiWorkspacePicker.tsx:44-60` |
+| [`PiWorkspacePicker`](#interface-PiWorkspacePicker) | function | ×2 | ×2 | `None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access. | `src/frontend/features/pi/PiWorkspacePicker.tsx:57-191` |
+| [`PiStartDirectory`](#interface-PiStartDirectory) | interface | ×0 | ×0 |  | `src/frontend/features/pi/PiWorkspacePicker.tsx:19-24` |
+| [`piStartDirectories`](#interface-piStartDirectories) | function | ×0 | ×0 | Every checkout and file mount, the most recently used first, the rest by name. A session in a checkout's worktree… | `src/frontend/features/pi/PiWorkspacePicker.tsx:38-54` |
 
 <a id="interface-PiWorkspacePicker"></a>
 
-**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:70-206` · function · ×2 files · ×2 uses
+**`PiWorkspacePicker`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:57-191` · function · ×2 files · ×2 uses
 
 ```tsx
 export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
@@ -69,31 +69,22 @@ export function PiWorkspacePicker({ folder, onChange, onOpenThread }: {
 })
 ```
 
-Dropdown that picks the directory a Pi session starts in, `None` is a plain chat.
-
-- Lists the checkouts under `~/git` (`/api/pi/repos`) and the file mounts, the most recently used first by their coding sessions, searched with a fuzzy finder
-- A row shows how long ago its newest session ran, hovering it lists its newest sessions beside the list, a click on one opens its thread (importing a file first)
-- Picks any listed folder, the caller refuses one Pi cannot start in (a mount outside `~/git`)
-- Hidden without host access, Pi needs it
+`None` is a plain chat. Offers any listed folder, also one no agent can start in; hidden without host access.
 
 <a id="interface-PiStartDirectory"></a>
 
-**`PiStartDirectory`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:21-25` · interface · ×0 files · ×0 uses
+**`PiStartDirectory`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:19-24` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface PiStartDirectory
 ```
 
-A directory a Pi session can be asked to start in, with the newest session that ran in it or below it.
-
 <a id="interface-piStartDirectories"></a>
 
-**`piStartDirectories`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:44-60` · function · ×0 files · ×0 uses
+**`piStartDirectories`** · `src/frontend/features/pi/PiWorkspacePicker.tsx:38-54` · function · ×0 files · ×0 uses
 
 ```tsx
 export function piStartDirectories(repositories: readonly PiRepository[], mounts: readonly string[], sessions: readonly SessionRow[]): PiStartDirectory[]
 ```
 
-Directories a Pi session can start in: every checkout under `~/git` and every file mount, the most recently used first, the rest by name.
-
-- A checkout counts as used when a session ran in it, below it or in one of its worktrees, a mount when a session ran in it or below it
+Every checkout and file mount, the most recently used first, the rest by name. A session in a checkout's worktree counts for the checkout.

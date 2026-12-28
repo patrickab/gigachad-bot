@@ -27,37 +27,37 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REPORT_SHAPE_RULES`](#interface-REPORT_SHAPE_RULES) | constant | ×3 | ×4 | Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:13-18` |
-| [`lastJsonBlock`](#interface-lastJsonBlock) | function | ×3 | ×3 | The parsed block; throws an Error saying what is wrong with it. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:21-28` |
-| [`listAt`](#interface-listAt) | function | ×3 | ×8 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:44-47` |
-| [`objectAt`](#interface-objectAt) | function | ×3 | ×9 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:38-42` |
-| [`textAt`](#interface-textAt) | function | ×2 | ×8 | Refuses a blank text. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:50-54` |
-| [`choiceAt`](#interface-choiceAt) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` |
-| [`wrongValue`](#interface-wrongValue) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:62-63` |
+| [`REPORT_SHAPE_RULES`](#interface-REPORT_SHAPE_RULES) | constant | ×3 | ×4 | Task lines that ask for a report `lastJsonBlock` reads; the form of the block follows them. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:9-14` |
+| [`lastJsonBlock`](#interface-lastJsonBlock) | function | ×3 | ×3 | Parses the last fenced `json` block, since a scout may show other blocks before it. | `packages/memory-store/ts/repo_map/scouting/report-block.ts:17-24` |
+| [`listAt`](#interface-listAt) | function | ×3 | ×8 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:40-43` |
+| [`objectAt`](#interface-objectAt) | function | ×3 | ×9 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:34-38` |
+| [`textAt`](#interface-textAt) | function | ×2 | ×8 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:45-49` |
+| [`choiceAt`](#interface-choiceAt) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:51-55` |
+| [`wrongValue`](#interface-wrongValue) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/report-block.ts:57-58` |
 
 <a id="interface-REPORT_SHAPE_RULES"></a>
 
-**`REPORT_SHAPE_RULES`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:13-18` · constant · ×3 files · ×4 uses
+**`REPORT_SHAPE_RULES`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:9-14` · constant · ×3 files · ×4 uses
 
 ```ts
 export const REPORT_SHAPE_RULES: readonly string[]
 ```
 
-Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them.
+Task lines that ask for a report `lastJsonBlock` reads; the form of the block follows them.
 
 <a id="interface-lastJsonBlock"></a>
 
-**`lastJsonBlock`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:21-28` · function · ×3 files · ×3 uses
+**`lastJsonBlock`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:17-24` · function · ×3 files · ×3 uses
 
 ```ts
 export function lastJsonBlock(report: string): unknown
 ```
 
-The parsed block; throws an Error saying what is wrong with it.
+Parses the last fenced `json` block, since a scout may show other blocks before it.
 
 <a id="interface-listAt"></a>
 
-**`listAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:44-47` · function · ×3 files · ×8 uses
+**`listAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:40-43` · function · ×3 files · ×8 uses
 
 ```ts
 export function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[]
@@ -65,7 +65,7 @@ export function listAt<Entry>(value: unknown, place: string, entryAt: (entry: un
 
 <a id="interface-objectAt"></a>
 
-**`objectAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:38-42` · function · ×3 files · ×9 uses
+**`objectAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:34-38` · function · ×3 files · ×9 uses
 
 ```ts
 export function objectAt(value: unknown, place: string): Record<string, unknown>
@@ -73,17 +73,15 @@ export function objectAt(value: unknown, place: string): Record<string, unknown>
 
 <a id="interface-textAt"></a>
 
-**`textAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:50-54` · function · ×2 files · ×8 uses
+**`textAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:45-49` · function · ×2 files · ×8 uses
 
 ```ts
 export function textAt(value: unknown, place: string): string
 ```
 
-Refuses a blank text.
-
 <a id="interface-choiceAt"></a>
 
-**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:56-60` · function · ×1 files · ×2 uses
+**`choiceAt`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:51-55` · function · ×1 files · ×2 uses
 
 ```ts
 export function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice
@@ -91,7 +89,7 @@ export function choiceAt<Choice extends string>(value: unknown, place: string, c
 
 <a id="interface-wrongValue"></a>
 
-**`wrongValue`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:62-63` · constant · ×1 files · ×2 uses
+**`wrongValue`** · `packages/memory-store/ts/repo_map/scouting/report-block.ts:57-58` · constant · ×1 files · ×2 uses
 
 ```ts
 export const wrongValue

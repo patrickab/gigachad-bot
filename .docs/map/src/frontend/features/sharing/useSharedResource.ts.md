@@ -29,14 +29,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSharedResource`](#interface-useSharedResource) | function | ×1 | ×1 | `resource` is undefined while loading or after a failed load, null for a link that opens nothing. | `src/frontend/features/sharing/useSharedResource.ts:9-13` |
+| [`useSharedResource`](#interface-useSharedResource) | function | ×1 | ×1 | `resource` is undefined while loading or after a failed load, null for an unknown or revoked link. | `src/frontend/features/sharing/useSharedResource.ts:8-12` |
 
 <a id="interface-useSharedResource"></a>
 
-**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:9-13` · function · ×1 files · ×1 uses
+**`useSharedResource`** · `src/frontend/features/sharing/useSharedResource.ts:8-12` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSharedResource(secret: string): { resource: SharedResource | null | undefined; hasFailed: boolean }
 ```
 
-`resource` is undefined while loading or after a failed load, null for a link that opens nothing.
+`resource` is undefined while loading or after a failed load, null for an unknown or revoked link.

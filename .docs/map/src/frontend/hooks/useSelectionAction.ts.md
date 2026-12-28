@@ -31,34 +31,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSelectionAction`](#interface-useSelectionAction) | function | ×2 | ×2 | The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`. | `src/frontend/hooks/useSelectionAction.ts:19-57` |
-| [`lastLineBounds`](#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:7-9` |
-
-<a id="interface-useSelectionAction"></a>
-
-**`useSelectionAction`** · `src/frontend/hooks/useSelectionAction.ts:19-57` · function · ×2 files · ×2 uses
-
-```ts
-export function useSelectionAction<T>(
-  containerRef: RefObject<HTMLElement | null>,
-  read: (container: HTMLElement) => T | null,
-  { live = false }: { live?: boolean } = {},
-): { selected: T | null; clear: () => void }
-```
-
-The text selection inside `containerRef` as `read` interprets it, for a floating action such as `PassageActions`.
-
-- Captured on pointer or key release inside the container
-- Default: only a selection changed since the last capture counts, so a click that keeps it (a scrollbar) does not re-read, and a release `read` rejects keeps the previous value
-- `live`: every selection change and every release re-reads, and a rejected read clears
-- Cleared when the selection collapses, and on scroll or resize, which would strand the action
+| [`lastLineBounds`](#interface-lastLineBounds) | function | ×1 | ×2 | Bounds of the last line `range` selects, where a floating action goes. | `src/frontend/hooks/useSelectionAction.ts:9-11` |
+| [`useLiveSelection`](#interface-useLiveSelection) | function | ×1 | ×1 | The selection as `read` answers it while it is being made, null as soon as `read` rejects it. | `src/frontend/hooks/useSelectionAction.ts:29-35` |
+| [`useReleasedSelection`](#interface-useReleasedSelection) | function | ×1 | ×1 | The selection once the pointer or key that made it is released. It stays when `read` rejects a later one, and goes when… | `src/frontend/hooks/useSelectionAction.ts:38-53` |
 
 <a id="interface-lastLineBounds"></a>
 
-**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:7-9` · function · ×1 files · ×2 uses
+**`lastLineBounds`** · `src/frontend/hooks/useSelectionAction.ts:9-11` · function · ×1 files · ×2 uses
 
 ```ts
 export function lastLineBounds(range: Range): DOMRect
 ```
 
 Bounds of the last line `range` selects, where a floating action goes.
+
+<a id="interface-useLiveSelection"></a>
+
+**`useLiveSelection`** · `src/frontend/hooks/useSelectionAction.ts:29-35` · function · ×1 files · ×1 uses
+
+```ts
+export function useLiveSelection<T>(containerRef: RefObject<HTMLElement | null>, read: (container: HTMLElement) => T | null): SelectionAction<T>
+```
+
+The selection as `read` answers it while it is being made, null as soon as `read` rejects it.
+
+<a id="interface-useReleasedSelection"></a>
+
+**`useReleasedSelection`** · `src/frontend/hooks/useSelectionAction.ts:38-53` · function · ×1 files · ×1 uses
+
+```ts
+export function useReleasedSelection<T>(containerRef: RefObject<HTMLElement | null>, read: (container: HTMLElement) => T | null): SelectionAction<T>
+```
+
+The selection once the pointer or key that made it is released. It stays when `read` rejects a later one, and goes when it collapses.

@@ -1,6 +1,4 @@
-// Bounds the app's startup reads, reports failures in one banner and retries them without remounting the workspace.
-// - A stuck read switches the connection pool (`leaveConnectionPool`) before it retries; keep each `load` stable
-// - A read that never succeeded retries once by itself after AUTO_RETRY_DELAY_MS (e.g. a backend restart); only its second failure shows the banner
+// Time-limits the app's startup reads and reports their failures in one banner, whose retry leaves the workspace mounted.
 "use client"
 
 import { createContext, useCallback, useContext, useEffect, useEffectEvent, useId, useMemo, useRef, useState, type ReactNode } from "react"
@@ -8,13 +6,13 @@ import { currentConnectionPool, leaveConnectionPool, syncCursorReady } from "@/l
 import { errorMessage } from "@/lib/utils"
 
 const STARTUP_TIMEOUT_MS = 15_000
+// Long enough to get past e.g. a backend restart
 const AUTO_RETRY_DELAY_MS = 2_000
 
 type ReadFailure = { label: string; error: string; loading: boolean; retry: () => void }
 type ReportFailure = (id: string, failure: ReadFailure | null) => void
 const StartupReadContext = createContext<ReportFailure>(() => {})
 
-/** Surface failed startup reads without replacing or remounting the workspace. */
 export function StartupReadProvider({ children }: { children: ReactNode }) {
   const [failures, setFailures] = useState<Record<string, ReadFailure>>({})
   const report = useCallback<ReportFailure>((id, failure) => {
@@ -46,7 +44,7 @@ export function StartupReadProvider({ children }: { children: ReactNode }) {
   </StartupReadContext.Provider>
 }
 
-/** Bound one startup read and retry it without resetting its consumer's state. Keep `load` stable. */
+/** Runs a startup read, once more by itself after a first failure. A new `load` starts it again, so keep it stable. */
 export function useStartupRead<T>(label: string, load: (signal: AbortSignal) => Promise<T>, apply: (value: T) => void, enabled = true) {
   const id = useId()
   const report = useContext(StartupReadContext)

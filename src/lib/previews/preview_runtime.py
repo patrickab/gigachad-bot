@@ -1,41 +1,14 @@
-"""The machinery every kind of preview runs on: processes on loopback ports with a database and a data folder of their own.
+"""Runs a preview of any kind: its processes on loopback ports, with a database and a data folder of their own.
 
-- Knows no kind of preview. Its users are `lib.previews.factory_preview` (tasks and reviews), `lib.previews.workspace_preview` (live
-  previews), `lib.previews.app_slots`, `lib.previews.preview_plans` and `lib.previews.preview_cleanup`; it imports none of them
-- Consumes the `preview` section of a folder's `factory.yaml` (the factory core owns the rest of the file),
-  `GIGACHAD_PREVIEW_DATABASE_URL` (the development database, on whose server every preview's database is made; unset:
-  `GIGACHAD_DATABASE_URL`, with `PGPASSWORD` written into the preview's `{database_url}` as its processes do not
-  inherit it) and `GIGACHAD_PREVIEW_URL`, where the browser reaches the preview gate (unset: the machine's tailnet
-  address of the gate, without a tailnet its loopback address)
-- Processes take loopback ports `PREVIEW_PORTS`, each in its own process group and session. They get
-  `INHERITED_ENVIRONMENT` plus `POOL_ENVIRONMENT` and the config's `env`, nothing else of the backend's, and
-  `FACTORY_SANDBOX_ENV` naming that `env`, so their calls to the real factory pass none of it on to its runners. They
-  also get the primary checkout in `GIGACHAD_MAIN_CHECKOUT`, for the heavy jobs' environment (`lib.foundation.heavy_jobs`),
-  and `GIGACHAD_PERF_INSTANCE=preview`, the instance their performance records carry (`lib.foundation.perf`)
-- Placeholders in `argv`, `ready_url`, `env` and `url`: `{port.<process name or extra port>}`, `{repo_path}` (the
-  primary repository checkout, for its shared packages), `{database_url}` (with `database: true`), `{data_dir}`,
-  `{user}` (the login name the backend runs under) and, in live previews and app slots only, `{worktree_path}`
-- The section's optional `setup` commands run one after the other before the processes start; each must exit 0 within
-  `SETUP_TIMEOUT_SECONDS`
-- State is one directory per state key under `$XDG_STATE_HOME/gigachad-bot/factory-previews`: `state.json`, a log per
-  process, `setup.log` and `data/`, beside what the preview's kind keeps there. Every backend worker reads it and a
-  preview outlives a backend reload: nothing here ends one by itself
-- A preview's database is named by `database_name` alone, and `database_keys` finds the databases by the same prefix
-- Locks, over all workers: one per preview (`preview_lock`) for starting, stopping or otherwise changing it, the slow
-  work included, so a stop waits for a running start. One shared by all (`shared_lock`) only for choosing ports and
-  writing the state that takes them; nothing slow runs under it. Whoever needs both takes the preview's first
-- A recorded process counts only while `/proc` shows it with the start time and boot it was recorded with, so state
-  left by a reboot or a reused pid reads as `failed` and its process group is never signalled (Linux only)
-- `through_gate` moves a preview's loopback URL onto the gate (`backend/preview_gate.py`): the browser cannot reach
-  the port itself
-- Starting and stopping block on subprocesses and the database, `preview_status` on HTTP requests
+What runs is the `preview` section of a folder's `factory.yaml`. State lies on disk: every backend worker sees the same
+previews, and they outlive a restart of the backend.
 """
 
-from collections.abc import Iterator
-from contextlib import contextmanager, suppress
+from contextlib import AbstractContextManager, suppress
 from dataclasses import dataclass
-import fcntl
 import http.client
+import json
+import logging
 import os
 from pathlib import Path
 import pwd
@@ -59,23 +32,26 @@ import yaml
 from config import FACTORY_SANDBOX_VARIABLE, state_dir
 from lib.foundation.addresses import PREVIEW_PORTS, address, tailnet_port
 from lib.foundation.atomic_write import write_atomically
+from lib.foundation.file_lock import path_lock
 from lib.foundation.heavy_jobs import MAIN_CHECKOUT_VARIABLE
 from lib.foundation.machine_settings import MachineFileError, MachineSettingsUnavailable, machine_settings
 from lib.foundation.ttl_cache import TtlCache
 from lib.storage.db_schema import database_url
 
+log = logging.getLogger(__name__)
+
 CONFIG_NAME = "factory.yaml"
-# Reading the machine's settings runs a subprocess and previews are polled, so one reading, failed or not, serves this long.
+# Previews are polled, and reading the machine's settings runs a subprocess.
 MACHINE_GATE_MAX_AGE_SECONDS = 30.0
 PREVIEW_DATABASE_VARIABLE = "GIGACHAD_PREVIEW_DATABASE_URL"
-# The names of all previews' databases start with it, so that nothing else on the server is taken for one.
+# Tells the previews' databases from all others on the server.
 DATABASE_PREFIX = "gigachad_preview_"
 LOOPBACK = "127.0.0.1"
-# The last three move folders the host shares with its previews: Pi's agent folder, gigachad's state folder, performance records.
+# The last three name folders the host shares with its previews.
 INHERITED_ENVIRONMENT = ("PATH", "HOME", "USER", "LANG", "PI_CODING_AGENT_DIR", "XDG_STATE_HOME", "GIGACHAD_PERF_DIR")
 # Warm previews share the development server's connections, so each one's pool stays small.
 POOL_ENVIRONMENT = {"GIGACHAD_PG_POOL_MIN_SIZE": "1", "GIGACHAD_PG_POOL_MAX_SIZE": "3"}
-# Below a preview's data folder: the `factory` command `lib.previews.preview_plans` puts before the real one.
+# Below a preview's data folder: may hold a `factory` command that hides the real one.
 STAND_IN_FOLDER = "factory-stand-in"
 READY_REQUEST_TIMEOUT_SECONDS = 2.0
 # How long a process group gets to end after SIGTERM, then after SIGKILL.
@@ -85,9 +61,8 @@ LOG_TAIL_BYTES = 1500
 SETUP_TIMEOUT_SECONDS = 300
 # A PostgreSQL that does not answer must not hold a preview's lock, and its stop and task delete behind it.
 DATABASE_CONNECT_TIMEOUT_SECONDS = 10
-# Every kind's previews share one state root; the clean-up finds the review previews in it by this prefix.
 REVIEW_KEY_PREFIX = "review-"
-# What may follow a kind's prefix in a state key, which names a directory and a database.
+# What may stand in a state key, which names a directory and a database.
 PREVIEW_ID = re.compile(r"^[A-Za-z0-9][A-Za-z0-9-]*$")
 # What harness-bridge appends to the user's agent folder for the private one of an agent session, which holds no
 # engine, packages or sessions: a preview started from such a session shares the user's folder instead.
@@ -95,7 +70,7 @@ _SESSION_AGENT_FOLDER = re.compile(r"/harness-bridge/launch/[^/]+/agent/?$")
 _PLACEHOLDER = re.compile(r"\{(port\.[^{}\s]+|repo_path|worktree_path|database_url|data_dir|user)\}")
 # Readiness requests go straight to loopback, whatever proxy the backend's environment names.
 DIRECT_OPENER = urllib.request.build_opener(urllib.request.ProxyHandler({}))
-# The preview processes this worker started, kept only to reap them when they end: their state is on disk.
+# Kept only to reap the processes this worker started: their state is on disk.
 _children: dict[int, subprocess.Popen] = {}
 
 
@@ -108,7 +83,7 @@ class NoFreePreviewPort(PreviewError):
 
 
 class PreviewNotConfigured(LookupError):
-    """The workspace's `factory.yaml` has no `preview` section."""
+    """The folder's `factory.yaml` has no `preview` section."""
 
 
 class ConfigModel(BaseModel):
@@ -132,8 +107,8 @@ class Preview(BaseModel):
 class PreviewProcess(ConfigModel):
     """One process of a preview. Its `name` picks its port (`{port.<name>}`), `ready_url` answers once it serves.
 
-    In an app slot (`lib.previews.app_slots`), `keeps_running` lets it serve one claimant after the other: it reloads changed files
-    by itself and holds no data. `restart_on` names the files whose change restarts it even so; unset, any file's does.
+    For app slots only: `keeps_running` lets it serve one claimant after the other, as it reloads changed files itself and
+    holds no data. `restart_on` names the files whose change restarts it even so; unset, any file's does.
     """
 
     name: PortName
@@ -144,11 +119,10 @@ class PreviewProcess(ConfigModel):
 
 
 class LivePreview(ConfigModel):
-    """What a workspace's live preview runs instead, in the worktree itself so edits reload.
+    """What a workspace's live preview runs instead of the section's own entries.
 
-    - `setup` replaces the section's `setup`, `argv` the argv of the processes it names, `env` the entries it names
-    - `database: copy` starts it on a copy of the development database, in which the tables `without_rows` names are
-      empty (`lib.storage.database_copy`)
+    - `setup` replaces the section's, `argv` and `env` only the entries they name
+    - `database: copy` starts it on a copy of the development database, the tables `without_rows` names left empty
     """
 
     setup: list[Argv] | None = None
@@ -159,7 +133,7 @@ class LivePreview(ConfigModel):
 
 
 class SyncRule(ConfigModel):
-    """Brings installed packages in line, in place: *run* when a file matching *when* changed."""
+    """Brings installed packages in line: *run* when a file matching *when* changed."""
 
     when: Annotated[list[str], Field(min_length=1)]
     run: Argv
@@ -174,9 +148,9 @@ class AppVersion(ConfigModel):
 
 
 class AppConfig(ConfigModel):
-    """An app agents can claim (`lib.previews.app_slots`): *processes* of the section under a name, *description* is all they see.
+    """An app agents can claim: some of the section's processes under a name. Agents see its `description` alone.
 
-    `argv` replaces the argv of the processes it names, `on_claim` runs for every new claimant after its data is reset.
+    `argv` replaces the argv of the processes it names, `on_claim` runs for every new claimant on fresh data.
     """
 
     description: Annotated[str, Field(min_length=1)]
@@ -194,9 +168,9 @@ AppName = Annotated[str, Field(pattern=r"^[a-z][a-z0-9-]{0,19}$")]
 class PreviewConfig(ConfigModel):
     """The `preview` section of `factory.yaml`.
 
-    - `extra_ports` names ports a process listens on besides its own; `review_gate` runs only in a review preview
-      and a workspace's live preview
-    - `app`: the repository offers a workspace's live preview as the whole window; `live` its variants
+    - `extra_ports`: ports a process listens on besides its own
+    - `review_gate` runs only in review previews, live previews and app slots
+    - `app`: a workspace's live preview is offered as the whole window
     """
 
     processes: Annotated[list[PreviewProcess], Field(min_length=1)]
@@ -237,7 +211,7 @@ class PreviewConfig(ConfigModel):
         return self
 
     def live_variant(self) -> "PreviewConfig":
-        """This section as a workspace's live preview runs it: `live`'s setup, argv and env in place of those they replace."""
+        """This section as a workspace's live preview runs it."""
 
         def live_process(process: PreviewProcess) -> PreviewProcess:
             argv = self.live.argv.get(process.name)
@@ -252,8 +226,7 @@ class PreviewConfig(ConfigModel):
 
 
 class ProcessState(BaseModel):
-    """A started process. `pid` is also its process group and session, `start_ticks` tells it from a later process
-    with the same pid."""
+    """A started process, the leader of its process group. `start_ticks` tells it from a later one with the same pid."""
 
     name: str
     pid: int
@@ -265,9 +238,9 @@ class ProcessState(BaseModel):
 class PreviewState(BaseModel):
     """What `state.json` keeps of a preview.
 
-    - `task_id` is the state key: a task's id for its UI preview, `review-<wave id>` for the wave's review preview
+    - `task_id` is its state key, whatever kind of preview it is
     - `ports` holds every process name and `extra_ports`, `processes` those started so far
-    - `review_url` is the URL on the preview's own gate, when it runs one (review and live previews)
+    - `review_url`: the URL on the preview's own gate, when it runs one
     """
 
     task_id: str
@@ -285,8 +258,6 @@ class PreviewState(BaseModel):
 
 @dataclass(frozen=True)
 class MachineSettingsFailure:
-    """Why the machine's settings could not be read."""
-
     reason: str
 
 
@@ -294,10 +265,7 @@ _machine_gate_url: TtlCache[str | MachineSettingsFailure] = TtlCache(MACHINE_GAT
 
 
 def preview_gate_url() -> str:
-    """Base URL the browser reaches the preview gate at: `GIGACHAD_PREVIEW_URL`, else the machine's address of the gate.
-
-    `PreviewError` when the variable is unset and the machine's settings cannot be read.
-    """
+    """Base URL the browser reaches the preview gate at. `PreviewError` when the machine's settings cannot be read."""
     configured_url = os.environ.get("GIGACHAD_PREVIEW_URL")
     if configured_url:
         return configured_url.rstrip("/")
@@ -308,10 +276,10 @@ def preview_gate_url() -> str:
 
 
 def _read_machine_gate_url() -> str | MachineSettingsFailure:
-    """The gate's tailnet address, its loopback address without a tailnet. A failure is answered, so that it is cached too."""
+    """The gate's tailnet address, its loopback address without a tailnet."""
     try:
         machine = machine_settings()
-    except (MachineFileError, MachineSettingsUnavailable) as exc:
+    except (MachineFileError, MachineSettingsUnavailable) as exc:  # returned, not raised, so that it is cached too
         return MachineSettingsFailure(str(exc))
     if machine.tailnet is None:
         return address("shared", "previewGate").url
@@ -336,10 +304,10 @@ def preview_processes(config: PreviewConfig, with_review_gate: bool) -> list[Pre
 
 
 def new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_review_gate: bool) -> PreviewState:
-    """The record of a preview under *key* that runs nothing yet: its ports taken, its URLs filled, its database
-    named but not made. Hold `shared_lock` until the state is written: only a written state holds its ports.
+    """The record of a preview under *key* that runs nothing yet and whose database is not made.
 
-    *paths* are the path placeholders (`repo_path`, `worktree_path`) and their values.
+    *paths* are the path placeholders (`repo_path`, `worktree_path`) and their values. Hold `shared_lock` until the state
+    is written: only a written state holds its ports.
     """
     processes = preview_processes(config, with_review_gate)
     ports = allocate_ports([process.name for process in processes] + config.extra_ports)
@@ -355,12 +323,11 @@ def new_state(key: str, config: PreviewConfig, paths: dict[str, str], with_revie
 
 
 def database_name(key: str) -> str:
-    """The database of the preview under state key *key*."""
     return f"{DATABASE_PREFIX}{key}"
 
 
 def database_keys(key_prefix: str) -> set[str]:
-    """The state keys starting with *key_prefix* that have a database on the previews' server, with or without a state."""
+    """The state keys starting with *key_prefix* that have a database, with or without a state."""
     query = "SELECT datname FROM pg_database WHERE starts_with(datname, %s)"
     with psycopg.connect(preview_server_url(), connect_timeout=DATABASE_CONNECT_TIMEOUT_SECONDS) as connection:
         rows = connection.execute(query, (database_name(key_prefix),))
@@ -368,7 +335,7 @@ def database_keys(key_prefix: str) -> set[str]:
 
 
 def create_empty_database(database: str) -> None:
-    """Make *database*, replacing one a crashed start left."""
+    """Make *database*, replacing one of that name."""
     _admin(database, "created", "DROP DATABASE IF EXISTS {} WITH (FORCE)", "CREATE DATABASE {}")
 
 
@@ -385,11 +352,7 @@ def placeholder_values(state: PreviewState, paths: dict[str, str]) -> dict[str, 
 
 
 def process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[str, str]:
-    """All a preview's process gets: few inherited variables, a small pool and the section's `env`, its names marked as sandboxed.
-
-    `STAND_IN_FOLDER` comes first on PATH: it exists in a claimed app (`factory/preview_sample_plan.py`) and in a preview
-    fed with the owner's plans (`lib.previews.preview_plans`).
-    """
+    """All a preview's process gets: few inherited variables, a small pool and the section's `env`."""
     environment = {name: os.environ[name] for name in INHERITED_ENVIRONMENT if name in os.environ}
     if "PI_CODING_AGENT_DIR" in environment:
         environment["PI_CODING_AGENT_DIR"] = _SESSION_AGENT_FOLDER.sub("", environment["PI_CODING_AGENT_DIR"])
@@ -398,8 +361,9 @@ def process_environment(config: PreviewConfig, values: dict[str, str]) -> dict[s
     if "repo_path" in values:
         environment[MAIN_CHECKOUT_VARIABLE] = values["repo_path"]
     environment.update({name: fill_placeholders(value, values) for name, value in config.env.items()})
+    # Keeps the section's `env` out of the runners of a real factory the preview calls.
     environment[FACTORY_SANDBOX_VARIABLE] = ",".join(config.env)
-    environment["GIGACHAD_PERF_INSTANCE"] = "preview"  # as which instance the preview writes performance records
+    environment["GIGACHAD_PERF_INSTANCE"] = "preview"
     return environment
 
 
@@ -433,34 +397,53 @@ def start_processes(
         raise PreviewError(f"The preview did not start: {exc}") from exc
 
 
-def stop_preview(task_id: str) -> None:
-    """End the preview of *task_id*: its process groups (SIGTERM, then SIGKILL), its database, its directory.
+def stop_preview(key: str) -> None:
+    """End the preview under state key *key* and remove its database and directory. Nothing to stop is fine.
 
-    Nothing to stop is fine. `PreviewError` when the database cannot be dropped: the state stays for another try.
+    - One whose state cannot be read is removed too; its processes end only by themselves, the log names their pids
+    - `PreviewError` when the database cannot be dropped: the state stays for another try
     """
-    with preview_lock(task_id):
+    with preview_lock(key):
         reap_children()
-        state = read_state(task_id)
+        try:
+            state = read_state(key)
+        except ValueError:  # pydantic's ValidationError and UnicodeDecodeError are ValueErrors
+            log.warning(
+                "The state of preview %s cannot be read: removing it without ending its processes %s", key, _recorded_pids(key)
+            )
+            remove_remains(key)
+            return
         if state is not None:
             tear_down(state)
 
 
+def _recorded_pids(key: str) -> list[int]:
+    """The process ids an unreadable state still names, empty when it names none."""
+    try:
+        state = json.loads((preview_directory(key) / "state.json").read_text())
+        return [process["pid"] for process in state["processes"]]
+    except (ValueError, KeyError, TypeError):
+        return []
+
+
+def remove_remains(key: str) -> None:
+    """Remove the database and directory of a preview that has no readable state. Hold its lock."""
+    drop_database(database_name(key))
+    shutil.rmtree(preview_directory(key), ignore_errors=True)
+
+
 def preview_server_url() -> str:
-    """The development database: its server holds every preview's database. The backend's own database when
-    `GIGACHAD_PREVIEW_DATABASE_URL` is unset."""
+    """The development database, on whose server every preview's database is made."""
     return os.environ.get(PREVIEW_DATABASE_VARIABLE) or database_url()
 
 
 def _preview_database_url(database: str) -> str:
-    """The preview server's connection with *database* as its name.
-
-    On the backend's own server its libpq password (`PGPASSWORD`, as the development launchers set it) is written in,
-    because the preview's processes do not inherit the backend's environment. Another server never gets that password.
-    """
+    """The preview server's connection with *database* as its name."""
     server_url = preview_server_url()
     password = os.environ.get("PGPASSWORD")
     is_backends_server = not os.environ.get(PREVIEW_DATABASE_VARIABLE)
     has_own_password = "password" in conninfo_to_dict(server_url)
+    # The processes do not inherit the backend's `PGPASSWORD`, and another server must never get it.
     needs_backends_password = is_backends_server and not has_own_password
     inherited_password = {"password": password} if password and needs_backends_password else {}
     return make_conninfo(server_url, dbname=database, **inherited_password)
@@ -514,47 +497,37 @@ def state_root() -> Path:
     return state_dir() / "factory-previews"
 
 
-def preview_directory(task_id: str) -> Path:
-    return state_root() / task_id
+def preview_directory(key: str) -> Path:
+    return state_root() / key
 
 
-@contextmanager
-def shared_lock() -> Iterator[None]:
+def shared_lock() -> AbstractContextManager[None]:
     """Hold the lock all previews share, so no two take the same port. Nothing slow runs under it."""
-    root = state_root()
-    root.mkdir(parents=True, exist_ok=True)
-    with (root / "lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
+    return path_lock(state_root() / "lock")
 
 
-@contextmanager
-def preview_lock(key: str) -> Iterator[None]:
+def preview_lock(key: str) -> AbstractContextManager[None]:
     """Hold the preview *key* alone. Never take it while holding `shared_lock` or another preview's."""
-    folder = state_dir() / "factory-preview-locks"  # apart from the state root, whose directories are the previews
-    folder.mkdir(parents=True, exist_ok=True)
-    with (folder / f"{key}.lock").open("w") as lock:
-        fcntl.flock(lock, fcntl.LOCK_EX)
-        yield
+    # Apart from the state root, whose directories are the previews.
+    return path_lock(state_dir() / "factory-preview-locks" / f"{key}.lock")
 
 
-def read_state(task_id: str) -> PreviewState | None:
+def read_state(key: str) -> PreviewState | None:
     try:
-        return PreviewState.model_validate_json((preview_directory(task_id) / "state.json").read_text())
+        return PreviewState.model_validate_json((preview_directory(key) / "state.json").read_text())
     except FileNotFoundError:
         return None
 
 
-def read_state_if_readable(task_id: str) -> PreviewState | None:
-    """The task's state, None when it cannot be read: one bad file must not block every other preview's start."""
+def read_state_if_readable(key: str) -> PreviewState | None:
+    """The preview's state, None also when it cannot be read: one bad file must not block every other preview."""
     try:
-        return read_state(task_id)
+        return read_state(key)
     except (OSError, ValueError):  # pydantic's ValidationError is a ValueError
         return None
 
 
 def write_state(state: PreviewState) -> None:
-    """Replace the task's `state.json` in one step: a reader never sees half a file."""
     file = preview_directory(state.task_id) / "state.json"
     write_atomically(file, state.model_dump_json().encode())
 
@@ -569,7 +542,7 @@ def fill_placeholders(template: str, values: dict[str, str]) -> str:
 
 
 def allocate_ports(names: list[str]) -> dict[str, int]:
-    """A free port of `PREVIEW_PORTS` per name: one no recorded preview holds and nothing listens on."""
+    """A free port of `PREVIEW_PORTS` per name. Only a written state takes them, so hold `shared_lock` until then."""
     root = state_root()
     states = [read_state_if_readable(entry.name) for entry in root.iterdir() if entry.is_dir()]
     taken = {port for state in states if state is not None for port in state.ports.values()}
@@ -648,16 +621,14 @@ def still_runs(state: PreviewState, process: ProcessState) -> bool:
 
 
 def own_groups(state: PreviewState) -> list[int]:
-    """The process groups of *state* that may be signalled.
-
-    None from another boot, and none whose pid now belongs to a later process. A leader that is gone leaves its
-    group to what it started (`npm exec` and the server under it): the kernel keeps that id from new processes.
-    """
+    """The process groups of *state* that may be signalled: none from another boot or of a later process with the same pid."""
     if state.boot_id != current_boot_id():
         return []
     groups = []
     for process in state.processes:
         stat = process_stat(process.pid)
+        # Without its leader a group still holds what it started (`npm exec` and the server under it), and the kernel
+        # keeps its id from new processes.
         if stat is None or stat[2] == process.start_ticks:
             groups.append(process.pid)
     return groups
@@ -670,8 +641,7 @@ def _running_groups() -> set[int]:
 
 
 def _runs_at_a_glance(group: int) -> bool | None:
-    """Whether *group* still runs, None when only a look at every process of the machine tells: its leader is gone, but
-    a member or a zombie is left."""
+    """Whether *group* still runs, None when only a look at every process of the machine tells."""
     leader = process_stat(group)
     if leader is not None and leader[0] != "Z" and leader[1] == group:
         return True
@@ -681,7 +651,7 @@ def _runs_at_a_glance(group: int) -> bool | None:
         return False
     except PermissionError:
         pass
-    return None
+    return None  # the leader is gone, but a member or a zombie is left
 
 
 def _any_runs(groups: list[int]) -> bool:
@@ -718,10 +688,10 @@ def end_processes(state: PreviewState) -> None:
 
 
 def tear_down(state: PreviewState) -> None:
-    """End the processes of *state*, drop its database, then remove its directory and with it the state."""
+    """End the processes of *state*, then remove its database and directory."""
     end_processes(state)
     if state.database is not None:
-        drop_database(state.database)
+        drop_database(state.database)  # may fail: the state stays for another try
     shutil.rmtree(preview_directory(state.task_id), ignore_errors=True)
 
 

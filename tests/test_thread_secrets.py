@@ -1,5 +1,3 @@
-"""Secret requests of agent threads over stubbed `bw` / `op` CLIs: store, resolution, routes and the `secrets_changed` frame."""
-
 import asyncio
 from collections.abc import AsyncIterator
 import os
@@ -13,7 +11,7 @@ from backend.identity import RequestIdentity, get_request_identity
 from backend.routes import threads
 from lib.threads import engine
 from lib.threads.thread_owners import ThreadOwners
-from lib.threads.thread_secrets import SecretRequestNotFound, ThreadSecrets
+from lib.threads.thread_secrets import MAX_REQUEST_TIMEOUT_SECONDS, SecretRequestNotFound, ThreadSecrets
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
@@ -155,6 +153,26 @@ def test_decline_settles_the_request_and_it_never_resolves(secrets, alice):
     assert _open_request_ids(_client(alice), "mine") == []
     with pytest.raises(SecretRequestNotFound):
         secrets.resolve("mine", request_id)
+
+
+def test_a_request_older_than_any_wait_is_declined_and_a_younger_one_can_be_answered(secrets, pool, alice):
+    abandoned = secrets.open("mine", "TOKEN", "its waiter is long gone")
+    waiting = secrets.open("mine", "TOKEN", "use it")
+    with pool.connection() as connection:
+        for request_id, age_seconds in ((abandoned, MAX_REQUEST_TIMEOUT_SECONDS * 2), (waiting, MAX_REQUEST_TIMEOUT_SECONDS - 60)):
+            connection.execute(
+                "UPDATE thread_secret_requests SET created_at = now() - make_interval(secs => %s) WHERE request_id = %s",
+                (age_seconds, request_id),
+            )
+    client = _client(alice)
+
+    assert _open_request_ids(client, "mine") == [waiting]
+    with pool.connection() as connection:
+        [state] = connection.execute("SELECT state FROM thread_secret_requests WHERE request_id = %s", (abandoned,)).fetchone()
+    assert state == "declined"
+    answer = {"reference": "bw://github/password"}
+    assert client.post(f"/api/threads/mine/secrets/{waiting}", json=answer).status_code == 204
+    assert secrets.resolve("mine", waiting) == SECRET_VALUE
 
 
 def test_a_request_of_another_thread_or_a_settled_one_is_404(secrets, alice):

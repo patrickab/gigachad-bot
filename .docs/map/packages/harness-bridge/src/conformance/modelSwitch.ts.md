@@ -33,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerModelSwitchSuite`](#interface-registerModelSwitchSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelSwitch.ts:22-134` |
+| [`registerModelSwitchSuite`](#interface-registerModelSwitchSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/modelSwitch.ts:18-123` |
 
 <a id="interface-registerModelSwitchSuite"></a>
 
-**`registerModelSwitchSuite`** · `packages/harness-bridge/src/conformance/modelSwitch.ts:22-134` · function · ×1 files · ×1 uses
+**`registerModelSwitchSuite`** · `packages/harness-bridge/src/conformance/modelSwitch.ts:18-123` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerModelSwitchSuite(subject: ConformanceSubject): void

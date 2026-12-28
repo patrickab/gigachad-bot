@@ -1,16 +1,16 @@
-// The graph the architecture surface draws, and the adapter between it and LikeC4:
-// a parsed view becomes a graph, and an edited graph becomes operations for the C4 service.
+// The graph the architecture surface draws: made from a parsed view, and turned back into operations when it was edited.
 import type { ArchitectureOperation, ArchitectureView } from "@/lib/domain/architecture"
 
 export interface DiagramNode {
-  /** Element FQN, or a DRAFT_PREFIX id for a drawn node that has no title yet. */
+  /** The element's dotted path in the model, or a draft id (`isDraft`) until the drawn node is saved. */
   id: string
   title: string
-  /** The element description, one line per bullet. */
+  /** The element's description, one bullet per line. */
   bullets: string[]
   kind: string
-  /** Enclosing node in this view (a compound), not necessarily the element's model parent. */
+  /** The node around it in this view, not necessarily the element's parent in the model. */
   parent: string | null
+  /** Whether it frames other nodes. */
   compound: boolean
   /** Absolute flow coordinates, also for nested nodes. */
   position: { x: number, y: number }
@@ -33,10 +33,10 @@ export interface DiagramGraph {
   edges: DiagramEdge[]
 }
 
-/** LikeC4 ids cannot contain `~`, so a draft id never collides with an element. */
+// LikeC4 ids cannot contain `~`
 const DRAFT_PREFIX = "~draft-"
 export const isDraft = (id: string) => id.startsWith(DRAFT_PREFIX)
-/** A titled draft: the write that creates its element is under way, so `diffGraph` writes no further change to it. */
+/** Whether the write that creates the node's element is under way; no further change to the node is written until it ends. */
 export const isBeingCreated = ({ id, title }: Pick<DiagramNode, "id" | "title">) => isDraft(id) && title.trim() !== ""
 
 export function nextDraftId(taken: Iterable<string>): string {
@@ -46,7 +46,6 @@ export function nextDraftId(taken: Iterable<string>): string {
   return `${DRAFT_PREFIX}${index}`
 }
 
-/** The view as the surface draws it; LikeC4 already applied the saved positions. */
 export function graphFromView(view: ArchitectureView): DiagramGraph {
   return {
     nodes: view.nodes.map((node) => ({
@@ -71,13 +70,12 @@ export function graphFromView(view: ArchitectureView): DiagramGraph {
   }
 }
 
-/** Room a parent keeps around its children, and above them for its own title (as the C4 service's layout does). */
-const FRAME_PADDING = 32
-const FRAME_TITLE = 64
-/**
- * Grows each frame on the sides where a child lies outside it, innermost first.
- * Every other node is drawn as saved, and comes back as the same object.
- */
+/** Room a frame that grows keeps around its children, equal to `COMPOUND_PADDING` of src/c4/layout.ts, which a test compares. */
+export const FRAME_PADDING = 32
+/** The same above them, for the frame's title: `COMPOUND_TITLE`. */
+export const FRAME_TITLE = 64
+
+/** Grows each frame on the sides where a child lies outside it. Every other node comes back as the same object. */
 export function growFrames(nodes: DiagramNode[]): DiagramNode[] {
   const grow = (node: DiagramNode): DiagramNode => {
     const own = edgesOf(node)
@@ -95,7 +93,7 @@ export function growFrames(nodes: DiagramNode[]): DiagramNode[] {
 const edgesOf = ({ position, width, height }: DiagramNode) => ({ left: position.x, top: position.y, right: position.x + width, bottom: position.y + height })
 
 interface GraphChange {
-  /** Model, view, and layout operations, in the order to apply them. */
+  /** In the order to apply them. */
   ops: ArchitectureOperation[]
   /** Untitled drawn nodes: kept locally until a title makes them an element. */
   drafts: DiagramNode[]
@@ -105,12 +103,7 @@ interface GraphChange {
 
 const rectOf = (node: DiagramNode) => ({ x: node.position.x, y: node.position.y, width: node.width, height: node.height })
 
-/**
- * Turns one surface edit into operations. A delete names only the nodes and
- * connections the surface removed, and the C4 service takes every other use of
- * them along. A node drawn outside every element goes into the view's scope;
- * the server knows which.
- */
+/** The operations that turn `before` into `after`. A delete names only what was removed, not the other uses of it in the model. */
 export function diffGraph(before: DiagramGraph, after: DiagramGraph, view: string, kinds: readonly string[]): GraphChange {
   const ops: ArchitectureOperation[] = []
   const layout: Extract<ArchitectureOperation, { op: "layout" }> = { op: "layout", view, nodes: {}, edges: {} }
@@ -126,7 +119,6 @@ export function diffGraph(before: DiagramGraph, after: DiagramGraph, view: strin
       const old = previous.get(node.id)
       if (old && isBeingCreated(old)) continue
       ops.push({
-        // Drawn nodes are components unless chosen otherwise; systems and containers come from the tree.
         op: "addElement", parent: node.parent, kind: node.kind || (kinds.includes("component") ? "component" : kinds[0] ?? "component"), title,
         ...(node.bullets.length > 0 ? { description: node.bullets.join("\n") } : {}),
         layout: { view, ...rectOf(node) },

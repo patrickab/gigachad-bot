@@ -1,40 +1,32 @@
-// Floats the message box of a chat or agent thread over its conversation: at the bottom, or lifted under a greeting while it is empty.
-// - The column mounts `mountColumn` and pads its turns by `paddingBottom`, so the last one clears the box
+// Floats the message box over its conversation: at the bottom, or lifted under a greeting while it is empty.
 import { useEffect, useState, type ReactNode } from "react"
 import { anchorScene } from "deepfocus-ambient"
 import { useElementSize } from "@/hooks/useElementSize"
 
-/** Extra scroll padding below the last turn, on top of the floating composer's height. */
 const BOTTOM_GAP_PX = 16
-/** An empty conversation centers the composer this far above the column's bottom, as a share of its height. Slightly below the middle. */
+/** Share of the column's height from its bottom to an empty conversation's composer: slightly below the middle. */
 const EMPTY_CENTER_FROM_BOTTOM = 0.45
 const EMPTY_GREETING = "What's on your mind?"
-/** Bottom padding inside the dock, under the composer box (`pb-6`). */
 const DOCK_PADDING_BOTTOM_PX = 24
-/** The backdrop's horizon lies this far below a lifted composer box, so the box floats just above the haze. */
+// The lifted box floats just above the backdrop's haze
 const HORIZON_BELOW_COMPOSER_PX = 30
 
-/** A launch moves the composer across half the column: a long, decelerating glide, not the 150ms of a small state change. */
+// A launch moves the composer across half the column: a long, decelerating glide, not the 150ms of a small state change
 const LAUNCH_GLIDE_CLASS = "transition-transform duration-[420ms] ease-[cubic-bezier(0.22,1,0.36,1)] motion-reduce:transition-none"
 
-/** Where a conversation column's floating composer sits, from `useComposerDock`. */
 export interface ComposerDockLayout {
-  /** The column the composer floats in, `relative` and as tall as the conversation's area. */
+  /** For the column the composer floats in: `relative` and as tall as the conversation's area. */
   mountColumn: (element: HTMLDivElement | null) => void
   mountInputArea: (element: HTMLDivElement | null) => void
   /** Padding below the scrolling turns, so the last one clears the composer. */
   paddingBottom: number
-  /** How far the composer is lifted from the bottom. */
   lift: number
   showGreeting: boolean
 }
 
 /**
- * The layout of a conversation column's floating composer, shared by chats and Pi sessions.
- *
- * - The turns scroll on under the composer, `paddingBottom` keeps the last one clear of it, also while the composer is hidden
- * - A conversation known to be `empty` lifts the composer to just below the column's middle, under the greeting. A loading one keeps it at the bottom
- * - A lifted composer anchors the ambient backdrop's scene: the horizon just below its box, the light behind the box's middle
+ * The layout of a conversation's floating composer; `empty` lifts it under the greeting and anchors the ambient backdrop to it.
+ * A conversation still loading must not count as `empty`.
  */
 export function useComposerDock(empty: boolean): ComposerDockLayout {
   // Callback refs kept in state, not ref objects: the layout is read during render, which ref objects forbid
@@ -64,7 +56,7 @@ export function useComposerDock(empty: boolean): ComposerDockLayout {
   return { mountColumn, mountInputArea, paddingBottom: inputAreaHeight + BOTTOM_GAP_PX, lift, showGreeting: isLifted }
 }
 
-/** The composer `children` floating at the bottom of `dock`'s column, with the greeting above it while lifted. The dock takes no pointer events itself: every box in it sets `pointer-events-auto`. `animate` eases its move to the bottom (a first send). */
+/** The composer `children` floating in `dock`'s column; every box in it must set `pointer-events-auto`. `animate` eases its move. */
 export function ComposerDock({ dock, animate = false, children }: { dock: ComposerDockLayout; animate?: boolean; children: ReactNode }) {
   const { mountInputArea, lift, showGreeting } = dock
   return (
@@ -79,7 +71,7 @@ export function ComposerDock({ dock, animate = false, children }: { dock: Compos
       >
         {EMPTY_GREETING}
       </p>
-      <div className="relative px-4 pb-6">
+      <div className="relative px-4" style={{ paddingBottom: DOCK_PADDING_BOTTOM_PX }}>
         {children}
       </div>
     </div>

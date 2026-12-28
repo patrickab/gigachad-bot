@@ -1,8 +1,5 @@
 // One tab's chat: history, turns, attachments and shortcuts, run in every mode so the chat survives mode switches.
-// - Backend reads and writes go through `@/lib/client`; the chat itself lives in a `ChatStore` (`features/chat/chatStore.ts`)
-// - Until a saved chat's history has arrived nothing is sent or saved: it would replace a history nobody read
-// - `chatProps` is what `TabContent` hands the chat; sending, the composer's lead and the reveal are the tab's own
-// - The backend branches the history file, and the branch replaces the chat in the tab: unsaved messages are written first
+// Until a saved chat's history has arrived, nothing is sent or saved.
 import { useCallback, useEffect, useMemo, useRef, useState } from "react"
 import { FolderOpen, Library } from "lucide-react"
 import { ArchitectureIcon } from "@/components/ui/ArchitectureIcon"
@@ -13,7 +10,7 @@ import { shownItem, useTab, type WorkspaceItem } from "@/contexts/TabContext"
 import { createChatStore } from "@/features/chat/chatStore"
 import { useChatConfig } from "@/features/chat/useChatConfig"
 import { useChatPersistence } from "@/features/chat/useChatPersistence"
-import { chatUnsaved, useChatTurns } from "@/features/chat/useChatTurns"
+import { chatUnsaved, joinNotices, useChatTurns } from "@/features/chat/useChatTurns"
 import { useSeedEnabledTools } from "@/features/chat/useEnabledTools"
 import { useFilePicker } from "@/features/chat/useFilePicker"
 import { useProjectDocuments } from "@/features/chat/useProjectDocuments"
@@ -24,15 +21,13 @@ import { normalizeMessageAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths } from "@/features/conversation/attachments"
 import { parseHistoryFile } from "@/lib/domain/historyFile"
 import { pairMessages } from "@/lib/domain/pairs"
-import { describeError, isTerminalKeyEvent } from "@/lib/utils"
+import { describeError, isKeyOwnedByTarget } from "@/lib/utils"
 import { useBusyCount } from "@/hooks/useBusyCount"
 import { useStore } from "@/hooks/useStore"
 import { useEventListener } from "@/hooks/useEventListener"
 
-/** The branch state while no history file is loaded. */
 const NOTHING_LOADED: { historyFile: string | undefined; messageIdx: number | null } = { historyFile: undefined, messageIdx: null }
 
-/** Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. */
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void }) {
   const { tab, isActive, updateConfig, setHistoryFile, setTitle } = useTab()
   const { projectSlug, config } = tab
@@ -51,18 +46,17 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   const [loadedBranch, setLoadedBranch] = useState(NOTHING_LOADED)
   const [loadError, setLoadError] = useState<string | null>(null)
   const [loadAttempt, setLoadAttempt] = useState(0)
-  // Index where this chat branched off its parent, null for a main chat or while its history loads.
   const historyLoaded = loadedBranch.historyFile === tab.historyFile
   const branchMessageIdx = historyLoaded ? loadedBranch.messageIdx : null
-  // A saved chat whose history has not arrived yet, so its empty messages do not mean an empty chat. A failed load stays here.
+  // Empty messages do not mean an empty chat yet; a failed load stays here
   const historyLoading = !!tab.historyFile && !historyLoaded
   const { busy: extracting, track } = useBusyCount()
   const chatInputRef = useRef<ChatInputHandle>(null)
   const [naming, setNaming] = useState(false)
 
-  const filePicker = useFilePicker({ hasMessages, chatInputRef, track, onOpenItem })
-  const filesEnabled = filePicker.rootFiles.enabled
   const docs = useProjectDocuments({ isActive, chatShown, projectSlug, chatId, chatInputRef, track })
+  const filePicker = useFilePicker({ hasMessages, chatInputRef, track, tell: docs.setAttachError, onOpenItem })
+  const filesEnabled = filePicker.rootFiles.enabled
   const persistence = useChatPersistence({ tab, projectSlug, chat, chatId, refreshAll, setHistoryFile, setTitle })
   const turns = useChatTurns({
     chat,
@@ -82,7 +76,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
 
   useEffect(() => chat.cancel, [chat])
 
-  // The chat whose messages this hook holds: a new history file of that chat is the same chat saved as or moved, not reloaded
+  // A new history file of the held chat is a Save As or a move, so it is not loaded again
   const heldChat = useRef(tab.historyFile ? null : tab.chatId)
   useEffect(() => {
     if (!tab.historyFile) return
@@ -118,7 +112,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
 
   // Capture phase so the shortcuts win over handlers inside focused editors.
   useEventListener("window", "keydown", (e) => {
-    if (isTerminalKeyEvent(e)) return
+    if (isKeyOwnedByTarget(e)) return
     if (e.altKey && e.key === "s") {
       e.preventDefault()
       if (historyLoading) return
@@ -151,6 +145,7 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     setTurnError(null)
     const question = pairMessages(chat.get().messages)[qaIndex]?.user
     try {
+      // The backend branches the history file, so unsaved messages are written first
       await handleSaveUnsaved()
       // The save may have put another device's turns before the chosen one
       const savedIndex = pairMessages(chat.get().messages).findIndex((pair) => pair.user === question)
@@ -161,16 +156,18 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
     }
   }, [tab.historyFile, chat, handleSaveUnsaved, createBranch, onOpenChat, setTurnError])
 
-  // A send that failed after the cut, or was refused without a model, keeps the edited text: it goes into the composer, ahead of any draft there. A cut that
-  // failed leaves the pair, and `turns.turnError` says why
+  // An edit that left the chat without being sent goes back into the composer, ahead of any draft there
   const { handleEditPair } = turns
   const onEditPair = useCallback((index: number, text: string) => {
+    const attachments = chat.get().messages[index]?.attachments ?? []
     void handleEditPair(index, text).then((outcome) => {
-      if (outcome === "unsent") chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
+      if (outcome === "sent" || outcome === "kept") return
+      if (outcome === "unread") attachments.forEach((attachment) => chatInputRef.current?.addAttachment(attachment))
+      chatInputRef.current?.updateText((draft) => (draft ? `${text}\n\n${draft}` : text))
     })
-  }, [handleEditPair])
+  }, [chat, handleEditPair])
 
-  /** Save the chat under `name`; a failure is told beside the composer, behind the dialog, so that closes either way. */
+  // A failure shows beside the composer, behind the dialog, so the dialog closes either way
   const saveAsNamed = async (name: string) => {
     // Cleared first: a reply that ends meanwhile may report its own failed save
     setTurnError(null)
@@ -179,7 +176,6 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
   }
 
   return {
-    /** The chat's props but those the tab decides: `onSend`, `reveal`, `composerLeading` and its own notices. */
     chatProps: {
       chat,
       chatId,
@@ -195,11 +191,10 @@ export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFil
       slug: projectSlug,
       attachmentActions,
       attachMenuItems,
-      composerNotice: turns.turnError || docs.attachError || undefined,
+      composerNotice: joinNotices(turns.turnError, docs.attachError),
     },
     isEmptyChat: !hasMessages && !historyLoading && !isStreaming,
     chatConfig, reasoningLevels, reasoningEffort, filePicker, docs, turns,
-    // The Save As dialog: the name saves the messages of that moment, adopted by this tab
     saveAs: { open: naming, onClose: () => setNaming(false), onSave: (name: string) => void saveAsNamed(name) },
   }
 }

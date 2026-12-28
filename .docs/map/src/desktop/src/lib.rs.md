@@ -22,11 +22,11 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`run`](#interface-run) | function | ×0 | ×0 |  | `src/desktop/src/lib.rs:22-48` |
+| [`run`](#interface-run) | function | ×0 | ×0 |  | `src/desktop/src/lib.rs:12-40` |
 
 <a id="interface-run"></a>
 
-**`run`** · `src/desktop/src/lib.rs:22-48` · function · ×0 files · ×0 uses
+**`run`** · `src/desktop/src/lib.rs:12-40` · function · ×0 files · ×0 uses
 
 ```rust
 pub fn run()

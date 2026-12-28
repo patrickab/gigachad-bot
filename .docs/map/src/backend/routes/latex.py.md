@@ -50,27 +50,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexTemplates`](#interface-LatexTemplates) | class | ×0 | ×0 | The template set a root document is a presentation of (null for any other root) and that set's slides. | `src/backend/routes/latex.py:52-56` |
-| [`SynctexClickedSource`](#interface-SynctexClickedSource) | class | ×0 | ×0 | The source spot of a double-clicked PDF point, with the 0-based UTF-8 byte *column* of the clicked character (0 if… | `src/backend/routes/latex.py:87-90` |
-| [`SynctexLine`](#interface-SynctexLine) | class | ×0 | ×0 | A 1-based *line* of the source *file* typeset by the root document *path*, both absolute. | `src/backend/routes/latex.py:93-98` |
-| [`SynctexPage`](#interface-SynctexPage) | class | ×0 | ×0 | A 1-based *page* of the PDF of the root document *path*. | `src/backend/routes/latex.py:214-218` |
-| [`SynctexPoint`](#interface-SynctexPoint) | class | ×0 | ×0 | A point of the PDF of the root document *path*: 1-based *page*, PDF points from its top-left corner, the clicked… | `src/backend/routes/latex.py:66-77` |
-| [`SynctexSource`](#interface-SynctexSource) | class | ×0 | ×0 | The absolute source file and 1-based line that typeset a PDF point. | `src/backend/routes/latex.py:80-84` |
-| [`TemplateSetEntry`](#interface-TemplateSetEntry) | class | ×0 | ×0 | A template set a presentation starts from: its folder *name* and the *label* it is shown as. | `src/backend/routes/latex.py:59-63` |
-| [`TexFileRequest`](#interface-TexFileRequest) | class | ×0 | ×0 | The new file *name* (one segment) in the absolute *folder*. | `src/backend/routes/latex.py:37-41` |
-| [`TexPath`](#interface-TexPath) | class | ×0 | ×0 | Absolute path of a file. | `src/backend/routes/latex.py:24-27` |
-| [`TexProjectResponse`](#interface-TexProjectResponse) | class | ×0 | ×0 | Absolute paths of a tex project's folder, root (null when unknown) and root candidates. | `src/backend/routes/latex.py:44-49` |
-| [`TexRootChoice`](#interface-TexRootChoice) | class | ×0 | ×0 | The `.tex` file *path* and the root document *root* it belongs to, both absolute. | `src/backend/routes/latex.py:30-34` |
-| [`get_project`](#interface-get_project) | function | ×0 | ×0 | The tex project the file at *path* belongs to. | `src/backend/routes/latex.py:125-127` |
-| [`get_template_preview`](#interface-get_template_preview) | function | ×0 | ×0 | The preview PNG of primitive `&lt;group>/&lt;name>` of template set *theme*, 404 for an unknown set or primitive or without… | `src/backend/routes/latex.py:146-152` |
-| [`get_template_sets`](#interface-get_template_sets) | function | ×0 | ×0 | The template sets a new presentation can start from, by name. | `src/backend/routes/latex.py:131-133` |
-| [`get_templates`](#interface-get_templates) | function | ×0 | ×0 | The template set the root document *root* is a presentation of and its slides, null and none for any other root. | `src/backend/routes/latex.py:137-142` |
-| [`post_build`](#interface-post_build) | function | ×0 | ×0 |  | `src/backend/routes/latex.py:118-121` |
-| [`post_file`](#interface-post_file) | function | ×0 | ×0 | Create the empty file *name* in *folder*, a `.tex` file pointing at the folder's root, and record the change. | `src/backend/routes/latex.py:195-211` |
-| [`post_root`](#interface-post_root) | function | ×0 | ×0 | Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` line. | `src/backend/routes/latex.py:180-191` |
-| [`post_synctex`](#interface-post_synctex) | function | ×0 | ×0 | The source line and column that typeset a point of the last build of the root document *path*, 404 without a match. | `src/backend/routes/latex.py:156-164` |
-| [`post_synctex_slide`](#interface-post_synctex_slide) | function | ×0 | ×0 | The source line after the slide on a page of the last build of the root document *path*: where a new frame goes, else… | `src/backend/routes/latex.py:222-229` |
-| [`post_synctex_view`](#interface-post_synctex_view) | function | ×0 | ×0 | Where a line of *file* lands in the last build of the root document *path*, 404 without a match. | `src/backend/routes/latex.py:168-176` |
+| [`LatexTemplates`](#interface-LatexTemplates) | class | ×0 | ×0 | The template set a presentation uses and that set's slides, null and none for any other document. | `src/backend/routes/latex.py:52-56` |
+| [`SynctexClickedSource`](#interface-SynctexClickedSource) | class | ×0 | ×0 | The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown. | `src/backend/routes/latex.py:88-91` |
+| [`SynctexLine`](#interface-SynctexLine) | class | ×0 | ×0 | A 1-based line of the source *file* of the root document *path*, both absolute. | `src/backend/routes/latex.py:94-99` |
+| [`SynctexPage`](#interface-SynctexPage) | class | ×0 | ×0 | A 1-based page of the PDF of the root document *path*. | `src/backend/routes/latex.py:214-218` |
+| [`SynctexPoint`](#interface-SynctexPoint) | class | ×0 | ×0 | A clicked point of the PDF of the root document *path*, in PDF points from the top-left corner of the 1-based *page*. | `src/backend/routes/latex.py:66-78` |
+| [`SynctexSource`](#interface-SynctexSource) | class | ×0 | ×0 | A 1-based line of an absolute source file. | `src/backend/routes/latex.py:81-85` |
+| [`TemplateSetEntry`](#interface-TemplateSetEntry) | class | ×0 | ×0 | A template set a new document can start from, shown as *label*. | `src/backend/routes/latex.py:59-63` |
+| [`TexFileRequest`](#interface-TexFileRequest) | class | ×0 | ×0 | A new file in the absolute *folder*. | `src/backend/routes/latex.py:37-41` |
+| [`TexPath`](#interface-TexPath) | class | ×0 | ×0 | An absolute path. | `src/backend/routes/latex.py:24-27` |
+| [`TexProjectResponse`](#interface-TexProjectResponse) | class | ×0 | ×0 | The absolute paths of a tex project, with candidates for an unknown root. | `src/backend/routes/latex.py:44-49` |
+| [`TexRootChoice`](#interface-TexRootChoice) | class | ×0 | ×0 | The `.tex` file *path* and the root document it belongs to, both absolute. | `src/backend/routes/latex.py:30-34` |
+| [`get_project`](#interface-get_project) | function | ×0 | ×0 | The tex project the file at *path* belongs to. | `src/backend/routes/latex.py:126-128` |
+| [`get_template_preview`](#interface-get_template_preview) | function | ×0 | ×0 | The preview PNG of slide `&lt;group>/&lt;name>` of template set *theme*, 404 without one. | `src/backend/routes/latex.py:147-153` |
+| [`get_template_sets`](#interface-get_template_sets) | function | ×0 | ×0 | The template sets a new document can start from, by name. | `src/backend/routes/latex.py:132-134` |
+| [`get_templates`](#interface-get_templates) | function | ×0 | ×0 | The template set the root document *root* uses, with its slides. | `src/backend/routes/latex.py:138-143` |
+| [`post_build`](#interface-post_build) | function | ×0 | ×0 |  | `src/backend/routes/latex.py:119-122` |
+| [`post_file`](#interface-post_file) | function | ×0 | ×0 | Create a file in *folder*. A `.tex` file names the folder's root document, or is a new document in a folder without one. | `src/backend/routes/latex.py:195-211` |
+| [`post_root`](#interface-post_root) | function | ×0 | ×0 | Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` comment. | `src/backend/routes/latex.py:180-191` |
+| [`post_synctex`](#interface-post_synctex) | function | ×0 | ×0 | The source line and column of a point of the last built PDF, 404 without a match. | `src/backend/routes/latex.py:157-164` |
+| [`post_synctex_slide`](#interface-post_synctex_slide) | function | ×0 | ×0 | The source line below which a new frame follows the slide on a page of the last built PDF, 404 without one. | `src/backend/routes/latex.py:222-228` |
+| [`post_synctex_view`](#interface-post_synctex_view) | function | ×0 | ×0 | Where a source line lands in the last built PDF, 404 without a match. | `src/backend/routes/latex.py:168-176` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/latex.py:19` |
 
 <a id="interface-LatexTemplates"></a>
@@ -81,27 +81,27 @@ Facts:
 class LatexTemplates(BaseModel)
 ```
 
-The template set a root document is a presentation of (null for any other root) and that set's slides.
+The template set a presentation uses and that set's slides, null and none for any other document.
 
 <a id="interface-SynctexClickedSource"></a>
 
-**`SynctexClickedSource`** · `src/backend/routes/latex.py:87-90` · class · ×0 files · ×0 uses
+**`SynctexClickedSource`** · `src/backend/routes/latex.py:88-91` · class · ×0 files · ×0 uses
 
 ```python
 class SynctexClickedSource(SynctexSource)
 ```
 
-The source spot of a double-clicked PDF point, with the 0-based UTF-8 byte *column* of the clicked character (0 if unknown).
+The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown.
 
 <a id="interface-SynctexLine"></a>
 
-**`SynctexLine`** · `src/backend/routes/latex.py:93-98` · class · ×0 files · ×0 uses
+**`SynctexLine`** · `src/backend/routes/latex.py:94-99` · class · ×0 files · ×0 uses
 
 ```python
 class SynctexLine(BaseModel)
 ```
 
-A 1-based *line* of the source *file* typeset by the root document *path*, both absolute.
+A 1-based line of the source *file* of the root document *path*, both absolute.
 
 <a id="interface-SynctexPage"></a>
 
@@ -111,28 +111,29 @@ A 1-based *line* of the source *file* typeset by the root document *path*, both 
 class SynctexPage(BaseModel)
 ```
 
-A 1-based *page* of the PDF of the root document *path*.
+A 1-based page of the PDF of the root document *path*.
 
 <a id="interface-SynctexPoint"></a>
 
-**`SynctexPoint`** · `src/backend/routes/latex.py:66-77` · class · ×0 files · ×0 uses
+**`SynctexPoint`** · `src/backend/routes/latex.py:66-78` · class · ×0 files · ×0 uses
 
 ```python
 class SynctexPoint(BaseModel)
 ```
 
-A point of the PDF of the root document *path*: 1-based *page*, PDF points from its top-left corner, the clicked *word*,
-the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line.
+A clicked point of the PDF of the root document *path*, in PDF points from the top-left corner of the 1-based *page*.
+
+*offset* is the clicked character in *word*, *occurrence* counts equal words of the rendered line before it, both from 0.
 
 <a id="interface-SynctexSource"></a>
 
-**`SynctexSource`** · `src/backend/routes/latex.py:80-84` · class · ×0 files · ×0 uses
+**`SynctexSource`** · `src/backend/routes/latex.py:81-85` · class · ×0 files · ×0 uses
 
 ```python
 class SynctexSource(BaseModel)
 ```
 
-The absolute source file and 1-based line that typeset a PDF point.
+A 1-based line of an absolute source file.
 
 <a id="interface-TemplateSetEntry"></a>
 
@@ -142,7 +143,7 @@ The absolute source file and 1-based line that typeset a PDF point.
 class TemplateSetEntry(BaseModel)
 ```
 
-A template set a presentation starts from: its folder *name* and the *label* it is shown as.
+A template set a new document can start from, shown as *label*.
 
 <a id="interface-TexFileRequest"></a>
 
@@ -152,7 +153,7 @@ A template set a presentation starts from: its folder *name* and the *label* it 
 class TexFileRequest(BaseModel)
 ```
 
-The new file *name* (one segment) in the absolute *folder*.
+A new file in the absolute *folder*.
 
 <a id="interface-TexPath"></a>
 
@@ -162,7 +163,7 @@ The new file *name* (one segment) in the absolute *folder*.
 class TexPath(BaseModel)
 ```
 
-Absolute path of a file.
+An absolute path.
 
 <a id="interface-TexProjectResponse"></a>
 
@@ -172,7 +173,7 @@ Absolute path of a file.
 class TexProjectResponse(BaseModel)
 ```
 
-Absolute paths of a tex project's folder, root (null when unknown) and root candidates.
+The absolute paths of a tex project, with candidates for an unknown root.
 
 <a id="interface-TexRootChoice"></a>
 
@@ -182,11 +183,11 @@ Absolute paths of a tex project's folder, root (null when unknown) and root cand
 class TexRootChoice(BaseModel)
 ```
 
-The `.tex` file *path* and the root document *root* it belongs to, both absolute.
+The `.tex` file *path* and the root document it belongs to, both absolute.
 
 <a id="interface-get_project"></a>
 
-**`get_project`** · `src/backend/routes/latex.py:125-127` · function · ×0 files · ×0 uses
+**`get_project`** · `src/backend/routes/latex.py:126-128` · function · ×0 files · ×0 uses
 
 ```python
 def get_project(path: str, roots: FileRoots = Depends(get_file_roots)) -> TexProjectResponse
@@ -196,37 +197,37 @@ The tex project the file at *path* belongs to.
 
 <a id="interface-get_template_preview"></a>
 
-**`get_template_preview`** · `src/backend/routes/latex.py:146-152` · function · ×0 files · ×0 uses
+**`get_template_preview`** · `src/backend/routes/latex.py:147-153` · function · ×0 files · ×0 uses
 
 ```python
 def get_template_preview(theme: str, group: str, name: str) -> FileResponse
 ```
 
-The preview PNG of primitive `<group>/<name>` of template set *theme*, 404 for an unknown set or primitive or without one.
+The preview PNG of slide `<group>/<name>` of template set *theme*, 404 without one.
 
 <a id="interface-get_template_sets"></a>
 
-**`get_template_sets`** · `src/backend/routes/latex.py:131-133` · function · ×0 files · ×0 uses
+**`get_template_sets`** · `src/backend/routes/latex.py:132-134` · function · ×0 files · ×0 uses
 
 ```python
 def get_template_sets() -> list[TemplateSetEntry]
 ```
 
-The template sets a new presentation can start from, by name.
+The template sets a new document can start from, by name.
 
 <a id="interface-get_templates"></a>
 
-**`get_templates`** · `src/backend/routes/latex.py:137-142` · function · ×0 files · ×0 uses
+**`get_templates`** · `src/backend/routes/latex.py:138-143` · function · ×0 files · ×0 uses
 
 ```python
 def get_templates(root: str, roots: FileRoots = Depends(get_file_roots)) -> LatexTemplates
 ```
 
-The template set the root document *root* is a presentation of and its slides, null and none for any other root.
+The template set the root document *root* uses, with its slides.
 
 <a id="interface-post_build"></a>
 
-**`post_build`** · `src/backend/routes/latex.py:118-121` · function · ×0 files · ×0 uses
+**`post_build`** · `src/backend/routes/latex.py:119-122` · function · ×0 files · ×0 uses
 
 ```python
 async def post_build(body: TexPath, roots: FileRoots = Depends(get_file_roots)) -> latex.LatexBuild
@@ -242,7 +243,7 @@ def post_file(
 ) -> TexPath
 ```
 
-Create the empty file *name* in *folder*, a `.tex` file pointing at the folder's root, and record the change.
+Create a file in *folder*. A `.tex` file names the folder's root document, or is a new document in a folder without one.
 
 <a id="interface-post_root"></a>
 
@@ -254,27 +255,27 @@ def post_root(
 ) -> TexProjectResponse
 ```
 
-Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` line.
+Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` comment.
 
 <a id="interface-post_synctex"></a>
 
-**`post_synctex`** · `src/backend/routes/latex.py:156-164` · function · ×0 files · ×0 uses
+**`post_synctex`** · `src/backend/routes/latex.py:157-164` · function · ×0 files · ×0 uses
 
 ```python
 def post_synctex(body: SynctexPoint, roots: FileRoots = Depends(get_file_roots)) -> SynctexClickedSource
 ```
 
-The source line and column that typeset a point of the last build of the root document *path*, 404 without a match.
+The source line and column of a point of the last built PDF, 404 without a match.
 
 <a id="interface-post_synctex_slide"></a>
 
-**`post_synctex_slide`** · `src/backend/routes/latex.py:222-229` · function · ×0 files · ×0 uses
+**`post_synctex_slide`** · `src/backend/routes/latex.py:222-228` · function · ×0 files · ×0 uses
 
 ```python
 def post_synctex_slide(body: SynctexPage, roots: FileRoots = Depends(get_file_roots)) -> SynctexSource
 ```
 
-The source line after the slide on a page of the last build of the root document *path*: where a new frame goes, else 404.
+The source line below which a new frame follows the slide on a page of the last built PDF, 404 without one.
 
 <a id="interface-post_synctex_view"></a>
 
@@ -284,7 +285,7 @@ The source line after the slide on a page of the last build of the root document
 def post_synctex_view(body: SynctexLine, roots: FileRoots = Depends(get_file_roots)) -> synctex.SynctexSpot
 ```
 
-Where a line of *file* lands in the last build of the root document *path*, 404 without a match.
+Where a source line lands in the last built PDF, 404 without a match.
 
 <a id="interface-router"></a>
 

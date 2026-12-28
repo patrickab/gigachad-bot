@@ -1,37 +1,19 @@
-/**
- * The writing of file notes: `writeNote`, `writeNotes` and `confirmNotes` of the notes contract.
- *
- * - Consumes the author check of ts/pages/page.ts, the line cut of ts/module-map/module-lines.ts, the working-tree
- *   baselines of ts/notes/read.ts and the stored versions of ts/notes/versions.ts
- * - Checks against the working tree only, read once per call through the store's parse cache
- *   - A write checks each note before its own append: a refused note stores nothing and blocks no other
- *   - A confirm checks every path before the first append, so a refusal writes nothing
- *   - A file edited during a call is stored with the baseline of that read, so the next read shows its note stale
- * - The writer supplies text, the content hash it read and its author; the baseline (content and import hashes),
- *   version and time come from the tool
- * - A confirm takes the text of the version a read of this checkout shows (`notesForContents` of ts/notes/versions.ts),
- *   not of a newer one another worktree wrote for other content
- * - Each success appends exactly one version per path, to that file's own log
- * - A path carrying a moved file's note (carriedNotes of ts/notes/read.ts) is confirmed by storing the carried text in
- *   its own log, so the note lives under the new path; the earlier path's log is never written. A write to such a
- *   path stores its own text there likewise
- * - The optional `entry` is one line within the line cut like the summary; a write without it stores a text without entry
- * - A confirm, and a write whose trimmed text (entry included) equals the text in force at the end of the log, is stored as a confirmation without text
- *   (appendNote of ts/notes/versions.ts decides); the answered note still holds the text in force
- * - The answered entries are built from what was stored (state current), not read again: an import without
- *   content is in no baseline and so is missing from the entry's `imports`
- */
+/** Writes and confirms file notes, each checked against the working tree as it is now. */
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { checkAuthor } from "../pages/page.ts";
 import { resolveStore } from "../store.ts";
 import { RepoMapError } from "../types.ts";
-import { carriedNotes, readCurrentBaselines } from "./read.ts";
+import { carriedNotes, readCurrentFiles, type CurrentFile } from "./read.ts";
+import { fileStatus } from "./status.ts";
 import type { ContentHash, FileEntry, NoteText, NoteWrite, NoteWriteResult, NotesConfirm, NotesWrite } from "./types.ts";
 import { appendNote, noteContentOf, notesForContents, versionsOfNotes, type NoteBaseline, type NoteContent, type StoredNote } from "./versions.ts";
 
+/** A file with content. */
+type NotableFile = CurrentFile & { baseline: NoteBaseline };
+
 const NOTE_LISTS = ["consumes", "provides", "invariants", "state", "facts"] as const;
 
-/** Store one new version of the note of `write.path`, written against `write.contentHash`; answers its entry. */
+/** Store one new version of the note of `write.path` and answer its entry; throws when the note is refused. */
 export async function writeNote(write: NoteWrite): Promise<FileEntry> {
   const { repositoryDir, store, root, author } = write;
   const [result] = await writeNotes({ repositoryDir, store, root, author, notes: [write] });
@@ -39,22 +21,21 @@ export async function writeNote(write: NoteWrite): Promise<FileEntry> {
   return result!.entry;
 }
 
-/**
- * Store one new version per accepted note; answers one result per element of `write.notes`, in the given order.
- *
- * - An invalid author or a failed read of the working tree rejects the call before anything is written
- */
+/** Store one new version per accepted note and answer one result per note, in the given order; a refused note blocks no other. */
 export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]> {
   checkAuthor(write.author);
   const store = await resolveStore(write.repositoryDir, write);
   const paths = write.notes.map((note) => note.path);
-  const baselines = await readCurrentBaselines(write.repositoryDir, paths, store.directory);
+  const currentFiles = await readCurrentFiles(write.repositoryDir, paths, store.directory);
 
   const results: NoteWriteResult[] = [];
   for (const note of write.notes) {
     try {
-      const checkedNote = { path: note.path, content: checkedNoteContent(note), author: write.author, baseline: writtenBaseline(baselines, note) };
-      results.push({ path: note.path, entry: currentEntry(await appendNote(store, checkedNote)) });
+      const content = checkedNoteContent(note);
+      const file = notableFile(currentFiles, note.path);
+      if (file.baseline.content !== note.contentHash) throw contentChanged(note.path);
+      const stored = await appendNote(store, { path: note.path, content, author: write.author, baseline: file.baseline });
+      results.push({ path: note.path, entry: entryOf(stored, file) });
     } catch (error) {
       results.push({ path: note.path, error: error as Error });
     }
@@ -62,54 +43,51 @@ export async function writeNotes(write: NotesWrite): Promise<NoteWriteResult[]> 
   return results;
 }
 
-/** Store for each path one confirmation of the note this checkout reads against the content now; answers the entries sorted by path. */
+/** Confirm for the content now the note a read of this checkout shows for each path, and answer the entries sorted by path; one refused path stores nothing. */
 export async function confirmNotes(confirm: NotesConfirm): Promise<FileEntry[]> {
   checkAuthor(confirm.author);
   const paths = [...new Set(confirm.paths)].sort();
   const store = await resolveStore(confirm.repositoryDir, confirm);
-  const baselines = await readCurrentBaselines(confirm.repositoryDir, paths, store.directory);
-  const ownNotes = notesForContents(await versionsOfNotes(store, paths), (path) => baselines.get(path)?.content ?? null);
-  const carried = await carriedNotes(confirm.repositoryDir, store, contentHashesWithoutOwnNote(baselines, ownNotes));
+  const currentFiles = await readCurrentFiles(confirm.repositoryDir, paths, store.directory);
+  const contentHashes = contentHashesOf(currentFiles);
+  const ownNotes = notesForContents(await versionsOfNotes(store, paths), contentHashes);
+  const unnotedHashes = new Map([...contentHashes].filter(([path]) => !ownNotes.has(path)));
+  const carried = await carriedNotes(confirm.repositoryDir, store, unnotedHashes);
 
   const confirmations = paths.map((path) => {
-    const baseline = baselineOfFile(baselines, path);
+    checkIsFile(currentFiles, path);
     const stored = ownNotes.get(path) ?? carried.get(path);
     if (stored === undefined) throw new RepoMapError("no_note", `"${path}" has no note to confirm; write one first`);
-    if (baseline === null) throw contentChanged(path);
-    return { path, content: noteContentOf(stored), author: confirm.author, baseline };
+    return { path, content: noteContentOf(stored), file: notableFile(currentFiles, path) };
   });
 
   const entries: FileEntry[] = [];
-  for (const confirmation of confirmations) entries.push(currentEntry(await appendNote(store, confirmation)));
+  for (const { path, content, file } of confirmations) {
+    const stored = await appendNote(store, { path, content, author: confirm.author, baseline: file.baseline });
+    entries.push(entryOf(stored, file));
+  }
   return entries;
 }
 
-/** The content hash now of each file that has content and no own note: the candidates for carrying a moved file's note. */
-function contentHashesWithoutOwnNote(
-  baselines: ReadonlyMap<string, NoteBaseline | null>,
-  ownNotes: ReadonlyMap<string, StoredNote>,
-): Map<string, ContentHash> {
+function contentHashesOf(currentFiles: ReadonlyMap<string, CurrentFile>): Map<string, ContentHash> {
   const contentHashes = new Map<string, ContentHash>();
-  for (const [path, baseline] of baselines) {
-    if (baseline !== null && !ownNotes.has(path)) contentHashes.set(path, baseline.content);
+  for (const [path, { baseline }] of currentFiles) {
+    if (baseline !== null) contentHashes.set(path, baseline.content);
   }
   return contentHashes;
 }
 
-/** The baseline of `path` now; `no_such_file` when it is no file of the working tree, null when it has no content. */
-function baselineOfFile(baselines: ReadonlyMap<string, NoteBaseline | null>, path: string): NoteBaseline | null {
-  const baseline = baselines.get(path);
-  if (baseline === undefined) {
-    throw new RepoMapError("no_such_file", `"${path}" is no file of the module map; expected a repository-relative path of a tracked file that is no test file and is not excluded`);
-  }
-  return baseline;
+function checkIsFile(currentFiles: ReadonlyMap<string, CurrentFile>, path: string): void {
+  if (currentFiles.has(path)) return;
+  throw new RepoMapError("no_such_file", `"${path}" is no file of the module map; expected a repository-relative path of a tracked file that is no test file and is not excluded`);
 }
 
-/** The baseline of the note's file now; `content_changed` when its content is not what the writer read. */
-function writtenBaseline(baselines: ReadonlyMap<string, NoteBaseline | null>, note: NotesWrite["notes"][number]): NoteBaseline {
-  const baseline = baselineOfFile(baselines, note.path);
-  if (baseline === null || baseline.content !== note.contentHash) throw contentChanged(note.path);
-  return baseline;
+/** The file `path` of the working tree; throws `no_such_file`, or `content_changed` when it has no content. */
+function notableFile(currentFiles: ReadonlyMap<string, CurrentFile>, path: string): NotableFile {
+  checkIsFile(currentFiles, path);
+  const { baseline, imports } = currentFiles.get(path)!;
+  if (baseline === null) throw contentChanged(path);
+  return { baseline, imports };
 }
 
 /** The trimmed text of a note; `invalid_note` naming the first part that breaks its rule. */
@@ -120,7 +98,6 @@ function checkedNoteContent(text: NoteText): NoteContent {
   return { summary, description: text.description.trim(), ...lists, ...entry } as NoteContent;
 }
 
-/** The trimmed line of a one-line part within the line cut. */
 function checkedLine(part: "summary" | "entry", value: string): string {
   const trimmed = value.trim();
   if (!isOneLine(trimmed)) throw invalidNote(part, "one non-empty line");
@@ -140,13 +117,15 @@ function isOneLine(trimmed: string): boolean {
   return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }
 
-function currentEntry(stored: StoredNote): FileEntry {
+/** The entry a read answers after `stored` was written against `file`. */
+function entryOf(stored: StoredNote, { baseline, imports }: NotableFile): FileEntry {
+  const facts = { hasHeader: true, contentHash: baseline.content, imports };
   return {
     path: stored.path,
-    status: { state: "current" },
+    status: fileStatus(facts, baseline, new Map(Object.entries(baseline.imports))),
     summary: stored.note.summary,
     note: stored.note,
-    imports: Object.keys(stored.baseline.imports).sort(),
+    imports,
   };
 }
 

@@ -40,17 +40,17 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`wakeExplainers`](#interface-wakeExplainers) | function | ×3 | ×3 | Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every… | `packages/agent-factory/src/agents/explainers.ts:116-123` |
-| [`cleanUpFindings`](#interface-cleanUpFindings) | function | ×1 | ×1 | Requests a clean-up of all findings of `repo` (a primary checkout) and starts its explainer; `refused` while one is… | `packages/agent-factory/src/agents/explainers.ts:148-164` |
-| [`explainerJob`](#interface-explainerJob) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/explainers.ts:48-56` |
-| [`explainerState`](#interface-explainerState) | function | ×1 | ×1 | The state of the explainer of the repository with the primary checkout `repo`. | `packages/agent-factory/src/agents/explainers.ts:89-107` |
-| [`readCheckout`](#interface-readCheckout) | function | ×1 | ×1 | The primary checkout the explainer in `dir` was last woken for. | `packages/agent-factory/src/agents/explainers.ts:44-46` |
-| [`scoutExplainer`](#interface-scoutExplainer) | function | ×1 | ×1 | The explainer of the repository with the primary checkout `repo`: a scout there per run. | `packages/agent-factory/src/agents/explainers.ts:59-75` |
-| [`WokenExplainers`](#interface-WokenExplainers) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/explainers.ts:34` |
+| [`wakeExplainers`](#interface-wakeExplainers) | function | ×3 | ×3 | Starts the explainer of `repo` (a primary checkout) where it has work and does not run; without `repo` that of every… | `packages/agent-factory/src/agents/explainers.ts:104-111` |
+| [`cleanUpFindings`](#interface-cleanUpFindings) | function | ×1 | ×1 | Requests a clean-up of all findings of `repo` (a primary checkout) and starts its explainer; `refused` while one is… | `packages/agent-factory/src/agents/explainers.ts:136-152` |
+| [`explainerJob`](#interface-explainerJob) | constant | ×1 | ×2 |  | `packages/agent-factory/src/agents/explainers.ts:47-55` |
+| [`explainerState`](#interface-explainerState) | function | ×1 | ×1 | The state of the explainer of the repository with the primary checkout `repo`. | `packages/agent-factory/src/agents/explainers.ts:77-95` |
+| [`readCheckout`](#interface-readCheckout) | function | ×1 | ×1 | The primary checkout the explainer in `dir` was last woken for. | `packages/agent-factory/src/agents/explainers.ts:43-45` |
+| [`scoutExplainer`](#interface-scoutExplainer) | function | ×1 | ×1 | The explainer of the repository with the primary checkout `repo`: a scout there per run. | `packages/agent-factory/src/agents/explainers.ts:58-74` |
+| [`WokenExplainers`](#interface-WokenExplainers) | type | ×0 | ×0 |  | `packages/agent-factory/src/agents/explainers.ts:33` |
 
 <a id="interface-wakeExplainers"></a>
 
-**`wakeExplainers`** · `packages/agent-factory/src/agents/explainers.ts:116-123` · function · ×3 files · ×3 uses
+**`wakeExplainers`** · `packages/agent-factory/src/agents/explainers.ts:104-111` · function · ×3 files · ×3 uses
 
 ```ts
 export async function wakeExplainers(repo?: string, env: RunnerEnv = process.env): Promise<WokenExplainers>
@@ -60,7 +60,7 @@ Starts the explainer of `repo` (a primary checkout) where it has work and does n
 
 <a id="interface-cleanUpFindings"></a>
 
-**`cleanUpFindings`** · `packages/agent-factory/src/agents/explainers.ts:148-164` · function · ×1 files · ×1 uses
+**`cleanUpFindings`** · `packages/agent-factory/src/agents/explainers.ts:136-152` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cleanUpFindings(repo: string, env: RunnerEnv = process.env): Promise<ExplainerState>
@@ -70,7 +70,7 @@ Requests a clean-up of all findings of `repo` (a primary checkout) and starts it
 
 <a id="interface-explainerJob"></a>
 
-**`explainerJob`** · `packages/agent-factory/src/agents/explainers.ts:48-56` · constant · ×1 files · ×2 uses
+**`explainerJob`** · `packages/agent-factory/src/agents/explainers.ts:47-55` · constant · ×1 files · ×2 uses
 
 ```ts
 export const explainerJob: JobKind<QueueRecord>
@@ -78,7 +78,7 @@ export const explainerJob: JobKind<QueueRecord>
 
 <a id="interface-explainerState"></a>
 
-**`explainerState`** · `packages/agent-factory/src/agents/explainers.ts:89-107` · function · ×1 files · ×1 uses
+**`explainerState`** · `packages/agent-factory/src/agents/explainers.ts:77-95` · function · ×1 files · ×1 uses
 
 ```ts
 export async function explainerState(repo: string): Promise<ExplainerState>
@@ -88,7 +88,7 @@ The state of the explainer of the repository with the primary checkout `repo`.
 
 <a id="interface-readCheckout"></a>
 
-**`readCheckout`** · `packages/agent-factory/src/agents/explainers.ts:44-46` · function · ×1 files · ×1 uses
+**`readCheckout`** · `packages/agent-factory/src/agents/explainers.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function readCheckout(dir: string): Promise<string>
@@ -98,7 +98,7 @@ The primary checkout the explainer in `dir` was last woken for.
 
 <a id="interface-scoutExplainer"></a>
 
-**`scoutExplainer`** · `packages/agent-factory/src/agents/explainers.ts:59-75` · function · ×1 files · ×1 uses
+**`scoutExplainer`** · `packages/agent-factory/src/agents/explainers.ts:58-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function scoutExplainer(repo: string): ExplainerAgent
@@ -108,7 +108,7 @@ The explainer of the repository with the primary checkout `repo`: a scout there 
 
 <a id="interface-WokenExplainers"></a>
 
-**`WokenExplainers`** · `packages/agent-factory/src/agents/explainers.ts:34` · type · ×0 files · ×0 uses
+**`WokenExplainers`** · `packages/agent-factory/src/agents/explainers.ts:33` · type · ×0 files · ×0 uses
 
 ```ts
 export type WokenExplainers

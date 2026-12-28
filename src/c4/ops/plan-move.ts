@@ -1,11 +1,10 @@
-// Planner that moves an element, rewriting every reference to it.
+// Moves an element under another parent, rewriting the references to it.
 import { AstUtils, type AstNode, type CstNode } from 'langium'
 import { isWithin, nameOf, parentOf } from '../fqn.ts'
 import { cst, type PlanContext } from './context.ts'
 import { OperationError, type Op, type Plan } from './operation.ts'
 import { applyEdits, indentAt, wholeLines, type TextEdit } from './text.ts'
 
-/** Every reference in the workspace, with the element FQN it resolves to. */
 function* references(c: PlanContext): Generator<{ holder: AstNode, cst: CstNode, target: string, file: string }> {
   for (const { path, document } of c.ws.documents()) {
     for (const node of AstUtils.streamAst(document.parseResult.value)) {
@@ -18,7 +17,6 @@ function* references(c: PlanContext): Generator<{ holder: AstNode, cst: CstNode,
   }
 }
 
-/** Moves an element's text under `parent`, rewriting qualified references into it as absolute FQNs. */
 export async function reparent(c: PlanContext, op: Op<'reparent'>): Promise<Plan> {
   const fqn = op.element
   const element = c.element(fqn)

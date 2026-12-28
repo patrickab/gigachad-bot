@@ -1,4 +1,3 @@
-// The runner tools: what reaches the backend and what the agent is told.
 import { afterEach, expect, test } from "bun:test";
 import { BackendError } from "../../src/tools/backend";
 import { runnerTools, type Runner, type RunnerRequest } from "../../src/tools/runners";

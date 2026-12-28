@@ -1,17 +1,7 @@
-// The thread's browser as a pinned tab of the tab's file panel (`PinnedPanel`, a portal), contract session-browser.
-// - Pure view over `useThreadBrowser.tsx`'s `BrowserView`: the canvas it draws frames into, control status, take/release
-// - Reports whether it has a size (a hidden pinned tab or app tab is `display: none`, so 0x0); a collapsed file panel keeps it,
-//   so `useThreadBrowser.tsx` also asks the panel: the stream runs only while both say shown
-// - The page's viewport follows the panel's aspect (debounced), so the canvas fills it; a frame of another size is fitted
-// - The stream pauses on the last image while the agent is quiet (genai-host); the tab's dot shows it acting, also while hidden
-// - Without a running browser it says so and offers to start one: watching starts none
-// - Input is mapped to page coordinates
-//   (`x * deviceWidth / canvas CSS width`) and sent only while this view holds control
-// - While control is held the canvas owns every key: native listeners stop it before the app's document and window shortcuts,
-//   `data-terminal` makes the shortcuts of the capture phase, which run before any listener here, leave it alone
+// The `Agent` tab of the file panel: the page the agent's browser shows, live, and the control over it a user can take.
 "use client"
 
-import { useCallback, useEffect, useRef, useState, type MouseEvent, type ReactNode, type RefObject, type WheelEvent } from "react"
+import { useCallback, useEffect, useRef, useState, type MouseEvent, type RefObject, type WheelEvent } from "react"
 import { Globe } from "lucide-react"
 import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { PinnedPanel } from "@/features/editor/FilePanel"
@@ -20,8 +10,6 @@ import type { BrowserPage, BrowserStatus, MouseButton } from "@/lib/client"
 import type { BrowserView, DeviceSize, PageButton } from "./useThreadBrowser"
 
 export const BROWSER_TAB_ID = "browser"
-/** The file panel's pinned tab after the factory (0) and /btw (1). */
-const BROWSER_TAB_ORDER = 2
 const MIN_PAGE_WIDTH = 960
 /** Viewport sizes are multiples of this, so a panel resized by a few pixels keeps the page's size. */
 const VIEWPORT_STEP = 8
@@ -31,7 +19,6 @@ export const PANEL_BUTTON_CLASS = "rounded-md px-2 py-0.5 text-xs text-ink-muted
 
 type BrowserProps = { browser: BrowserView; onShownChange: (isShown: boolean) => void; pageButton?: PageButton }
 
-/** The size of the element `ref` points at, kept current. */
 function useElementSize<T extends HTMLElement>(): [RefObject<T | null>, DeviceSize] {
   const ref = useRef<T>(null)
   const [size, setSize] = useState<DeviceSize>({ width: 0, height: 0 })
@@ -118,7 +105,7 @@ function OpenPages({ pages }: { pages: BrowserPage[] }) {
   )
 }
 
-/** The page canvas; forwards mouse, wheel and keyboard input in page coordinates while this view holds control. */
+/** The page canvas; while this view holds control, mouse, wheel and every key go to the page. */
 function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize: DeviceSize }) {
   const { canvasRef, sendInput, deviceSize } = browser
   const isHeldByYou = browser.status?.isHeldByYou ?? false
@@ -170,7 +157,7 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
     <canvas
       ref={attachCanvas}
       tabIndex={0}
-      data-terminal={isHeldByYou ? "" : undefined}
+      data-owns-keys={isHeldByYou ? "" : undefined}
       aria-label="Agent browser"
       style={{ width: size.width, height: size.height }}
       className={isHeldByYou ? "cursor-default outline-none" : "cursor-not-allowed outline-none"}
@@ -183,7 +170,7 @@ function BrowserCanvas({ browser, stageSize }: { browser: BrowserView; stageSize
   )
 }
 
-/** The thread's browser: status and control on top, the live page below, fitted to the panel. */
+/** `onShownChange` hears whether the panel has a size: it has none in a hidden tab. */
 export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProps) {
   const [stageRef, stageSize] = useElementSize<HTMLDivElement>()
   const isShown = stageSize.width > 0 && stageSize.height > 0
@@ -211,10 +198,9 @@ export function BrowserPanel({ browser, onShownChange, pageButton }: BrowserProp
   )
 }
 
-/** The browser as a tab of the file panel. */
 export function BrowserTab({ isActing, onClose, revealKey, ...props }: BrowserProps & { isActing: boolean; onClose: () => void; revealKey: string | null }) {
   return (
-    <PinnedPanel id={BROWSER_TAB_ID} label="Agent" icon={Globe} order={BROWSER_TAB_ORDER} isActive={isActing} onClose={onClose} revealKey={revealKey}>
+    <PinnedPanel id={BROWSER_TAB_ID} label="Agent" icon={Globe} place="browser" isActive={isActing} onClose={onClose} revealKey={revealKey}>
       <BrowserPanel {...props} />
     </PinnedPanel>
   )

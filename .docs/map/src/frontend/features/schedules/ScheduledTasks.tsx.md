@@ -1,6 +1,6 @@
 # `src/frontend/features/schedules/ScheduledTasks.tsx`
 
-The user's scheduled tasks, also those agents made: the overview with a line per task (`ScheduledTasks`), and one task…
+The user's scheduled tasks, also those agents made: an overview with a line per task, and one task as a page to edit…
 
 ## Directory
 
@@ -14,7 +14,7 @@ The user's scheduled tasks, also those agents made: the overview with a line per
 - [`src/frontend/components/ui/InlineConfirm.tsx`](../../components/ui/InlineConfirm.tsx.md)
 - [`src/frontend/components/ui/Library.tsx`](../../components/ui/Library.tsx.md)
 - [`src/frontend/components/ui/ListRow.tsx`](../../components/ui/ListRow.tsx.md)
-- [`src/frontend/components/ui/PageChrome.tsx`](../../components/ui/PageChrome.tsx.md)
+- [`src/frontend/components/ui/Spinner.tsx`](../../components/ui/Spinner.tsx.md)
 - [`src/frontend/components/ui/StatusDot.tsx`](../../components/ui/StatusDot.tsx.md)
 - [`src/frontend/components/ui/Switch.tsx`](../../components/ui/Switch.tsx.md)
 - [`src/frontend/components/ui/snap-view/SnapContent.tsx`](../../components/ui/snap-view/SnapContent.tsx.md)
@@ -38,25 +38,23 @@ The user's scheduled tasks, also those agents made: the overview with a line per
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ScheduledTaskPage`](#interface-ScheduledTaskPage) | function | ×0 | ×0 | Task `taskId` as a page to edit, with its last runs, or an empty one for `NEW_TASK`; `onCreated` hears of the task made… | `src/frontend/features/schedules/ScheduledTasks.tsx:96-124` |
-| [`ScheduledTasks`](#interface-ScheduledTasks) | function | ×0 | ×0 | Every task as an overview; `onOpen` shows one or the form for `NEW_TASK`, `shownId` is the one on screen beside it. | `src/frontend/features/schedules/ScheduledTasks.tsx:80-93` |
+| [`ScheduledTaskPage`](#interface-ScheduledTaskPage) | function | ×0 | ×0 | Task `taskId` as a page to edit, or an empty one for `NEW_TASK`; `onCreated` is not called once the page was left. | `src/frontend/features/schedules/ScheduledTasks.tsx:91-118` |
+| [`ScheduledTasks`](#interface-ScheduledTasks) | function | ×0 | ×0 |  | `src/frontend/features/schedules/ScheduledTasks.tsx:75-88` |
 
 <a id="interface-ScheduledTaskPage"></a>
 
-**`ScheduledTaskPage`** · `src/frontend/features/schedules/ScheduledTasks.tsx:96-124` · function · ×0 files · ×0 uses
+**`ScheduledTaskPage`** · `src/frontend/features/schedules/ScheduledTasks.tsx:91-118` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ScheduledTaskPage({ taskId, isShown, onCreated }: { taskId: string; isShown: boolean; onCreated: (task: ScheduledTask) => void })
 ```
 
-Task `taskId` as a page to edit, with its last runs, or an empty one for `NEW_TASK`; `onCreated` hears of the task made from it, unless the page was left by then.
+Task `taskId` as a page to edit, or an empty one for `NEW_TASK`; `onCreated` is not called once the page was left.
 
 <a id="interface-ScheduledTasks"></a>
 
-**`ScheduledTasks`** · `src/frontend/features/schedules/ScheduledTasks.tsx:80-93` · function · ×0 files · ×0 uses
+**`ScheduledTasks`** · `src/frontend/features/schedules/ScheduledTasks.tsx:75-88` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ScheduledTasks({ isShown, shownId, onOpen }: { isShown: boolean; shownId: string | null; onOpen: (taskId: string, title: string) => void })
 ```
-
-Every task as an overview; `onOpen` shows one or the form for `NEW_TASK`, `shownId` is the one on screen beside it.

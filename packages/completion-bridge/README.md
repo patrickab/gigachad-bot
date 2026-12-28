@@ -44,7 +44,7 @@ bridge.close();
 
 1. Implement `Completer` in `src/<name>/index.ts` behind a `create<Name>Bridge` function; engine types, ids and processes stay inside that folder
 2. Add the entry `./<name>` to `exports` in `package.json`
-3. In `test/<name>/`, write a `ConformanceSubject` (`src/conformance/subject.ts`): the adapter over a stubbed provider that plays the suite's scripted steps and records the calls it received
+3. In `test/<name>/`, write a `ConformanceSubject` (`src/conformance/subject.ts`): the adapter over a stubbed provider that plays the suite's scripted steps, records the calls it received and announces the first one (`firstCall`)
 4. Run the suite from a test file there: `runConformance(subject)`
 5. Wire it in `genai-host/src/gateway/completionBridge.ts`; until then production never uses it
 

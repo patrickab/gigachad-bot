@@ -1,5 +1,6 @@
 """The prompt library: seeding the shipped prompts, saving edited ones, and the tools the Tutor prompt names."""
 
+import json
 import re
 
 from fastapi import HTTPException
@@ -8,6 +9,7 @@ import pytest
 from backend.routes.models import PromptSave, save_prompt
 import config
 from lib.model_access.prompt_store import PromptStore, seed_prompts
+from tests.shell import REPOSITORY
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -60,11 +62,19 @@ def test_a_new_prompt_under_a_taken_slug_is_refused_while_a_save_overwrites(data
     assert prompts.get_raw("tutor") == "Teach well"
 
 
+CODE_BLOCKS_DRAWN_AS_PICTURES = {"mermaid", "markmap"}
+
+
+def _chat_tools() -> set[str]:
+    source = (REPOSITORY / "genai-host/src/tools/chatTools.ts").read_text(encoding="utf-8")
+    [names] = re.findall(r"^export const CHAT_TOOLS = (\[.*?\]);$", source, re.MULTILINE)
+    return set(json.loads(names))
+
+
 def test_the_tutor_prompt_names_only_tools_the_chat_offers():
     tutor_prompt = (config.TEMPLATES / "prompts" / "tutor.md").read_text(encoding="utf-8")
     # The prompt writes tool names, and no other plain word, in backticks.
     named_tools = set(re.findall(r"`(\w+)`", tutor_prompt))
 
     assert named_tools, "the Tutor prompt names no tool"
-    # CHAT_TOOLS of genai-host/src/tools/chatTools.ts, and the code blocks a reply draws as pictures.
-    assert named_tools <= {"show_plot", "web_search", "web_fetch", "mermaid", "markmap"}
+    assert named_tools <= _chat_tools() | CODE_BLOCKS_DRAWN_AS_PICTURES

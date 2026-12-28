@@ -1,5 +1,5 @@
-// The note in the composer row of a session that works in the main checkout because its repository gives no worktrees: why, and the
-// setup form. Nothing for a session with a workspace, outside git, or where the place itself asks for no worktree.
+// The note in the composer row that a session works in the main checkout because its repository gives no worktrees, with the reason
+// and the setup form.
 "use client"
 
 import { FolderGit2 } from "lucide-react"

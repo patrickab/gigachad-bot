@@ -30,7 +30,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mime_for`](#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
+| [`mime_for`](#interface-mime_for) | function | ×5 | ×13 | The MIME type *path*'s suffix stands for, plain text for an unknown one. | `src/lib/foundation/mime.py:9-18` |
 | [`IMAGE_SUFFIXES`](#interface-IMAGE_SUFFIXES) | constant | ×2 | ×2 |  | `src/lib/foundation/mime.py:6` |
 
 <a id="interface-mime_for"></a>
@@ -41,7 +41,7 @@ Facts:
 def mime_for(path: str | Path) -> str
 ```
 
-Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text.
+The MIME type *path*'s suffix stands for, plain text for an unknown one.
 
 <a id="interface-IMAGE_SUFFIXES"></a>
 

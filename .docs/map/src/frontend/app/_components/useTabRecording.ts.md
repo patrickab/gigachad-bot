@@ -1,6 +1,6 @@
 # `src/frontend/app/_components/useTabRecording.ts`
 
-What a tab tells the performance records (`lib/perf`) while it is in front: its surface, and once the content of the…
+Tells the performance records what the tab in front shows, and once the first tab's content is there, that the app is…
 
 ## Directory
 
@@ -21,14 +21,15 @@ What a tab tells the performance records (`lib/perf`) while it is in front: its 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabRecording`](#interface-useTabRecording) | function | ×1 | ×1 | Record the enclosing tab while it is in front, `main` being the element that holds its surface. | `src/frontend/app/_components/useTabRecording.ts:67-83` |
+| [`useTabRecording`](#interface-useTabRecording) | function | ×1 | ×1 | Record the enclosing tab while it is in front, `main` being the element that holds its surface. | `src/frontend/app/_components/useTabRecording.ts:64-80` |
 
 <a id="interface-useTabRecording"></a>
 
-**`useTabRecording`** · `src/frontend/app/_components/useTabRecording.ts:67-83` · function · ×1 files · ×1 uses
+**`useTabRecording`** · `src/frontend/app/_components/useTabRecording.ts:64-80` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabRecording(main: HTMLElement | null, { isEmptyChat, isChatLoading }: { isEmptyChat: boolean; isChatLoading: boolean })
 ```
 
 Record the enclosing tab while it is in front, `main` being the element that holds its surface.
+- `main` must be state: it arrives in the commit that replaces the blank tab of the start, which never counts as loaded

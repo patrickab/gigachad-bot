@@ -35,15 +35,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REDEPLOY_SCRIPT`](#interface-REDEPLOY_SCRIPT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:10` |
-| [`REDEPLOY_UNIT`](#interface-REDEPLOY_UNIT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:11` |
-| [`post_catch_up`](#interface-post_catch_up) | function | ×0 | ×0 | Take in what another host of the network landed; that host's `redeploy.sh` calls this. | `src/backend/routes/deploy.py:21-23` |
-| [`post_redeploy`](#interface-post_redeploy) | function | ×0 | ×0 | Deploy everything on this host; its other hosts are told by the run. | `src/backend/routes/deploy.py:15-17` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:8` |
+| [`REDEPLOY_SCRIPT`](#interface-REDEPLOY_SCRIPT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:12` |
+| [`REDEPLOY_UNIT`](#interface-REDEPLOY_UNIT) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:13` |
+| [`post_catch_up`](#interface-post_catch_up) | function | ×0 | ×0 | Take in what another host of the network landed. | `src/backend/routes/deploy.py:23-25` |
+| [`post_redeploy`](#interface-post_redeploy) | function | ×0 | ×0 | Deploy everything on this host; the run tells the other hosts of the network. | `src/backend/routes/deploy.py:17-19` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/deploy.py:10` |
 
 <a id="interface-REDEPLOY_SCRIPT"></a>
 
-**`REDEPLOY_SCRIPT`** · `src/backend/routes/deploy.py:10` · constant · ×0 files · ×0 uses
+**`REDEPLOY_SCRIPT`** · `src/backend/routes/deploy.py:12` · constant · ×0 files · ×0 uses
 
 ```python
 REDEPLOY_SCRIPT
@@ -51,7 +51,7 @@ REDEPLOY_SCRIPT
 
 <a id="interface-REDEPLOY_UNIT"></a>
 
-**`REDEPLOY_UNIT`** · `src/backend/routes/deploy.py:11` · constant · ×0 files · ×0 uses
+**`REDEPLOY_UNIT`** · `src/backend/routes/deploy.py:13` · constant · ×0 files · ×0 uses
 
 ```python
 REDEPLOY_UNIT
@@ -59,27 +59,27 @@ REDEPLOY_UNIT
 
 <a id="interface-post_catch_up"></a>
 
-**`post_catch_up`** · `src/backend/routes/deploy.py:21-23` · function · ×0 files · ×0 uses
+**`post_catch_up`** · `src/backend/routes/deploy.py:23-25` · function · ×0 files · ×0 uses
 
 ```python
 async def post_catch_up() -> None
 ```
 
-Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+Take in what another host of the network landed.
 
 <a id="interface-post_redeploy"></a>
 
-**`post_redeploy`** · `src/backend/routes/deploy.py:15-17` · function · ×0 files · ×0 uses
+**`post_redeploy`** · `src/backend/routes/deploy.py:17-19` · function · ×0 files · ×0 uses
 
 ```python
 async def post_redeploy() -> None
 ```
 
-Deploy everything on this host; its other hosts are told by the run.
+Deploy everything on this host; the run tells the other hosts of the network.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/deploy.py:8` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/deploy.py:10` · constant · ×0 files · ×0 uses
 
 ```python
 router

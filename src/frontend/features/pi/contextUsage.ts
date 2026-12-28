@@ -1,15 +1,4 @@
-/**
- * What a thread's context is made of, as the top bar's context popover shows it: the parts of the harness-neutral breakdown
- * (`fetchThreadContextBreakdown` of `@/lib/client`, contract richer-thread-shapes) and the window as bar shares.
- *
- * - Consumes `ContextBreakdown` as the backend answers it; every optional field (per-tool rows, skills, the conversation split,
- *   the compaction reserve) yields its rows only when present
- * - Parts: system prompt (its skills as detail, their tokens are inside it), context files, tools (built-in tools, then one group
- *   per MCP server once any server is listed), then the conversation split into its parts, or one conversation row without the split
- * - The conversation split is counted on its own and need not sum to `conversation.tokens`: the bar normalises the parts to `usedTokens`
- * - `estimated` marks a count the harness did not measure; a part built from several counts is estimated when any of them is
- * - `formatShare` is shared by the fold and prune marks
- */
+/** The parts of a thread's context breakdown and their shares of the window, as the context popover shows them. */
 
 import type { ContextBreakdown } from "@/lib/client"
 

@@ -29,14 +29,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 | Banner offering the phone UI on phone-sized screens, until dismissed. | `src/frontend/features/mobile/PhoneOffer.tsx:26-51` |
+| [`PhoneOffer`](#interface-PhoneOffer) | function | ×1 | ×1 |  | `src/frontend/features/mobile/PhoneOffer.tsx:22-47` |
 
 <a id="interface-PhoneOffer"></a>
 
-**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:26-51` · function · ×1 files · ×1 uses
+**`PhoneOffer`** · `src/frontend/features/mobile/PhoneOffer.tsx:22-47` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PhoneOffer()
 ```
-
-Banner offering the phone UI on phone-sized screens, until dismissed.

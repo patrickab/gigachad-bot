@@ -1,8 +1,6 @@
-// Held follow-ups against a fake backend: sent as `prompt` one per ended turn in order, never while the thread runs,
-// and `takeBack` hands back the unsent ones, text and images, so none goes out afterwards.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
-import type { OutgoingImage, TakenBackMessage } from "@/lib/client"
+import { sendToThread, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
 import type { EngineEvent, ThreadSummary } from "@/lib/domain/threads"
 import { compactAfterTurn, useFailedCompaction, useThreadFollowUps } from "../useThreadFollowUps"
 
@@ -52,20 +50,23 @@ function runningSummary(threadId: string): ThreadSummary {
   }
 }
 
-/** How `/send` fails: engine still to be replaced, genai-host away, genai-host's answer lost after the message arrived, refused for good. */
+/** `answer lost`: the message arrived, but nothing says so; `refused`: for good. */
 type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
 let sendFailure: SendFailure | null = null
 
-/** The user messages `/items` answers, per thread; null: the read fails. */
-let userTexts: Record<string, string[]> | null = {}
+/** Holds the answers to `/send` back until it resolves. */
+let sendGate: Promise<void> | null = null
 
-/** A user message before the newest page, which only a read of the whole thread answers. */
-let unloadedText: string | null = null
+const runningThreads = new Set<string>()
 
-/** The bodies posted to `/send`, per thread. */
+const arrivedKeys = new Set<string>()
+
+/** Every body posted to `/send`, failed attempts included. */
+const attempts: { text: string; images: OutgoingImage[]; message_key?: string }[] = []
+
+/** The messages that arrived. */
 const sent: { threadId: string; text: string; mode: string }[] = []
 
-/** The bodies posted to `/command`, per thread. */
 const commands: { threadId: string; name: string; args: string }[] = []
 let isCommandRefused = false
 
@@ -78,20 +79,13 @@ function refusal(status: number, detail: unknown): Response {
 }
 
 async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<Response> {
-  const { pathname: path, searchParams } = new URL(input instanceof Request ? input.url : String(input))
+  const { pathname: path } = new URL(input instanceof Request ? input.url : String(input))
   const [, threadId, rest = ""] = path.match(/\/threads\/([^/]+)(\/[a-z-]+)?$/) ?? []
   switch (rest) {
     case "":
       return jsonResponse(runningSummary(threadId))
     case "/items":
-      if (userTexts === null) return refusal(503, "genai-host is not reachable")
-      return jsonResponse({
-        items: [
-          ...(unloadedText !== null && searchParams.has("whole") ? [{ id: "old", text: unloadedText }] : []),
-          ...(userTexts[threadId] ?? []).map((text, index) => ({ id: `u${index}`, text })),
-        ].map(({ id, text }) => ({ id, turn: `t-${id}`, at, type: "user", content: [{ type: "text", text }] })),
-        earlier: unloadedText !== null && !searchParams.has("whole") ? { before: "u0", toolNames: {} } : null,
-      })
+      return jsonResponse({ items: [], earlier: null })
     case "/checkpoints":
       return jsonResponse([])
     case "/ui-parts":
@@ -106,12 +100,18 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
       return new Response(null, { status: 204 })
     }
     case "/send": {
-      const { text, mode } = JSON.parse(String(init?.body))
+      const body = JSON.parse(String(init?.body))
+      const { text, mode, message_key: key } = body
+      attempts.push(body)
+      if (sendGate) await sendGate
       if (sendFailure === "outdated") return refusal(503, { code: "engine_outdated", message: "The engine must be updated first" })
       if (sendFailure === "refused") return refusal(409, "The workspace ended")
-      if (sendFailure === "answer lost") userTexts = { [threadId]: [`A note first\n\n${text}`] }
-      if (sendFailure !== null) return refusal(503, "genai-host is not reachable")
+      if (sendFailure === "unreachable") return refusal(503, "genai-host is not reachable")
+      if (arrivedKeys.has(key)) return new Response(null, { status: 204 })
+      if (key && runningThreads.has(threadId)) return refusal(409, "The thread is running")
+      if (key) arrivedKeys.add(key)
       sent.push({ threadId, text, mode })
+      if (sendFailure === "answer lost") return refusal(503, "genai-host is not reachable")
       return new Response(null, { status: 204 })
     }
   }
@@ -125,10 +125,12 @@ function socket(): FakeSocket {
 }
 
 function endTurn(threadId: string, turn: string) {
+  runningThreads.delete(threadId)
   socket().emit(threadId, { type: "turn.ended", turn, result: { status: "completed", usage: null } })
 }
 
 function startTurn(threadId: string, turn: string) {
+  runningThreads.add(threadId)
   socket().emit(threadId, { type: "turn.started", turn })
 }
 
@@ -149,6 +151,10 @@ function mountFollowUps(threadId: string) {
   return result
 }
 
+async function sendFromElsewhere(threadId: string, text: string) {
+  await sendToThread(threadId, text, [], "prompt")
+}
+
 /** Hold a message as a view does: by a send the outdated engine refuses. */
 async function sendRefused(followUps: ReturnType<typeof mountFollowUps>, text: string, images: OutgoingImage[] = []) {
   sendFailure = "outdated"
@@ -167,7 +173,10 @@ afterEach(() => {
   commands.length = 0
   isCommandRefused = false
   sendFailure = null
-  userTexts = {}
+  sendGate = null
+  attempts.length = 0
+  arrivedKeys.clear()
+  runningThreads.clear()
   vi.useRealTimers()
 })
 
@@ -241,10 +250,11 @@ describe("useThreadFollowUps", () => {
     expect(textsSentTo("behind")).toEqual([])
   })
 
-  /** A follow-up "go on" whose first send, at the turn's end, fails with `failure`; timers are fake from then on. */
-  async function mountFailed(threadId: string, failure: SendFailure) {
+  /** Held follow-ups whose first send, at the turn's end, fails with `failure`; timers are fake from then on. */
+  async function mountFailed(threadId: string, failure: SendFailure, texts = ["go on"], images: OutgoingImage[] = []) {
     const followUps = mountFollowUps(threadId)
-    await sendRefused(followUps, "go on")
+    for (const text of texts) await sendRefused(followUps, text, images)
+    attempts.length = 0
     socket()
     await settle()
     vi.useFakeTimers()
@@ -262,41 +272,179 @@ describe("useThreadFollowUps", () => {
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: outdated })
 
     sendFailure = "unreachable"
-    userTexts = null
     await pass(10_000)
     const unreachable = "genai-host is not reachable. Your message is sent again automatically."
     expect(followUps.current).toMatchObject({ texts: ["go on"], waiting: unreachable, isSending: false })
 
     sendFailure = null
     await pass(10_000)
-    expect(textsSentTo("outdated")).toEqual([]) // not before the thread's items can be read
-    expect(followUps.current.texts).toEqual(["go on"])
-
-    userTexts = {}
-    await pass(10_000)
     expect(textsSentTo("outdated")).toEqual(["go on"])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
-  it("does not repeat a send that arrived although its answer was lost", async () => {
-    const followUps = await mountFailed("lost", "answer lost")
-    expect(followUps.current.texts).toEqual(["go on"])
+  const attemptedKeys = () => attempts.map((attempt) => attempt.message_key)
 
+  it.each([
+    ["a text", "lost-text", "go on", []],
+    ["an images-only message", "lost-images", "", [{ mimeType: "image/png", data: btoa("frog") }]],
+  ])("repeats %s that arrived without an answer with its key while its turn runs, and it leaves the list", async (_, threadId, text, images) => {
+    const followUps = await mountFailed(threadId, "answer lost", [text], images)
+    expect(followUps.current.texts).toEqual([text])
+
+    startTurn(threadId, "t2")
     sendFailure = null
-    await pass(20_000)
-    expect(textsSentTo("lost")).toEqual([])
+    await pass(10_000)
+    const attempt = { text, images, mode: "prompt", message_key: expect.any(String) }
+    expect(attempts).toEqual([attempt, attempt])
+    expect(new Set(attemptedKeys()).size).toBe(1)
+    expect(textsSentTo(threadId)).toEqual([text])
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
   })
 
-  it("sends a held text again although an older message that is not loaded contains it", async () => {
-    userTexts = { long: ["hello"] }
-    unloadedText = "go on with the plan"
-    const followUps = await mountFailed("long", "unreachable")
-
+  it("sends a held text that did not arrive once the running turn ends, although that turn's message contains it", async () => {
+    const followUps = await mountFailed("contained", "unreachable", ["ok"])
     sendFailure = null
-    await pass(20_000)
-    expect(textsSentTo("long")).toEqual(["go on"])
+    await act(() => sendFromElsewhere("contained", "ok, look again"))
+    startTurn("contained", "t2")
+    await pass(10_000)
+    expect(textsSentTo("contained")).toEqual(["ok, look again"])
+    expect(followUps.current.texts).toEqual(["ok"])
+
+    endTurn("contained", "t2")
+    await pass(20)
+    expect(textsSentTo("contained")).toEqual(["ok, look again", "ok"])
+    expect(new Set(attemptedKeys().slice(-2)).size).toBe(1)
     expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("sends equal texts under a key each, the second also when the first one's turn ended before its repeat", async () => {
+    const followUps = await mountFailed("equal", "answer lost", ["ok", "ok"])
+    sendFailure = null
+    await pass(10_000)
+    expect(followUps.current.texts).toEqual(["ok"])
+    await act(() => followUps.current.send("later", [], "prompt"))
+    expect(followUps.current.texts).toEqual(["ok", "later"])
+
+    await pass(10_000)
+    expect(textsSentTo("equal")).toEqual(["ok", "ok"])
+    const [first, repeat, second] = attemptedKeys()
+    expect(repeat).toBe(first)
+    expect(second).not.toBe(first)
+    endTurn("equal", "t2")
+    await pass(20)
+    expect(textsSentTo("equal")).toEqual(["ok", "ok", "later"])
+  })
+
+  it("sends a message taken back and held again under a new key", async () => {
+    const followUps = await mountFailed("resent", "unreachable")
+    act(() => void followUps.current.takeBack())
+    await sendRefused(followUps, "go on")
+    await pass(10_000)
+    expect(textsSentTo("resent")).toEqual(["go on"])
+    const [takenBack, direct, resent] = attemptedKeys()
+    expect(direct).toBeUndefined()
+    expect(resent).not.toBe(takenBack)
+  })
+
+  it("sends a text refused for good with its key again once a turn ends", async () => {
+    await mountFailed("refused-again", "refused")
+    sendFailure = null
+    endTurn("refused-again", "t2")
+    await pass(20)
+    expect(textsSentTo("refused-again")).toEqual(["go on"])
+    expect(new Set(attemptedKeys()).size).toBe(1)
+  })
+
+  /** A follow-up "go on" in flight when the user stops the turn; `answer` lets its send end. */
+  async function mountStoppedInFlight(threadId: string) {
+    const gate = Promise.withResolvers<void>()
+    const followUps = mountFollowUps(threadId)
+    await sendRefused(followUps, "go on")
+    socket()
+    await settle()
+    vi.useFakeTimers()
+    attempts.length = 0
+    sendGate = gate.promise
+    endTurn(threadId, "t1")
+    await pass(20)
+    expect(followUps.current.isSending).toBe(true)
+    let takenBack: TakenBackMessage[] = []
+    act(() => {
+      takenBack = followUps.current.takeBack()
+    })
+    expect(takenBack).toEqual([])
+    const answer = async (failure: SendFailure | null) => {
+      sendFailure = failure
+      gate.resolve()
+      await pass(20)
+      sendGate = null
+      sendFailure = null
+    }
+    return { followUps, answer }
+  }
+
+  it("does not send a message again whose send failed after the user stopped it, and holds nothing behind it", async () => {
+    const { followUps, answer } = await mountStoppedInFlight("stopped")
+    await answer("unreachable")
+    endTurn("stopped", "t2")
+    await pass(30_000)
+    expect(attempts).toHaveLength(1)
+    const listed = { texts: ["go on"], waiting: "genai-host is not reachable. Your message is not sent again.", isSending: false }
+    expect(followUps.current).toMatchObject(listed)
+
+    await act(() => followUps.current.send("something else", [], "prompt"))
+    await sendRefused(followUps, "held later")
+    await pass(10_000)
+    endTurn("stopped", "t3")
+    await pass(20)
+    expect(textsSentTo("stopped")).toEqual(["something else", "held later"])
+    expect(followUps.current).toMatchObject(listed)
+
+    let takenBack: TakenBackMessage[] = []
+    act(() => {
+      takenBack = followUps.current.takeBack()
+    })
+    expect(takenBack).toEqual([{ text: "go on", images: [] }])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("forgets a message whose send succeeded after the user stopped it", async () => {
+    const { followUps, answer } = await mountStoppedInFlight("stopped-late")
+    await answer(null)
+    expect(textsSentTo("stopped-late")).toEqual(["go on"])
+    expect(followUps.current).toMatchObject({ texts: [], waiting: null })
+  })
+
+  it("sends a message held while the stopped one was in flight, also when no turn ends", async () => {
+    const followUps = await mountFailed("stopped-behind", "unreachable")
+    const gate = Promise.withResolvers<void>()
+    sendGate = gate.promise
+    await pass(10_000)
+    act(() => void followUps.current.takeBack())
+    await act(() => followUps.current.send("next", [], "prompt"))
+    gate.resolve()
+    await pass(20)
+    sendFailure = null
+    expect(followUps.current.texts).toEqual(["go on", "next"])
+
+    await pass(10_000)
+    expect(textsSentTo("stopped-behind")).toEqual(["next"])
+    expect(followUps.current.texts).toEqual(["go on"])
+  })
+
+  it("leaves a message whose send the interrupt failed to be taken back when the interrupted turn ends first", async () => {
+    const followUps = await mountFailed("interrupted", "unreachable")
+    sendFailure = null
+    endTurn("interrupted", "t2")
+    await pass(20)
+    expect(attempts).toHaveLength(1)
+    let takenBack: TakenBackMessage[] = []
+    act(() => {
+      takenBack = followUps.current.takeBack()
+    })
+    expect(takenBack).toEqual([{ text: "go on", images: [] }])
+    await pass(30_000)
+    expect(textsSentTo("interrupted")).toEqual([])
   })
 
   it("keeps a text refused for good, with the reason, until it is taken back", async () => {

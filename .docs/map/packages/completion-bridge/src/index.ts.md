@@ -28,80 +28,80 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Completer`](contract.ts.md#interface-Completer) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`Completion`](contract.ts.md#interface-Completion) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`CompletionChunk`](contract.ts.md#interface-CompletionChunk) | re-export | ×1 | ×8 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`CompletionError`](contract.ts.md#interface-CompletionError) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`CompletionMessage`](contract.ts.md#interface-CompletionMessage) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`CompletionRequest`](contract.ts.md#interface-CompletionRequest) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`CompletionTool`](contract.ts.md#interface-CompletionTool) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`StreamFailure`](contract.ts.md#interface-StreamFailure) | re-export | ×1 | ×2 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`ThinkingLevel`](contract.ts.md#interface-ThinkingLevel) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`TokenUsage`](contract.ts.md#interface-TokenUsage) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
-| [`ToolCall`](contract.ts.md#interface-ToolCall) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:4` |
+| [`Completer`](contract.ts.md#interface-Completer) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`Completion`](contract.ts.md#interface-Completion) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`CompletionChunk`](contract.ts.md#interface-CompletionChunk) | re-export | ×1 | ×8 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`CompletionError`](contract.ts.md#interface-CompletionError) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`CompletionMessage`](contract.ts.md#interface-CompletionMessage) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`CompletionRequest`](contract.ts.md#interface-CompletionRequest) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`CompletionTool`](contract.ts.md#interface-CompletionTool) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`StreamFailure`](contract.ts.md#interface-StreamFailure) | re-export | ×1 | ×2 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`ThinkingLevel`](contract.ts.md#interface-ThinkingLevel) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`TokenUsage`](contract.ts.md#interface-TokenUsage) | re-export | ×1 | ×1 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
+| [`ToolCall`](contract.ts.md#interface-ToolCall) | re-export | ×1 | ×3 | from packages/completion-bridge/src/contract.ts | `packages/completion-bridge/src/index.ts:2` |
 
 <a id="interface-Completer"></a>
 
-**`Completer`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`Completer`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-Completer)
 
 <a id="interface-Completion"></a>
 
-**`Completion`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`Completion`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-Completion)
 
 <a id="interface-CompletionChunk"></a>
 
-**`CompletionChunk`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×8 uses
+**`CompletionChunk`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×8 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-CompletionChunk)
 
 <a id="interface-CompletionError"></a>
 
-**`CompletionError`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`CompletionError`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-CompletionError)
 
 <a id="interface-CompletionMessage"></a>
 
-**`CompletionMessage`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×3 uses
+**`CompletionMessage`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×3 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-CompletionMessage)
 
 <a id="interface-CompletionRequest"></a>
 
-**`CompletionRequest`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×3 uses
+**`CompletionRequest`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×3 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-CompletionRequest)
 
 <a id="interface-CompletionTool"></a>
 
-**`CompletionTool`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`CompletionTool`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-CompletionTool)
 
 <a id="interface-StreamFailure"></a>
 
-**`StreamFailure`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×2 uses
+**`StreamFailure`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×2 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-StreamFailure)
 
 <a id="interface-ThinkingLevel"></a>
 
-**`ThinkingLevel`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`ThinkingLevel`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-ThinkingLevel)
 
 <a id="interface-TokenUsage"></a>
 
-**`TokenUsage`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×1 uses
+**`TokenUsage`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-TokenUsage)
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `packages/completion-bridge/src/index.ts:4` · re-export · ×1 files · ×3 uses
+**`ToolCall`** · `packages/completion-bridge/src/index.ts:2` · re-export · ×1 files · ×3 uses
 
 Defined in [`packages/completion-bridge/src/contract.ts`](contract.ts.md#interface-ToolCall)

@@ -30,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`checkedMessage`](#interface-checkedMessage) | function | ×1 | ×1 | A copy of `message` with its known fields; throws `EngineError` `invalid_input` when one is malformed. | `packages/harness-bridge/src/messagePools/newMessage.ts:11-32` |
+| [`checkedMessage`](#interface-checkedMessage) | function | ×1 | ×1 | A copy of `message` with its known fields; throws `EngineError` `invalid_input` when one is malformed. | `packages/harness-bridge/src/messagePools/newMessage.ts:8-29` |
 
 <a id="interface-checkedMessage"></a>
 
-**`checkedMessage`** · `packages/harness-bridge/src/messagePools/newMessage.ts:11-32` · function · ×1 files · ×1 uses
+**`checkedMessage`** · `packages/harness-bridge/src/messagePools/newMessage.ts:8-29` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkedMessage(message: NewPoolMessage): NewPoolMessage

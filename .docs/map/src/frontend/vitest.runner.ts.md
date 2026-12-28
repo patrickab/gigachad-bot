@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | class | ×0 | ×0 |  | `src/frontend/vitest.runner.ts:19-79` |
+| [`default`](#interface-default) | class | ×0 | ×0 |  | `src/frontend/vitest.runner.ts:13-75` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/vitest.runner.ts:19-79` · class · ×0 files · ×0 uses
+**`default`** · `src/frontend/vitest.runner.ts:13-75` · class · ×0 files · ×0 uses
 
 ```ts
 export default class SharedWorkerRunner extends TestRunner

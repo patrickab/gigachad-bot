@@ -42,12 +42,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/sync.py:39` |
-| [`stream_changes`](#interface-stream_changes) | function | ×0 | ×0 | Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user… | `src/backend/routes/sync.py:47-73` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/sync.py:18` |
+| [`stream_changes`](#interface-stream_changes) | function | ×0 | ×0 | Stream the user's changes as `change` events: which resource changed, not its content. | `src/backend/routes/sync.py:26-57` |
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/sync.py:39` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/sync.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -55,7 +55,7 @@ router
 
 <a id="interface-stream_changes"></a>
 
-**`stream_changes`** · `src/backend/routes/sync.py:47-73` · function · ×0 files · ×0 uses
+**`stream_changes`** · `src/backend/routes/sync.py:26-57` · function · ×0 files · ×0 uses
 
 ```python
 async def stream_changes(
@@ -64,4 +64,9 @@ async def stream_changes(
 ) -> EventSourceResponse
 ```
 
-Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user only.
+Stream the user's changes as `change` events: which resource changed, not its content.
+
+- With `since`, the latest change of each resource after that `seq` comes first. A client resumes with the highest
+  `seq` it applied
+- Without it, a `cursor` event with the current `seq` comes first. State read after it misses no change
+- `device_id` is the device that made the change, `moved_to` the new key on the event of a renamed resource's old key

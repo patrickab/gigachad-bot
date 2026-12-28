@@ -36,61 +36,58 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`waveName`](#interface-waveName) | function | ×3 | ×3 | The last segment of a wave's tag: its name on its tasks' cards. | `src/frontend/features/factory/waveTree.ts:44-46` |
-| [`WaveGroup`](#interface-WaveGroup) | interface | ×2 | ×3 | One prefix of the waves' tags: `plugin` and `plugin/m1` of `plugin/m1/w1`, the root the empty prefix. | `src/frontend/features/factory/waveTree.ts:30-41` |
-| [`WaveColumn`](#interface-WaveColumn) | type | ×1 | ×3 | The board columns a wave's container sits in: Working holds only tasks. | `src/frontend/features/factory/waveTree.ts:7` |
-| [`treeOfWaves`](#interface-treeOfWaves) | function | ×1 | ×1 | The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the… | `src/frontend/features/factory/waveTree.ts:79-95` |
-| [`waveColumn`](#interface-waveColumn) | function | ×1 | ×1 | The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.… | `src/frontend/features/factory/waveTree.ts:14-27` |
+| [`waveName`](#interface-waveName) | function | ×3 | ×3 | The last segment of the wave's tag. | `src/frontend/features/factory/waveTree.ts:38-40` |
+| [`WaveGroup`](#interface-WaveGroup) | interface | ×2 | ×3 | The waves under one prefix of their tags: `plugin/m1/w1` is in `plugin/m1`, which is in `plugin`, which is in the root… | `src/frontend/features/factory/waveTree.ts:24-35` |
+| [`WaveColumn`](#interface-WaveColumn) | type | ×1 | ×3 | `waiting` is the Waiting block of the Working column. | `src/frontend/features/factory/waveTree.ts:5` |
+| [`treeOfWaves`](#interface-treeOfWaves) | function | ×1 | ×1 | The root of the waves' groups. Groups and waves sort by name, numbers in it by value (`w2` before `w10`). | `src/frontend/features/factory/waveTree.ts:70-86` |
+| [`waveColumn`](#interface-waveColumn) | function | ×1 | ×1 | Null for a wave the board does not show: one being built without a done task (`hasDone`). | `src/frontend/features/factory/waveTree.ts:8-21` |
 
 <a id="interface-waveName"></a>
 
-**`waveName`** · `src/frontend/features/factory/waveTree.ts:44-46` · function · ×3 files · ×3 uses
+**`waveName`** · `src/frontend/features/factory/waveTree.ts:38-40` · function · ×3 files · ×3 uses
 
 ```ts
 export function waveName(wave: Pick<FactoryBoardWave, "tag">): string
 ```
 
-The last segment of a wave's tag: its name on its tasks' cards.
+The last segment of the wave's tag.
 
 <a id="interface-WaveGroup"></a>
 
-**`WaveGroup`** · `src/frontend/features/factory/waveTree.ts:30-41` · interface · ×2 files · ×3 uses
+**`WaveGroup`** · `src/frontend/features/factory/waveTree.ts:24-35` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface WaveGroup
 ```
 
-One prefix of the waves' tags: `plugin` and `plugin/m1` of `plugin/m1/w1`, the root the empty prefix.
+The waves under one prefix of their tags: `plugin/m1/w1` is in `plugin/m1`, which is in `plugin`, which is in the root "".
 
 <a id="interface-WaveColumn"></a>
 
-**`WaveColumn`** · `src/frontend/features/factory/waveTree.ts:7` · type · ×1 files · ×3 uses
+**`WaveColumn`** · `src/frontend/features/factory/waveTree.ts:5` · type · ×1 files · ×3 uses
 
 ```ts
 export type WaveColumn
 ```
 
-The board columns a wave's container sits in: Working holds only tasks.
+`waiting` is the Waiting block of the Working column.
 
 <a id="interface-treeOfWaves"></a>
 
-**`treeOfWaves`** · `src/frontend/features/factory/waveTree.ts:79-95` · function · ×1 files · ×1 uses
+**`treeOfWaves`** · `src/frontend/features/factory/waveTree.ts:70-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function treeOfWaves(waves: readonly FactoryBoardWave[]): WaveGroup
 ```
 
-The waves as a tree: a group per tag prefix, nested, each wave in the group of its prefix (a one-segment tag at the
-root). Groups and waves sort by name, numbers by value (`w2` before `w10`).
+The root of the waves' groups. Groups and waves sort by name, numbers in it by value (`w2` before `w10`).
 
 <a id="interface-waveColumn"></a>
 
-**`waveColumn`** · `src/frontend/features/factory/waveTree.ts:14-27` · function · ×1 files · ×1 uses
+**`waveColumn`** · `src/frontend/features/factory/waveTree.ts:8-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function waveColumn(wave: Pick<FactoryBoardWave, "stage" | "interrupted">, hasDone: boolean): WaveColumn | null
 ```
 
-The column of a wave's container, null while it has none: a building wave shows only once a task of it is done.
-Interrupted and `blocked` (a rejected wave too, with reason `rejected`) waits, being built, reviewed,
-merged or queued behind other waves is the wave in Merging, `merged` and `cancelled` are finished.
+Null for a wave the board does not show: one being built without a done task (`hasDone`).

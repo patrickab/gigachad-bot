@@ -42,17 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useAttachmentHoverCard`](#interface-useAttachmentHoverCard) | function | ×3 | ×3 | Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short… | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:108-154` |
+| [`useAttachmentHoverCard`](#interface-useAttachmentHoverCard) | function | ×3 | ×3 | A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere. | `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:99-145` |
 
 <a id="interface-useAttachmentHoverCard"></a>
 
-**`useAttachmentHoverCard`** · `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:108-154` · function · ×3 files · ×3 uses
+**`useAttachmentHoverCard`** · `src/frontend/features/conversation/preview/AttachmentHoverCard.tsx:99-145` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useAttachmentHoverCard(attachment: Attachment, text?: string)
 ```
 
-Peek at an attachment: hovering or focusing the anchor shows a scrollable preview card centered above it after a short delay.
-
-- The card stays open while the pointer is on it, so it can be scrolled
-- Spread `anchorProps` on the element that opens the full preview, render `card` anywhere
+A preview card above the hovered or focused anchor: spread `anchorProps` on the anchor, render `card` anywhere.

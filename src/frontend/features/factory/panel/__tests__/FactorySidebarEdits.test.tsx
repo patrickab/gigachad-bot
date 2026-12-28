@@ -1,7 +1,3 @@
-// Tests of the Brainstorm tab's edits through the list and the document, each asserted through the `brainstorm.call` it sends:
-// rename, texts with a reason, delete, park, the plan approval controls (architect switch, Approve / Withdraw approval),
-// answering an open question in the Decide inbox, a refusal shown on its own card, document or Decide row, and a refused
-// edit staying out of the other specifications' tabs, and the seq an editor saves on after a re-read under it.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -27,7 +23,6 @@ vi.stubGlobal("localStorage", {
 })
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
-// The published `brainstorm.get` sample, each item and node with the fields its case is about overridden.
 const SAMPLE = narrowBrainstorm(ANSWER_SAMPLES["brainstorm.get"])
 const [SAMPLE_IDEA] = SAMPLE.logs.idea.items
 const [SAMPLE_PLAN] = SAMPLE.logs.plan.items
@@ -98,8 +93,8 @@ function rewritten(idea: object, specification: object): Brainstorm {
 
 const clickIn = (scope: ReturnType<typeof within>, button: string) => fireEvent.click(scope.getByRole("button", { name: button }))
 
-// The three ways a record's text is edited. `reopen` clicks the editor open again where `open` left it, `reread` clicks an edit without an editor, whose re-read brings `sameField` or
-// `otherField` under the open editor; `reread.done` names the button that shows the answer arrived.
+// The three ways a record's text is edited. Clicking `reread` brings `sameField` or `otherField` under the open editor; `reread.done`
+// names the button that shows the answer arrived.
 const EDITORS = [
   {
     way: "the rename", label: "Rename",

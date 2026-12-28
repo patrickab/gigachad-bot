@@ -45,12 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileMountPicker`](#interface-FileMountPicker) | function | ×1 | ×1 | Pick a backend directory to add as file mount. | `src/frontend/features/navigation/FileMountPicker.tsx:47-197` |
-| [`splitPath`](#interface-splitPath) | function | ×0 | ×0 | The directory a typed path lists and the fragment after its last `/` that filters it: `~/git/gi` is `~/git/` and `gi`. | `src/frontend/features/navigation/FileMountPicker.tsx:26-31` |
+| [`FileMountPicker`](#interface-FileMountPicker) | function | ×1 | ×1 | Dialog that completes a typed path from the folders on the backend's disk. A typed git link goes to `onClone`, anything… | `src/frontend/features/navigation/FileMountPicker.tsx:40-185` |
+| [`splitPath`](#interface-splitPath) | function | ×0 | ×0 | `~/git/gi` as the directory `~/git/` and the fragment `gi`. | `src/frontend/features/navigation/FileMountPicker.tsx:26-31` |
 
 <a id="interface-FileMountPicker"></a>
 
-**`FileMountPicker`** · `src/frontend/features/navigation/FileMountPicker.tsx:47-197` · function · ×1 files · ×1 uses
+**`FileMountPicker`** · `src/frontend/features/navigation/FileMountPicker.tsx:40-185` · function · ×1 files · ×1 uses
 
 ```tsx
 export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
@@ -61,13 +61,7 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
 })
 ```
 
-Pick a backend directory to add as file mount.
-
-- Starts at the backend user's home, the list shows the folders of the typed path's last directory, fuzzy filtered by what follows its last `/`
-- Up/Down move the highlight, Tab completes it into the path and lists its folders, Enter completes it too while the typed fragment is no folder yet
-- Clicking a directory opens it, the up button opens its parent
-- Enter or "Add" adds the typed path
-- A pasted https or ssh git link is cloned instead, "Clone" replaces "Add"
+Dialog that completes a typed path from the folders on the backend's disk. A typed git link goes to `onClone`, anything else to `onConfirm`.
 
 <a id="interface-splitPath"></a>
 
@@ -77,4 +71,4 @@ Pick a backend directory to add as file mount.
 export function splitPath(text: string): { dir: string; fragment: string }
 ```
 
-The directory a typed path lists and the fragment after its last `/` that filters it: `~/git/gi` is `~/git/` and `gi`.
+`~/git/gi` as the directory `~/git/` and the fragment `gi`.

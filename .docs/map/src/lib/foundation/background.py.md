@@ -1,6 +1,6 @@
 # `src/lib/foundation/background.py`
 
-Periodic background work of the backend: how a job repeats, and how all jobs start and stop together.
+Periodic background work: how a job repeats, and how all jobs start and stop together.
 
 ## Directory
 
@@ -27,13 +27,13 @@ Periodic background work of the backend: how a job repeats, and how all jobs sta
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`repeat`](#interface-repeat) | function | ×3 | ×4 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
-| [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | The jobs that run for the backend's lifetime. | `src/lib/foundation/background.py:37-51` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/background.py:19` |
+| [`repeat`](#interface-repeat) | function | ×3 | ×4 | Run now and *every_seconds* after each run's end, until cancelled. | `src/lib/foundation/background.py:15-30` |
+| [`BackgroundJobs`](#interface-BackgroundJobs) | class | ×1 | ×2 | Coroutines that run until they are stopped together. | `src/lib/foundation/background.py:33-47` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/foundation/background.py:12` |
 
 <a id="interface-repeat"></a>
 
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×4 uses
+**`repeat`** · `src/lib/foundation/background.py:15-30` · function · ×3 files · ×4 uses
 
 ```python
 async def repeat(
@@ -41,21 +41,23 @@ async def repeat(
 ) -> None
 ```
 
-Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed.
+Run now and *every_seconds* after each run's end, until cancelled.
+
+A run that fails is logged with *failure_message*; the next one then comes after *retry_seconds*, if given.
 
 <a id="interface-BackgroundJobs"></a>
 
-**`BackgroundJobs`** · `src/lib/foundation/background.py:37-51` · class · ×1 files · ×2 uses
+**`BackgroundJobs`** · `src/lib/foundation/background.py:33-47` · class · ×1 files · ×2 uses
 
 ```python
 class BackgroundJobs
 ```
 
-The jobs that run for the backend's lifetime.
+Coroutines that run until they are stopped together.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/foundation/background.py:19` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/foundation/background.py:12` · constant · ×0 files · ×0 uses
 
 ```python
 log

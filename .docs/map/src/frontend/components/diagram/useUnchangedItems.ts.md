@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/useUnchangedItems.ts`
 
-Keeps cards and connections of a read-only diagram the same objects while their content is: a diagram rebuilds its…
+Keeps the cards and connections of a read-only diagram the same objects while their content is the same: React Flow…
 
 ## Directory
 
@@ -8,20 +8,34 @@ Keeps cards and connections of a read-only diagram the same objects while their 
 
 ## Imported by
 
+- [`src/frontend/features/factory/panel/FactoryGraphPage.tsx`](../../features/factory/panel/FactoryGraphPage.tsx.md)
+- [`src/frontend/features/factory/panel/decisionsByNodeId.ts`](../../features/factory/panel/decisionsByNodeId.ts.md)
 - [`src/frontend/features/factory/panel/planGraph/PlanGraphSurface.tsx`](../../features/factory/panel/planGraph/PlanGraphSurface.tsx.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](../../features/factory/panel/usePlanPages.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useUnchangedItems`](#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; the list itself too. | `src/frontend/components/diagram/useUnchangedItems.ts:48-51` |
+| [`useUnchangedValue`](#interface-useUnchangedValue) | function | ×3 | ×5 | The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object… | `src/frontend/components/diagram/useUnchangedItems.ts:54-57` |
+| [`useUnchangedItems`](#interface-useUnchangedItems) | function | ×1 | ×2 | The given items, as the objects of the render before where their content is the same; so too the list and the parts of… | `src/frontend/components/diagram/useUnchangedItems.ts:60-63` |
+
+<a id="interface-useUnchangedValue"></a>
+
+**`useUnchangedValue`** · `src/frontend/components/diagram/useUnchangedItems.ts:54-57` · function · ×3 files · ×5 uses
+
+```ts
+export function useUnchangedValue<T>(value: T): T
+```
+
+The value given in the render before while its content is the same, else the new one. Memoize `value`: each new object is compared in full.
 
 <a id="interface-useUnchangedItems"></a>
 
-**`useUnchangedItems`** · `src/frontend/components/diagram/useUnchangedItems.ts:48-51` · function · ×1 files · ×2 uses
+**`useUnchangedItems`** · `src/frontend/components/diagram/useUnchangedItems.ts:60-63` · function · ×1 files · ×2 uses
 
 ```ts
 export function useUnchangedItems<T extends Item>(items: T[]): T[]
 ```
 
-The given items, as the objects of the render before where their content is the same; the list itself too.
+The given items, as the objects of the render before where their content is the same; so too the list and the parts of a changed item.

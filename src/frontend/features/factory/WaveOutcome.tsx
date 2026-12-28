@@ -1,5 +1,4 @@
-// What happened to a wave as a whole on the board: its reviews, failed gate runs and merged range. Consumes the factory's
-// `WaveView` as the opened wave's detail has it (`waves.get`); a review's model is its launch's (`agent.model`), shown through `ReviewStep` like a task's.
+// What happened to a wave as a whole: its reviews, failed gate runs and merged range.
 "use client"
 
 import { Bot } from "lucide-react"
@@ -8,7 +7,7 @@ import { cn } from "@/lib/utils"
 import { KIND_CLASS, METER_CLASS, OUTPUT_CLASS, ReviewStep, reviewFailure, ROW_CLASS, SUMMARY_CLASS, Verdict, type ShownReview } from "./ReviewStep"
 import { ICON_BUTTON_CLASS } from "@/components/ui/controlClasses"
 
-/** A link to a Pi session: quiet until its row is hovered or it has focus. */
+/** Shows once its row, a `group`, is hovered or it has focus. */
 export function SessionButton({ label, sessionId, onOpenSession }: { label: string; sessionId: string; onOpenSession: (sessionId: string) => void }) {
   return (
     <button
@@ -23,20 +22,14 @@ export function SessionButton({ label, sessionId, onOpenSession }: { label: stri
 }
 
 function shownReview(review: FactoryWaveReview): ShownReview {
-  const ok = review.verdict === "approved"
-  return { ...review, model: review.agent.model, ok, outcome: review.verdict === "failed" ? reviewFailure(review.status) : review.verdict }
+  return { ...review, model: review.agent.model, isApproved: review.verdict === "approved", outcome: review.verdict === "failed" ? reviewFailure(review.status) : review.verdict }
 }
 
 const newestFirst = (left: FactoryWaveReview, right: FactoryWaveReview) => right.round - left.round || right.at.localeCompare(left.at)
 
-/** The short form of a commit. */
-const short = (sha: string) => sha.slice(0, 8)
+const shortCommit = (sha: string) => sha.slice(0, 8)
 
-/**
- * What happened to a wave as a whole, below its tasks: its reviews newest first (the newest one's findings open, a link
- * to the reviewer's session when its id is known), the gate runs that failed, the commit range that reached the target.
- * Nothing when none of them happened yet.
- */
+/** The wave's reviews, newest first, its failed gate runs and the merged commit range; nothing while there is none of them. */
 export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "reviews" | "gates" | "merge">; onOpenSession: (sessionId: string) => void }) {
   const reviews = [...wave.reviews].sort(newestFirst)
   const failedGates = wave.gates.filter((gate) => !gate.passed)
@@ -70,7 +63,7 @@ export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "
       {wave.merge && (
         <li className={ROW_CLASS}>
           <span className={KIND_CLASS}>merge</span>
-          <code aria-label="Merged range" className="min-w-0 flex-1 truncate font-mono text-ink-muted">{short(wave.merge.from)}..{short(wave.merge.to)}</code>
+          <code aria-label="Merged range" className="min-w-0 flex-1 truncate font-mono text-ink-muted">{shortCommit(wave.merge.from)}..{shortCommit(wave.merge.to)}</code>
         </li>
       )}
     </ul>

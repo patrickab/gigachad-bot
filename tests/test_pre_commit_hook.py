@@ -1,5 +1,3 @@
-""".githooks/pre-commit against a scratch repository whose API type generator is a fake."""
-
 from pathlib import Path
 import shutil
 import subprocess

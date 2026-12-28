@@ -50,14 +50,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProjectDashboard`](#interface-ProjectDashboard) | function | ×0 | ×0 | Kanban board for the project `slug`. Cards drag between columns, click to advance, right-click to go back. | `src/frontend/features/projects/ProjectDashboard.tsx:152-290` |
+| [`ProjectDashboard`](#interface-ProjectDashboard) | function | ×0 | ×0 |  | `src/frontend/features/projects/ProjectDashboard.tsx:147-282` |
 
 <a id="interface-ProjectDashboard"></a>
 
-**`ProjectDashboard`** · `src/frontend/features/projects/ProjectDashboard.tsx:152-290` · function · ×0 files · ×0 uses
+**`ProjectDashboard`** · `src/frontend/features/projects/ProjectDashboard.tsx:147-282` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ProjectDashboard({ slug, onClose }: { slug: string; onClose: () => void })
 ```
-
-Kanban board for the project `slug`. Cards drag between columns, click to advance, right-click to go back.

@@ -27,15 +27,15 @@ Connectors are MCP servers that agents can use; Pi packages are extensions for t
 | Name                                              | Description |
 | ------------------------------------------------- | --- |
 | [`AddConnector.tsx`](store/AddConnector.tsx.md)   | The Connectors tab's control beside the search field: installs an MCP server by its address. |
-| [`LibraryDetail.tsx`](store/LibraryDetail.tsx.md) | The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and… |
-| [`StoreDetail.tsx`](store/StoreDetail.tsx.md)     | Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what… |
+| [`LibraryDetail.tsx`](store/LibraryDetail.tsx.md) | The store's detail view of an agent, skill or connector: what it is and brings, with install, update and remove.… |
+| [`StoreDetail.tsx`](store/StoreDetail.tsx.md)     | Shared parts of a store tab's detail view, so all tabs look alike: the entry's header and the titled parts below it.… |
 | [`StoreTabView.tsx`](store/StoreTabView.tsx.md)   | One tab of the store window: a search row, the list of entries and the selected entry's details. |
 | [`StoreWindow.tsx`](store/StoreWindow.tsx.md)     | The store's window: everything that can be browsed and installed, each kind in a tab. |
-| [`defineStoreTab.ts`](store/defineStoreTab.ts.md) | What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry. |
-| [`libraryItems.ts`](store/libraryItems.ts.md)     | The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and… |
-| [`libraryTabs.tsx`](store/libraryTabs.tsx.md)     | The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data. |
-| [`piPackages.tsx`](store/piPackages.tsx.md)       | The store's tab of Pi packages: npm packages with the `pi-package` keyword (what pi.dev/packages lists), with the… |
-| [`storeTabs.ts`](store/storeTabs.ts.md)           | The tabs of the store window, in the order shown: a new kind of thing to install is one entry here. Loads with the… |
+| [`defineStoreTab.ts`](store/defineStoreTab.ts.md) | What a tab of the store window provides: a catalogue to search and a view of one entry. `Detail` and `compare` get the… |
+| [`libraryItems.ts`](store/libraryItems.ts.md)     | Details of agents, skills and connectors, and the installs, updates and removals under way. Both outlive the view: an… |
+| [`libraryTabs.tsx`](store/libraryTabs.tsx.md)     | The store's tabs Agents, Skills and Connectors, which share one search and detail view. |
+| [`piPackages.tsx`](store/piPackages.tsx.md)       | The store's tab of Pi packages: npm packages with the `pi-package` keyword, with the commands to try and install one.… |
+| [`storeTabs.ts`](store/storeTabs.ts.md)           | The tabs of the store window, in the order shown. |
 | [`useCatalogue.ts`](store/useCatalogue.ts.md)     | Loads the pages of a store tab's search and repeats them after something changed. |
 
 ## Imports from
@@ -45,6 +45,7 @@ Connectors are MCP servers that agents can use; Pi packages are extensions for t
 - [`src/frontend/hooks/`](../hooks.md)
 - [`src/frontend/lib/`](../lib.md)
 - [`src/frontend/lib/client/`](../lib/client.md)
+- [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
 ## Imported by
 

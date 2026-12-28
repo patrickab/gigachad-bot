@@ -33,14 +33,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectorLogins`](#interface-ConnectorLogins) | type | ×1 | ×1 | Where a harness keeps the logins of connectors; one per connector name and connection. | `packages/harness-bridge/src/connectors/connectorLogins.ts:9-16` |
+| [`ConnectorLogins`](#interface-ConnectorLogins) | type | ×1 | ×1 | One login per connector name and connection. | `packages/harness-bridge/src/connectors/connectorLogins.ts:6-16` |
 
 <a id="interface-ConnectorLogins"></a>
 
-**`ConnectorLogins`** · `packages/harness-bridge/src/connectors/connectorLogins.ts:9-16` · type · ×1 files · ×1 uses
+**`ConnectorLogins`** · `packages/harness-bridge/src/connectors/connectorLogins.ts:6-16` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConnectorLogins
 ```
 
-Where a harness keeps the logins of connectors; one per connector name and connection.
+One login per connector name and connection.

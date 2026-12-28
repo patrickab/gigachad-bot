@@ -1,15 +1,7 @@
 """The user's selections, kept the same on every host of the network: settings, model catalog and defaults, system prompts.
 
-- Consumes `users.settings`, the documents under `model/` and `prompt/` and the hosts of `lib.machine_sync.machines`; provides
-  `receive` for `POST /api/settings/sync` and the background job `sync_forever(pool)`
-- One exchange serves both directions: a host sends all it has, the other keeps what is newer and answers with what it has newer
-- The newest change of a name wins, a removal included. The stores know nothing of this: `take_stock` compares the values with
-  the digests of the last look (`setting_changes`) and dates what differs
-- A new host fills itself with shipped defaults. They are dated to 1970, so they never win over a choice of the user. So are
-  the settings a host has at its first look: nobody knows when they were chosen, any later change wins over them
-- Looks and exchanges of one user run one at a time (`_lock`), whichever worker or request does them
-- Names or values this version does not know are left alone, so hosts may run different versions
-- Keys, logins, mounted folders and everything per device stay on their host
+The newest change of each wins, a removal included, and shipped defaults never win over a choice of the user. What this
+version does not know is left alone, so hosts may run different versions.
 """
 
 from __future__ import annotations
@@ -67,7 +59,7 @@ _PROVIDERS = f"{MODEL}/{MODEL_PROVIDERS_FILE}"
 _DEFAULTS = f"{MODEL}/{MODEL_DEFAULTS_FILE}"
 _MODEL_KEYS = (_PROVIDERS, _DEFAULTS, f"{MODEL}/{MODEL_TAB_ORDER_FILE}")
 
-# Dates of what nobody changed since it was seeded, each winning over the one before
+# Dates of what nobody is known to have chosen, each winning over the one before
 _SHIPPED = datetime(1970, 1, 1, tzinfo=UTC)
 _SHIPPED_REMOVED = _SHIPPED + timedelta(seconds=1)
 _SEEDED_OTHERWISE = _SHIPPED + timedelta(seconds=2)
@@ -117,7 +109,7 @@ def _shipped_documents() -> dict[str, str]:
 
 
 def _lock(connection: Connection, user_id: UUID) -> None:
-    """Hold the user's looks and exchanges of every worker off until the transaction ends."""
+    """Hold every other look and exchange of the user off until the transaction ends."""
     connection.execute("SELECT pg_advisory_xact_lock(hashtextextended(%s, 0))", (f"settings-sync {user_id}",))
 
 
@@ -152,10 +144,8 @@ def take_stock(pool: ConnectionPool, user_id: UUID) -> dict[str, _Held]:
         def hold(name: str, value: object, first_seen: datetime, changed: datetime, revision: Revision = ABSENT) -> None:
             digest, date = seen.get(name, (None, first_seen))
             if name in seen and digest != _digest(value):
-                # The store resets defaults that do not fit this version by itself: no choice of the user
-                is_reset = name == _DEFAULTS and value == shipped[_DEFAULTS]
                 # Above the replaced value's date, which another host's clock may have set ahead of this one's
-                date = _SHIPPED if is_reset else max(changed, date + timedelta(microseconds=1))
+                date = max(changed, date + timedelta(microseconds=1))
             stock[name] = _Held(SettingChange(value=value, changed_at=date), revision)
 
         for name, value in settings.items():
@@ -223,7 +213,7 @@ def _is_known(name: str, value: object) -> bool:
 
 
 def _apply(pool: ConnectionPool, user_id: UUID, stock: dict[str, _Held], incoming: Changes) -> None:
-    """Take over each incoming change newer than what *stock* holds. One the user changed meanwhile is left for the next exchange."""
+    """Take over what is newer than *stock*, except what the user changed since *stock* was taken."""
     store = PostgresDataStore(UserScope(pool, user_id))
     for name, change in incoming.items():
         held = stock.get(name)
@@ -291,7 +281,7 @@ def receive(pool: ConnectionPool, user_id: UUID, incoming: Changes) -> Changes:
 
 
 _last_failures: dict[str, str] = {}
-"""The message of each host whose last exchange failed."""
+"""The error message by host whose last exchange failed."""
 
 
 async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UUID, address: str, stock: dict[str, _Held]) -> None:
@@ -313,8 +303,6 @@ async def _exchange(client: httpx.AsyncClient, pool: ConnectionPool, user_id: UU
 
 
 class _Sync:
-    """The looks of one job, with what each remembers for the next."""
-
     def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool) -> None:
         self._client = client
         self._pool = pool
@@ -340,7 +328,7 @@ class _Sync:
 
 
 async def sync_forever(pool: ConnectionPool) -> None:
-    """Keep the settings in step with the other hosts. Production only: they are its peers."""
+    """Keep the settings in step with the other hosts. Production only: the other hosts are its peers."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
         await background.repeat(
             _Sync(client, pool).look,

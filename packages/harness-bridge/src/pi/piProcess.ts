@@ -1,33 +1,5 @@
-// One Pi process in RPC mode (`pi --mode rpc`): LF-delimited JSON commands on its stdin, responses and events on its
-// stdout (contract `pi-facts`, "RPC").
-// - `request` sends a command with an id and resolves with the response's `data`; a response with `success: false`
-//   rejects with Pi's error text. A process that exits rejects every open request; one sent after it exited rejects
-//   at once
-// - `send` writes one record as it is, for records Pi answers with none (`extension_ui_response`)
-// - Every record without a matching response id is an event, handed to the listeners in stdout order
-// - The process runs in its own process group: `close` ends stdin (Pi's orderly shutdown), then after a grace period
-//   SIGTERM and SIGKILL to the whole group, so tools Pi started go with it
-// - A read-only session's process is bwrap with Pi as its child in the same group (`launch.ts`): it exits with Pi. One
-//   killed by a signal leaves its Pi running, writing a session the service holds for closed, so the rest of the group
-//   is killed then
-// - `exited` resolves once the process exited and every record it wrote was handed on: the child's `exit` can come
-//   before its stdout is read to the end, so stdout's close is awaited, at most `STDOUT_DRAIN_MS`, since a grandchild
-//   that inherited stdout may keep it open for good. Open requests are rejected only then, so a response already
-//   written still arrives
-// - stderr goes to the service's own stderr (its log)
-// - Resource usage: each process starts in a systemd scope of its own (`systemd-run`, which execs it, so pid and
-//   process group stay), whose control group counts it and all it starts, except what moves to a unit of its own. The
-//   scope lies in the launch's slice, else in the starter's. Only a starter under the user's service manager can do that; else, or when
-//   `systemd-run` or `systemctl` fails, the process starts plainly and its figures are null.
-//   Trap: the scope takes the process out of the starter's unit, so limits set on that unit (not its slice) miss it,
-//   and so does its end. The unit's `KillMode` says what that end must do:
-//   - `process`, `none`: the scope has no tie to the unit, whose stop or restart ends neither service nor Pi
-//   - `control-group`, `mixed`: the scope is `BindsTo` the unit (stop, kill, crash). A restart reaches no scope, so
-//     the starter also kills the scope's control group when it exits
-// - Performance records (`perf`): a session's process records how long it takes to run and then to answer its first
-//   command, each once (`StartPhases`); one without a session, as the model lister's, records nothing
-// Started by the service's live sessions (`service/liveSession.ts`) and the model lister (`service/models.ts`) from a
-// launch of `launch.ts`.
+// Runs one Pi process in RPC mode: sends it commands, hands on its events and ends it with everything it started.
+// Where the user's service manager allows it, the process gets a control group of its own that counts its usage.
 import { spawn, type ChildProcess } from "node:child_process";
 import { readFileSync, writeFileSync } from "node:fs";
 import { basename, dirname, join } from "node:path";
@@ -38,13 +10,13 @@ import { currentTrace, record, type Outcome } from "perf";
 import type { PiLaunch } from "./launch";
 import { LineSplitter } from "./wire/protocol";
 
-/** A record Pi writes on stdout: an event, or a response to a command. */
+/** An event, or a command and its response. */
 export type PiRecord = { type: string; [field: string]: unknown };
 
 const SHUTDOWN_GRACE_MS = 1000;
-/** How long stdout is still read after the process exited, for the records it wrote before. */
 const STDOUT_DRAIN_MS = 500;
 const SYSTEMD_TIMEOUT_MS = 5000;
+// A scope leaves the starter's unit, whose limits and end then miss it: the unit's `KillMode` says what its end does.
 const KILL_MODES_ENDING_THE_GROUP = ["control-group", "mixed"];
 const KILL_MODES_SPARING_THE_GROUP = ["process", "none"];
 const CONTROL_GROUP_ROOT = "/sys/fs/cgroup";
@@ -52,7 +24,7 @@ const MICROSECONDS_PER_MS = 1000;
 
 type PendingRequest = { resolve(data: unknown): void; reject(error: Error): void };
 
-/** Records the phases of a session's process start as they end, under the trace that started it. */
+/** Times how long a session's process takes to run, then to answer its first command. */
 class StartPhases {
   private openPhase: "process_spawn" | "agent_ready" | null = "process_spawn";
   private phaseStartedAt = performance.now();
@@ -87,10 +59,7 @@ class StartPhases {
 }
 
 export class PiProcess {
-  /**
-   * Resolves with the exit code (`null` when a signal ended it) once the process is gone and every record it wrote
-   * was handed on.
-   */
+  /** Resolves once the process is gone and its records were handed on; `null`: a signal ended it. */
   readonly exited: Promise<number | null>;
   private readonly child: ChildProcess;
   private readonly pendingRequests = new Map<string, PendingRequest>();
@@ -100,7 +69,6 @@ export class PiProcess {
   private isClosing = false;
   private readonly startPhases: StartPhases;
   private readonly startedAt = new Date().toISOString();
-  /** The unit of the process's own control group; `null` when it has none. */
   private readonly scopeUnit: string | null;
 
   private constructor(plainLaunch: PiLaunch, session?: SessionId) {
@@ -131,7 +99,9 @@ export class PiProcess {
       });
       this.child.once("exit", async (code, signal) => {
         this.hasExited = true;
+        // A killed bwrap leaves its Pi running in the group, writing a session held to be closed.
         if (signal !== null) this.signalGroup("SIGKILL");
+        // `exit` can come before stdout is read, and a grandchild may hold stdout open for good.
         await Promise.race([stdoutClosed, Bun.sleep(STDOUT_DRAIN_MS)]);
         stdout.destroy();
         this.finish();
@@ -140,7 +110,7 @@ export class PiProcess {
     });
   }
 
-  /** `session`: the session the process runs, named in its performance records. */
+  /** `session` is named in the process's performance records; without one it records none. */
   static start(launch: PiLaunch, session?: SessionId): PiProcess {
     return new PiProcess(launch, session);
   }
@@ -153,7 +123,7 @@ export class PiProcess {
     return !this.hasExited;
   }
 
-  /** What the process and all it started used; `null` once it exited. */
+  /** Covers all the process started; `null` once it exited, `null` figures without a control group. */
   resourceUsage(): ResourceUsage | null {
     if (this.hasExited) return null;
     const group = this.ownControlGroup();
@@ -174,14 +144,14 @@ export class PiProcess {
     };
   }
 
-  /** The directory of the process's own control group; `null` without one, also before `systemd-run` moved it there. */
+  /** `null` without one, also before `systemd-run` moved the process there. */
   private ownControlGroup(): string | null {
     const group = controlGroupOf(this.child.pid ?? "self");
     const isOwnScope = group !== null && basename(group) === this.scopeUnit;
     return isOwnScope ? group : null;
   }
 
-  /** Sends `command` (its `type` and fields) and answers the response's `data`. */
+  /** Answers the response's `data`; rejects when Pi refuses the command or the process exits. */
   request<Data = unknown>(command: PiRecord): Promise<Data> {
     if (this.hasExited) return Promise.reject(new Error(`The Pi process has exited; ${command.type} was not sent`));
     const id = `harness-bridge-${this.nextRequestId++}`;
@@ -191,18 +161,17 @@ export class PiProcess {
     });
   }
 
-  /** Writes `record` as it is, without an id and without awaiting a response; dropped once the process exited. */
+  /** For records Pi does not answer; dropped once the process exited. */
   send(record: PiRecord): void {
     if (this.hasExited) return;
     this.child.stdin!.write(`${JSON.stringify(record)}\n`);
   }
 
-  /** Hands every later event to `listener`, in the order Pi wrote them. */
   onEvent(listener: (event: PiRecord) => void): void {
     this.eventListeners.push(listener);
   }
 
-  /** Ends the process and its group: stdin EOF first, then SIGTERM after a grace period, then SIGKILL. */
+  /** Asks Pi to shut down, then signals its whole process group. */
   async close(): Promise<void> {
     if (this.hasExited) {
       await this.exited;
@@ -249,26 +218,30 @@ export class PiProcess {
   }
 
   private signalGroup(signal: NodeJS.Signals): void {
-    if (this.child.pid === undefined) return;
-    try {
-      process.kill(-this.child.pid, signal);
-    } catch {
-      // The group is already gone.
-    }
+    if (this.child.pid !== undefined) signalProcessGroup(this.child.pid, signal);
   }
 }
 
-/** The unit this process lies in, as far as the scopes it starts depend on it. */
+/** A group already gone is ignored; any other failure is only logged. */
+export function signalProcessGroup(pid: number, signal: NodeJS.Signals): void {
+  try {
+    process.kill(-pid, signal);
+  } catch (error) {
+    if ((error as NodeJS.ErrnoException).code === "ESRCH") return;
+    console.error(`Process group ${pid} could not be sent ${signal}:`, error);
+  }
+}
+
+/** The unit this process lies in. */
 type Starter = { unit: string; sliceGroup: string; userManagerGroup: string; isEndedWithItsGroup: boolean };
 
-/** `null` when no scope can be started here; asked once, by the first launch. */
+/** `null`: no scope can be started here. `undefined`: not asked yet. */
 let starter: Starter | null | undefined;
 
-/** The control groups of the scopes that must not outlive this process. */
+// `BindsTo` covers a stop or crash of the unit, but a restart reaches no scope.
 const groupsEndingWithThisProcess: string[] = [];
 process.on("exit", () => groupsEndingWithThisProcess.forEach(killControlGroup));
 
-/** `launch` run in a scope of its own where this process can start one, else as it is. */
 function inOwnScope(launch: PiLaunch): { launch: PiLaunch; scopeUnit: string | null } {
   if (starter === undefined) starter = findStarter(launch);
   if (starter === null) return { launch, scopeUnit: null };
@@ -296,7 +269,7 @@ function findStarter({ cwd, env }: PiLaunch): Starter | null {
   return runSystemd(probe) === null ? null : found;
 }
 
-/** The control group of `slice`: systemd nests `a-b.slice` in `a.slice`, below the user manager's group. */
+// systemd nests `a-b.slice` in `a.slice`, below the user manager's group.
 function namedSliceGroup(slice: string, { userManagerGroup }: Starter): string {
   const parts = slice.replace(/\.slice$/, "").split("-");
   const nestedSlices = parts.map((_, depth) => `${parts.slice(0, depth + 1).join("-")}.slice`);
@@ -309,6 +282,7 @@ function newScopeUnit(): string {
 
 function scopedLaunch(launch: PiLaunch, scopeUnit: string, { unit, isEndedWithItsGroup }: Starter): PiLaunch {
   const endedWithStarter = isEndedWithItsGroup ? [`--property=BindsTo=${unit}`] : [];
+  // `--scope` execs the command, so pid and process group stay the child's.
   // Without `--expand-environment=no` systemd-run rewrites `$$` and `${NAME}` in Pi's arguments.
   const slice = launch.slice === undefined ? "--slice-inherit" : `--slice=${launch.slice}`;
   const options = ["--user", "--scope", "--quiet", "--collect", slice, "--expand-environment=no"];
@@ -321,12 +295,12 @@ function scopedLaunch(launch: PiLaunch, scopeUnit: string, { unit, isEndedWithIt
   };
 }
 
-/** `env` with where systemd's tools find the user manager; a bare environment lacks it. */
+// A bare environment lacks where systemd's tools find the user manager.
 function userManagerEnv(env: PiLaunch["env"]): PiLaunch["env"] {
   return { XDG_RUNTIME_DIR: `/run/user/${process.getuid?.()}`, ...env };
 }
 
-/** The trimmed stdout of a systemd tool; `null` when it fails. */
+/** The trimmed stdout; `null` when the command fails. */
 function runSystemd({ command, args, env }: PiLaunch): string | null {
   try {
     const result = Bun.spawnSync([command, ...args], { env, stderr: "inherit", timeout: SYSTEMD_TIMEOUT_MS });
@@ -337,22 +311,24 @@ function runSystemd({ command, args, env }: PiLaunch): string | null {
   }
 }
 
+/** A group already gone is ignored; any other failure is only logged. */
 function killControlGroup(group: string): void {
   try {
     writeFileSync(join(group, "cgroup.kill"), "1");
   } catch (error) {
     // ENOENT: the scope emptied and systemd removed it.
-    if ((error as NodeJS.ErrnoException).code !== "ENOENT") throw error;
+    if ((error as NodeJS.ErrnoException).code === "ENOENT") return;
+    console.error(`Control group ${group} could not be killed:`, error);
   }
 }
 
-/** The control group directory of the process `pid`; `null` without cgroup v2 or once it is gone. */
+/** `null` without cgroup v2 or once the process is gone. */
 function controlGroupOf(pid: number | "self"): string | null {
   const path = readText(`/proc/${pid}/cgroup`)?.match(/^0::(\/.*)$/m)?.[1];
   return path === undefined ? null : join(CONTROL_GROUP_ROOT, path);
 }
 
-/** The number `pattern` captures in `file`; `null` when the file (a controller not enabled) or the number is missing. */
+/** `null` when the file (its controller not enabled) or the number is missing. */
 function readFigure(file: string, pattern: RegExp): number | null {
   const captured = readText(file)?.match(pattern)?.[1];
   return captured === undefined ? null : Number(captured);

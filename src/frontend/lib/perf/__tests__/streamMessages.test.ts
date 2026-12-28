@@ -1,4 +1,3 @@
-// What the records say about the messages the data layer received.
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 
 const WINDOW_MS = 60_000

@@ -1,9 +1,3 @@
-"""A login without host access can always chat: the real app and database, with only the model gateway faked.
-
-Each request is one the page of such a login makes. The gateway fake answers for `SERVED` and refuses every other model, as
-genai-host does.
-"""
-
 from collections.abc import AsyncIterator
 from typing import Any
 
@@ -29,6 +23,8 @@ GUEST = {"Tailscale-User-Login": "guest@example.test", "Origin": "http://localho
 
 @pytest.fixture
 def guest(monkeypatch, postgres_pool, clean_database) -> TestClient:
+    """A login without host access on the real app and database. As genai-host does, the faked gateway refuses unserved models."""
+
     async def answer(model: str, *_: Any, **__: Any) -> AsyncIterator[str]:
         if model != SERVED_SELECTOR:
             raise completions.ModelNotServed(f"Model {model or '<none>'} is not served by the gateway.")
@@ -39,7 +35,6 @@ def guest(monkeypatch, postgres_pool, clean_database) -> TestClient:
     monkeypatch.setattr(completions, "stream_text", answer)
     monkeypatch.setattr(pi_models, "served_ladders", lambda: {SERVED: []})
     monkeypatch.setattr(ollama_models, "sync_pi_provider", list)
-    # Without the lifespan: chatting needs none of its background work.
     return TestClient(app, base_url="http://localhost", headers=GUEST)
 
 

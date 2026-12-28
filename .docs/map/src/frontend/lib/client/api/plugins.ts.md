@@ -29,15 +29,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PluginEntry`](#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:6` |
-| [`callPluginAction`](#interface-callPluginAction) | function | ×1 | ×1 | The JSON result of `action`; starts the plugin's server when it is not running. | `src/frontend/lib/client/api/plugins.ts:19-22` |
-| [`listPlugins`](#interface-listPlugins) | function | ×1 | ×1 | The plugins of every project that has one, by project slug. | `src/frontend/lib/client/api/plugins.ts:10-12` |
-| [`loadPluginPage`](#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:14-16` |
-| [`PluginPage`](#interface-PluginPage) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/plugins.ts:7` |
+| [`PluginEntry`](#interface-PluginEntry) | type | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:5` |
+| [`callPluginAction`](#interface-callPluginAction) | function | ×1 | ×1 | The JSON result of `action`; a failure rejects with an `ApiError` that carries the plugin's message. | `src/frontend/lib/client/api/plugins.ts:18-21` |
+| [`listPlugins`](#interface-listPlugins) | function | ×1 | ×1 | The plugins of every project that has one, by project slug. | `src/frontend/lib/client/api/plugins.ts:9-11` |
+| [`loadPluginPage`](#interface-loadPluginPage) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/plugins.ts:13-15` |
+| [`PluginPage`](#interface-PluginPage) | type | ×0 | ×0 |  | `src/frontend/lib/client/api/plugins.ts:6` |
 
 <a id="interface-PluginEntry"></a>
 
-**`PluginEntry`** · `src/frontend/lib/client/api/plugins.ts:6` · type · ×1 files · ×1 uses
+**`PluginEntry`** · `src/frontend/lib/client/api/plugins.ts:5` · type · ×1 files · ×1 uses
 
 ```ts
 export type PluginEntry
@@ -45,17 +45,17 @@ export type PluginEntry
 
 <a id="interface-callPluginAction"></a>
 
-**`callPluginAction`** · `src/frontend/lib/client/api/plugins.ts:19-22` · function · ×1 files · ×1 uses
+**`callPluginAction`** · `src/frontend/lib/client/api/plugins.ts:18-21` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callPluginAction(slug: string, name: string, action: string, input: Record<string, unknown> = {}): Promise<unknown>
 ```
 
-The JSON result of `action`; starts the plugin's server when it is not running.
+The JSON result of `action`; a failure rejects with an `ApiError` that carries the plugin's message.
 
 <a id="interface-listPlugins"></a>
 
-**`listPlugins`** · `src/frontend/lib/client/api/plugins.ts:10-12` · function · ×1 files · ×1 uses
+**`listPlugins`** · `src/frontend/lib/client/api/plugins.ts:9-11` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listPlugins(signal?: AbortSignal): Promise<Record<string, PluginEntry[]>>
@@ -65,7 +65,7 @@ The plugins of every project that has one, by project slug.
 
 <a id="interface-loadPluginPage"></a>
 
-**`loadPluginPage`** · `src/frontend/lib/client/api/plugins.ts:14-16` · function · ×1 files · ×1 uses
+**`loadPluginPage`** · `src/frontend/lib/client/api/plugins.ts:13-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function loadPluginPage(slug: string, name: string, signal?: AbortSignal): Promise<PluginPage>
@@ -73,7 +73,7 @@ export function loadPluginPage(slug: string, name: string, signal?: AbortSignal)
 
 <a id="interface-PluginPage"></a>
 
-**`PluginPage`** · `src/frontend/lib/client/api/plugins.ts:7` · type · ×0 files · ×0 uses
+**`PluginPage`** · `src/frontend/lib/client/api/plugins.ts:6` · type · ×0 files · ×0 uses
 
 ```ts
 export type PluginPage

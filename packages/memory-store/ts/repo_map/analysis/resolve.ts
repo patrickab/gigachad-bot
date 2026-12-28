@@ -55,6 +55,7 @@ function withSubmodulesSplit(
       names: [],
       binding: null,
       handsOn: extracted.handsOn,
+      isTypeOnly: extracted.isTypeOnly,
       handedOn: handedOn ? [{ name: null, exportedName: local, line }] : [],
     });
     return false;
@@ -76,6 +77,7 @@ function importRecord(extracted: ExtractedImport, path: string, target: string |
     wholeModule: extracted.names.length === 0 || extracted.binding !== null,
   };
   if (extracted.memberUses !== undefined) record.memberUses = extracted.memberUses;
+  if (extracted.isTypeOnly) record.isTypeOnly = true;
   return record;
 }
 

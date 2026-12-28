@@ -39,26 +39,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDetachDrag`](#interface-useDetachDrag) | function | ×4 | ×6 | The press handler of a handle that takes a view out of its place; `onDetach` opens its window at the given place once… | `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` |
-| [`freeDrag`](#interface-freeDrag) | constant | ×1 | ×3 |  | `src/frontend/components/ui/snap-view/detachDrag.ts:29` |
-| [`FreeDrag`](#interface-FreeDrag) | interface | ×0 | ×0 | A view that popped free and is still held. | `src/frontend/components/ui/snap-view/detachDrag.ts:18-27` |
+| [`useDetachDrag`](#interface-useDetachDrag) | function | ×4 | ×6 | The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at… | `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` |
+| [`freeDrag`](#interface-freeDrag) | constant | ×1 | ×3 |  | `src/frontend/components/ui/snap-view/detachDrag.ts:26` |
+| [`FreeDrag`](#interface-FreeDrag) | interface | ×0 | ×0 | A view that popped free and is still held; the window that opens for it carries the drag on. | `src/frontend/components/ui/snap-view/detachDrag.ts:16-24` |
 
 <a id="interface-useDetachDrag"></a>
 
-**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:79-124` · function · ×4 files · ×6 uses
+**`useDetachDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:76-121` · function · ×4 files · ×6 uses
 
 ```ts
 export function useDetachDrag({ subject, id }: { subject: string; id?: string }, onDetach: (rect: SnapRect) => string | null | Promise<string | null>): (event: ReactPointerEvent<HTMLElement>) => void
 ```
 
-The press handler of a handle that takes a view out of its place; `onDetach` opens its window at the given place once it popped free, and answers the view's id or null.
+The press handler of a handle that takes a view out of its place. Once it popped free, `onDetach` opens its window at the given place and answers the view's id, null when nothing opened.
 
-- `id` is the open view's, undefined for one that shows only in a tab of its own
-- Unmounting or another `subject` (what the handle takes out was deleted or renamed elsewhere) before that ends the drag without detaching
+- `id` is the open view's, undefined for one that is not open yet
+- `subject` names what the handle takes out: another one, or unmounting, ends the drag before that
 
 <a id="interface-freeDrag"></a>
 
-**`freeDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:29` · constant · ×1 files · ×3 uses
+**`freeDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:26` · constant · ×1 files · ×3 uses
 
 ```ts
 export const freeDrag
@@ -66,10 +66,10 @@ export const freeDrag
 
 <a id="interface-FreeDrag"></a>
 
-**`FreeDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:18-27` · interface · ×0 files · ×0 uses
+**`FreeDrag`** · `src/frontend/components/ui/snap-view/detachDrag.ts:16-24` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FreeDrag
 ```
 
-A view that popped free and is still held.
+A view that popped free and is still held; the window that opens for it carries the drag on.

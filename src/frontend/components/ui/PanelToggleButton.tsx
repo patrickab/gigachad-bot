@@ -1,3 +1,4 @@
+// Icon button that opens and closes the panel on one side.
 import { PanelLeft, PanelLeftClose, PanelRight, PanelRightClose } from "lucide-react"
 
 const ICONS = {
@@ -5,7 +6,6 @@ const ICONS = {
   right: { open: PanelRightClose, closed: PanelRight },
 }
 
-/** Icon button toggling the panel on `side`: its close icon while `open`, its open icon otherwise. */
 export function PanelToggleButton({ open, onClick, openLabel, closeLabel, side = "right" }: {
   open: boolean
   onClick: () => void

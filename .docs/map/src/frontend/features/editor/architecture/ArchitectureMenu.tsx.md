@@ -37,29 +37,29 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureButton`](#interface-ArchitectureButton) | function | ×4 | ×10 | A button with a visible label; `iconOnly` keeps the label for assistive tech alone. Stays filled while pressed… | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:78-93` |
-| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×2 | ×4 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:50-63` |
-| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×2 | ×8 | One row of an `ArchitectureMenu`. With `checked` it is one choice of several, ticked while it is the current one. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:66-75` |
+| [`ArchitectureButton`](#interface-ArchitectureButton) | function | ×4 | ×10 | A button with a visible label; `iconOnly` keeps the label for assistive tech alone. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:76-91` |
+| [`ArchitectureMenu`](#interface-ArchitectureMenu) | function | ×2 | ×4 | A trigger button and the popover menu under it, closed by an outside press or Escape. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:48-61` |
+| [`ArchitectureMenuItem`](#interface-ArchitectureMenuItem) | function | ×2 | ×8 | One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several. | `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:64-73` |
 
 <a id="interface-ArchitectureButton"></a>
 
-**`ArchitectureButton`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:78-93` · function · ×4 files · ×10 uses
+**`ArchitectureButton`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:76-91` · function · ×4 files · ×10 uses
 
 ```tsx
 export function ArchitectureButton({ icon: Icon, label, iconOnly = false, raised = false, className, ...props }: Omit<ButtonProps, "children"> & {
   icon?: LucideIcon
   label: string
   iconOnly?: boolean
-  /** Bordered, for a button that stands alone; quiet otherwise. */
+  /** Bordered, for a button that stands alone. */
   raised?: boolean
 })
 ```
 
-A button with a visible label; `iconOnly` keeps the label for assistive tech alone. Stays filled while pressed (`aria-pressed`) or expanded.
+A button with a visible label; `iconOnly` keeps the label for assistive tech alone.
 
 <a id="interface-ArchitectureMenu"></a>
 
-**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:50-63` · function · ×2 files · ×4 uses
+**`ArchitectureMenu`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:48-61` · function · ×2 files · ×4 uses
 
 ```tsx
 export function ArchitectureMenu({ label, trigger, align, className, children }: {
@@ -76,10 +76,10 @@ A trigger button and the popover menu under it, closed by an outside press or Es
 
 <a id="interface-ArchitectureMenuItem"></a>
 
-**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:66-75` · function · ×2 files · ×8 uses
+**`ArchitectureMenuItem`** · `src/frontend/features/editor/architecture/ArchitectureMenu.tsx:64-73` · function · ×2 files · ×8 uses
 
 ```tsx
 export function ArchitectureMenuItem({ checked, className, children, ...props }: ButtonProps & { checked?: boolean })
 ```
 
-One row of an `ArchitectureMenu`. With `checked` it is one choice of several, ticked while it is the current one.
+One row of an `ArchitectureMenu`. Given `checked`, it is one choice of several.

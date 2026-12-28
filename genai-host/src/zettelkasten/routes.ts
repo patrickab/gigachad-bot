@@ -1,11 +1,5 @@
-// The app's routes to the zettelkasten (`store.ts`), behind the full token by `server.ts`.
-// - `GET /zettelkasten/notes?query=` -> the notes, all of them without a query; `GET /zettelkasten/note?name=` -> one with its text
-// - `POST /zettelkasten/read {name}` marks it as read, `POST /zettelkasten/delete {name}` deletes it, both -> `{ok: true}`
-// - `POST /zettelkasten/edit {name, source, replaced}` replaces its whole file, `replaced` being the `source` it was read with
-// - `POST /zettelkasten/move {name, folder}` moves it, "" for unsorted
-// - `POST /zettelkasten/images {name, data}` stores a PNG (base64) -> `{reference}`, its Markdown; `GET /zettelkasten/image?name=` -> `{data}`
-// - `GET /zettelkasten/folders` -> their names; `POST /zettelkasten/folders/create {folder}`, `/rename {folder, to}`, `/delete {folder}`
-// - A `ZettelkastenError` answers `{code, message}`; any other error propagates (500)
+// The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and images.
+// A refusal of the store answers `{code, message}`, any other error is thrown.
 import { asRecord } from "../json.ts";
 import {
   createFolder, deleteFolder, deleteNote, editNote, listFolders, listNotes, markRead, moveNote, readImage, readNote, renameFolder, saveImage, searchNotes, ZettelkastenError,

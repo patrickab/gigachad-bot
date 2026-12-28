@@ -1,5 +1,4 @@
-// The setup form of a repository over the page: at the first session of a repository without a `factory.yaml`, and from the note of a
-// session that got no worktree.
+// A repository's `factory.yaml` setup form in a window over the page.
 "use client"
 
 import { Settings2 } from "lucide-react"
@@ -10,10 +9,9 @@ import { FactorySetupForm } from "./FactorySetupForm"
 interface FactorySetupDialogProps {
   repo: string
   open: boolean
-  /** Escape or a click beside the dialog. */
   onClose: () => void
   onSaved: () => void
-  /** Label and action of the quiet button, Cancel without one. */
+  /** The quiet button; Cancel when left out. */
   dismiss?: { label: string; run: () => void }
 }
 

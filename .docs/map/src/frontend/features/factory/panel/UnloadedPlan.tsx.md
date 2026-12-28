@@ -35,36 +35,32 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 | Loads the ended plan `planId` and stands for what hangs under it until that is there. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` |
-| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 | The ended plans that are not loaded, by id, and what loads one. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` |
-| [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | Loads the ended plans `planIds`; `failures` tells by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:24-45` |
+| [`UnloadedPlan`](#interface-UnloadedPlan) | function | ×3 | ×4 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:43-56` |
+| [`UnloadedPlans`](#interface-UnloadedPlans) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/UnloadedPlan.tsx:12-15` |
+| [`usePlanLoads`](#interface-usePlanLoads) | function | ×1 | ×1 | `failures` holds by plan id why a load failed, until `retry` or another set of ids. | `src/frontend/features/factory/panel/UnloadedPlan.tsx:20-41` |
 
 <a id="interface-UnloadedPlan"></a>
 
-**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:48-61` · function · ×3 files · ×4 uses
+**`UnloadedPlan`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:43-56` · function · ×3 files · ×4 uses
 
 ```tsx
 export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string })
 ```
 
-Loads the ended plan `planId` and stands for what hangs under it until that is there.
-
 <a id="interface-UnloadedPlans"></a>
 
-**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:16-19` · interface · ×3 files · ×3 uses
+**`UnloadedPlans`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:12-15` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface UnloadedPlans
 ```
 
-The ended plans that are not loaded, by id, and what loads one.
-
 <a id="interface-usePlanLoads"></a>
 
-**`usePlanLoads`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:24-45` · function · ×1 files · ×1 uses
+**`usePlanLoads`** · `src/frontend/features/factory/panel/UnloadedPlan.tsx:20-41` · function · ×1 files · ×1 uses
 
 ```tsx
 export function usePlanLoads(planIds: readonly string[], loadPlan: LoadPlan)
 ```
 
-Loads the ended plans `planIds`; `failures` tells by plan id why a load failed, until `retry` or another set of ids.
+`failures` holds by plan id why a load failed, until `retry` or another set of ids.

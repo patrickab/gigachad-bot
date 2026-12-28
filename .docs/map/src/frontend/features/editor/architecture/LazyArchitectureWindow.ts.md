@@ -29,7 +29,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyArchitectureWindow`](#interface-LazyArchitectureWindow) | constant | ×3 | ×3 | Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into… | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
+| [`LazyArchitectureWindow`](#interface-LazyArchitectureWindow) | constant | ×3 | ×3 |  | `src/frontend/features/editor/architecture/LazyArchitectureWindow.ts:6-9` |
 
 <a id="interface-LazyArchitectureWindow"></a>
 
@@ -38,5 +38,3 @@ Invariants:
 ```ts
 export const LazyArchitectureWindow
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would pull React Flow, libavoid and the diagram surface into every importer's bundle.

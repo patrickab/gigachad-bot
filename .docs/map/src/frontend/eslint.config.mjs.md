@@ -35,8 +35,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:84-251` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/eslint.config.mjs:86-238` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/eslint.config.mjs:84-251` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/eslint.config.mjs:86-238` · unknown · ×0 files · ×0 uses

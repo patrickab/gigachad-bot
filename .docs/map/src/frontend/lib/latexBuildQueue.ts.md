@@ -28,17 +28,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createBuildQueue`](#interface-createBuildQueue) | function | ×2 | ×2 | Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished. | `src/frontend/lib/latexBuildQueue.ts:9-30` |
+| [`createBuildQueue`](#interface-createBuildQueue) | function | ×2 | ×2 | The returned trigger resolves once a build that started after the call has finished. Triggers during a build ask for… | `src/frontend/lib/latexBuildQueue.ts:7-28` |
 
 <a id="interface-createBuildQueue"></a>
 
-**`createBuildQueue`** · `src/frontend/lib/latexBuildQueue.ts:9-30` · function · ×2 files · ×2 uses
+**`createBuildQueue`** · `src/frontend/lib/latexBuildQueue.ts:7-28` · function · ×2 files · ×2 uses
 
 ```ts
 export function createBuildQueue(build: () => Promise<void>): () => Promise<void>
 ```
 
-Run `build` one at a time. The returned trigger resolves once a build that started after the call has finished.
-
-- A trigger during a build asks for exactly one more build after it, however many arrive
-- `build` must not throw
+The returned trigger resolves once a build that started after the call has finished.
+Triggers during a build ask for one more build, however many arrive; `build` must not throw.

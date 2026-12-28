@@ -17,7 +17,7 @@ A connector is an MCP server defined once and named by any agent, instead of bei
 
 | Name                                                     | Description |
 | -------------------------------------------------------- | --- |
-| [`connector.ts`](connectors/connector.ts.md)             | The definition of a connector (contract `connectors`): an MCP server defined once and named by agents, the check of… |
+| [`connector.ts`](connectors/connector.ts.md)             | Defines a connector, an MCP server that agents name, and checks and compares such definitions. A definition holds no… |
 | [`connectorAt.ts`](connectors/connectorAt.ts.md)         | Makes a ready-to-install connector from a server address alone by asking the server how it signs in. |
 | [`connectorKinds.ts`](connectors/connectorKinds.ts.md)   | Gives an agent the MCP servers of the connectors it names, and offers their logins to the sign-in flow. |
 | [`connectorLogins.ts`](connectors/connectorLogins.ts.md) | What a harness must offer to keep the logins of connectors. |
@@ -40,43 +40,43 @@ A connector is an MCP server defined once and named by any agent, instead of bei
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Connector`](connectors/connector.ts.md#interface-Connector) | type | ×5 | ×13 |  | `packages/harness-bridge/src/connectors/connector.ts:10-19` |
-| [`isSameConnectorName`](connectors/connector.ts.md#interface-isSameConnectorName) | function | ×5 | ×9 | Whether two connector names are the same name: those that differ only in `-` and `_` are. | `packages/harness-bridge/src/connectors/connector.ts:73-75` |
-| [`ConnectorSignIn`](connectors/connector.ts.md#interface-ConnectorSignIn) | type | ×2 | ×5 |  | `packages/harness-bridge/src/connectors/connector.ts:26-35` |
-| [`parseConnector`](connectors/connector.ts.md#interface-parseConnector) | function | ×2 | ×3 | `value` as a connector; rejects with `EngineError` `invalid_input` naming every problem. | `packages/harness-bridge/src/connectors/connector.ts:51-65` |
-| [`sameConnection`](connectors/connector.ts.md#interface-sameConnection) | function | ×2 | ×2 | Same server: equal connection, no headers or environment counting as empty ones. | `packages/harness-bridge/src/connectors/connector.ts:68-70` |
-| [`ConnectorSource`](connectors/connector.ts.md#interface-ConnectorSource) | type | ×1 | ×1 | Where defined connectors come from. | `packages/harness-bridge/src/connectors/connector.ts:38-43` |
-| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:32-43` |
+| [`Connector`](connectors/connector.ts.md#interface-Connector) | type | ×5 | ×13 |  | `packages/harness-bridge/src/connectors/connector.ts:7-16` |
+| [`isSameConnectorName`](connectors/connector.ts.md#interface-isSameConnectorName) | function | ×5 | ×9 | Names that differ only in `-` and `_` are the same. | `packages/harness-bridge/src/connectors/connector.ts:70-72` |
+| [`ConnectorSignIn`](connectors/connector.ts.md#interface-ConnectorSignIn) | type | ×2 | ×5 |  | `packages/harness-bridge/src/connectors/connector.ts:23-32` |
+| [`parseConnector`](connectors/connector.ts.md#interface-parseConnector) | function | ×2 | ×3 | `value` as a connector, known fields only; throws `EngineError` `invalid_input` naming every problem. | `packages/harness-bridge/src/connectors/connector.ts:48-62` |
+| [`sameConnection`](connectors/connector.ts.md#interface-sameConnection) | function | ×2 | ×2 | Same server: equal connection, no headers or environment counting as empty ones. | `packages/harness-bridge/src/connectors/connector.ts:65-67` |
+| [`ConnectorSource`](connectors/connector.ts.md#interface-ConnectorSource) | type | ×1 | ×1 | Where defined connectors come from. | `packages/harness-bridge/src/connectors/connector.ts:35-40` |
+| [`connectorAt`](connectors/connectorAt.ts.md#interface-connectorAt) | function | ×1 | ×0 | A connector ready to install for the MCP server at `url`. | `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` |
 
-**`Connector`** · `packages/harness-bridge/src/connectors/connector.ts:10-19` · type · ×5 files · ×13 uses
+**`Connector`** · `packages/harness-bridge/src/connectors/connector.ts:7-16` · type · ×5 files · ×13 uses
 
 ```ts
 export type Connector
 ```
 
-**`isSameConnectorName`** · `packages/harness-bridge/src/connectors/connector.ts:73-75` · function · ×5 files · ×9 uses
+**`isSameConnectorName`** · `packages/harness-bridge/src/connectors/connector.ts:70-72` · function · ×5 files · ×9 uses
 
 ```ts
 export function isSameConnectorName(left: string, right: string): boolean
 ```
 
-Whether two connector names are the same name: those that differ only in `-` and `_` are.
+Names that differ only in `-` and `_` are the same.
 
-**`ConnectorSignIn`** · `packages/harness-bridge/src/connectors/connector.ts:26-35` · type · ×2 files · ×5 uses
+**`ConnectorSignIn`** · `packages/harness-bridge/src/connectors/connector.ts:23-32` · type · ×2 files · ×5 uses
 
 ```ts
 export type ConnectorSignIn
 ```
 
-**`parseConnector`** · `packages/harness-bridge/src/connectors/connector.ts:51-65` · function · ×2 files · ×3 uses
+**`parseConnector`** · `packages/harness-bridge/src/connectors/connector.ts:48-62` · function · ×2 files · ×3 uses
 
 ```ts
 export function parseConnector(value: unknown): Connector
 ```
 
-`value` as a connector; rejects with `EngineError` `invalid_input` naming every problem.
+`value` as a connector, known fields only; throws `EngineError` `invalid_input` naming every problem.
 
-**`sameConnection`** · `packages/harness-bridge/src/connectors/connector.ts:68-70` · function · ×2 files · ×2 uses
+**`sameConnection`** · `packages/harness-bridge/src/connectors/connector.ts:65-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function sameConnection(left: Connector, right: Connector): boolean
@@ -84,7 +84,7 @@ export function sameConnection(left: Connector, right: Connector): boolean
 
 Same server: equal connection, no headers or environment counting as empty ones.
 
-**`ConnectorSource`** · `packages/harness-bridge/src/connectors/connector.ts:38-43` · type · ×1 files · ×1 uses
+**`ConnectorSource`** · `packages/harness-bridge/src/connectors/connector.ts:35-40` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConnectorSource
@@ -92,7 +92,7 @@ export type ConnectorSource
 
 Where defined connectors come from.
 
-**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:32-43` · function · ×1 files · ×0 uses
+**`connectorAt`** · `packages/harness-bridge/src/connectors/connectorAt.ts:28-39` · function · ×1 files · ×0 uses
 
 ```ts
 export async function connectorAt(input: { url: string; name?: string }, signal?: AbortSignal): Promise<Connector>

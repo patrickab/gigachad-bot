@@ -1,5 +1,4 @@
-// Live chat references: attach any app or disk file by path, re-read on every send, and write a text reference back to its source.
-// - A write to a stored document is announced here: this device's own change events never reach its open editors
+// Live references of a chat: attach any app or disk file by its path, and write an edited text back to its source.
 import type { Attachment } from "@/lib/domain/types"
 import { attachRootFile, loadFileViewerText, writeArchitectureSource, writeDocument, writeRootFile } from "."
 import { announceFileChange } from "../state/fileEvents"
@@ -8,7 +7,6 @@ import { fileViewerRawUrl } from "../urls"
 import { baseName, extOf, kindOf } from "@/lib/paths"
 import { architectureSlug, architectureSource, isArchitecturePath } from "@/lib/domain/architecturePaths"
 
-/** MIME by extension for app documents, matching the backend's guess for the kinds the chat tells apart. */
 function documentMime(path: string): string {
   const kind = kindOf(path)
   if (kind === "image") return `image/${extOf(path)}`
@@ -17,11 +15,7 @@ function documentMime(path: string): string {
 }
 
 /**
- * Attach any document as a live reference, re-read on every send.
- *
- * - Mount files (absolute paths) go through the attach route, which follows moved files
- * - So do library PDFs (`PDFs/<name>`) and stored project PDFs, whose extracted text it answers
- * - Other app documents (logical keys) are read by key, text only
+ * Attach any document as a live reference, which is read again on every send. `path` is an absolute path or a stored document's key.
  */
 export async function attachReference(path: string): Promise<Attachment> {
   const isProjectPdf = path.startsWith("project/") && kindOf(path) === "pdf"
@@ -34,12 +28,10 @@ export async function attachReference(path: string): Promise<Attachment> {
 /**
  * Save `content` to the source of the text reference `path` (an `Attachment.vaultPath`) and tell every open view of it.
  *
- * - Mount files in place, project documents (`project/<slug>/document/<name>`) and loose notes (`note/<name>`) by name, architecture sources in their workspace, whose shared value is updated
- * - `base` is the text `content` was made from: changes the source got since are merged in, an `ApiError` of status 409 when
- *   they cannot be, nothing is written then
  * - Answers the text the source holds afterwards
- * - Stored documents are announced (`announceFileChange`), the file watch reports mount files
- * - Throws for sources that are not text documents (PDFs, images), so a text edit never overwrites them
+ * - `base` is the text `content` was made from: changes the source got since are merged in; rejects with ApiError 409, without
+ *   writing, when they cannot be
+ * - Throws for a source that is no text document
  */
 export async function writeReference(path: string, content: string, base: string | undefined): Promise<string> {
   if (!documentMime(path).startsWith("text/")) throw new Error(`Not a text document: ${path}`)

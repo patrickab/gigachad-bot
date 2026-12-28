@@ -1,9 +1,4 @@
-// Pandoc-style dollar math for the markdown renderer: which `$` open math, `\( \)` delimiters, math inside raw HTML.
-// - `escapeCurrencyDollars` escapes every non-math `$` before remark-math, which would otherwise pair any two dollars
-// - The closing rule is stricter than pandoc: no letter, digit or `_` after it, so `"$HOME" "$PATH"` stays text
-// - `singleDollarEnd` is that rule, also for the message box's live math (components/ui/composerEditor/liveMath.ts)
-// - `mapAroundMath` splits raw HTML and table cells (markdownTables.ts) into text and formulas by that rule
-// - `CODE` is the one pattern of what counts as code; both text steps leave it alone
+// Tells formulas from prices in markdown and brings `\( \)`, `\[ \]` and formulas in raw HTML into the form the renderer draws.
 
 const VERBATIM_TAGS = ["code", "pre", "kbd", "samp", "script", "style"]
 const VERBATIM_ELEMENT = VERBATIM_TAGS.map((tag) => `<${tag}\\b[\\s\\S]*?</${tag}>`).join("|")
@@ -17,7 +12,6 @@ const DOLLARS_OF_DELIMITER: Record<string, string> = { "\\[": "$$", "\\]": "$$",
 const isWordChar = (c: string | undefined) => c !== undefined && /[\p{L}\p{N}_]/u.test(c)
 const isSpace = (c: string | undefined) => c === undefined || /\s/.test(c)
 
-/** Escape the `$` of `text` that are not Pandoc single-dollar math (see `escapeCurrencyDollars`). */
 function escapeTextDollars(text: string): string {
   let out = ""
   let i = 0
@@ -30,7 +24,6 @@ function escapeTextDollars(text: string): string {
       out += c
       i++
     } else if (text[i + 1] === "$") {
-      // `$$…$$` display math is left to remark-math.
       out += "$$"
       i += 2
     } else {
@@ -47,7 +40,12 @@ function escapeTextDollars(text: string): string {
   return out
 }
 
-/** Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. */
+/**
+ * Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
+ *
+ * Pandoc's rule: no space after the opening and before the closing `$`. Stricter than pandoc, no letter, digit or `_`
+ * follows the closing one, so `"$HOME" "$PATH"` stays text.
+ */
 export function singleDollarEnd(text: string, open: number): number {
   if (isSpace(text[open + 1])) return -1
   for (let j = open + 1; j < text.length; j++) {
@@ -94,12 +92,7 @@ export function mapAroundMath(
   return result + text(value.slice(textStart))
 }
 
-/**
- * Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is
- * preceded by a non-space and, stricter than pandoc, not followed by a letter, digit or `_`.
- * Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
- * Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
- */
+/** `input` with every `$` outside code that opens or closes no math as `\$`, so "costs $5 and $10" stays text. */
 export function escapeCurrencyDollars(input: string): string {
   if (input.indexOf("$") === -1) return input
   return input
@@ -113,11 +106,27 @@ export function escapeCurrencyDollars(input: string): string {
     .join("")
 }
 
-/** Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. */
-export function normalizeMathDelimiters(input: string): string {
-  if (input.indexOf("\\(") === -1 && input.indexOf("\\[") === -1) return input
-  return input.replace(CODE_OR_DELIMITER, (match) => DOLLARS_OF_DELIMITER[match] ?? match)
+interface NormalizedMath {
+  text: string
+  /** The offset in the text as written that `offset` in `text` stands for. */
+  toWrittenOffset: (offset: number) => number
 }
+
+/** `input` with `\( \)` and `\[ \]` outside code as `$` and `$$`, and the way back to its offsets. */
+export function normalizeMathWithOffsets(input: string): NormalizedMath {
+  if (input.indexOf("\\(") === -1 && input.indexOf("\\[") === -1) return { text: input, toWrittenOffset: (offset) => offset }
+  // Where `text` holds a `$` that was written with two characters, the only delimiters whose length changes
+  const shortenedAt: number[] = []
+  const text = input.replace(CODE_OR_DELIMITER, (match, writtenAt: number) => {
+    const dollars = DOLLARS_OF_DELIMITER[match] ?? match
+    if (dollars === "$") shortenedAt.push(writtenAt - shortenedAt.length)
+    return dollars
+  })
+  return { text, toWrittenOffset: (offset) => offset + shortenedAt.filter((place) => place < offset).length }
+}
+
+/** `input` with `\( \)` and `\[ \]` outside code as `$` and `$$`. */
+export const normalizeMathDelimiters = (input: string): string => normalizeMathWithOffsets(input).text
 
 const HTML_DISPLAY_MATH = /\$\$[\s\S]+?\$\$/
 const HTML_TAG = /(<[^>]*>)/
@@ -155,11 +164,7 @@ function rewriteHtmlMath(node: MarkdownNode): void {
   node.children?.forEach(rewriteHtmlMath)
 }
 
-/**
- * Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `<table>` cells).
- *
- * - KaTeX picks the `language-math` code up after the sanitizer, which keeps `language-*` classes
- */
+/** Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `<table>` cells). */
 export function remarkHtmlMath() {
   return rewriteHtmlMath
 }

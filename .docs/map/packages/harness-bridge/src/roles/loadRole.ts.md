@@ -14,8 +14,8 @@ Invariants:
 - Name and path are always those of the file asked for, never of a base role
 
 Facts:
-- A role without `include` skips the merge, so items it lists twice stay in the loaded role
 - The handoff type parameter is the caller's claim and is not checked
+- Every role goes through the same flattening, so a role without `include` also drops items it lists twice
 
 ## Directory
 
@@ -23,6 +23,7 @@ Facts:
 
 ## Imports
 
+- [`packages/harness-bridge/src/places/layer.ts`](../places/layer.ts.md)
 - [`packages/harness-bridge/src/places/layerFile.ts`](../places/layerFile.ts.md)
 - [`packages/harness-bridge/src/places/merge.ts`](../places/merge.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](role.ts.md)
@@ -35,12 +36,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`loadRole`](#interface-loadRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/loadRole.ts:12-17` |
+| [`loadRole`](#interface-loadRole) | function | ×0 | ×0 | Rejects `RoleError` naming every problem of the first file that is missing or invalid. | `packages/harness-bridge/src/roles/loadRole.ts:8-11` |
 
 <a id="interface-loadRole"></a>
 
-**`loadRole`** · `packages/harness-bridge/src/roles/loadRole.ts:12-17` · function · ×0 files · ×0 uses
+**`loadRole`** · `packages/harness-bridge/src/roles/loadRole.ts:8-11` · function · ×0 files · ×0 uses
 
 ```ts
 export async function loadRole<H = unknown>(path: string): Promise<Role<H>>
 ```
+
+Rejects `RoleError` naming every problem of the first file that is missing or invalid.

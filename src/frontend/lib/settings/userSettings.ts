@@ -1,33 +1,28 @@
-// Per-user settings: the one registry of settings that follow the user to every device, stored on the server (`/api/settings`).
-// - Consumes `fetchUserSettings`/`updateUserSettings`; provides `useUserSetting`, `setUserSetting`, `loadUserSettings`, `loadUserSettingsAtStart`
-// - The server keeps only what the user changed; the defaults live here, in `USER_SETTING_DEFAULTS`
-// - A copy is cached in the browser ("user-settings") so the layout's startup script applies theme, custom theme and glass before the first paint
-// - A page follows changes made elsewhere: another tab's cache by its `storage` event (adopted without writing it back),
-//   another device's by loading when the page becomes visible. A value whose store is unanswered is never replaced
-// - Settings that belong to one device (widths, open folders) live in `deviceSettings.ts`, not here
+// The registry of the settings that follow the user to every device, with their defaults; the server stores what the user changed.
+// An open page follows changes from other tabs at once and from other devices when it becomes visible.
 "use client"
 
 import { useSyncExternalStore } from "react"
 import { fetchUserSettings, updateUserSettings, type UserSettingsData } from "@/lib/client"
 import { applyCustomTheme, rememberCustomTheme, type CustomTheme } from "@/lib/theme/customTheme"
+import { LEGACY_THEME_KEYS, USER_SETTINGS_CACHE_KEY } from "@/lib/theme/startupTheme"
 import { readStorage, removeStorage, writeStorage } from "@/lib/storage"
 
 type Stored<K extends keyof UserSettingsData> = NonNullable<UserSettingsData[K]>
 
-/** Every per-user setting with the value it has for the user. */
 export interface UserSettings {
   theme: Stored<"theme">
   /** The colors the user chose; null is the app's own look. */
   custom_theme: CustomTheme | null
   glass: boolean
   animated_background: boolean
-  /** Edit text documents in Neovim, where the platform and backend offer it. */
+  /** Edit text documents in Neovim, where the backend offers it. */
   neovim: boolean
   /** The harness and model a new thread starts on; null is Pi on the chat's own model. */
   launch_model: Stored<"launch_model"> | null
-  /** The model selector the user most recently picked or chatted with: new chats and Pi threads start on it; null before the first. */
+  /** The model selector the user most recently picked or chatted with. */
   last_model: string | null
-  /** Per proprietary harness, the model ids its pick list keeps; absent offers every model. */
+  /** The model ids each proprietary harness offers; a harness without an entry offers all. */
   harness_models: Stored<"harness_models">
   /** The chat tools last enabled and the tools known then; null keeps each tool's default. */
   enabled_tools: Stored<"enabled_tools"> | null
@@ -51,18 +46,15 @@ export const USER_SETTING_DEFAULTS: UserSettings = {
   plan_tree_view: "figures",
 }
 
-/** Browser key of the cached copy; `app/layout.tsx` reads it before hydration. */
-export const USER_SETTINGS_CACHE_KEY = "user-settings"
-
 interface State {
-  /** What the user changed, as last known: the cache, then the server's answer. */
+  /** What the user changed, as last known. */
   stored: UserSettingsData
   /** A value is known: from the cache or the server. */
   ready: boolean
 }
 
 let state: State | null = null
-/** Settings imported from the browser keys used before settings moved to the server, sent on the first load. */
+/** Settings older versions kept in this browser, sent to the server on the first load. */
 let legacyImport: UserSettingsData | null = null
 /** Names changed while a load is in flight: the load must not overwrite them. */
 const changedDuringLoad = new Set<keyof UserSettingsData>()
@@ -108,7 +100,6 @@ function effective<K extends UserSettingName>(stored: UserSettingsData, name: K)
   return (stored[name] ?? USER_SETTING_DEFAULTS[name]) as UserSettings[K]
 }
 
-/** Theme and glass are classes on `<html>` (globals.css), a custom theme overrides palette variables there; the startup script sets them first from the cache. */
 function applyToDocument(previous: UserSettingsData | undefined, next: UserSettingsData) {
   if (typeof document === "undefined") return
   const root = document.documentElement
@@ -129,7 +120,7 @@ function keepingHeld(incoming: UserSettingsData, names: Iterable<keyof UserSetti
   return { ...incoming, ...Object.fromEntries([...names].map((name) => [name, held[name]])) }
 }
 
-/** Reads the user's settings from the server, once per call; the first call also uploads settings kept by older versions in this browser. */
+/** Reads the user's settings from the server; a change made meanwhile stays. */
 export function loadUserSettings(): Promise<void> {
   if (!isThemeShown) {
     // The startup script showed the colors as an earlier version of the app may have derived them
@@ -161,7 +152,7 @@ export function loadUserSettingsAtStart() {
   void loadUserSettings().catch(() => {})
 }
 
-/** Changes one setting for the user: shown at once, stored on the server; a failed store reloads the server's value. */
+/** Changes one setting: shown at once and stored on the server, back to the server's value when storing fails. */
 export function setUserSetting<K extends UserSettingName>(name: K, value: UserSettings[K]) {
   const { stored, ready } = current()
   if (loading) changedDuringLoad.add(name)
@@ -177,12 +168,11 @@ export function setUserSetting<K extends UserSettingName>(name: K, value: UserSe
     })
 }
 
-/** Records `model` as the user's most recently used model (`last_model`); a model already recorded stores nothing. */
 export function rememberLastModel(model: string) {
   if (model && effective(current().stored, "last_model") !== model) setUserSetting("last_model", model)
 }
 
-/** Forgets the in-memory copy: the next read starts again from the browser's cache. Tests call it between cases. */
+/** Forgets the in-memory copy: the next read starts again from the browser's cache. */
 export function resetUserSettings() {
   state = null
   legacyImport = null
@@ -212,19 +202,17 @@ function loadWhenVisible() {
 
 function subscribe(listener: () => void) {
   listeners.add(listener)
-  // Adding the same function again is a no-op, so these never stack up
   window.addEventListener("storage", adoptOtherTabsCache)
   document.addEventListener("visibilitychange", loadWhenVisible)
   return () => { listeners.delete(listener) }
 }
 
-/** One setting's value for the user and its setter; re-renders when it changes. */
 export function useUserSetting<K extends UserSettingName>(name: K): [UserSettings[K], (value: UserSettings[K]) => void] {
   const value = useSyncExternalStore(subscribe, () => effective(current().stored, name), () => USER_SETTING_DEFAULTS[name])
   return [value, (next) => setUserSetting(name, next)]
 }
 
-/** A value is known, from this browser's cache or the server; false only on a browser's first visit until the load answers. */
+/** False only on a browser's first visit, until the server answers. */
 export function useUserSettingsReady(): boolean {
   return useSyncExternalStore(subscribe, () => current().ready, () => SERVER_STATE.ready)
 }
@@ -234,10 +222,9 @@ function unsetIn(server: UserSettingsData, local: UserSettingsData): UserSetting
   return Object.keys(missing).length > 0 ? missing : null
 }
 
-// Browser keys of settings that older versions kept per device. Read once on a browser without the cache, then removed.
+// Browser keys of settings that older versions kept per device
 const LEGACY_KEYS = {
-  theme: "theme",
-  glass: "glass",
+  ...LEGACY_THEME_KEYS,
   neovim: "neovim",
   launch_model: "launch-harness",
   enabled_tools: "gigachad-enabled-tools",

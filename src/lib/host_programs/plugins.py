@@ -336,16 +336,16 @@ class PluginHost:
     async def page(self, plugin: Plugin, project: Path | None, listener: Listener) -> AsyncIterator[asyncio.Future[None]]:
         """Keep the plugin running while its page is open and report changes to *listener*.
 
-        `changed` means read the data again, `reload` that a file of the plugin changed. Yields a future that is done once the
-        host is gone, here never.
+        Its files are watched once this is entered. `changed` means read the data again, `reload` that a file of the plugin
+        changed. Yields a future that is done once the host is gone, here never.
         """
         async with self._use(plugin, project) as running:
             running.listeners.add(listener)
             try:
                 with contextlib.suppress(PluginFailed):  # the page's own calls show why
                     await self._server(running)
-                if running.watcher is None:
-                    self._watch(running)
+                watcher = running.watcher or self._watch(running)
+                await watcher.until_running()
                 yield asyncio.get_running_loop().create_future()
             finally:
                 running.listeners.discard(listener)
@@ -409,7 +409,7 @@ class PluginHost:
                 self._watch(running)  # its actions may watch other files now
             return running.server
 
-    def _watch(self, running: _Running) -> None:
+    def _watch(self, running: _Running) -> FileWatcher:
         plugin, project = running.plugin, running.project
         patterns = [pattern for action in (running.server.actions if running.server else []) for pattern in action["watch"]]
         watched = {_watched_folder(project, pattern) for pattern in patterns} if project else set()
@@ -429,13 +429,16 @@ class PluginHost:
 
         if running.watcher:
             self._spawn(running.watcher.close())
-        running.watcher = FileWatcher(report)
-        running.watcher.replace([], [plugin.folder, *(folder for folder in watched if folder.is_dir())])
+        running.watcher = watcher = FileWatcher(report)
+        watcher.replace([], [plugin.folder, *(folder for folder in watched if folder.is_dir())])
+        return watcher
 
     async def _announce(self, running: _Running, event: Literal["changed", "reload"]) -> None:
         for listener in list(running.listeners):
-            with contextlib.suppress(Exception):  # a page that just closed must not keep the others from hearing it
+            try:
                 await listener(event)
+            except Exception:  # the other pages still hear it
+                log.exception("A page of plugin %s/%s did not take %r", running.plugin.project, running.plugin.name, event)
 
     def _spawn(self, work: Awaitable[None]) -> None:
         task = asyncio.ensure_future(work)

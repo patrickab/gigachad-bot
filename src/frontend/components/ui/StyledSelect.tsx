@@ -1,7 +1,4 @@
-// The app's own dropdown select, as a boxed form field or as plain inline text.
-// - An open list is an escape layer (hooks/useEscapeLayer.ts): Escape closes it and nothing around it, e.g. its dialog,
-//   and focus inside the select returns to the trigger
-// - The list is no portal, so a clipping ancestor cuts it off
+// The app's own dropdown select, as a boxed form field or as plain inline text. An ancestor that clips cuts its open list off.
 "use client"
 
 import { Check, ChevronDown } from "lucide-react"
@@ -23,7 +20,7 @@ interface StyledSelectProps {
   quiet?: boolean
 }
 
-/** Custom listbox with arrow, Home, and End key navigation. Arrows change the value directly, so the list need not be open. */
+/** Dropdown select with keyboard control: on the closed select the up and down arrows open the list, Home and End pick at once. */
 export function StyledSelect({ options, value, onChange, ariaLabel = "Select option", variant = "box", className, disabled = false, quiet = false }: StyledSelectProps) {
   const inline = variant === "inline"
   const [open, setOpen] = useState(false)

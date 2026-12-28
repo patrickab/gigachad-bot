@@ -1,32 +1,46 @@
-/**
- * The `terminal` tool (contract gigachad-tool-server) through the MCP endpoint: its ops, exit reports and notify
- * wakes, its refusals for a session that only reads, the end of a deleted session's runs, and secrets injected by name
- * and masked everywhere. Hermetic: a tmux socket and state directory per test,
- * the tmux server killed afterwards, so no process outlives a test. A `tmux` wrapper on PATH ends a runner at the one
- * moment its output pipe's shell could be left behind. The exit report's cases: processExit.test.ts, which relies on the
- * real exits, the masked exit report, the notify wake and the silent stop tested here.
- */
-import { afterEach, describe, expect, test } from "bun:test";
+/** The `terminal` tool through the MCP endpoint, on a tmux socket and state directory of each test's own. */
+import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { chmod, readFile, readdir } from "node:fs/promises";
+import { chmod, readFile, readdir, rm } from "node:fs/promises";
 import { join } from "node:path";
 import type { SessionId } from "harness-bridge";
 import { createProcessTools, runningTerminal } from "../../src/tools/process";
 import { startToolServer, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
 import { callTerminal, cleanUpTerminals, logContaining, onCleanUp, POLL_INTERVAL_MS, startTerminal, waitFor, type TerminalHarness } from "./terminalHarness";
 
-afterEach(cleanUpTerminals);
+const BEYOND_LOST_GRACE_MS = 6_000;
+
+afterEach(async () => {
+  setSystemTime();
+  await cleanUpTerminals();
+});
+
+function passStartingGrace(): void {
+  setSystemTime(new Date(Date.now() + BEYOND_LOST_GRACE_MS));
+}
+
+function restartTerminal(harness: TerminalHarness) {
+  harness.processTools.close();
+  const { stateDirectory, tmuxSocketPath } = harness;
+  const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
+  onCleanUp(async () => restarted.close());
+  return restarted;
+}
+
+async function runFiles(harness: TerminalHarness, ...suffixes: string[]): Promise<string[]> {
+  const paths = await readdir(harness.stateDirectory, { recursive: true });
+  return paths.filter((path) => suffixes.some((suffix) => path.endsWith(suffix)));
+}
 
 function injectionOf(harness: TerminalHarness, name: string) {
   return harness.deps.injections.find(({ context }) => context.source.kind === "process" && context.source.name === `agent-${name}`);
 }
 
-/** Put a `tmux` first on PATH that runs `beforeRunnerEnds` and kills the runner once its `pipe-pane` returned; answers the directory. */
-async function endRunnersAfterPipePane(directory: string, beforeRunnerEnds: string): Promise<string> {
+/** Put a `tmux` first on PATH that runs the shell code `before` and `after` the real one; answers its directory. */
+async function wrapTmux(directory: string, { before = ":", after = ":" }: { before?: string; after?: string }): Promise<string> {
   const wrapperDirectory = join(directory, "tmux-wrapper");
   const wrapper = join(wrapperDirectory, "tmux");
-  const script = `#!/bin/sh\n'${Bun.which("tmux")}' "$@" || exit\nif [ "$1" = pipe-pane ]; then ${beforeRunnerEnds}; kill -9 $PPID; fi\n`;
-  await Bun.write(wrapper, script);
+  await Bun.write(wrapper, `#!/bin/sh\n${before}\n'${Bun.which("tmux")}' "$@" || exit\n${after}\n`);
   await chmod(wrapper, 0o755);
   const originalPath = process.env.PATH;
   process.env.PATH = `${wrapperDirectory}:${originalPath}`;
@@ -34,6 +48,20 @@ async function endRunnersAfterPipePane(directory: string, beforeRunnerEnds: stri
     process.env.PATH = originalPath;
   });
   return wrapperDirectory;
+}
+
+/** Kill each runner once its `pipe-pane` returned and `beforeRunnerEnds` ran; answers the wrapper's directory. */
+async function endRunnersAfterPipePane(directory: string, beforeRunnerEnds: string): Promise<string> {
+  return wrapTmux(directory, { after: `if [ "$1" = pipe-pane ]; then ${beforeRunnerEnds}; kill -9 $PPID; fi` });
+}
+
+/** Make the tmux command `commandName` fail without an answer about any window; answers how to end that. */
+async function breakTmuxCommand(directory: string, commandName: string): Promise<() => Promise<void>> {
+  const brokenMark = join(directory, `${commandName}-is-broken`);
+  await Bun.write(brokenMark, "");
+  const failWhileMarked = `if [ "$3" = ${commandName} ] && [ -e '${brokenMark}' ]; then echo 'fork failed' >&2; exit 1; fi`;
+  await wrapTmux(directory, { before: failWhileMarked });
+  return () => rm(brokenMark);
 }
 
 /** Command lines of the live processes whose environment holds `text`. */
@@ -180,6 +208,25 @@ describe("terminal", () => {
     expect(harness.deps.publishedUiParts).toEqual([]);
   });
 
+  test("a line matching notify printed while no genai-host ran wakes the session after the next start, an earlier one not again", async () => {
+    const harness = await startTerminal();
+    const command = "echo ready one; until [ -e release ]; do sleep 0.05; done; echo ready two; sleep 100";
+    await callTerminal(harness, { op: "start", name: "server", command, notify: "ready" });
+    await waitFor("the first wake", () => harness.deps.wakes[0]);
+    await harness.processTools.poll();
+    harness.processTools.close();
+    await Bun.write(join(harness.workspace, "release"), "");
+    await logContaining(harness, "server", "ready two");
+
+    const { stateDirectory, tmuxSocketPath } = harness;
+    const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
+    onCleanUp(async () => restarted.close());
+    await restarted.poll();
+    await restarted.poll();
+    expect(harness.deps.wakes).toHaveLength(2);
+    expect(harness.deps.wakes[1]!.line).toContain("printed 1 line(s)");
+  });
+
   test("ending a deleted session ends its processes, removes its folder and reports nothing, and leaves another session's alone", async () => {
     const harness = await startTerminal({}, [], { hangupGraceMs: 500 });
     const otherServer = await startToolServer({ tools: harness.processTools.tools, session: "other-session" as SessionId });
@@ -227,6 +274,104 @@ describe("terminal", () => {
     expect(await processesWithEnvironment(`PWD=${harness.workspace}`)).toEqual([]);
     expect(await readdir(harness.stateDirectory)).toEqual([]);
     expect(harness.deps.statuses).toEqual([]);
+  });
+
+  test("while tmux cannot list its windows no run is judged, and a later exit is reported normally", async () => {
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "job", command: "until [ -e release ]; do sleep 0.05; done; exit 4" });
+    await waitFor("the status line", () => harness.deps.statuses[0]);
+    const repairTmux = await breakTmuxCommand(harness.workspace, "list-windows");
+    passStartingGrace();
+
+    // The first may join a pass that began before tmux broke
+    await harness.processTools.poll();
+    await harness.processTools.poll();
+    const calls: Record<string, string>[] = [{ op: "list" }, { op: "send", name: "job", text: "x" }, { op: "keys", name: "job", text: "C-c" }, { op: "stop", name: "job" }];
+    for (const call of calls) expect((await callTerminal(harness, call)).isError).toBe(true);
+    expect(await runFiles(harness, ".exit", ".reported")).toEqual([]);
+    expect(harness.deps.statuses.map(({ text }) => text)).toEqual(["1 running"]);
+
+    await repairTmux();
+    await Bun.write(join(harness.workspace, "release"), "");
+    await waitFor("the exit report", () => harness.deps.injections[0]);
+    expect(harness.deps.injections.map(({ context }) => context.summary)).toEqual(["agent-job exited 4"]);
+  });
+
+  test("a deleted session's runs end also while tmux cannot list its windows", async () => {
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "job", command: "exec sleep 66" });
+    await breakTmuxCommand(harness.workspace, "list-windows");
+
+    await harness.processTools.endSession(TEST_SESSION);
+
+    expect(await processesWithEnvironment(`PWD=${harness.workspace}`)).toEqual([]);
+    expect(await readdir(harness.stateDirectory)).toEqual([]);
+  });
+
+  test("a stop that cannot close the window fails and leaves the run running, its exit still to be reported", async () => {
+    const harness = await startTerminal();
+    const command = "trap '' INT; echo ready; until [ -e release ]; do sleep 0.05; done; exit 4";
+    await callTerminal(harness, { op: "start", name: "job", command });
+    await logContaining(harness, "job", "ready");
+    await breakTmuxCommand(harness.workspace, "kill-window");
+
+    expect((await callTerminal(harness, { op: "stop", name: "job" })).isError).toBe(true);
+    expect((await callTerminal(harness, { op: "list" })).text).toMatch(/^agent-job\trunning\t/);
+
+    await Bun.write(join(harness.workspace, "release"), "");
+    const injection = await waitFor("the exit report", () => harness.deps.injections[0]);
+    expect(injection.context.summary).toBe("agent-job exited 4");
+  });
+
+  test("a run whose window takes long to open is not judged meanwhile", async () => {
+    const harness = await startTerminal();
+    const [openingMark, releaseMark] = [join(harness.workspace, "opening"), join(harness.workspace, "open-now")];
+    const waitToOpen = `if [ "$3" = new-session ]; then : > '${openingMark}'; until [ -e '${releaseMark}' ]; do sleep 0.05; done; fi`;
+    await wrapTmux(harness.workspace, { before: waitToOpen });
+    const starting = callTerminal(harness, { op: "start", name: "slow", command: "sleep 100" });
+    await waitFor("the opening", async () => (await Bun.file(openingMark).exists()) || undefined);
+    passStartingGrace();
+
+    await harness.processTools.poll();
+    await harness.processTools.poll();
+    expect((await callTerminal(harness, { op: "list" })).text).toMatch(/^agent-slow\trunning\t/);
+    expect((await callTerminal(harness, { op: "stop", name: "slow" })).isError).toBe(true);
+
+    await Bun.write(releaseMark, "");
+    expect((await starting).isError).toBe(false);
+    await harness.processTools.poll();
+    expect((await callTerminal(harness, { op: "list" })).text).toMatch(/^agent-slow\trunning\t/);
+    expect(harness.deps.injections).toEqual([]);
+  });
+
+  test("a start that fails is never reported as lost, also across a restart", async () => {
+    const harness = await startTerminal();
+    await breakTmuxCommand(harness.workspace, "new-session");
+    expect((await callTerminal(harness, { op: "start", name: "job", command: "true" })).isError).toBe(true);
+    passStartingGrace();
+
+    await harness.processTools.poll();
+    await harness.processTools.poll();
+    await restartTerminal(harness).poll();
+    expect((await callTerminal(harness, { op: "list" })).text).toBe("no processes");
+    expect(harness.deps.injections).toEqual([]);
+    expect(harness.deps.errorNotices).toEqual([]);
+  });
+
+  test.each([
+    { way: "its socket left", removesSocket: false },
+    { way: "its socket gone, as after a reboot", removesSocket: true },
+  ])("a run whose tmux server is gone, $way, is reported lost once, also across a restart", async ({ removesSocket }) => {
+    const harness = await startTerminal();
+    await callTerminal(harness, { op: "start", name: "job", command: "sleep 100" });
+    spawnSync("tmux", ["-S", harness.tmuxSocketPath, "kill-server"]);
+    if (removesSocket) await rm(harness.tmuxSocketPath, { force: true });
+    passStartingGrace();
+
+    await waitFor("the lost report", () => harness.deps.injections[0]);
+    await harness.processTools.poll();
+    await restartTerminal(harness).poll();
+    expect(harness.deps.injections.map(({ context }) => context.summary)).toEqual([expect.stringContaining("agent-job was lost")]);
   });
 
   test("a process gets the child allowlist, not genai-host's tokens and keys", async () => {

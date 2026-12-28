@@ -1,3 +1,4 @@
+// The whole app: the shell inside the providers every tab shares.
 "use client"
 
 import { ProjectProvider } from "@/contexts/ProjectContext"
@@ -7,7 +8,6 @@ import { StartupReadProvider } from "@/contexts/StartupReadContext"
 import { ErrorBoundary } from "@/components/ui/ErrorBoundary"
 import { AppShell } from "@/app/_components/AppShell"
 
-/** The whole app: the shell inside the providers every tab shares. */
 export function App() {
   return (
     <ErrorBoundary fullscreen resetLabel="Reload">

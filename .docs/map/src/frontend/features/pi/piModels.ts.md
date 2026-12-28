@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/piModels.ts`
 
-How a harness model, Pi's own model naming and the catalog's selectors name the same model. No UI: the phone uses it…
+Translates between the names of one model: the harness's, Pi's `provider` and `id`, and the catalog's selectors.
 
 ## Directory
 
@@ -23,9 +23,9 @@ How a harness model, Pi's own model naming and the catalog's selectors name the 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piModelFor`](#interface-piModelFor) | function | ×3 | ×3 | The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session… | `src/frontend/features/pi/piModels.ts:22-26` |
-| [`piModelOf`](#interface-piModelOf) | function | ×3 | ×3 | A harness model as the Pi model controls name it: Pi's slug `&lt;provider>/&lt;id>` split at its first slash. | `src/frontend/features/pi/piModels.ts:7-11` |
-| [`piGatewayId`](#interface-piGatewayId) | function | ×1 | ×2 | The gateway's `&lt;provider>/&lt;id>` of a Pi model, how the catalog's selectors (`gatewayModelId`) name it. A model of Pi's… | `src/frontend/features/pi/piModels.ts:17-19` |
+| [`piModelFor`](#interface-piModelFor) | function | ×3 | ×3 | The model a catalog selector names, preferring the session's own provider to `gateway`. | `src/frontend/features/pi/piModels.ts:22-26` |
+| [`piModelOf`](#interface-piModelOf) | function | ×3 | ×3 | Splits Pi's `&lt;provider>/&lt;id>` slug at its first slash; a model without one belongs to the harness. | `src/frontend/features/pi/piModels.ts:7-11` |
+| [`piGatewayId`](#interface-piGatewayId) | function | ×1 | ×2 | The gateway's `&lt;provider>/&lt;id>` of a Pi model. The `id` of a model of provider `gateway` is that already: `gateway` +… | `src/frontend/features/pi/piModels.ts:17-19` |
 
 <a id="interface-piModelFor"></a>
 
@@ -35,7 +35,7 @@ How a harness model, Pi's own model naming and the catalog's selectors name the 
 export function piModelFor(models: PiModel[], selector: string): PiModel | null
 ```
 
-The model of `models` a catalog selector names, the session's own provider before `gateway`; null when the session offers none.
+The model a catalog selector names, preferring the session's own provider to `gateway`.
 
 <a id="interface-piModelOf"></a>
 
@@ -45,7 +45,7 @@ The model of `models` a catalog selector names, the session's own provider befor
 export function piModelOf(harness: Harness, model: Model): PiModel
 ```
 
-A harness model as the Pi model controls name it: Pi's slug `<provider>/<id>` split at its first slash.
+Splits Pi's `<provider>/<id>` slug at its first slash; a model without one belongs to the harness.
 
 <a id="interface-piGatewayId"></a>
 
@@ -55,5 +55,5 @@ A harness model as the Pi model controls name it: Pi's slug `<provider>/<id>` sp
 export function piGatewayId(model: PiModel): string
 ```
 
-The gateway's `<provider>/<id>` of a Pi model, how the catalog's selectors (`gatewayModelId`) name it. A model of Pi's provider `gateway`
-(genai-host's gateway, for providers the session has no key for) is already named so: `gateway` + `openrouter/acme/x` is `openrouter/acme/x`.
+The gateway's `<provider>/<id>` of a Pi model.
+The `id` of a model of provider `gateway` is that already: `gateway` + `openrouter/acme/x` is `openrouter/acme/x`.

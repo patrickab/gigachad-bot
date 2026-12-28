@@ -1,5 +1,4 @@
-// The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen. Used by the
-// factory channel and by a thread's Factory view.
+// The rows of the phone's factory: a wave with its progress and a task, each leading to its own screen.
 "use client"
 
 import Link from "next/link"

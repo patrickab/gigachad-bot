@@ -1,16 +1,6 @@
-/**
- * The entry of the viewer's browser bundle: creates the app store, mounts the shell and the four panels, and owns the
- * start view, the top bar's heading, live and parse error pills, the graph's load error, the toast and Esc.
- *
- * - Panels (client/canvas.ts, sidebar.ts, wiki.ts, palette.ts) each own their region of page.ts and react only to the
- *   app's events (client/app.ts, contract explorer-client); this file never reaches into a region
- * - Start view: the list at once, then each available repository's summary loads on its own and fills its entry when it
- *   arrives; `startGeneration` drops the answers of a start view that was left
- * - Data: client/data.ts decides between the static copy (`window.REPO_MAP_STATIC`, never fetches) and the server
- * - Esc clears the selection unless an open panel (the palette) already handled it (`defaultPrevented`)
- */
+/** The entry of the viewer's browser bundle: mounts the panels and shows the start view, the top bar's status, load errors and the toast. */
 import type { KnownRepository } from "../index.ts";
-import { type GraphLoad, STATE_COLORS, STATE_ORDER, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
+import { STATE_COLORS, STATE_ORDER, type SummaryLoad, escapeHtml, parseErrorNotice, repositoryEntryHtml } from "./client-lib.ts";
 import { type ExplorerApp, type ExplorerEvent, createExplorerApp } from "./client/app.ts";
 import { mountCanvas } from "./client/canvas.ts";
 import { loadSummary, staticDocument } from "./client/data.ts";
@@ -23,10 +13,9 @@ import { mountWiki } from "./client/wiki.ts";
 const TOAST_DURATION_MS = 1800;
 
 let app: ExplorerApp;
-/** Bumped whenever the start view is shown anew or left; an entry's answer of an older generation is dropped. */
+/** Bumped whenever the start view is shown or left, so that late answers of an older one are dropped. */
 let startGeneration = 0;
 
-/** The stylesheet colours states through these variables, so the colours have one home: STATE_COLORS. */
 function defineStateColorVariables(): void {
   for (const state of STATE_ORDER) document.documentElement.style.setProperty(`--state-${state}-color`, STATE_COLORS[state]);
 }
@@ -38,20 +27,17 @@ function handleEvent(event: ExplorerEvent): void {
   else if (event.kind === "loadError") showLoadError();
 }
 
-// --- Views ------------------------------------------------------------------------
-
 function showView(): void {
   startGeneration += 1;
   const repository = app.state.repository;
   document.body.dataset.view = repository === null ? "start" : "graph";
-  // The heading says a repository loads until showGraphSummary or a failed first load replaces it
   $("#repository-name").textContent = repository === null ? "Repositories" : `${repository} · loading…`;
   if (repository === null) insertHtml($("#start"), `<div class="empty">Loading…</div>`);
   showParseErrorNotice(0);
   showLoadError();
 }
 
-/** The list at once, then each available repository's entry as soon as its own summary arrived. */
+/** Shows the list at once and fills each available repository's entry when its summary arrives. */
 function showStartList(repositories: readonly KnownRepository[]): void {
   if (app.state.repository !== null) return;
   const startElement = $("#start");
@@ -75,7 +61,7 @@ function showStartList(repositories: readonly KnownRepository[]): void {
 }
 
 async function fillStartEntry(repository: KnownRepository, itemElement: HTMLElement, generation: number): Promise<void> {
-  let load: GraphLoad;
+  let load: SummaryLoad;
   try {
     load = { status: "loaded", summary: await loadSummary(repository.name) };
   } catch (error) {
@@ -94,9 +80,7 @@ function showGraphSummary(isReload: boolean): void {
   if (isReload) toast("Map updated");
 }
 
-// --- Status: live pill, load error, parse errors, toast -----------------------------
-
-/** The start view shows a failed list in its own place; a repository view shows a failed first load in `#load-error`. */
+/** The start view shows the failed load in place of its list, a repository view only a failed first load. */
 function showLoadError(): void {
   const { repository, graph, loadError } = app.state;
   if (repository === null && loadError !== null) {
@@ -124,28 +108,12 @@ function toast(message: string): void {
   setTimeout(() => toastElement.classList.remove("show"), TOAST_DURATION_MS);
 }
 
-/** The topbar's pill of files that parsed with errors, beside the live pill; page.ts has no element for it. */
-function createStatusElements(): void {
-  const pill = document.createElement("div");
-  pill.id = "parse-errors";
-  pill.className = "parse-errors-pill graph-only";
-  pill.hidden = true;
-  $("#live").before(pill);
-  const loadErrorElement = document.createElement("div");
-  loadErrorElement.id = "load-error";
-  loadErrorElement.className = "load-error graph-only";
-  loadErrorElement.hidden = true;
-  $("#toast").before(loadErrorElement);
-}
-
 function showParseErrorNotice(parseErrorFileCount: number): void {
   const notice = parseErrorNotice(parseErrorFileCount);
   const pill = $("#parse-errors");
   pill.hidden = notice === null;
   pill.textContent = notice ?? "";
 }
-
-// --- Bootstrap ------------------------------------------------------------------
 
 function clearSelectionOnEscape(event: KeyboardEvent): void {
   if (event.key !== "Escape" || event.defaultPrevented) return;
@@ -155,7 +123,6 @@ function clearSelectionOnEscape(event: KeyboardEvent): void {
 function start(): void {
   defineStateColorVariables();
   app = createExplorerApp();
-  createStatusElements();
   mountShell(app);
   mountSidebar($("#sidebar"), app);
   mountCanvas($("#canvas"), app);

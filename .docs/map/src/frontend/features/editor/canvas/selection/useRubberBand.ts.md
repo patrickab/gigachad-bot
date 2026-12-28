@@ -40,15 +40,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Band`](#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16` |
-| [`RubberBand`](#interface-RubberBand) | interface | ×2 | ×2 | The pointer tool and its band, as the editor and the ink surface use it. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:24-39` |
-| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×2 | The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
-| [`isToolButton`](#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:19-21` |
-| [`useRubberBand`](#interface-useRubberBand) | function | ×1 | ×1 | The pointer tool and its rubber band: a lasso (select) or a rectangle (screenshot) dragged on the canvas. The pen side… | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:46-109` |
+| [`Band`](#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
+| [`RubberBand`](#interface-RubberBand) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` |
+| [`CanvasTool`](#interface-CanvasTool) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
+| [`isToolButton`](#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
+| [`useRubberBand`](#interface-useRubberBand) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` |
 
 <a id="interface-Band"></a>
 
-**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16` · type · ×2 files · ×2 uses
+**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×2 uses
 
 ```ts
 export type Band
@@ -58,42 +58,34 @@ A rubber-band drag in canvas units: the lasso traces every point, the screenshot
 
 <a id="interface-RubberBand"></a>
 
-**`RubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:24-39` · interface · ×2 files · ×2 uses
+**`RubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface RubberBand
 ```
 
-The pointer tool and its band, as the editor and the ink surface use it.
-
 <a id="interface-CanvasTool"></a>
 
-**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×1 files · ×2 uses
+**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×1 files · ×2 uses
 
 ```ts
 export type CanvasTool
 ```
 
-The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive.
-
 <a id="interface-isToolButton"></a>
 
-**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:19-21` · function · ×1 files · ×2 uses
+**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` · function · ×1 files · ×2 uses
 
 ```ts
 export function isToolButton(e: { button: number; pointerType: string }): boolean
 ```
 
-The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures.
+The middle mouse button or a pen's side button.
 
 <a id="interface-useRubberBand"></a>
 
-**`useRubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:46-109` · function · ×1 files · ×1 uses
+**`useRubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRubberBand(screenToCanvas: (clientX: number, clientY: number) => [number, number]): RubberBand
 ```
-
-The pointer tool and its rubber band: a lasso (select) or a rectangle (screenshot) dragged on the canvas.
-The pen side button picks the tool: hold activates selection and starts the lasso on the same press, a double-click activates screenshot.
-Its timers are cleared on unmount.

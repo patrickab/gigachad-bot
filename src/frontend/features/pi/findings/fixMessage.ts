@@ -1,8 +1,8 @@
-// The message that asks the agent to fix findings of the findings overview, for the user to add how and to send.
-// - Only their numbers: the agent reads the findings from the log and settles them there, so nobody keeps the list by hand
+// The message that asks the agent to fix findings, for the user to add how and to send.
+// It names only their numbers: the agent reads and settles them in the findings log.
 import type { FindingRef } from "@/lib/client"
 
-/** One message for all `findings`, one line per exploration, as a number is only unique within its own. */
+/** One line per exploration, as a number is only unique within its own. */
 export function fixMessage(findings: readonly FindingRef[]): string {
   const numbers = new Map<string, string[]>()
   for (const { exploration, id } of findings) {

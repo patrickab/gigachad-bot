@@ -2,12 +2,12 @@
 
 Decides what a message typed to a Pi agent means and suggests `/` commands, `$` skills and `@` files while typing
 
-The composer sends one string; this file tells whether it is a prompt, a shell command (`!`) or a request to compact the context. It also ranks, in the browser, the suggestions the composer's menu shows.
+The composer sends one message; this file tells whether it is a prompt, a shell command (`!`) or a request to compact the context. It also ranks, in the browser, the suggestions the composer's menu shows.
 
 Consumes:
+- The typed text apart from the full message, which adds the staged texts
 - The commands the session offers and the user's skill library
 - The session folder's file paths for `@` suggestions, ranked with `lib/fuzzy`
-- The way the chat input joins a draft and its chips: blank-line separated, chips last
 
 Provides:
 - The action behind a send
@@ -16,12 +16,12 @@ Provides:
 - The key a session's unsent draft and chips are stored under (`pi:<session key>`)
 
 Invariants:
-- Chips are cut off the sent text before `!` is checked, but only where the text ends with them
+- Only typed text is checked for `!`: staged texts never reach the shell
 - A skill the session itself offers wins over the library's skill of the same name
 
 Facts:
 - `!!` runs a command but keeps its output out of the model's context
-- `/compact` is matched on the full sent text, so staged chips end up in its instructions
+- `/compact` is matched on the full message, so staged texts end up in its instructions
 - `/` lists commands without skills and `$` lists only skills; both work only while the draft is a single word
 - `compact` is suggested also without session commands; `reload` is highlighted as a command although the menu does not offer it
 - `@` ranking scores every file on each request and then keeps 50 rows
@@ -52,73 +52,58 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piDraftKey`](#interface-piDraftKey) | function | ×7 | ×9 | The draft key of Pi session `sessionKey`, also its chips' key. | `src/frontend/features/pi/composerInput.ts:23-25` |
-| [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | What a Pi composer send means, and the composer's `/` (commands), `$` (skills) and `@` (files) suggestions. | `src/frontend/features/pi/composerInput.ts:17-20` |
-| [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` or `$` token is highlighted for: builtins, Pi's commands, skills as `skill:&lt;name>`, plus `reload`. | `src/frontend/features/pi/composerInput.ts:44-46` |
-| [`composerAction`](#interface-composerAction) | function | ×1 | ×3 | The action of a send of `sent` with `chipTexts` staged. | `src/frontend/features/pi/composerInput.ts:57-67` |
-| [`draftOf`](#interface-draftOf) | function | ×1 | ×3 | The typed draft of `sent` (what `ChatInput` sends: the draft, then each chip's text, blank-line separated). | `src/frontend/features/pi/composerInput.ts:49-54` |
-| [`isCommandQuery`](#interface-isCommandQuery) | function | ×1 | ×1 | Whether `text` is a `/word` or `$word` still being typed, which commands or skills complete. | `src/frontend/features/pi/composerInput.ts:103-105` |
-| [`piCompletions`](#interface-piCompletions) | function | ×1 | ×1 | The composer's suggestions: Pi's commands for a lone `/word`, skills for a lone `$word`, else the repo's files after… | `src/frontend/features/pi/composerInput.ts:108-113` |
-| [`withSkills`](#interface-withSkills) | function | ×1 | ×1 | `commands` and the user's skill library as `skill:&lt;name>`; a skill the session itself offers stays the session's. | `src/frontend/features/pi/composerInput.ts:37-41` |
-| [`fileCompletions`](#interface-fileCompletions) | function | ×0 | ×0 | `@path` suggestions for the `@` word ending at `caret`, `files` (repo-relative paths) ranked by fuzzy path score (M7,… | `src/frontend/features/pi/composerInput.ts:90-100` |
+| [`piDraftKey`](#interface-piDraftKey) | function | ×7 | ×9 | The composer's draft key of session `sessionKey`. | `src/frontend/features/pi/composerInput.ts:15-17` |
+| [`ComposerAction`](#interface-ComposerAction) | type | ×1 | ×3 | `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context, `/compact [instructions]`… | `src/frontend/features/pi/composerInput.ts:9-12` |
+| [`commandNames`](#interface-commandNames) | function | ×1 | ×1 | The names a `/` or `$` token is highlighted for, skills as `skill:&lt;name>`. | `src/frontend/features/pi/composerInput.ts:36-38` |
+| [`composerAction`](#interface-composerAction) | function | ×1 | ×1 | The action of sending `message`, which is `typed` and the staged texts. Only typed text ever reaches the shell. | `src/frontend/features/pi/composerInput.ts:41-51` |
+| [`isCommandQuery`](#interface-isCommandQuery) | function | ×1 | ×1 | Whether `text` is a `/word` or `$word` still being typed, which commands or skills complete. | `src/frontend/features/pi/composerInput.ts:87-89` |
+| [`piCompletions`](#interface-piCompletions) | function | ×1 | ×1 | Suggests commands for a lone `/word`, skills for a lone `$word`, else files after `@`. | `src/frontend/features/pi/composerInput.ts:92-97` |
+| [`withSkills`](#interface-withSkills) | function | ×1 | ×1 | `commands` and the user's skill library as `skill:&lt;name>`; a skill the session itself offers stays the session's. | `src/frontend/features/pi/composerInput.ts:29-33` |
+| [`fileCompletions`](#interface-fileCompletions) | function | ×0 | ×0 | The `files` for the `@` word ending at `caret`, best match first. | `src/frontend/features/pi/composerInput.ts:74-84` |
 
 <a id="interface-piDraftKey"></a>
 
-**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:23-25` · function · ×7 files · ×9 uses
+**`piDraftKey`** · `src/frontend/features/pi/composerInput.ts:15-17` · function · ×7 files · ×9 uses
 
 ```ts
 export function piDraftKey(sessionKey: string): string
 ```
 
-The draft key of Pi session `sessionKey`, also its chips' key.
+The composer's draft key of session `sessionKey`.
 
 <a id="interface-ComposerAction"></a>
 
-**`ComposerAction`** · `src/frontend/features/pi/composerInput.ts:17-20` · type · ×1 files · ×3 uses
+**`ComposerAction`** · `src/frontend/features/pi/composerInput.ts:9-12` · type · ×1 files · ×3 uses
 
 ```ts
 export type ComposerAction
 ```
 
-What a Pi composer send means, and the composer's `/` (commands), `$` (skills) and `@` (files) suggestions.
-
-- `!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context (F7). Composer chips never join a command
-- `/compact [instructions]` compacts the context, steered by the instructions (F8)
-- Anything else is a prompt, chips included
+`!cmd` runs in the session's shell, `!!cmd` keeps its output out of the model's context, `/compact [instructions]` compacts it, anything else is a prompt.
 
 <a id="interface-commandNames"></a>
 
-**`commandNames`** · `src/frontend/features/pi/composerInput.ts:44-46` · function · ×1 files · ×1 uses
+**`commandNames`** · `src/frontend/features/pi/composerInput.ts:36-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function commandNames(commands: readonly PiCommand[]): string[]
 ```
 
-The names a `/` or `$` token is highlighted for: builtins, Pi's commands, skills as `skill:<name>`, plus `reload`.
+The names a `/` or `$` token is highlighted for, skills as `skill:<name>`.
 
 <a id="interface-composerAction"></a>
 
-**`composerAction`** · `src/frontend/features/pi/composerInput.ts:57-67` · function · ×1 files · ×3 uses
+**`composerAction`** · `src/frontend/features/pi/composerInput.ts:41-51` · function · ×1 files · ×1 uses
 
 ```ts
-export function composerAction(sent: string, chipTexts: readonly string[]): ComposerAction
+export function composerAction(typed: string, message: string): ComposerAction
 ```
 
-The action of a send of `sent` with `chipTexts` staged.
-
-<a id="interface-draftOf"></a>
-
-**`draftOf`** · `src/frontend/features/pi/composerInput.ts:49-54` · function · ×1 files · ×3 uses
-
-```ts
-export function draftOf(sent: string, chipTexts: readonly string[]): string
-```
-
-The typed draft of `sent` (what `ChatInput` sends: the draft, then each chip's text, blank-line separated).
+The action of sending `message`, which is `typed` and the staged texts. Only typed text ever reaches the shell.
 
 <a id="interface-isCommandQuery"></a>
 
-**`isCommandQuery`** · `src/frontend/features/pi/composerInput.ts:103-105` · function · ×1 files · ×1 uses
+**`isCommandQuery`** · `src/frontend/features/pi/composerInput.ts:87-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function isCommandQuery(text: string): boolean
@@ -128,17 +113,17 @@ Whether `text` is a `/word` or `$word` still being typed, which commands or skil
 
 <a id="interface-piCompletions"></a>
 
-**`piCompletions`** · `src/frontend/features/pi/composerInput.ts:108-113` · function · ×1 files · ×1 uses
+**`piCompletions`** · `src/frontend/features/pi/composerInput.ts:92-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function piCompletions(commands: readonly PiCommand[], files: readonly string[]): CompleteDraft
 ```
 
-The composer's suggestions: Pi's commands for a lone `/word`, skills for a lone `$word`, else the repo's files after `@`.
+Suggests commands for a lone `/word`, skills for a lone `$word`, else files after `@`.
 
 <a id="interface-withSkills"></a>
 
-**`withSkills`** · `src/frontend/features/pi/composerInput.ts:37-41` · function · ×1 files · ×1 uses
+**`withSkills`** · `src/frontend/features/pi/composerInput.ts:29-33` · function · ×1 files · ×1 uses
 
 ```ts
 export function withSkills(commands: readonly PiCommand[], skills: readonly SkillSummary[]): PiCommand[]
@@ -148,10 +133,10 @@ export function withSkills(commands: readonly PiCommand[], skills: readonly Skil
 
 <a id="interface-fileCompletions"></a>
 
-**`fileCompletions`** · `src/frontend/features/pi/composerInput.ts:90-100` · function · ×0 files · ×0 uses
+**`fileCompletions`** · `src/frontend/features/pi/composerInput.ts:74-84` · function · ×0 files · ×0 uses
 
 ```ts
 export function fileCompletions(text: string, caret: number, files: readonly string[]): ComposerCompletion[]
 ```
 
-`@path` suggestions for the `@` word ending at `caret`, `files` (repo-relative paths) ranked by fuzzy path score (M7, K6).
+The `files` for the `@` word ending at `caret`, best match first.

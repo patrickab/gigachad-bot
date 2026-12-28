@@ -17,6 +17,7 @@ Provides:
 Invariants:
 - Dollar escaping must run before the delimiter rewrite, or the rewritten formulas would be judged again
 - Both text steps share one pattern of what code is: inline code, backtick and `~~~` fences, and closed verbatim HTML elements; an open fence reaches to the end of the text
+- Only `\(` and `\)` change the text's length, by one character each: another rewrite of another length breaks the offset map, and with it in-place edits
 
 Facts:
 - The closing-dollar rule skips a `$` that cannot close and searches on; the split for raw HTML and cells rejects such a formula when it holds an unescaped `$`, so `$5 and $x$` yields only `x` there, while the escaping of plain text keeps the whole span
@@ -26,7 +27,7 @@ Facts:
 - In plain text a shell variable followed by a real formula in the same paragraph still pairs with that formula's closing dollar
 - Text between two HTML tags is skipped by the escaping, because the raw HTML plugin owns it
 - The HTML formulas survive the sanitizer because it keeps `language-*` classes
-- The delimiter rewrite changes text offsets, so block editing is switched off for sources that need it
+- The delimiter rewrite changes text offsets; `normalizeMathWithOffsets` maps them back to the written source, which block editing relies on
 
 ## Directory
 
@@ -43,39 +44,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | function | ×2 | ×2 | Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code. | `src/frontend/components/content/markdown/math.ts:117-120` |
-| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is preceded by a… | `src/frontend/components/content/markdown/math.ts:103-114` |
-| [`mapAroundMath`](#interface-mapAroundMath) | function | ×1 | ×2 | Apply `text` to the parts of `value` outside math and `math` to the formulas, dollars included. | `src/frontend/components/content/markdown/math.ts:70-95` |
-| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:163-165` |
-| [`singleDollarEnd`](#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:51-60` |
-| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:127-145` |
-
-<a id="interface-normalizeMathDelimiters"></a>
-
-**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:117-120` · function · ×2 files · ×2 uses
-
-```ts
-export function normalizeMathDelimiters(input: string): string
-```
-
-Rewrite `\( \)` and `\[ \]` to `$` and `$$` outside code.
+| [`escapeCurrencyDollars`](#interface-escapeCurrencyDollars) | function | ×1 | ×1 | `input` with every `$` outside code that opens or closes no math as `\$`, so "costs $5 and $10" stays text. | `src/frontend/components/content/markdown/math.ts:96-107` |
+| [`mapAroundMath`](#interface-mapAroundMath) | function | ×1 | ×2 | Apply `text` to the parts of `value` outside math and `math` to the formulas, dollars included. | `src/frontend/components/content/markdown/math.ts:68-93` |
+| [`normalizeMathDelimiters`](#interface-normalizeMathDelimiters) | constant | ×1 | ×1 | `input` with `\( \)` and `\[ \]` outside code as `$` and `$$`. | `src/frontend/components/content/markdown/math.ts:129` |
+| [`normalizeMathWithOffsets`](#interface-normalizeMathWithOffsets) | function | ×1 | ×1 | `input` with `\( \)` and `\[ \]` outside code as `$` and `$$`, and the way back to its offsets. | `src/frontend/components/content/markdown/math.ts:116-126` |
+| [`remarkHtmlMath`](#interface-remarkHtmlMath) | function | ×1 | ×1 | Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `&lt;table>` cells). | `src/frontend/components/content/markdown/math.ts:168-170` |
+| [`singleDollarEnd`](#interface-singleDollarEnd) | function | ×1 | ×1 | Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar. | `src/frontend/components/content/markdown/math.ts:49-58` |
+| [`htmlMathToCode`](#interface-htmlMathToCode) | function | ×0 | ×0 | `html` with its `$`/`$$` math as `language-math` code, which KaTeX renders, outside verbatim tags. | `src/frontend/components/content/markdown/math.ts:136-154` |
 
 <a id="interface-escapeCurrencyDollars"></a>
 
-**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:103-114` · function · ×1 files · ×1 uses
+**`escapeCurrencyDollars`** · `src/frontend/components/content/markdown/math.ts:96-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function escapeCurrencyDollars(input: string): string
 ```
 
-Pandoc's rule for single-dollar math: an opening `$` is followed by a non-space, a closing `$` is
-preceded by a non-space and, stricter than pandoc, not followed by a letter, digit or `_`.
-Every other `$` becomes `\$`, so "costs $5 and $10" stays text.
-Code spans, fences and already escaped `\$` are untouched. Run before `normalizeMathDelimiters`.
+`input` with every `$` outside code that opens or closes no math as `\$`, so "costs $5 and $10" stays text.
 
 <a id="interface-mapAroundMath"></a>
 
-**`mapAroundMath`** · `src/frontend/components/content/markdown/math.ts:70-95` · function · ×1 files · ×2 uses
+**`mapAroundMath`** · `src/frontend/components/content/markdown/math.ts:68-93` · function · ×1 files · ×2 uses
 
 ```ts
 export function mapAroundMath(
@@ -91,9 +80,29 @@ Apply `text` to the parts of `value` outside math and `math` to the formulas, do
 - A formula is a match of `displayMath`, or `$…$` closed by `singleDollarEnd`
 - `$…$` holds no unescaped `$` here, so a price never takes in the formula after it
 
+<a id="interface-normalizeMathDelimiters"></a>
+
+**`normalizeMathDelimiters`** · `src/frontend/components/content/markdown/math.ts:129` · constant · ×1 files · ×1 uses
+
+```ts
+export const normalizeMathDelimiters
+```
+
+`input` with `\( \)` and `\[ \]` outside code as `$` and `$$`.
+
+<a id="interface-normalizeMathWithOffsets"></a>
+
+**`normalizeMathWithOffsets`** · `src/frontend/components/content/markdown/math.ts:116-126` · function · ×1 files · ×1 uses
+
+```ts
+export function normalizeMathWithOffsets(input: string): NormalizedMath
+```
+
+`input` with `\( \)` and `\[ \]` outside code as `$` and `$$`, and the way back to its offsets.
+
 <a id="interface-remarkHtmlMath"></a>
 
-**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:163-165` · function · ×1 files · ×1 uses
+**`remarkHtmlMath`** · `src/frontend/components/content/markdown/math.ts:168-170` · function · ×1 files · ×1 uses
 
 ```ts
 export function remarkHtmlMath()
@@ -101,11 +110,9 @@ export function remarkHtmlMath()
 
 Remark plugin: render `$…$` math inside raw HTML, which remark-math never sees (MinerU's `<table>` cells).
 
-- KaTeX picks the `language-math` code up after the sanitizer, which keeps `language-*` classes
-
 <a id="interface-singleDollarEnd"></a>
 
-**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:51-60` · function · ×1 files · ×1 uses
+**`singleDollarEnd`** · `src/frontend/components/content/markdown/math.ts:49-58` · function · ×1 files · ×1 uses
 
 ```ts
 export function singleDollarEnd(text: string, open: number): number
@@ -113,9 +120,12 @@ export function singleDollarEnd(text: string, open: number): number
 
 Index of the closing `$` of the math opened at `open`, or -1 when it is a literal dollar.
 
+Pandoc's rule: no space after the opening and before the closing `$`. Stricter than pandoc, no letter, digit or `_`
+follows the closing one, so `"$HOME" "$PATH"` stays text.
+
 <a id="interface-htmlMathToCode"></a>
 
-**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:127-145` · function · ×0 files · ×0 uses
+**`htmlMathToCode`** · `src/frontend/components/content/markdown/math.ts:136-154` · function · ×0 files · ×0 uses
 
 ```ts
 export function htmlMathToCode(html: string): string

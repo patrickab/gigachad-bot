@@ -1,13 +1,17 @@
-// Conformance suite: a turn sent with an output schema ends with the typed value, or fails `output_invalid` /
-// `output_missing`; a turn sent without one has no `output`. Every result is checked on `awaitTurn` and on the
-// turn's `turn.ended` event alike. Runs only when the subject's harness declares `structuredOutput`. Each turn's reply is shaped by the subject's `reply` scenario. Uses the `Engine` contract only.
+// Conformance suite: a turn sent with an output schema ends with the typed value or fails `output_invalid` /
+// `output_missing`, in `awaitTurn` and `turn.ended` alike.
 import { describe, expect, test } from "bun:test";
-import type { AgentDefinition, EngineEvent, JsonSchema, SessionId, TurnId, TurnResult } from "harness-bridge";
+import type { JsonSchema, SessionId, TurnResult } from "harness-bridge";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  endedResultOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const VERDICT_SCHEMA: JsonSchema = {
   type: "object",
   properties: { verdict: { type: "string" }, score: { type: "number" } },
@@ -23,17 +27,8 @@ export function registerStructuredOutputSuite(subject: ConformanceSubject): void
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isStructuredOutputDeclared = () => harnessCapabilities().has("structuredOutput");
 
-    const createSession = async (): Promise<SessionId> => {
-      const session = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      return session.id;
-    };
+    const createSession = async (): Promise<SessionId> => (await createSubjectSession(engine(), subject)).id;
 
-    /** The result of a turn whose reply is `replyText`, sent with `outputSchema` when given; its event agrees. */
     const resultOfReply = async (replyText: string, outputSchema?: JsonSchema): Promise<TurnResult> => {
       const session = await createSession();
       const events = engine().events({ session })[Symbol.asyncIterator]();
@@ -75,14 +70,4 @@ export function registerStructuredOutputSuite(subject: ConformanceSubject): void
       expect("output" in result).toBe(false);
     }, TURN_TIMEOUT_MS);
   });
-}
-
-/** The result the `turn.ended` event of `turn` carries. */
-async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
-    const event = step.value;
-    if (event.type === "turn.ended" && event.turn === turn) return event.result;
-  }
 }

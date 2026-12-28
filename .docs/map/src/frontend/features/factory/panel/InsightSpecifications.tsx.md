@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSpecifications.tsx:63-105` |
+| [`SpecificationsTable`](#interface-SpecificationsTable) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSpecifications.tsx:58-100` |
 
 <a id="interface-SpecificationsTable"></a>
 
-**`SpecificationsTable`** · `src/frontend/features/factory/panel/InsightSpecifications.tsx:63-105` · function · ×1 files · ×1 uses
+**`SpecificationsTable`** · `src/frontend/features/factory/panel/InsightSpecifications.tsx:58-100` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SpecificationsTable({ specifications }: { specifications: SpecificationOutcome[] | null }): ReactNode

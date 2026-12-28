@@ -57,14 +57,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with. | `src/frontend/features/pi/ThreadWidgets.tsx:86-120` |
+| [`ThreadWidgets`](#interface-ThreadWidgets) | function | ×1 | ×2 | `children` (the thread's view) with the tabs of its widgets and files. One that arrives while the user looks at the… | `src/frontend/features/pi/ThreadWidgets.tsx:79-112` |
 
 <a id="interface-ThreadWidgets"></a>
 
-**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:86-120` · function · ×1 files · ×2 uses
+**`ThreadWidgets`** · `src/frontend/features/pi/ThreadWidgets.tsx:79-112` · function · ×1 files · ×2 uses
 
 ```tsx
 export function ThreadWidgets({ threadId, children }: { threadId: string; children: ReactNode })
 ```
 
-`children` (the thread's view) with its widgets: `panel` tabs for the opened ones, and what the rows open them with.
+`children` (the thread's view) with the tabs of its widgets and files. One that arrives while the user looks at the thread opens by itself.

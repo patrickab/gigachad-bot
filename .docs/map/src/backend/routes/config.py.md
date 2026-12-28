@@ -17,7 +17,6 @@ Invariants:
 
 Facts:
 - A settings patch changes only the fields it names; sending null resets a field
-- The empty model defaults in the response model exist only for stub stores in tests
 
 ## Directory
 
@@ -41,16 +40,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:24-36` |
-| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:41-49` |
-| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:53-54` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:21` |
-| [`sync_settings`](#interface-sync_settings) | function | ×0 | ×0 | Take over what another host of the user has newer and answer what this one has newer. | `src/backend/routes/config.py:63-67` |
-| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 |  | `src/backend/routes/config.py:58-59` |
+| [`BackendConfig`](#interface-BackendConfig) | class | ×0 | ×0 | The stored model defaults and what this login may use. | `src/backend/routes/config.py:18-24` |
+| [`get_config`](#interface-get_config) | function | ×0 | ×0 |  | `src/backend/routes/config.py:28-36` |
+| [`get_settings`](#interface-get_settings) | function | ×0 | ×0 | Only the settings the user has set. | `src/backend/routes/config.py:40-42` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/config.py:15` |
+| [`sync_settings`](#interface-sync_settings) | function | ×0 | ×0 | Take over what another host of the user has newer and answer what this one has newer. | `src/backend/routes/config.py:52-56` |
+| [`update_settings`](#interface-update_settings) | function | ×0 | ×0 | Set the settings `changes` names; null resets one. | `src/backend/routes/config.py:46-48` |
 
 <a id="interface-BackendConfig"></a>
 
-**`BackendConfig`** · `src/backend/routes/config.py:24-36` · class · ×0 files · ×0 uses
+**`BackendConfig`** · `src/backend/routes/config.py:18-24` · class · ×0 files · ×0 uses
 
 ```python
 class BackendConfig(BaseModel)
@@ -58,12 +57,9 @@ class BackendConfig(BaseModel)
 
 The stored model defaults and what this login may use.
 
-The store always holds every model default; the empty defaults only serve stub stores in tests,
-so the schema still lists the model defaults as required.
-
 <a id="interface-get_config"></a>
 
-**`get_config`** · `src/backend/routes/config.py:41-49` · function · ×0 files · ×0 uses
+**`get_config`** · `src/backend/routes/config.py:28-36` · function · ×0 files · ×0 uses
 
 ```python
 def get_config(
@@ -74,15 +70,17 @@ def get_config(
 
 <a id="interface-get_settings"></a>
 
-**`get_settings`** · `src/backend/routes/config.py:53-54` · function · ×0 files · ×0 uses
+**`get_settings`** · `src/backend/routes/config.py:40-42` · function · ×0 files · ×0 uses
 
 ```python
 def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
 ```
 
+Only the settings the user has set.
+
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/config.py:21` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/config.py:15` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -90,7 +88,7 @@ router
 
 <a id="interface-sync_settings"></a>
 
-**`sync_settings`** · `src/backend/routes/config.py:63-67` · function · ×0 files · ×0 uses
+**`sync_settings`** · `src/backend/routes/config.py:52-56` · function · ×0 files · ×0 uses
 
 ```python
 def sync_settings(
@@ -102,8 +100,10 @@ Take over what another host of the user has newer and answer what this one has n
 
 <a id="interface-update_settings"></a>
 
-**`update_settings`** · `src/backend/routes/config.py:58-59` · function · ×0 files · ×0 uses
+**`update_settings`** · `src/backend/routes/config.py:46-48` · function · ×0 files · ×0 uses
 
 ```python
 def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings
 ```
+
+Set the settings `changes` names; null resets one.

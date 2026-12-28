@@ -1,6 +1,5 @@
-// Tests of a plan page's Tree/Graph switch and of what the factory's pages hand to the plan graph: which plans, the owner's open decisions, and the owner's changes.
-// - Only the drawing surface is faked (React Flow lays nothing out in jsdom); the page of a card and the edit behind it are real
-import { useState, type ReactElement } from "react"
+// Tests of the pages that draw the plan graph, and of what they and the factory's sidebar hand to them.
+import { useMemo, useState, type ReactElement } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
@@ -8,6 +7,7 @@ import { narrowBrainstorm, type Brainstorm, type BrainstormRef } from "@/lib/dom
 import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph, WorkNode } from "agent-factory/answers"
 import type { NodeFacts } from "../planGraph/planGraphModel"
+import type { UnloadedPlans } from "../UnloadedPlan"
 
 const api = vi.hoisted(() => {
   class ApiError extends Error {
@@ -19,11 +19,15 @@ const api = vi.hoisted(() => {
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/lib/client/streams/factoryChanges", () => ({ observeFactoryChanges: () => () => {} }))
 vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ available: false, enabled: false, setPreferred: () => {} }) }))
+const drawing = vi.hoisted(() => ({ layoutCount: 0 }))
+// React Flow lays nothing out in jsdom
 vi.mock("../planGraph/PlanGraphSurface", () => ({
-  PlanGraphSurface: ({ work, shownPlanIds, factsById, selectedId, onSelect }: {
-    work: WorkGraph; shownPlanIds: ReadonlySet<string>; factsById: ReadonlyMap<string, NodeFacts>; selectedId: string | null; onSelect: (id: string) => void
-  }) => (
-    <div role="group" aria-label="Plan graph">
+  PlanGraphSurface: function FakeSurface({ work, shownPlanIds, factsById, unloadedPlans, selectedId, onSelect }: {
+    work: WorkGraph; shownPlanIds: ReadonlySet<string>; factsById: ReadonlyMap<string, NodeFacts>; unloadedPlans: UnloadedPlans | null
+    selectedId: string | null; onSelect: (id: string) => void
+  }) {
+    useMemo(() => { drawing.layoutCount += 1 }, [work, shownPlanIds, factsById, unloadedPlans?.settledById]) // eslint-disable-line react-hooks/exhaustive-deps
+    return <div role="group" aria-label="Plan graph">
       <output aria-label="Selected node">{selectedId}</output>
       <ul aria-label="Decisions by node">
         {work.nodes.flatMap(({ id }) => (factsById.get(id)?.decisions ?? []).map((item) => <li key={`${id} ${item.id}`}>{`${id} ${item.id}`}</li>))}
@@ -32,7 +36,7 @@ vi.mock("../planGraph/PlanGraphSurface", () => ({
         <button key={node.id} type="button" onClick={() => onSelect(node.id)}>{node.title}</button>
       ))}
     </div>
-  ),
+  },
 }))
 
 import type { DocumentTarget, DocumentView } from "../brainstormDocument"
@@ -194,6 +198,39 @@ it("draws only the session's plans in Local and every plan in Global", async () 
 
   press("Global")
   expect(await planNames()).toEqual(["my-plan", "other-plan"])
+})
+
+it("serves panel and graph with one read, and keeps the graph's layout through an answer with equal content", async () => {
+  const [question] = SAMPLE.logs.question.items
+  const answerWith = (approved: "yes" | "no") => structuredClone<Brainstorm>({
+    ...WITH_WORK,
+    settledPlans: {},
+    logs: {
+      ...WITH_WORK.logs,
+      question: { seq: 1, items: [{ ...question, id: "open-question", from: ["my-plan"] }] },
+      plan: { seq: 8, items: [{ ...planItem("my-plan", 7, ["mine"]), approved }] },
+    },
+    graph: {
+      ...WITH_WORK.graph,
+      nodes: [...WITH_WORK.graph.nodes, { ...SAMPLE.graph.nodes[0], kind: "question", id: "open-question", from: ["my-plan"], missing: [] }],
+    },
+  })
+  const brainstormReads = () => api.callFactory.mock.calls.filter(([action]) => action === "brainstorm.get").length
+  renderPlans(answerWith("no"), <>
+    <FactorySidebar brainstormRef={REF} hasBrainstorm origin="mine" isShown onOpenItem={() => {}} selectedId={null} />
+    <PlanPage />
+  </>)
+  await findGraph()
+  await screen.findByRole("region", { name: "Planning" })
+  expect(screen.getByRole("group", { name: "Show the plan as" })).toBeInTheDocument()
+  expect(brainstormReads()).toBe(1)
+  const layoutsBefore = drawing.layoutCount
+
+  api.callFactory.mockImplementation(async (action: string) => (action === "brainstorm.get" ? answerWith("yes") : {}))
+  fireEvent.click(screen.getAllByRole("button", { name: "Approve" })[0])
+  await screen.findAllByRole("button", { name: "Withdraw approval" })
+  expect(brainstormReads()).toBe(2)
+  expect(drawing.layoutCount).toBe(layoutsBefore)
 })
 
 it("hands the graph each open decision at the node it belongs to", async () => {

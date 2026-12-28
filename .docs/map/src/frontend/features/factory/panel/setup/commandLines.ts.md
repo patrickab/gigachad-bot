@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/setup/commandLines.ts`
 
-Commands of `factory.yaml` (argv lists) as lines of text and back. Quotes and backslashes group words as in a shell;…
+Turns the commands of `factory.yaml` (argv lists) into lines of text and back. Only quotes and backslashes work as in a…
 
 ## Directory
 
@@ -14,8 +14,8 @@ Commands of `factory.yaml` (argv lists) as lines of text and back. Quotes and ba
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`commandLines`](#interface-commandLines) | function | ×1 | ×2 | One line per command. Null for what no line can hold: an argument that spans lines, or a value that is no list of… | `src/frontend/features/factory/panel/setup/commandLines.ts:10-15` |
-| [`parseCommandLines`](#interface-parseCommandLines) | function | ×1 | ×1 | The commands of `text`, empty lines left out. Throws on a quote that is not closed. | `src/frontend/features/factory/panel/setup/commandLines.ts:22-24` |
+| [`commandLines`](#interface-commandLines) | function | ×1 | ×2 | One line per command; null for an argument that spans lines or a value that is no list of commands. | `src/frontend/features/factory/panel/setup/commandLines.ts:10-15` |
+| [`parseCommandLines`](#interface-parseCommandLines) | function | ×1 | ×1 | Leaves out empty lines; throws on a quote that is not closed. | `src/frontend/features/factory/panel/setup/commandLines.ts:22-24` |
 
 <a id="interface-commandLines"></a>
 
@@ -25,7 +25,7 @@ Commands of `factory.yaml` (argv lists) as lines of text and back. Quotes and ba
 export function commandLines(commands: unknown): string | null
 ```
 
-One line per command. Null for what no line can hold: an argument that spans lines, or a value that is no list of commands.
+One line per command; null for an argument that spans lines or a value that is no list of commands.
 
 <a id="interface-parseCommandLines"></a>
 
@@ -35,4 +35,4 @@ One line per command. Null for what no line can hold: an argument that spans lin
 export function parseCommandLines(text: string): string[][]
 ```
 
-The commands of `text`, empty lines left out. Throws on a quote that is not closed.
+Leaves out empty lines; throws on a quote that is not closed.

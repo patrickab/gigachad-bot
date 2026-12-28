@@ -71,11 +71,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`),… | `src/frontend/features/factory/TaskView.tsx:74-190` |
+| [`TaskView`](#interface-TaskView) | function | ×1 | ×1 | The task `taskId` of the repo at path `repo`. Key it by the task: its panes, timeline and open question are one task's. | `src/frontend/features/factory/TaskView.tsx:57-172` |
 
 <a id="interface-TaskView"></a>
 
-**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:74-190` · function · ×1 files · ×1 uses
+**`TaskView`** · `src/frontend/features/factory/TaskView.tsx:57-172` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskView({ repo, taskId, onBack }: {
@@ -85,11 +85,4 @@ export function TaskView({ repo, taskId, onBack }: {
 })
 ```
 
-One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
-
-- The task comes from its repo's task list (`useFactoryTasks` keeps it current) and its detail, undefined until either has it
-- The timeline is read on at each news of the task's session; the diff follows its
-  growth while the Changes or Handoff pane is shown or review comments are pending
-- The session is read only while the Session pane is shown
-- A command or message answers the task as the core has it then, the list is read again after it
-- Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
+The task `taskId` of the repo at path `repo`. Key it by the task: its panes, timeline and open question are one task's.

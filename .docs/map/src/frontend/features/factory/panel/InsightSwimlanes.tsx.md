@@ -25,7 +25,6 @@ Facts:
 
 ## Imports
 
-- [`src/frontend/features/factory/panel/InsightCharts.tsx`](InsightCharts.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/factory-answers/answers.ts`](../../../lib/factory-answers/answers.ts.md)
@@ -39,14 +38,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 | One wave's lanes as bars on an axis of time since the wave began. | `src/frontend/features/factory/panel/InsightSwimlanes.tsx:25-45` |
+| [`InsightSwimlanes`](#interface-InsightSwimlanes) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightSwimlanes.tsx:17-33` |
 
 <a id="interface-InsightSwimlanes"></a>
 
-**`InsightSwimlanes`** · `src/frontend/features/factory/panel/InsightSwimlanes.tsx:25-45` · function · ×1 files · ×1 uses
+**`InsightSwimlanes`** · `src/frontend/features/factory/panel/InsightSwimlanes.tsx:17-33` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InsightSwimlanes({ lanes, openAgentWindow }: { lanes: InsightLane[]; openAgentWindow: OpenAgentWindow | null }): ReactNode
 ```
-
-One wave's lanes as bars on an axis of time since the wave began.

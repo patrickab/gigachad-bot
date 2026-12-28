@@ -27,7 +27,7 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyOCRPanel`](#interface-LazyOCRPanel) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: the OCR panel opens only after an OCR drawing, a static import would put it in… | `src/frontend/features/editor/LazyOCRPanel.ts:6-9` |
+| [`LazyOCRPanel`](#interface-LazyOCRPanel) | constant | ×1 | ×1 |  | `src/frontend/features/editor/LazyOCRPanel.ts:6-9` |
 
 <a id="interface-LazyOCRPanel"></a>
 
@@ -36,5 +36,3 @@ Invariants:
 ```ts
 export const LazyOCRPanel
 ```
-
-Own module, like LazyAnnotatedPdfViewer: the OCR panel opens only after an OCR drawing, a static import would put it in the start page's bundle.

@@ -2,9 +2,9 @@
 
 Connects the backend to the agent engine: starts agent threads by role, keeps their setup current and streams events.
 
-The backend does not talk to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a role name, and an agent (a named prompt with optional tools, skills, connectors and model of its own) when one was chosen on top of it, into a thread's full setup of model, instructions, skills and tools. `agents.ts` holds the registry of these agents, which come from the owner's agent files and from the library of installed items, the machine's one or, in a review preview or a workspace's live preview, the preview's own; a model an agent names by family or name, such as `sonnet`, is looked up in the engine's model list by `modelAliases.ts`, and the base's model applies when the lookup finds none or fails. A connector, an MCP server an agent names, reaches the thread through a layer kind that genai-host's server hands to the registry; one that needs a login and has none is left out and reported as an issue. The layer also serves the threads of a retired engine under their old ids; those not moved to the current engine can only be read.
+The backend does not talk to the agent engine, the shared service that runs coding-agent sessions, directly; it goes through this layer over HTTP and a websocket. The layer turns a role name, and an agent (a named prompt with optional tools, skills, connectors and model of its own) when one was chosen, into a thread's full setup of model, instructions, skills and tools. `agents.ts` holds the registry of these agents, from the owner's agent files and the library of installed items; a preview opens a library of its own. The layer also serves the threads of a retired engine under their old ids; those not moved to the current engine can only be read.
 
-A small keeper process (`piService.ts`), separate from genai-host, starts the engine and brings it back, so a restart of genai-host does not end running agent turns. The bridge in `index.ts` connects to that engine on first use; with `GIGACHAD_ENGINE_DIR` set it starts an engine of its own in that folder instead, which ends with genai-host's process group. In a workspace's live preview, engine calls first pass a guard (`ownThreads.ts`) that refuses changes to the user's real threads. Sending a message and most other calls that may start an agent process then wait for `threadSetup.ts`, which, unless the thread is running, resolves the role and agent again and applies the setup only when its version changed; if that fails, for example because the agent was deleted, the turn still runs and the thread gets a notice. A new thread's tool access is issued before the thread is created and revoked when creation or binding fails. Applied setup versions, factory grants and the ids of a preview's own threads are kept in files, so they survive a restart.
+A small keeper process (`piService.ts`), separate from genai-host, starts the engine and brings it back, so a restart of genai-host does not end running agent turns; with `GIGACHAD_ENGINE_DIR` set the bridge in `index.ts` starts an engine of its own that ends with genai-host's process group. genai-host's own tools use the bridge's `connection`: a call there that can start a turn waits until `serveTools` was called, and `serveTools` then runs the tool host's `started()`. Before a call that may start a thread's agent process, the bridge has `threadSetup.ts` apply a changed role or agent to a thread that is not running; if that fails, the turn still runs and the thread gets a notice. A new thread's tool access is issued before the thread is created and revoked when creation or binding fails. In a workspace's live preview, calls first pass a guard (`ownThreads.ts`) that refuses changes to the user's real threads. Applied setup versions, factory grants and a preview's own thread ids are kept in files, so they survive a restart.
 
 ## Boundaries
 
@@ -60,87 +60,78 @@ A small keeper process (`piService.ts`), separate from genai-host, starts the en
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 | The repository's `roles/` folder. | `genai-host/src/engine/roleDefinition.ts:51` |
-| [`CALL_PATH`](engine/index.ts.md#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:132` |
-| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:150` |
-| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:165-184` |
-| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×5 | The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its… | `genai-host/src/engine/index.ts:159-161` |
-| [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 | The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir. | `genai-host/src/engine/factoryGrants.ts:38` |
-| [`backendThreadRecords`](engine/threadSetup.ts.md#interface-backendThreadRecords) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:62-88` |
-| [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 | Run a factory action and answer its `result`; a failure is an `EngineError`. | `genai-host/src/engine/factoryGrants.ts:163-171` |
-| [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:270-286` |
-| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:258-606` |
-| [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one). | `genai-host/src/engine/factoryGrants.ts:79-125` |
-| [`library`](engine/agents.ts.md#interface-library) | constant | ×1 | ×2 | The agents, skills and connectors installed on this machine, or in this preview; nothing is read until asked. | `genai-host/src/engine/agents.ts:50-52` |
-| [`listenAddress`](engine/index.ts.md#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there. | `genai-host/src/engine/index.ts:203-209` |
-| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time. | `genai-host/src/engine/index.ts:609-612` |
+| [`ROLES_DIRECTORY`](engine/roleDefinition.ts.md#interface-ROLES_DIRECTORY) | constant | ×2 | ×2 |  | `genai-host/src/engine/roleDefinition.ts:25` |
+| [`CALL_PATH`](engine/index.ts.md#interface-CALL_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:53` |
+| [`EVENTS_PATH`](engine/index.ts.md#interface-EVENTS_PATH) | constant | ×1 | ×1 |  | `genai-host/src/engine/index.ts:71` |
+| [`EngineBridge`](engine/index.ts.md#interface-EngineBridge) | type | ×1 | ×1 |  | `genai-host/src/engine/index.ts:102-113` |
+| [`EngineSocketData`](engine/index.ts.md#interface-EngineSocketData) | type | ×1 | ×5 |  | `genai-host/src/engine/index.ts:76-86` |
+| [`FACTORY_GRANTS_FILE`](engine/factoryGrants.ts.md#interface-FACTORY_GRANTS_FILE) | constant | ×1 | ×1 |  | `genai-host/src/engine/factoryGrants.ts:12` |
+| [`backendThreadRecords`](engine/threadSetup.ts.md#interface-backendThreadRecords) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:28-54` |
+| [`callFactoryCli`](engine/factoryGrants.ts.md#interface-callFactoryCli) | function | ×1 | ×1 |  | `genai-host/src/engine/factoryGrants.ts:124-132` |
+| [`configVersionStore`](engine/threadSetup.ts.md#interface-configVersionStore) | function | ×1 | ×1 | The config version each thread last applied, forgotten on restart without `statePath`. | `genai-host/src/engine/threadSetup.ts:230-246` |
+| [`createEngineBridge`](engine/index.ts.md#interface-createEngineBridge) | function | ×1 | ×2 |  | `genai-host/src/engine/index.ts:186-533` |
+| [`createFactoryGrants`](engine/factoryGrants.ts.md#interface-createFactoryGrants) | function | ×1 | ×1 | Without `statePath` the bound grants are forgotten on restart. | `genai-host/src/engine/factoryGrants.ts:43-89` |
+| [`library`](engine/agents.ts.md#interface-library) | constant | ×1 | ×2 | The agents, skills and connectors installed on this machine, or in this preview. | `genai-host/src/engine/agents.ts:35` |
+| [`listenAddress`](engine/index.ts.md#interface-listenAddress) | function | ×1 | ×1 | Where this genai-host listens. | `genai-host/src/engine/index.ts:131-137` |
+| [`warnWhenSlow`](engine/index.ts.md#interface-warnWhenSlow) | function | ×1 | ×1 | Logs `label` when it took long; `started` is a `performance.now()` time. | `genai-host/src/engine/index.ts:536-539` |
 
-**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:51` · constant · ×2 files · ×2 uses
+**`ROLES_DIRECTORY`** · `genai-host/src/engine/roleDefinition.ts:25` · constant · ×2 files · ×2 uses
 
 ```ts
 export const ROLES_DIRECTORY
 ```
 
-The repository's `roles/` folder.
-
-**`CALL_PATH`** · `genai-host/src/engine/index.ts:132` · constant · ×1 files · ×1 uses
+**`CALL_PATH`** · `genai-host/src/engine/index.ts:53` · constant · ×1 files · ×1 uses
 
 ```ts
 export const CALL_PATH
 ```
 
-**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:150` · constant · ×1 files · ×1 uses
+**`EVENTS_PATH`** · `genai-host/src/engine/index.ts:71` · constant · ×1 files · ×1 uses
 
 ```ts
 export const EVENTS_PATH
 ```
 
-**`EngineBridge`** · `genai-host/src/engine/index.ts:165-184` · type · ×1 files · ×1 uses
+**`EngineBridge`** · `genai-host/src/engine/index.ts:102-113` · type · ×1 files · ×1 uses
 
 ```ts
 export type EngineBridge
 ```
 
-**`EngineSocketData`** · `genai-host/src/engine/index.ts:159-161` · type · ×1 files · ×5 uses
+**`EngineSocketData`** · `genai-host/src/engine/index.ts:76-86` · type · ×1 files · ×5 uses
 
 ```ts
 export type EngineSocketData
 ```
 
-The data of one `/engine/events` socket; `isAwaitingResume` holds until its resume frame arrived, `stop` ends its
-engine iteration, `drained` goes on with a relay that waits for the reader.
-
-**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:38` · constant · ×1 files · ×1 uses
+**`FACTORY_GRANTS_FILE`** · `genai-host/src/engine/factoryGrants.ts:12` · constant · ×1 files · ×1 uses
 
 ```ts
 export const FACTORY_GRANTS_FILE
 ```
 
-The file name of genai-host's record of the factory grants it bound, kept in the tool server's state dir.
-
-**`backendThreadRecords`** · `genai-host/src/engine/threadSetup.ts:62-88` · function · ×1 files · ×1 uses
+**`backendThreadRecords`** · `genai-host/src/engine/threadSetup.ts:28-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function backendThreadRecords(requestBackend: BackendRequest): ThreadRecords
 ```
 
-**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:163-171` · function · ×1 files · ×1 uses
+**`callFactoryCli`** · `genai-host/src/engine/factoryGrants.ts:124-132` · function · ×1 files · ×1 uses
 
 ```ts
 export async function callFactoryCli(action: string, params: Record<string, unknown>): Promise<unknown>
 ```
 
-Run a factory action and answer its `result`; a failure is an `EngineError`.
-
-**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:270-286` · function · ×1 files · ×1 uses
+**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:230-246` · function · ×1 files · ×1 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
 ```
 
-Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
+The config version each thread last applied, forgotten on restart without `statePath`.
 
-**`createEngineBridge`** · `genai-host/src/engine/index.ts:258-606` · function · ×1 files · ×2 uses
+**`createEngineBridge`** · `genai-host/src/engine/index.ts:186-533` · function · ×1 files · ×2 uses
 
 ```ts
 export function createEngineBridge({
@@ -161,34 +152,34 @@ export function createEngineBridge({
 }: EngineBridgeOptions = {}): EngineBridge
 ```
 
-**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:79-125` · function · ×1 files · ×1 uses
+**`createFactoryGrants`** · `genai-host/src/engine/factoryGrants.ts:43-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function createFactoryGrants(runCli: FactoryCli = callFactoryCli, statePath?: string): FactoryGrants
 ```
 
-Factory grants over `runCli`, recording each bound grant in `statePath` (in memory without one).
+Without `statePath` the bound grants are forgotten on restart.
 
-**`library`** · `genai-host/src/engine/agents.ts:50-52` · constant · ×1 files · ×2 uses
+**`library`** · `genai-host/src/engine/agents.ts:35` · constant · ×1 files · ×2 uses
 
 ```ts
 export const library
 ```
 
-The agents, skills and connectors installed on this machine, or in this preview; nothing is read until asked.
+The agents, skills and connectors installed on this machine, or in this preview.
 
-**`listenAddress`** · `genai-host/src/engine/index.ts:203-209` · function · ×1 files · ×1 uses
+**`listenAddress`** · `genai-host/src/engine/index.ts:131-137` · function · ×1 files · ×1 uses
 
 ```ts
 export function listenAddress(): { hostname: string; port: number }
 ```
 
-Where this genai-host listens: its server binds it, and an engine of its own calls its gateway there.
+Where this genai-host listens.
 
-**`warnWhenSlow`** · `genai-host/src/engine/index.ts:609-612` · function · ×1 files · ×1 uses
+**`warnWhenSlow`** · `genai-host/src/engine/index.ts:536-539` · function · ×1 files · ×1 uses
 
 ```ts
 export function warnWhenSlow(label: string, started: number, outcome: string | number): void
 ```
 
-Log `label` when it took longer than `SLOW_REQUEST_MS` since `started`, a `performance.now()` time.
+Logs `label` when it took long; `started` is a `performance.now()` time.

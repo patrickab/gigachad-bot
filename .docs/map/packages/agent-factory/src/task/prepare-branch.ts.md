@@ -37,19 +37,19 @@ Prepares a branch for landing in its worktree: commits it, squashes it onto its 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`saveDeadTaskWork`](#interface-saveDeadTaskWork) | function | ×7 | ×7 | Saves a dead task holder's work before the pool resets or removes its folder: committed on its branch (contract… | `packages/agent-factory/src/task/prepare-branch.ts:113-126` |
-| [`MergedTask`](#interface-MergedTask) | type | ×2 | ×2 | A task as a merge takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/prepare-branch.ts:42` |
-| [`integrateTarget`](#interface-integrateTarget) | function | ×2 | ×2 | Brings the target into the branch of `root`; the conflicting files, else null. | `packages/agent-factory/src/task/prepare-branch.ts:166-185` |
-| [`prepareTaskBranch`](#interface-prepareTaskBranch) | function | ×2 | ×2 | Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). | `packages/agent-factory/src/task/prepare-branch.ts:52-55` |
-| [`commitRestingWork`](#interface-commitRestingWork) | function | ×1 | ×1 | Commits a stopped task's work in `root` on its branch, but its protected paths. Null when committed or nothing to… | `packages/agent-factory/src/task/prepare-branch.ts:61-70` |
-| [`createScratchFolder`](#interface-createScratchFolder) | function | ×1 | ×1 | Creates the worktree's scratch folder; its own `.gitignore` ignores everything in it, so no shared git setting changes. | `packages/agent-factory/src/task/prepare-branch.ts:45-49` |
-| [`deleteAcceptanceTests`](#interface-deleteAcceptanceTests) | function | ×1 | ×1 | Commit the removal of those `acceptanceTests` that `onto..HEAD` added (they prove the wave, they do not stay); the new… | `packages/agent-factory/src/task/prepare-branch.ts:261-269` |
-| [`rebaseWorktree`](#interface-rebaseWorktree) | function | ×1 | ×1 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/prepare-branch.ts:133-155` |
-| [`squashOntoBase`](#interface-squashOntoBase) | function | ×1 | ×1 | Makes the task branch one commit on top of its base (`taskBase`), of the tree it holds now. A rebase then conflicts… | `packages/agent-factory/src/task/prepare-branch.ts:235-244` |
+| [`saveDeadTaskWork`](#interface-saveDeadTaskWork) | function | ×7 | ×7 | Saves a dead task holder's work before the pool resets or removes its folder: committed on its branch (contract… | `packages/agent-factory/src/task/prepare-branch.ts:115-128` |
+| [`MergedTask`](#interface-MergedTask) | type | ×2 | ×2 | A task as a merge takes it, also a wave or a plan landing: its agents play no part in a merge. | `packages/agent-factory/src/task/prepare-branch.ts:44` |
+| [`integrateTarget`](#interface-integrateTarget) | function | ×2 | ×2 | Brings the target into the branch of `root`; the conflicting files, else null. | `packages/agent-factory/src/task/prepare-branch.ts:168-187` |
+| [`prepareTaskBranch`](#interface-prepareTaskBranch) | function | ×2 | ×2 | Commits the task worktree (`commitWorktree`) and squashes its branch onto its base (`squashOntoBase`). | `packages/agent-factory/src/task/prepare-branch.ts:54-57` |
+| [`commitRestingWork`](#interface-commitRestingWork) | function | ×1 | ×1 | Commits a stopped task's work in `root` on its branch, but its protected paths. Null when committed or nothing to… | `packages/agent-factory/src/task/prepare-branch.ts:63-72` |
+| [`createScratchFolder`](#interface-createScratchFolder) | function | ×1 | ×1 | Creates the worktree's scratch folder; its own `.gitignore` ignores everything in it, so no shared git setting changes. | `packages/agent-factory/src/task/prepare-branch.ts:47-51` |
+| [`deleteAcceptanceTests`](#interface-deleteAcceptanceTests) | function | ×1 | ×1 | Commit the removal of those `acceptanceTests` that `onto..HEAD` added (they prove the wave, they do not stay); the new… | `packages/agent-factory/src/task/prepare-branch.ts:263-271` |
+| [`rebaseWorktree`](#interface-rebaseWorktree) | function | ×1 | ×1 | Rebases the branch of `root` onto `mainBranch`. A conflicting rebase is aborted with `cleanup` and its conflicting… | `packages/agent-factory/src/task/prepare-branch.ts:135-157` |
+| [`squashOntoBase`](#interface-squashOntoBase) | function | ×1 | ×1 | Makes the task branch one commit on top of its base (`taskBase`), of the tree it holds now. A rebase then conflicts… | `packages/agent-factory/src/task/prepare-branch.ts:237-246` |
 
 <a id="interface-saveDeadTaskWork"></a>
 
-**`saveDeadTaskWork`** · `packages/agent-factory/src/task/prepare-branch.ts:113-126` · function · ×7 files · ×7 uses
+**`saveDeadTaskWork`** · `packages/agent-factory/src/task/prepare-branch.ts:115-128` · function · ×7 files · ×7 uses
 
 ```ts
 export async function saveDeadTaskWork(slot: PiSlot, deadHolder: SlotOwner): Promise<void>
@@ -61,7 +61,7 @@ kept, when the commit or the keeping fails.
 
 <a id="interface-MergedTask"></a>
 
-**`MergedTask`** · `packages/agent-factory/src/task/prepare-branch.ts:42` · type · ×2 files · ×2 uses
+**`MergedTask`** · `packages/agent-factory/src/task/prepare-branch.ts:44` · type · ×2 files · ×2 uses
 
 ```ts
 export type MergedTask
@@ -71,7 +71,7 @@ A task as a merge takes it, also a wave or a plan landing: its agents play no pa
 
 <a id="interface-integrateTarget"></a>
 
-**`integrateTarget`** · `packages/agent-factory/src/task/prepare-branch.ts:166-185` · function · ×2 files · ×2 uses
+**`integrateTarget`** · `packages/agent-factory/src/task/prepare-branch.ts:168-187` · function · ×2 files · ×2 uses
 
 ```ts
 export async function integrateTarget(exec: Exec, cleanup: Exec, root: string, task: MergedTask, keepCommits = false): Promise<string[] | null>
@@ -87,7 +87,7 @@ Brings the target into the branch of `root`; the conflicting files, else null.
 
 <a id="interface-prepareTaskBranch"></a>
 
-**`prepareTaskBranch`** · `packages/agent-factory/src/task/prepare-branch.ts:52-55` · function · ×2 files · ×2 uses
+**`prepareTaskBranch`** · `packages/agent-factory/src/task/prepare-branch.ts:54-57` · function · ×2 files · ×2 uses
 
 ```ts
 export async function prepareTaskBranch(exec: Exec, root: string, task: MergedTask, protectedGlobs: string[], message = task.title): Promise<void>
@@ -97,7 +97,7 @@ Commits the task worktree (`commitWorktree`) and squashes its branch onto its ba
 
 <a id="interface-commitRestingWork"></a>
 
-**`commitRestingWork`** · `packages/agent-factory/src/task/prepare-branch.ts:61-70` · function · ×1 files · ×1 uses
+**`commitRestingWork`** · `packages/agent-factory/src/task/prepare-branch.ts:63-72` · function · ×1 files · ×1 uses
 
 ```ts
 export async function commitRestingWork(exec: Exec, root: string, task: MergedTask): Promise<string | null>
@@ -108,7 +108,7 @@ commit; the reason, and no commit, when the checkout is not ready: what becomes 
 
 <a id="interface-createScratchFolder"></a>
 
-**`createScratchFolder`** · `packages/agent-factory/src/task/prepare-branch.ts:45-49` · function · ×1 files · ×1 uses
+**`createScratchFolder`** · `packages/agent-factory/src/task/prepare-branch.ts:47-51` · function · ×1 files · ×1 uses
 
 ```ts
 export async function createScratchFolder(worktree: string): Promise<void>
@@ -118,7 +118,7 @@ Creates the worktree's scratch folder; its own `.gitignore` ignores everything i
 
 <a id="interface-deleteAcceptanceTests"></a>
 
-**`deleteAcceptanceTests`** · `packages/agent-factory/src/task/prepare-branch.ts:261-269` · function · ×1 files · ×1 uses
+**`deleteAcceptanceTests`** · `packages/agent-factory/src/task/prepare-branch.ts:263-271` · function · ×1 files · ×1 uses
 
 ```ts
 export async function deleteAcceptanceTests(exec: Exec, root: string, onto: string, acceptanceTests: readonly string[]): Promise<string>
@@ -128,7 +128,7 @@ Commit the removal of those `acceptanceTests` that `onto..HEAD` added (they prov
 
 <a id="interface-rebaseWorktree"></a>
 
-**`rebaseWorktree`** · `packages/agent-factory/src/task/prepare-branch.ts:133-155` · function · ×1 files · ×1 uses
+**`rebaseWorktree`** · `packages/agent-factory/src/task/prepare-branch.ts:135-157` · function · ×1 files · ×1 uses
 
 ```ts
 export async function rebaseWorktree(exec: Exec, cleanup: Exec, root: string, mainBranch: string, stack: string | null = null): Promise<string[] | null>
@@ -140,7 +140,7 @@ over the rebase; when it does not apply back, the branch is reset to its commit 
 
 <a id="interface-squashOntoBase"></a>
 
-**`squashOntoBase`** · `packages/agent-factory/src/task/prepare-branch.ts:235-244` · function · ×1 files · ×1 uses
+**`squashOntoBase`** · `packages/agent-factory/src/task/prepare-branch.ts:237-246` · function · ×1 files · ×1 uses
 
 ```ts
 export async function squashOntoBase(exec: Exec, root: string, task: MergedTask, message: string): Promise<void>

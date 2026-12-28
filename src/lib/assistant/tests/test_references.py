@@ -1,5 +1,3 @@
-"""Deletes release derived data (library PDFs, annotation canvases, project files) once unused, and never MinerU output."""
-
 import hashlib
 import json
 from urllib.parse import quote
@@ -31,8 +29,6 @@ EMPTY_CANVAS = {"version": 1, "frames": [], "strokes": [], "attachments": [], "t
 
 
 class SandboxStub:
-    """Records the chats whose sandbox state was deleted."""
-
     def __init__(self) -> None:
         self.deleted: list[str] = []
 
@@ -41,7 +37,7 @@ class SandboxStub:
 
 
 class World:
-    """One user's stores, wired the way request dependencies wire them."""
+    """One user's stores, wired as in a request."""
 
     def __init__(self, docs: PostgresDataStore) -> None:
         self.docs = docs
@@ -53,7 +49,7 @@ class World:
         self.cleanup = ChatCleanup(self.references, self.sandbox)
 
     def library_pdf(self, name: str, content: bytes = PDF) -> str:
-        """A library PDF with its MinerU markdown, one image and an annotation canvas, returning the annotation key."""
+        """Store a library PDF with its MinerU markdown, one image and an annotation canvas, and return the canvas's key."""
         stem = name.removesuffix(".pdf")
         self.assets.write("pdf", f"PDFs/{name}", content)
         self.assets.write("mineru_markdown", f"Mineru/{stem}.md", b"# parsed")
@@ -85,7 +81,7 @@ class World:
 
 
 def uploaded(chat_id: str, name: str, *, slug: str | None = None, mime: str = "text/plain") -> dict:
-    """An uploaded attachment as a stored message holds it: an absolute URL of the server and project of upload time."""
+    """An attachment as a stored message holds it, with the URL of the server and project of upload time."""
     place = f"project/{slug}/chat" if slug else "chat"
     url = f"http://old-host:8001/api/assets/attachment/{place}/{chat_id}/{quote(name)}"
     return {"name": name, "mime": mime, "url": url, "active": True}
@@ -201,7 +197,7 @@ async def test_an_upload_stays_while_another_chat_may_show_it(world: World, hold
 
 @pytest.fixture
 def sandbox(world: World) -> SandboxFiles:
-    """The real sandbox files on the world's stores, cleaning up its deleted chats."""
+    """Real sandbox files instead of the stub, cleaned up with the world's deleted chats."""
     files = SandboxFiles(world.docs, world.assets)
     world.cleanup = ChatCleanup(world.references, files)
     return files
@@ -237,7 +233,6 @@ async def test_a_plot_of_a_merged_branch_stays_until_the_last_chat_showing_it_is
 
     await world.cleanup.after(lambda released: world.chats.merge(branch["child_file"], released=released))
 
-    # The workspace snapshot, which no message shows, went with the branch.
     assert [asset.logical_path for asset in world.assets.list("sandbox")] == [plot]
 
     await world.cleanup.after(lambda released: world.chats.delete("root.json", released=released))
@@ -544,4 +539,5 @@ def test_a_release_over_three_rounds_reads_the_holders_once(world: World) -> Non
 
     assert gone == sorted([board, "PDFs/paper.pdf", scan, paper_annotation, scan_annotation])
     assert world.library_left("kept.pdf") and world.has(pdf_annotations(hashlib.sha256(b"%PDF kept").hexdigest()))
-    assert scope.counts["statements"] <= 47  # 59 while every round read the holders again
+    # Reading the holders again in every round would take 59.
+    assert scope.counts["statements"] <= 47

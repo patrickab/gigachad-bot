@@ -38,17 +38,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useViewportReframe`](#interface-useViewportReframe) | function | ×3 | ×3 | Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with… | `src/frontend/hooks/useViewportReframe.ts:26-59` |
+| [`useViewportReframe`](#interface-useViewportReframe) | function | ×3 | ×3 | Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`. | `src/frontend/hooks/useViewportReframe.ts:22-56` |
 
 <a id="interface-useViewportReframe"></a>
 
-**`useViewportReframe`** · `src/frontend/hooks/useViewportReframe.ts:26-59` · function · ×3 files · ×3 uses
+**`useViewportReframe`** · `src/frontend/hooks/useViewportReframe.ts:22-56` · function · ×3 files · ×3 uses
 
 ```ts
 export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write }: ReframeOptions): void
 ```
 
-Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with the host's zoom.
-
-- Both re-project from the frame size the current camera was set for, which this hook records
-- Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
+Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`.

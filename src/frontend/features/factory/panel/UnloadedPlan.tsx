@@ -1,7 +1,4 @@
-// What a view shows of an ended plan it opens before the plan's waves, agents, points and feedback are loaded (contract plans-view-slim).
-// - Showing it is what loads the plan: whatever opens an ended plan mounts `UnloadedPlan`, or names it to `usePlanLoads`
-// - A failure is shown where the plan was opened, nothing else reports it; closing and opening the plan tries again too
-// Consumes `loadPlan` of ./useBrainstorm, where a call joins a running load. Used by the list, the document and ./planGraph.
+// Loads an ended plan once a view opens it, and shows the loading state or the failure in its place.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -12,7 +9,6 @@ import type { BrainstormData } from "./useBrainstorm"
 
 type LoadPlan = BrainstormData["loadPlan"]
 
-/** The ended plans that are not loaded, by id, and what loads one. */
 export interface UnloadedPlans {
   settledById: Readonly<Record<string, BrainstormSettledPlan>>
   loadPlan: LoadPlan
@@ -20,7 +16,7 @@ export interface UnloadedPlans {
 
 const NO_FAILURES: ReadonlyMap<string, string> = new Map()
 
-/** Loads the ended plans `planIds`; `failures` tells by plan id why a load failed, until `retry` or another set of ids. */
+/** `failures` holds by plan id why a load failed, until `retry` or another set of ids. */
 export function usePlanLoads(planIds: readonly string[], loadPlan: LoadPlan) {
   const [failures, setFailures] = useState(NO_FAILURES)
   const load = useCallback(async (planId: string) => {
@@ -44,7 +40,6 @@ export function usePlanLoads(planIds: readonly string[], loadPlan: LoadPlan) {
   return { failures, retry }
 }
 
-/** Loads the ended plan `planId` and stands for what hangs under it until that is there. */
 export function UnloadedPlan({ planId, loadPlan, className }: { planId: string; loadPlan: LoadPlan; className?: string }) {
   const { failures, retry } = usePlanLoads([planId], loadPlan)
   const failure = failures.get(planId)

@@ -1,5 +1,4 @@
-// A view filling a tab: the center of a workspace, for every kind without a surface of its own (`viewTabItem`).
-// - Its content acts on its `id` as in a window: `navigateView` changes what the tab shows, `closeView` gives the tab back to its chat
+// A view filling a tab: `navigateView` changes what the tab shows, `closeView` gives the tab back to its chat.
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
@@ -21,7 +20,7 @@ function ViewInTab({ kind, item }: { kind: SnapViewKind; item: WorkspaceItem }) 
   })
   const close = useEffectEvent(() => dropItem())
   useEffect(() => holdTabView(id, { navigate: (change) => navigate(change), close: () => close() }), [id])
-  // The tab lists name the tab without mounting its view
+  // Stored with the tab, whose lists name it without mounting its view
   const rename = useEffectEvent(() => { if (item.viewName !== name) setWorkspaceItem({ ...item, viewName: name }) })
   useEffect(() => rename(), [name])
   return (
@@ -33,7 +32,7 @@ function ViewInTab({ kind, item }: { kind: SnapViewKind; item: WorkspaceItem }) 
 
 export function TabView({ item }: { item: WorkspaceItem }) {
   const kind = snapViewKind(item.view ?? "")
-  // Saved by a version that had this kind
+  // Saved by a version that had another kind
   if (!kind) return <p className="py-10 text-center text-xs text-ink-faint">This view no longer exists</p>
   return <ViewInTab key={kind.kind} kind={kind} item={item} />
 }

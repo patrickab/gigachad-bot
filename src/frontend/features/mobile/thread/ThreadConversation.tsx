@@ -1,18 +1,6 @@
-// One agent thread at phone width (contract mobile-ui): live transcript, open dialog and secret requests, held
-// follow-ups and the composer with the model picker; used by `/m/thread` and the workbench's chat sheet.
-// - Everything is read from `features/threads`' live state on every render, never copied: after the phone sleeps or
-//   changes network the data layer resumes the thread and the view redraws from it, nothing lost or repeated
-// - Re-render scope: this component selects only chrome (status, model, connection); `TranscriptList` alone follows deltas
-// - Beside the model picker stands "Read-only" while a session with a workspace only reads the main checkout (contract
-//   reading-session), by the live summary's `isReadOnly`; else nothing
-// - Sends while idle start a turn; while a turn is in progress, also one waiting for an answer, the user steers or queues a
-//   follow-up, both held by the engine and changeable until the agent reads them (`PendingMessages`); Stop interrupts and
-//   puts their texts back into the draft
-// - The thread's live notices (e.g. why a queued follow-up could not start) stand above the composer for as long as the
-//   data layer holds them, errors as alerts; their actions are not offered here
-// - Images of a message taken back, from the engine's queue or held here, come back into the draft with its text
-// - `beforeSend` rewrites sent and held texts alike; `onSent` follows either, so a one-time lead is used once
-// - Marks in the performance records what it has painted of the thread (`useThreadMarks`)
+// One agent thread at phone width: its live transcript, what it waits on the user for, its notices and the message field.
+// - A message starts a turn; during a turn it steers it or is queued as a follow-up, changeable until the agent reads it
+// - Stop interrupts the turn and puts waiting messages, images included, back into the draft
 "use client"
 
 import { GitBranch } from "lucide-react"
@@ -38,12 +26,15 @@ import { ThreadRequests } from "./ThreadRequests"
 import { TranscriptList } from "./TranscriptList"
 import { NOTICE_TONE } from "./transcriptParts"
 
+export interface PreparedPrompt {
+  text: string
+  /** Runs once the engine accepted the message, or it is held as a follow-up. */
+  onSent?: () => void
+}
+
 interface ThreadConversationProps {
   threadId: string
-  /** Rewrites a prompt before it is sent (the workbench file lead); absent: sent as typed */
-  beforeSend?: (text: string) => string
-  /** After a send the engine accepted, or a follow-up held for after the turn */
-  onSent?: () => void
+  beforeSend?: (text: string) => PreparedPrompt
 }
 
 const CONNECTION_LABEL: Record<Exclude<ConnectionState, "open">, string> = {
@@ -73,7 +64,7 @@ function selectHasReply({ thread: { transcript } }: LiveThreadState): boolean {
   return transcript.streaming !== null || transcript.items.slice(promptIndex + 1).some(isModelOutput)
 }
 
-/** Marks what the conversation has painted of its thread; each mark is a no-op unless its interaction runs. */
+/** Records for performance what the conversation has painted of its thread. */
 function useThreadMarks(threadId: string) {
   const isLoaded = useThreadSelector(threadId, selectIsLoaded)
   const isWhole = useThreadSelector(threadId, selectIsWhole)
@@ -117,7 +108,6 @@ function useThreadMarks(threadId: string) {
   }, [isStreaming])
 }
 
-/** The thread's own connection while it is not open. */
 function ThreadConnection({ connection }: { connection: ConnectionState }) {
   if (connection === "open") return null
   return (
@@ -128,7 +118,6 @@ function ThreadConnection({ connection }: { connection: ConnectionState }) {
   )
 }
 
-/** The thread's live notices, errors announced at once. */
 function ThreadNotices({ threadId }: { threadId: string }) {
   const notices = useThreadSelector(threadId, selectNotices)
   if (notices.length === 0) return null
@@ -143,7 +132,6 @@ function ThreadNotices({ threadId }: { threadId: string }) {
   )
 }
 
-/** Marks a session with a workspace that only reads the main checkout. */
 function ThreadPlace({ threadId }: { threadId: string }) {
   const { state } = useThreadWorkspaceState(threadId)
   const isReadOnly = useThreadSelector(threadId, selectIsReadOnly)
@@ -156,7 +144,7 @@ function ThreadPlace({ threadId }: { threadId: string }) {
   )
 }
 
-export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConversationProps) {
+export function ThreadConversation({ threadId, beforeSend }: ThreadConversationProps) {
   const status = useThreadSelector(threadId, selectStatus)
   const model = useThreadSelector(threadId, selectModel)
   const isLoaded = useThreadSelector(threadId, selectIsLoaded)
@@ -178,12 +166,11 @@ export function ThreadConversation({ threadId, beforeSend, onSent }: ThreadConve
     const images = await outgoingImages(files)
     // Reading the commands starts the session's process, so only for a call; without them the library may still know it
     const called = SKILL_CALL.test(text) ? sessionSkillText(text, await fetchThreadCommands(threadId).catch(() => [])) : text
-    const outgoing = beforeSend ? beforeSend(called) : called
-    await followUps.send(outgoing, images, mode)
-    onSent?.()
+    const prompt: PreparedPrompt = beforeSend?.(called) ?? { text: called }
+    await followUps.send(prompt.text, images, mode)
+    prompt.onSent?.()
   }
 
-  /** Messages taken back, for the draft. */
   const draftOf = (messages: TakenBackMessage[]): DraftMessage => ({
     text: messages.flatMap(({ text }) => typedPrompt(text) || []).join("\n\n"),
     files: messages.flatMap(filesOfMessage),

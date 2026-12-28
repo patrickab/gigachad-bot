@@ -1,8 +1,3 @@
-"""scripts/sync-factory-answers.sh: the frontend's copies of what packages/agent-factory publishes.
-
-Runs a copy of the script in a small checkout whose package is a stand-in.
-"""
-
 from pathlib import Path
 import shutil
 import subprocess
@@ -32,7 +27,7 @@ def files_of(checkout: Path) -> dict[Path, str]:
 
 @pytest.fixture
 def checkout(tmp_path: Path) -> Path:
-    """A checkout with fresh copies."""
+    """A checkout with a stand-in for the factory's package and fresh copies of what it publishes."""
     for name, content in SOURCES.items():
         (tmp_path / name).parent.mkdir(parents=True, exist_ok=True)
         (tmp_path / name).write_text(content)

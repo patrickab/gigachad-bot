@@ -1,28 +1,25 @@
-// The frame around a drawn mermaid diagram or mind map: never wider than its text, panned and zoomed like the drawing canvas.
-// - Consumes the picture from chat-ui (`DiagramFrameProps`), drawn at its natural size; provides the camera (`useCameraGestures`)
-// - In a text a small picture keeps its natural size and a large one starts fitted, at most `MAX_HEIGHT_PX` tall
-// - A host that gives a diagram its whole space sets `--diagram-height`: the frame takes that height and the wheel at once
-// - In a text the wheel scrolls the page until a click hands it to the diagram; Escape or a press outside gives it back
-// - Ctrl+wheel, pinch and a mouse drag work at any time; a drag over a picture shown whole selects text instead
-// - The picture is moved as a finished layer and drawn sharp again once the camera rests
+// The frame in which a drawn mermaid diagram or mind map is panned and zoomed. In a text it starts fitted and leaves the wheel to
+// the page until a click hands it over; in a filled `PictureHost` it takes the host's height, and the wheel at once.
 "use client"
 
 import { useCallback, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent as ReactMouseEvent, type PointerEvent as ReactPointerEvent } from "react"
 import type { DiagramFrameProps } from "@gigachad/chat-ui"
+import { FillsHostContext } from "@/components/diagram/PictureHost"
 import { useIsVisualOutput, VisualActions, type Visual } from "@/components/content/VisualActions"
 import { DIAGRAM_EXTENSION } from "@/components/content/visualFiles"
 import { HostScaleContext } from "@/contexts/HostScaleContext"
 import { prefersReducedMotion, useCameraGestures } from "@/hooks/useCameraGestures"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useViewportReframe } from "@/hooks/useViewportReframe"
+import { copyText } from "@/lib/copyText"
 import type { Point } from "@/lib/domain/edgeRouting"
 import "./PictureFrame.css"
 
 const MAX_HEIGHT_PX = 640
 const MAX_HEIGHT_OF_WINDOW = 0.7
-/** A long flat picture still gets this much room, or its own height when that is less, to be zoomed in. */
+/** Room to zoom in on a long flat picture; one that is less tall keeps its own height. */
 const MIN_HEIGHT_PX = 200
-/** A frame that is the picture's alone lets a small one grow this far. */
+/** How far a small picture grows to fill its host. */
 const MAX_FILLED_SCALE = 1.5
 const MIN_SCALE = 0.1
 const MAX_SCALE = 4
@@ -33,17 +30,11 @@ const DRAG_START_PX = 4
 
 type Bounds = NonNullable<DiagramFrameProps["bounds"]>
 
-/** Whether a host gave the diagram its whole space, see the module comment. */
-function isFilling(frame: HTMLElement): boolean {
-  return getComputedStyle(frame).getPropertyValue("--diagram-height").trim() !== ""
-}
-
-/** Offset along one axis that centres the picture. */
 function centredOffset(frameLength: number, start: number, length: number, scale: number): number {
   return (frameLength - length * scale) / 2 - start * scale
 }
 
-/** The visual of a Markdown fence: named by a mind map's root or a diagram's title, stored so that its editor fills the page with it. */
+/** The visual of a Markdown fence, named by a mind map's root or a diagram's title and stored as a file whose editor fills the page with it. */
 function visualOf(source: string): Visual {
   const isMindMap = /^`{3,}markmap/.test(source)
   const title = isMindMap ? /^#{1,6}\s+(.+)$/m.exec(source) : /^\s*title:?\s+(.+)$/m.exec(source)
@@ -52,22 +43,22 @@ function visualOf(source: string): Visual {
     name: title?.[1].trim() ?? (isMindMap ? "Mind map" : "Diagram"),
     extension: DIAGRAM_EXTENSION,
     content: () => isMindMap ? source + "\n" : `# Mermaid diagram\n\n\`\`\`mermaid\n${body.trimEnd()}\n\`\`\`\n`,
-    copy: () => navigator.clipboard.writeText(source),
+    copy: () => copyText(source),
   }
 }
 
 export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
   const hostScale = useContext(HostScaleContext)
+  const isFilled = useContext(FillsHostContext)
   const isOutput = useIsVisualOutput()
   const frameRef = useRef<HTMLDivElement>(null)
   const layerRef = useRef<HTMLDivElement>(null)
   const cameraRef = useRef({ offset: { x: 0, y: 0 }, scale: 1 })
   const boundsRef = useRef<Bounds | null>(bounds)
-  /** The scale that shows the picture whole, which zooming out always reaches again. */
+  /** The scale that shows the picture whole; zooming out always reaches it. */
   const fittedScaleRef = useRef(1)
   const hasMovedRef = useRef(false)
   const settleTimerRef = useRef<number | undefined>(undefined)
-  const [isFilled, setIsFilled] = useState(false)
   const [isActive, setIsActive] = useState(false)
 
   const showCamera = useCallback(() => {
@@ -111,17 +102,15 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
     const frame = frameRef.current
     const picture = boundsRef.current
     if (!frame || !picture || frame.clientWidth === 0) return
-    const fills = isFilling(frame)
-    setIsFilled(fills)
     const fitting = frame.clientWidth / picture.width
-    if (fills) frame.style.height = ""
+    if (isFilled) frame.style.height = ""
     let height = frame.clientHeight
-    if (!fills) {
+    if (!isFilled) {
       const fittedHeight = Math.max(picture.height * Math.min(1, fitting), Math.min(picture.height, MIN_HEIGHT_PX))
       height = Math.ceil(Math.min(fittedHeight, MAX_HEIGHT_PX, window.innerHeight * MAX_HEIGHT_OF_WINDOW))
       frame.style.height = `${height}px`
     }
-    const largest = (fills ? MAX_FILLED_SCALE : 1) * hostScale
+    const largest = (isFilled ? MAX_FILLED_SCALE : 1) * hostScale
     const scale = Math.min(fitting, height / picture.height, largest)
     hasMovedRef.current = false
     fittedScaleRef.current = scale
@@ -130,9 +119,9 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
       offset: { x: centredOffset(frame.clientWidth, picture.x, picture.width, scale), y: centredOffset(height, picture.y, picture.height, scale) },
     }
     showCamera()
-  }, [hostScale, showCamera])
+  }, [hostScale, isFilled, showCamera])
 
-  // A new or redrawn picture; one the user has moved, or folded a branch of, keeps its camera
+  // A picture the user has moved, or folded a branch of, keeps its camera when it is drawn anew
   useLayoutEffect(() => {
     boundsRef.current = bounds
     if (hasMovedRef.current) showCamera()
@@ -251,7 +240,7 @@ export function PictureFrame({ source, bounds, children }: DiagramFrameProps) {
   return (
     <div className="group/visual relative">
       {frame}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover/visual:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
         <VisualActions visual={visualOf(source)} />
       </div>
     </div>

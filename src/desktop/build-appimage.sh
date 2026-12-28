@@ -3,23 +3,19 @@
 #   mise exec -- ./build-appimage.sh cargo tauri
 #   TAURI_BUILD_CONFIG (optional): JSON merged into tauri.conf.json, e.g. {"version":"0.1.31"}
 #   APPIMAGE_CACHE (optional): folder that keeps the bundle's folder and tool for the next build, which then only swaps the
-#     program in: 15 s instead of 90. The caller drops it when the system's packages, Cargo.lock or this script changed
-#
-# - Without plugins the page process aborts at the first media element ("autoaudiosink not found"), host plugins or not
-# - The named set replaces linuxdeploy's default of copying every installed plugin: libgstpython.so among them
-#   ends the page process, as no Python is bundled
-# - gst-plugin-scanner is taken along: without it WebKit's page process loads every plugin itself
+#     program in. The caller drops it when the system's packages, Cargo.lock or this script changed
 set -euo pipefail
 cd "$(dirname "$0")"
 
 config=(${TAURI_BUILD_CONFIG:+--config "$TAURI_BUILD_CONFIG"})
 bundle=$PWD/target/release/bundle/appimage
 
+# Reusing the last bundle's folder saves most of the build time
 if [ -n "${APPIMAGE_CACHE:-}" ] && [ -d "$APPIMAGE_CACHE/AppDir" ]; then
   "$@" build --no-bundle "${config[@]}"
   program=$APPIMAGE_CACHE/AppDir/usr/bin/gigachad-bot
   cp target/release/gigachad-bot "$program"
-  # What Tauri's bundler does to the program: it marks the bundle type, without which the app never updates itself
+  # As Tauri's bundler does: without the bundle type mark the app never updates itself
   sed -i 's/__TAURI_BUNDLE_TYPE_VAR_UNK/__TAURI_BUNDLE_TYPE_VAR_APP/' "$program"
   grep -q __TAURI_BUNDLE_TYPE_VAR_APP "$program"
   patchelf --set-rpath '$ORIGIN/../lib' "$program"
@@ -30,6 +26,8 @@ if [ -n "${APPIMAGE_CACHE:-}" ] && [ -d "$APPIMAGE_CACHE/AppDir" ]; then
   exit
 fi
 
+# Without GStreamer plugins WebKitGTK's page process aborts at the first media element. Named one by one, as linuxdeploy's
+# default copies all, and libgstpython.so ends that process
 plugins=(coreelements app audioconvert audioresample audioparsers audiofx autodetect volume playback typefindfunctions
   pulseaudio alsa videofilter videorate opengl matroska vpx opus ogg vorbis isomp4 id3demux mpg123 wavparse flac
   interleave gio)
@@ -54,6 +52,7 @@ mkdir -p "$GSTREAMER_PLUGINS_DIR" "$GSTREAMER_HELPERS_DIR"
 for plugin in "${plugins[@]}"; do
   cp "$plugin_source/libgst$plugin.so" "$GSTREAMER_PLUGINS_DIR/" # a missing plugin stops the build here
 done
+# Without the scanner WebKit's page process loads every plugin itself
 cp "$scanner" "$GSTREAMER_HELPERS_DIR/"
 
 # linuxdeploy adds to an existing AppDir: plugins of an earlier build would stay in it.

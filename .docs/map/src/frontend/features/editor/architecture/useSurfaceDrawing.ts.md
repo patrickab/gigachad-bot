@@ -44,12 +44,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSurfaceDrawing`](#interface-useSurfaceDrawing) | function | ×1 | ×1 | Pen drawing and the lasso. Drawing needs no tool: a closed pen stroke becomes a node (`addDraft`). The lasso is the one… | `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:54-149` |
-| [`drawnBox`](#interface-drawnBox) | function | ×0 | ×0 | The box a freehand loop encloses, in the points' own coordinate space (the surface passes flow coordinates). Null for… | `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:25-38` |
+| [`useSurfaceDrawing`](#interface-useSurfaceDrawing) | function | ×1 | ×1 | Pen drawing, which needs no tool, and the lasso, which selects the nodes whose centres it encloses. The elements that… | `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:43-134` |
+| [`drawnBox`](#interface-drawnBox) | function | ×0 | ×0 | The box around a freehand loop; null for an open stroke or a loop too small to be meant. | `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:17-30` |
 
 <a id="interface-useSurfaceDrawing"></a>
 
-**`useSurfaceDrawing`** · `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:54-149` · function · ×1 files · ×1 uses
+**`useSurfaceDrawing`** · `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:43-134` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges, addDraft }: {
@@ -62,20 +62,15 @@ export function useSurfaceDrawing({ flow, readOnly, cards, selectNodes, setEdges
 })
 ```
 
-Pen drawing and the lasso. Drawing needs no tool: a closed pen stroke becomes
-a node (`addDraft`). The lasso is the one opt-in tool: its loop selects the
-nodes whose centres it encloses. Points are sampled in screen pixels and
-converted to flow space when the stroke ends.
+Pen drawing, which needs no tool, and the lasso, which selects the nodes whose centres it encloses.
+The elements that take `onPanePointerDown` and `lassoOverlay` must fill the canvas box: `preview`, an SVG path, is placed by them.
 
 <a id="interface-drawnBox"></a>
 
-**`drawnBox`** · `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:25-38` · function · ×0 files · ×0 uses
+**`drawnBox`** · `src/frontend/features/editor/architecture/useSurfaceDrawing.ts:17-30` · function · ×0 files · ×0 uses
 
 ```ts
 export function drawnBox(points: Point[]): Rect | null
 ```
 
-The box a freehand loop encloses, in the points' own coordinate space (the
-surface passes flow coordinates). Null for fewer than three points, an open
-stroke (ends further apart than MAX_OPEN_GAP_RATIO of its length), or a loop
-under MIN_DRAW_SIZE on both axes.
+The box around a freehand loop; null for an open stroke or a loop too small to be meant.

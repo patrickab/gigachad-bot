@@ -1,12 +1,4 @@
-"""Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
-
-- Consumes PostgreSQL (`db/schema/0027_user_settings.sql`); provides `UserSettings` (the schema) and `UserSettingsStore`
-- Stores only what the user changed: an unset setting is absent and the frontend applies its default
-  (`src/frontend/lib/settings/userSettings.ts`), so defaults live in one place
-- A stored value that does not fit the schema (a renamed choice, a setting of another version) is left out on read instead of
-  failing the whole read. It stays stored: after a rollback the newer version finds it again
-- Per-device settings (widths, open folders, zoom) never reach the server: `src/frontend/lib/settings/deviceSettings.ts`
-"""
+"""The settings that follow a user to every device. Only what the user changed is stored, the frontend knows the defaults."""
 
 from __future__ import annotations
 
@@ -37,7 +29,7 @@ class EnabledTools(BaseModel):
 
 
 class _SurfaceLevels(BaseModel):
-    """OKLCH lightness in percent of the page background (`low`) and of the most raised surface (`high`)."""
+    """OKLCH lightness in percent, `low` of the page background and `high` of the most raised surface."""
 
     low: float
     high: float
@@ -49,7 +41,7 @@ class _SurfaceLevels(BaseModel):
         return self
 
 
-# The ranges leave out the middle grays, on which no text color reads well
+# The ranges leave out the middle grays, on which no text color reads well.
 class DarkLevels(_SurfaceLevels):
     low: Annotated[float, Field(ge=0, le=45)]
     high: Annotated[float, Field(ge=0, le=45)]
@@ -61,12 +53,12 @@ class LightLevels(_SurfaceLevels):
 
 
 class CustomTheme(BaseModel):
-    """The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`)."""
+    """The user's own colors, from which the frontend derives all others."""
 
     hue: Annotated[float, Field(ge=0, le=360)]
-    # Percent from no accent to a vivid one
+    # Percent from no accent to a vivid one.
     chroma: Annotated[float, Field(ge=0, le=100)]
-    # Percent of the accent's hue in the surfaces
+    # Percent of the accent's hue in the surfaces.
     tint: Annotated[float, Field(ge=0, le=100)]
     dark: DarkLevels
     light: LightLevels
@@ -83,10 +75,9 @@ class UserSettings(BaseModel):
     animated_background: bool | None = None
     neovim: bool | None = None
     launch_model: LaunchModel | None = None
-    # The model selector `<provider>/<model>` the user most recently picked or chatted with: new chats and new Pi
-    # threads start on it
+    # `<provider>/<model>` the user last picked or chatted with: new chats and new Pi threads start on it.
     last_model: str | None = None
-    # Model ids kept per proprietary harness in the model picker
+    # The model ids the model picker offers per proprietary harness.
     harness_models: dict[str, list[str]] | None = None
     enabled_tools: EnabledTools | None = None
     diff_layout: Literal["unified", "split", "auto"] | None = None
@@ -94,7 +85,8 @@ class UserSettings(BaseModel):
 
 
 def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:
-    """The stored settings that still fit the schema, as JSON."""
+    """The stored settings that fit the schema, as JSON."""
+    # One that does not (a renamed choice, a setting of a newer version) must not fail the whole read. It stays stored.
     kept: dict[str, Any] = {}
     for name, value in stored.items():
         if name not in UserSettings.model_fields:
@@ -107,8 +99,6 @@ def _valid_settings(stored: dict[str, Any]) -> dict[str, Any]:
 
 
 class UserSettingsStore:
-    """One user's settings."""
-
     def __init__(self, pool: ConnectionPool, user_id: UUID) -> None:
         self._pool = pool
         self._user_id = user_id
@@ -119,7 +109,7 @@ class UserSettingsStore:
         return UserSettings.model_validate(_valid_settings(row[0] if row else {}))
 
     def update(self, changes: UserSettings) -> UserSettings:
-        """Apply the fields set in `changes`: a value stores it, null resets it to the default. Returns the result."""
+        """Store the fields set in *changes*, None resetting one to its default. Returns the result."""
         patch = changes.model_dump(mode="json", exclude_unset=True)
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute("SELECT settings FROM users WHERE id = %s FOR UPDATE", (self._user_id,)).fetchone()

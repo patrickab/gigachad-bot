@@ -1,26 +1,7 @@
-"""Token and cost usage across every harness's session files, for the usage dashboard.
+"""Token and cost usage across the session files of Pi, OMP, Claude Code and Codex, for the usage dashboard.
 
-Consumes:
-- Pi and OMP session JSONL: assistant `message` entries with `provider`, `model` and `usage` (tokens, `cost`)
-- Claude Code project JSONL (`~/.claude/projects`): assistant lines with `message.usage`, no cost
-- Codex rollout JSONL (`~/.codex/sessions`): `token_count` events, the model from `turn_context`
-- `lib.model_access.pi_session_files.session_files`, the walker that leaves dependency folders out
-
-Provides:
-- `refresh(pool)`, run by the background job `refresh_forever(pool)` now and every `REFRESH_SECONDS` (never in a preview's
-  backend, which refreshes on request only): parses the session files that changed into `usage_records` (priced once, when
-  parsed) and rebuilds the days they touch in `usage_daily`
-- `usage_report(pool, range, granularity)`: the report the dashboard renders, read from `usage_daily` alone, in the shape
-  of ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb), whose dashboard the frontend reuses
-
-- `lib.machine_sync.usage_sync` keeps copies of the other hosts' records in the same tables (`host`, '' for this host's own files), so
-  the reports cover every host of the network. `refresh` touches own files alone; `lock`, `replace_copies` and
-  `RECORD_COLUMNS` are for that module
-- A request copied into several files (an imported thread's engine copy repeats its original) counts once, by `entry_key`, also across
-  hosts
-- Cost: what the harness wrote into the file, else `_RATES` per million tokens, else unpriced. A change to `_RATES` or a
-  parser needs `PARSER_VERSION` raised, so every file is parsed and priced again
-- Days split at the server's local midnight; reports lag the files by at most `REFRESH_SECONDS` unless refreshed
+Reports cover every host of the network and count a request once, however many files repeat it. The report has the shape of
+ompweb's `UsageReport` (MIT, github.com/ompweb-dev/ompweb).
 """
 
 from __future__ import annotations
@@ -52,17 +33,17 @@ log = logging.getLogger(__name__)
 TimeRange = Literal["today", "7d", "30d", "90d", "month", "all"]
 Granularity = Literal["daily", "monthly"]
 
-# Bump when parsing changes: every file is parsed again on the next report.
+# Raise it when a parser or `_RATES` changes, so that every file is parsed and priced again.
 PARSER_VERSION = 1
 
 _HOME = Path.home()
-# (root, format) besides Pi's agent folder, which `_files_on_disk` resolves; a root that does not exist is skipped.
+# Folders of session files besides Pi's agent folder, each with the name of its parser.
 _ROOTS: tuple[tuple[Path, str], ...] = (
     (_HOME / ".omp", "pi"),
     (_HOME / ".claude" / "projects", "claude"),
     (_HOME / ".codex" / "sessions", "codex"),
 )
-# Below the Pi root: installed copies of the factory's code, large and without sessions.
+# Installed copies of the factory's code, large and without sessions.
 _FACTORY_RELEASES = Path("factory", "releases")
 
 # USD per million tokens (input, output, cache read, cache write), matched by the first family name the model contains.
@@ -92,9 +73,6 @@ class _Record:
     reported_cost: float | None
 
 
-# Parsing ---------------------------------------------------------------------------------------------------------
-
-
 def _int(value: object) -> int:
     return int(value) if isinstance(value, int | float) else 0
 
@@ -111,7 +89,7 @@ def _when(value: object) -> datetime | None:
 
 
 def _lines(path: Path, needles: tuple[bytes, ...]) -> Iterator[dict[str, Any]]:
-    """The file's JSON lines that contain one of `needles`: skips the large tool output lines without parsing them."""
+    """The file's JSON lines that contain one of `needles`."""
     with path.open("rb") as file:
         for line in file:
             if any(needle in line for needle in needles):
@@ -233,8 +211,6 @@ def _parse_codex(path: Path) -> list[_Record]:
 _PARSERS = {"pi": _parse_pi, "claude": _parse_claude, "codex": _parse_codex}
 
 
-# Refresh ---------------------------------------------------------------------------------------------------------
-
 REFRESH_SECONDS = 300
 _LOCK_KEY = "usage_report.refresh"
 RECORD_COLUMNS = (
@@ -245,7 +221,7 @@ _last_refresh: datetime | None = None
 
 
 def _zone() -> str:
-    """The server's IANA time zone: reports split days at its midnight."""
+    """The server's IANA time zone, at whose midnight a day ends."""
     if zone := os.environ.get("TZ", "").lstrip(":"):
         return zone
     link = os.path.realpath("/etc/localtime")
@@ -254,7 +230,7 @@ def _zone() -> str:
 
 @dataclass(frozen=True, slots=True)
 class _Stamp:
-    """What tells a changed session file: equal stamps mean the stored records still hold."""
+    """Changes when a session file has to be parsed again."""
 
     mtime_ns: int
     size: int
@@ -277,7 +253,6 @@ def _stamp_on_disk(path: Path) -> _Stamp | None:
 
 
 def _files_on_disk() -> dict[str, _SessionFile]:
-    """Every harness's session files by path."""
     return {
         str(path): _SessionFile(kind, stamp)
         for root, kind in ((pi_agent_dir(), "pi"), *_ROOTS)
@@ -358,10 +333,11 @@ def _store(connection: Connection, path: str, stamp: _Stamp, records: list[_Reco
 
 
 def replace_copies(connection: Connection, host: str, files: Mapping[str, Sequence[tuple]], *, is_restart: bool) -> None:
-    """Replace the copies of these files of another host, or with *is_restart* all of its copies, and rebuild their days.
+    """Replace the copies of these files of another host, or with *is_restart* all of its copies.
 
-    A file without records loses its copy. The caller holds `lock`.
+    A file without records loses its copy.
     """
+    lock(connection)
     zone = _zone()
     replaced = list(files)
     if is_restart:
@@ -381,7 +357,7 @@ def replace_copies(connection: Connection, host: str, files: Mapping[str, Sequen
 
 
 def _sync_files(connection: Connection, zone: str, changed_files: dict[str, _SessionFile], deleted_paths: set[str]) -> set[date]:
-    """Bring `usage_files` and `usage_records` level with these files; returns the days that changed."""
+    """Store the records of changed and deleted files; returns the days that changed."""
     connection.execute(
         "SELECT setval('usage_changes', greatest(nextval('usage_changes'), (extract(epoch FROM clock_timestamp()) * 1000000)::bigint))"
     )
@@ -411,7 +387,7 @@ def _sync_files(connection: Connection, zone: str, changed_files: dict[str, _Ses
 
 
 def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
-    """Recompute `usage_daily` for `days` from the deduplicated records. A request on several hosts counts for this one."""
+    """Sum the requests of `days` anew. A request on several hosts counts for this one."""
     connection.execute("DELETE FROM usage_daily WHERE day = ANY(%s)", (sorted(days),))
     connection.execute(
         """
@@ -439,12 +415,7 @@ def _rebuild_days(connection: Connection, zone: str, days: set[date]) -> None:
 
 
 def refresh(pool: ConnectionPool) -> None:
-    """Read the session files that changed since the last refresh and rebuild the days they touch. Blocking.
-
-    - The session folders are walked without a database connection
-    - One transaction under an advisory lock parses and stores: concurrent refreshes (backend processes, a forced refresh
-      during the periodic one) run one after another, and a report never sees records without their daily sums
-    """
+    """Bring the reports up to date with this host's session files. Blocking; concurrent refreshes take turns."""
     global _last_refresh
     zone = _zone()
     # Read before the walk: a file a concurrent refresh stores during it is then not taken for a deleted one.
@@ -458,7 +429,6 @@ def refresh(pool: ConnectionPool) -> None:
         days = _sync_files(connection, zone, changed_files, deleted_paths)
         days |= {day for (day,) in connection.execute("SELECT DISTINCT day FROM usage_daily WHERE host IS NULL").fetchall()}
         if not connection.execute("SELECT EXISTS (SELECT FROM usage_daily)").fetchone()[0]:
-            # A fresh or emptied daily table: rebuild every day the records cover.
             days |= {
                 day
                 for (day,) in connection.execute("SELECT DISTINCT (at AT TIME ZONE %s)::date FROM usage_records", (zone,)).fetchall()
@@ -470,9 +440,6 @@ def refresh(pool: ConnectionPool) -> None:
 
 async def refresh_forever(pool: ConnectionPool) -> None:
     await background.repeat(lambda: asyncio.to_thread(refresh, pool), REFRESH_SECONDS, "Usage refresh failed")
-
-
-# Report ----------------------------------------------------------------------------------------------------------
 
 
 @dataclass(frozen=True, slots=True)
@@ -543,7 +510,7 @@ def _group(rows: list[_Day], key: Callable[[_Day], Hashable]) -> dict[Hashable, 
 def usage_report(
     pool: ConnectionPool, range_: TimeRange, granularity: Granularity, host_names: Mapping[str, str] | None = None
 ) -> dict[str, Any]:
-    """The dashboard report for `range_`, from `usage_daily` alone. Blocking: call it off the event loop.
+    """The dashboard report for *range_*, as of the last refresh. Blocking.
 
     *host_names* names the hosts by tailnet address, this one by ''; a host without a name shows its address.
     """
@@ -604,7 +571,7 @@ def usage_report(
             "activeDays": len(days),
             "tokensPerActiveDay": total_tokens / len(days) if days else 0,
             "cachePercentage": _share(summary["cacheReadTokens"], input_side),
-            # Priced tokens split by where their cost came from; unpriced tokens carry no cost, so they count by tokens.
+            # Unpriced tokens carry no cost, so their share is one of tokens, the rest is split by cost.
             "costQuality": {
                 "providerReported": _share(reported, total_cost) * priced,
                 "modelPriced": _share(total_cost - reported, total_cost) * priced,

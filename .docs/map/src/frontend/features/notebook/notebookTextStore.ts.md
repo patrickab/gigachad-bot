@@ -26,6 +26,7 @@ Facts:
 - The model is watched only while it is bound and someone follows
 - The extension falls back to `.py` when the notebook's language metadata has none the backend accepts
 - A refused save pushes the current text to followers before it throws
+- The accepted extensions must agree with `_NOTEBOOK_TEXT` of `backend/routes/neovim.py`; `tests/support/notebook_text_cases.json` holds the cases, which also cover the cell marker rule of `notebookText.ts`
 
 ## Directory
 
@@ -47,14 +48,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookTextStore`](#interface-NotebookTextStore) | interface | ×2 | ×2 |  | `src/frontend/features/notebook/notebookTextStore.ts:23-36` |
-| [`createNotebookTextStore`](#interface-createNotebookTextStore) | function | ×2 | ×3 |  | `src/frontend/features/notebook/notebookTextStore.ts:51-145` |
-| [`NOTEBOOK_TEXT_DELAY_MS`](#interface-NOTEBOOK_TEXT_DELAY_MS) | constant | ×0 | ×0 | Quiet time after a model change before followers get the new text. | `src/frontend/features/notebook/notebookTextStore.ts:11` |
-| [`NotebookTextState`](#interface-NotebookTextState) | interface | ×0 | ×0 |  | `src/frontend/features/notebook/notebookTextStore.ts:16-21` |
+| [`NotebookTextStore`](#interface-NotebookTextStore) | interface | ×2 | ×2 |  | `src/frontend/features/notebook/notebookTextStore.ts:18-30` |
+| [`createNotebookTextStore`](#interface-createNotebookTextStore) | function | ×2 | ×3 |  | `src/frontend/features/notebook/notebookTextStore.ts:45-137` |
+| [`NOTEBOOK_TEXT_DELAY_MS`](#interface-NOTEBOOK_TEXT_DELAY_MS) | constant | ×0 | ×0 | Quiet time after a model change before followers get the new text. | `src/frontend/features/notebook/notebookTextStore.ts:6` |
+| [`NotebookTextState`](#interface-NotebookTextState) | interface | ×0 | ×0 |  | `src/frontend/features/notebook/notebookTextStore.ts:11-16` |
 
 <a id="interface-NotebookTextStore"></a>
 
-**`NotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:23-36` · interface · ×2 files · ×2 uses
+**`NotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:18-30` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface NotebookTextStore
@@ -62,7 +63,7 @@ export interface NotebookTextStore
 
 <a id="interface-createNotebookTextStore"></a>
 
-**`createNotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:51-145` · function · ×2 files · ×3 uses
+**`createNotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:45-137` · function · ×2 files · ×3 uses
 
 ```ts
 export function createNotebookTextStore(): NotebookTextStore
@@ -70,7 +71,7 @@ export function createNotebookTextStore(): NotebookTextStore
 
 <a id="interface-NOTEBOOK_TEXT_DELAY_MS"></a>
 
-**`NOTEBOOK_TEXT_DELAY_MS`** · `src/frontend/features/notebook/notebookTextStore.ts:11` · constant · ×0 files · ×0 uses
+**`NOTEBOOK_TEXT_DELAY_MS`** · `src/frontend/features/notebook/notebookTextStore.ts:6` · constant · ×0 files · ×0 uses
 
 ```ts
 export const NOTEBOOK_TEXT_DELAY_MS
@@ -80,7 +81,7 @@ Quiet time after a model change before followers get the new text.
 
 <a id="interface-NotebookTextState"></a>
 
-**`NotebookTextState`** · `src/frontend/features/notebook/notebookTextStore.ts:16-21` · interface · ×0 files · ×0 uses
+**`NotebookTextState`** · `src/frontend/features/notebook/notebookTextStore.ts:11-16` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface NotebookTextState

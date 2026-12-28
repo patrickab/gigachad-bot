@@ -1,8 +1,3 @@
-// Rewind and removeTurn of the Pi engine on the fake Pi's native mode with throwaway agent and state dirs: the leaf of
-// Pi's session tree moves, so the transcript, checkpoints, context usage and summary read the rewound branch (also
-// after a service restart) and Pi's next turn sees only it, while every line of the session file and every workspace
-// file stays as it was. A tool the session's setup dropped stays inactive after a rewind to a turn that had it, as
-// after a fresh start on that turn. Rejections: a running turn, unknown ids, a rewind that would restore files.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdir, mkdtemp, readdir, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -18,21 +13,20 @@ import type {
   SessionId,
   TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
 import { stopService } from "../../src/pi/client";
 import {
   busyUntilAborted,
   failingTurn,
   FAKE_PI_MODEL,
-  fakePiNativeCommand,
   fakePiPrompt,
   reply,
   revealActiveTools,
   revealConversation,
   writeFileToolCall,
 } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
+import { connectQuietPi } from "../support/quietService";
+import { createFakeSession, findSessionFile } from "../support/piSessions";
 
 const PI_BARE = "pi-bare" as HarnessId;
 const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
@@ -52,7 +46,7 @@ beforeAll(async () => {
   stateDir = join(root, "state");
   workspace = join(root, "workspace");
   await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectEngine();
+  engine = await connectQuietEngine();
 });
 
 afterAll(async () => {
@@ -220,22 +214,20 @@ test(
   TEST_TIMEOUT_MS,
 );
 
-async function connectEngine(): Promise<Engine> {
-  await startQuietService({ agentDir, stateDir });
-  return connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+function connectQuietEngine(): Promise<Engine> {
+  return connectQuietPi({ agentDir, stateDir });
 }
 
 async function restartService(): Promise<void> {
   await engine.close();
   await stopService(stateDir);
-  engine = await connectEngine();
+  engine = await connectQuietEngine();
 }
 
 async function newSession(): Promise<SessionId> {
-  return (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
-/** A turn that writes `<file>` with the content `<file's digit>` and answers `answer`. */
 function writingTurn(file: string, answer: string): string {
   const content = answer.at(-1)!;
   return fakePiPrompt(writeFileToolCall(file, content), reply(answer));
@@ -251,7 +243,6 @@ async function runTurn(session: SessionId, prompt: string): Promise<TurnId> {
   return turn;
 }
 
-/** What a reader of the session sees: its transcript, checkpoints (without times), context usage and summary. */
 async function observedState(session: SessionId) {
   const { updatedAt: _updatedAt, ...summary } = await engine.getSession(session);
   const checkpoints = (await engine.checkpoints(session)).map(({ id, turn }) => ({ id, turn }));
@@ -259,17 +250,14 @@ async function observedState(session: SessionId) {
   return { transcript: (await engine.transcript(session)).items, checkpoints, usage, summary };
 }
 
-/** The conversation texts the agent holds at the start of a new turn of `session`. */
 async function conversationSeenByNextTurn(session: SessionId): Promise<string[]> {
   return revealedByNextTurn(session, revealConversation());
 }
 
-/** The tool names Pi holds active as a new turn of `session` starts. */
 async function activeToolsOfNextTurn(session: SessionId): Promise<string[]> {
   return revealedByNextTurn(session, revealActiveTools());
 }
 
-/** The JSON array a new turn of `session` playing the reveal directive `reveal` answers. */
 async function revealedByNextTurn(session: SessionId, reveal: string): Promise<string[]> {
   const turn = await runTurn(session, fakePiPrompt(reveal));
   const { items } = await engine.transcript(session);
@@ -283,11 +271,7 @@ async function turnsOfTranscript(session: SessionId): Promise<TurnId[]> {
 }
 
 async function sessionFileLines(session: SessionId): Promise<string[]> {
-  const sessionsDirectory = join(agentDir, "sessions");
-  const files = await readdir(sessionsDirectory, { recursive: true });
-  const file = files.find((name) => name.endsWith(`_${session}.jsonl`));
-  if (file === undefined) throw new Error(`No session file of ${session} below ${sessionsDirectory}`);
-  return (await readFile(join(sessionsDirectory, file), "utf8")).split("\n").filter((line) => line !== "");
+  return (await readFile(await findSessionFile(agentDir, session), "utf8")).split("\n").filter((line) => line !== "");
 }
 
 async function workspaceFiles(): Promise<Record<string, string>> {

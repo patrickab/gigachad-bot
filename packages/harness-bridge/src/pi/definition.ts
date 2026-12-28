@@ -1,19 +1,5 @@
-// Decides whether Pi can apply an agent definition, and resolves it into the parts a Pi launch passes.
-// - `createSession` and `setAgent` validate through `validatePiDefinition` before anything changes; the launch
-//   resolves the stored definition again through `resolvePiDefinition` at every start, so both share one rule set
-// - Refusals: a built-in tool Pi lacks (`web_fetch`, `web_search`, `browser`) is `unsupported` with field `tools` and
-//   harness `pi-bare`; everything else is `invalid_input`: a relative or unreadable context file, a relative skill,
-//   invalid `PiExtras` (shape, relative extension, non-boolean `codemode`, `slice`, `idleCommand`, `agentDirEntries`,
-//   `agentDirFiles`, resource `settingsKeys`; an entry or file at or under a name `agentDir.ts` builds itself,
-//   e.g. `mcp.json`), MCP servers with a name outside `[A-Za-z0-9_-]+`, two names equal once `-` reads as `_` (Pi drops such servers silently after
-//   start), or a stdio command / argument starting with `~` (Pi replaces it by the home directory and has no escape)
-// - Pi's built-in tools carry the contract's names, so a tool passes under its own name
-// - `toolLimit`: `tools` holds only the built-ins it allows; the launch applies it to every other tool (`launch.ts`)
-// - Context files are read on every resolve: each becomes a `<project_instructions path="...">` block (path escaped,
-//   content verbatim) appended in definition order to the system prompt, parts joined by a blank line
-// - Unknown `extras` keys (e.g. `agentDirCopies`) pass; nothing here writes to the filesystem
-// Used by the engine's session setup, by `launch.ts`, and by the context breakdown (`service/contextUsage.ts`), which
-// sizes each context file by its block.
+// Checks that Pi can apply an agent definition exactly, and resolves it into the parts a Pi launch passes.
+// Rejects `unsupported` for a built-in tool Pi lacks and `invalid_input` for everything else it cannot apply.
 import { readFile } from "node:fs/promises";
 import { isAbsolute } from "node:path";
 
@@ -34,34 +20,28 @@ import { BUILT_AGENT_DIR_NAMES } from "./agentDir";
 
 export const PI_BARE_HARNESS = "pi-bare" as HarnessId;
 
-/** The built-in tools Pi has, under the contract's names; a tool left out has none in Pi. */
 export const PI_BUILTIN_TOOLS: readonly BuiltinTool[] = ["read", "write", "edit", "bash", "grep", "find", "ls"];
 
-/** An MCP server name Pi accepts: it builds tool names and namespaces from it. */
+// Pi builds tool names and namespaces from a server's name.
 const MCP_SERVER_NAME_PATTERN = /^[A-Za-z0-9_-]+$/;
 
-/** Settings keys that make Pi load resources, which a session loading exactly its definition must not. */
+// These make Pi load resources beyond the definition.
 const RESOURCE_SETTINGS_KEYS: ReadonlySet<string> = new Set(["packages", "extensions", "skills", "prompts", "themes"]);
 
-/** An extension command name, sent as `/<idleCommand>`: no leading `/`, no whitespace. */
 const IDLE_COMMAND_PATTERN = /^[^/\s]\S*$/;
 
-/** A systemd slice unit: each dash nests it one level, so no part between dashes is empty. */
+// Each dash nests a slice one level, so no part between dashes is empty.
 const SLICE_NAME_PATTERN = /^[A-Za-z0-9_]+(-[A-Za-z0-9_]+)*\.slice$/;
 
-/** An agent definition as a Pi launch applies it; every check passed. */
 export type ResolvedPiDefinition = {
   /** The system prompt followed by each context file's labelled block. */
   systemPrompt: string;
-  /** Pi's names of the definition's built-in tools that `toolLimit` allows. */
+  /** The definition's built-in tools that `toolLimit` allows. */
   tools: string[];
   toolLimit?: AgentDefinition["toolLimit"];
-  /** Skill directories, in definition order. */
   skills: string[];
   mcpServers: McpServer[];
-  /** The definition's own extensions (`PiExtras.extensions`), in load order. */
   extensions: string[];
-  /** `PiExtras.codemode`: the launch also loads Pi's built-in codemode; off when absent. */
   isCodemodeEnabled: boolean;
   idleCommand?: string;
   slice?: string;
@@ -71,12 +51,10 @@ export type ResolvedPiDefinition = {
   settingsKeys?: string[];
 };
 
-/** Rejects `agent` as `createSession` and `setAgent` must for `pi-bare`; reads its context files. */
 export async function validatePiDefinition(agent: AgentDefinition): Promise<void> {
   await resolvePiDefinition(agent);
 }
 
-/** The parts a Pi launch passes for `agent`; rejects what Pi cannot apply exactly. */
 export async function resolvePiDefinition(agent: AgentDefinition): Promise<ResolvedPiDefinition> {
   const tools = agent.tools.map(piTool).filter((tool) => isAllowedByLimit(tool, agent.toolLimit));
   const skills = agent.skills.map((skill) => absolutePath(skill.path, "skill directory"));
@@ -102,7 +80,7 @@ function absolutePath(path: string, kind: string): string {
   return path;
 }
 
-/** The context file at `path` as the contract's `<project_instructions>` block, its content verbatim. */
+/** The context file at `path` as a `<project_instructions>` block of the system prompt. */
 export async function labelledContextBlock(path: string): Promise<string> {
   absolutePath(path, "context file");
   const content = await readFile(path, "utf8").catch((error: unknown) => {
@@ -116,6 +94,7 @@ function escapedPathAttribute(path: string): string {
 }
 
 function assertValidMcpServers(servers: McpServer[]): void {
+  // Pi drops the later of two servers in one namespace silently, and replaces a leading ~ with no way to escape it.
   const namesByNamespace = new Map<string, string>();
   for (const server of servers) {
     if (!MCP_SERVER_NAME_PATTERN.test(server.name)) {
@@ -139,7 +118,6 @@ function assertValidMcpServers(servers: McpServer[]): void {
   }
 }
 
-/** The namespace Pi gives a server's tools; two servers sharing one make Pi drop the later. */
 function mcpNamespace(serverName: string): string {
   return serverName.replaceAll("-", "_");
 }
@@ -153,7 +131,6 @@ type ResolvedPiExtras = Pick<
   "extensions" | "isCodemodeEnabled" | "idleCommand" | "slice" | "agentDirEntries" | "agentDirFiles" | "settingsKeys"
 >;
 
-/** The `PiExtras` fields of `extras`, none when absent; rejects a value that is no valid `PiExtras`. */
 function resolvePiExtras(extras: Json | undefined): ResolvedPiExtras {
   if (extras === undefined) return { extensions: [], isCodemodeEnabled: false, agentDirEntries: [], agentDirFiles: {} };
   if (!isPlainObject(extras)) {
@@ -206,7 +183,6 @@ function validSlice(slice: Json): string {
   return slice;
 }
 
-/** The Pi extras' `agentDirEntries` (none when absent); rejects a value that is no list of valid entries. */
 function validAgentDirEntries(entries: Json | undefined): string[] {
   if (entries === undefined) return [];
   if (!isStringList(entries)) {
@@ -219,7 +195,6 @@ function validAgentDirEntries(entries: Json | undefined): string[] {
   return entries;
 }
 
-/** The Pi extras' `agentDirFiles` (none when absent); rejects invalid paths and paths overlapping `agentDirEntries`. */
 function validAgentDirFiles(files: Json | undefined, agentDirEntries: string[]): { [relativePath: string]: string } {
   if (files === undefined) return {};
   const isPathToContentMap =
@@ -239,7 +214,7 @@ function validAgentDirFiles(files: Json | undefined, agentDirEntries: string[]):
   return files as { [relativePath: string]: string };
 }
 
-/** Why `path` lies at or under a name the session's agent dir build places itself, or `null` when it does not. */
+/** Why `path` clashes with a name the session's agent dir holds itself, or `null`. */
 function builtNameIssue(path: string): string | null {
   const firstSegment = path.split("/").find((segment) => segment !== "" && segment !== ".");
   if (firstSegment === undefined || !BUILT_AGENT_DIR_NAMES.has(firstSegment)) return null;

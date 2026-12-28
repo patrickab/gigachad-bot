@@ -79,27 +79,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs. A service that is… | `packages/harness-bridge/src/pi/client.ts:271-282` |
-| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:121-186` |
-| [`OwnService`](#interface-OwnService) | type | ×1 | ×1 | For a client whose service is its own: one it starts runs in this process's group, so it ends with that group, and gets… | `packages/harness-bridge/src/pi/client.ts:82` |
-| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×1 | ×1 | For a client that only uses a service another client starts: how long it waits for one while none runs. | `packages/harness-bridge/src/pi/client.ts:76` |
-| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with… | `packages/harness-bridge/src/pi/client.ts:89-105` |
-| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 | One connection to a running service. | `packages/harness-bridge/src/pi/client.ts:305-449` |
+| [`stopService`](#interface-stopService) | function | ×3 | ×3 | Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already. | `packages/harness-bridge/src/pi/client.ts:222-233` |
+| [`ServiceClient`](#interface-ServiceClient) | class | ×2 | ×4 | A client's connection to the service of its state dir, moved to a newer service once the older one is idle. | `packages/harness-bridge/src/pi/client.ts:81-138` |
+| [`ServiceOptions`](#interface-ServiceOptions) | type | ×1 | ×1 | By default a client starts a service that outlives it when none runs, and replaces an older idle one. | `packages/harness-bridge/src/pi/client.ts:43-53` |
+| [`connectService`](#interface-connectService) | function | ×1 | ×1 | Connects to the service of `launch.stateDir`. | `packages/harness-bridge/src/pi/client.ts:56-68` |
+| [`OwnService`](#interface-OwnService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:40` |
+| [`RunningServiceOnly`](#interface-RunningServiceOnly) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:38` |
+| [`ServiceConnection`](#interface-ServiceConnection) | class | ×0 | ×0 |  | `packages/harness-bridge/src/pi/client.ts:255-392` |
 
 <a id="interface-stopService"></a>
 
-**`stopService`** · `packages/harness-bridge/src/pi/client.ts:271-282` · function · ×3 files · ×3 uses
+**`stopService`** · `packages/harness-bridge/src/pi/client.ts:222-233` · function · ×3 files · ×3 uses
 
 ```ts
 export async function stopService(stateDir: string): Promise<void>
 ```
 
-Stops the service of `stateDir` and waits until its process is gone; does nothing when none runs.
-A service that is already stopping is not waited for: its process may still use `stateDir` afterwards.
+Stops the service and waits until its process is gone; returns at once when none runs or it is stopping already.
 
 <a id="interface-ServiceClient"></a>
 
-**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:121-186` · class · ×2 files · ×4 uses
+**`ServiceClient`** · `packages/harness-bridge/src/pi/client.ts:81-138` · class · ×2 files · ×4 uses
 
 ```ts
 export class ServiceClient
@@ -107,50 +107,46 @@ export class ServiceClient
 
 A client's connection to the service of its state dir, moved to a newer service once the older one is idle.
 
+<a id="interface-ServiceOptions"></a>
+
+**`ServiceOptions`** · `packages/harness-bridge/src/pi/client.ts:43-53` · type · ×1 files · ×1 uses
+
+```ts
+export type ServiceOptions
+```
+
+By default a client starts a service that outlives it when none runs, and replaces an older idle one.
+
+<a id="interface-connectService"></a>
+
+**`connectService`** · `packages/harness-bridge/src/pi/client.ts:56-68` · function · ×1 files · ×1 uses
+
+```ts
+export async function connectService(launch: ServiceLaunch, options: ServiceOptions = {}): Promise<ServiceClient>
+```
+
+Connects to the service of `launch.stateDir`.
+
 <a id="interface-OwnService"></a>
 
-**`OwnService`** · `packages/harness-bridge/src/pi/client.ts:82` · type · ×1 files · ×1 uses
+**`OwnService`** · `packages/harness-bridge/src/pi/client.ts:40` · type · ×0 files · ×0 uses
 
 ```ts
 export type OwnService
 ```
 
-For a client whose service is its own: one it starts runs in this process's group, so it ends with that group, and
-gets `environment` on top of this process's.
-
 <a id="interface-RunningServiceOnly"></a>
 
-**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:76` · type · ×1 files · ×1 uses
+**`RunningServiceOnly`** · `packages/harness-bridge/src/pi/client.ts:38` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunningServiceOnly
 ```
 
-For a client that only uses a service another client starts: how long it waits for one while none runs.
-
-<a id="interface-connectService"></a>
-
-**`connectService`** · `packages/harness-bridge/src/pi/client.ts:89-105` · function · ×1 files · ×1 uses
-
-```ts
-export async function connectService(
-  launch: ServiceLaunch,
-  runningServiceOnly?: RunningServiceOnly,
-  replaceOutdatedSources = false,
-  ownService?: OwnService,
-): Promise<ServiceClient>
-```
-
-Connects to the service of `launch.stateDir`, starting it or replacing an older idle one as needed; neither with
-`runningServiceOnly`. With `replaceOutdatedSources` a service started from other sources than this process counts as
-older, as long as the sources on disk are still this process's.
-
 <a id="interface-ServiceConnection"></a>
 
-**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:305-449` · class · ×0 files · ×0 uses
+**`ServiceConnection`** · `packages/harness-bridge/src/pi/client.ts:255-392` · class · ×0 files · ×0 uses
 
 ```ts
 export class ServiceConnection
 ```
-
-One connection to a running service.

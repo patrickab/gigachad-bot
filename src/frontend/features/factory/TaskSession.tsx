@@ -1,6 +1,4 @@
-// A factory agent's session, read-only, drawn by the thread view's transcript (`features/pi/ThreadTranscript`), so there is one
-// rendering of ThreadItems. What it shows comes from `useTaskSession`; the phone draws the same read in `mobile/factory/TaskScreen`.
-// - Shows the read's error itself, in the transcript's place or above a held one: a caller that shows it too shows it twice
+// A factory agent's session, read-only, drawn like a thread's conversation.
 "use client"
 
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
@@ -8,10 +6,10 @@ import { ErrorText } from "@/components/ui/ErrorText"
 import { ThreadTranscript } from "@/features/pi/ThreadTranscript"
 import { sessionPlaceholder, type TaskSessionRead } from "./useTaskSession"
 
-/** The session is read-only here: its file links open nothing. */
+/** File links open nothing here. */
 const NO_FILE_LINKS: FileLinks = { base: "", open: () => {} }
 
-/** A factory agent's session as the question and answer cards of a thread, or why there are none. */
+/** The session's transcript, or why there is none, and the error of a failed read. */
 export function TaskSession({ session }: { session: TaskSessionRead }) {
   const { transcript, error } = session
   const placeholder = sessionPlaceholder(session)

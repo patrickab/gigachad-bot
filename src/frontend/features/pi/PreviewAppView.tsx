@@ -1,9 +1,4 @@
-// A thread workspace's preview opened as the app (contract thread-workspaces): the preview fills the whole window above
-// gigachad, with a slim bar whose control returns to it.
-// - A portal into `document.body` over everything else: the window is never navigated, so gigachad keeps its state below,
-//   and it works the same in the browser and the desktop app
-// - `children` is the preview's body (`ThreadPreviewPanel.tsx`'s `PreviewBody`), so a restart or crash shows here as in the panel
-// - Used by `useThreadPreview.tsx`, which shows it only while the thread's tab is in front
+// A thread workspace's preview as the app: `children` over the whole window, with a slim bar that leads back to gigachad.
 "use client"
 
 import type { ReactNode } from "react"

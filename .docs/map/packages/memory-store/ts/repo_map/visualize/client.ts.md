@@ -23,8 +23,8 @@ State:
 - The app store and the start page's generation counter, both in module variables for the page's lifetime
 
 Facts:
-- The parse error pill and the load error box are created here, not in the page template
-- Escape clears the selection only when no open panel already handled the key
+- The parse error pill and the load error box come hidden with the page template
+- Escape clears the selection unless the event's default is prevented, so an overlay that closes on Escape must call `preventDefault`
 - In a repository view the load error text shows only while no graph is loaded; a later failure only turns the live indicator to `Not live`
 
 ## Directory

@@ -17,11 +17,12 @@ function selectedCode(range: Range): string | null {
   return text.trim() ? fenceCode(block.dataset.codeLanguage ?? "", text) : null
 }
 
-/** The text of `range`, the current selection, when it lies in `container`; a triple click's range may end at the start of whatever follows it. */
+/** The Markdown of `range`, the current selection, null when it reaches out of `container`. */
 export function passageText(range: Range, container: HTMLElement): string | null {
   const selection = window.getSelection()
   if (!selection || !container.contains(range.startContainer)) return null
   if (!container.contains(range.endContainer)) {
+    // A triple click's range may end at the start of whatever follows the container
     const beyond = range.cloneRange()
     beyond.setStartAfter(container)
     if (beyond.toString().trim()) return null

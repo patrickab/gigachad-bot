@@ -1,4 +1,3 @@
-/** What the Findings panel reads of a repository's explorations, and what dismissing from it does. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -22,7 +21,7 @@ const read = (request: Partial<PanelRequest> = {}) => readFindingsPanel("shop", 
 const ids = ({ refs }: FindingSection) => refs.map((ref) => ref.id);
 const ref = (exploration: string, number: number) => ({ exploration, id: `finding-${number}` });
 
-/** Imports reported findings, numbered in the order given; each has its own date and no evidence. */
+/** Imports reported findings, each with a date of its own and no evidence. */
 async function store(...findings: Partial<ImportedFinding>[]): Promise<void> {
   const imports = findings.map((finding, index): ImportedFinding => ({
     category: "friction", impact: "high", title: `Finding ${index}`, problem: "p", evidence: [], imported_from: `source-${index}`,
@@ -35,7 +34,6 @@ const EXPLANATION: Explanation = {
   problem: "p", impact: "i", solutions: [{ title: "t", description: "d", effort: "small" }], recommended: 0, recommendation: "r",
 };
 
-/** Has an explainer give these outcomes on findings of the log `exploration`. */
 async function explain(exploration: string, ...outcomes: FindingOutcome[]): Promise<void> {
   const run = { exploration, kind: "explain" as const, ids: outcomes.map(({ id }) => id), commit: "abcdef1" };
   expect(await applyExplainerReport(run, { findings: outcomes }, "explainer", { root })).toEqual({ missed: [], refused: [] });
@@ -45,7 +43,7 @@ const proposal = (title: string, category = "bug") => ({
   title, category, impact: "high" as const, area: "", problem: "p", evidence: [{ file: "a.ts", line: 1 }], boundary: [],
 });
 
-/** Starts the exploration `path` with its log written directly, which alone can name a session or hold the old format. */
+/** Writes the log directly: only so can a finding name another session or have the old format. */
 async function explore(path: string, ...findings: Record<string, unknown>[]): Promise<void> {
   await startExploration(path, { goal: "g", yardstick: "y", repository: "shop" }, { root });
   const lines = findings.map((data, index) =>

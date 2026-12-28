@@ -30,14 +30,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NOTEBOOK_EDITOR_EXTENSIONS`](#interface-NOTEBOOK_EDITOR_EXTENSIONS) | constant | ×1 | ×1 | Stable reference: the library rebuilds its editor features when the array identity changes. Name unique across the… | `src/frontend/features/notebook/syntaxHighlight.ts:63-68` |
+| [`NOTEBOOK_EDITOR_EXTENSIONS`](#interface-NOTEBOOK_EDITOR_EXTENSIONS) | constant | ×1 | ×1 | One array for all editors: the library rebuilds its editor features for a new one | `src/frontend/features/notebook/syntaxHighlight.ts:64-69` |
 
 <a id="interface-NOTEBOOK_EDITOR_EXTENSIONS"></a>
 
-**`NOTEBOOK_EDITOR_EXTENSIONS`** · `src/frontend/features/notebook/syntaxHighlight.ts:63-68` · constant · ×1 files · ×1 uses
+**`NOTEBOOK_EDITOR_EXTENSIONS`** · `src/frontend/features/notebook/syntaxHighlight.ts:64-69` · constant · ×1 files · ×1 uses
 
 ```ts
 export const NOTEBOOK_EDITOR_EXTENSIONS: IEditorExtensionFactory[]
 ```
 
-Stable reference: the library rebuilds its editor features when the array identity changes. Name unique across the registry (a duplicate throws).
+One array for all editors: the library rebuilds its editor features for a new one

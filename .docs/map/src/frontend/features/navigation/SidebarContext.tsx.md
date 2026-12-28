@@ -36,12 +36,12 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSidebar`](#interface-useSidebar) | function | ×4 | ×4 |  | `src/frontend/features/navigation/SidebarContext.tsx:43-45` |
-| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.… | `src/frontend/features/navigation/SidebarContext.tsx:23-41` |
+| [`useSidebar`](#interface-useSidebar) | function | ×4 | ×4 |  | `src/frontend/features/navigation/SidebarContext.tsx:41-43` |
+| [`SidebarProvider`](#interface-SidebarProvider) | function | ×1 | ×2 | While a view has taken the sidebar over, collapsing concerns that view and is not remembered. | `src/frontend/features/navigation/SidebarContext.tsx:21-39` |
 
 <a id="interface-useSidebar"></a>
 
-**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:43-45` · function · ×4 files · ×4 uses
+**`useSidebar`** · `src/frontend/features/navigation/SidebarContext.tsx:41-43` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useSidebar()
@@ -49,11 +49,10 @@ export function useSidebar()
 
 <a id="interface-SidebarProvider"></a>
 
-**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:23-41` · function · ×1 files · ×2 uses
+**`SidebarProvider`** · `src/frontend/features/navigation/SidebarContext.tsx:21-39` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SidebarProvider({ children }: { children: ReactNode })
 ```
 
-Owns the sidebar collapsed flag, closed by default, and its width, shared by every tab and remembered on this device.
-While a view has taken the sidebar over, open or shut is that view's and nothing of it is remembered.
+While a view has taken the sidebar over, collapsing concerns that view and is not remembered.

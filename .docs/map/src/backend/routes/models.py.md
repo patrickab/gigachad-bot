@@ -56,63 +56,63 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ClaudeAccountChoice`](#interface-ClaudeAccountChoice) | class | ×0 | ×0 |  | `src/backend/routes/models.py:144-145` |
-| [`ClaudeApiKey`](#interface-ClaudeApiKey) | class | ×0 | ×0 |  | `src/backend/routes/models.py:148-151` |
-| [`ModelDefaults`](#interface-ModelDefaults) | class | ×0 | ×0 |  | `src/backend/routes/models.py:98-100` |
-| [`ModelProvider`](#interface-ModelProvider) | class | ×0 | ×0 | A catalog provider under its display label. | `src/backend/routes/models.py:103-106` |
-| [`Models`](#interface-Models) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:35` |
-| [`ModelsResponse`](#interface-ModelsResponse) | class | ×0 | ×0 |  | `src/backend/routes/models.py:109-114` |
-| [`OrderBody`](#interface-OrderBody) | class | ×0 | ×0 |  | `src/backend/routes/models.py:82-83` |
-| [`PiCatalog`](#interface-PiCatalog) | class | ×0 | ×0 |  | `src/backend/routes/models.py:182-188` |
-| [`PiModel`](#interface-PiModel) | class | ×0 | ×0 |  | `src/backend/routes/models.py:168-173` |
-| [`PiProvider`](#interface-PiProvider) | class | ×0 | ×0 |  | `src/backend/routes/models.py:176-179` |
-| [`PickedModel`](#interface-PickedModel) | class | ×0 | ×0 |  | `src/backend/routes/models.py:231-232` |
-| [`PromptDeleted`](#interface-PromptDeleted) | class | ×0 | ×0 |  | `src/backend/routes/models.py:215-216` |
-| [`PromptMeta`](#interface-PromptMeta) | class | ×0 | ×0 |  | `src/backend/routes/models.py:195-198` |
-| [`PromptOrderSaved`](#interface-PromptOrderSaved) | class | ×0 | ×0 |  | `src/backend/routes/models.py:206-207` |
-| [`PromptSave`](#interface-PromptSave) | class | ×0 | ×0 | A prompt's text. With `create` the prompt is new, so a taken slug is refused instead of overwritten. | `src/backend/routes/models.py:383-387` |
-| [`PromptSource`](#interface-PromptSource) | class | ×0 | ×0 |  | `src/backend/routes/models.py:201-203` |
-| [`Prompts`](#interface-Prompts) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:36` |
-| [`PromptsResponse`](#interface-PromptsResponse) | class | ×0 | ×0 |  | `src/backend/routes/models.py:191-192` |
-| [`ProviderCatalog`](#interface-ProviderCatalog) | class | ×0 | ×0 |  | `src/backend/routes/models.py:94-95` |
-| [`ProviderDefinition`](#interface-ProviderDefinition) | class | ×0 | ×0 |  | `src/backend/routes/models.py:86-91` |
-| [`ProviderUsage`](#interface-ProviderUsage) | class | ×0 | ×0 |  | `src/backend/routes/models.py:139-141` |
-| [`ProviderUsageReport`](#interface-ProviderUsageReport) | class | ×0 | ×0 |  | `src/backend/routes/models.py:130-136` |
-| [`ProviderUsageReset`](#interface-ProviderUsageReset) | class | ×0 | ×0 |  | `src/backend/routes/models.py:123-127` |
-| [`ProviderUsageWindow`](#interface-ProviderUsageWindow) | class | ×0 | ×0 |  | `src/backend/routes/models.py:117-120` |
-| [`ReasoningLevels`](#interface-ReasoningLevels) | class | ×0 | ×0 |  | `src/backend/routes/models.py:164-165` |
-| [`SavedPrompt`](#interface-SavedPrompt) | class | ×0 | ×0 |  | `src/backend/routes/models.py:210-212` |
-| [`Slug`](#interface-Slug) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:39` |
-| [`UsageResetRequest`](#interface-UsageResetRequest) | class | ×0 | ×0 |  | `src/backend/routes/models.py:154-157` |
-| [`UsageResetResult`](#interface-UsageResetResult) | class | ×0 | ×0 |  | `src/backend/routes/models.py:160-161` |
-| [`delete_prompt`](#interface-delete_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:398-402` |
-| [`get_claude_accounts`](#interface-get_claude_accounts) | function | ×0 | ×0 | The Claude subscriptions Pi can use: the one it uses now and the others. | `src/backend/routes/models.py:261-264` |
-| [`get_claude_api_keys`](#interface-get_claude_api_keys) | function | ×0 | ×0 | The accounts with an API key and an estimate of the credit each has left. Never the keys. | `src/backend/routes/models.py:298-300` |
-| [`get_models`](#interface-get_models) | function | ×0 | ×0 |  | `src/backend/routes/models.py:221-222` |
-| [`get_pi_models`](#interface-get_pi_models) | function | ×0 | ×0 | Providers genai-host's gateway serves, and their models. | `src/backend/routes/models.py:345-351` |
-| [`get_preview_models`](#interface-get_preview_models) | function | ×0 | ×0 | What a preview's model calls run on whatever model they name, null outside a preview. | `src/backend/routes/models.py:226-228` |
-| [`get_prompt`](#interface-get_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:370-374` |
-| [`get_prompts`](#interface-get_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:355-356` |
-| [`get_provider_usage`](#interface-get_provider_usage) | function | ×0 | ×0 | Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache. | `src/backend/routes/models.py:243-246` |
-| [`get_reasoning_levels`](#interface-get_reasoning_levels) | function | ×0 | ×0 | Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it can't reason or isn't listed. | `src/backend/routes/models.py:316-318` |
-| [`list_blocks`](#interface-list_blocks) | function | ×0 | ×0 |  | `src/backend/routes/models.py:365-366` |
-| [`list_prompts`](#interface-list_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:360-361` |
-| [`pick_preview_model`](#interface-pick_preview_model) | function | ×0 | ×0 | Let the preview run the selector the user just picked in a model menu. Requests, chats and roles naming it do not count. | `src/backend/routes/models.py:236-238` |
-| [`remove_claude_account`](#interface-remove_claude_account) | function | ×0 | ×0 | Forget a subscription Pi does not use now. | `src/backend/routes/models.py:291-294` |
-| [`remove_claude_api_key`](#interface-remove_claude_api_key) | function | ×0 | ×0 |  | `src/backend/routes/models.py:310-312` |
-| [`reset_provider_usage`](#interface-reset_provider_usage) | function | ×0 | ×0 | Spend a banked rate-limit reset of the Claude account Pi uses, which must still be `account`. | `src/backend/routes/models.py:276-287` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:31` |
-| [`save_claude_api_key`](#interface-save_claude_api_key) | function | ×0 | ×0 | Store an account's API key, whose credits are used once every subscription is used up. | `src/backend/routes/models.py:304-306` |
-| [`save_model_defaults`](#interface-save_model_defaults) | function | ×0 | ×0 |  | `src/backend/routes/models.py:331-334` |
-| [`save_model_providers`](#interface-save_model_providers) | function | ×0 | ×0 |  | `src/backend/routes/models.py:322-327` |
-| [`save_model_tab_order`](#interface-save_model_tab_order) | function | ×0 | ×0 |  | `src/backend/routes/models.py:338-341` |
-| [`save_prompt`](#interface-save_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:391-394` |
-| [`set_prompt_order`](#interface-set_prompt_order) | function | ×0 | ×0 |  | `src/backend/routes/models.py:378-380` |
-| [`switch_claude_account`](#interface-switch_claude_account) | function | ×0 | ×0 | Have Pi use another subscription, on every host and in running threads too. | `src/backend/routes/models.py:268-272` |
+| [`ClaudeAccountChoice`](#interface-ClaudeAccountChoice) | class | ×0 | ×0 |  | `src/backend/routes/models.py:135-136` |
+| [`ClaudeApiKey`](#interface-ClaudeApiKey) | class | ×0 | ×0 |  | `src/backend/routes/models.py:139-142` |
+| [`ModelDefaults`](#interface-ModelDefaults) | class | ×0 | ×0 |  | `src/backend/routes/models.py:89-91` |
+| [`ModelProvider`](#interface-ModelProvider) | class | ×0 | ×0 | A catalog provider under its display label. | `src/backend/routes/models.py:94-97` |
+| [`Models`](#interface-Models) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:29` |
+| [`ModelsResponse`](#interface-ModelsResponse) | class | ×0 | ×0 |  | `src/backend/routes/models.py:100-105` |
+| [`OrderBody`](#interface-OrderBody) | class | ×0 | ×0 |  | `src/backend/routes/models.py:74-75` |
+| [`PiCatalog`](#interface-PiCatalog) | class | ×0 | ×0 |  | `src/backend/routes/models.py:173-179` |
+| [`PiModel`](#interface-PiModel) | class | ×0 | ×0 |  | `src/backend/routes/models.py:159-164` |
+| [`PiProvider`](#interface-PiProvider) | class | ×0 | ×0 |  | `src/backend/routes/models.py:167-170` |
+| [`PickedModel`](#interface-PickedModel) | class | ×0 | ×0 |  | `src/backend/routes/models.py:221-222` |
+| [`PromptDeleted`](#interface-PromptDeleted) | class | ×0 | ×0 |  | `src/backend/routes/models.py:206-207` |
+| [`PromptMeta`](#interface-PromptMeta) | class | ×0 | ×0 |  | `src/backend/routes/models.py:186-189` |
+| [`PromptOrderSaved`](#interface-PromptOrderSaved) | class | ×0 | ×0 |  | `src/backend/routes/models.py:197-198` |
+| [`PromptSave`](#interface-PromptSave) | class | ×0 | ×0 | A prompt's text. With `create` the prompt is new, so a taken slug is refused instead of overwritten. | `src/backend/routes/models.py:367-371` |
+| [`PromptSource`](#interface-PromptSource) | class | ×0 | ×0 |  | `src/backend/routes/models.py:192-194` |
+| [`Prompts`](#interface-Prompts) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:30` |
+| [`PromptsResponse`](#interface-PromptsResponse) | class | ×0 | ×0 |  | `src/backend/routes/models.py:182-183` |
+| [`ProviderCatalog`](#interface-ProviderCatalog) | class | ×0 | ×0 |  | `src/backend/routes/models.py:85-86` |
+| [`ProviderDefinition`](#interface-ProviderDefinition) | class | ×0 | ×0 |  | `src/backend/routes/models.py:78-82` |
+| [`ProviderUsage`](#interface-ProviderUsage) | class | ×0 | ×0 |  | `src/backend/routes/models.py:130-132` |
+| [`ProviderUsageReport`](#interface-ProviderUsageReport) | class | ×0 | ×0 |  | `src/backend/routes/models.py:121-127` |
+| [`ProviderUsageReset`](#interface-ProviderUsageReset) | class | ×0 | ×0 |  | `src/backend/routes/models.py:114-118` |
+| [`ProviderUsageWindow`](#interface-ProviderUsageWindow) | class | ×0 | ×0 |  | `src/backend/routes/models.py:108-111` |
+| [`ReasoningLevels`](#interface-ReasoningLevels) | class | ×0 | ×0 |  | `src/backend/routes/models.py:155-156` |
+| [`SavedPrompt`](#interface-SavedPrompt) | class | ×0 | ×0 |  | `src/backend/routes/models.py:201-203` |
+| [`Slug`](#interface-Slug) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:33` |
+| [`UsageResetRequest`](#interface-UsageResetRequest) | class | ×0 | ×0 |  | `src/backend/routes/models.py:145-148` |
+| [`UsageResetResult`](#interface-UsageResetResult) | class | ×0 | ×0 |  | `src/backend/routes/models.py:151-152` |
+| [`delete_prompt`](#interface-delete_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:382-386` |
+| [`get_claude_accounts`](#interface-get_claude_accounts) | function | ×0 | ×0 | The Claude subscriptions Pi can use: the one it uses now and the others. | `src/backend/routes/models.py:250-253` |
+| [`get_claude_api_keys`](#interface-get_claude_api_keys) | function | ×0 | ×0 | The accounts with an API key and an estimate of the credit each has left. Never the keys. | `src/backend/routes/models.py:286-288` |
+| [`get_models`](#interface-get_models) | function | ×0 | ×0 |  | `src/backend/routes/models.py:211-212` |
+| [`get_pi_models`](#interface-get_pi_models) | function | ×0 | ×0 | Providers genai-host's gateway serves, and their models. A stopped genai-host is part of the answer, no error. | `src/backend/routes/models.py:333-335` |
+| [`get_preview_models`](#interface-get_preview_models) | function | ×0 | ×0 | What a preview's model calls run on whatever model they name, null outside a preview. | `src/backend/routes/models.py:216-218` |
+| [`get_prompt`](#interface-get_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:354-358` |
+| [`get_prompts`](#interface-get_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:339-340` |
+| [`get_provider_usage`](#interface-get_provider_usage) | function | ×0 | ×0 | Subscription rate-limit usage of Pi's login; `refresh` reads it anew instead of up to a minute old. | `src/backend/routes/models.py:232-235` |
+| [`get_reasoning_levels`](#interface-get_reasoning_levels) | function | ×0 | ×0 | Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it can't reason or isn't listed. | `src/backend/routes/models.py:304-306` |
+| [`list_blocks`](#interface-list_blocks) | function | ×0 | ×0 |  | `src/backend/routes/models.py:349-350` |
+| [`list_prompts`](#interface-list_prompts) | function | ×0 | ×0 |  | `src/backend/routes/models.py:344-345` |
+| [`pick_preview_model`](#interface-pick_preview_model) | function | ×0 | ×0 | Let the preview run the selector the user just picked in a model menu. Requests, chats and roles naming it do not count. | `src/backend/routes/models.py:226-228` |
+| [`remove_claude_account`](#interface-remove_claude_account) | function | ×0 | ×0 | Forget a subscription Pi does not use now. | `src/backend/routes/models.py:279-282` |
+| [`remove_claude_api_key`](#interface-remove_claude_api_key) | function | ×0 | ×0 |  | `src/backend/routes/models.py:298-300` |
+| [`reset_provider_usage`](#interface-reset_provider_usage) | function | ×0 | ×0 | Spend a banked rate-limit reset of the Claude account Pi uses, which must still be `account`. | `src/backend/routes/models.py:264-275` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/models.py:25` |
+| [`save_claude_api_key`](#interface-save_claude_api_key) | function | ×0 | ×0 | Store an account's API key, whose credits are used once every subscription is used up. | `src/backend/routes/models.py:292-294` |
+| [`save_model_defaults`](#interface-save_model_defaults) | function | ×0 | ×0 |  | `src/backend/routes/models.py:319-322` |
+| [`save_model_providers`](#interface-save_model_providers) | function | ×0 | ×0 |  | `src/backend/routes/models.py:310-315` |
+| [`save_model_tab_order`](#interface-save_model_tab_order) | function | ×0 | ×0 |  | `src/backend/routes/models.py:326-329` |
+| [`save_prompt`](#interface-save_prompt) | function | ×0 | ×0 |  | `src/backend/routes/models.py:375-378` |
+| [`set_prompt_order`](#interface-set_prompt_order) | function | ×0 | ×0 |  | `src/backend/routes/models.py:362-364` |
+| [`switch_claude_account`](#interface-switch_claude_account) | function | ×0 | ×0 | Have Pi use another subscription, on every host and in running threads too. | `src/backend/routes/models.py:257-260` |
 
 <a id="interface-ClaudeAccountChoice"></a>
 
-**`ClaudeAccountChoice`** · `src/backend/routes/models.py:144-145` · class · ×0 files · ×0 uses
+**`ClaudeAccountChoice`** · `src/backend/routes/models.py:135-136` · class · ×0 files · ×0 uses
 
 ```python
 class ClaudeAccountChoice(BaseModel)
@@ -120,7 +120,7 @@ class ClaudeAccountChoice(BaseModel)
 
 <a id="interface-ClaudeApiKey"></a>
 
-**`ClaudeApiKey`** · `src/backend/routes/models.py:148-151` · class · ×0 files · ×0 uses
+**`ClaudeApiKey`** · `src/backend/routes/models.py:139-142` · class · ×0 files · ×0 uses
 
 ```python
 class ClaudeApiKey(ClaudeAccountChoice)
@@ -128,7 +128,7 @@ class ClaudeApiKey(ClaudeAccountChoice)
 
 <a id="interface-ModelDefaults"></a>
 
-**`ModelDefaults`** · `src/backend/routes/models.py:98-100` · class · ×0 files · ×0 uses
+**`ModelDefaults`** · `src/backend/routes/models.py:89-91` · class · ×0 files · ×0 uses
 
 ```python
 class ModelDefaults(BaseModel)
@@ -136,7 +136,7 @@ class ModelDefaults(BaseModel)
 
 <a id="interface-ModelProvider"></a>
 
-**`ModelProvider`** · `src/backend/routes/models.py:103-106` · class · ×0 files · ×0 uses
+**`ModelProvider`** · `src/backend/routes/models.py:94-97` · class · ×0 files · ×0 uses
 
 ```python
 class ModelProvider(ProviderDefinition)
@@ -146,7 +146,7 @@ A catalog provider under its display label.
 
 <a id="interface-Models"></a>
 
-**`Models`** · `src/backend/routes/models.py:35` · constant · ×0 files · ×0 uses
+**`Models`** · `src/backend/routes/models.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 Models
@@ -154,7 +154,7 @@ Models
 
 <a id="interface-ModelsResponse"></a>
 
-**`ModelsResponse`** · `src/backend/routes/models.py:109-114` · class · ×0 files · ×0 uses
+**`ModelsResponse`** · `src/backend/routes/models.py:100-105` · class · ×0 files · ×0 uses
 
 ```python
 class ModelsResponse(BaseModel)
@@ -162,7 +162,7 @@ class ModelsResponse(BaseModel)
 
 <a id="interface-OrderBody"></a>
 
-**`OrderBody`** · `src/backend/routes/models.py:82-83` · class · ×0 files · ×0 uses
+**`OrderBody`** · `src/backend/routes/models.py:74-75` · class · ×0 files · ×0 uses
 
 ```python
 class OrderBody(BaseModel)
@@ -170,7 +170,7 @@ class OrderBody(BaseModel)
 
 <a id="interface-PiCatalog"></a>
 
-**`PiCatalog`** · `src/backend/routes/models.py:182-188` · class · ×0 files · ×0 uses
+**`PiCatalog`** · `src/backend/routes/models.py:173-179` · class · ×0 files · ×0 uses
 
 ```python
 class PiCatalog(BaseModel)
@@ -178,7 +178,7 @@ class PiCatalog(BaseModel)
 
 <a id="interface-PiModel"></a>
 
-**`PiModel`** · `src/backend/routes/models.py:168-173` · class · ×0 files · ×0 uses
+**`PiModel`** · `src/backend/routes/models.py:159-164` · class · ×0 files · ×0 uses
 
 ```python
 class PiModel(BaseModel)
@@ -186,7 +186,7 @@ class PiModel(BaseModel)
 
 <a id="interface-PiProvider"></a>
 
-**`PiProvider`** · `src/backend/routes/models.py:176-179` · class · ×0 files · ×0 uses
+**`PiProvider`** · `src/backend/routes/models.py:167-170` · class · ×0 files · ×0 uses
 
 ```python
 class PiProvider(BaseModel)
@@ -194,7 +194,7 @@ class PiProvider(BaseModel)
 
 <a id="interface-PickedModel"></a>
 
-**`PickedModel`** · `src/backend/routes/models.py:231-232` · class · ×0 files · ×0 uses
+**`PickedModel`** · `src/backend/routes/models.py:221-222` · class · ×0 files · ×0 uses
 
 ```python
 class PickedModel(BaseModel)
@@ -202,7 +202,7 @@ class PickedModel(BaseModel)
 
 <a id="interface-PromptDeleted"></a>
 
-**`PromptDeleted`** · `src/backend/routes/models.py:215-216` · class · ×0 files · ×0 uses
+**`PromptDeleted`** · `src/backend/routes/models.py:206-207` · class · ×0 files · ×0 uses
 
 ```python
 class PromptDeleted(BaseModel)
@@ -210,7 +210,7 @@ class PromptDeleted(BaseModel)
 
 <a id="interface-PromptMeta"></a>
 
-**`PromptMeta`** · `src/backend/routes/models.py:195-198` · class · ×0 files · ×0 uses
+**`PromptMeta`** · `src/backend/routes/models.py:186-189` · class · ×0 files · ×0 uses
 
 ```python
 class PromptMeta(BaseModel)
@@ -218,7 +218,7 @@ class PromptMeta(BaseModel)
 
 <a id="interface-PromptOrderSaved"></a>
 
-**`PromptOrderSaved`** · `src/backend/routes/models.py:206-207` · class · ×0 files · ×0 uses
+**`PromptOrderSaved`** · `src/backend/routes/models.py:197-198` · class · ×0 files · ×0 uses
 
 ```python
 class PromptOrderSaved(BaseModel)
@@ -226,7 +226,7 @@ class PromptOrderSaved(BaseModel)
 
 <a id="interface-PromptSave"></a>
 
-**`PromptSave`** · `src/backend/routes/models.py:383-387` · class · ×0 files · ×0 uses
+**`PromptSave`** · `src/backend/routes/models.py:367-371` · class · ×0 files · ×0 uses
 
 ```python
 class PromptSave(BaseModel)
@@ -236,7 +236,7 @@ A prompt's text. With `create` the prompt is new, so a taken slug is refused ins
 
 <a id="interface-PromptSource"></a>
 
-**`PromptSource`** · `src/backend/routes/models.py:201-203` · class · ×0 files · ×0 uses
+**`PromptSource`** · `src/backend/routes/models.py:192-194` · class · ×0 files · ×0 uses
 
 ```python
 class PromptSource(BaseModel)
@@ -244,7 +244,7 @@ class PromptSource(BaseModel)
 
 <a id="interface-Prompts"></a>
 
-**`Prompts`** · `src/backend/routes/models.py:36` · constant · ×0 files · ×0 uses
+**`Prompts`** · `src/backend/routes/models.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 Prompts
@@ -252,7 +252,7 @@ Prompts
 
 <a id="interface-PromptsResponse"></a>
 
-**`PromptsResponse`** · `src/backend/routes/models.py:191-192` · class · ×0 files · ×0 uses
+**`PromptsResponse`** · `src/backend/routes/models.py:182-183` · class · ×0 files · ×0 uses
 
 ```python
 class PromptsResponse(BaseModel)
@@ -260,7 +260,7 @@ class PromptsResponse(BaseModel)
 
 <a id="interface-ProviderCatalog"></a>
 
-**`ProviderCatalog`** · `src/backend/routes/models.py:94-95` · class · ×0 files · ×0 uses
+**`ProviderCatalog`** · `src/backend/routes/models.py:85-86` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderCatalog(BaseModel)
@@ -268,7 +268,7 @@ class ProviderCatalog(BaseModel)
 
 <a id="interface-ProviderDefinition"></a>
 
-**`ProviderDefinition`** · `src/backend/routes/models.py:86-91` · class · ×0 files · ×0 uses
+**`ProviderDefinition`** · `src/backend/routes/models.py:78-82` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderDefinition(BaseModel)
@@ -276,7 +276,7 @@ class ProviderDefinition(BaseModel)
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/backend/routes/models.py:139-141` · class · ×0 files · ×0 uses
+**`ProviderUsage`** · `src/backend/routes/models.py:130-132` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderUsage(BaseModel)
@@ -284,7 +284,7 @@ class ProviderUsage(BaseModel)
 
 <a id="interface-ProviderUsageReport"></a>
 
-**`ProviderUsageReport`** · `src/backend/routes/models.py:130-136` · class · ×0 files · ×0 uses
+**`ProviderUsageReport`** · `src/backend/routes/models.py:121-127` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderUsageReport(BaseModel)
@@ -292,7 +292,7 @@ class ProviderUsageReport(BaseModel)
 
 <a id="interface-ProviderUsageReset"></a>
 
-**`ProviderUsageReset`** · `src/backend/routes/models.py:123-127` · class · ×0 files · ×0 uses
+**`ProviderUsageReset`** · `src/backend/routes/models.py:114-118` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderUsageReset(BaseModel)
@@ -300,7 +300,7 @@ class ProviderUsageReset(BaseModel)
 
 <a id="interface-ProviderUsageWindow"></a>
 
-**`ProviderUsageWindow`** · `src/backend/routes/models.py:117-120` · class · ×0 files · ×0 uses
+**`ProviderUsageWindow`** · `src/backend/routes/models.py:108-111` · class · ×0 files · ×0 uses
 
 ```python
 class ProviderUsageWindow(BaseModel)
@@ -308,7 +308,7 @@ class ProviderUsageWindow(BaseModel)
 
 <a id="interface-ReasoningLevels"></a>
 
-**`ReasoningLevels`** · `src/backend/routes/models.py:164-165` · class · ×0 files · ×0 uses
+**`ReasoningLevels`** · `src/backend/routes/models.py:155-156` · class · ×0 files · ×0 uses
 
 ```python
 class ReasoningLevels(BaseModel)
@@ -316,7 +316,7 @@ class ReasoningLevels(BaseModel)
 
 <a id="interface-SavedPrompt"></a>
 
-**`SavedPrompt`** · `src/backend/routes/models.py:210-212` · class · ×0 files · ×0 uses
+**`SavedPrompt`** · `src/backend/routes/models.py:201-203` · class · ×0 files · ×0 uses
 
 ```python
 class SavedPrompt(BaseModel)
@@ -324,7 +324,7 @@ class SavedPrompt(BaseModel)
 
 <a id="interface-Slug"></a>
 
-**`Slug`** · `src/backend/routes/models.py:39` · constant · ×0 files · ×0 uses
+**`Slug`** · `src/backend/routes/models.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 Slug
@@ -332,7 +332,7 @@ Slug
 
 <a id="interface-UsageResetRequest"></a>
 
-**`UsageResetRequest`** · `src/backend/routes/models.py:154-157` · class · ×0 files · ×0 uses
+**`UsageResetRequest`** · `src/backend/routes/models.py:145-148` · class · ×0 files · ×0 uses
 
 ```python
 class UsageResetRequest(BaseModel)
@@ -340,7 +340,7 @@ class UsageResetRequest(BaseModel)
 
 <a id="interface-UsageResetResult"></a>
 
-**`UsageResetResult`** · `src/backend/routes/models.py:160-161` · class · ×0 files · ×0 uses
+**`UsageResetResult`** · `src/backend/routes/models.py:151-152` · class · ×0 files · ×0 uses
 
 ```python
 class UsageResetResult(BaseModel)
@@ -348,7 +348,7 @@ class UsageResetResult(BaseModel)
 
 <a id="interface-delete_prompt"></a>
 
-**`delete_prompt`** · `src/backend/routes/models.py:398-402` · function · ×0 files · ×0 uses
+**`delete_prompt`** · `src/backend/routes/models.py:382-386` · function · ×0 files · ×0 uses
 
 ```python
 def delete_prompt(slug: Slug, store: Prompts) -> dict[str, bool]
@@ -356,7 +356,7 @@ def delete_prompt(slug: Slug, store: Prompts) -> dict[str, bool]
 
 <a id="interface-get_claude_accounts"></a>
 
-**`get_claude_accounts`** · `src/backend/routes/models.py:261-264` · function · ×0 files · ×0 uses
+**`get_claude_accounts`** · `src/backend/routes/models.py:250-253` · function · ×0 files · ×0 uses
 
 ```python
 def get_claude_accounts() -> ClaudeAccounts
@@ -366,7 +366,7 @@ The Claude subscriptions Pi can use: the one it uses now and the others.
 
 <a id="interface-get_claude_api_keys"></a>
 
-**`get_claude_api_keys`** · `src/backend/routes/models.py:298-300` · function · ×0 files · ×0 uses
+**`get_claude_api_keys`** · `src/backend/routes/models.py:286-288` · function · ×0 files · ×0 uses
 
 ```python
 def get_claude_api_keys() -> list[claude_api_keys.ApiCredit]
@@ -376,7 +376,7 @@ The accounts with an API key and an estimate of the credit each has left. Never 
 
 <a id="interface-get_models"></a>
 
-**`get_models`** · `src/backend/routes/models.py:221-222` · function · ×0 files · ×0 uses
+**`get_models`** · `src/backend/routes/models.py:211-212` · function · ×0 files · ×0 uses
 
 ```python
 async def get_models(store: Models) -> dict
@@ -384,20 +384,17 @@ async def get_models(store: Models) -> dict
 
 <a id="interface-get_pi_models"></a>
 
-**`get_pi_models`** · `src/backend/routes/models.py:345-351` · function · ×0 files · ×0 uses
+**`get_pi_models`** · `src/backend/routes/models.py:333-335` · function · ×0 files · ×0 uses
 
 ```python
 async def get_pi_models(refresh: bool = False) -> dict
 ```
 
-Providers genai-host's gateway serves, and their models.
-
-Reachability is part of the payload, never an HTTP error: genai-host can be
-stopped, and the settings panel renders that instead of failing to load.
+Providers genai-host's gateway serves, and their models. A stopped genai-host is part of the answer, no error.
 
 <a id="interface-get_preview_models"></a>
 
-**`get_preview_models`** · `src/backend/routes/models.py:226-228` · function · ×0 files · ×0 uses
+**`get_preview_models`** · `src/backend/routes/models.py:216-218` · function · ×0 files · ×0 uses
 
 ```python
 async def get_preview_models() -> genai_host.PreviewModels | None
@@ -407,7 +404,7 @@ What a preview's model calls run on whatever model they name, null outside a pre
 
 <a id="interface-get_prompt"></a>
 
-**`get_prompt`** · `src/backend/routes/models.py:370-374` · function · ×0 files · ×0 uses
+**`get_prompt`** · `src/backend/routes/models.py:354-358` · function · ×0 files · ×0 uses
 
 ```python
 def get_prompt(slug: Slug, store: Prompts) -> dict[str, str]
@@ -415,7 +412,7 @@ def get_prompt(slug: Slug, store: Prompts) -> dict[str, str]
 
 <a id="interface-get_prompts"></a>
 
-**`get_prompts`** · `src/backend/routes/models.py:355-356` · function · ×0 files · ×0 uses
+**`get_prompts`** · `src/backend/routes/models.py:339-340` · function · ×0 files · ×0 uses
 
 ```python
 def get_prompts(store: Prompts) -> dict[str, dict[str, str]]
@@ -423,17 +420,17 @@ def get_prompts(store: Prompts) -> dict[str, dict[str, str]]
 
 <a id="interface-get_provider_usage"></a>
 
-**`get_provider_usage`** · `src/backend/routes/models.py:243-246` · function · ×0 files · ×0 uses
+**`get_provider_usage`** · `src/backend/routes/models.py:232-235` · function · ×0 files · ×0 uses
 
 ```python
 async def get_provider_usage(refresh: bool = False) -> dict
 ```
 
-Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache.
+Subscription rate-limit usage of Pi's login; `refresh` reads it anew instead of up to a minute old.
 
 <a id="interface-get_reasoning_levels"></a>
 
-**`get_reasoning_levels`** · `src/backend/routes/models.py:316-318` · function · ×0 files · ×0 uses
+**`get_reasoning_levels`** · `src/backend/routes/models.py:304-306` · function · ×0 files · ×0 uses
 
 ```python
 async def get_reasoning_levels(model: str) -> dict
@@ -443,7 +440,7 @@ Ordered `reasoning_effort` levels `model` accepts per the gateway, empty when it
 
 <a id="interface-list_blocks"></a>
 
-**`list_blocks`** · `src/backend/routes/models.py:365-366` · function · ×0 files · ×0 uses
+**`list_blocks`** · `src/backend/routes/models.py:349-350` · function · ×0 files · ×0 uses
 
 ```python
 def list_blocks(store: Prompts) -> dict[str, str]
@@ -451,7 +448,7 @@ def list_blocks(store: Prompts) -> dict[str, str]
 
 <a id="interface-list_prompts"></a>
 
-**`list_prompts`** · `src/backend/routes/models.py:360-361` · function · ×0 files · ×0 uses
+**`list_prompts`** · `src/backend/routes/models.py:344-345` · function · ×0 files · ×0 uses
 
 ```python
 def list_prompts(store: Prompts) -> list[dict]
@@ -459,7 +456,7 @@ def list_prompts(store: Prompts) -> list[dict]
 
 <a id="interface-pick_preview_model"></a>
 
-**`pick_preview_model`** · `src/backend/routes/models.py:236-238` · function · ×0 files · ×0 uses
+**`pick_preview_model`** · `src/backend/routes/models.py:226-228` · function · ×0 files · ×0 uses
 
 ```python
 async def pick_preview_model(body: PickedModel) -> genai_host.PreviewModels
@@ -469,7 +466,7 @@ Let the preview run the selector the user just picked in a model menu. Requests,
 
 <a id="interface-remove_claude_account"></a>
 
-**`remove_claude_account`** · `src/backend/routes/models.py:291-294` · function · ×0 files · ×0 uses
+**`remove_claude_account`** · `src/backend/routes/models.py:279-282` · function · ×0 files · ×0 uses
 
 ```python
 def remove_claude_account(body: ClaudeAccountChoice) -> None
@@ -479,7 +476,7 @@ Forget a subscription Pi does not use now.
 
 <a id="interface-remove_claude_api_key"></a>
 
-**`remove_claude_api_key`** · `src/backend/routes/models.py:310-312` · function · ×0 files · ×0 uses
+**`remove_claude_api_key`** · `src/backend/routes/models.py:298-300` · function · ×0 files · ×0 uses
 
 ```python
 def remove_claude_api_key(body: ClaudeAccountChoice) -> None
@@ -487,7 +484,7 @@ def remove_claude_api_key(body: ClaudeAccountChoice) -> None
 
 <a id="interface-reset_provider_usage"></a>
 
-**`reset_provider_usage`** · `src/backend/routes/models.py:276-287` · function · ×0 files · ×0 uses
+**`reset_provider_usage`** · `src/backend/routes/models.py:264-275` · function · ×0 files · ×0 uses
 
 ```python
 def reset_provider_usage(body: UsageResetRequest) -> UsageResetResult
@@ -497,7 +494,7 @@ Spend a banked rate-limit reset of the Claude account Pi uses, which must still 
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/models.py:31` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/models.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -505,7 +502,7 @@ router
 
 <a id="interface-save_claude_api_key"></a>
 
-**`save_claude_api_key`** · `src/backend/routes/models.py:304-306` · function · ×0 files · ×0 uses
+**`save_claude_api_key`** · `src/backend/routes/models.py:292-294` · function · ×0 files · ×0 uses
 
 ```python
 def save_claude_api_key(body: ClaudeApiKey) -> None
@@ -515,7 +512,7 @@ Store an account's API key, whose credits are used once every subscription is us
 
 <a id="interface-save_model_defaults"></a>
 
-**`save_model_defaults`** · `src/backend/routes/models.py:331-334` · function · ×0 files · ×0 uses
+**`save_model_defaults`** · `src/backend/routes/models.py:319-322` · function · ×0 files · ×0 uses
 
 ```python
 async def save_model_defaults(body: ModelDefaults, store: Models) -> dict
@@ -523,7 +520,7 @@ async def save_model_defaults(body: ModelDefaults, store: Models) -> dict
 
 <a id="interface-save_model_providers"></a>
 
-**`save_model_providers`** · `src/backend/routes/models.py:322-327` · function · ×0 files · ×0 uses
+**`save_model_providers`** · `src/backend/routes/models.py:310-315` · function · ×0 files · ×0 uses
 
 ```python
 async def save_model_providers(
@@ -533,7 +530,7 @@ async def save_model_providers(
 
 <a id="interface-save_model_tab_order"></a>
 
-**`save_model_tab_order`** · `src/backend/routes/models.py:338-341` · function · ×0 files · ×0 uses
+**`save_model_tab_order`** · `src/backend/routes/models.py:326-329` · function · ×0 files · ×0 uses
 
 ```python
 async def save_model_tab_order(body: OrderBody, store: Models) -> dict
@@ -541,7 +538,7 @@ async def save_model_tab_order(body: OrderBody, store: Models) -> dict
 
 <a id="interface-save_prompt"></a>
 
-**`save_prompt`** · `src/backend/routes/models.py:391-394` · function · ×0 files · ×0 uses
+**`save_prompt`** · `src/backend/routes/models.py:375-378` · function · ×0 files · ×0 uses
 
 ```python
 def save_prompt(slug: Slug, body: PromptSave, store: Prompts) -> dict[str, str]
@@ -549,7 +546,7 @@ def save_prompt(slug: Slug, body: PromptSave, store: Prompts) -> dict[str, str]
 
 <a id="interface-set_prompt_order"></a>
 
-**`set_prompt_order`** · `src/backend/routes/models.py:378-380` · function · ×0 files · ×0 uses
+**`set_prompt_order`** · `src/backend/routes/models.py:362-364` · function · ×0 files · ×0 uses
 
 ```python
 def set_prompt_order(body: OrderBody, store: Prompts) -> dict[str, bool]
@@ -557,7 +554,7 @@ def set_prompt_order(body: OrderBody, store: Prompts) -> dict[str, bool]
 
 <a id="interface-switch_claude_account"></a>
 
-**`switch_claude_account`** · `src/backend/routes/models.py:268-272` · function · ×0 files · ×0 uses
+**`switch_claude_account`** · `src/backend/routes/models.py:257-260` · function · ×0 files · ×0 uses
 
 ```python
 def switch_claude_account(body: ClaudeAccountChoice) -> None

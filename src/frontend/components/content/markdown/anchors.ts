@@ -1,7 +1,5 @@
 // Markdown anchors: `[Title](#title)` jumps to the heading with that GitHub slug, or to an explicit `<a id="title">`.
-// - Resolved inside a root, never page-wide: a page shows many texts, so equal headings would clash as DOM ids
-// - A root is one markdown text, or an element whose direct children are the texts of one answer (ChatMessage.tsx), numbered as one.
-//   Texts deeper inside it, such as reasoning, do not count
+// They resolve inside a root, as equal headings of a page's many texts would clash as DOM ids.
 
 import type { MouseEvent } from "react"
 
@@ -13,16 +11,16 @@ export const headingTitle = (heading: Element) =>
 
 const TEXT_SELECTOR = "[data-markdown-root]"
 
-/** The markdown texts `root` stands for: itself, or those directly inside it. */
+/** The markdown texts `root` stands for: itself, or those directly inside it, not those deeper down such as reasoning. */
 export const textsOf = (root: Element): Element[] =>
   root.matches(TEXT_SELECTOR) ? [root] : [...root.querySelectorAll(`:scope > ${TEXT_SELECTOR}`)]
 
 const findInTexts = (root: Element, selector: string) => textsOf(root).flatMap((text) => [...text.querySelectorAll(selector)])
 
-/** GitHub's slug of a title. */
+/** As GitHub makes it. */
 const slugOf = (title: string) => title.trim().toLowerCase().replace(/[^\p{L}\p{M}\p{N}\p{Pc}\- ]/gu, "").replaceAll(" ", "-")
 
-/** Smooth unless the user prefers reduced motion. Opens the toggles the element is folded in. */
+/** Scrolls to `element` and opens the toggles it is folded in. */
 function jumpTo(element: Element) {
   for (let fold = element.closest("details"); fold; fold = fold.parentElement?.closest("details") ?? null) fold.open = true
   const isStill = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches
@@ -51,7 +49,7 @@ function anchorTarget(root: Element, href: string): Element | null {
   return [...headingSlugs(root)].find(([, slug]) => slug === name.toLowerCase())?.[0] ?? null
 }
 
-/** Click handler of a root: jumps to what the clicked link names inside it. False leaves the click to others, such as the root around it. */
+/** Click handler of a root: jumps to what the clicked link names inside it, false when it names nothing there. */
 export function followAnchorLink(event: MouseEvent<Element>): boolean {
   if (event.defaultPrevented) return false
   const href = (event.target as Element).closest("a")?.getAttribute("href")

@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - The latest change per resource after a cursor, oldest first
 - The user's newest cursor, 0 before any change
+- A notice to every backend worker about a change that devices do not sync, such as a share link
 - An escaped LIKE pattern for everything below a key, used for prefix queries
 
 Invariants:
@@ -20,6 +21,7 @@ Invariants:
 
 Facts:
 - The sequence number is provisional until commit: one read inside the writing transaction is replaced
+- A notice without a change row carries sequence number 0, below every cursor, so the sync streams pass over it
 - The numbering lock must not move into the recording call: a rename records first and locks assets later, an asset write does the reverse, so they would deadlock
 - Pruning skips rows another transaction holds, so several rows per resource can exist and readers must still collapse them
 - The version is empty for deletes, vacated rename sources, vault roots and files on disk
@@ -37,6 +39,7 @@ Facts:
 - [`src/backend/routes/deps.py`](../../backend/routes/deps.py.md)
 - [`src/backend/routes/share_links.py`](../../backend/routes/share_links.py.md)
 - [`src/backend/routes/sync.py`](../../backend/routes/sync.py.md)
+- [`src/backend/sync.py`](../../backend/sync.py.md)
 - [`src/lib/content/canvas_store.py`](../content/canvas_store.py.md)
 - [`src/lib/content/project_rename.py`](../content/project_rename.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
@@ -51,35 +54,44 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserScope`](#interface-UserScope) | class | ×14 | ×39 | One authenticated user (and the device acting for them) over the shared connection pool. | `src/lib/storage/changes.py:29-63` |
-| [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything. | `src/lib/storage/changes.py:22-25` |
-| [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:19` |
-| [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | Return this user's highest change sequence, 0 before their first change. | `src/lib/storage/changes.py:89-92` |
-| [`latest_changes`](#interface-latest_changes) | function | ×1 | ×1 | Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:66-86` |
+| [`UserScope`](#interface-UserScope) | class | ×14 | ×39 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`like_prefix`](#interface-like_prefix) | function | ×2 | ×9 | The LIKE pattern (escape character backslash) of all keys below *key*. An empty *key* matches everything. | `src/lib/storage/changes.py:21-24` |
+| [`CHANNEL`](#interface-CHANNEL) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:17` |
+| [`EVENT_KEYS`](#interface-EVENT_KEYS) | constant | ×1 | ×1 |  | `src/lib/storage/changes.py:18` |
+| [`head_cursor`](#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
+| [`latest_changes`](#interface-latest_changes) | function | ×1 | ×1 | The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`. | `src/lib/storage/changes.py:72-88` |
 
 <a id="interface-UserScope"></a>
 
-**`UserScope`** · `src/lib/storage/changes.py:29-63` · class · ×14 files · ×39 uses
+**`UserScope`** · `src/lib/storage/changes.py:28-69` · class · ×14 files · ×39 uses
 
 ```python
 class UserScope
 ```
 
-One authenticated user (and the device acting for them) over the shared connection pool.
+The user, and the device they act from, that database access is limited to.
 
 <a id="interface-like_prefix"></a>
 
-**`like_prefix`** · `src/lib/storage/changes.py:22-25` · function · ×2 files · ×9 uses
+**`like_prefix`** · `src/lib/storage/changes.py:21-24` · function · ×2 files · ×9 uses
 
 ```python
 def like_prefix(key: str) -> str
 ```
 
-LIKE pattern for descendants of *key* with wildcards escaped. Empty key matches everything.
+The LIKE pattern (escape character backslash) of all keys below *key*. An empty *key* matches everything.
+
+<a id="interface-CHANNEL"></a>
+
+**`CHANNEL`** · `src/lib/storage/changes.py:17` · constant · ×1 files · ×1 uses
+
+```python
+CHANNEL
+```
 
 <a id="interface-EVENT_KEYS"></a>
 
-**`EVENT_KEYS`** · `src/lib/storage/changes.py:19` · constant · ×1 files · ×1 uses
+**`EVENT_KEYS`** · `src/lib/storage/changes.py:18` · constant · ×1 files · ×1 uses
 
 ```python
 EVENT_KEYS
@@ -87,23 +99,20 @@ EVENT_KEYS
 
 <a id="interface-head_cursor"></a>
 
-**`head_cursor`** · `src/lib/storage/changes.py:89-92` · function · ×1 files · ×1 uses
+**`head_cursor`** · `src/lib/storage/changes.py:91-94` · function · ×1 files · ×1 uses
 
 ```python
 def head_cursor(pool: ConnectionPool, user_id: UUID) -> int
 ```
 
-Return this user's highest change sequence, 0 before their first change.
+The user's highest sequence number, 0 before their first change.
 
 <a id="interface-latest_changes"></a>
 
-**`latest_changes`** · `src/lib/storage/changes.py:66-86` · function · ×1 files · ×1 uses
+**`latest_changes`** · `src/lib/storage/changes.py:72-88` · function · ×1 files · ×1 uses
 
 ```python
 def latest_changes(pool: ConnectionPool, user_id: UUID, since: int) -> list[dict]
 ```
 
-Return this user's latest change per resource after `since`, oldest first, keyed by `EVENT_KEYS`.
-
-- Clients reload by resource, so superseded rows add replay size and no information
-- `UserScope.record` prunes them, this query still collapses rows a concurrent write left behind
+The user's latest change per resource after the sequence number *since*, oldest first, keyed by `EVENT_KEYS`.

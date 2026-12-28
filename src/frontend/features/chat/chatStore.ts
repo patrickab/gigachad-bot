@@ -1,6 +1,4 @@
-// A tab's chat state (messages, streaming flag, usage) and the one assistant reply streaming into it at a time.
-// - History building and the stream fold live in `lib/chatTurn.ts`, shared with the phone; streamed tokens are paced here
-//   by `tokenPacer.ts`
+// A tab's chat state (messages, streaming flag, usage) and the assistant reply streaming into it.
 import { deactivateSentImages } from "@/features/chat/attachments"
 import { createTokenPacer } from "@/features/chat/tokenPacer"
 import { buildHistory, streamChatReply } from "@/lib/chatTurn"
@@ -10,18 +8,23 @@ import type { ChatRequest, Message, Usage } from "@/lib/domain/types"
 export interface ChatState { messages: Message[]; isStreaming: boolean; usage: Usage }
 export interface ChatStreamCompletion { messages: Message[]; usage: Usage }
 
-export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe"> {
-  /** Replace the messages by `change(current)` at once: the next `get()`, and a `send` right after, see them. Returns them. */
-  update: (change: (current: Message[]) => Message[]) => Message[]
-  /** Replace messages and usage in one change, by an empty chat unless given. */
-  reset: (messages?: Message[], usage?: Usage) => void
+/** A question appended to the chat together with its still empty answer. */
+export interface AppendedPair {
   /**
-   * Stream one reply into `placeholder`, the empty answer the caller appended after its question. Resolves to null when
-   * `placeholder` is not the last message, or when cancelled, failed or not completed.
+   * Stream the reply into the answer and resolve to whether it completed; does nothing once the pair is no longer last.
    *
-   * - `onUnfinished` gets the chat with what arrived of a cancelled or failed reply, unless the chat was replaced meanwhile
+   * - `onReply` gets the chat when the answer ends, also a cancelled or failed one, unless the pair left the chat
    */
-  send: (req: ChatRequest, placeholder: Message, onUnfinished?: (partial: ChatStreamCompletion) => void) => Promise<ChatStreamCompletion | null>
+  send: (request: ChatRequest, onReply: (reply: ChatStreamCompletion) => void) => Promise<boolean>
+  /** Take the pair out again; false when the chat no longer shows it. */
+  remove: () => boolean
+}
+
+export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe"> {
+  /** Returns the changed messages. */
+  update: (change: (current: Message[]) => Message[]) => Message[]
+  reset: (messages?: Message[], usage?: Usage) => void
+  appendPair: (question: Message) => AppendedPair
   cancel: () => void
 }
 
@@ -33,7 +36,6 @@ export function messagesBefore(messages: Message[], user: Message): Message[] | 
 
 const NO_USAGE: Usage = { prompt_tokens: 0, completion_tokens: 0, total_tokens: 0 }
 
-/** A chat's messages and usage, and the one assistant reply streaming into them at a time. */
 export function createChatStore(): ChatStore {
   const store = createStore<ChatState>({ messages: [], isStreaming: false, usage: NO_USAGE })
   let abort: (() => void) | null = null
@@ -47,11 +49,11 @@ export function createChatStore(): ChatStore {
   const setUsage = (usage: Usage) => store.set({ ...store.get(), usage })
   const setStreaming = (isStreaming: boolean) => store.set({ ...store.get(), isStreaming })
 
-  const send: ChatStore["send"] = async (req, placeholder, onUnfinished) => {
+  const streamReply = async (placeholder: Message, request: ChatRequest, onReply: (reply: ChatStreamCompletion) => void) => {
     // A stream writes its answer only while that answer is still the chat's last message: a reset, another chat loaded
     // or the pair removed leave the list alone. `shown` is the copy of the accumulator last put into the list.
     let shown = placeholder
-    if (store.get().messages.at(-1) !== shown) return null
+    if (store.get().messages.at(-1) !== shown) return false
     const answer: Message = { role: "assistant", content: "" }
     const history = buildHistory(store.get().messages.slice(0, -2))
     setStreaming(true)
@@ -65,7 +67,7 @@ export function createChatStore(): ChatStore {
     let finalMessages: Message[] | null = null
 
     try {
-      completed = await streamChatReply({ ...req, messages: history }, answer, {
+      completed = await streamChatReply({ ...request, messages: history }, answer, {
         onAnswer: publish,
         onUsage: (streamedUsage) => {
           usage = streamedUsage
@@ -77,17 +79,29 @@ export function createChatStore(): ChatStore {
       })
     } finally {
       if (store.get().messages.at(-1) === shown) {
-        finalMessages = update((current) => deactivateSentImages([...current.slice(0, -1), { ...answer }], req.img_paths))
+        finalMessages = update((current) => deactivateSentImages([...current.slice(0, -1), { ...answer }], request.img_paths))
       }
       setStreaming(false)
       abort = null
     }
 
-    if (!finalMessages) return null
-    const reply = { messages: finalMessages, usage }
-    if (completed) return reply
-    onUnfinished?.(reply)
-    return null
+    if (!finalMessages) return false
+    onReply({ messages: finalMessages, usage })
+    return completed
+  }
+
+  const appendPair: ChatStore["appendPair"] = (question) => {
+    const placeholder: Message = { role: "assistant", content: "" }
+    update((current) => [...current, question, placeholder])
+    return {
+      send: (request, onReply) => streamReply(placeholder, request, onReply),
+      remove: () => {
+        const answerIndex = store.get().messages.indexOf(placeholder)
+        if (answerIndex < 0) return false
+        update((current) => current.filter((_, index) => index !== answerIndex && index !== answerIndex - 1))
+        return true
+      },
+    }
   }
 
   return {
@@ -95,7 +109,7 @@ export function createChatStore(): ChatStore {
     subscribe: store.subscribe,
     update,
     reset: (messages = [], usage = NO_USAGE) => store.set({ ...store.get(), messages, usage }),
-    send,
+    appendPair,
     cancel: () => {
       abort?.()
       setStreaming(false)

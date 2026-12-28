@@ -1,19 +1,20 @@
-// Decodes the chat stream's SSE events and folds them into the streamed assistant message.
+// Decodes the events of a chat stream and keeps a message's tool calls in step with them.
 import type { SSEEvent } from "./sse"
 import type { Message, ToolCallProgress, ToolCallRecord, ToolCallResult, ToolCallStarted, Usage } from "@/lib/domain/types"
 
-/** A wire event decoded into the shape the chat reducer consumes. Unknown event
- *  names decode to null so new backend events stay inert instead of breaking the fold. */
-type ChatStreamEvent =
-  | { kind: "token"; text: string }
+type ToolCallEvent =
   | { kind: "tool_call"; started: ToolCallStarted }
   | { kind: "tool_progress"; progress: ToolCallProgress }
   | { kind: "tool_result"; result: ToolCallResult }
+
+type ChatStreamEvent =
+  | ToolCallEvent
+  | { kind: "token"; text: string }
   | { kind: "usage"; usage: Usage }
   | { kind: "done" }
   | { kind: "error"; message: string }
 
-// Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a skipped event.
+/** Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON. */
 export function decodeChatStreamEvent(event: SSEEvent): ChatStreamEvent | null {
   switch (event.event) {
     case "token":
@@ -42,7 +43,6 @@ function withToolCallStarted(
   return [...(calls ?? []), { ...started, status: "running" }]
 }
 
-// Matches on call id only. A result for an unknown id is dropped (out-of-order or post-abort).
 function withToolCallResult(
   calls: ToolCallRecord[] | undefined,
   result: ToolCallResult,
@@ -59,19 +59,9 @@ function withToolCallProgress(
   return (calls ?? []).map((call) => call.id === progress.id ? { ...call, stages: progress.stages } : call)
 }
 
-/** The events that fold into the trailing assistant message. `usage`, `done` and `error` stay with the caller: one lands in
- *  React state, one only ends the loop, and an error's text has to end open reasoning first, which this layer cannot tell. */
-type MessageStreamEvent = Extract<
-  ChatStreamEvent,
-  { kind: "token" | "tool_call" | "tool_progress" | "tool_result" }
->
-
-// Mutates `msg` in place; the chat store publishes the copy.
-export function applyChatStreamEvent(msg: Message, event: MessageStreamEvent): void {
+/** Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. */
+export function applyToolCallEvent(msg: Message, event: ToolCallEvent): void {
   switch (event.kind) {
-    case "token":
-      msg.content += event.text
-      break
     case "tool_call":
       msg.tool_calls = withToolCallStarted(msg.tool_calls, event.started)
       break
@@ -84,9 +74,7 @@ export function applyChatStreamEvent(msg: Message, event: MessageStreamEvent): v
   }
 }
 
-/** Terminal sweep for tool records the turn never resolved (abort, transport failure,
- *  SSE error or stream end). Marked `error` rather than a new status so a saved chat
- *  reloads a stated failure instead of a spinner. Mutates `msg` in place. */
+/** Ends the tool calls of `msg` that still run as failed with `reason`, in place. */
 export function settleRunningToolCalls(msg: Message, reason: string): void {
   const calls = msg.tool_calls
   if (!calls?.some((call) => call.status === "running")) return

@@ -36,43 +36,43 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`writeParts`](#interface-writeParts) | function | ×3 | ×4 | Writes `text` as part files `&lt;name>-001.txt`, ... into the existing `directory`; their paths in reading order. | `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` |
-| [`writeGroupPack`](#interface-writeGroupPack) | function | ×2 | ×2 | Packs exactly `paths` into `packDirectory` (created). | `packages/memory-store/ts/repo_map/scouting/pack.ts:56-66` |
-| [`PART_MAX_BYTES`](#interface-PART_MAX_BYTES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:19` |
-| [`PART_MAX_LINES`](#interface-PART_MAX_LINES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:20` |
-| [`splitIntoParts`](#interface-splitIntoParts) | function | ×0 | ×0 | Pure: consecutive parts of `text`, cut at line ends; each within both limits. A single line above PART_MAX_BYTES is a… | `packages/memory-store/ts/repo_map/scouting/pack.ts:27-45` |
+| [`writeParts`](#interface-writeParts) | function | ×3 | ×4 | Writes `text` as `&lt;name>-001.txt`, ... into the existing `directory` and returns the paths in reading order. | `packages/memory-store/ts/repo_map/scouting/pack.ts:40-45` |
+| [`writeGroupPack`](#interface-writeGroupPack) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:47-57` |
+| [`PART_MAX_BYTES`](#interface-PART_MAX_BYTES) | constant | ×0 | ×0 | An agent's Read call holds at most 2,000 lines or 50 KB | `packages/memory-store/ts/repo_map/scouting/pack.ts:11` |
+| [`PART_MAX_LINES`](#interface-PART_MAX_LINES) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/scouting/pack.ts:12` |
+| [`splitIntoParts`](#interface-splitIntoParts) | function | ×0 | ×0 | Cuts `text` at line ends into parts within both limits; a longer line stays whole, as a part of its own. | `packages/memory-store/ts/repo_map/scouting/pack.ts:19-37` |
 
 <a id="interface-writeParts"></a>
 
-**`writeParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:48-53` · function · ×3 files · ×4 uses
+**`writeParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:40-45` · function · ×3 files · ×4 uses
 
 ```ts
 export async function writeParts(directory: string, name: string, text: string): Promise<string[]>
 ```
 
-Writes `text` as part files `<name>-001.txt`, ... into the existing `directory`; their paths in reading order.
+Writes `text` as `<name>-001.txt`, ... into the existing `directory` and returns the paths in reading order.
 
 <a id="interface-writeGroupPack"></a>
 
-**`writeGroupPack`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:56-66` · function · ×2 files · ×2 uses
+**`writeGroupPack`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:47-57` · function · ×2 files · ×2 uses
 
 ```ts
 export async function writeGroupPack(repositoryDir: string, paths: readonly string[], packDirectory: string): Promise<GroupPack>
 ```
 
-Packs exactly `paths` into `packDirectory` (created).
-
 <a id="interface-PART_MAX_BYTES"></a>
 
-**`PART_MAX_BYTES`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:19` · constant · ×0 files · ×0 uses
+**`PART_MAX_BYTES`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:11` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PART_MAX_BYTES
 ```
 
+An agent's Read call holds at most 2,000 lines or 50 KB
+
 <a id="interface-PART_MAX_LINES"></a>
 
-**`PART_MAX_LINES`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:20` · constant · ×0 files · ×0 uses
+**`PART_MAX_LINES`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:12` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PART_MAX_LINES
@@ -80,10 +80,10 @@ export const PART_MAX_LINES
 
 <a id="interface-splitIntoParts"></a>
 
-**`splitIntoParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:27-45` · function · ×0 files · ×0 uses
+**`splitIntoParts`** · `packages/memory-store/ts/repo_map/scouting/pack.ts:19-37` · function · ×0 files · ×0 uses
 
 ```ts
 export function splitIntoParts(text: string): string[]
 ```
 
-Pure: consecutive parts of `text`, cut at line ends; each within both limits. A single line above PART_MAX_BYTES is a part of its own, uncut. Joined, the parts are `text`.
+Cuts `text` at line ends into parts within both limits; a longer line stays whole, as a part of its own.

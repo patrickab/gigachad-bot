@@ -32,7 +32,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`AudienceWindow`](#interface-AudienceWindow) | interface | ×1 | ×1 |  | `src/frontend/features/latex/present/useAudienceWindow.ts:11-15` |
-| [`useAudienceWindow`](#interface-useAudienceWindow) | function | ×1 | ×1 | The audience window the presenter opens. Its status falls back to closed once the audience closes it. | `src/frontend/features/latex/present/useAudienceWindow.ts:18-40` |
+| [`useAudienceWindow`](#interface-useAudienceWindow) | function | ×1 | ×1 |  | `src/frontend/features/latex/present/useAudienceWindow.ts:17-39` |
 | [`AudienceStatus`](#interface-AudienceStatus) | type | ×0 | ×0 |  | `src/frontend/features/latex/present/useAudienceWindow.ts:9` |
 
 <a id="interface-AudienceWindow"></a>
@@ -45,13 +45,11 @@ export interface AudienceWindow
 
 <a id="interface-useAudienceWindow"></a>
 
-**`useAudienceWindow`** · `src/frontend/features/latex/present/useAudienceWindow.ts:18-40` · function · ×1 files · ×1 uses
+**`useAudienceWindow`** · `src/frontend/features/latex/present/useAudienceWindow.ts:17-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function useAudienceWindow(params: PresentParams): AudienceWindow
 ```
-
-The audience window the presenter opens. Its status falls back to closed once the audience closes it.
 
 <a id="interface-AudienceStatus"></a>
 

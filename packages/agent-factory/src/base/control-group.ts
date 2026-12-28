@@ -1,5 +1,5 @@
 /**
- * The one reader of control groups (cgroup v2) and pressure files, and the one home of the factory's slice names.
+ * The one reader of control groups (cgroup v2) and pressure files, and the home of the factory's own slice names.
  * - A group is named by its absolute directory under `/sys/fs/cgroup`
  * - Nothing throws for a missing, unreadable or malformed file: that figure alone is null
  * - A group is gone as soon as its last process ended: read a command's figures before that
@@ -10,6 +10,7 @@
 import { readdirSync, readFileSync } from "node:fs";
 import { connect } from "node:net";
 import { join } from "node:path";
+import type { BROWSER_SLICE } from "machine-settings/browser-scope";
 import type { MachineUsage } from "../answers.ts";
 
 /** Holds every runner `spawn.ts` starts, with the agents in them. */
@@ -18,8 +19,6 @@ export const AGENTS_SLICE = "factory-agents.slice";
 export const STANDING_SLICE = "factory-agents-standing.slice";
 /** Holds one unit per measured command that runs now, nothing else. */
 export const HEAVY_SLICE = "factory-heavy.slice";
-/** Holds the scope of every agent-browser command that may start a browser; the browser lives on in it (`spawn.ts`). */
-export const BROWSER_SLICE = "factory-browsers.slice";
 /** Holds all of the above, as systemd nests a slice by the dashes of its name: its CPU weight is the whole factory's. */
 export const FACTORY_SLICE = "factory.slice";
 

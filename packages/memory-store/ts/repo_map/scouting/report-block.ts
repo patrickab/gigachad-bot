@@ -1,15 +1,11 @@
 /**
- * The JSON block a scout ends its report with: the rules that ask for it, and the readers of the block and its values.
- *
- * - The block is the last fenced `json` block of the report: a scout may show other blocks before it
- * - Every reader takes the value's place in the block and throws an Error naming it, so that a retry can be told the fault
- * - Knows no block's content: the check pass and the workflow and decoupling passes describe their form
- *   below REPORT_SHAPE_RULES and read their values with it
+ * The JSON block a scout ends its report with: the rules that ask for it and the readers of its values, which throw an
+ * Error naming the faulty place.
  */
 const BLOCK_START = /^\s*```json\s*$/;
 const BLOCK_END = /^\s*```\s*$/;
 
-/** Lines of a scout's concern: the shape of a report `lastJsonBlock` reads; the form of the block follows them. */
+/** Task lines that ask for a report `lastJsonBlock` reads; the form of the block follows them. */
 export const REPORT_SHAPE_RULES: readonly string[] = [
   "## Your report",
   "",
@@ -17,7 +13,7 @@ export const REPORT_SHAPE_RULES: readonly string[] = [
   "",
 ];
 
-/** The parsed block; throws an Error saying what is wrong with it. */
+/** Parses the last fenced `json` block, since a scout may show other blocks before it. */
 export function lastJsonBlock(report: string): unknown {
   const lines = report.split("\n");
   const start = lines.findLastIndex((line) => BLOCK_START.test(line));
@@ -46,7 +42,6 @@ export function listAt<Entry>(value: unknown, place: string, entryAt: (entry: un
   return value.map((entry, index) => entryAt(entry, `${place}[${index}]`));
 }
 
-/** Refuses a blank text. */
 export function textAt(value: unknown, place: string): string {
   const isFilledText = typeof value === "string" && value.trim() !== "";
   if (!isFilledText) throw wrongValue(value, place, "a non-empty text");

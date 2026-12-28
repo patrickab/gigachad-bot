@@ -10,6 +10,7 @@ Provides:
 
 Facts:
 - The message and usage types are asserted, not checked: the schema does not guarantee them
+- A branch's metadata is empty for a chat that cannot be read, so every field of it is optional
 - A branch's `qa_count` is null when the chat's messages are malformed
 
 ## Directory
@@ -31,24 +32,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchMeta`](#interface-BranchMeta) | type | ×4 | ×10 | `qa_count` is null when the chat's messages are malformed. | `src/frontend/lib/domain/histories.ts:11` |
-| [`BranchChild`](#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:13` |
-| [`ChatHistoriesResponse`](#interface-ChatHistoriesResponse) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:8` |
-| [`ChatHistory`](#interface-ChatHistory) | type | ×1 | ×2 | A saved chat as `GET /chat-histories/&lt;file>` returns it, with the revision it was read at. | `src/frontend/lib/domain/histories.ts:16` |
+| [`BranchMeta`](#interface-BranchMeta) | type | ×4 | ×8 | Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed. | `src/frontend/lib/domain/histories.ts:10` |
+| [`BranchChild`](#interface-BranchChild) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:12` |
+| [`ChatHistoriesResponse`](#interface-ChatHistoriesResponse) | type | ×1 | ×1 |  | `src/frontend/lib/domain/histories.ts:7` |
+| [`ChatHistory`](#interface-ChatHistory) | type | ×1 | ×2 | A saved chat as `GET /chat-histories/&lt;file>` returns it, with the revision it was read at. | `src/frontend/lib/domain/histories.ts:15` |
 
 <a id="interface-BranchMeta"></a>
 
-**`BranchMeta`** · `src/frontend/lib/domain/histories.ts:11` · type · ×4 files · ×10 uses
+**`BranchMeta`** · `src/frontend/lib/domain/histories.ts:10` · type · ×4 files · ×8 uses
 
 ```ts
 export type BranchMeta
 ```
 
-`qa_count` is null when the chat's messages are malformed.
+Empty for a chat that cannot be read; `qa_count` is null when its messages are malformed.
 
 <a id="interface-BranchChild"></a>
 
-**`BranchChild`** · `src/frontend/lib/domain/histories.ts:13` · type · ×1 files · ×1 uses
+**`BranchChild`** · `src/frontend/lib/domain/histories.ts:12` · type · ×1 files · ×1 uses
 
 ```ts
 export type BranchChild
@@ -56,7 +57,7 @@ export type BranchChild
 
 <a id="interface-ChatHistoriesResponse"></a>
 
-**`ChatHistoriesResponse`** · `src/frontend/lib/domain/histories.ts:8` · type · ×1 files · ×1 uses
+**`ChatHistoriesResponse`** · `src/frontend/lib/domain/histories.ts:7` · type · ×1 files · ×1 uses
 
 ```ts
 export type ChatHistoriesResponse
@@ -64,7 +65,7 @@ export type ChatHistoriesResponse
 
 <a id="interface-ChatHistory"></a>
 
-**`ChatHistory`** · `src/frontend/lib/domain/histories.ts:16` · type · ×1 files · ×2 uses
+**`ChatHistory`** · `src/frontend/lib/domain/histories.ts:15` · type · ×1 files · ×2 uses
 
 ```ts
 export type ChatHistory

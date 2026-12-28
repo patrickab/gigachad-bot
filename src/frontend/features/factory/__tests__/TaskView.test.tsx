@@ -1,4 +1,3 @@
-// Tests of a task's screen with the factory calls and the task list stubbed: the commands offered, what is read again, the diff review and the panes.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { ListedTask } from "agent-factory/answers"
@@ -41,7 +40,7 @@ const store = vi.hoisted(() => ({
   refresh: vi.fn(async () => {}),
 }))
 
-vi.mock("@/features/editor/FilePanel", () => ({ useFreePanelFront: () => () => {} }))
+vi.mock("@/features/editor/FilePanel", () => ({ useBarePanel: () => [true, () => {}] }))
 vi.mock("@/lib/client/api", () => api)
 vi.mock("@/features/factory/useFactoryTasks", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/features/factory/useFactoryTasks")>(),

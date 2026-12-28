@@ -9,6 +9,7 @@ Consumes:
 - The `drawing` and `view` slots of the surrounding slot provider; without them its controls are not shown
 - A `hostScale` only while the diagram is embedded in a drawing canvas: with one, the camera follows every resize of its box, also the one of the details panel
 - React Flow's pane element, whose box on the screen tells which part of the diagram is visible
+- The diagram surface's signal that its box has been resized, after which the camera is moved
 
 Provides:
 - Every edit of the graph as one complete graph through `onChange`; with `onRemoveFromView`, removed elements are not such an edit
@@ -40,7 +41,7 @@ Facts:
 - A node's own `draggable` overrides the surface's view mode in React Flow, so it must stay false when read-only
 - The toolbar adds a node without a parent in a free place of the visible part; a drawn node instead lands in the element under its centre
 - Only a selected card of an editable surface that is not being created is draggable; a mouse or touch drag on any other card pans the canvas, a pen draws on it unless the surface is read-only
-- Revealing the selected card and refitting after a return into the drawing canvas wait two frames: the camera's own move for the resized box comes first and would cut them short
+- Revealing the selected card and refitting after a return into the drawing canvas wait for the box's resize: the camera's own move for the resized box comes first and would cut them short
 - A selection made before React Flow is ready reveals nothing, so the first view of the whole graph stays
 - Switching the connection style keeps the saved bends, which mean the same in both styles
 - Where top-level drawing is off (a saved view), a node drawn outside every element is silently dropped
@@ -79,22 +80,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 | Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph. | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-318` |
-| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` |
+| [`ArchitectureDiagramSurface`](#interface-ArchitectureDiagramSurface) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:72-284` |
+| [`ArchitectureDiagramSurfaceProps`](#interface-ArchitectureDiagramSurfaceProps) | interface | ×0 | ×0 |  | `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-50` |
 
 <a id="interface-ArchitectureDiagramSurface"></a>
 
-**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:87-318` · function · ×1 files · ×1 uses
+**`ArchitectureDiagramSurface`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:72-284` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ArchitectureDiagramSurface({ graph, onChange, className, readOnly = false, edgeStyle, onEdgeStyleChange, detailsShown, onDetailsShownChange, autoFit = false, hostScale, toolbar, onRemoveFromView, select = null, kinds = NO_KINDS, topLevelDrawing = true }: ArchitectureDiagramSurfaceProps)
 ```
 
-Editor for a `DiagramGraph`: every edit is emitted through `onChange` as a whole new graph.
-
 <a id="interface-ArchitectureDiagramSurfaceProps"></a>
 
-**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:32-57` · interface · ×0 files · ×0 uses
+**`ArchitectureDiagramSurfaceProps`** · `src/frontend/features/editor/architecture/ArchitectureDiagramSurface.tsx:29-50` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface ArchitectureDiagramSurfaceProps

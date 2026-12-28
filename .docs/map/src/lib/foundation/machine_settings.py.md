@@ -1,6 +1,6 @@
 # `src/lib/foundation/machine_settings.py`
 
-This machine's settings for Python code: the values of `packages/machine-settings`, asked through its shell reader.
+This machine's settings (`packages/machine-settings`) for Python code. Needs `bun` on PATH.
 
 ## Directory
 
@@ -19,56 +19,67 @@ This machine's settings for Python code: the values of `packages/machine-setting
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`machine_settings`](#interface-machine_settings) | function | ×6 | ×6 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:46-55` |
-| [`MachineFileError`](#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused; the message names the file and, if one is at fault, the entry. | `src/lib/foundation/machine_settings.py:19-20` |
-| [`MachineSettingsUnavailable`](#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:23-24` |
-| [`MachineSettings`](#interface-MachineSettings) | class | ×1 | ×3 | The effective value of every entry; `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:28-43` |
-| [`READER`](#interface-READER) | constant | ×0 | ×0 |  | `src/lib/foundation/machine_settings.py:15` |
-| [`REFUSED_EXIT_CODE`](#interface-REFUSED_EXIT_CODE) | constant | ×0 | ×0 |  | `src/lib/foundation/machine_settings.py:16` |
+| [`machine_settings`](#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
+| [`MachineFileError`](#interface-MachineFileError) | class | ×4 | ×4 | The machine file is refused, the message names the file and the entry at fault, if there is one. | `src/lib/foundation/machine_settings.py:13-14` |
+| [`MachineSettingsUnavailable`](#interface-MachineSettingsUnavailable) | class | ×4 | ×4 | The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file. | `src/lib/foundation/machine_settings.py:17-18` |
+| [`MachineSettings`](#interface-MachineSettings) | class | ×1 | ×2 | The effective value of every entry. `packages/machine-settings/README.md` says what each means. | `src/lib/foundation/machine_settings.py:22-37` |
+| [`is_machine_scarce`](#interface-is_machine_scarce) | function | ×1 | ×1 | Whether CPU or memory is scarce now; raises as `machine_settings` does. | `src/lib/foundation/machine_settings.py:46-48` |
+| [`READER`](#interface-READER) | constant | ×0 | ×0 |  | `src/lib/foundation/machine_settings.py:9` |
+| [`REFUSED_EXIT_CODE`](#interface-REFUSED_EXIT_CODE) | constant | ×0 | ×0 |  | `src/lib/foundation/machine_settings.py:10` |
 
 <a id="interface-machine_settings"></a>
 
-**`machine_settings`** · `src/lib/foundation/machine_settings.py:46-55` · function · ×6 files · ×6 uses
+**`machine_settings`** · `src/lib/foundation/machine_settings.py:40-43` · function · ×6 files · ×6 uses
 
 ```python
 def machine_settings() -> MachineSettings
 ```
 
-Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails.
+Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`.
 
 <a id="interface-MachineFileError"></a>
 
-**`MachineFileError`** · `src/lib/foundation/machine_settings.py:19-20` · class · ×4 files · ×4 uses
+**`MachineFileError`** · `src/lib/foundation/machine_settings.py:13-14` · class · ×4 files · ×4 uses
 
 ```python
 class MachineFileError(ValueError)
 ```
 
-The machine file is refused; the message names the file and, if one is at fault, the entry.
+The machine file is refused, the message names the file and the entry at fault, if there is one.
 
 <a id="interface-MachineSettingsUnavailable"></a>
 
-**`MachineSettingsUnavailable`** · `src/lib/foundation/machine_settings.py:23-24` · class · ×4 files · ×4 uses
+**`MachineSettingsUnavailable`** · `src/lib/foundation/machine_settings.py:17-18` · class · ×4 files · ×4 uses
 
 ```python
 class MachineSettingsUnavailable(RuntimeError)
 ```
 
-The reader itself failed, e.g. without `bun` on PATH: nothing is known about the machine file.
+The settings could not be read, e.g. without `bun` on PATH. Nothing is known about the machine file.
 
 <a id="interface-MachineSettings"></a>
 
-**`MachineSettings`** · `src/lib/foundation/machine_settings.py:28-43` · class · ×1 files · ×3 uses
+**`MachineSettings`** · `src/lib/foundation/machine_settings.py:22-37` · class · ×1 files · ×2 uses
 
 ```python
 class MachineSettings
 ```
 
-The effective value of every entry; `packages/machine-settings/README.md` says what each means.
+The effective value of every entry. `packages/machine-settings/README.md` says what each means.
+
+<a id="interface-is_machine_scarce"></a>
+
+**`is_machine_scarce`** · `src/lib/foundation/machine_settings.py:46-48` · function · ×1 files · ×1 uses
+
+```python
+def is_machine_scarce() -> bool
+```
+
+Whether CPU or memory is scarce now; raises as `machine_settings` does.
 
 <a id="interface-READER"></a>
 
-**`READER`** · `src/lib/foundation/machine_settings.py:15` · constant · ×0 files · ×0 uses
+**`READER`** · `src/lib/foundation/machine_settings.py:9` · constant · ×0 files · ×0 uses
 
 ```python
 READER
@@ -76,7 +87,7 @@ READER
 
 <a id="interface-REFUSED_EXIT_CODE"></a>
 
-**`REFUSED_EXIT_CODE`** · `src/lib/foundation/machine_settings.py:16` · constant · ×0 files · ×0 uses
+**`REFUSED_EXIT_CODE`** · `src/lib/foundation/machine_settings.py:10` · constant · ×0 files · ×0 uses
 
 ```python
 REFUSED_EXIT_CODE

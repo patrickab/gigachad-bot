@@ -1,5 +1,4 @@
-// File-root wire types (aliases of the backend's schema) and the tree helpers that read them.
-// - Narrowed: a changed file's line counts, optional in the schema, always sent (null without a text diff)
+// Types of mounted folders, their file trees, worktrees and changes, and rules that read a file tree.
 import type { components } from "@/lib/client/generated/openapi"
 import { isInside, relativeIn } from "@/lib/paths"
 
@@ -13,10 +12,8 @@ export type DiffStart = "target" | "session"
 /** A file-root node; a root node's `mount` is the registered mount, its `path` differs when one of its worktrees is shown. */
 export type FileTreeNode = Schemas["FileTreeNode"]
 
-/** Registered path of a file-root node: its mount when set, else its own path. */
 export const mountOf = (node: FileTreeNode): string => node.mount ?? node.path
 
-/** A folder with its listed tree, a mount root or a project's folder entry. */
 interface ListedFolder {
   path: string
   children?: FileTreeNode[] | null
@@ -25,7 +22,7 @@ interface ListedFolder {
 /** Whether a tree node can hold others; a folder that was not listed yet has no `children`. */
 export const isFolderNode = (node: FileTreeNode): boolean => node.type !== "file"
 
-/** Whether the listed `nodes` hold the node reached by `names` from them, walking one segment per level. What lies in an unlisted folder counts as held. */
+/** Whether the tree `nodes` holds the node at the path `names`. What lies in an unlisted folder counts as held. */
 function isListed(nodes: FileTreeNode[] | null | undefined, names: string[], depth = 0): boolean {
   const node = nodes?.find((candidate) => candidate.name === names[depth])
   if (!node) return false
@@ -51,10 +48,8 @@ export type WorktreeList = Schemas["WorktreeListResponse"]
 
 export type DiffStatus = Schemas["DiffFile"]["status"]
 
-/** A branch's changes against where it branched off its target (a factory task's, a thread workspace's). */
+/** A branch's changes against its `DiffStart`. */
 export type BranchChanges = Schemas["TaskDiff"]
 
-/** A changed file; its counts are null without a text diff (the backend always sends them, the schema marks them optional). */
-type ChangedFile = Schemas["DiffFile"] & { added: number | null; removed: number | null }
-
-export type RootDiffFiles = Omit<Schemas["DiffStatusResponse"], "files"> & { files: ChangedFile[] }
+/** The changed files of a working tree; a file's line counts are null without a text diff. */
+export type RootDiffFiles = Schemas["DiffStatusResponse"]

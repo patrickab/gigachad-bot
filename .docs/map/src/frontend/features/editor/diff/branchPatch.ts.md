@@ -41,27 +41,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×10 | One file of a branch's diff, shaped like a changed file of a root diff. | `src/frontend/features/editor/diff/branchPatch.ts:9-20` |
-| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the diff… | `src/frontend/features/editor/diff/branchPatch.ts:64-78` |
+| [`BranchDiffFile`](#interface-BranchDiffFile) | interface | ×5 | ×10 |  | `src/frontend/features/editor/diff/branchPatch.ts:6-16` |
+| [`parseBranchDiff`](#interface-parseBranchDiff) | function | ×1 | ×1 | The backend takes the diff without renames, so one path names one section | `src/frontend/features/editor/diff/branchPatch.ts:55-69` |
 
 <a id="interface-BranchDiffFile"></a>
 
-**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:9-20` · interface · ×5 files · ×10 uses
+**`BranchDiffFile`** · `src/frontend/features/editor/diff/branchPatch.ts:6-16` · interface · ×5 files · ×10 uses
 
 ```ts
 export interface BranchDiffFile
 ```
 
-One file of a branch's diff, shaped like a changed file of a root diff.
-
 <a id="interface-parseBranchDiff"></a>
 
-**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:64-78` · function · ×1 files · ×1 uses
+**`parseBranchDiff`** · `src/frontend/features/editor/diff/branchPatch.ts:55-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseBranchDiff({ diff, files, omitted = [] }: Pick<BranchChanges, "diff" | "files" | "omitted">, previous: readonly BranchDiffFile[] = []): BranchDiffFile[]
 ```
 
-The `files` of a branch diff answer, in its order, each with its section of the diff (the backend takes the
-diff without renames, so one path names one section). Files in `omitted` are too large to show.
-A file equal to one in `previous` (path, counts, stamp) is that same object, so its rendered lines are not rebuilt.
+The backend takes the diff without renames, so one path names one section

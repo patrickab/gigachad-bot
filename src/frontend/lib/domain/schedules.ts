@@ -1,6 +1,5 @@
-// Scheduled tasks as their form shows them: the choices of a person ("Weekdays at 08:00") to and from the backend's
-// `Schedule` (`src/lib/threads/scheduled_tasks.py`), which holds a cron expression, an interval or a single time.
-// - Times are wall times of the schedule's timezone, not of this browser
+// Converts between the choices of the scheduled task form ("Weekdays at 08:00") and the backend's `Schedule`.
+// Times are wall times of the schedule's timezone, not of this browser.
 import type { components } from "@/lib/client/generated/openapi"
 
 type Schemas = components["schemas"]
@@ -30,10 +29,10 @@ export interface ScheduleDraft {
 
 const MINUTES_PER_UNIT = { minutes: 1, hours: 60, days: 24 * 60 } as const
 const MS_PER_HOUR = 3_600_000
-/** `m h * * *`, on weekdays or on one day of the week. */
+// `m h * * *`, on weekdays or on one day of the week
 const CLOCK_CRON = /^(\d{1,2}) (\d{1,2}) \* \* (\*|1-5|[0-6])$/
 
-/** `m h d * *`, on one day of every month. */
+// `m h d * *`, on one day of every month
 const MONTH_CRON = /^(\d{1,2}) (\d{1,2}) ([1-9]|1\d|2[0-8]) \* \*$/
 /** The days every month has: cron skips the months without a 29th, 30th or 31st. */
 export const MONTH_DAYS = Array.from({ length: 28 }, (_, index) => String(index + 1))

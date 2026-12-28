@@ -46,28 +46,28 @@ A batch of edits first has its store checked, then runs under the one lock of th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | function | ×5 | ×5 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
-| [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | function | ×5 | ×5 |  | `packages/memory-store/ts/store/paths.ts:42-44` |
-| [`splitPath`](store/paths.ts.md#interface-splitPath) | function | ×5 | ×4 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:52-64` |
-| [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | function | ×4 | ×3 |  | `packages/memory-store/ts/store/paths.ts:74-76` |
-| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | interface | ×3 | ×29 | Options of every store call. | `packages/memory-store/ts/store/paths.ts:12` |
-| [`insideRoot`](store/paths.ts.md#interface-insideRoot) | function | ×3 | ×2 | `path` unchanged; refuses it when symlinks take it out of the (resolved) root. | `packages/memory-store/ts/store/paths.ts:99-105` |
+| [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | function | ×5 | ×5 | Creates the memory store with its parents and declares `directories` besides those already declared; repeatable. The… | `packages/memory-store/ts/store/write.ts:82-97` |
+| [`resolveRoot`](store/paths.ts.md#interface-resolveRoot) | function | ×5 | ×6 |  | `packages/memory-store/ts/store/paths.ts:41-43` |
+| [`splitPath`](store/paths.ts.md#interface-splitPath) | function | ×5 | ×4 | Split a relative `/` path into validated segments; leading-dot segments cannot be addressed. | `packages/memory-store/ts/store/paths.ts:51-63` |
+| [`isMemoryStore`](store/paths.ts.md#interface-isMemoryStore) | function | ×4 | ×3 |  | `packages/memory-store/ts/store/paths.ts:73-75` |
+| [`StoreOptions`](store/paths.ts.md#interface-StoreOptions) | interface | ×3 | ×31 |  | `packages/memory-store/ts/store/paths.ts:11` |
+| [`insideRoot`](store/paths.ts.md#interface-insideRoot) | function | ×3 | ×2 | `path` unchanged; throws invalid_path when symlinks take it out of the root. | `packages/memory-store/ts/store/paths.ts:98-104` |
 | [`LOCKS_DIR`](store/paths.ts.md#interface-LOCKS_DIR) | constant | ×2 | ×1 |  | `packages/memory-store/ts/store/paths.ts:8` |
-| [`shown`](store/paths.ts.md#interface-shown) | function | ×2 | ×10 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:47-49` |
+| [`shown`](store/paths.ts.md#interface-shown) | function | ×2 | ×10 | A value as an error message shows it: JSON, `undefined` when absent. | `packages/memory-store/ts/store/paths.ts:46-48` |
 | [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:9` |
-| [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | type | ×1 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
+| [`MemoryOpResult`](store/write.ts.md#interface-MemoryOpResult) | type | ×1 | ×1 |  | `packages/memory-store/ts/store/write.ts:38-40` |
 | [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:5` |
-| [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | function | ×1 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:270-278` |
+| [`applyMemoryOps`](store/write.ts.md#interface-applyMemoryOps) | function | ×1 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:265-273` |
 | [`createMemoryStore`](store/write.ts.md#interface-createMemoryStore) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/write.ts | `packages/memory-store/ts/store/index.ts:6` |
-| [`defaultRoot`](store/paths.ts.md#interface-defaultRoot) | function | ×1 | ×2 |  | `packages/memory-store/ts/store/paths.ts:37-40` |
+| [`defaultRoot`](store/paths.ts.md#interface-defaultRoot) | function | ×1 | ×2 |  | `packages/memory-store/ts/store/paths.ts:36-39` |
 | [`listMemories`](store/read.ts.md#interface-listMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:12` |
-| [`listMemories`](store/read.ts.md#interface-listMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:102-141` |
+| [`listMemories`](store/read.ts.md#interface-listMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:100-139` |
 | [`readMemories`](store/read.ts.md#interface-readMemories) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:13` |
-| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:220-230` |
+| [`readMemories`](store/read.ts.md#interface-readMemories) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:218-228` |
 | [`renderList`](store/read.ts.md#interface-renderList) | re-export | ×1 | ×1 | from packages/memory-store/ts/store/read.ts | `packages/memory-store/ts/store/index.ts:15` |
-| [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:143-170` |
+| [`renderList`](store/read.ts.md#interface-renderList) | function | ×1 | ×1 |  | `packages/memory-store/ts/store/read.ts:141-168` |
 
-**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×5 files · ×5 uses
+**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:82-97` · function · ×5 files · ×5 uses
 
 ```ts
 export async function createMemoryStore(
@@ -77,17 +77,16 @@ export async function createMemoryStore(
 ): Promise<CreatedMemoryStore>
 ```
 
-Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones.
+Creates the memory store with its parents and declares `directories` besides those already declared; repeatable.
+The `brainstorm` mark stays once set.
 
-- `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
-
-**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:42-44` · function · ×5 files · ×5 uses
+**`resolveRoot`** · `packages/memory-store/ts/store/paths.ts:41-43` · function · ×5 files · ×6 uses
 
 ```ts
 export function resolveRoot(root: string | undefined): string
 ```
 
-**`splitPath`** · `packages/memory-store/ts/store/paths.ts:52-64` · function · ×5 files · ×4 uses
+**`splitPath`** · `packages/memory-store/ts/store/paths.ts:51-63` · function · ×5 files · ×4 uses
 
 ```ts
 export function splitPath(path: unknown): string[]
@@ -95,27 +94,25 @@ export function splitPath(path: unknown): string[]
 
 Split a relative `/` path into validated segments; leading-dot segments cannot be addressed.
 
-**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:74-76` · function · ×4 files · ×3 uses
+**`isMemoryStore`** · `packages/memory-store/ts/store/paths.ts:73-75` · function · ×4 files · ×3 uses
 
 ```ts
 export async function isMemoryStore(folder: string): Promise<boolean>
 ```
 
-**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:12` · interface · ×3 files · ×29 uses
+**`StoreOptions`** · `packages/memory-store/ts/store/paths.ts:11` · interface · ×3 files · ×31 uses
 
 ```ts
 export interface StoreOptions
 ```
 
-Options of every store call.
-
-**`insideRoot`** · `packages/memory-store/ts/store/paths.ts:99-105` · function · ×3 files · ×2 uses
+**`insideRoot`** · `packages/memory-store/ts/store/paths.ts:98-104` · function · ×3 files · ×2 uses
 
 ```ts
 export async function insideRoot(root: string, path: string): Promise<string>
 ```
 
-`path` unchanged; refuses it when symlinks take it out of the (resolved) root.
+`path` unchanged; throws invalid_path when symlinks take it out of the root.
 
 **`LOCKS_DIR`** · `packages/memory-store/ts/store/paths.ts:8` · constant · ×2 files · ×1 uses
 
@@ -123,7 +120,7 @@ export async function insideRoot(root: string, path: string): Promise<string>
 export const LOCKS_DIR
 ```
 
-**`shown`** · `packages/memory-store/ts/store/paths.ts:47-49` · function · ×2 files · ×10 uses
+**`shown`** · `packages/memory-store/ts/store/paths.ts:46-48` · function · ×2 files · ×10 uses
 
 ```ts
 export function shown(value: unknown): string
@@ -135,7 +132,7 @@ A value as an error message shows it: JSON, `undefined` when absent.
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-MemoryOpResult)
 
-**`MemoryOpResult`** · `packages/memory-store/ts/store/write.ts:41-43` · type · ×1 files · ×1 uses
+**`MemoryOpResult`** · `packages/memory-store/ts/store/write.ts:38-40` · type · ×1 files · ×1 uses
 
 ```ts
 export type MemoryOpResult
@@ -145,7 +142,7 @@ export type MemoryOpResult
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-applyMemoryOps)
 
-**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:270-278` · function · ×1 files · ×1 uses
+**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:265-273` · function · ×1 files · ×1 uses
 
 ```ts
 export async function applyMemoryOps(
@@ -155,13 +152,13 @@ export async function applyMemoryOps(
 ): Promise<MemoryOpResult[]>
 ```
 
-One result per op, in the order of `ops`; `ops` is unvalidated input.
+One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others.
 
 **`createMemoryStore`** · `packages/memory-store/ts/store/index.ts:6` · re-export · ×1 files · ×1 uses
 
 Defined in [`packages/memory-store/ts/store/write.ts`](store/write.ts.md#interface-createMemoryStore)
 
-**`defaultRoot`** · `packages/memory-store/ts/store/paths.ts:37-40` · function · ×1 files · ×2 uses
+**`defaultRoot`** · `packages/memory-store/ts/store/paths.ts:36-39` · function · ×1 files · ×2 uses
 
 ```ts
 export function defaultRoot(): string
@@ -171,7 +168,7 @@ export function defaultRoot(): string
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-listMemories)
 
-**`listMemories`** · `packages/memory-store/ts/store/read.ts:102-141` · function · ×1 files · ×1 uses
+**`listMemories`** · `packages/memory-store/ts/store/read.ts:100-139` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listMemories(memoryStore = "", path = "", options: StoreOptions = {}): Promise<MemoryListing>
@@ -181,7 +178,7 @@ export async function listMemories(memoryStore = "", path = "", options: StoreOp
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-readMemories)
 
-**`readMemories`** · `packages/memory-store/ts/store/read.ts:220-230` · function · ×1 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/read.ts:218-228` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMemories(
@@ -195,7 +192,7 @@ export async function readMemories(
 
 Defined in [`packages/memory-store/ts/store/read.ts`](store/read.ts.md#interface-renderList)
 
-**`renderList`** · `packages/memory-store/ts/store/read.ts:143-170` · function · ×1 files · ×1 uses
+**`renderList`** · `packages/memory-store/ts/store/read.ts:141-168` · function · ×1 files · ×1 uses
 
 ```ts
 export function renderList(listing: MemoryListing): string

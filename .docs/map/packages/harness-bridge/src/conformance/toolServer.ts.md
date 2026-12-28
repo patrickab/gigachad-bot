@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/toolServer.ts:48-161` |
+| [`registerToolServerSuite`](#interface-registerToolServerSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/toolServer.ts:41-152` |
 
 <a id="interface-registerToolServerSuite"></a>
 
-**`registerToolServerSuite`** · `packages/harness-bridge/src/conformance/toolServer.ts:48-161` · function · ×1 files · ×1 uses
+**`registerToolServerSuite`** · `packages/harness-bridge/src/conformance/toolServer.ts:41-152` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerToolServerSuite(subject: ConformanceSubject): void

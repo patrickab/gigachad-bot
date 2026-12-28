@@ -38,18 +38,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:3-6` |
-| [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:14` |
-| [`cameraToOffset`](#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:17-22` |
-| [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×3 | Inverse of `cameraToOffset` at a given scale. | `src/frontend/lib/domain/viewport.ts:25-31` |
-| [`reframeCamera`](#interface-reframeCamera) | function | ×1 | ×1 | Carry a view across a frame resize and an optional host zoom `factor`. The world point at the frame center stays… | `src/frontend/lib/domain/viewport.ts:63-67` |
+| [`ViewportSize`](#interface-ViewportSize) | interface | ×3 | ×6 |  | `src/frontend/lib/domain/viewport.ts:4-7` |
+| [`ZoomAnchor`](#interface-ZoomAnchor) | type | ×2 | ×2 |  | `src/frontend/lib/domain/viewport.ts:15` |
+| [`cameraToOffset`](#interface-cameraToOffset) | function | ×2 | ×3 | Screen offset of the world origin for a camera centered on `centerX/centerY`. | `src/frontend/lib/domain/viewport.ts:18-23` |
+| [`offsetToCamera`](#interface-offsetToCamera) | function | ×2 | ×3 |  | `src/frontend/lib/domain/viewport.ts:25-31` |
+| [`reframeCamera`](#interface-reframeCamera) | function | ×1 | ×1 | Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered. | `src/frontend/lib/domain/viewport.ts:61-65` |
 | [`zoomCamera`](#interface-zoomCamera) | function | ×1 | ×2 | Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cursor` fixed on screen. | `src/frontend/lib/domain/viewport.ts:42-58` |
-| [`InfiniteViewportCamera`](#interface-InfiniteViewportCamera) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:8-12` |
+| [`InfiniteViewportCamera`](#interface-InfiniteViewportCamera) | interface | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:9-13` |
 | [`screenToWorld`](#interface-screenToWorld) | function | ×0 | ×0 |  | `src/frontend/lib/domain/viewport.ts:33-39` |
 
 <a id="interface-ViewportSize"></a>
 
-**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:3-6` · interface · ×3 files · ×6 uses
+**`ViewportSize`** · `src/frontend/lib/domain/viewport.ts:4-7` · interface · ×3 files · ×6 uses
 
 ```ts
 export interface ViewportSize
@@ -57,7 +57,7 @@ export interface ViewportSize
 
 <a id="interface-ZoomAnchor"></a>
 
-**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:14` · type · ×2 files · ×2 uses
+**`ZoomAnchor`** · `src/frontend/lib/domain/viewport.ts:15` · type · ×2 files · ×2 uses
 
 ```ts
 export type ZoomAnchor
@@ -65,7 +65,7 @@ export type ZoomAnchor
 
 <a id="interface-cameraToOffset"></a>
 
-**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:17-22` · function · ×2 files · ×3 uses
+**`cameraToOffset`** · `src/frontend/lib/domain/viewport.ts:18-23` · function · ×2 files · ×3 uses
 
 ```ts
 export function cameraToOffset(camera: InfiniteViewportCamera, viewport: ViewportSize): Point
@@ -81,19 +81,15 @@ Screen offset of the world origin for a camera centered on `centerX/centerY`.
 export function offsetToCamera(offset: Point, scale: number, viewport: ViewportSize): InfiniteViewportCamera
 ```
 
-Inverse of `cameraToOffset` at a given scale.
-
 <a id="interface-reframeCamera"></a>
 
-**`reframeCamera`** · `src/frontend/lib/domain/viewport.ts:63-67` · function · ×1 files · ×1 uses
+**`reframeCamera`** · `src/frontend/lib/domain/viewport.ts:61-65` · function · ×1 files · ×1 uses
 
 ```ts
 export function reframeCamera(offset: Point, scale: number, previous: ViewportSize, next: ViewportSize, factor = 1): { offset: Point, scale: number }
 ```
 
-Carry a view across a frame resize and an optional host zoom `factor`. The world
-point at the frame center stays centered, so an embedded canvas magnifies with its
-host while still showing the same view.
+Carries a view across a frame resize and a host zoom `factor`, keeping the world point at the frame's center centered.
 
 <a id="interface-zoomCamera"></a>
 
@@ -113,7 +109,7 @@ Scale the camera by `factor`. A "cursor" anchor keeps the world point under `cur
 
 <a id="interface-InfiniteViewportCamera"></a>
 
-**`InfiniteViewportCamera`** · `src/frontend/lib/domain/viewport.ts:8-12` · interface · ×0 files · ×0 uses
+**`InfiniteViewportCamera`** · `src/frontend/lib/domain/viewport.ts:9-13` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface InfiniteViewportCamera

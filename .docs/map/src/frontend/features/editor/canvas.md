@@ -38,11 +38,12 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 | [`CanvasResizeHandle.tsx`](canvas/CanvasResizeHandle.tsx.md)       | The corner grip that resizes text notes and attachment windows on the canvas. |
 | [`CanvasTextNote.tsx`](canvas/CanvasTextNote.tsx.md)               | A text note on the canvas: rendered Markdown that turns into its source text while edited. |
 | [`CanvasToolbar.tsx`](canvas/CanvasToolbar.tsx.md)                 | The desktop canvas toolbar: add menu, ink tools, lasso and screenshot selection, undo, redo and zoom. |
-| [`CompanionCanvas.tsx`](canvas/CompanionCanvas.tsx.md)             | ? |
+| [`CompanionCanvas.tsx`](canvas/CompanionCanvas.tsx.md)             | A stored canvas in a window or side panel beside the tab's surface. |
 | [`FileCanvasEditor.tsx`](canvas/FileCanvasEditor.tsx.md)           | Full-screen editor for a canvas kept as a file in a file root, autosaving back to that file. |
 | [`LazyCanvas.ts`](canvas/LazyCanvas.ts.md)                         | Loads the canvas editors on demand, so pages that only might show a canvas stay small. |
 | [`SharedCanvas.tsx`](canvas/SharedCanvas.tsx.md)                   | The canvas a visitor sees and edits after opening a share link. |
-| [`canvas.css`](canvas/canvas.css.md)                               | The infinite canvas (CanvasEditor): its surface and its windows' frames. The surface has a fine static grain in the ink… |
+| [`canvas.css`](canvas/canvas.css.md)                               | The infinite canvas: its paper-like surface, with grain and a soft light, and its windows' title bars. |
+| [`canvasFailures.tsx`](canvas/canvasFailures.tsx.md)               | Failed user actions on the canvas: the one failure shown, the place it belongs to, and the line that shows it. |
 | [`exportCanvasPdf.ts`](canvas/exportCanvasPdf.ts.md)               | Exports a canvas's pages as a PDF file into its project; currently not reachable from the UI. |
 | [`oldScratch.ts`](canvas/oldScratch.ts.md)                         | Moves the one unsaved canvas older builds kept in `localStorage` into a stored canvas. |
 | [`useCanvasHistory.ts`](canvas/useCanvasHistory.ts.md)             | Undo and redo for one canvas, built so that undoing spares the edits other people make during or after the step. |
@@ -53,6 +54,8 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 ## Imports from
 
 - [`src/frontend/components/content/`](../../components/content.md)
+- [`src/frontend/components/content/pdf/`](../../components/content/pdf.md)
+- [`src/frontend/components/diagram/`](../../components/diagram.md)
 - [`src/frontend/components/ui/`](../../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../../components/ui/snap-view.md)
 - [`src/frontend/components/ui/top-bar/`](../../components/ui/top-bar.md)
@@ -77,47 +80,43 @@ The same editing surface serves every place a canvas is edited on the desktop: a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not… | `src/frontend/features/editor/canvas/LazyCanvas.ts:7` |
-| [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 | Eraser radius in screen px. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` |
-| [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 | Pen, highlighter and eraser, stroke width and the selected tool's colour. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` |
+| [`CanvasCaptureContext`](canvas/LazyCanvas.ts.md#interface-CanvasCaptureContext) | constant | ×1 | ×2 | Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the… | `src/frontend/features/editor/canvas/LazyCanvas.ts:8` |
+| [`ERASER_RADIUS_PX`](canvas/ink/canvasInk.ts.md#interface-ERASER_RADIUS_PX) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:31` |
+| [`InkTools`](canvas/ink/InkTools.tsx.md#interface-InkTools) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` |
 | [`LazyCanvasDocumentEditor`](canvas/LazyCanvas.ts.md#interface-LazyCanvasDocumentEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` |
-| [`LazyCompanionCanvas`](canvas/LazyCanvas.ts.md#interface-LazyCompanionCanvas) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments,… | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
+| [`LazyCompanionCanvas`](canvas/LazyCanvas.ts.md#interface-LazyCompanionCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:10-13` |
 | [`LazyFileCanvasEditor`](canvas/LazyCanvas.ts.md#interface-LazyFileCanvasEditor) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` |
 | [`LazySharedCanvas`](canvas/LazyCanvas.ts.md#interface-LazySharedCanvas) | constant | ×1 | ×1 |  | `src/frontend/features/editor/canvas/LazyCanvas.ts:25-28` |
-| [`appendPointerSamples`](canvas/ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Appends every coalesced sample of a pointer move: they carry the pen's full sample rate (~240Hz) instead of one point… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` |
-| [`finishStroke`](canvas/ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | Closes a stroke's points and returns them, or null when too short to keep. pointercancel and lostpointercapture carry… | `src/frontend/features/editor/canvas/ink/canvasInk.ts:61-64` |
-| [`newStroke`](canvas/ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 | New stroke of the given ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:82-84` |
-| [`pointerInkRole`](canvas/ink/canvasInk.ts.md#interface-pointerInkRole) | function | ×1 | ×1 | What a press does with ink, shared by the canvas and the PDF viewer. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-79` |
-| [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 | Stroke sample at a pointer position: its point in stroke units plus the pen pressure. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-49` |
-| [`storeOldScratch`](canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Store the old scratch canvas as `Scratch &lt;date>` under the general canvases. | `src/frontend/features/editor/canvas/oldScratch.ts:20-29` |
-| [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` |
-| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write. Travelling diffs the two… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` |
-| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 | Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge the revision holding a batch; the… | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:85-256` |
-| [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Ink tool state: pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` |
+| [`appendPointerSamples`](canvas/ink/canvasInk.ts.md#interface-appendPointerSamples) | function | ×1 | ×1 | Coalesced events carry the pen's full sample rate instead of one point per frame | `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-48` |
+| [`finishStroke`](canvas/ink/canvasInk.ts.md#interface-finishStroke) | function | ×1 | ×1 | The finished stroke's points, or null when too short to keep. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:51-55` |
+| [`newStroke`](canvas/ink/canvasInk.ts.md#interface-newStroke) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-73` |
+| [`pointerInkRole`](canvas/ink/canvasInk.ts.md#interface-pointerInkRole) | function | ×1 | ×1 | What a press does with ink. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:63-69` |
+| [`pointerSample`](canvas/ink/canvasInk.ts.md#interface-pointerSample) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/ink/canvasInk.ts:40-43` |
+| [`storeOldScratch`](canvas/oldScratch.ts.md#interface-storeOldScratch) | function | ×1 | ×1 | Stores it as `Scratch &lt;date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays. | `src/frontend/features/editor/canvas/oldScratch.ts:14-23` |
+| [`strokesAfterErase`](canvas/ink/canvasInk.ts.md#interface-strokesAfterErase) | function | ×1 | ×1 | The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units. | `src/frontend/features/editor/canvas/ink/canvasInk.ts:97-108` |
+| [`useCanvasHistory`](canvas/useCanvasHistory.ts.md#interface-useCanvasHistory) | function | ×1 | ×1 | Every local write of the document goes through here. Undo and redo replay only the gesture's own changes, so what… | `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` |
+| [`useCollaborativeCanvas`](canvas/useCollaborativeCanvas.ts.md#interface-useCollaborativeCanvas) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` |
+| [`useInkSettings`](canvas/ink/InkTools.tsx.md#interface-useInkSettings) | function | ×1 | ×1 | Pen and highlighter keep their own colour, the size applies to both. | `src/frontend/features/editor/canvas/ink/InkTools.tsx:100-115` |
 
-**`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:7` · constant · ×1 files · ×2 uses
+**`CanvasCaptureContext`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:8` · constant · ×1 files · ×2 uses
 
 ```ts
 export const CanvasCaptureContext
 ```
 
-Receives every canvas screenshot as a PNG, beside the clipboard copy, e.g. to attach it to the canvas's chat. Here, not beside the screenshot code, so its provider stays out of the canvas bundle.
+Receives every canvas screenshot as a PNG, e.g. to attach it to a chat. Here, so that its provider stays out of the canvas bundle.
 
-**`ERASER_RADIUS_PX`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:33` · constant · ×1 files · ×1 uses
+**`ERASER_RADIUS_PX`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:31` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ERASER_RADIUS_PX
 ```
 
-Eraser radius in screen px.
-
-**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:120-135` · function · ×1 files · ×1 uses
+**`InkTools`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:117-132` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InkTools({ ink }: { ink: InkSettings })
 ```
-
-Pen, highlighter and eraser, stroke width and the selected tool's colour.
 
 **`LazyCanvasDocumentEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:15-18` · constant · ×1 files · ×1 uses
 
@@ -131,8 +130,6 @@ export const LazyCanvasDocumentEditor
 export const LazyCompanionCanvas
 ```
 
-Own module, like LazyAnnotatedPdfViewer: a static import would pull the canvas editor (ink, camera, attachments, mutation sync) into every importer's bundle.
-
 **`LazyFileCanvasEditor`** · `src/frontend/features/editor/canvas/LazyCanvas.ts:20-23` · constant · ×1 files · ×1 uses
 
 ```ts
@@ -145,96 +142,80 @@ export const LazyFileCanvasEditor
 export const LazySharedCanvas
 ```
 
-**`appendPointerSamples`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:52-54` · function · ×1 files · ×1 uses
+**`appendPointerSamples`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function appendPointerSamples(points: number[][], e: PointerEvent, toPoint: (clientX: number, clientY: number) => readonly number[]): void
 ```
 
-Appends every coalesced sample of a pointer move: they carry the pen's full sample rate (~240Hz) instead of one point per frame.
+Coalesced events carry the pen's full sample rate instead of one point per frame
 
-**`finishStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:61-64` · function · ×1 files · ×1 uses
+**`finishStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:51-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function finishStroke(points: number[][], e: { type: string; clientX: number; clientY: number; pressure: number }, toPoint: (clientX: number, clientY: number) => readonly number[]): number[][] | null
 ```
 
-Closes a stroke's points and returns them, or null when too short to keep. pointercancel and
-lostpointercapture carry no usable final position (often 0, 0, a diagonal to the origin), so
-only pointerup appends one and the latest move sample is otherwise the end.
+The finished stroke's points, or null when too short to keep.
 
-**`newStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:82-84` · function · ×1 files · ×1 uses
+**`newStroke`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:71-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function newStroke(points: number[][], { color, width, highlight }: { color: string; width: number; highlight: boolean }): StrokeData
 ```
 
-New stroke of the given ink.
-
-**`pointerInkRole`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:73-79` · function · ×1 files · ×1 uses
+**`pointerInkRole`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:63-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function pointerInkRole(e: { pointerType: string; button: number; buttons: number }, tool: InkTool | null): "draw" | "erase" | null
 ```
 
-What a press does with ink, shared by the canvas and the PDF viewer.
+What a press does with ink.
 
-- Touch never inks, it pans and zooms
-- The pen's eraser end always erases
-- Otherwise only the primary button inks: the selected tool decides, a stylus writes even without one, the mouse needs one
+- Touch never inks, the pen's eraser end always erases
+- Otherwise only the primary button inks: a stylus even without a selected tool, the mouse needs one
 
-**`pointerSample`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:46-49` · function · ×1 files · ×1 uses
+**`pointerSample`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:40-43` · function · ×1 files · ×1 uses
 
 ```ts
 export function pointerSample(e: { clientX: number; clientY: number; pressure: number }, toPoint: (clientX: number, clientY: number) => readonly number[]): number[]
 ```
 
-Stroke sample at a pointer position: its point in stroke units plus the pen pressure.
-
-**`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:20-29` · function · ×1 files · ×1 uses
+**`storeOldScratch`** · `src/frontend/features/editor/canvas/oldScratch.ts:14-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function storeOldScratch(): Promise<void>
 ```
 
-Store the old scratch canvas as `Scratch <date>` under the general canvases.
+Stores it as `Scratch <date>`. It leaves `localStorage` only once the server stored it; text that is no canvas stays.
 
-- It leaves `localStorage` only once the server stored it: a failure, or another tab storing it at the same moment
-  under the same name, keeps it for the next start
-- A text that is no canvas stays untouched
-
-**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:113-124` · function · ×1 files · ×1 uses
+**`strokesAfterErase`** · `src/frontend/features/editor/canvas/ink/canvasInk.ts:97-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function strokesAfterErase<Stroke extends StrokeData>(strokes: Stroke[], ex: number, ey: number, threshold: number): Stroke[]
 ```
 
-Strokes that survive an eraser of radius `threshold` centred at (ex, ey), all in canvas units.
+The strokes that survive an eraser of radius `threshold` at (ex, ey), all in canvas units.
 
-**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:38-129` · function · ×1 files · ×1 uses
+**`useCanvasHistory`** · `src/frontend/features/editor/canvas/useCanvasHistory.ts:34-116` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasHistory(doc: CanvasDocument, onChange: (doc: CanvasDocument) => void)
 ```
 
-Undo/redo for one canvas, one entry per local gesture: the doc before it and its latest write.
-Travelling diffs the two and replays only that delta against the live document, so remote
-entities (and later remote edits) stay intact — and a drag costs nothing extra per pointermove.
-`undo` and `redo` return whether they travelled.
+Every local write of the document goes through here. Undo and redo replay only the gesture's own changes,
+so what others changed stays, and return whether there was a step to take.
 
-**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:85-256` · function · ×1 files · ×1 uses
+**`useCollaborativeCanvas`** · `src/frontend/features/editor/canvas/useCollaborativeCanvas.ts:69-240` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCollaborativeCanvas(endpoint: CanvasEndpoint): CollaborativeCanvas
 ```
 
-Server-sequenced collaboration for one `.canvas` document. POSTs only acknowledge
-the revision holding a batch; the gapless stream is the single source of content.
-
-**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:102-117` · function · ×1 files · ×1 uses
+**`useInkSettings`** · `src/frontend/features/editor/canvas/ink/InkTools.tsx:100-115` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useInkSettings(): InkSettings
 ```
 
-Ink tool state: pen and highlighter keep their own colour, the size applies to both.
+Pen and highlighter keep their own colour, the size applies to both.

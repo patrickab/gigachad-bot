@@ -1,53 +1,5 @@
-// The one mapping of a Pi conversation to turns and transcript items, shared by the stored path (a session file's
-// active branch, `readConversation`) and the live path (the service feeding the messages Pi streams to a
-// `Conversation`). Pure: no process, no socket, no clock; every `at` is an input.
-// - Feed order is branch order. A turn marker (`custom` entry `harness-bridge.turn`) starts the turn of its key and
-//   takes the first user message after it while that turn holds no message yet; a user message a steer mark
-//   (`harness-bridge.steer`, matched by the user message's `timestamp`, whether the mark lies before or after it)
-//   names belongs to the turn in progress; any other user message starts a turn keyed by its own entry id (a terminal
-//   Pi's). Every other message belongs to the turn in progress, an injected context to the turn its `details.turn`
-//   names. A message before any turn gives no item, except where a terminal Pi's conversation has no user message to
-//   start with (a skill opened it): the first assistant message opens a turn, together with the displayed custom
-//   message before it, keyed by the earlier one's entry id
-// - Ids (`ids.ts`): a message's position counts the user, assistant, toolResult and custom messages of its turn, so
-//   live and stored items are equal when both feed the same messages in the same order. Pi's `system` and
-//   `bashExecution` messages and other entries give no item and take no position
-// - Nested calls (calls a tool made while it ran, e.g. a codemode script's): read from the `nestedCalls` record of the
-//   calling call's tool result message, live and stored alike, as a `tool_call` item and, unless `unfinished`, a
-//   `tool_result` item (empty output, or the kept error text) each with `parentCallId`, placed before that message's
-//   `tool_result` item. They take no position: their ids name the nested call (`ids.ts`)
-// - A tool result's `images` are its content's, then its details' `nestedImages`: images of nested calls that the tool
-//   did not return
-// - A tool result's `diff` and `card` are its details' `patch` and `card`, its other details are dropped; a `card` of
-//   `null` counts as none
-// - `at` = the given time: the message's own `timestamp` for user, assistant and toolResult messages; for a custom
-//   message the time of its `custom_message` entry (Pi stamps the entry anew when it appends it, so the live path
-//   passes the stored entry's time, never the streamed message's)
-// - Custom messages: `harness-bridge.injected-context` gives a `context_injected` item from its details; folds and
-//   prunes give the items `contextEdits.ts` gives, none when a record does not resolve; any other kind gives a `native`
-//   item `custom/<customType>` with the message's `content`, `details` and `display` when Pi displays it, else none
-// - A turn's result is a function of its messages: its last assistant message ends it unless a tool call is still
-//   due (`toolUse`, or a tool result or steer came after); `undefined` while it has no end, which the service reads as
-//   running, or as `TURN_LEFT_WITHOUT_END` when no process runs it. A turn-handled record (`TURN_HANDLED_TYPE`: Pi
-//   handled the turn's message without a run) ends a turn without an assistant message `TURN_HANDLED_WITHOUT_RUN`.
-//   A turn-interrupted record (`TURN_INTERRUPTED_TYPE`, appended by the service) ends its turn `interrupted`.
-//   A step-stop record (`STEP_STOP_TYPE`: `RunHooks.afterStep` answered `stop`) ends its turn completed, a turn with a
-//   schema `output_missing` unless a prune note followed its answer. The aborted answer Pi writes after it was no request to a model: it counts nowhere (no
-//   item, position, model request or usage)
-//   A prune note (`PRUNE_NOTE_TYPE`: pi-context-prune asks for one more step, only to prune) keeps its turn ended by the
-//   answer before it, whatever that step does, unless the user steers it or the agent answers an injected context after it
-// - Structured output (`structuredOutput.ts`): a user message carrying an output request gives its turn that schema
-//   and a user item without the request; a completed turn with a schema answers the output read from its last
-//   non-blank assistant text, or fails `output_invalid` / `output_missing`
-// - A turn's usage sums its assistant messages' usage and each tool result message's `usage` (what a script used)
-// - A model request is an assistant message of a turn: asked at the message's `timestamp`, ended at its entry's, which
-//   only the entry holds, so the live path records it (`addModelRequest`) once Pi stored the message. Its usage is
-//   null when Pi's counts are all zero (Pi's placeholder until the provider reports)
-// - Context tokens: the last assistant usage that is no error or abort and counts tokens, as Pi computes them; 0
-//   before the first, and again after a compaction until the next
-// - Trap: the live path feeds a turn marker and a steer mark (`addEntry`, from `entry_appended`) before the user
-//   message they place; a user message that opens a terminal turn needs its entry id, which only the stored path has
-// Works with `sessionFile.ts` (entries and messages), `ids.ts` and `contextEdits.ts`.
+// Maps a Pi conversation, stored or streamed, to turns with their results, transcript items and model requests. Both
+// ways give the same items when the same messages and records are fed in the same order.
 import {
   EngineError,
   type Cursor,
@@ -78,6 +30,7 @@ import {
   nestedCallItemId,
   nestedResultItemId,
 } from "./ids";
+import { INJECTED_CONTEXT_TYPE, STEER_MARK_TYPE, STEP_STOP_TYPE, TURN_HANDLED_TYPE, TURN_MARKER_TYPE } from "./piExtension";
 import {
   customMessageOf,
   type PiAssistantMessage,
@@ -93,19 +46,14 @@ import {
   type PiUsage,
 } from "./sessionFile";
 import { splitOutputRequest, structuredResultOf } from "./structuredOutput";
+import { newTurnProgress, progressAfter, turnEndOf, type TurnEvent, type TurnProgress } from "./turnEnd";
 import { isPlainObject, pageOf, sourceOf } from "../values";
 
-export const TURN_MARKER_TYPE = "harness-bridge.turn";
-export const STEER_MARK_TYPE = "harness-bridge.steer";
-export const INJECTED_CONTEXT_TYPE = "harness-bridge.injected-context";
-export const TURN_HANDLED_TYPE = "harness-bridge.turn-handled";
-export const STEP_STOP_TYPE = "harness-bridge.step-stop";
 /** The custom message pi-context-prune adds after a turn's answer, before the step that prunes. */
 export const PRUNE_NOTE_TYPE = "context-prune-note";
 /** The record the service appends for a turn whose Pi it ended because the turn did not stop. */
 export const TURN_INTERRUPTED_TYPE = "harness-bridge.turn-interrupted";
 
-/** The result of a turn whose message Pi handled without a run: nothing ran, so nothing was used. */
 export const TURN_HANDLED_WITHOUT_RUN: TurnResult = {
   status: "completed",
   usage: { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null },
@@ -134,28 +82,22 @@ type TurnState = {
   id: TurnId;
   isStarted: boolean;
   messageCount: number;
-  /** The last assistant message, while nothing after it says the turn goes on. */
-  lastAssistant: PiAssistantMessage | undefined;
-  /** The answer a prune note followed: it ends the turn. */
-  notedAnswer: PiAssistantMessage | undefined;
-  /** Pi handled the turn's message without a run (a turn-handled record). */
-  isHandledWithoutRun: boolean;
-  isEndedInterrupted: boolean;
-  /** The turn was stopped after a step (a step-stop record): the abort that follows ends it completed. */
-  isStoppedAfterStep: boolean;
+  progress: TurnProgress<PiAssistantMessage>;
   usage: TurnUsage;
-  /** The schema the turn's output must match; `undefined` for a turn sent without one. */
   outputSchema: JsonSchema | undefined;
-  /** The text of the turn's last assistant message holding non-blank text. */
+  /** The last non-blank text the agent wrote; what it writes in a step that only prunes does not count. */
   finalAssistantText: string | undefined;
 };
 
-/** Where a message goes: its turn, its position there, and whether it opens or steers that turn. */
+/** Where a message goes in the conversation. */
 type Placement = { key: string; position: number; kind: "joins" | "opens" | "steers" };
 
 type Injection = { turnKey: string; context: InjectedContext };
 
-/** A session's conversation fed message by message: its turns, items, context tokens and images. */
+/**
+ * A session's conversation, fed message by message in the order of its active branch. A turn marker or steer mark has
+ * to be fed before the user message it is about.
+ */
 export class Conversation {
   readonly #session: SessionId;
   readonly #items: TranscriptItem[] = [];
@@ -167,24 +109,22 @@ export class Conversation {
   readonly #unmatchedSteers = new Map<number, number>();
   readonly #imagesById = new Map<string, PiImageBlock>();
   /** The last displayed custom message before any turn, until a turn starts. */
-  #opening: { message: PiCustomMessage; at: string; entryId: string } | undefined;
+  #opening: { message: PiCustomMessage; entryId: string } | undefined;
   #contextTokens = 0;
 
   constructor(session: SessionId) {
     this.#session = session;
   }
 
-  /** The items so far, oldest first. */
+  /** Oldest first, as `modelRequests` and `turns`. */
   get items(): readonly TranscriptItem[] {
     return this.#items;
   }
 
-  /** The model requests of the turns so far, oldest first. */
   get modelRequests(): readonly ModelRequest[] {
     return this.#modelRequests;
   }
 
-  /** The started turns, oldest first. */
   turns(): Turn[] {
     return this.#startedTurns.map((turn) => ({ id: turn.id, key: turn.key, result: resultOf(turn) }));
   }
@@ -194,11 +134,11 @@ export class Conversation {
     return this.#startedTurns.at(-1)?.id;
   }
 
-  /** The turn's usage so far. */
   turnUsage(key: string): TurnUsage {
     return { ...this.#turnState(key).usage };
   }
 
+  /** The size of the context as the model last reported it; 0 before the first report and after a compaction. */
   contextTokens(): number {
     return this.#contextTokens;
   }
@@ -215,14 +155,12 @@ export class Conversation {
   addEntry(entry: PiEntry): TranscriptItem[] {
     switch (entry.type) {
       case "message": {
-        const items = this.addMessage(entry.message, messageAt(entry.message), entry.id);
+        const items = this.addMessage(entry.message, entry.id);
         if (entry.message.role === "assistant") this.addModelRequest(entry.message, entry.timestamp);
         return items;
       }
-      case "custom_message": {
-        const message = customMessageOf(entry);
-        return this.addMessage(message, messageAt(message), entry.id);
-      }
+      case "custom_message":
+        return this.addMessage(customMessageOf(entry), entry.id);
       case "custom":
         this.#addCustomEntry(entry);
         return [];
@@ -246,68 +184,68 @@ export class Conversation {
     return request;
   }
 
-  /** Starts the turn of an engine-chosen key (what a turn marker records). */
-  startTurn(key: string): TurnId {
+  #startTurn(key: string): void {
     const turn = this.#turnState(key);
     if (!turn.isStarted) {
       turn.isStarted = true;
       this.#startedTurns.push(turn);
     }
-    return turn.id;
   }
 
-  /** Records a steer mark: the user message with this `timestamp` (ms) belongs to the turn in progress. */
-  noteSteer(timestamp: number): void {
+  #noteSteer(timestamp: number): void {
     this.#unmatchedSteers.set(timestamp, (this.#unmatchedSteers.get(timestamp) ?? 0) + 1);
   }
 
   /**
-   * Feeds one finished message; answers its items. `at`: see the header. `entryId`: the message's entry id, needed
-   * only by a message that opens a terminal turn.
+   * Feeds one finished message; answers its items. `entryId`: `null` for a message not stored yet, which works for
+   * every message but one that opens a turn without a turn marker.
    */
-  addMessage(message: PiMessage, at: string, entryId: string | null): TranscriptItem[] {
+  addMessage(message: PiMessage, entryId: string | null): TranscriptItem[] {
     if (this.#isStepStopAbort(message)) return [];
     const isBeforeAnyTurn = this.#startedTurns.length === 0;
     if (isBeforeAnyTurn && entryId !== null && message.role === "assistant") {
+      // A terminal Pi's conversation that a skill opened has no user message to open the turn.
       const opening = this.#opening;
-      this.startTurn(opening?.entryId ?? entryId);
-      const openingItems = opening === undefined ? [] : this.addMessage(opening.message, opening.at, opening.entryId);
-      return [...openingItems, ...this.addMessage(message, at, entryId)];
+      this.#startTurn(opening?.entryId ?? entryId);
+      const openingItems = opening === undefined ? [] : this.addMessage(opening.message, opening.entryId);
+      return [...openingItems, ...this.addMessage(message, entryId)];
     }
     const placement = this.#placementOf(message, entryId);
     if (placement === undefined) {
-      if (message.role === "custom" && message.display && entryId !== null) this.#opening = { message, at, entryId };
+      if (message.role === "custom" && message.display && entryId !== null) this.#opening = { message, entryId };
       return [];
     }
-    const items = this.#itemsAt(message, placement, at);
-    this.#commit(message, placement, items, at);
+    const items = this.#itemsAt(message, placement);
+    this.#commit(message, placement, items);
     return items;
   }
 
   /** The items a message still streaming would give if it ended as it is now; changes nothing. */
-  previewMessage(message: PiMessage, at: string): TranscriptItem[] {
+  previewMessage(message: PiMessage): TranscriptItem[] {
     const placement = this.#placementOf(message, null);
-    return placement === undefined ? [] : this.#itemsAt(message, placement, at);
+    return placement === undefined ? [] : this.#itemsAt(message, placement);
   }
 
-  /** Whether `message` is the answer Pi writes, aborted, when a step's `stop` ends the turn in progress. */
+  /** Whether `message` is the aborted answer Pi writes when a turn is stopped after a step; no model was asked for it. */
   #isStepStopAbort(message: PiMessage): boolean {
-    const isStopped = this.#startedTurns.at(-1)?.isStoppedAfterStep === true;
+    const isStopped = this.#startedTurns.at(-1)?.progress.isStoppedAfterStep === true;
     return isStopped && message.role === "assistant" && message.stopReason === "aborted";
   }
 
   #addCustomEntry(entry: PiCustomEntry): void {
     const data = isPlainObject(entry.data) ? entry.data : {};
-    if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.startTurn(data.turn);
-    if (entry.customType === STEER_MARK_TYPE && typeof data.timestamp === "number") this.noteSteer(data.timestamp);
+    if (entry.customType === TURN_MARKER_TYPE && typeof data.turn === "string") this.#startTurn(data.turn);
+    if (entry.customType === STEER_MARK_TYPE && typeof data.timestamp === "number") this.#noteSteer(data.timestamp);
     if (entry.customType === TURN_HANDLED_TYPE && typeof data.turn === "string") {
-      this.#turnState(data.turn).isHandledWithoutRun = true;
+      continueTurn(this.#turnState(data.turn), { type: "handled_without_run" });
     }
     if (entry.customType === TURN_INTERRUPTED_TYPE && typeof data.turn === "string") {
-      this.#turnState(data.turn).isEndedInterrupted = true;
+      continueTurn(this.#turnState(data.turn), { type: "interrupted" });
     }
     const inProgress = this.#startedTurns.at(-1);
-    if (entry.customType === STEP_STOP_TYPE && inProgress !== undefined) inProgress.isStoppedAfterStep = true;
+    if (entry.customType === STEP_STOP_TYPE && inProgress !== undefined) {
+      continueTurn(inProgress, { type: "stopped_after_step" });
+    }
   }
 
   #turnState(key: string): TurnState {
@@ -318,11 +256,7 @@ export class Conversation {
       id: encodeTurnId(this.#session, key),
       isStarted: false,
       messageCount: 0,
-      lastAssistant: undefined,
-      notedAnswer: undefined,
-      isHandledWithoutRun: false,
-      isEndedInterrupted: false,
-      isStoppedAfterStep: false,
+      progress: newTurnProgress(),
       usage: noUsage(),
       outputSchema: undefined,
       finalAssistantText: undefined,
@@ -362,9 +296,10 @@ export class Conversation {
     }
   }
 
-  #itemsAt(message: PiMessage, placement: Placement, at: string): TranscriptItem[] {
+  #itemsAt(message: PiMessage, placement: Placement): TranscriptItem[] {
     const turn = encodeTurnId(this.#session, placement.key);
     const id = messageItemId(placement.key, placement.position);
+    const at = messageAt(message);
     const header = { id, turn, at };
     switch (message.role) {
       case "user": {
@@ -394,9 +329,7 @@ export class Conversation {
         const cardField = card === undefined || card === null ? {} : { card };
         const durationField = message.durationMs === undefined ? {} : { durationMs: message.durationMs };
         const nestedCalls = message.nestedCalls?.calls ?? [];
-        const nestedItems = nestedCalls.flatMap((record) =>
-          nestedCallItems(placement.key, record, message.toolCallId, turn, at),
-        );
+        const nestedItems = nestedCalls.flatMap((record) => nestedCallItems(placement.key, record, turn, at));
         return [
           ...nestedItems,
           { ...header, type: "tool_result", callId: message.toolCallId, output, isError: message.isError, ...diffField, ...cardField, ...durationField, ...imageField },
@@ -425,8 +358,8 @@ export class Conversation {
     }));
   }
 
-  #commit(message: PiMessage, placement: Placement, items: readonly TranscriptItem[], at: string): void {
-    if (placement.kind === "opens") this.startTurn(placement.key);
+  #commit(message: PiMessage, placement: Placement, items: readonly TranscriptItem[]): void {
+    if (placement.kind === "opens") this.#startTurn(placement.key);
     if (placement.kind === "steers" && message.role === "user") this.#takeSteer(message.timestamp);
     const turn = this.#turnState(placement.key);
     turn.messageCount++;
@@ -434,33 +367,29 @@ export class Conversation {
 
     switch (message.role) {
       case "user":
-        if (placement.kind === "steers") {
-          turn.lastAssistant = undefined;
-          turn.notedAnswer = undefined;
-        }
+        if (placement.kind === "steers") continueTurn(turn, { type: "steered" });
         turn.outputSchema = outputSchemaOf(message.content) ?? turn.outputSchema;
         this.#keepImages(messageItemId(placement.key, placement.position), message.content);
         return;
       case "toolResult":
-        turn.lastAssistant = undefined;
+        continueTurn(turn, { type: "tool_result" });
         if (message.usage !== undefined) addUsage(turn.usage, message.usage);
         this.#keepImages(messageItemId(placement.key, placement.position), resultImagesOf(message));
         return;
       case "assistant":
-        turn.lastAssistant = message;
-        if (turn.notedAnswer === undefined) turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
+        continueTurn(turn, { type: "answered", answer: message });
+        if (!turn.progress.isPruningAfterAnswer) {
+          turn.finalAssistantText = nonBlankTextOf(message) ?? turn.finalAssistantText;
+        }
         addUsage(turn.usage, message.usage);
         if (isContextCounting(message)) this.#contextTokens = contextTokensOf(message.usage);
         return;
       case "custom":
-        if (message.customType === PRUNE_NOTE_TYPE) turn.notedAnswer ??= turn.lastAssistant;
-        if (injectionOf(message) !== undefined && turn.notedAnswer !== undefined && !turn.isStoppedAfterStep) {
-          // New work: the answer still ends the turn until the agent reacts, then its last message does again.
-          turn.lastAssistant = turn.notedAnswer;
-          turn.notedAnswer = undefined;
-        }
+        if (message.customType === PRUNE_NOTE_TYPE) continueTurn(turn, { type: "prune_requested" });
+        if (injectionOf(message) !== undefined) continueTurn(turn, { type: "context_injected" });
         if (isFoldRecord(message.customType)) {
-          const header = { id: messageItemId(placement.key, placement.position), turn: turn.id, at };
+          const id = messageItemId(placement.key, placement.position);
+          const header = { id, turn: turn.id, at: messageAt(message) };
           this.#foldRecords.push(contextEditRecordOf(message, header));
         }
         return;
@@ -484,7 +413,7 @@ export class Conversation {
 /** The conversation of a session file's active branch, root first. */
 export function readConversation(session: SessionId, branch: readonly PiEntry[]): Conversation {
   const conversation = new Conversation(session);
-  // A steer mark may lie after the user message it names, so every mark is known before the first message.
+  // A stored steer mark may lie after the user message it names.
   for (const entry of branch) {
     if (isSteerMark(entry)) conversation.addEntry(entry);
   }
@@ -494,12 +423,10 @@ export function readConversation(session: SessionId, branch: readonly PiEntry[])
   return conversation;
 }
 
-/** The `at` of a message's items: its own `timestamp` as ISO 8601. */
-export function messageAt(message: PiMessage): string {
+function messageAt(message: PiMessage): string {
   return new Date(message.timestamp).toISOString();
 }
 
-/** One page of `items`; a `Cursor` is the decimal offset of the page's first item. */
 export function transcriptPage(
   items: readonly TranscriptItem[],
   opts: { cursor?: Cursor; limit?: number } = {},
@@ -511,29 +438,32 @@ function isSteerMark(entry: PiEntry): boolean {
   return entry.type === "custom" && entry.customType === STEER_MARK_TYPE;
 }
 
+function continueTurn(turn: TurnState, event: TurnEvent<PiAssistantMessage>): void {
+  turn.progress = progressAfter(turn.progress, event);
+}
+
 function resultOf(turn: TurnState): TurnResult | undefined {
-  const end = turn.notedAnswer ?? turn.lastAssistant;
-  if (turn.isEndedInterrupted) return { status: "interrupted" };
-  if (turn.isStoppedAfterStep) {
-    const usage = { ...turn.usage };
-    if (turn.outputSchema === undefined) return { status: "completed", usage };
-    const answerText = turn.notedAnswer === undefined ? undefined : turn.finalAssistantText;
-    return structuredResultOf(turn.id, turn.outputSchema, answerText, usage);
-  }
-  if (end === undefined) return turn.isHandledWithoutRun ? TURN_HANDLED_WITHOUT_RUN : undefined;
-  switch (end.stopReason) {
-    case "toolUse":
+  const { answer, isPruningAfterAnswer } = turn.progress;
+  switch (turnEndOf(turn.progress)) {
+    case "open":
       return undefined;
-    case "aborted":
+    case "interrupted":
       return { status: "interrupted" };
-    case "error":
-      return { status: "failed", reason: "error", message: end.errorMessage ?? MODEL_CALL_FAILED };
-    default: {
-      const usage = { ...turn.usage };
-      if (turn.outputSchema === undefined) return { status: "completed", usage };
-      return structuredResultOf(turn.id, turn.outputSchema, turn.finalAssistantText, usage);
-    }
+    case "failed":
+      return { status: "failed", reason: "error", message: answer?.errorMessage ?? MODEL_CALL_FAILED };
+    case "handled_without_run":
+      return TURN_HANDLED_WITHOUT_RUN;
+    case "answered":
+      return completedResultOf(turn, turn.finalAssistantText);
+    case "stopped_after_step":
+      return completedResultOf(turn, isPruningAfterAnswer ? turn.finalAssistantText : undefined);
   }
+}
+
+function completedResultOf(turn: TurnState, answerText: string | undefined): TurnResult {
+  const usage = { ...turn.usage };
+  if (turn.outputSchema === undefined) return { status: "completed", usage };
+  return structuredResultOf(turn.id, turn.outputSchema, answerText, usage);
 }
 
 function modelRequestOf(message: PiAssistantMessage, turn: TurnId, endedAt: string): ModelRequest {
@@ -563,7 +493,6 @@ function noUsage(): TurnUsage {
   return { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
 }
 
-/** The schema a user message's output request names; `undefined` when it carries none. */
 function outputSchemaOf(content: string | readonly (PiTextBlock | PiImageBlock)[]): JsonSchema | undefined {
   const blocks = typeof content === "string" ? [textBlock(content)] : content;
   const texts = blocks.flatMap((block) => (block.type === "text" ? [block.text] : []));
@@ -576,17 +505,10 @@ function nonBlankTextOf(message: PiAssistantMessage): string | undefined {
   return text.trim() === "" ? undefined : text;
 }
 
-/** The items of one nested call as Pi's record keeps it: its call, and its result unless it did not finish. */
-function nestedCallItems(
-  turnKey: string,
-  record: PiNestedCallRecord,
-  carryingCallId: string,
-  turn: TurnId,
-  at: string,
-): TranscriptItem[] {
+/** The items of a call a tool made while it ran: the call, and its result unless it did not finish. */
+function nestedCallItems(turnKey: string, record: PiNestedCallRecord, turn: TurnId, at: string): TranscriptItem[] {
   const callId = record.id;
-  // Pi writes `<callerId>/<n>`; the carrying tool result's call is the fallback for an id without a `/`
-  const parentCallId = callId.includes("/") ? callId.slice(0, callId.lastIndexOf("/")) : carryingCallId;
+  const parentCallId = callId.slice(0, callId.lastIndexOf("/"));
   const input = record.arguments ?? null;
   const callItem: TranscriptItem = {
     id: nestedCallItemId(turnKey, callId),
@@ -605,7 +527,6 @@ function nestedCallItems(
   return [callItem, { id: resultId, turn, at, type: "tool_result", callId, output, isError, parentCallId }];
 }
 
-/** Adds one message's Pi `usage` (an assistant's, or what a tool used) to `sum`, as a turn's result sums it. */
 export function addUsage(sum: TurnUsage, usage: PiUsage): void {
   sum.inputTokens += usage.input;
   sum.outputTokens += usage.output;
@@ -630,7 +551,6 @@ function contextEditRecordOf(message: PiCustomMessage, header: ContextEditRecord
   return { header, customType: message.customType, content: message.content as Json, details: message.details };
 }
 
-/** What a custom message's `native` item holds; `details` is null when the message has none. */
 function nativeDataOf({ content, details, display }: PiCustomMessage): Json {
   return { content: content as Json, details: details ?? null, display };
 }
@@ -653,14 +573,14 @@ function injectionOf(message: PiCustomMessage): Injection | undefined {
   return { turnKey: turn, context: typeof key === "string" ? { ...context, key } : context };
 }
 
-/** Tells the reader of images of nested calls that were not kept; the model never saw this line. */
+/** The line that tells the reader, never the model, how many images of nested calls were not kept. */
 function leftOutImagesNote({ details }: PiToolResultMessage): string[] {
   const count = isPlainObject(details) ? details.nestedImagesLeftOut : undefined;
   if (typeof count !== "number") return [];
   return [`[${count} earlier ${count === 1 ? "image" : "images"} of this script not kept, only the latest are shown]`];
 }
 
-/** The images of a tool result, then those of its nested calls it did not return (`piExtension.ts` keeps them). */
+/** The images of a tool result, then those of its nested calls that it did not return. */
 function resultImagesOf({ content, details }: PiToolResultMessage): PiImageBlock[] {
   const nested = isPlainObject(details) && Array.isArray(details.nestedImages) ? details.nestedImages : [];
   return [...imageBlocksOf(content), ...(nested as PiImageBlock[])];

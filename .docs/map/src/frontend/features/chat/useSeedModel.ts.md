@@ -1,6 +1,6 @@
 # `src/frontend/features/chat/useSeedModel.ts`
 
-The model a tab's chat starts with: the user's most recently used one (`last_model`). Never hardcode a fallback name…
+The model a tab's chat starts with: the user's last used one, none when the catalog does not serve it. Never fall back…
 
 ## Directory
 
@@ -21,14 +21,14 @@ The model a tab's chat starts with: the user's most recently used one (`last_mod
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSeedModel`](#interface-useSeedModel) | function | ×1 | ×1 | Seed the enclosing tab's blank or gone model; `catalog` is null while it loads. A served model picked in the tab stays. | `src/frontend/features/chat/useSeedModel.ts:17-27` |
+| [`useSeedModel`](#interface-useSeedModel) | function | ×1 | ×1 | Seed the enclosing tab's blank or gone model; `catalog` is null while it loads. | `src/frontend/features/chat/useSeedModel.ts:15-25` |
 
 <a id="interface-useSeedModel"></a>
 
-**`useSeedModel`** · `src/frontend/features/chat/useSeedModel.ts:17-27` · function · ×1 files · ×1 uses
+**`useSeedModel`** · `src/frontend/features/chat/useSeedModel.ts:15-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSeedModel(catalog: ModelsResponse | null): void
 ```
 
-Seed the enclosing tab's blank or gone model; `catalog` is null while it loads. A served model picked in the tab stays.
+Seed the enclosing tab's blank or gone model; `catalog` is null while it loads.

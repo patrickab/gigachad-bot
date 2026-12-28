@@ -46,18 +46,18 @@ A write names the version its writer read and is validated against the tree of a
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`changeRowLine`](pages/page.ts.md#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:283-285` |
-| [`directoriesFrom`](pages/page.ts.md#interface-directoriesFrom) | function | ×2 | ×3 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:107-110` |
-| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×2 | ×1 | Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`. | `packages/memory-store/ts/repo_map/pages/page.ts:308-327` |
-| [`StoredOverview`](pages/overviews.ts.md#interface-StoredOverview) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:39-51` |
-| [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes. | `packages/memory-store/ts/repo_map/pages/page.ts:199-202` |
-| [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:113-121` |
-| [`overviewLogFiles`](pages/overviews.ts.md#interface-overviewLogFiles) | function | ×1 | ×1 | The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not. | `packages/memory-store/ts/repo_map/pages/overviews.ts:120-122` |
-| [`overviewVersions`](pages/overviews.ts.md#interface-overviewVersions) | function | ×1 | ×2 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:125-139` |
-| [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:184-191` |
-| [`overviewsForTree`](pages/page.ts.md#interface-overviewsForTree) | function | ×1 | ×1 | The overview each directory of `versionsByDirectory` shows in `tree`. | `packages/memory-store/ts/repo_map/pages/page.ts:145-159` |
+| [`changeRowLine`](pages/page.ts.md#interface-changeRowLine) | function | ×2 | ×2 | One where-to-change row as readers see it: the change, then its paths. | `packages/memory-store/ts/repo_map/pages/page.ts:269-271` |
+| [`writeOverview`](pages/page.ts.md#interface-writeOverview) | function | ×2 | ×1 | Store a new overview of a directory in place of the version `base`; a refusal stores nothing. | `packages/memory-store/ts/repo_map/pages/page.ts:291-297` |
+| [`StoredOverview`](pages/overviews.ts.md#interface-StoredOverview) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/pages/overviews.ts:19-30` |
+| [`checkAuthor`](pages/page.ts.md#interface-checkAuthor) | function | ×1 | ×2 | Throws `invalid_author` unless role and id are each one non-empty line. | `packages/memory-store/ts/repo_map/pages/page.ts:189-192` |
+| [`confirmOverview`](pages/page.ts.md#interface-confirmOverview) | function | ×1 | ×0 | Store that the version `base` still holds: a new version with its text and parts, no longer stale. | `packages/memory-store/ts/repo_map/pages/page.ts:300-303` |
+| [`directoriesFrom`](pages/page.ts.md#interface-directoriesFrom) | function | ×1 | ×2 | `directory` and every directory of `tree` below it, sorted. | `packages/memory-store/ts/repo_map/pages/page.ts:97-100` |
+| [`directoryContentsOf`](pages/page.ts.md#interface-directoryContentsOf) | function | ×1 | ×1 | The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none). | `packages/memory-store/ts/repo_map/pages/page.ts:103-111` |
+| [`overviewVersions`](pages/overviews.ts.md#interface-overviewVersions) | function | ×1 | ×2 | Every version of each of `directories` that has one, oldest first; creates nothing. | `packages/memory-store/ts/repo_map/pages/overviews.ts:102-116` |
+| [`overviewWithReasons`](pages/page.ts.md#interface-overviewWithReasons) | function | ×1 | ×1 | The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none. | `packages/memory-store/ts/repo_map/pages/page.ts:174-181` |
+| [`overviewsForTree`](pages/page.ts.md#interface-overviewsForTree) | function | ×1 | ×1 | The overview each directory of `versionsByDirectory` shows in `tree`; a directory missing there counts as having none,… | `packages/memory-store/ts/repo_map/pages/page.ts:136-150` |
 
-**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:283-285` · function · ×2 files · ×2 uses
+**`changeRowLine`** · `packages/memory-store/ts/repo_map/pages/page.ts:269-271` · function · ×2 files · ×2 uses
 
 ```ts
 export function changeRowLine({ change, paths }: ChangeRow): string
@@ -65,7 +65,37 @@ export function changeRowLine({ change, paths }: ChangeRow): string
 
 One where-to-change row as readers see it: the change, then its paths.
 
-**`directoriesFrom`** · `packages/memory-store/ts/repo_map/pages/page.ts:107-110` · function · ×2 files · ×3 uses
+**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:291-297` · function · ×2 files · ×1 uses
+
+```ts
+export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
+```
+
+Store a new overview of a directory in place of the version `base`; a refusal stores nothing.
+
+**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:19-30` · interface · ×1 files · ×1 uses
+
+```ts
+export interface StoredOverview
+```
+
+**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:189-192` · function · ×1 files · ×2 uses
+
+```ts
+export function checkAuthor(author: Author): void
+```
+
+Throws `invalid_author` unless role and id are each one non-empty line.
+
+**`confirmOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:300-303` · function · ×1 files · ×0 uses
+
+```ts
+export async function confirmOverview(confirm: OverviewConfirm): Promise<WriteResult>
+```
+
+Store that the version `base` still holds: a new version with its text and parts, no longer stale.
+
+**`directoriesFrom`** · `packages/memory-store/ts/repo_map/pages/page.ts:97-100` · function · ×1 files · ×2 uses
 
 ```ts
 export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): DirectoryPath[]
@@ -73,32 +103,7 @@ export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): Dir
 
 `directory` and every directory of `tree` below it, sorted.
 
-**`writeOverview`** · `packages/memory-store/ts/repo_map/pages/page.ts:308-327` · function · ×2 files · ×1 uses
-
-```ts
-export async function writeOverview(write: OverviewWrite): Promise<WriteResult>
-```
-
-Store a new version of the overview of `write.directory` when `write.base` is the one its page shows at `commit`.
-
-- `text` writes free prose, `parts` a structured overview, neither confirms the shown version
-- Checks run author, text/parts, directory, then the rows' paths at `commit`; a refusal stores nothing
-
-**`StoredOverview`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:39-51` · interface · ×1 files · ×1 uses
-
-```ts
-export interface StoredOverview
-```
-
-**`checkAuthor`** · `packages/memory-store/ts/repo_map/pages/page.ts:199-202` · function · ×1 files · ×2 uses
-
-```ts
-export function checkAuthor(author: Author): void
-```
-
-Throws `invalid_author` unless role and id are each one non-empty line; the one author check of overviews and notes.
-
-**`directoryContentsOf`** · `packages/memory-store/ts/repo_map/pages/page.ts:113-121` · function · ×1 files · ×1 uses
+**`directoryContentsOf`** · `packages/memory-store/ts/repo_map/pages/page.ts:103-111` · function · ×1 files · ×1 uses
 
 ```ts
 export function directoryContentsOf(
@@ -110,15 +115,7 @@ export function directoryContentsOf(
 
 The contents of `directory` in `tree`, each own file with its header from `headers` (absent or null: none).
 
-**`overviewLogFiles`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:120-122` · function · ×1 files · ×1 uses
-
-```ts
-export function overviewLogFiles(store: ResolvedStore, directories: readonly DirectoryPath[]): string[]
-```
-
-The absolute path of every log `overviewVersions` reads for `directories`, whether it exists or not.
-
-**`overviewVersions`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:125-139` · function · ×1 files · ×2 uses
+**`overviewVersions`** · `packages/memory-store/ts/repo_map/pages/overviews.ts:102-116` · function · ×1 files · ×2 uses
 
 ```ts
 export async function overviewVersions(
@@ -129,7 +126,7 @@ export async function overviewVersions(
 
 Every version of each of `directories` that has one, oldest first; creates nothing.
 
-**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:184-191` · function · ×1 files · ×1 uses
+**`overviewWithReasons`** · `packages/memory-store/ts/repo_map/pages/page.ts:174-181` · function · ×1 files · ×1 uses
 
 ```ts
 export function overviewWithReasons(
@@ -141,7 +138,7 @@ export function overviewWithReasons(
 
 The overview of `directory` in `overviews` with its stale reasons for `contents`; null when it has none.
 
-**`overviewsForTree`** · `packages/memory-store/ts/repo_map/pages/page.ts:145-159` · function · ×1 files · ×1 uses
+**`overviewsForTree`** · `packages/memory-store/ts/repo_map/pages/page.ts:136-150` · function · ×1 files · ×1 uses
 
 ```ts
 export function overviewsForTree(
@@ -151,6 +148,5 @@ export function overviewsForTree(
 ): Map<DirectoryPath, StoredOverview>
 ```
 
-The overview each directory of `versionsByDirectory` shows in `tree`.
-
-`versionsByDirectory` must cover every directory below each of its directories: a parent's choice follows its children's.
+The overview each directory of `versionsByDirectory` shows in `tree`; a directory missing there counts as having none,
+which can change the version its parent shows.

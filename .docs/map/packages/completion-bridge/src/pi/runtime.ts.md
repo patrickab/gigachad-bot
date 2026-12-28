@@ -41,25 +41,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last… | `packages/completion-bridge/src/pi/runtime.ts:68-95` |
-| [`renewLogin`](#interface-renewLogin) | function | ×1 | ×0 | Renews `provider`'s OAuth login under Pi's file lock unless it stays valid for `minValidityMs`; does nothing without… | `packages/completion-bridge/src/pi/runtime.ts:98-101` |
+| [`reloadingPiRuntime`](#interface-reloadingPiRuntime) | function | ×1 | ×1 | The runtime is created on first use; a failed start or reload is retried by the next call. | `packages/completion-bridge/src/pi/runtime.ts:59-86` |
+| [`renewLogin`](#interface-renewLogin) | function | ×1 | ×0 | Renews `provider`'s OAuth login, if any, unless it stays valid for `minValidityMs`. | `packages/completion-bridge/src/pi/runtime.ts:89-92` |
 
 <a id="interface-reloadingPiRuntime"></a>
 
-**`reloadingPiRuntime`** · `packages/completion-bridge/src/pi/runtime.ts:68-95` · function · ×1 files · ×1 uses
+**`reloadingPiRuntime`** · `packages/completion-bridge/src/pi/runtime.ts:59-86` · function · ×1 files · ×1 uses
 
 ```ts
 export function reloadingPiRuntime(): () => Promise<Models>
 ```
 
-Pi's runtime, created on first use (a failed start retries), reloading when either model file changed since the last call.
+The runtime is created on first use; a failed start or reload is retried by the next call.
 
 <a id="interface-renewLogin"></a>
 
-**`renewLogin`** · `packages/completion-bridge/src/pi/runtime.ts:98-101` · function · ×1 files · ×0 uses
+**`renewLogin`** · `packages/completion-bridge/src/pi/runtime.ts:89-92` · function · ×1 files · ×0 uses
 
 ```ts
 export async function renewLogin(provider: string, minValidityMs: number): Promise<void>
 ```
 
-Renews `provider`'s OAuth login under Pi's file lock unless it stays valid for `minValidityMs`; does nothing without one.
+Renews `provider`'s OAuth login, if any, unless it stays valid for `minValidityMs`.

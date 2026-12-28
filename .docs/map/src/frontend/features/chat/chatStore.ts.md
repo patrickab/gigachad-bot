@@ -2,26 +2,24 @@
 
 Holds one tab's chat messages and usage, and streams the model's reply into them.
 
-The state lives outside React so a streamed reply updates it without a component in between. The caller appends the question and an empty answer, then asks the store to fill that answer.
+The state lives outside React so a streamed reply updates it without a component in between. A sender appends a question with its empty answer and gets a handle for that pair, to stream the reply into it or take it out again.
 
 Consumes:
 - The shared chat turn code that builds the history and reads the reply stream
 
 Provides:
 - Messages, streaming flag and usage that views subscribe to
-- Synchronous updates: a read or send right after sees them
-- A streamed reply that can be cancelled; keeping it to one at a time is up to the caller, a send does not refuse a second one
-- What arrived of a cancelled or failed reply, handed to the sender's callback so it can be saved
+- Synchronous updates: a read right after sees them
+- A streamed reply that can be cancelled; keeping it to one at a time is up to the caller
+- A cancelled or failed answer is handed to the sender's callback like a completed one, so it can be saved
 
 Invariants:
-- The empty answer must be the last message when a send starts, otherwise nothing is sent
-- A stream writes its answer only while that answer is still the chat's last message, so a reset or another loaded chat keeps its messages; its usage is written in any case
+- A stream writes its answer only while that answer is still the chat's last message, so a reset, another loaded chat or a removed pair drops it; its usage is written in any case
 
 State:
 - Messages, usage and streaming flag in memory per store; saving is done elsewhere
 
 Facts:
-- A send resolves to null when it was cancelled, failed or did not complete; the unfinished callback runs then only if the chat still ends with that answer
 - Images sent with a request are switched inactive afterwards
 - Answer text is paced for display; tool and usage events land as they arrive
 
@@ -50,23 +48,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:13-26` |
-| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×3 |  | `src/frontend/features/chat/chatStore.ts:11` |
-| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 | A chat's messages and usage, and the one assistant reply streaming into them at a time. | `src/frontend/features/chat/chatStore.ts:37-104` |
-| [`messagesBefore`](#interface-messagesBefore) | function | ×1 | ×2 | `messages` before the pair whose question is `user`; null when `user` is not there. | `src/frontend/features/chat/chatStore.ts:29-32` |
-| [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:10` |
+| [`ChatStore`](#interface-ChatStore) | interface | ×5 | ×5 |  | `src/frontend/features/chat/chatStore.ts:23-29` |
+| [`AppendedPair`](#interface-AppendedPair) | interface | ×1 | ×1 | A question appended to the chat together with its still empty answer. | `src/frontend/features/chat/chatStore.ts:12-21` |
+| [`ChatStreamCompletion`](#interface-ChatStreamCompletion) | interface | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:9` |
+| [`createChatStore`](#interface-createChatStore) | function | ×1 | ×1 |  | `src/frontend/features/chat/chatStore.ts:39-118` |
+| [`messagesBefore`](#interface-messagesBefore) | function | ×1 | ×2 | `messages` before the pair whose question is `user`; null when `user` is not there. | `src/frontend/features/chat/chatStore.ts:32-35` |
+| [`ChatState`](#interface-ChatState) | interface | ×0 | ×0 |  | `src/frontend/features/chat/chatStore.ts:8` |
 
 <a id="interface-ChatStore"></a>
 
-**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:13-26` · interface · ×5 files · ×5 uses
+**`ChatStore`** · `src/frontend/features/chat/chatStore.ts:23-29` · interface · ×5 files · ×5 uses
 
 ```ts
 export interface ChatStore extends Pick<Store<ChatState>, "get" | "subscribe">
 ```
 
+<a id="interface-AppendedPair"></a>
+
+**`AppendedPair`** · `src/frontend/features/chat/chatStore.ts:12-21` · interface · ×1 files · ×1 uses
+
+```ts
+export interface AppendedPair
+```
+
+A question appended to the chat together with its still empty answer.
+
 <a id="interface-ChatStreamCompletion"></a>
 
-**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:11` · interface · ×1 files · ×3 uses
+**`ChatStreamCompletion`** · `src/frontend/features/chat/chatStore.ts:9` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ChatStreamCompletion
@@ -74,17 +83,15 @@ export interface ChatStreamCompletion
 
 <a id="interface-createChatStore"></a>
 
-**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:37-104` · function · ×1 files · ×1 uses
+**`createChatStore`** · `src/frontend/features/chat/chatStore.ts:39-118` · function · ×1 files · ×1 uses
 
 ```ts
 export function createChatStore(): ChatStore
 ```
 
-A chat's messages and usage, and the one assistant reply streaming into them at a time.
-
 <a id="interface-messagesBefore"></a>
 
-**`messagesBefore`** · `src/frontend/features/chat/chatStore.ts:29-32` · function · ×1 files · ×2 uses
+**`messagesBefore`** · `src/frontend/features/chat/chatStore.ts:32-35` · function · ×1 files · ×2 uses
 
 ```ts
 export function messagesBefore(messages: Message[], user: Message): Message[] | null
@@ -94,7 +101,7 @@ export function messagesBefore(messages: Message[], user: Message): Message[] | 
 
 <a id="interface-ChatState"></a>
 
-**`ChatState`** · `src/frontend/features/chat/chatStore.ts:10` · interface · ×0 files · ×0 uses
+**`ChatState`** · `src/frontend/features/chat/chatStore.ts:8` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ChatState

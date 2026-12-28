@@ -1,5 +1,4 @@
-// The rendered markdown tree (hast) as the app's own steps read it: the fields they use, and the text of a node.
-// - Read by formulas.tsx, addresses.ts and SortableTable.tsx; Streamdown hands the same nodes to components as `node`
+// The fields of a rendered markdown tree (hast) that the app reads, and the text of a node.
 
 export interface HastNode {
   type: string

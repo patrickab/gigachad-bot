@@ -53,30 +53,30 @@ The consumer starts the server with its tools and gets a grant per thread, whose
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:35-49` |
-| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:96-111` |
-| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:128-135` |
-| [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:67-75` |
+| [`Tool`](tools/types.ts.md#interface-Tool) | type | ×2 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:29-44` |
+| [`ToolServer`](tools/types.ts.md#interface-ToolServer) | interface | ×2 | ×2 |  | `packages/harness-bridge/src/tools/types.ts:90-105` |
+| [`ToolGrant`](tools/types.ts.md#interface-ToolGrant) | type | ×1 | ×3 |  | `packages/harness-bridge/src/tools/types.ts:122-129` |
+| [`ToolResult`](tools/types.ts.md#interface-ToolResult) | type | ×1 | ×1 |  | `packages/harness-bridge/src/tools/types.ts:61-69` |
 
-**`Tool`** · `packages/harness-bridge/src/tools/types.ts:35-49` · type · ×2 files · ×3 uses
+**`Tool`** · `packages/harness-bridge/src/tools/types.ts:29-44` · type · ×2 files · ×3 uses
 
 ```ts
 export type Tool
 ```
 
-**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:96-111` · interface · ×2 files · ×2 uses
+**`ToolServer`** · `packages/harness-bridge/src/tools/types.ts:90-105` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ToolServer
 ```
 
-**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:128-135` · type · ×1 files · ×2 uses
+**`ToolGrant`** · `packages/harness-bridge/src/tools/types.ts:122-129` · type · ×1 files · ×3 uses
 
 ```ts
 export type ToolGrant
 ```
 
-**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:67-75` · type · ×1 files · ×1 uses
+**`ToolResult`** · `packages/harness-bridge/src/tools/types.ts:61-69` · type · ×1 files · ×1 uses
 
 ```ts
 export type ToolResult

@@ -1,18 +1,17 @@
+// Catches a render error in its subtree and shows its message with a button that mounts the children anew.
 "use client"
 
 import { Component, type ErrorInfo, type ReactNode } from "react"
 
 interface ErrorBoundaryProps {
   children: ReactNode
-  /** Label of the reset button. */
   resetLabel?: string
-  /** Fill the viewport instead of the parent (the app root). */
+  /** Fills the viewport instead of the parent. */
   fullscreen?: boolean
 }
 
 interface ErrorBoundaryState { error: Error | null; where: string | null }
 
-/** Catches a render error in its subtree and shows a quiet fallback: the message and a button that remounts the children. */
 export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundaryState> {
   state: ErrorBoundaryState = { error: null, where: null }
 
@@ -22,7 +21,7 @@ export class ErrorBoundary extends Component<ErrorBoundaryProps, ErrorBoundarySt
 
   componentDidCatch(error: Error, info: ErrorInfo) {
     console.error("ErrorBoundary caught an error", error, info.componentStack)
-    // The first components of the stack name where it broke, so a report of the fallback alone can be acted on
+    // Shown, so that a user's report of the message alone says where it broke
     this.setState({ where: (info.componentStack ?? "").trim().split("\n").slice(0, 4).map((line) => line.trim()).join(" ← ") || null })
   }
 

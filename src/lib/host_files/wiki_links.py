@@ -1,9 +1,6 @@
-"""Obsidian-style markdown to standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
+"""Turns Obsidian-style markdown into standard markdown: `![[embed]]`, `[[link]]` and relative images point at mounted files.
 
-A name not found beside the note is looked up in the listed files of each mount (`file_walk.walk_files`), so files the
-listings hide do not resolve there. Walking a mount takes seconds: each is walked only when a name still needs it, and at
-most once per note. Fenced code blocks, indented code blocks outside lists and inline code stay as written. In a list or a
-footnote an indented block is taken for its continuation, also when it is code.
+Code stays as written, except indented code in a list or a footnote, which counts as text.
 """
 
 from __future__ import annotations
@@ -20,19 +17,19 @@ from lib.host_files.file_walk import walk_files
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterable, Iterator
 
-# A fence may stand in a quote or a list item. Backticks followed by another backtick in the line are inline code.
+# A fence may stand in a quote or a list item. Backticks followed by another backtick in the line are inline code
 _OPENING_FENCE = re.compile(r"(?P<indent>[ \t>]*(?:(?:[-*+]|\d+[.)])[ \t]+)*)(?P<fence>`{3,}(?!.*`)|~{3,})")
 _CLOSING_FENCE = re.compile(r"(?P<indent>[ \t>]*)(?P<fence>`{3,}|~{3,})\s*$")
 _MAX_EXTRA_FENCE_INDENT = 3
 _CODE_INDENT = re.compile(r" {4}| {0,3}\t")
-# A list item or a footnote definition, whose indented paragraphs are its continuation.
+# A list item or a footnote definition
 _LIST_ITEM = re.compile(r" {0,3}(?:(?:[-*+]|\d+[.)])\s|\[\^[^\]]+\]:)")
-# Closed by a run of as many backticks in the same paragraph.
+# Closed by a run of as many backticks in the same paragraph
 _CODE_SPAN = r"(?<![`\\])(?P<ticks>`+)(?!`)(?:(?!\n[ \t]*\r?\n)(?s:.))+?(?<!`)(?P=ticks)(?!`)"
 
 
 def _closes(line: str, opening: re.Match[str]) -> bool:
-    """Whether *line* ends the block of *opening*; a fence indented further is part of the code."""
+    """Whether *line* ends the code block that *opening* started."""
     closing = _CLOSING_FENCE.match(line)
     if not closing:
         return False
@@ -41,7 +38,7 @@ def _closes(line: str, opening: re.Match[str]) -> bool:
 
 
 def _split_code_blocks(content: str) -> Iterator[tuple[str, bool]]:
-    """The parts of *content* in order, each with whether it is a code block; an unclosed fence runs to the end."""
+    """The parts of *content* in order, each with whether it is a code block. An unclosed fence runs to the end."""
     part: list[str] = []
     opening: re.Match[str] | None = None
     is_indented_code = is_in_list = False
@@ -78,7 +75,7 @@ def _split_code_blocks(content: str) -> Iterator[tuple[str, bool]]:
 
 
 def _sub_outside_code(pattern: str, replace: Callable[[re.Match[str]], str], content: str) -> str:
-    """`re.sub` that leaves code blocks and inline code spans as written."""
+    """`re.sub` that leaves code blocks and inline code as written."""
     pattern_or_code_span = re.compile(f"{pattern}|{_CODE_SPAN}")
 
     def _replace_unless_code(m: re.Match[str]) -> str:
@@ -99,13 +96,13 @@ def _listed_paths_by_name(root: Path) -> dict[str, list[str]]:
 
 
 def _first_match(candidate: Path, root: Path, paths: Iterable[str]) -> Path | None:
-    """The first of *paths* below *root* that ends with *candidate*, a file above its namesakes in subfolders."""
+    """The first of *paths* below *root* that ends with *candidate*, but a file before its namesakes in subfolders."""
     parts = candidate.parts
     first: Path | None = None
     for path in map(Path, paths):
         if path.relative_to(root).parts[-len(parts):] != parts:
             continue
-        # The folder *candidate* starts from. The walk may list a folder's subfolders before its own files.
+        # A walk may list a folder's subfolders before its own files
         start = path.parents[len(parts) - 1]
         if first is None or first.is_relative_to(start):
             first = path
@@ -119,7 +116,7 @@ def _find(
     contains: Callable[[Path], bool],
     listed_paths_by_name: Callable[[Path], dict[str, list[str]]],
 ) -> Path | None:
-    """A file by name: the source directory first, then every root."""
+    """The file a wiki link names: beside the note, else among the listed files of the first root that has it."""
     name = name.split("#")[0].strip()
     if not name:
         return None
@@ -154,7 +151,7 @@ def resolve_wiki_content(content: str, source_path: str, roots: Iterable[Path], 
             return f"![{name}](/api/fileviewer/raw?path={quote(str(found))})"
         return f"[{name}](#file:{quote(str(found))})"
 
-    # Embeds run first, since `![[x]]` would otherwise match the plain `[[x]]` link pass.
+    # Before the links, whose pattern would match the `[[x]]` in `![[x]]`
     content = _sub_outside_code(r"!\[\[([^\]]+)\]\]", _repl_embed, content)
 
     def _repl_link(m: re.Match[str]) -> str:

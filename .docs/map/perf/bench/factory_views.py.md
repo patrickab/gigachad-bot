@@ -27,12 +27,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 |  | `perf/bench/factory_views.py:41-42` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/factory_views.py:15-38` |
+| [`factory_read`](#interface-factory_read) | function | ×0 | ×0 |  | `perf/bench/factory_views.py:40-41` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/factory_views.py:13-37` |
 
 <a id="interface-factory_read"></a>
 
-**`factory_read`** · `perf/bench/factory_views.py:41-42` · function · ×0 files · ×0 uses
+**`factory_read`** · `perf/bench/factory_views.py:40-41` · function · ×0 files · ×0 uses
 
 ```python
 def factory_read(action: str, params: dict[str, str | bool | list[str]]) -> Read
@@ -40,7 +40,7 @@ def factory_read(action: str, params: dict[str, str | bool | list[str]]) -> Read
 
 <a id="interface-main"></a>
 
-**`main`** · `perf/bench/factory_views.py:15-38` · function · ×0 files · ×0 uses
+**`main`** · `perf/bench/factory_views.py:13-37` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None

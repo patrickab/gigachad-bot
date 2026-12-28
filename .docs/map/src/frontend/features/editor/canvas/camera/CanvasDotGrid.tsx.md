@@ -28,16 +28,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Keep a quiet, world-anchored grid with eased fades between density levels. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-41` |
+| [`CanvasDotGrid`](#interface-CanvasDotGrid) | function | ×1 | ×1 | Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on. | `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` |
 
 <a id="interface-CanvasDotGrid"></a>
 
-**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:15-41` · function · ×1 files · ×1 uses
+**`CanvasDotGrid`** · `src/frontend/features/editor/canvas/camera/CanvasDotGrid.tsx:12-38` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasDotGrid({ camera, active }: { camera: LiveCamera; active: boolean })
 ```
 
-Keep a quiet, world-anchored grid with eased fades between density levels.
-
-- Faint at rest, it comes forward while the canvas moves or is `active` (being drawn on), when a reference helps
+Faint at rest, stronger while the canvas moves or is `active`, i.e. drawn on.

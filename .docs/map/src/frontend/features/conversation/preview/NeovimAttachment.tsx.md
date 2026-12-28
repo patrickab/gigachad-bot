@@ -1,16 +1,6 @@
 # `src/frontend/features/conversation/preview/NeovimAttachment.tsx`
 
-Opens a text attachment of a chat in Neovim, saving through the chat and closing on `:q`.
-
-Consumes:
-- The attachment's text and the caller's function to store an edit
-
-Provides:
-- An editor whose `:w` stores the text in the attachment, handing on the base the session names, since a send can re-read the attachment while the buffer holds older text
-
-Facts:
-- A save answers the stored text, which may hold merged changes: the buffer has to take it, or the next `:w` drops them
-- Without a store function a write is answered with the original text, so nothing is saved
+A text attachment edited in Neovim, stored through the preview's `onContentChange`.
 
 ## Directory
 
@@ -30,11 +20,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | Text attachment in Neovim: `:w` stores the buffer through `onContentChange` (read-only without it), `:q` closes. | `src/frontend/features/conversation/preview/NeovimAttachment.tsx:11-23` |
+| [`NeovimAttachment`](#interface-NeovimAttachment) | function | ×0 | ×0 | `:w` stores the buffer, read-only without `onContentChange`; `:q` closes. | `src/frontend/features/conversation/preview/NeovimAttachment.tsx:10-23` |
 
 <a id="interface-NeovimAttachment"></a>
 
-**`NeovimAttachment`** · `src/frontend/features/conversation/preview/NeovimAttachment.tsx:11-23` · function · ×0 files · ×0 uses
+**`NeovimAttachment`** · `src/frontend/features/conversation/preview/NeovimAttachment.tsx:10-23` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NeovimAttachment({ attachment, content, onContentChange, onClose }: {
@@ -45,4 +35,4 @@ export function NeovimAttachment({ attachment, content, onContentChange, onClose
 })
 ```
 
-Text attachment in Neovim: `:w` stores the buffer through `onContentChange` (read-only without it), `:q` closes.
+`:w` stores the buffer, read-only without `onContentChange`; `:q` closes.

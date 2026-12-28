@@ -34,6 +34,8 @@ export interface ExtractedImport {
   binding: string | null;
   /** The statement re-exports its names without using them (`export ... from`). */
   handsOn: boolean;
+  /** An `import type` or `export type` statement: nothing of the module is loaded at run time. */
+  isTypeOnly: boolean;
   handedOn: HandedOnName[];
   /** How often each member is reached through `binding`; only where the unit counts this. */
   memberUses?: Record<string, number>;
@@ -158,7 +160,8 @@ function importsOf(matches: QueryMatch[], unit: LanguageUnit): ExtractedImport[]
     if (extracted === undefined) {
       const sourceText = importSourceText(match, unit);
       const specifier = unit.specifierOf?.(sourceText) ?? sourceText;
-      extracted = { specifier, line: lineOf(statement), names: [], binding: null, handsOn: false, handedOn: [] };
+      const isTypeOnly = statement.children.some((child) => child?.type === "type");
+      extracted = { specifier, line: lineOf(statement), names: [], binding: null, handsOn: false, isTypeOnly, handedOn: [] };
       importsByStatement.set(statement.id, extracted);
     }
     if (match.setProperties?.["import.defaultBinding"] === "true") extracted.binding ??= unit.moduleBinding?.(extracted.specifier) ?? null;

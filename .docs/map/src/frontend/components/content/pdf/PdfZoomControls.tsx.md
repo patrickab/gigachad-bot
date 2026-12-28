@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfZoomControls`](#interface-PdfZoomControls) | function | ×1 | ×1 | Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner. | `src/frontend/components/content/pdf/PdfZoomControls.tsx:21-107` |
+| [`PdfZoomControls`](#interface-PdfZoomControls) | function | ×1 | ×1 | Controls in the page's top-right corner. They show while the pointer is near them over `hostRef`, or while the zoom… | `src/frontend/components/content/pdf/PdfZoomControls.tsx:18-104` |
 
 <a id="interface-PdfZoomControls"></a>
 
-**`PdfZoomControls`** · `src/frontend/components/content/pdf/PdfZoomControls.tsx:21-107` · function · ×1 files · ×1 uses
+**`PdfZoomControls`** · `src/frontend/components/content/pdf/PdfZoomControls.tsx:18-104` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PdfZoomControls({ hostRef, zoom, topInset, pageRightGap, lightPaper, setLightPaper }: {
@@ -49,6 +49,4 @@ export function PdfZoomControls({ hostRef, zoom, topInset, pageRightGap, lightPa
 })
 ```
 
-Zoom out / preset menu / zoom in, plus the light-paper toggle, CONTROLS_PADDING px inside the page's top-right corner.
-
-- Shows while the pointer moves within CONTROLS_VICINITY px of it over `hostRef`, or while the zoom menu is open
+Controls in the page's top-right corner. They show while the pointer is near them over `hostRef`, or while the zoom menu is open.

@@ -1,5 +1,4 @@
-// Copy as markdown: turns a selection in rendered markdown back into its source, for LaTeXMarkdown.tsx and quoted passages.
-// - Reads the renderer's DOM: KaTeX annotations, `[data-markdown-root]`, and `data-code-language` / `data-markdown-source` of chat-ui's blocks
+// Turns a selection in rendered markdown back into markdown, with formulas as LaTeX and diagrams as their source.
 
 import { fenceCode } from "@gigachad/chat-ui"
 import TurndownService from "turndown"
@@ -27,7 +26,6 @@ const turndown = new TurndownService({
 turndown.use(gfm)
 // Keep the text as written, escaping would turn `snake_case` into `snake\_case`.
 turndown.escape = (text) => text
-/** Interface around the text, which a native copy leaves out as well. */
 const NOT_CONTENT = "button, style, script, nav, svg, .sr-only, .select-none, [aria-hidden=true]"
 turndown.remove((node) => node.matches(NOT_CONTENT))
 turndown.addRule("taskBox", {
@@ -50,7 +48,7 @@ turndown.addRule("katexInline", {
   filter: (node) => isElement(node) && node.classList.contains("katex"),
   replacement: (_content, node) => `$${latexOf(node as HTMLElement)}$`,
 })
-// Turndown pads list markers to four columns, use a single space like hand-written markdown.
+// Turndown pads list markers to four columns
 turndown.addRule("listItem", {
   filter: "li",
   replacement: (content, node, options) => {
@@ -148,7 +146,7 @@ export function selectionToMarkdown(selection: Selection, root: HTMLElement): st
 }
 
 /**
- * Document-level `copy` handler for a selection no single text contains: across messages, or begun beside one.
+ * Document-level `copy` handler for a selection no single text contains, e.g. across messages.
  * Leaves editors and selections without rendered markdown to the browser.
  */
 export function copyAcrossTexts(event: ClipboardEvent): void {

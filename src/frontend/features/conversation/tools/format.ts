@@ -1,4 +1,5 @@
 // Ported from kahme247/ompweb components/MessageView-tool-format.ts (MIT, Copyright (c) 2026 agegr).
+// What a tool row reads from a call: its name, category, preview text and target, and its figures' labels.
 import { isRecord } from "@/lib/utils"
 import type { ToolCall } from "./types"
 
@@ -17,7 +18,7 @@ const TOOL_LABELS: Record<string, string> = {
   bash: "Shell", exec: "Shell", cmd: "Shell", ls: "List", grep: "Search", glob: "Find files", find: "Find files", ast_edit: "Edit",
 }
 
-/** The name a row shows: `Shell` for `bash`, `Web search` for `mcp__gigachad__web_search`. */
+/** `Shell` for `bash`, `Web search` for `mcp__gigachad__web_search`. */
 export function getToolLabel(toolName: string): string {
   const name = toolBaseName(toolName)
   const label = TOOL_LABELS[name.toLowerCase()] ?? name.replace(/[_.-]+/g, " ").trim()
@@ -31,19 +32,18 @@ export function shellOutcome(output: string): string | null {
   return status[1] !== undefined ? `exit ${status[1]}` : status[2] ? "timed out" : "stopped"
 }
 
-/** The text a `write` call puts into its file, as far as it is written; null for every other call. */
+/** The text of a `write` call as far as it is written; null for every other call. */
 export function getWrittenText(call: ToolCall): string | null {
   const isWrite = /(?:^|[._])write$/i.test(toolBaseName(call.name))
   return isWrite && typeof call.arguments.content === "string" ? call.arguments.content : null
 }
 
-/** The highlighter's language for a file: its extension, or its name without one (`Dockerfile`). */
+/** The extension, or the whole name without one (`Dockerfile`). */
 export function languageOfPath(path: string | null | undefined): string {
   const name = (path ?? "").replace(/:\d+$/, "").split("/").pop() ?? ""
   return name.slice(name.lastIndexOf(".") + 1).toLowerCase() || "text"
 }
 
-/** Icon and wording group of a tool, from Pi's built-in names and omp's conventions. */
 export function getToolCategory(toolName: string): ToolCategory {
   const name = toolBaseName(toolName).toLowerCase()
   if (name === "read" || name === "ls" || name.endsWith(".read") || name.endsWith("_read")) return "read"
@@ -57,7 +57,7 @@ export function getToolCategory(toolName: string): ToolCategory {
   return "other"
 }
 
-/** Human summary of a todo tool call (`op` plus task), null when the arguments carry no `op`. */
+/** Null when the arguments carry no `op`. */
 export function getTodoSummary(input: unknown): TodoSummary | null {
   if (!isRecord(input) || typeof input.op !== "string") return null
   const op = input.op
@@ -86,7 +86,6 @@ export function getTodoSummary(input: unknown): TodoSummary | null {
   }
 }
 
-/** One-line rendering of an argument value. */
 function formatPreviewValue(value: unknown): string {
   if (typeof value === "string") return value
   if (Array.isArray(value) && value.every((entry) => typeof entry === "string")) return value.join(", ")
@@ -104,13 +103,12 @@ export function safeJson(value: unknown): string {
   }
 }
 
-/** What a shell call is for in the model's words (`shellDescriptionExtension.ts` of harness-bridge), null without them. */
+/** What a shell call is for in the model's words, null without them. */
 function getShellDescription(call: ToolCall): string | null {
   const { description } = call.arguments
   return getToolCategory(call.name) === "terminal" && typeof description === "string" ? description.trim() || null : null
 }
 
-/** Short row preview: a shell call's description, else the command, path, pattern or query the call acts on. */
 export function getToolPreview(call: ToolCall): string {
   const input = call.arguments
   if (!isRecord(input)) return ""
@@ -124,7 +122,6 @@ export function getToolPreview(call: ToolCall): string {
   return key === undefined ? "" : formatPreviewValue(input[key]).slice(0, PREVIEW_LIMIT)
 }
 
-/** The `$ …` line of the expanded row. */
 export function formatToolCommand(call: ToolCall): string {
   const input = call.arguments
   const name = toolBaseName(call.name)
@@ -137,7 +134,6 @@ export function formatToolCommand(call: ToolCall): string {
   return json ? `${name} ${json}` : name
 }
 
-/** Path a read/edit/write call targets, null for other tools or a missing path. */
 export function getToolFilePath(call: ToolCall): string | null {
   const category = getToolCategory(call.name)
   if ((category !== "read" && category !== "edit") || call.name.toLowerCase() === "ls") return null
@@ -147,7 +143,6 @@ export function getToolFilePath(call: ToolCall): string | null {
   return path?.trim() || null
 }
 
-/** Whether a path carries a URL scheme (`https://`, `local://`, ...) rather than naming a file. */
 export function hasUrlScheme(path: string): boolean {
   return /^[a-z][a-z0-9+.-]*:\/\//i.test(path)
 }
@@ -164,7 +159,7 @@ export function readTargetWebUrl(target: string): string | null {
   }
 }
 
-/** Label for a run duration (`0.4s`, `12s`, `20m 5s`, `1h 5m`). */
+/** `0.4s`, `12s`, `20m 5s`, `1h 5m`. */
 export function formatDuration(durationMs: number): string {
   const exactSeconds = durationMs / 1000
   if (exactSeconds < 9.95) return `${exactSeconds.toFixed(1)}s`
@@ -176,7 +171,8 @@ export function formatDuration(durationMs: number): string {
 
 const CHARS_PER_TOKEN = 4
 
-/** Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. Harnesses report no count per call. */
+// Harnesses report no token count per call
+/** Rough size of `chars` characters in the model's context (`~850`, `~1.2k`), empty for none. */
 export function formatTokenEstimate(chars: number): string {
   const tokens = Math.ceil(chars / CHARS_PER_TOKEN)
   if (tokens === 0) return ""

@@ -51,11 +51,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master. | `src/frontend/features/factory/panel/FactoryRelease.tsx:67-96` |
+| [`FactoryReleaseRow`](#interface-FactoryReleaseRow) | function | ×1 | ×2 | `children` as a row, tinted and with a promote button while the factory is behind its master. | `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` |
 
 <a id="interface-FactoryReleaseRow"></a>
 
-**`FactoryReleaseRow`** · `src/frontend/features/factory/panel/FactoryRelease.tsx:67-96` · function · ×1 files · ×2 uses
+**`FactoryReleaseRow`** · `src/frontend/features/factory/panel/FactoryRelease.tsx:56-85` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FactoryReleaseRow({ isShown, children }: {
@@ -65,4 +65,4 @@ export function FactoryReleaseRow({ isShown, children }: {
 })
 ```
 
-The sidebar's tab row (`children`), tinted with a promote button while the factory is behind its master.
+`children` as a row, tinted and with a promote button while the factory is behind its master.

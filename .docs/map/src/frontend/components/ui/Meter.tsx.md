@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/Meter.tsx`
 
-Hairline bar filled to `percent`, in muted ink.
+Hairline bar filled to `percent`, at most to its end.
 
 ## Directory
 
@@ -15,7 +15,7 @@ Hairline bar filled to `percent`, in muted ink.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Meter`](#interface-Meter) | function | ×2 | ×2 | Hairline bar filled to `percent`, in muted ink. | `src/frontend/components/ui/Meter.tsx:2-6` |
+| [`Meter`](#interface-Meter) | function | ×2 | ×2 | Hairline bar filled to `percent`, at most to its end. | `src/frontend/components/ui/Meter.tsx:2-6` |
 
 <a id="interface-Meter"></a>
 
@@ -25,4 +25,4 @@ Hairline bar filled to `percent`, in muted ink.
 export function Meter({ percent }: { percent: number })
 ```
 
-Hairline bar filled to `percent`, in muted ink.
+Hairline bar filled to `percent`, at most to its end.

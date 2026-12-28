@@ -1,7 +1,5 @@
-// The full-screen view of what a phone session shows (`shown.tsx`): a widget, a file or the worktree's app preview.
-// - A widget shows its newest version, so an agent's edit updates it while open; its script errors go to the agent as on the desktop
-// - Untrusted pages stay in `HtmlFrame`; only a widget's sandboxed page and the preview open in a browser tab of their own
-// - Opening the app preview starts it, and it is kept while shown here (`useWorkspacePreview.ts`); going back leaves it to its idle stop
+// The full-screen view of what a phone session shows: a widget in its newest version, a file or the worktree's app
+// preview, which opening starts.
 "use client"
 
 import { useEffect, useRef, useState, type ReactNode } from "react"
@@ -58,7 +56,7 @@ function WidgetView({ threadId, widget: id, onClose }: ShownProps & { widget: st
   if (!widget) return <FullScreen title="Widget" onClose={onClose}><EmptyNote>This session shows no such widget</EmptyNote></FullScreen>
   return (
     <FullScreen title={widget.title} onClose={onClose} actions={<NewTabLink href={threadWidgetPageUrl(threadId, id)} />}>
-      {/* Losing a report only costs the agent the hint, the user sees the broken page either way */}
+      {/* A lost report only costs the agent a hint: the user sees the broken page either way */}
       <HtmlFrame html={widget.html} title={widget.title} isFilling onScriptError={(message) => void reportWidgetError(threadId, id, message).catch(() => {})} />
     </FullScreen>
   )

@@ -1,5 +1,3 @@
-// Tests of the shared read of the open asks: how many reads its views cause over a fake thread socket, and what they keep
-// showing.
 import { act, cleanup, renderHook } from "@testing-library/react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import type { Ask } from "@/lib/domain/decisions"

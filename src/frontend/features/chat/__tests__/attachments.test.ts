@@ -2,10 +2,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { applyReferenceReads, buildAttachedSend, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
+import { applyReferenceReads, buildAttachedSend, buildHiddenContent, composeUserMessage, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths, readReferences, type AttachReference } from "@/features/conversation/attachments"
 import { ApiError } from "@/lib/client"
 import type { Attachment, Message } from "@/lib/domain/types"
+
+// Shared with src/lib/assistant/tests/test_chat_tools.py: the backend takes these messages apart
+import attachedFilesCases from "./attachedFilesCases.json"
 
 vi.mock("@/lib/client/setup", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -15,9 +18,7 @@ vi.mock("@/lib/client/setup", async (importOriginal) => ({
 describe("normalizeAttachment", () => {
   it.each<{ name: string; stale: Omit<Attachment, "active">; chatId: string; slug: string | null; path: string }>([
     {
-      // Deliberately mismatched chat_id/slug: a branched or moved chat's stored
-      // path is the only reliable locator, so it must win over any (chatId,
-      // slug) reconstruction that would guess a different, nonexistent path.
+      // Deliberately mismatched chat_id and slug: a branched or moved chat's stored path must win over both
       name: "a persisted upload URL, keeping its path",
       stale: { name: "image.png", mime: "image/png", url: "http://127.0.0.1:8001/chat-histories/my-project/_uploads/chat-123/image.png" },
       chatId: "some-other-chat-id",
@@ -66,6 +67,15 @@ describe("normalizeAttachment", () => {
     expect(fresh.url).toBe(
       "https://gigachad-backend.tail8cc40f.ts.net/api/assets/attachment/project/my-project/chat/chat-123/image.png",
     )
+  })
+})
+
+describe("attached files of a message", () => {
+  it.each(attachedFilesCases)("are built as the backend reads them: $name", ({ attachments, text, block, message }) => {
+    const built = buildHiddenContent(attachments)
+
+    expect(built).toBe(block)
+    expect(composeUserMessage(text, built)).toBe(message)
   })
 })
 

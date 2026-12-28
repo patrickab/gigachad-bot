@@ -1,7 +1,4 @@
-"""`/api/files`: a chat's uploads: store one, parse several for attachment, delete one with what was derived from it.
-
-- Upload storage and naming are `lib.content.attachments.ChatUploads`; deletion releases references through `lib.content.references`
-"""
+"""Routes of a chat's uploads: store one, parse several for attachment, delete one with what was derived from it."""
 
 from typing import Annotated
 
@@ -17,7 +14,7 @@ from lib.storage.data_store import InvalidStorageKey
 
 router = APIRouter(prefix="/api/files", tags=["files"])
 
-# A filename that would leave the chat's upload prefix.
+# A filename that would leave the chat's uploads
 _INVALID_FILENAME = (InvalidStorageKey, 400, "Invalid filename")
 
 
@@ -56,7 +53,7 @@ def delete_single_file(
     assets: AssetStore = Depends(get_asset_store),
     references: References = Depends(get_references),
 ) -> dict[str, str]:
-    """Delete an upload, then its library PDF copy, extraction and annotations unless still used."""
+    """Delete an upload, and its library PDF, extraction and annotations unless something else uses them."""
     uploads = ChatUploads(assets, chat_id, slug)
     with http_errors(_INVALID_FILENAME):
         key = uploads.stored_key(filename)

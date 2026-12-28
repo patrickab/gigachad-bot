@@ -1,11 +1,7 @@
-// The `?open=` address parameter: which chat or workspace item a link asks the app to show at startup.
-// - The payload is base64url JSON; who writes links to a claimed app builds it (`factory/preview_seed.py`)
-// - A missing, empty or non-string required field opens nothing
-// - AppShell opens the target once and drops the parameter from the address
+// The `?open=` address parameter: which chat or workspace item a link asks the app to show at startup, as base64url JSON.
 import { threadItem, type WorkspaceItem } from "@/contexts/TabContext"
 import { factoryItem } from "@/features/factory/items"
 
-/** What `?open=` asks the shell to show at startup. */
 type DeepLinkTarget =
   | { kind: "chat"; historyFile: string }
   | { kind: "item"; item: WorkspaceItem }
@@ -47,7 +43,7 @@ function targetOf(payload: unknown): DeepLinkTarget | null {
   return item && { kind: "item", item }
 }
 
-/** Parse the `open` query parameter (base64url JSON); null when absent or malformed. */
+/** Null when the parameter is absent or malformed. */
 export function parseOpenParam(search: string): DeepLinkTarget | null {
   const encoded = new URLSearchParams(search).get(OPEN_PARAM)
   if (!encoded) return null
@@ -58,7 +54,7 @@ export function parseOpenParam(search: string): DeepLinkTarget | null {
   }
 }
 
-/** `url`'s path, query and hash without the `open` parameter. */
+/** The path, query and hash of `url` without the `open` parameter. */
 export function withoutOpenParam(url: URL): string {
   const params = new URLSearchParams(url.search)
   params.delete(OPEN_PARAM)

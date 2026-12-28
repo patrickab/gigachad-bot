@@ -16,7 +16,7 @@ Invariants:
 - The output format must stay byte for byte, because the repository map renders through it
 
 Facts:
-- Labels and descriptions with a line break are refused, as are empty path segments and repeated paths
+- Labels and descriptions with a line break are refused, as are empty path segments and repeated paths; a node with the empty path is the tree's root, needs a label and indents all others below it
 - An unknown subtree fails as `not_found`, everything else as `invalid`
 
 ## Directory
@@ -35,13 +35,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TreeNode`](#interface-TreeNode) | interface | ×3 | ×3 |  | `packages/memory-store/ts/render/tree.ts:12-19` |
-| [`renderTree`](#interface-renderTree) | function | ×3 | ×2 | One line per shown node, in the order of `nodes`; "" when no node is shown. | `packages/memory-store/ts/render/tree.ts:88-95` |
-| [`TreeRenderOptions`](#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:21-26` |
+| [`TreeNode`](#interface-TreeNode) | interface | ×3 | ×3 |  | `packages/memory-store/ts/render/tree.ts:7-13` |
+| [`renderTree`](#interface-renderTree) | function | ×3 | ×2 |  | `packages/memory-store/ts/render/tree.ts:81-89` |
+| [`TreeRenderOptions`](#interface-TreeRenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/render/tree.ts:15-20` |
 
 <a id="interface-TreeNode"></a>
 
-**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:12-19` · interface · ×3 files · ×3 uses
+**`TreeNode`** · `packages/memory-store/ts/render/tree.ts:7-13` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface TreeNode
@@ -49,17 +49,15 @@ export interface TreeNode
 
 <a id="interface-renderTree"></a>
 
-**`renderTree`** · `packages/memory-store/ts/render/tree.ts:88-95` · function · ×3 files · ×2 uses
+**`renderTree`** · `packages/memory-store/ts/render/tree.ts:81-89` · function · ×3 files · ×2 uses
 
 ```ts
 export function renderTree(nodes: readonly TreeNode[], options: TreeRenderOptions = {}): string
 ```
 
-One line per shown node, in the order of `nodes`; "" when no node is shown.
-
 <a id="interface-TreeRenderOptions"></a>
 
-**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:21-26` · interface · ×1 files · ×0 uses
+**`TreeRenderOptions`** · `packages/memory-store/ts/render/tree.ts:15-20` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface TreeRenderOptions

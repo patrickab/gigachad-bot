@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextUsageSuite`](#interface-registerContextUsageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextUsage.ts:24-121` |
+| [`registerContextUsageSuite`](#interface-registerContextUsageSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextUsage.ts:18-107` |
 
 <a id="interface-registerContextUsageSuite"></a>
 
-**`registerContextUsageSuite`** · `packages/harness-bridge/src/conformance/contextUsage.ts:24-121` · function · ×1 files · ×1 uses
+**`registerContextUsageSuite`** · `packages/harness-bridge/src/conformance/contextUsage.ts:18-107` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextUsageSuite(subject: ConformanceSubject): void

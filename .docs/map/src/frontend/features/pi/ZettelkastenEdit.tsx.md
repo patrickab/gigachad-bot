@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ZettelkastenEdit.tsx`
 
-The link below a file change in a Pi transcript whose file is a zettelkasten note: a new note is shown by its card…
+Adds a link to the note below a transcript's `edit` or `write` call that changed a zettelkasten note. Importing this…
 
 ## Directory
 
@@ -19,11 +19,11 @@ The link below a file change in a Pi transcript whose file is a zettelkasten not
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noteNameAt`](#interface-noteNameAt) | function | ×0 | ×0 | The name of the note at `path`, null for any other file. | `src/frontend/features/pi/ZettelkastenEdit.tsx:12-14` |
+| [`noteNameAt`](#interface-noteNameAt) | function | ×0 | ×0 | The name of the note at `path`, null for any other file. | `src/frontend/features/pi/ZettelkastenEdit.tsx:13-15` |
 
 <a id="interface-noteNameAt"></a>
 
-**`noteNameAt`** · `src/frontend/features/pi/ZettelkastenEdit.tsx:12-14` · function · ×0 files · ×0 uses
+**`noteNameAt`** · `src/frontend/features/pi/ZettelkastenEdit.tsx:13-15` · function · ×0 files · ×0 uses
 
 ```tsx
 export function noteNameAt(path: unknown): string | null

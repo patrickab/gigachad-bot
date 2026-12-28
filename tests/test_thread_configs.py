@@ -1,5 +1,3 @@
-"""Each thread's config record (contract thread-config) through the routes, with engine and resolve faked."""
-
 from pathlib import Path
 from typing import Any
 from uuid import UUID

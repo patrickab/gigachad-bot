@@ -1,5 +1,3 @@
-"""The backend app answers only to host names it knows, on the real app: a DNS rebinding page forges the identity headers."""
-
 from collections.abc import Iterator
 from contextlib import contextmanager
 from pathlib import Path
@@ -15,8 +13,8 @@ from backend.routes import terminal
 from backend.routes.deps import get_file_roots
 from tests.support.file_roots import mounted_roots
 from tests.support.reimported_server import reimport_server_fixture  # noqa: F401
+from tests.support.server_lifespan import running_jobs_fixture  # noqa: F401
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
-from tests.test_server_lifespan import sweep_calls  # noqa: F401
 
 LOGIN = "owner@example.test"
 FORGED = {"Tailscale-User-Login": LOGIN, CAPABILITIES_HEADER: f'{{"{HOST_CAPABILITY}": [{{}}]}}'}
@@ -39,7 +37,7 @@ def machine_file(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Path:
 
 @pytest.fixture
 def signed_in(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
-    """The logins the app resolved. Host folders are read from an empty home."""
+    """The logins the app resolved; the home folder is empty."""
     logins: list[str] = []
 
     def resolve_user(_pool: object, login: str, _device_id: object) -> object:
@@ -53,15 +51,13 @@ def signed_in(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> list[str]:
 
 
 @pytest.fixture
-def started_app(machine_file, signed_in, sweep_calls, monkeypatch):  # noqa: F811
-    """Start the real app, its background work replaced, for a client that sends the forged headers.
-
-    The override comes after the start: with one set, FastAPI analyses every dependency of the app again while it starts.
-    """
+def started_app(machine_file, signed_in, running_jobs, monkeypatch):
+    """Start the real app, its background work replaced, for a client that forges the identity headers."""
 
     @contextmanager
     def start() -> Iterator[TestClient]:
         with TestClient(server.app, headers=FORGED) as client:
+            # After the start: with an override set, FastAPI analyses every dependency again while the app starts
             monkeypatch.setitem(server.app.dependency_overrides, get_file_roots, mounted_roots)
             yield client
 

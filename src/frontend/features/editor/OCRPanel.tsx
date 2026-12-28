@@ -1,5 +1,5 @@
-// The LaTeX OCR panel: an image's streamed LaTeX (useOcrStream.ts) to edit, its preview and an AI edit chat (EditorSidebar.tsx).
-// - The image is seeded from the prop once; Alt+R clears it and waits for a pasted one
+// The LaTeX OCR panel: the text recognised in an image, to edit with its preview and an AI chat, then confirm.
+// Alt+R clears it and waits for a pasted image.
 "use client"
 
 import { useRef, useState, useCallback } from "react"
@@ -8,53 +8,55 @@ import { DEVICE_SETTINGS, useDeviceSetting } from "@/lib/settings/deviceSettings
 import { motion, AnimatePresence } from "framer-motion"
 import { X, Check, ChevronLeft, ChevronRight } from "lucide-react"
 import { LaTeXMarkdown } from "@/components/content/LaTeXMarkdown"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { AssistedConsoleEditor } from "./AssistedConsoleEditor"
 import { EditorSidebar } from "./EditorSidebar"
 import { useOcrStream } from "./useOcrStream"
 import { useEventListener } from "@/hooks/useEventListener"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { blobToDataUrl, isModKey } from "@/lib/utils"
+import { blobToDataUrl, errorMessage, isModKey } from "@/lib/utils"
 
 interface OCRPanelProps {
   image: string
   model: string
-  /** Called once with the final text. The panel stops streaming only when the parent unmounts it, so unmount it here. */
   onComplete: (output: string) => void
   onClose: () => void
 }
 
 export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
-  // The image lives in state (seeded from the prop) so the panel can be reset
-  // in place: Alt+R clears everything and waits for a newly pasted image.
   const [img, setImg] = useState<string | null>(image)
-  const { output, setOutput, streaming: isStreaming } = useOcrStream(img, model)
+  const { output, setOutput, streaming: isStreaming, error: recognitionError, stop: stopRecognition } = useOcrStream(img, model)
+  const [pasteError, setPasteError] = useState<string | null>(null)
+  const hasText = output.trim() !== ""
+  const recognitionFailure = hasText ? "Text recognition failed, the text may be incomplete" : "Text recognition failed"
+  const shownError = recognitionError === null ? pasteError : `${recognitionFailure}: ${recognitionError}`
   const [sidebarOpen, setSidebarOpen] = useState(false)
   const [sidebarWidth, setSidebarWidth] = useDeviceSetting(DEVICE_SETTINGS.ocrSidebarWidth)
-  // Set once confirmed so a second confirm cannot call onComplete again
   const confirmedRef = useRef(false)
 
-  // Clearing the image aborts its stream through the hook's effect cleanup
   const reset = () => {
     setImg(null)
     setOutput("")
+    setPasteError(null)
   }
 
   const isOwnKeyTarget = useIsOwnKeyTarget()
-  // While awaiting a new image, a pasted image restarts OCR
   useEventListener("window", "paste", (e) => {
     const item = [...(e.clipboardData?.items ?? [])].find((i) => i.type.startsWith("image/"))
     const blob = item?.getAsFile()
     if (!blob || !isOwnKeyTarget(e.target)) return
     e.preventDefault()
-    blobToDataUrl(blob).then(setImg).catch(() => {})
+    setPasteError(null)
+    blobToDataUrl(blob).then(setImg).catch((cause) => setPasteError(`Could not read the pasted image: ${errorMessage(cause, "unknown reason")}`))
   }, { active: !img })
 
-  // Guard against double confirm (key repeat, click plus shortcut)
+  // The ref holds off a second confirm (key repeat, click plus shortcut)
   const doConfirm = useCallback(() => {
-    if (confirmedRef.current) return
+    if (confirmedRef.current || !hasText) return
     confirmedRef.current = true
+    stopRecognition()
     onComplete(output)
-  }, [output, onComplete])
+  }, [output, hasText, onComplete, stopRecognition])
 
   useEventListener("document", "keydown", (e) => {
     if (!isOwnKeyTarget(e.target)) return
@@ -101,7 +103,7 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
             </button>
             <button
               onClick={doConfirm}
-              disabled={!output}
+              disabled={!hasText}
               className="button-primary flex items-center gap-1.5 rounded-md px-3 py-1.5 text-xs font-medium disabled:opacity-40 transition-colors"
             >
               <Check className="h-3 w-3" />
@@ -122,6 +124,9 @@ export function OCRPanel({ image, model, onComplete, onClose }: OCRPanelProps) {
               <div className="px-3 py-1.5 border-b border-divider/30 text-[10px] text-ink-faint font-medium uppercase tracking-wider">
                 Console
               </div>
+              <ErrorText className="max-h-24 shrink-0 overflow-y-auto break-words border-b border-divider/30 px-3 py-1.5">
+                {shownError}
+              </ErrorText>
               {/* Remounting when the image is cleared (Alt+R) drops any open inline edit */}
               <AssistedConsoleEditor key={img === null ? "awaiting-image" : "image"} value={output} onChange={setOutput} language="latex" model={model} />
             </div>

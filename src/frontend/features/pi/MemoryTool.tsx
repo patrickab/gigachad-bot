@@ -1,5 +1,5 @@
-// The rows of the memory tools in a Pi transcript: a one-line summary of the call; opened, its ops and its result.
-// Registers one renderer per memory tool name, also under its MCP prefix; arguments it cannot read get the default row.
+// The transcript's rows of the memory tools' calls: a one-line summary; opened, the changes and the result.
+// Importing this module registers them.
 "use client"
 
 import { Brain } from "lucide-react"
@@ -10,7 +10,6 @@ import { ToolRowFrame } from "@/features/conversation/tools/ToolRowFrame"
 import { ResultDisclosure, RowDetails } from "./FactoryTool"
 import { registerToolRenderer } from "./renderers"
 
-/** An `apply_memory_ops` call's ops, one line each: marker, id or path, text. */
 export function MemoryOpLines({ ops }: { ops: MemoryOpLine[] }) {
   return (
     <ul className="m-0 grid list-none grid-cols-[auto_auto_minmax(0,1fr)] gap-x-2 p-0 text-ink-muted">

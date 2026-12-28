@@ -34,27 +34,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionButton`](#interface-SessionButton) | function | ×1 | ×1 | A link to a Pi session: quiet until its row is hovered or it has focus. | `src/frontend/features/factory/WaveOutcome.tsx:12-23` |
-| [`WaveOutcome`](#interface-WaveOutcome) | function | ×1 | ×1 | What happened to a wave as a whole, below its tasks: its reviews newest first (the newest one's findings open, a link… | `src/frontend/features/factory/WaveOutcome.tsx:40-78` |
+| [`SessionButton`](#interface-SessionButton) | function | ×1 | ×1 | Shows once its row, a `group`, is hovered or it has focus. | `src/frontend/features/factory/WaveOutcome.tsx:11-22` |
+| [`WaveOutcome`](#interface-WaveOutcome) | function | ×1 | ×1 | The wave's reviews, newest first, its failed gate runs and the merged commit range; nothing while there is none of them. | `src/frontend/features/factory/WaveOutcome.tsx:33-71` |
 
 <a id="interface-SessionButton"></a>
 
-**`SessionButton`** · `src/frontend/features/factory/WaveOutcome.tsx:12-23` · function · ×1 files · ×1 uses
+**`SessionButton`** · `src/frontend/features/factory/WaveOutcome.tsx:11-22` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SessionButton({ label, sessionId, onOpenSession }: { label: string; sessionId: string; onOpenSession: (sessionId: string) => void })
 ```
 
-A link to a Pi session: quiet until its row is hovered or it has focus.
+Shows once its row, a `group`, is hovered or it has focus.
 
 <a id="interface-WaveOutcome"></a>
 
-**`WaveOutcome`** · `src/frontend/features/factory/WaveOutcome.tsx:40-78` · function · ×1 files · ×1 uses
+**`WaveOutcome`** · `src/frontend/features/factory/WaveOutcome.tsx:33-71` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveOutcome({ wave, onOpenSession }: { wave: Pick<FactoryWave, "reviews" | "gates" | "merge">; onOpenSession: (sessionId: string) => void })
 ```
 
-What happened to a wave as a whole, below its tasks: its reviews newest first (the newest one's findings open, a link
-to the reviewer's session when its id is known), the gate runs that failed, the commit range that reached the target.
-Nothing when none of them happened yet.
+The wave's reviews, newest first, its failed gate runs and the merged commit range; nothing while there is none of them.

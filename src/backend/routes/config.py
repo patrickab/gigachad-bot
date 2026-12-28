@@ -1,13 +1,7 @@
-"""`/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings.
-
-- The model defaults come from `ModelProviderStore.load_defaults`, which always holds exactly `MODEL_DEFAULT_KEYS`
-- Settings answer only what the user set (`lib.storage.user_settings`); `PATCH` sets the fields it names, null resets one
-- `/api/settings/sync` is called by the user's other hosts (`lib.machine_sync.settings_sync`), Serve names the
-  login their machine belongs to
-"""
+"""`/api/config`: the login's model defaults and host-only capabilities. `/api/settings`: the user's settings."""
 
 from fastapi import APIRouter, Depends
-from pydantic import BaseModel, ConfigDict
+from pydantic import BaseModel
 
 from backend.identity import RequestIdentity, get_request_identity
 from lib.host_programs.neovim_session import is_neovim_installed
@@ -22,21 +16,14 @@ router = APIRouter(prefix="/api", tags=["config"])
 
 
 class BackendConfig(BaseModel):
-    """The stored model defaults and what this login may use.
+    """The stored model defaults and what this login may use."""
 
-    The store always holds every model default; the empty defaults only serve stub stores in tests,
-    so the schema still lists the model defaults as required.
-    """
-
-    model_config = ConfigDict(json_schema_mode_override="serialization", json_schema_serialization_defaults_required=True)
-
-    small_model: str = ""
-    vision_model: str = ""
+    small_model: str
+    vision_model: str
     host_access: bool
     neovim_available: bool
 
 
-# Sync handler: FastAPI runs it in its threadpool, so the store read never stalls the event loop.
 @router.get("/config", response_model=BackendConfig)
 def get_config(
     store: ModelProviderStore = Depends(get_model_provider_store),
@@ -51,11 +38,13 @@ def get_config(
 
 @router.get("/settings", response_model=UserSettings, response_model_exclude_none=True)
 def get_settings(store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings:
+    """Only the settings the user has set."""
     return store.load()
 
 
 @router.patch("/settings", response_model=UserSettings, response_model_exclude_none=True)
 def update_settings(changes: UserSettings, store: UserSettingsStore = Depends(get_user_settings)) -> UserSettings:
+    """Set the settings `changes` names; null resets one."""
     return store.update(changes)
 
 

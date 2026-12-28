@@ -1,14 +1,37 @@
+// Loads the value of a changing key.
 "use client"
 
 import { useCallback, useState } from "react"
 import { useLoadWhile } from "./useLoadWhile"
 
-/** What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
- *  `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`. */
-export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown } {
-  const [held, setHeld] = useState<{ key: K | null; load: (key: K) => Promise<T>; value?: T; error: unknown } | null>(null)
-  // Each read carries its own key and load, so an answer delivered just after they changed never passes for the next read's.
-  const bound = useCallback(() => load(key as K).then((value) => ({ key, load, value, error: null }), (error: unknown) => ({ key, load, error })), [key, load])
-  useLoadWhile(key !== null, bound, setHeld)
-  return held !== null && Object.is(held.key, key) && held.load === load ? { value: held.value, error: held.error } : { value: undefined, error: null }
+interface LoadedValue<T> {
+  /** Undefined while it loads, after a failure and for a null key. */
+  value: T | undefined
+  /** Why the current read failed, else null. */
+  error: unknown
+  /** Read again; until then `value` is undefined, as for a new key. */
+  reload: () => void
+}
+
+interface SettledRead<K, T> {
+  key: K | null
+  load: (key: K) => Promise<T>
+  readNumber: number
+  value?: T
+  error: unknown
+}
+
+/** What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. */
+export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T> {
+  const [settled, setSettled] = useState<SettledRead<K, T> | null>(null)
+  const [readNumber, setReadNumber] = useState(0)
+  const reload = useCallback(() => setReadNumber((previous) => previous + 1), [])
+  // Each read carries what it was started for: an answer delivered just after a change must not pass for the next read's
+  const read = useCallback((): Promise<SettledRead<K, T>> => load(key as K).then(
+    (value) => ({ key, load, readNumber, value, error: null }),
+    (error: unknown) => ({ key, load, readNumber, error }),
+  ), [key, load, readNumber])
+  useLoadWhile(key !== null, read, setSettled)
+  const isCurrent = settled !== null && Object.is(settled.key, key) && settled.load === load && settled.readNumber === readNumber
+  return isCurrent ? { value: settled.value, error: settled.error, reload } : { value: undefined, error: null, reload }
 }

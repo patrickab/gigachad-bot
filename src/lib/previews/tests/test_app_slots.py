@@ -1,12 +1,5 @@
-"""App slots: one warm app serves one claimant's worktree after the other.
-
-- The app is a server that reads `page.txt` per request (hot reload) and one that reads `api.txt` at its start
-- State goes to a scratch `XDG_STATE_HOME`, ports are free ones; no database
-- The machine file of a memory test differs from the defaults so far that these would give another outcome
-- Only the test that freezes an app runs its processes in a systemd slice, the others start them directly
-"""
-
 from collections.abc import Callable
+import fcntl
 import os
 from pathlib import Path
 import shutil
@@ -28,6 +21,7 @@ from tests.support.processes import SERVE, file_server, free_ports, requires_pro
 
 pytestmark = requires_proc
 
+# Unlike the web process, which reads `page.txt` for each request, this one reads `api.txt` once at its start.
 API = f"""{SERVE}
 text = open("api.txt", "rb").read()
 if text.startswith(b"broken"): sys.exit("api.txt is broken")
@@ -55,6 +49,7 @@ SECTION: dict[str, Any] = {
 }
 
 find_user_manager = app_slots._manager_environment
+ask_whether_machine_is_scarce = app_slots.is_machine_scarce
 
 
 @pytest.fixture(autouse=True)
@@ -63,7 +58,7 @@ def slots(tmp_path, monkeypatch):
     monkeypatch.setattr(app_slots, "_manager_environment", dict)
     monkeypatch.setattr(app_slots, "_available_memory_mb", lambda: 10**6)
     monkeypatch.setattr(app_slots, "_cpu_wait_percent", lambda: 0.0)
-    monkeypatch.setattr(app_slots, "_load", lambda: 0.0)
+    monkeypatch.setattr(app_slots, "is_machine_scarce", lambda: False)
     monkeypatch.setattr(app_slots, "SHORTAGE_WAIT_SECONDS", 0.0)
     monkeypatch.setattr(app_slots, "POLL_SECONDS", 0.02)
     monkeypatch.setattr(app_slots, "PORT_RESERVE", 0)
@@ -83,7 +78,7 @@ def set_machine(tmp_path, monkeypatch) -> Callable[..., None]:
 
 @pytest.fixture
 def worktrees(tmp_path) -> tuple[Path, Path]:
-    """Two worktrees of one repository, `page.txt` naming each."""
+    """Two worktrees of one repository, each named by its `page.txt`."""
     repo = tmp_path / "repo"
     git(tmp_path, "init", "-q", "-b", "main", str(repo))
     files = {"factory.yaml": yaml.safe_dump({"preview": SECTION}), "page.txt": "base", "api.txt": "api", "packages.lock": "1"}
@@ -297,16 +292,13 @@ def test_an_idle_app_is_frozen_compressed_when_memory_is_short_and_wakes_for_the
     assert (_page(second.url), _pids()["web"]) == ("b", web)
 
 
-@pytest.mark.parametrize(("probe", "value"), [("_available_memory_mb", 19_000), ("_load", 8.1)])
-def test_a_scarce_machine_ends_apps_unused_for_5_minutes_but_never_one_in_use(
-    worktrees, monkeypatch, set_machine, probe, value,
-):
+def test_a_scarce_machine_ends_apps_unused_for_5_minutes_but_never_one_in_use(worktrees, monkeypatch, set_machine):
+    monkeypatch.setattr(app_slots, "is_machine_scarce", ask_whether_machine_is_scarce)
     a, _ = worktrees
-    set_machine(appStopBelowMb=18_000, cores=9)
+    set_machine(appStopBelowMb=0, cores=10**6)
     first = claim("main", "agent-a", a)
     _age(301)
-    set_machine(appStopBelowMb=20_000, cores=8)
-    monkeypatch.setattr(app_slots, probe, lambda: value)
+    set_machine(appStopBelowMb=10**9)  # more memory than any machine has
     assert maintain() == {}
     release("agent-a")
     assert maintain() == {}
@@ -406,7 +398,7 @@ def test_a_malformed_links_file_is_refused_by_name(worktrees, links):
 
 @pytest.fixture
 def in_background(slots):
-    """Runs a call in a thread: the thread and the errors it ended with. No call outlives the test's own state folder."""
+    """Runs a call in a thread: the thread and the errors it ended with. No call outlives the test."""
     threads = []
 
     def start(call) -> tuple[threading.Thread, list[str]]:
@@ -487,6 +479,22 @@ def test_a_released_claim_that_was_still_installing_is_freed_later(worktrees):
     first = claim("main", "agent-a", a)
     app_slots._released_mark("agent-a").touch()  # what a release leaves that was cut off waiting for the slot
     assert maintain() == {first.slot: "released"}
+
+
+def test_a_slot_whose_lock_file_an_older_release_holds_is_left_alone(worktrees, in_background):
+    a, _ = worktrees
+    slot = claim("main", "agent-a", a).slot
+    release("agent-a")
+    _age(1801)
+    with (app_slots.state_root() / f"{slot}.lock").open("w") as lock:
+        fcntl.flock(lock, fcntl.LOCK_EX)
+        assert maintain() == {}
+        removal, _ = in_background(lambda: remove(slot))
+        removal.join(0.5)
+        assert removal.is_alive()
+        assert [state.task_id for state in app_slots._states()] == [slot]
+    removal.join(10)
+    assert app_slots._states() == []
 
 
 def test_a_claim_is_not_given_away_while_its_refresh_runs(worktrees, tmp_path, in_background):

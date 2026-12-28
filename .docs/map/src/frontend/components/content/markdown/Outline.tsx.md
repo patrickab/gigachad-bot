@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Outline`](#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:30-57` |
+| [`Outline`](#interface-Outline) | function | ×2 | ×2 |  | `src/frontend/components/content/markdown/Outline.tsx:28-55` |
 
 <a id="interface-Outline"></a>
 
-**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:30-57` · function · ×2 files · ×2 uses
+**`Outline`** · `src/frontend/components/content/markdown/Outline.tsx:28-55` · function · ×2 files · ×2 uses
 
 ```tsx
 export function Outline({ root }: { root: RefObject<HTMLDivElement | null> })

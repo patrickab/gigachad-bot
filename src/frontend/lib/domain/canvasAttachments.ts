@@ -1,4 +1,4 @@
-// How each kind of window on a canvas differs in title, size, resizing and renaming; a new kind of `canvasDocument` needs a row here.
+// How each kind of window on a canvas differs in title, size, resizing and renaming.
 import { CANVAS_ASPECT, FALLBACK_ASPECT, type AttachmentKind, type CanvasAttachment } from "./canvasDocument"
 
 const GRAPH_SIZE = { width: 720, height: 480 }
@@ -15,11 +15,10 @@ interface AttachmentTraits {
   renamesFile: boolean
 }
 
-/** Everything that differs between attachment kinds, in one place. */
 export const attachmentTraits: Record<AttachmentKind, AttachmentTraits> = {
   pdf: { name: "PDF", namedAfterFile: true, fixedHeight: false, defaultSize: { width: 500, aspect: FALLBACK_ASPECT }, renamesFile: true },
   canvas: { name: "Canvas", namedAfterFile: true, fixedHeight: false, defaultSize: { width: 600, aspect: CANVAS_ASPECT }, renamesFile: true },
-  // Architecture sources have no rename, so renaming an architecture window only retitles the window.
+  // Architecture sources cannot be renamed
   "architecture-graph": { name: "Architecture", namedAfterFile: false, fixedHeight: true, defaultSize: GRAPH_SIZE, renamesFile: false },
   document: { name: "Document", namedAfterFile: true, fixedHeight: true, defaultSize: GRAPH_SIZE, renamesFile: true },
 }

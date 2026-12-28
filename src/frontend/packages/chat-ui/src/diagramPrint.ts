@@ -1,9 +1,4 @@
-/**
- * Draws a mermaid or markmap fence once more for paper: as SVG text in the light theme's colors on white, whatever theme is active.
- *
- * - The backend prints it as PDF (`lib/assistant/plot_image.py`), in a page that has the app's font and KaTeX's stylesheet but runs no script
- * - The picture is drawn at natural size, a mind map with every branch open
- */
+// Draws a mermaid or markmap fence for paper: as SVG text in the light theme's colors on white, whatever theme is active.
 import { loadMarkmap, mapBounds, MARKMAP_COLOR_ROLES } from "./MarkmapDiagram.tsx"
 import { enqueueMermaidRender, naturalSize } from "./MermaidDiagram.tsx"
 import { paperColor } from "./themeColors.ts"
@@ -15,7 +10,7 @@ export interface PrintedDiagram {
   height: number
 }
 
-/** The drawing of `fence`, a whole Markdown fence. Rejects when it is no diagram or cannot be drawn. */
+/** Draws a whole Markdown fence, a mind map with every branch open. Rejects when it is no diagram or cannot be drawn. */
 export async function drawDiagramForPrint(fence: string): Promise<PrintedDiagram> {
   const [, language, code] = /^`{3,}(mermaid|markmap)[^\n]*\n([\s\S]*?)\n?`{3,}\s*$/.exec(fence) ?? []
   if (!language) throw new Error("This file holds no diagram")

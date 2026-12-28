@@ -1,20 +1,13 @@
-// Prepares workbench files on disk, asking the backend once per item across double effects and remounts.
+// Prepares a workbench file on disk before it opens, asking the backend once per item.
 "use client"
 
 import { useEffect, useEffectEvent, useState } from "react"
 import { prepareWorkbench, type PreparedWorkbench } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
-/**
- * Prepare calls by requested path, in flight or done, so double effects and remounts ask the backend once per item.
- *
- * - A failure is dropped, so a retry asks again
- * - A moved document's disk path counts as prepared too
- * - A stored key stays until a mounted item takes its move, so a move whose item went away is not lost
- */
+// Kept across double effects and remounts. A moved document's stored key stays until a mounted item takes the move, so it is not lost
 const preparing = new Map<string, Promise<PreparedWorkbench>>()
 
-/** The one prepare call for `path`. */
 function prepareOnce(path: string): Promise<PreparedWorkbench> {
   const known = preparing.get(path)
   if (known) return known
@@ -28,13 +21,8 @@ function prepareOnce(path: string): Promise<PreparedWorkbench> {
 }
 
 /**
- * Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to `onMoved`.
- *
- * - `ready` is false until the backend answers
- * - The path `onMoved` hands back counts as prepared, so the item's new path does not prepare again
- * - A renamed file stays prepared: its item keeps the path it was opened under as `sessionKey`, and `path` is its current path
- * - Another file of the same session (`sessionKey`, a LaTeX project's buffer switch) stays prepared too, whatever path the session was prepared under
- * - `error` says why preparing `path` failed, `retry` asks again. Another path clears it
+ * A stored document moves to disk, its new path goes to `onMoved`.
+ * Other paths of the same `sessionKey`, a rename or a LaTeX buffer switch, stay ready.
  */
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string) {
   const [prepared, setPrepared] = useState<{ path: string; session: string } | null>(null)

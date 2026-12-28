@@ -58,100 +58,100 @@ The page runs in two forms: served live by repo-map, or exported as a static cop
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`$`](client/dom.ts.md#interface-$) | function | ×1 | ×17 | The element `selector` names; the page template guarantees it exists. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` |
-| [`ExplorerApp`](client/app.ts.md#interface-ExplorerApp) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:60-74` |
-| [`ExplorerEvent`](client/app.ts.md#interface-ExplorerEvent) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:45-58` |
-| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` |
-| [`errorMessage`](client/dom.ts.md#interface-errorMessage) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:18-20` |
-| [`insertHtml`](client/dom.ts.md#interface-insertHtml) | function | ×1 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:13-16` |
-| [`loadSummary`](client/data.ts.md#interface-loadSummary) | function | ×1 | ×1 | What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` |
-| [`mountCanvas`](client/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` |
-| [`mountPalette`](client/palette.ts.md#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:47-54` |
-| [`mountShell`](client/shell.ts.md#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:23-30` |
-| [`mountSidebar`](client/sidebar.ts.md#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:45-62` |
-| [`mountWiki`](client/wiki.ts.md#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:44-55` |
-| [`staticDocument`](client/data.ts.md#interface-staticDocument) | constant | ×1 | ×3 | The static copy's document; undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` |
+| [`$`](client/dom.ts.md#interface-$) | function | ×1 | ×15 | Only for elements that are sure to exist: a missing one is not reported. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` |
+| [`ExplorerApp`](client/app.ts.md#interface-ExplorerApp) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:42-55` |
+| [`ExplorerEvent`](client/app.ts.md#interface-ExplorerEvent) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:30-40` |
+| [`createExplorerApp`](client/app.ts.md#interface-createExplorerApp) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/app.ts:101-225` |
+| [`errorMessage`](client/dom.ts.md#interface-errorMessage) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:14-16` |
+| [`insertHtml`](client/dom.ts.md#interface-insertHtml) | function | ×1 | ×6 | The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before. | `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` |
+| [`loadSummary`](client/data.ts.md#interface-loadSummary) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` |
+| [`mountCanvas`](client/canvas.ts.md#interface-mountCanvas) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` |
+| [`mountPalette`](client/palette.ts.md#interface-mountPalette) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` |
+| [`mountShell`](client/shell.ts.md#interface-mountShell) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/shell.ts:10-17` |
+| [`mountSidebar`](client/sidebar.ts.md#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` |
+| [`mountWiki`](client/wiki.ts.md#interface-mountWiki) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:30-41` |
+| [`staticDocument`](client/data.ts.md#interface-staticDocument) | constant | ×1 | ×3 | Undefined on the served page. | `packages/memory-store/ts/repo_map/visualize/client/data.ts:8` |
 
-**`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-11` · function · ×1 files · ×17 uses
+**`$`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:4-6` · function · ×1 files · ×15 uses
 
 ```ts
 export function $(selector: string, root: ParentNode = document): HTMLElement
 ```
 
-The element `selector` names; the page template guarantees it exists.
+Only for elements that are sure to exist: a missing one is not reported.
 
-**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:60-74` · interface · ×1 files · ×1 uses
+**`ExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:42-55` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ExplorerApp
 ```
 
-**`ExplorerEvent`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:45-58` · type · ×1 files · ×1 uses
+**`ExplorerEvent`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:30-40` · type · ×1 files · ×1 uses
 
 ```ts
 export type ExplorerEvent
 ```
 
-**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:126-250` · function · ×1 files · ×1 uses
+**`createExplorerApp`** · `packages/memory-store/ts/repo_map/visualize/client/app.ts:101-225` · function · ×1 files · ×1 uses
 
 ```ts
 export function createExplorerApp(): ExplorerApp
 ```
 
-**`errorMessage`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:18-20` · function · ×1 files · ×1 uses
+**`errorMessage`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:14-16` · function · ×1 files · ×1 uses
 
 ```ts
 export function errorMessage(error: unknown): string
 ```
 
-**`insertHtml`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:13-16` · function · ×1 files · ×6 uses
+**`insertHtml`** · `packages/memory-store/ts/repo_map/visualize/client/dom.ts:9-12` · function · ×1 files · ×6 uses
 
 ```ts
 export function insertHtml(element: HTMLElement, html: string): void
 ```
 
-**`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:61-70` · function · ×1 files · ×1 uses
+The one place HTML reaches the DOM: every string in `html` must be escaped, and markdown sanitised, before.
+
+**`loadSummary`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:52-61` · function · ×1 files · ×1 uses
 
 ```ts
 export async function loadSummary(repository: string): Promise<RepositorySummary>
 ```
 
-What the start page shows of a repository: the server's summary, in a static copy that of the embedded graph.
-
-**`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:229-260` · function · ×1 files · ×1 uses
+**`mountCanvas`** · `packages/memory-store/ts/repo_map/visualize/client/canvas.ts:193-224` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountCanvas(canvasRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
-**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:47-54` · function · ×1 files · ×1 uses
+**`mountPalette`** · `packages/memory-store/ts/repo_map/visualize/client/palette.ts:34-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountPalette(paletteRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
-**`mountShell`** · `packages/memory-store/ts/repo_map/visualize/client/shell.ts:23-30` · function · ×1 files · ×1 uses
+**`mountShell`** · `packages/memory-store/ts/repo_map/visualize/client/shell.ts:10-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountShell(app: ExplorerApp): void
 ```
 
-**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:45-62` · function · ×1 files · ×1 uses
+**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountSidebar(sidebarRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
-**`mountWiki`** · `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:44-55` · function · ×1 files · ×1 uses
+**`mountWiki`** · `packages/memory-store/ts/repo_map/visualize/client/wiki.ts:30-41` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountWiki(wikiRegion: HTMLElement, explorerApp: ExplorerApp): void
 ```
 
-**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:14` · constant · ×1 files · ×3 uses
+**`staticDocument`** · `packages/memory-store/ts/repo_map/visualize/client/data.ts:8` · constant · ×1 files · ×3 uses
 
 ```ts
 export const staticDocument: StaticDocument | undefined
 ```
 
-The static copy's document; undefined on the served page.
+Undefined on the served page.

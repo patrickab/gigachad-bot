@@ -1,5 +1,3 @@
-"""`lib.factory_client.factory_task_code` locates a task's code from the repo's refs, reading only the worktree holding its branch."""
-
 from dataclasses import replace
 from pathlib import Path
 import subprocess
@@ -26,13 +24,12 @@ def _commit(directory: Path, message: str, files: dict[str, str]) -> str:
 
 @pytest.fixture
 def worktree(tmp_path) -> Path:
-    """The folder `task` has its branch checked out in."""
     return tmp_path / "worktree"
 
 
 @pytest.fixture
 def task(tmp_path, worktree) -> FactoryTaskRef:
-    """A repo on `main`, task branch `task` in a linked worktree with one commit, an edit and an untracked file."""
+    """A task whose worktree holds one commit, an edit and an untracked file."""
     repo = tmp_path / "repo"
     repo.mkdir()
     _git(repo, "init", "-q", "-b", "main")
@@ -168,7 +165,6 @@ def test_missing_code_or_target_is_unavailable(task, worktree, gone):
 
 
 def test_a_worktree_on_a_branch_without_a_commit_is_unavailable(task, worktree):
-    """The worktree stands on the task branch, but its ref is gone: no raw git error, unavailable."""
     _git(worktree, "update-ref", "-d", "refs/heads/task")
 
     with pytest.raises(TaskCodeUnavailable):

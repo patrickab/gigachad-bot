@@ -1,22 +1,22 @@
 # `src/frontend/lib/client/http/streaming.ts`
 
-Decodes the chat reply stream and folds its text and tool calls into the assistant message being shown.
+Decodes the chat reply stream and keeps the tool calls of the assistant message in step with it.
 
 Consumes:
 - The event names and JSON payloads of the backend's chat stream
 
 Provides:
-- Decoded events, the folding of text and tool calls into a message, and closing tool calls the turn left open
+- Decoded events, the folding of tool calls, their progress and results into a message, and closing tool calls the turn left open
 
 Invariants:
 - Once a turn ends for any reason, running tool calls have to be settled as errors, or a saved chat reloads with a spinner
 
 Facts:
-- An error event is only decoded here: its text has to end open reasoning first, and the data layer may not import the code that knows the reasoning tags, so the chat turn appends it
+- Text, usage, error and the end of the stream are only decoded here: the caller handles them
+- An error's text has to end open reasoning first, and the data layer may not import the code that knows the reasoning tags, so the chat turn appends it
 - The message is changed in place; the chat store publishes the copy
 - Unknown event names are ignored, so the backend can add events, while malformed JSON throws and fails the turn
-- A result for an unknown call id is dropped
-- Usage and the end of the stream are left to the caller
+- Progress or a result for an unknown call id is dropped
 
 ## Directory
 
@@ -35,38 +35,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`applyChatStreamEvent`](#interface-applyChatStreamEvent) | function | ×1 | ×1 | Mutates `msg` in place; the chat store publishes the copy. | `src/frontend/lib/client/http/streaming.ts:70-85` |
-| [`decodeChatStreamEvent`](#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a skipped event. | `src/frontend/lib/client/http/streaming.ts:17-36` |
-| [`settleRunningToolCalls`](#interface-settleRunningToolCalls) | function | ×1 | ×1 | Terminal sweep for tool records the turn never resolved (abort, transport failure, SSE error or stream end). Marked… | `src/frontend/lib/client/http/streaming.ts:90-108` |
+| [`applyToolCallEvent`](#interface-applyToolCallEvent) | function | ×1 | ×1 | Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped. | `src/frontend/lib/client/http/streaming.ts:63-75` |
+| [`decodeChatStreamEvent`](#interface-decodeChatStreamEvent) | function | ×1 | ×1 | Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON. | `src/frontend/lib/client/http/streaming.ts:18-37` |
+| [`settleRunningToolCalls`](#interface-settleRunningToolCalls) | function | ×1 | ×1 | Ends the tool calls of `msg` that still run as failed with `reason`, in place. | `src/frontend/lib/client/http/streaming.ts:78-96` |
 
-<a id="interface-applyChatStreamEvent"></a>
+<a id="interface-applyToolCallEvent"></a>
 
-**`applyChatStreamEvent`** · `src/frontend/lib/client/http/streaming.ts:70-85` · function · ×1 files · ×1 uses
+**`applyToolCallEvent`** · `src/frontend/lib/client/http/streaming.ts:63-75` · function · ×1 files · ×1 uses
 
 ```ts
-export function applyChatStreamEvent(msg: Message, event: MessageStreamEvent): void
+export function applyToolCallEvent(msg: Message, event: ToolCallEvent): void
 ```
 
-Mutates `msg` in place; the chat store publishes the copy.
+Changes the tool calls of `msg` in place; progress or a result of a call it does not hold is dropped.
 
 <a id="interface-decodeChatStreamEvent"></a>
 
-**`decodeChatStreamEvent`** · `src/frontend/lib/client/http/streaming.ts:17-36` · function · ×1 files · ×1 uses
+**`decodeChatStreamEvent`** · `src/frontend/lib/client/http/streaming.ts:18-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeChatStreamEvent(event: SSEEvent): ChatStreamEvent | null
 ```
 
-Malformed JSON throws: the stream loop's catch treats it as a failed turn, not a skipped event.
+Null for an event name this app does not know, as a newer backend may send. Throws on malformed JSON.
 
 <a id="interface-settleRunningToolCalls"></a>
 
-**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:90-108` · function · ×1 files · ×1 uses
+**`settleRunningToolCalls`** · `src/frontend/lib/client/http/streaming.ts:78-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function settleRunningToolCalls(msg: Message, reason: string): void
 ```
 
-Terminal sweep for tool records the turn never resolved (abort, transport failure,
- SSE error or stream end). Marked `error` rather than a new status so a saved chat
- reloads a stated failure instead of a spinner. Mutates `msg` in place.
+Ends the tool calls of `msg` that still run as failed with `reason`, in place.

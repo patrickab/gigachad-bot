@@ -1,12 +1,4 @@
-"""`/api/decisions/*`: decision asks and "Decided for you" entries for logins with host access (contract decision-asks-api).
-
-- Thin HTTP layer over `lib.threads.decision_asks`, which owns validation, the store and delivery
-- Unknown id 404, an ask answered or an entry overruled twice 409, an answer index out of range 422
-- Routes reading `decisions.list` (`GET /decided?origin=`, overrules of `factory:` entries) answer the factory's
-  refusals as `/api/factory` does (`routes.factory.factory_result`); genai-host's failures escape to `UPSTREAM_ERRORS`
-
-Host-wide state reached by every host login: `host_access_only`, like `/api/factory`.
-"""
+"""`/api/decisions/*`: agents' questions to the owner and decisions taken for the owner, for every login with host access."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -32,7 +24,6 @@ class DecidedList(BaseModel):
 
 @contextmanager
 def decision_errors() -> Iterator[None]:
-    """The lib's refusals as HTTP: unknown id 404, settled already 409, an answer that does not fit 422."""
     try:
         yield
     except decision_asks.DecisionNotFound as exc:

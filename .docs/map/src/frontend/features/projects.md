@@ -2,7 +2,7 @@
 
 A project's kanban board in a floating window, with cards in Backlog, Doing and Done.
 
-The app shell opens the board on demand, and the backend stores its cards. A move shows at once and is silently reverted when the backend refuses it; a deleted card is only hidden until the app-wide undo period ends.
+The app shell opens the board on demand, and the backend stores its cards. A move shows at once; when the backend refuses it, the card goes back and the reason shows on the board until a move started after the refusal succeeds. A deleted card is only hidden until the app-wide undo period ends.
 
 ## Boundaries
 
@@ -37,12 +37,10 @@ The app shell opens the board on demand, and the backend stores its cards. A mov
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyProjectDashboard`](projects/LazyProjectDashboard.ts.md#interface-LazyProjectDashboard) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: the dashboard opens on demand, a static import would put it in the start… | `src/frontend/features/projects/LazyProjectDashboard.ts:6-9` |
+| [`LazyProjectDashboard`](projects/LazyProjectDashboard.ts.md#interface-LazyProjectDashboard) | constant | ×1 | ×1 |  | `src/frontend/features/projects/LazyProjectDashboard.ts:6-9` |
 
 **`LazyProjectDashboard`** · `src/frontend/features/projects/LazyProjectDashboard.ts:6-9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyProjectDashboard
 ```
-
-Own module, like LazyAnnotatedPdfViewer: the dashboard opens on demand, a static import would put it in the start page's bundle.

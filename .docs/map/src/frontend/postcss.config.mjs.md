@@ -13,8 +13,8 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/postcss.config.mjs:7` |
+| [`default`](#interface-default) | unknown | ×0 | ×0 |  | `src/frontend/postcss.config.mjs:8` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/postcss.config.mjs:7` · unknown · ×0 files · ×0 uses
+**`default`** · `src/frontend/postcss.config.mjs:8` · unknown · ×0 files · ×0 uses

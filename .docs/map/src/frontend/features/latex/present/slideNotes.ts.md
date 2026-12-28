@@ -20,14 +20,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`slideNotes`](#interface-slideNotes) | function | ×1 | ×1 | A page's speaker notes: the text of its `/Text` annotations (what pdfpc's `\note` writes), one per line. | `src/frontend/features/latex/present/slideNotes.ts:9-15` |
+| [`slideNotes`](#interface-slideNotes) | function | ×1 | ×1 | The text of the page's `/Text` annotations (what pdfpc's `\note` writes), one per line. | `src/frontend/features/latex/present/slideNotes.ts:11-17` |
 
 <a id="interface-slideNotes"></a>
 
-**`slideNotes`** · `src/frontend/features/latex/present/slideNotes.ts:9-15` · function · ×1 files · ×1 uses
+**`slideNotes`** · `src/frontend/features/latex/present/slideNotes.ts:11-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function slideNotes(annotations: NoteAnnotation[]): string
 ```
 
-A page's speaker notes: the text of its `/Text` annotations (what pdfpc's `\note` writes), one per line.
+The text of the page's `/Text` annotations (what pdfpc's `\note` writes), one per line.

@@ -38,19 +38,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`listMemories`](#interface-listMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:102-141` |
-| [`readMemories`](#interface-readMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:220-230` |
-| [`renderList`](#interface-renderList) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:143-170` |
+| [`listMemories`](#interface-listMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:100-139` |
+| [`readMemories`](#interface-readMemories) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:218-228` |
+| [`renderList`](#interface-renderList) | function | ×2 | ×1 |  | `packages/memory-store/ts/store/read.ts:141-168` |
 | [`DocumentEntry`](#interface-DocumentEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:24` |
 | [`LogEntry`](#interface-LogEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:25` |
 | [`Memory`](#interface-Memory) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:22` |
 | [`MemoryEntry`](#interface-MemoryEntry) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:23` |
 | [`MemoryListing`](#interface-MemoryListing) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:26-33` |
-| [`readMemory`](#interface-readMemory) | function | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:182-188` |
+| [`readMemory`](#interface-readMemory) | function | ×1 | ×0 |  | `packages/memory-store/ts/store/read.ts:180-186` |
 
 <a id="interface-listMemories"></a>
 
-**`listMemories`** · `packages/memory-store/ts/store/read.ts:102-141` · function · ×2 files · ×1 uses
+**`listMemories`** · `packages/memory-store/ts/store/read.ts:100-139` · function · ×2 files · ×1 uses
 
 ```ts
 export async function listMemories(memoryStore = "", path = "", options: StoreOptions = {}): Promise<MemoryListing>
@@ -58,7 +58,7 @@ export async function listMemories(memoryStore = "", path = "", options: StoreOp
 
 <a id="interface-readMemories"></a>
 
-**`readMemories`** · `packages/memory-store/ts/store/read.ts:220-230` · function · ×2 files · ×1 uses
+**`readMemories`** · `packages/memory-store/ts/store/read.ts:218-228` · function · ×2 files · ×1 uses
 
 ```ts
 export async function readMemories(
@@ -70,7 +70,7 @@ export async function readMemories(
 
 <a id="interface-renderList"></a>
 
-**`renderList`** · `packages/memory-store/ts/store/read.ts:143-170` · function · ×2 files · ×1 uses
+**`renderList`** · `packages/memory-store/ts/store/read.ts:141-168` · function · ×2 files · ×1 uses
 
 ```ts
 export function renderList(listing: MemoryListing): string
@@ -118,7 +118,7 @@ export interface MemoryListing
 
 <a id="interface-readMemory"></a>
 
-**`readMemory`** · `packages/memory-store/ts/store/read.ts:182-188` · function · ×1 files · ×0 uses
+**`readMemory`** · `packages/memory-store/ts/store/read.ts:180-186` · function · ×1 files · ×0 uses
 
 ```ts
 export async function readMemory(memoryStore: string, path: string, options: StoreOptions = {}): Promise<Memory>

@@ -1,17 +1,5 @@
-/* Shows an untrusted HTML document in an isolated frame, inline or filling its place.
-   - Isolation: `sandbox="allow-scripts"` only, so the document runs in an opaque origin: no same-origin access to the
-     app (cookies, storage, DOM), no top navigation, no popups, no form submission
-   - An injected CSP blocks fetch, XHR and WebSocket (`connect-src 'none'`) and form posts, since requests from the
-     frame are still same-site to the app and would carry its cookies; scripts, styles and images may load from https
-   - Height: the parent cannot read an opaque frame's DOM, so an injected script reports the document's height by
-     `postMessage` ({ type: HTML_FRAME_HEIGHT_MESSAGE, height }) on every resize; only messages whose source is this
-     frame's window are accepted, and the height is capped at `maxHeightPx` (the document scrolls inside beyond it)
-   - Script errors: a second injected script posts uncaught errors and rejections ({ type: HTML_FRAME_ERROR_MESSAGE,
-     message }) for `onScriptError`; the text comes from the untrusted page
-   - Transparent inline: the app sets no `color-scheme`, so the frame paints no backdrop where the document sets no
-     background. A filling frame is a page of its own: white like a browser tab, or its default black text would be unreadable
-   - `bridge`: a script of the app that runs before the page, and what answers the messages it posts (a plugin's page calling its actions)
-   Used by the widgets, the file preview of the panel and plugin pages. */
+// Shows an untrusted HTML document in a frame that cannot reach the app, as high as its content or filling its place.
+// Its scripts run and it may load scripts, styles and images from https; it cannot fetch, open windows or submit forms.
 "use client"
 
 import { useEffectEvent, useLayoutEffect, useMemo, useRef, useState } from "react"
@@ -22,12 +10,14 @@ export const HTML_FRAME_ERROR_MESSAGE = "gigachad:html-frame-error"
 const DEFAULT_MAX_HEIGHT_PX = 480
 const INITIAL_HEIGHT_PX = 0
 
+// Security boundary: requests from the frame are same-site to the app and would carry its cookies
 const CONTENT_SECURITY_POLICY = [
   "default-src https: data: blob: 'unsafe-inline' 'unsafe-eval'",
   "connect-src 'none'",
   "form-action 'none'",
 ].join("; ")
 
+// The app cannot read into the sandboxed frame, so the document reports its own height
 const HEIGHT_REPORTER = `(() => {
   const root = document.documentElement
   let reportedHeight = -1
@@ -58,7 +48,6 @@ const FRAME_PREAMBLE =
 const DOCTYPE = /^\s*<!doctype[^>]*>/i
 
 interface HtmlFrameProps {
-  /** The untrusted HTML document to show. */
   html: string
   /** Accessible name of the frame, e.g. the tool's name. */
   title: string
@@ -68,12 +57,13 @@ interface HtmlFrameProps {
   isFilling?: boolean
   /** A script run ahead of the document's own, and the handler of every message the frame posts; `reply` posts back into the frame. */
   bridge?: { script: string; onMessage: (data: unknown, reply: (message: unknown) => void) => void }
-  /** Called with each uncaught script error of the document. */
+  /** Called with each uncaught script error; its text comes from the untrusted document. */
   onScriptError?: (message: string) => void
 }
 
-/** Put the CSP, the height reporter and `script` ahead of the document's own markup, after its doctype (keeps standards mode). */
+/** The document with the content policy, the reporters and `script` ahead of its own markup. */
 export function withFramePreamble(html: string, script?: string): string {
+  // Anything before the doctype would switch the page to quirks mode
   const doctype = html.match(DOCTYPE)?.[0] ?? ""
   return doctype + FRAME_PREAMBLE + (script ? `<script>${script}</script>` : "") + html.slice(doctype.length)
 }
@@ -121,6 +111,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
     <iframe
       ref={frameRef}
       title={title}
+      // Security boundary: with `allow-same-origin` the document could read the app's cookies, storage and page
       sandbox="allow-scripts"
       referrerPolicy="no-referrer"
       srcDoc={frameDocument}
@@ -129,6 +120,7 @@ export function HtmlFrame({ html, title, maxHeightPx = DEFAULT_MAX_HEIGHT_PX, is
         width: "100%",
         ...(isFilling ? { flex: "1 1 0", minHeight: 0 } : { height: Math.min(contentHeightPx, maxHeightPx) }),
         border: 0,
+        // A page without a background of its own expects a browser tab's white below its black text
         background: isFilling ? "white" : "transparent",
       }}
     />

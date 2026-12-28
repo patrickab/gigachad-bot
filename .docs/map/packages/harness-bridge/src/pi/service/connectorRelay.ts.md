@@ -37,22 +37,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectorSession`](#interface-ConnectorSession) | type | ×2 | ×2 | What one Pi process may reach; `close` it once that process is gone. | `packages/harness-bridge/src/pi/service/connectorRelay.ts:41-47` |
-| [`ConnectorRelay`](#interface-ConnectorRelay) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/connectorRelay.ts:51-135` |
+| [`ConnectorSession`](#interface-ConnectorSession) | type | ×2 | ×2 | What one Pi process may reach; `close` it, which ends its open streams, once that process is gone. | `packages/harness-bridge/src/pi/service/connectorRelay.ts:23-29` |
+| [`ConnectorRelay`](#interface-ConnectorRelay) | class | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/connectorRelay.ts:33-119` |
 
 <a id="interface-ConnectorSession"></a>
 
-**`ConnectorSession`** · `packages/harness-bridge/src/pi/service/connectorRelay.ts:41-47` · type · ×2 files · ×2 uses
+**`ConnectorSession`** · `packages/harness-bridge/src/pi/service/connectorRelay.ts:23-29` · type · ×2 files · ×2 uses
 
 ```ts
 export type ConnectorSession
 ```
 
-What one Pi process may reach; `close` it once that process is gone.
+What one Pi process may reach; `close` it, which ends its open streams, once that process is gone.
 
 <a id="interface-ConnectorRelay"></a>
 
-**`ConnectorRelay`** · `packages/harness-bridge/src/pi/service/connectorRelay.ts:51-135` · class · ×1 files · ×2 uses
+**`ConnectorRelay`** · `packages/harness-bridge/src/pi/service/connectorRelay.ts:33-119` · class · ×1 files · ×2 uses
 
 ```ts
 export class ConnectorRelay

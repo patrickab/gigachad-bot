@@ -1,12 +1,6 @@
-"""The owner's allow list of secrets genai-host's tools may use by name, without asking (contract gigachad-tool-server).
+"""The owner's file of secrets that agents' tools may use by name without asking; an edit applies at once.
 
-- File `${GIGACHAD_SECRETS_FILE:-~/.config/gigachad/secrets.env}`, outside every repository; missing = empty list;
-  re-read on every use, so an edit applies at once
-- Lines `NAME=<value>`, blank lines and `#` comments skipped; a value starting `bw://` or `op://` is a reference
-  fetched at use through `lib.threads.thread_secrets.fetch_reference`, anything else is the literal value
-- A file group or others may read or write, a malformed line or a repeated name refuses the whole file
-  (`AllowListRefused`); its message names the file and the line number or mode, never a line's text (it may hold a value)
-- Role restrictions are genai-host's: this module knows every allow-listed name
+Its lines are `NAME=<value>`, the value literal or a `bw://` or `op://` reference; blank lines and `#` comments are skipped.
 """
 
 from __future__ import annotations
@@ -20,7 +14,6 @@ from lib.threads.thread_secrets import fetch_reference
 
 NAME_PATTERN = re.compile(r"[A-Z_][A-Z0-9_]*")
 REFERENCE_PREFIXES = ("bw://", "op://")
-# Group and other permission bits: the file holds literal secrets, only its owner may touch it.
 SHARED_MODE_BITS = stat.S_IRWXG | stat.S_IRWXO
 
 
@@ -29,7 +22,7 @@ class AllowListRefused(ValueError):
 
 
 class SecretNameUnknown(LookupError):
-    """The name is not on the allow list."""
+    pass
 
 
 def allow_list_path() -> Path:
@@ -38,12 +31,11 @@ def allow_list_path() -> Path:
 
 
 def allowed_names() -> list[str]:
-    """The allow list's names, sorted."""
     return sorted(_read_entries())
 
 
 def resolve(name: str) -> str:
-    """The value of the allow-listed *name*: its literal, or its reference fetched now (`SecretUnresolvable`)."""
+    """The secret *name* stands for; `SecretUnresolvable` when its reference cannot be fetched now."""
     entries = _read_entries()
     if name not in entries:
         raise SecretNameUnknown(f"{name!r} is not on the secret allow list")
@@ -54,7 +46,6 @@ def resolve(name: str) -> str:
 
 
 def _read_entries() -> dict[str, str]:
-    """Every name with its value as written (literal or reference)."""
     path = allow_list_path()
     try:
         mode = path.stat().st_mode
@@ -66,7 +57,8 @@ def _read_entries() -> dict[str, str]:
 
 
 def parse(text: str, path: Path) -> dict[str, str]:
-    """The entries of an allow list's *text*; *path* only names the file in a refusal."""
+    """Every name with its value as written; *path* only names the file in a refusal."""
+    # No refusal quotes a line: it may hold a secret.
     entries: dict[str, str] = {}
     for line_number, line in enumerate(text.splitlines(), start=1):
         stripped = line.strip()

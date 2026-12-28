@@ -1,5 +1,5 @@
-// A memory-store plugin as a library: the overview of its topics, one per line, a topic with subtopics as a section (`MemoryLibrary`), and one topic as a page to edit (`MemoryTopic`).
-// State and writes live in useMemoryLibrary. A source that takes no edits shows no controls for them.
+// A memory-store plugin as a library: an overview of its topics, and one topic as a page to edit.
+// A source that takes no edits shows no controls for them.
 "use client"
 
 import { useState, type FormEvent } from "react"
@@ -8,7 +8,7 @@ import { EditorPage, EditorProperty, EditorSection } from "@/components/ui/Edito
 import { IconButton } from "@/components/ui/IconButton"
 import { LIBRARY_CARD_CLASS, LIBRARY_CLASS, LIBRARY_ICON_CLASS, LibraryNote, LibraryScroll, LibrarySearch, LibrarySection } from "@/components/ui/Library"
 import { ListRow } from "@/components/ui/ListRow"
-import { Spinner } from "@/components/ui/PageChrome"
+import { Spinner } from "@/components/ui/Spinner"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import type { TopicNode } from "@/lib/domain/memory"
 import { cn } from "@/lib/utils"
@@ -17,7 +17,6 @@ import { matchingTopics, topicSections, topicTitle } from "./memoryUtils"
 import type { MemoryStoreSource } from "./snapMemoryView"
 import { useMemoryLibrary, type MemoryPage } from "./useMemoryLibrary"
 
-/** The topics of `source` as an overview; `shownTopic` is the one on screen beside it. */
 export function MemoryLibrary({ source, isShown, shownTopic, onOpen }: { source: MemoryStoreSource; isShown: boolean; shownTopic: string | null; onOpen: (topic: string) => void }) {
   const { tree, error, dismissError, createTopic } = useMemoryLibrary(source, null, isShown)
   return (
@@ -29,7 +28,6 @@ export function MemoryLibrary({ source, isShown, shownTopic, onOpen }: { source:
   )
 }
 
-/** One topic of `source` as a page to edit, the content beside the overview. */
 export function MemoryTopic({ source, topic, isShown }: { source: MemoryStoreSource; topic: string; isShown: boolean }) {
   const library = useMemoryLibrary(source, topic, isShown)
   const { page, error, dismissError, describe } = library
@@ -93,7 +91,6 @@ function TopicList({ tree, shownTopic, onOpen, onCreate }: {
 
 const FIELD_CLASS = "w-full min-w-0 bg-transparent text-xs text-ink outline-none placeholder:text-ink-faint"
 
-/** The card of a topic to come: its path and one-line description. Enter creates, Esc cancels. */
 function NewTopic({ onCreate, onDone }: { onCreate: (path: string, descriptor: string) => void; onDone: () => void }) {
   const [path, setPath] = useState("")
   const [descriptor, setDescriptor] = useState("")
@@ -118,7 +115,6 @@ function NewTopic({ onCreate, onDone }: { onCreate: (path: string, descriptor: s
   )
 }
 
-/** A fact per line, newest change first. */
 function Facts({ page: { facts }, library, canEdit }: { page: MemoryPage; library: ReturnType<typeof useMemoryLibrary>; canEdit: boolean }) {
   const [isAdding, setIsAdding] = useState(false)
   return (

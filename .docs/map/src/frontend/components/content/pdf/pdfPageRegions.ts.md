@@ -33,15 +33,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PageRegions`](#interface-PageRegions) | interface | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfPageRegions.ts:8` |
-| [`collectImageRects`](#interface-collectImageRects) | function | ×1 | ×1 | Walk a page's operator list and return the bounding box of every raster image (XObject / inline image). Used to punch… | `src/frontend/components/content/pdf/pdfPageRegions.ts:14-48` |
-| [`collectLinkRects`](#interface-collectLinkRects) | function | ×1 | ×1 | Bounding box of every link annotation, so link text keeps the PDF's own link color. | `src/frontend/components/content/pdf/pdfPageRegions.ts:51-67` |
-| [`rectMask`](#interface-rectMask) | function | ×1 | ×3 | CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`. | `src/frontend/components/content/pdf/pdfPageRegions.ts:70-77` |
-| [`ImageRect`](#interface-ImageRect) | interface | ×0 | ×0 | image bbox as fractions of the page (0..1), so it survives zoom/width changes | `src/frontend/components/content/pdf/pdfPageRegions.ts:6` |
+| [`PageRegions`](#interface-PageRegions) | interface | ×1 | ×1 |  | `src/frontend/components/content/pdf/pdfPageRegions.ts:9` |
+| [`collectImageRects`](#interface-collectImageRects) | function | ×1 | ×1 | Bounding box of every raster image on the page. | `src/frontend/components/content/pdf/pdfPageRegions.ts:12-47` |
+| [`collectLinkRects`](#interface-collectLinkRects) | function | ×1 | ×1 | Bounding box of every link annotation on the page. | `src/frontend/components/content/pdf/pdfPageRegions.ts:50-66` |
+| [`showInside`](#interface-showInside) | function | ×1 | ×1 | Style that shows a page-wide layer only on `rects`. | `src/frontend/components/content/pdf/pdfPageRegions.ts:75-78` |
+| [`showOutside`](#interface-showOutside) | function | ×1 | ×2 | Style that shows a page-wide layer everywhere except on `rects`. | `src/frontend/components/content/pdf/pdfPageRegions.ts:69-72` |
+| [`PageRect`](#interface-PageRect) | interface | ×0 | ×0 | A box on a page, in fractions (0 to 1) of the page's width and height. | `src/frontend/components/content/pdf/pdfPageRegions.ts:7` |
 
 <a id="interface-PageRegions"></a>
 
-**`PageRegions`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:8` · interface · ×1 files · ×1 uses
+**`PageRegions`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:9` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PageRegions
@@ -49,43 +50,50 @@ export interface PageRegions
 
 <a id="interface-collectImageRects"></a>
 
-**`collectImageRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:14-48` · function · ×1 files · ×1 uses
+**`collectImageRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:12-47` · function · ×1 files · ×1 uses
 
 ```ts
-export async function collectImageRects(page: PdfPage): Promise<ImageRect[]>
+export async function collectImageRects(page: PdfPage): Promise<PageRect[]>
 ```
 
-Walk a page's operator list and return the bounding box of every raster image
-(XObject / inline image). Used to punch images out of the theme color layers (and
-the dark-mode invert) so figures keep their true colors. ponytail: skips image *masks* (often 1-bit text
-stencils); add OPS.paintImageMaskXObject if photos render as masks somewhere.
+Bounding box of every raster image on the page.
 
 <a id="interface-collectLinkRects"></a>
 
-**`collectLinkRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:51-67` · function · ×1 files · ×1 uses
+**`collectLinkRects`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:50-66` · function · ×1 files · ×1 uses
 
 ```ts
-export async function collectLinkRects(page: PdfPage): Promise<ImageRect[]>
+export async function collectLinkRects(page: PdfPage): Promise<PageRect[]>
 ```
 
-Bounding box of every link annotation, so link text keeps the PDF's own link color.
+Bounding box of every link annotation on the page.
 
-<a id="interface-rectMask"></a>
+<a id="interface-showInside"></a>
 
-**`rectMask`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:70-77` · function · ×1 files · ×3 uses
+**`showInside`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:75-78` · function · ×1 files · ×1 uses
 
 ```ts
-export function rectMask(rects: ImageRect[], holes: boolean): CSSProperties | undefined
+export function showInside(rects: PageRect[]): CSSProperties
 ```
 
-CSS mask for a page-wide color layer: `holes` -> layer everywhere except `rects`, else -> layer only on `rects`.
+Style that shows a page-wide layer only on `rects`.
 
-<a id="interface-ImageRect"></a>
+<a id="interface-showOutside"></a>
 
-**`ImageRect`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:6` · interface · ×0 files · ×0 uses
+**`showOutside`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:69-72` · function · ×1 files · ×2 uses
 
 ```ts
-export interface ImageRect
+export function showOutside(rects: PageRect[]): CSSProperties | undefined
 ```
 
-image bbox as fractions of the page (0..1), so it survives zoom/width changes
+Style that shows a page-wide layer everywhere except on `rects`.
+
+<a id="interface-PageRect"></a>
+
+**`PageRect`** · `src/frontend/components/content/pdf/pdfPageRegions.ts:7` · interface · ×0 files · ×0 uses
+
+```ts
+export interface PageRect
+```
+
+A box on a page, in fractions (0 to 1) of the page's width and height.

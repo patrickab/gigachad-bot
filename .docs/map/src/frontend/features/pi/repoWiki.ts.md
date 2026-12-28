@@ -37,58 +37,55 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WikiNode`](#interface-WikiNode) | interface | ×1 | ×1 | A row of the wiki: a page, or a folder with its own page when it has one. | `src/frontend/features/pi/repoWiki.ts:15-22` |
-| [`docsFolderOf`](#interface-docsFolderOf) | function | ×1 | ×2 | The `.docs` folder of the mounted repository at `folder`, null when it is not mounted or has none. | `src/frontend/features/pi/repoWiki.ts:31-34` |
-| [`repositoryFolder`](#interface-repositoryFolder) | function | ×1 | ×1 | The absolute folder of `repo`, a path or a repository name; null when it is neither. | `src/frontend/features/pi/repoWiki.ts:25-28` |
-| [`wikiPages`](#interface-wikiPages) | function | ×1 | ×2 | Every page of the rows, depth first. | `src/frontend/features/pi/repoWiki.ts:63-65` |
-| [`wikiTree`](#interface-wikiTree) | function | ×1 | ×1 | The wiki rows of `folder`'s children: its pages, then its folders, each sorted by label. | `src/frontend/features/pi/repoWiki.ts:42-60` |
+| [`WikiNode`](#interface-WikiNode) | interface | ×1 | ×1 |  | `src/frontend/features/pi/repoWiki.ts:10-17` |
+| [`docsFolderOf`](#interface-docsFolderOf) | function | ×1 | ×2 | Null when the repository at `folder` is not mounted or has no `.docs`. | `src/frontend/features/pi/repoWiki.ts:26-29` |
+| [`repositoryFolder`](#interface-repositoryFolder) | function | ×1 | ×1 | `repo` is a path or a repository name. | `src/frontend/features/pi/repoWiki.ts:20-23` |
+| [`wikiPages`](#interface-wikiPages) | function | ×1 | ×2 |  | `src/frontend/features/pi/repoWiki.ts:60-62` |
+| [`wikiTree`](#interface-wikiTree) | function | ×1 | ×1 | Pages before folders, each by label, `module-map.md` first. A page `X.md` beside a folder `X/` is that folder's own… | `src/frontend/features/pi/repoWiki.ts:40-58` |
 
 <a id="interface-WikiNode"></a>
 
-**`WikiNode`** · `src/frontend/features/pi/repoWiki.ts:15-22` · interface · ×1 files · ×1 uses
+**`WikiNode`** · `src/frontend/features/pi/repoWiki.ts:10-17` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface WikiNode
 ```
 
-A row of the wiki: a page, or a folder with its own page when it has one.
-
 <a id="interface-docsFolderOf"></a>
 
-**`docsFolderOf`** · `src/frontend/features/pi/repoWiki.ts:31-34` · function · ×1 files · ×2 uses
+**`docsFolderOf`** · `src/frontend/features/pi/repoWiki.ts:26-29` · function · ×1 files · ×2 uses
 
 ```ts
 export function docsFolderOf(tree: readonly FileTreeNode[], folder: string): FileTreeNode | null
 ```
 
-The `.docs` folder of the mounted repository at `folder`, null when it is not mounted or has none.
+Null when the repository at `folder` is not mounted or has no `.docs`.
 
 <a id="interface-repositoryFolder"></a>
 
-**`repositoryFolder`** · `src/frontend/features/pi/repoWiki.ts:25-28` · function · ×1 files · ×1 uses
+**`repositoryFolder`** · `src/frontend/features/pi/repoWiki.ts:20-23` · function · ×1 files · ×1 uses
 
 ```ts
 export function repositoryFolder(repo: string, repositories: readonly PiRepository[]): string | null
 ```
 
-The absolute folder of `repo`, a path or a repository name; null when it is neither.
+`repo` is a path or a repository name.
 
 <a id="interface-wikiPages"></a>
 
-**`wikiPages`** · `src/frontend/features/pi/repoWiki.ts:63-65` · function · ×1 files · ×2 uses
+**`wikiPages`** · `src/frontend/features/pi/repoWiki.ts:60-62` · function · ×1 files · ×2 uses
 
 ```ts
 export function wikiPages(nodes: readonly WikiNode[]): string[]
 ```
 
-Every page of the rows, depth first.
-
 <a id="interface-wikiTree"></a>
 
-**`wikiTree`** · `src/frontend/features/pi/repoWiki.ts:42-60` · function · ×1 files · ×1 uses
+**`wikiTree`** · `src/frontend/features/pi/repoWiki.ts:40-58` · function · ×1 files · ×1 uses
 
 ```ts
 export function wikiTree(folder: FileTreeNode): WikiNode[]
 ```
 
-The wiki rows of `folder`'s children: its pages, then its folders, each sorted by label.
+Pages before folders, each by label, `module-map.md` first. A page `X.md` beside a folder `X/` is that folder's own page;
+folders without a page are dropped.

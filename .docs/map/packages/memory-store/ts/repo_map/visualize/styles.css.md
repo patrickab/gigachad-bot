@@ -14,7 +14,7 @@ Provides:
 
 Invariants:
 - The variables the graph canvas reads must stay plain `oklch()` literals: the canvas cannot resolve `var()` or `color-mix()`
-- The ink, paper, surface, shadow and error base colours copy the frontend's `chat-ui/src/palette.css` and change together with it; the light theme's edge and shadow strengths differ from it
+- The ink, paper, surface, shadow, highlight and error colours copy `src/frontend/packages/chat-ui/src/palette.css`, held equal by `explorerPalette.test.ts` there; the light theme's edge and shadow strengths differ on purpose
 
 Facts:
 - The page panel's width is limited only here, so the canvas keeps its minimum width unless the window is too narrow for both minimums, where the panel's wins; a drag reads the resulting width back from the layout

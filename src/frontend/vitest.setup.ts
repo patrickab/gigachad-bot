@@ -1,23 +1,20 @@
-// Setup every vitest file runs first: jest-dom matchers, motion settled at once, the data layer set up with the browser's
-// platform, per-test reset of session storage, shared resources and user settings, the jsdom gaps the app needs
-// (`Range.getClientRects` for CodeMirror, object URLs, `Promise.withResolvers`, `CSS.escape`), and a cheaper `getComputedStyle`.
-// - Also runs for test files in the node environment: without `window`, `document`, `sessionStorage` and the testing library
-// - Imports the layer's own files, not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
-// - Unmounts after each test and tells React per file that it is tested: Testing Library does both only as it loads, once per worker
-// - Polyfills only fill what is missing. vitest.runner.ts undoes a test's stub of one after its file, not after the test
+// Setup of every vitest file, also in the node environment: jest-dom matchers, motion settled at once, the data layer on
+// the browser's platform, per-test resets and the jsdom gaps the app needs.
 import { flushCompileCache } from "node:module"
+import { Socket } from "node:net"
 import { afterAll, afterEach, beforeAll, vi } from "vitest"
+// Not `@/lib/client`: loading the barrel here would bind it before a test's `vi.mock`
 import { configureClient } from "@/lib/client/setup"
 import { resetResources } from "@/lib/client/state/resource"
 import { browserClientPlatform } from "@/lib/clientSetup"
 
 let unmount: (() => void) | undefined
-// Only with a document: loading the two libraries costs a test file without one more than all else here
+// Only with a document: loading the two libraries is slow
 if (typeof document !== "undefined") {
   await import("@testing-library/jest-dom/vitest")
   // `pure`: the main entry would register its unmounting here, which then runs after the resets below
   const { cleanup, configure } = await import("@testing-library/react/pure")
-  // What the main entry does as it loads, which it does once per worker and not per file
+  // The main entry unmounts and sets the act flag only as it loads, once per worker and not per file
   process.env.RTL_SKIP_AUTO_CLEANUP = "true"
   unmount = cleanup
   // `findBy*` and `waitFor` give up after 1 s by default: on a loaded machine that fails tests that are only slow
@@ -27,6 +24,13 @@ if (typeof document !== "undefined") {
 // Vitest kills a worker after its last file, before Node would write what it compiled to the cache of vitest.config.ts
 afterAll(() => flushCompileCache())
 
+// No test reaches a backend: every connection of `fetch`, XHR and WebSocket ends in this method, stubs replace those above it
+Socket.prototype.connect = function refuseConnection(this: Socket) {
+  const refusal = Object.assign(new Error("connect ECONNREFUSED: tests open no connections"), { code: "ECONNREFUSED" })
+  process.nextTick(() => this.destroy(refusal))
+  return this
+}
+
 // Set up before the test file loads: some build backend URLs while collecting
 configureClient(browserClientPlatform)
 // Storage again once the test file is collected: this import resolves to the test's `vi.mock` of `@/lib/storage`
@@ -35,8 +39,8 @@ beforeAll(async () => {
   configureClient({ ...browserClientPlatform, storage: { get: readStorage, set: writeStorage, remove: removeStorage } })
 })
 
-// jsdom has no layout or frame clock: motion runs as under reduced motion, so entering and leaving elements settle at once
-// Set as the library loads: importing it here would cost every test file its load, also those without motion
+// jsdom has no layout or frame clock: motion runs as under reduced motion, so entering and leaving elements settle at once.
+// Mocked, not imported here: files without motion would load the library too
 vi.mock("framer-motion", async (importOriginal) => {
   const framerMotion = await importOriginal<typeof import("framer-motion")>()
   framerMotion.MotionGlobalConfig.skipAnimations = true
@@ -47,8 +51,8 @@ vi.mock("framer-motion", async (importOriginal) => {
 afterEach(() => { if (typeof sessionStorage !== "undefined") sessionStorage.clear() })
 // Shared backend values live at module level, one test's values must not leak into the next
 afterEach(resetResources)
-// Per-user settings are module state too. Their reset is taken as a test loads them: importing them here would load the data
-// layer for every test file. After `vi.resetModules` the mock still answers the first instance
+// Per-user settings are module state too; taking their reset from the mock spares other files loading the data layer.
+// After `vi.resetModules` the mock still answers the first instance
 let resetLoadedUserSettings = () => {}
 vi.mock("@/lib/settings/userSettings", async (importOriginal) => {
   const userSettings = await importOriginal<typeof import("@/lib/settings/userSettings")>()
@@ -65,30 +69,26 @@ if (unmount) {
 
 // jsdom has no `CSS`. jest-dom's copy of this function adds itself as it loads, in a worker's first file only
 if (typeof document !== "undefined") {
-  // @ts-expect-error A package of jest-dom, without types
   const { default: escape } = await import("css.escape")
   globalThis.CSS ??= { escape } as typeof CSS
 }
 
-// jsdom has no layout: CodeMirror (the composer's editor) measures text ranges, which then have no boxes
+// The polyfills below only fill what is missing. A test's stub of one is undone after its file, not after the test.
+
+// jsdom has no layout: CodeMirror measures text ranges, which then have no boxes
 if (typeof Range !== "undefined" && !Range.prototype.getClientRects) {
   // SAFETY: an empty array with `item` answers every read of a DOMRectList (length, index, iteration, item)
   Range.prototype.getClientRects = () => Object.assign([], { item: () => null }) as unknown as DOMRectList
 }
 
 /**
- * jsdom's `getComputedStyle`, with the properties role queries and `toBeVisible` read for every element made cheap.
- *
- * - jsdom matches its whole default stylesheet again after each DOM change
- * - Without a stylesheet of the page, `display` follows from what `displayKey` holds; `visibility` and `opacity` are only ever
- *   set inline, as the default stylesheet names neither
- * - Every other property, pseudo element or page with a stylesheet is answered by jsdom
- * - An inline `unset` of `visibility` or `opacity` is answered as `unset`, where jsdom answers the inherited or initial value
+ * jsdom's `getComputedStyle`, cheap for `display`, `visibility` and `opacity` on a page without a stylesheet, because jsdom
+ * matches its whole default stylesheet again after each DOM change. An inline `unset` of the last two is answered as `unset`.
  */
 function withCheapVisibility(computeStyle: typeof getComputedStyle): typeof getComputedStyle {
   const displays = new Map<string, string>()
 
-  /** All that the default stylesheet's `display` rules select by, and the inline style. */
+  // All that the default stylesheet's `display` rules select by, and the inline style
   function displayKey(element: Element): string {
     const attributes = ["hidden", "type", "open", "style"].map((name) => element.getAttribute(name))
     return JSON.stringify([element.localName, element.namespaceURI, element.parentElement?.localName, ...attributes])
@@ -103,6 +103,7 @@ function withCheapVisibility(computeStyle: typeof getComputedStyle): typeof getC
 
   const inlineValue = (element: Element, property: string) => (element as HTMLElement).style?.getPropertyValue(property) ?? ""
 
+  // The default stylesheet sets neither `visibility` nor `opacity`, so only inline styles do
   function visibilityOf(element: Element): string {
     for (let node: Element | null = element; node; node = node.parentElement) {
       const visibility = inlineValue(node, "visibility")

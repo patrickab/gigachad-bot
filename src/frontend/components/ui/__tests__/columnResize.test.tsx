@@ -1,4 +1,3 @@
-// Tests the dragged column width (`../columnResize`): what is stored, and when a drag starts and ends.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render } from "@testing-library/react"
 import { ResizeEdges, useColumnWidth, useResizableWidth, type ResizableWidth } from "../columnResize"

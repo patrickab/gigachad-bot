@@ -12,29 +12,41 @@ Consumes:
 Provides:
 - Start, logs, send, keys, stop and list for the calling session's processes
 - Reports of an exit or of output matching a pattern, without the output itself
-- The last 20 masked output lines of an exit as a UI-only part for people
+- The last 20 masked output lines of an exit as a UI-only part for the user
 - The number of running processes as the thread's status line
 - The end of a deleted thread's processes and files
-- A process gets `MEMORY_STORE_SESSION`, the calling session
+- A process gets `MEMORY_STORE_SESSION`, so a finding recorded there names the session
 
 Invariants:
-- Secret values reach the runner only over a one-shot, owner-only socket
-- Output is masked before it reaches the log on disk
+- The runner is the only reader of a process's output and masks secrets before a byte reaches the log on disk
+- Secret values reach the runner only over a one-shot owner-only socket, never through argv, files or tmux's environment
+- A run is complete only when its `.exit` file exists, never because output went quiet
+- `stop` writes `.reported` before the process ends, else a pass reports the exit too; a stop that cannot close the window removes it again
+- Text injected or woken into the agent never holds process output; the output of an exit goes only into the user's `processExit` part
+- An injection with a key may wait as long as the agent's tool call, so neither a watcher pass nor a session's deletion may wait for it
+- A tmux that cannot list its windows is not one without windows: only its no-server answer means none, otherwise the pass judges nothing and the ops that need the listing fail
+- A run is recorded `lost` only when its window was open before tmux was asked, it is missing from the answer and the run is older than 5 seconds
+- A new start ends the pending exit report of the name's earlier run, and a failed start removes every file of the run, `.notify-offset` included
 - A session that only reads its workspace may not start, send or press keys
-- A process is finished only when its exit file exists
-- Each exit is reported at most once
 
 State:
-- Per process under the tools state directory: record, masked log, exit code, reported mark
-- In memory: secret values, pattern watches, last reported counts
+- Per run under the tools state directory: record, masked log, exit code, reported mark and notify offset
+- In memory: secret values, retry delays, refusal counts and first-refusal times, last reported counts, watched runs, starts and exit reports under way
 
 Facts:
-- The reported mark is written before the report, so a report that fails is not sent again; an injection failing as `unavailable` is only logged
-- Any failure of the tmux window listing reads as no windows, so runs older than 5 s are then recorded as `lost` for good
-- After a restart a `notify` watch starts at the log's current end: lines printed while genai-host was down never match
-- A run is watched before its window exists, held running by the 5 s grace; a start that fails leaves the record, later reported lost
+- The reported mark is written after the agent got the report or the report was given up; a report failing as `unavailable` or `outdated` is retried with doubling delays up to 60 s, and a restart reports unmarked exits again
+- A report is dropped as refused for good only when it was refused at least 5 times as `unavailable` while the engine still answered for the session, since each try may start a failing turn, and the first of those refusals is `minRefusalSpanMs` old
+- `minRefusalSpanMs` is 5 minutes in the default options, so that a Pi that cannot start for a while does not lose the report; options that leave it out drop after the 5th refusal
+- genai-host also masks what it sends, which catches a value that escape sequences split in the log; those values are lost with a restart
+- The notify offset survives a restart, so matching lines printed while genai-host was down still wake the agent; without a stored offset the log is watched from its end
+- The tmux server runs outside a session's read-only mount, which is why a reading session may not start or type
+- A daemon that left both the window's kernel session and its ancestry outlives the deleted session
+- Status counts live in memory, so a restart reports every session with runs again and clears stale lines
+- The status key `agent-proc` is read by the frontend's thread view and composer
+- Terminals outlive genai-host only in systemd user scopes; without one the `onClose` hook ends them
 - The tmux server is started in its own systemd scope, otherwise restarting the service would kill every process
 - A stopped process is not reported: its exit is in the result of the stop
+- A run is watched only once its window is open; while a start is under way, another `start` or a `stop` of the same name is refused
 
 ## Directory
 
@@ -61,59 +73,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×5 | ×5 | The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own. | `genai-host/src/tools/process.ts:79` |
-| [`endSessionTerminals`](#interface-endSessionTerminals) | function | ×1 | ×1 | `ProcessTools.endSession` of the production `terminal` tool. | `genai-host/src/tools/process.ts:125-127` |
-| [`endTerminals`](#interface-endTerminals) | function | ×1 | ×1 | End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine. | `genai-host/src/tools/process.ts:130-132` |
-| [`processTools`](#interface-processTools) | constant | ×1 | ×1 | The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime. | `genai-host/src/tools/process.ts:119-122` |
-| [`runningTerminal`](#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:142-149` |
-| [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:68-76` |
-| [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:56-66` |
-| [`RunningTerminal`](#interface-RunningTerminal) | type | ×0 | ×0 | What `tmux -S &lt;socketPath> attach -t &lt;session>` needs. | `genai-host/src/tools/process.ts:135` |
-| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`, and its watcher, already running. | `genai-host/src/tools/process.ts:198-598` |
+| [`toolsStateDir`](#interface-toolsStateDir) | constant | ×5 | ×5 |  | `genai-host/src/tools/process.ts:42` |
+| [`processTools`](#interface-processTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/process.ts:83` |
+| [`runningTerminal`](#interface-runningTerminal) | function | ×1 | ×1 | Where the running processes of `session` can be attached to, null when none runs. | `genai-host/src/tools/process.ts:111-118` |
+| [`ProcessTools`](#interface-ProcessTools) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:32-40` |
+| [`ProcessToolsOptions`](#interface-ProcessToolsOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/process.ts:20-30` |
+| [`RunningTerminal`](#interface-RunningTerminal) | type | ×0 | ×0 | What `tmux -S &lt;socketPath> attach -t &lt;session>` needs. | `genai-host/src/tools/process.ts:104` |
+| [`createProcessTools`](#interface-createProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`; exits and `notify` matches are reported from `canReport` on. | `genai-host/src/tools/process.ts:184-703` |
+| [`endTerminals`](#interface-endTerminals) | function | ×0 | ×0 | Ends the tmux server at `tmuxSocketPath`, if one runs, with every process in it. | `genai-host/src/tools/process.ts:99-101` |
+| [`registerProcessTools`](#interface-registerProcessTools) | function | ×0 | ×0 | The `terminal` tool over `options`; its processes end with their session and, without a user scope to outlive it, with… | `genai-host/src/tools/process.ts:86-96` |
 
 <a id="interface-toolsStateDir"></a>
 
-**`toolsStateDir`** · `genai-host/src/tools/process.ts:79` · constant · ×5 files · ×5 uses
+**`toolsStateDir`** · `genai-host/src/tools/process.ts:42` · constant · ×5 files · ×5 uses
 
 ```ts
 export const toolsStateDir
 ```
 
-The tool server's state (`terminal/`, `tool-server.json`): one per genai-host, so production sets its own.
-
-<a id="interface-endSessionTerminals"></a>
-
-**`endSessionTerminals`** · `genai-host/src/tools/process.ts:125-127` · function · ×1 files · ×1 uses
-
-```ts
-export async function endSessionTerminals(session: SessionId): Promise<void>
-```
-
-`ProcessTools.endSession` of the production `terminal` tool.
-
-<a id="interface-endTerminals"></a>
-
-**`endTerminals`** · `genai-host/src/tools/process.ts:130-132` · function · ×1 files · ×1 uses
-
-```ts
-export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
-```
-
-End the tmux server at `tmuxSocketPath` and every process in it; no server running is fine.
-
 <a id="interface-processTools"></a>
 
-**`processTools`** · `genai-host/src/tools/process.ts:119-122` · constant · ×1 files · ×1 uses
+**`processTools`** · `genai-host/src/tools/process.ts:83` · constant · ×1 files · ×1 uses
 
 ```ts
 export const processTools: ToolFactory
 ```
 
-The `terminal` tool with the production state directory and tmux socket; its watcher runs for genai-host's lifetime.
-
 <a id="interface-runningTerminal"></a>
 
-**`runningTerminal`** · `genai-host/src/tools/process.ts:142-149` · function · ×1 files · ×1 uses
+**`runningTerminal`** · `genai-host/src/tools/process.ts:111-118` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runningTerminal(session: SessionId, socketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<RunningTerminal | null>
@@ -123,7 +111,7 @@ Where the running processes of `session` can be attached to, null when none runs
 
 <a id="interface-ProcessTools"></a>
 
-**`ProcessTools`** · `genai-host/src/tools/process.ts:68-76` · type · ×0 files · ×0 uses
+**`ProcessTools`** · `genai-host/src/tools/process.ts:32-40` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessTools
@@ -131,7 +119,7 @@ export type ProcessTools
 
 <a id="interface-ProcessToolsOptions"></a>
 
-**`ProcessToolsOptions`** · `genai-host/src/tools/process.ts:56-66` · type · ×0 files · ×0 uses
+**`ProcessToolsOptions`** · `genai-host/src/tools/process.ts:20-30` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessToolsOptions
@@ -139,7 +127,7 @@ export type ProcessToolsOptions
 
 <a id="interface-RunningTerminal"></a>
 
-**`RunningTerminal`** · `genai-host/src/tools/process.ts:135` · type · ×0 files · ×0 uses
+**`RunningTerminal`** · `genai-host/src/tools/process.ts:104` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunningTerminal
@@ -149,10 +137,30 @@ What `tmux -S <socketPath> attach -t <session>` needs.
 
 <a id="interface-createProcessTools"></a>
 
-**`createProcessTools`** · `genai-host/src/tools/process.ts:198-598` · function · ×0 files · ×0 uses
+**`createProcessTools`** · `genai-host/src/tools/process.ts:184-703` · function · ×0 files · ×0 uses
 
 ```ts
-export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions): ProcessTools
+export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions, canReport: Promise<void> = Promise.resolve()): ProcessTools
 ```
 
-The `terminal` tool over `options`, and its watcher, already running.
+The `terminal` tool over `options`; exits and `notify` matches are reported from `canReport` on.
+
+<a id="interface-endTerminals"></a>
+
+**`endTerminals`** · `genai-host/src/tools/process.ts:99-101` · function · ×0 files · ×0 uses
+
+```ts
+export async function endTerminals(tmuxSocketPath = DEFAULT_OPTIONS.tmuxSocketPath): Promise<void>
+```
+
+Ends the tmux server at `tmuxSocketPath`, if one runs, with every process in it.
+
+<a id="interface-registerProcessTools"></a>
+
+**`registerProcessTools`** · `genai-host/src/tools/process.ts:86-96` · function · ×0 files · ×0 uses
+
+```ts
+export function registerProcessTools(deps: ToolDeps, options: ProcessToolsOptions, hasUserScope = canUseUserScope()): Tool[]
+```
+
+The `terminal` tool over `options`; its processes end with their session and, without a user scope to outlive it, with genai-host.

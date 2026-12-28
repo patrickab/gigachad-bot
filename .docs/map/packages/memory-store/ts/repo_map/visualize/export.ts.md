@@ -39,22 +39,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exportViewer`](#interface-exportViewer) | function | ×1 | ×1 | Write the static copy of the repositories' documents of this moment to `outputDir`. | `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` |
-| [`ViewerExport`](#interface-ViewerExport) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/export.ts:20-28` |
+| [`exportViewer`](#interface-exportViewer) | function | ×1 | ×1 | An unknown repository or a failing read rejects before anything is written. | `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` |
+| [`ViewerExport`](#interface-ViewerExport) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/export.ts:11-19` |
 
 <a id="interface-exportViewer"></a>
 
-**`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` · function · ×1 files · ×1 uses
+**`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function exportViewer(viewerExport: ViewerExport): Promise<void>
 ```
 
-Write the static copy of the repositories' documents of this moment to `outputDir`.
+An unknown repository or a failing read rejects before anything is written.
 
 <a id="interface-ViewerExport"></a>
 
-**`ViewerExport`** · `packages/memory-store/ts/repo_map/visualize/export.ts:20-28` · interface · ×0 files · ×0 uses
+**`ViewerExport`** · `packages/memory-store/ts/repo_map/visualize/export.ts:11-19` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ViewerExport

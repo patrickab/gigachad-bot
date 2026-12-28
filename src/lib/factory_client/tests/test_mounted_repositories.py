@@ -1,11 +1,9 @@
-"""Mounted git repositories reach the factory's list, and nothing that fails there reaches the caller."""
-
 import asyncio
 
 import pytest
 
 from lib.factory_client import mounted_repositories
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from tests.support.git import git
 
 
@@ -45,7 +43,7 @@ def test_only_unknown_git_repositories_are_registered(calls, tmp_path):
 
 def test_a_factory_that_does_not_answer_is_no_error_and_asked_again(calls, tmp_path, monkeypatch):
     async def fail(*_args):
-        raise FactoryPluginMissing("no factory")
+        raise FactoryCliMissing("no factory")
 
     monkeypatch.setattr(mounted_repositories, "factory_call", fail)
     assert asyncio.run(mounted_repositories.register([str(_repository(tmp_path / "new"))])) is False

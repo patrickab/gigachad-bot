@@ -38,39 +38,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`HeldConnector`](#interface-HeldConnector) | type | ×1 | ×3 | As `HeldSkill`; the name it got here is the connector's. | `packages/harness-bridge/src/library/storage.ts:28` |
-| [`HeldSkill`](#interface-HeldSkill) | type | ×1 | ×3 | `sourceName`: its name in the installed content, `name` the one it got here. `version`: what a `LayerRef` gives. | `packages/harness-bridge/src/library/storage.ts:25` |
-| [`InstalledItem`](#interface-InstalledItem) | type | ×1 | ×8 |  | `packages/harness-bridge/src/library/storage.ts:42-51` |
-| [`InstalledVersion`](#interface-InstalledVersion) | type | ×1 | ×6 | What one install recorded: a skill or connector item holds exactly itself, an agent what its bundle brought. | `packages/harness-bridge/src/library/storage.ts:31-40` |
-| [`LibraryIndex`](#interface-LibraryIndex) | type | ×1 | ×7 | `items`: in the order of their latest install. | `packages/harness-bridge/src/library/storage.ts:54` |
-| [`libraryStorage`](#interface-libraryStorage) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/storage.ts:71-107` |
-| [`CopyContent`](#interface-CopyContent) | type | ×0 | ×0 | Copies a file or folder into the library and answers its lasting path. | `packages/harness-bridge/src/library/storage.ts:57` |
-| [`IndexChange`](#interface-IndexChange) | type | ×0 | ×0 | Answers the index to record (the given one: nothing changed) and the result of the whole change. | `packages/harness-bridge/src/library/storage.ts:60-63` |
-| [`LibraryStorage`](#interface-LibraryStorage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/library/storage.ts:65-69` |
+| [`HeldConnector`](#interface-HeldConnector) | type | ×1 | ×3 |  | `packages/harness-bridge/src/library/storage.ts:22` |
+| [`HeldSkill`](#interface-HeldSkill) | type | ×1 | ×3 | `sourceName`: its name in the installed content; `name`: the one it got here. | `packages/harness-bridge/src/library/storage.ts:20` |
+| [`InstalledItem`](#interface-InstalledItem) | type | ×1 | ×8 |  | `packages/harness-bridge/src/library/storage.ts:36-45` |
+| [`InstalledVersion`](#interface-InstalledVersion) | type | ×1 | ×6 | A skill or connector item holds exactly itself, an agent what its bundle brought. | `packages/harness-bridge/src/library/storage.ts:25-34` |
+| [`LibraryIndex`](#interface-LibraryIndex) | type | ×1 | ×7 | `items`: in the order of their latest install. | `packages/harness-bridge/src/library/storage.ts:48` |
+| [`libraryStorage`](#interface-libraryStorage) | function | ×1 | ×1 |  | `packages/harness-bridge/src/library/storage.ts:65-103` |
+| [`CopyContent`](#interface-CopyContent) | type | ×0 | ×0 | Answers the copy's lasting path. | `packages/harness-bridge/src/library/storage.ts:51` |
+| [`IndexChange`](#interface-IndexChange) | type | ×0 | ×0 | Answers the index to record (the given one: nothing changed) and the result of the whole change. | `packages/harness-bridge/src/library/storage.ts:54-57` |
+| [`LibraryStorage`](#interface-LibraryStorage) | type | ×0 | ×0 |  | `packages/harness-bridge/src/library/storage.ts:59-63` |
 
 <a id="interface-HeldConnector"></a>
 
-**`HeldConnector`** · `packages/harness-bridge/src/library/storage.ts:28` · type · ×1 files · ×3 uses
+**`HeldConnector`** · `packages/harness-bridge/src/library/storage.ts:22` · type · ×1 files · ×3 uses
 
 ```ts
 export type HeldConnector
 ```
 
-As `HeldSkill`; the name it got here is the connector's.
-
 <a id="interface-HeldSkill"></a>
 
-**`HeldSkill`** · `packages/harness-bridge/src/library/storage.ts:25` · type · ×1 files · ×3 uses
+**`HeldSkill`** · `packages/harness-bridge/src/library/storage.ts:20` · type · ×1 files · ×3 uses
 
 ```ts
 export type HeldSkill
 ```
 
-`sourceName`: its name in the installed content, `name` the one it got here. `version`: what a `LayerRef` gives.
+`sourceName`: its name in the installed content; `name`: the one it got here.
 
 <a id="interface-InstalledItem"></a>
 
-**`InstalledItem`** · `packages/harness-bridge/src/library/storage.ts:42-51` · type · ×1 files · ×8 uses
+**`InstalledItem`** · `packages/harness-bridge/src/library/storage.ts:36-45` · type · ×1 files · ×8 uses
 
 ```ts
 export type InstalledItem
@@ -78,17 +76,17 @@ export type InstalledItem
 
 <a id="interface-InstalledVersion"></a>
 
-**`InstalledVersion`** · `packages/harness-bridge/src/library/storage.ts:31-40` · type · ×1 files · ×6 uses
+**`InstalledVersion`** · `packages/harness-bridge/src/library/storage.ts:25-34` · type · ×1 files · ×6 uses
 
 ```ts
 export type InstalledVersion
 ```
 
-What one install recorded: a skill or connector item holds exactly itself, an agent what its bundle brought.
+A skill or connector item holds exactly itself, an agent what its bundle brought.
 
 <a id="interface-LibraryIndex"></a>
 
-**`LibraryIndex`** · `packages/harness-bridge/src/library/storage.ts:54` · type · ×1 files · ×7 uses
+**`LibraryIndex`** · `packages/harness-bridge/src/library/storage.ts:48` · type · ×1 files · ×7 uses
 
 ```ts
 export type LibraryIndex
@@ -98,7 +96,7 @@ export type LibraryIndex
 
 <a id="interface-libraryStorage"></a>
 
-**`libraryStorage`** · `packages/harness-bridge/src/library/storage.ts:71-107` · function · ×1 files · ×1 uses
+**`libraryStorage`** · `packages/harness-bridge/src/library/storage.ts:65-103` · function · ×1 files · ×1 uses
 
 ```ts
 export function libraryStorage(directory: string): LibraryStorage
@@ -106,17 +104,17 @@ export function libraryStorage(directory: string): LibraryStorage
 
 <a id="interface-CopyContent"></a>
 
-**`CopyContent`** · `packages/harness-bridge/src/library/storage.ts:57` · type · ×0 files · ×0 uses
+**`CopyContent`** · `packages/harness-bridge/src/library/storage.ts:51` · type · ×0 files · ×0 uses
 
 ```ts
 export type CopyContent
 ```
 
-Copies a file or folder into the library and answers its lasting path.
+Answers the copy's lasting path.
 
 <a id="interface-IndexChange"></a>
 
-**`IndexChange`** · `packages/harness-bridge/src/library/storage.ts:60-63` · type · ×0 files · ×0 uses
+**`IndexChange`** · `packages/harness-bridge/src/library/storage.ts:54-57` · type · ×0 files · ×0 uses
 
 ```ts
 export type IndexChange<Result>
@@ -126,7 +124,7 @@ Answers the index to record (the given one: nothing changed) and the result of t
 
 <a id="interface-LibraryStorage"></a>
 
-**`LibraryStorage`** · `packages/harness-bridge/src/library/storage.ts:65-69` · type · ×0 files · ×0 uses
+**`LibraryStorage`** · `packages/harness-bridge/src/library/storage.ts:59-63` · type · ×0 files · ×0 uses
 
 ```ts
 export type LibraryStorage

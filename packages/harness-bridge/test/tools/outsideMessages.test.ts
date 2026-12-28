@@ -1,5 +1,4 @@
-// How the tool server serves contract `outside-session-messages`, with a fake of the contract's `SessionDelivery`
-// registered in place of the message pools.
+// How the tool server carries pool messages to sessions the engine does not run, with a fake in place of the pools.
 import { afterEach, describe, expect, test } from "bun:test";
 import type { SessionId } from "../../src/contract";
 import {

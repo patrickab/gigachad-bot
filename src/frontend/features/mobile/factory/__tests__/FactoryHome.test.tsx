@@ -1,4 +1,3 @@
-// Tests of the phone's factory home with the factory calls and the session list stubbed: what it reads and lists.
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen } from "@testing-library/react"
 import { factoryTask as task } from "@/features/factory/__tests__/factoryTask"

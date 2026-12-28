@@ -7,7 +7,8 @@ import { chmodSync, existsSync, mkdirSync, mkdtempSync, readFileSync, realpathSy
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inReadOnlyView, isReadOnlyViewTestable, REAL_SYSTEMD_PATH, until } from "./base-test-kit.ts";
-import { AGENTS_SLICE, BROWSER_SLICE, STANDING_SLICE } from "./control-group.ts";
+import { BROWSER_SLICE } from "machine-settings/browser-scope";
+import { AGENTS_SLICE, STANDING_SLICE } from "./control-group.ts";
 import { lockFile, startRunner } from "./lock.ts";
 import { browserScope, holdBrowserCpuQuota, holdFactoryCpuWeight, signalRunner, spawnDetached } from "./spawn.ts";
 

@@ -1,5 +1,3 @@
-"""The backend app refuses every HTTP request of an untrusted `Origin` before its route runs, on the real app."""
-
 from collections.abc import Callable
 
 from fastapi import FastAPI
@@ -26,7 +24,7 @@ FOREIGN_PAGE = "https://evil.example"
 
 @pytest.fixture
 def ran(monkeypatch: pytest.MonkeyPatch) -> list[str]:
-    """What the two routes ran; the redeploy command is never started."""
+    """What the routes of `ROUTES` ran; no redeploy is started."""
     ran: list[str] = []
 
     class StartedRedeploy:
@@ -45,7 +43,7 @@ def ran(monkeypatch: pytest.MonkeyPatch) -> list[str]:
 
 @pytest.fixture
 def make_client(reimport_server, ran: list[str]) -> Callable[[str], TestClient]:
-    """Build a signed-in client of the real app, imported anew with the given `GIGACHAD_CORS_ORIGINS`."""
+    """Build a signed-in client of the real app with the given CORS origins."""
 
     def read_roots() -> object:
         ran.append("read")

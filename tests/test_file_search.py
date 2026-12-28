@@ -1,5 +1,4 @@
-"""Tests of the file search: its ranking, its folder limit and when it walks the roots again."""
-
+import json
 import threading
 
 import pytest
@@ -7,9 +6,12 @@ import pytest
 from backend.routes import file_roots as file_roots_route
 from backend.routes.deps import get_file_roots
 from lib.host_files import file_search
+from tests.shell import REPOSITORY
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+
+RANKING_CASES = json.loads((REPOSITORY / "src/frontend/lib/__tests__/fuzzyCases.json").read_text(encoding="utf-8"))
 
 
 @pytest.fixture(autouse=True)
@@ -29,12 +31,23 @@ def roots(tmp_path):
 
 
 def names(roots, query, folder=None, limit=60):
-    """Names of the hits, by default in the mounted folder: pytest names its path after the test, which a query could match."""
+    # Within the mounted folder by default: pytest names its path after the test, which a query could match
     return [file["name"] for file in file_search.search_files(roots, query, folder or roots.roots()[0], limit)]
 
 
-def test_a_match_in_the_name_outranks_one_in_the_folders(roots):
-    assert names(roots, "PLAN") == ["plan.md", "planner.py", "other.txt"]
+@pytest.mark.parametrize("case", RANKING_CASES, ids=[case["name"] for case in RANKING_CASES])
+def test_a_shared_ranking_case(tmp_path, case):
+    for path in case["ranked"] + case["refused"]:
+        file = tmp_path / path
+        file.parent.mkdir(parents=True, exist_ok=True)
+        file.write_text("x", encoding="utf-8")
+
+    hits = file_search.search_files(mounted_roots(tmp_path), case["query"], str(tmp_path), 60)
+
+    assert [hit["path"].removeprefix(f"{tmp_path}/") for hit in hits] == case["ranked"]
+
+
+def test_the_limit_keeps_the_best_hits(roots):
     assert names(roots, "plan", limit=1) == ["plan.md"]
     assert names(roots, "zzz") == []
 

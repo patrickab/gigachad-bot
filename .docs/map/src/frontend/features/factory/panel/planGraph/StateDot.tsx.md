@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/planGraph/StateDot.tsx`
 
-The shared state dot in the plan graph's tones, for the card, the toolbar and the details, so that a state has one look.
+The state dot in the plan graph's tones: each has a shape or sign besides its colour.
 
 ## Directory
 
@@ -22,12 +22,12 @@ The shared state dot in the plan graph's tones, for the card, the toolbar and th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 | `share`: how much of the work is done, 0 to 1; shown only while it is on its way. | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:26-40` |
-| [`AT_WORK_TONES`](#interface-AT_WORK_TONES) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:23` |
+| [`StateDot`](#interface-StateDot) | function | ×3 | ×8 | `share`: how much of the work is done, 0 to 1; shown only while it is on its way. | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:22-36` |
+| [`AT_WORK_TONES`](#interface-AT_WORK_TONES) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/StateDot.tsx:19` |
 
 <a id="interface-StateDot"></a>
 
-**`StateDot`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:26-40` · function · ×3 files · ×8 uses
+**`StateDot`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:22-36` · function · ×3 files · ×8 uses
 
 ```tsx
 export function StateDot({ tone, share, className }: { tone: StateTone; share?: number | null; className?: string })
@@ -37,7 +37,7 @@ export function StateDot({ tone, share, className }: { tone: StateTone; share?: 
 
 <a id="interface-AT_WORK_TONES"></a>
 
-**`AT_WORK_TONES`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:23` · constant · ×1 files · ×1 uses
+**`AT_WORK_TONES`** · `src/frontend/features/factory/panel/planGraph/StateDot.tsx:19` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const AT_WORK_TONES: ReadonlySet<StateTone>

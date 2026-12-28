@@ -35,12 +35,12 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 | [`AppEntry.tsx`](_components/AppEntry.tsx.md)                 | Decides at startup whether to show the app or, in a desktop app without a server, the server-address prompt. |
 | [`AppShell.tsx`](_components/AppShell.tsx.md)                 | The app's shell: holds the tabs, routes requests to open something to the right one, and runs the app-wide watchers. |
 | [`AppSidebar.tsx`](_components/AppSidebar.tsx.md)             | Connects the app's one sidebar to the tab in front, kept apart from the chat so streaming never re-renders it. |
-| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | ? |
+| [`FloatViewButton.tsx`](_components/FloatViewButton.tsx.md)   | The buttons that take what a tab shows out into a floating window. |
 | [`TabContent.tsx`](_components/TabContent.tsx.md)             | The content of one tab: its chat and the item it shows, with the file panel, file pickers and save dialog. |
 | [`WorkspaceSurface.tsx`](_components/WorkspaceSurface.tsx.md) | Picks what a tab shows (chat, agent, canvas, document, workbench, factory or plugin) and the top bar to match. |
 | [`deepLink.ts`](_components/deepLink.ts.md)                   | Reads the `?open=` link parameter that tells the app which chat or workspace item to show at startup. |
 | [`useTabChat.ts`](_components/useTabChat.ts.md)               | Runs one tab's chat: loads and saves its history, sends turns, handles attachments and keyboard shortcuts. |
-| [`useTabRecording.ts`](_components/useTabRecording.ts.md)     | What a tab tells the performance records (`lib/perf`) while it is in front: its surface, and once the content of the… |
+| [`useTabRecording.ts`](_components/useTabRecording.ts.md)     | Tells the performance records what the tab in front shows, and once the first tab's content is there, that the app is… |
 
 ## Imports from
 
@@ -80,7 +80,6 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/perf/`](../lib/perf.md)
-- [`src/frontend/lib/platform/`](../lib/platform.md)
 - [`src/frontend/lib/settings/`](../lib/settings.md)
 - [`src/frontend/packages/chat-ui/src/`](../packages/chat-ui/src.md)
 
@@ -92,9 +91,9 @@ The features (chat, canvas, documents, agent sessions, factory and others) are b
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppEntry`](_components/AppEntry.tsx.md#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:25-35` |
+| [`AppEntry`](_components/AppEntry.tsx.md#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:19-29` |
 
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:25-35` · function · ×1 files · ×1 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:19-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppEntry()

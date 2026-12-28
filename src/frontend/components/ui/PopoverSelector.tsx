@@ -1,3 +1,4 @@
+// A choice of one item from a popover list, optionally grouped into tabs.
 "use client"
 
 import { Reorder } from "framer-motion"
@@ -11,34 +12,7 @@ interface SelectorCategory<T> { key: string; label: string; items: T[] }
 
 interface HeaderAction { icon: LucideIcon; label: string; onClick: () => void }
 
-/** Popover selector: pill trigger, optional category tabs, vertical item list, optional footer.
- *
- * ArrowDown/ArrowUp move focus through the shown items (from outside the list to the selected one, else the first or last), Enter or Space picks the focused one. Escape closes, focus back on the trigger.
- *
- * Attributes
- * ----------
- * triggerLabel : string
- *     Accessible name of the trigger, e.g. `Model: Claude Opus 5`.
- * label : string
- *     Accessible name of the panel.
- * categories : SelectorCategory<T>[]
- *     One category -> plain list, several -> horizontal tabs, opening on the tab holding the selection.
- * renderItem : (item: T) => ReactNode
- *     Row content left of the check mark. Wrap text in a `flex-1 truncate` span.
- * onReorderCategories : ((keys: string[]) => void) | undefined
- *     Set -> tabs are draggable and report the new key order.
- * footer : ReactNode | undefined
- *     Extra content below the list, e.g. an error line.
- * switcher : SelectorSwitch | undefined
- *     A segmented row above `view` choosing what the settings screen configures, e.g. the harness whose models it lists.
- * headerAction : HeaderAction | undefined
- *     Icon button right of the tabs, e.g. a settings entry. Keeps the header visible with a single category.
- * view : ReactNode | undefined
- *     Replaces tabs, list and footer while set, e.g. a settings screen opened from the header action; `switcher` shows above it.
- * onClose : (() => void) | undefined
- *     Runs whenever the panel closes: selection, outside click or trigger toggle.
- */
-/** A segmented choice above a selector's settings view: `value` is the shown option's id. */
+/** A segmented choice above a selector's `view`: `value` is the shown option's id. */
 export interface SelectorSwitch {
   label: string
   options: { id: string; label: string }[]
@@ -47,19 +21,25 @@ export interface SelectorSwitch {
 }
 
 interface PopoverSelectorProps<T> {
+  /** Accessible name of the trigger, `label` that of the panel. */
   triggerLabel: string
   triggerContent: ReactNode
   triggerClassName?: string
   label: string
+  /** Several categories show as tabs, opening on the one that holds the selection. */
   categories: SelectorCategory<T>[]
   itemKey: (item: T) => string
   isSelected: (item: T) => boolean
+  /** Row content left of the check mark. Wrap text in a `flex-1 truncate` span. */
   renderItem: (item: T) => ReactNode
   onSelect: (item: T) => void
+  /** Makes the tabs draggable. */
   onReorderCategories?: (keys: string[]) => void
   footer?: ReactNode
+  /** Shows above `view` only. */
   switcher?: SelectorSwitch
   headerAction?: HeaderAction
+  /** Replaces tabs, list and footer while set, e.g. a settings screen opened from `headerAction`. */
   view?: ReactNode
   emptyText?: string
   placement?: "above" | "below"
@@ -72,6 +52,7 @@ const tabClass = (active: boolean) => cn(
   active ? "bg-surface-elevated text-ink shadow-[var(--shadow-sm)]" : "text-ink-subtle hover:text-ink",
 )
 
+/** Pill trigger opening a list to pick one item from. The up and down arrows move through the items, Enter or Space picks, Escape closes. */
 export function PopoverSelector<T>({
   triggerLabel, triggerContent, triggerClassName, label, categories, itemKey, isSelected, renderItem, onSelect,
   onReorderCategories, footer, switcher, headerAction, view, emptyText = "Nothing to select", placement = "above", panelClassName, onClose,
@@ -82,7 +63,6 @@ export function PopoverSelector<T>({
     onClose?.()
   }, [onClose]))
   const { open, close, panelRef } = popover
-  // Long lists scroll, so bring the current pick into view on open.
   useEffect(() => {
     if (open) panelRef.current?.querySelector("[data-selected]")?.scrollIntoView?.({ block: "nearest" })
   }, [open, panelRef])
@@ -109,7 +89,6 @@ export function PopoverSelector<T>({
     <button type="button" onClick={() => setManualCategory(category.key)} className={tabClass(category.key === active?.key)}>{category.label}</button>
   )
   const tabs = categories.length > 1 && (onReorderCategories
-    // Tabs size to their labels and scroll sideways once they outgrow the panel.
     ? <Reorder.Group as="div" axis="x" layoutScroll values={categories.map((category) => category.key)} onReorder={onReorderCategories} className="flex min-w-0 flex-1 overflow-x-auto rounded-lg bg-paper p-0.5 [scrollbar-width:none]">
       {categories.map((category) => <Reorder.Item as="div" key={category.key} value={category.key} className="flex-auto shrink-0 cursor-grab active:cursor-grabbing">
         {tabButton(category)}

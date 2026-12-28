@@ -42,17 +42,19 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:60` |
-| [`replaceSetup`](#interface-replaceSetup) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:38-49` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/setAgent.ts:45` |
+| [`replaceSetup`](#interface-replaceSetup) | function | ×1 | ×2 | Rejects what `createSession` rejects and then keeps the old setup; a running turn keeps it too. | `packages/harness-bridge/src/pi/service/setAgent.ts:24-34` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/setAgent.ts:60` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/setAgent.ts:45` · unknown · ×1 files · ×1 uses
 
 <a id="interface-replaceSetup"></a>
 
-**`replaceSetup`** · `packages/harness-bridge/src/pi/service/setAgent.ts:38-49` · function · ×1 files · ×2 uses
+**`replaceSetup`** · `packages/harness-bridge/src/pi/service/setAgent.ts:24-34` · function · ×1 files · ×2 uses
 
 ```ts
 export async function replaceSetup(sessions: Sessions, { id, agent }: SetAgentInput): Promise<void>
 ```
+
+Rejects what `createSession` rejects and then keeps the old setup; a running turn keeps it too.

@@ -53,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BrainstormData`](#interface-BrainstormData) | interface | ×3 | ×3 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:19-39` |
-| [`useBrainstorm`](#interface-useBrainstorm) | function | ×2 | ×2 | The brainstorm of `brainstormRef`; null until the first answer and for a null ref. | `src/frontend/features/factory/panel/useBrainstorm.ts:59-109` |
+| [`BrainstormData`](#interface-BrainstormData) | interface | ×4 | ×4 |  | `src/frontend/features/factory/panel/useBrainstorm.ts:14-30` |
+| [`useBrainstorm`](#interface-useBrainstorm) | function | ×2 | ×2 | The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays. | `src/frontend/features/factory/panel/useBrainstorm.ts:46-95` |
 
 <a id="interface-BrainstormData"></a>
 
-**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:19-39` · interface · ×3 files · ×3 uses
+**`BrainstormData`** · `src/frontend/features/factory/panel/useBrainstorm.ts:14-30` · interface · ×4 files · ×4 uses
 
 ```ts
 export interface BrainstormData
@@ -66,18 +66,13 @@ export interface BrainstormData
 
 <a id="interface-useBrainstorm"></a>
 
-**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:59-109` · function · ×2 files · ×2 uses
+**`useBrainstorm`** · `src/frontend/features/factory/panel/useBrainstorm.ts:46-95` · function · ×2 files · ×2 uses
 
 ```ts
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData
 ```
 
-The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
+The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays.
 
-- Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
-- The factory's own changes show within the declared read's rest, an edit made here at once
-- A failed read keeps the last answer and sets `readError`
-- Every add, edit and purge runs as the session `origin`: the core refuses one without it
-- Every add and edit re-reads after it settles, then rejects with the call's error if it failed
-- A purged item is hidden before the call and stays hidden from every later answer: a read started before the purge still carries it.
-  Only a failed purge shows it again; purge settles with the call, its re-read runs behind it
+- Changes run as the session `origin`; the factory refuses one without it
+- An add or edit settles once the brainstorm was read again, a purge with its call; each rejects as its call did

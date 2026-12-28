@@ -38,22 +38,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CliOutput`](#interface-CliOutput) | interface | ×0 | ×0 | What one invocation prints and returns. | `packages/memory-store/ts/cli/main.ts:14` |
-| [`runCli`](#interface-runCli) | function | ×0 | ×0 | One invocation: `argv` without runtime and script; `readStdin` is called only by a command whose data is on no option. | `packages/memory-store/ts/cli/main.ts:139-155` |
+| [`CliOutput`](#interface-CliOutput) | interface | ×0 | ×0 |  | `packages/memory-store/ts/cli/main.ts:13` |
+| [`runCli`](#interface-runCli) | function | ×0 | ×0 | Runs `argv` (without runtime and script); `readStdin` is called only when the call's input is on no option. | `packages/memory-store/ts/cli/main.ts:137-153` |
 
 <a id="interface-CliOutput"></a>
 
-**`CliOutput`** · `packages/memory-store/ts/cli/main.ts:14` · interface · ×0 files · ×0 uses
+**`CliOutput`** · `packages/memory-store/ts/cli/main.ts:13` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CliOutput
 ```
 
-What one invocation prints and returns.
-
 <a id="interface-runCli"></a>
 
-**`runCli`** · `packages/memory-store/ts/cli/main.ts:139-155` · function · ×0 files · ×0 uses
+**`runCli`** · `packages/memory-store/ts/cli/main.ts:137-153` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runCli(
@@ -62,4 +60,4 @@ export async function runCli(
 ): Promise<CliOutput>
 ```
 
-One invocation: `argv` without runtime and script; `readStdin` is called only by a command whose data is on no option.
+Runs `argv` (without runtime and script); `readStdin` is called only when the call's input is on no option.

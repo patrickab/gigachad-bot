@@ -49,28 +49,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | One file of the diff, props are primitives or stable references so unchanged files skip re-rendering. | `src/frontend/features/editor/diff/FileSection.tsx:113-145` |
-| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Let the browser skip style, layout and paint of an off-screen section, reserving its exact height. Only where the… | `src/frontend/features/editor/diff/FileSection.tsx:43-47` |
+| [`FileSection`](#interface-FileSection) | constant | ×1 | ×1 | Pass primitives or stable references, else every poll renders the large line lists again | `src/frontend/features/editor/diff/FileSection.tsx:115-147` |
+| [`offScreenStyle`](#interface-offScreenStyle) | function | ×0 | ×0 | Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn… | `src/frontend/features/editor/diff/FileSection.tsx:45-49` |
 
 <a id="interface-FileSection"></a>
 
-**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:113-145` · constant · ×1 files · ×1 uses
+**`FileSection`** · `src/frontend/features/editor/diff/FileSection.tsx:115-147` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FileSection
 ```
 
-One file of the diff, props are primitives or stable references so unchanged files skip re-rendering.
+Pass primitives or stable references, else every poll renders the large line lists again
 
 <a id="interface-offScreenStyle"></a>
 
-**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:43-47` · function · ×0 files · ×0 uses
+**`offScreenStyle`** · `src/frontend/features/editor/diff/FileSection.tsx:45-49` · function · ×0 files · ×0 uses
 
 ```tsx
 export function offScreenStyle({ lineCount, split, hasNotes }: { lineCount: number | null; split: boolean; hasNotes: boolean }): CSSProperties | undefined
 ```
 
-Let the browser skip style, layout and paint of an off-screen section, reserving its exact height.
-Only where the height is known. Split lines wrap, and WebKit then jumps when the guess is wrong
-(bugs.webkit.org 335846). Review notes are as tall as their text.
-No `auto` size: the last drawn height would outlive lines that changed off screen.
+Split lines wrap, and WebKit then jumps on a wrong guess (bugs.webkit.org 335846). No `auto` size: the last drawn
+height would outlive lines that changed off screen

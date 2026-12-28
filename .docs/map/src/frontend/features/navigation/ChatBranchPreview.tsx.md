@@ -42,14 +42,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatBranchPreview`](#interface-ChatBranchPreview) | function | ×1 | ×1 | Show the active chat's branch genealogy before its standard tree row. | `src/frontend/features/navigation/ChatBranchPreview.tsx:159-167` |
+| [`ChatBranchPreview`](#interface-ChatBranchPreview) | function | ×1 | ×1 | The branches of the chat `file`, while it or one of them is the active chat. | `src/frontend/features/navigation/ChatBranchPreview.tsx:145-153` |
 
 <a id="interface-ChatBranchPreview"></a>
 
-**`ChatBranchPreview`** · `src/frontend/features/navigation/ChatBranchPreview.tsx:159-167` · function · ×1 files · ×1 uses
+**`ChatBranchPreview`** · `src/frontend/features/navigation/ChatBranchPreview.tsx:145-153` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatBranchPreview({ file, activeFile, activeQaIndex }: Active & { file: string })
 ```
 
-Show the active chat's branch genealogy before its standard tree row.
+The branches of the chat `file`, while it or one of them is the active chat.

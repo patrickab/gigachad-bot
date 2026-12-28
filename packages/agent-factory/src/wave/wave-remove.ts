@@ -96,8 +96,10 @@ async function removeWithBranch({ declaration, fold }: WaveFile): Promise<void> 
   await removeWave(id);
 }
 
+/** Never throws: what was done under the lock stands, so a lock file that stays is only logged. */
 async function releaseWave(id: string): Promise<void> {
-  await unlockFile(waveLockPath(id)).catch(() => undefined);
+  const lock = waveLockPath(id);
+  await unlockFile(lock).catch((error: unknown) => console.error(`removing the lock ${lock}: ${errorText(error)}`));
 }
 
 /**

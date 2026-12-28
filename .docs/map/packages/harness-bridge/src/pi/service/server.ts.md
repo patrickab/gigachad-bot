@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - One service per state directory, however many start at once: the others answer `already_running`
-- The interface session code uses to add methods, append events, write session files, report being busy and clean up
+- The interface session code uses to add methods, append events, write session files, ask whether a Pi outside the service holds one, report being busy and clean up
 - Replacement by a newer client, only while no part of the service reports being busy
 - The fingerprint of the sources the service was started from, passed in by its starter, in the answer to a greeting
 - One performance record per answered call, under the caller's trace: `refused` for an engine error other than `unavailable`, `cancelled` when the caller's connection closed first
@@ -63,6 +63,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/moveSession.ts`](moveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
@@ -73,15 +74,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ServiceApi`](#interface-ServiceApi) | type | ×14 | ×17 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:48-72` |
-| [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
-| [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:45` |
-| [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:76-80` |
-| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports… | `packages/harness-bridge/src/pi/service/server.ts:99-120` |
+| [`ServiceApi`](#interface-ServiceApi) | type | ×15 | ×18 | What session code gets inside the service. | `packages/harness-bridge/src/pi/service/server.ts:29-57` |
+| [`ServiceModule`](#interface-ServiceModule) | type | ×2 | ×3 |  | `packages/harness-bridge/src/pi/service/server.ts:59` |
+| [`MethodHandler`](#interface-MethodHandler) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:26` |
+| [`RunningService`](#interface-RunningService) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/server.ts:61-65` |
+| [`runService`](#interface-runService) | function | ×0 | ×0 | Starts the service of `settings.stateDir`; "already_running" when another one still owns it. | `packages/harness-bridge/src/pi/service/server.ts:81-103` |
 
 <a id="interface-ServiceApi"></a>
 
-**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:48-72` · type · ×14 files · ×17 uses
+**`ServiceApi`** · `packages/harness-bridge/src/pi/service/server.ts:29-57` · type · ×15 files · ×18 uses
 
 ```ts
 export type ServiceApi
@@ -91,7 +92,7 @@ What session code gets inside the service.
 
 <a id="interface-ServiceModule"></a>
 
-**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:74` · type · ×2 files · ×3 uses
+**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:59` · type · ×2 files · ×3 uses
 
 ```ts
 export type ServiceModule
@@ -99,7 +100,7 @@ export type ServiceModule
 
 <a id="interface-MethodHandler"></a>
 
-**`MethodHandler`** · `packages/harness-bridge/src/pi/service/server.ts:45` · type · ×0 files · ×0 uses
+**`MethodHandler`** · `packages/harness-bridge/src/pi/service/server.ts:26` · type · ×0 files · ×0 uses
 
 ```ts
 export type MethodHandler<Input, Output>
@@ -107,7 +108,7 @@ export type MethodHandler<Input, Output>
 
 <a id="interface-RunningService"></a>
 
-**`RunningService`** · `packages/harness-bridge/src/pi/service/server.ts:76-80` · type · ×0 files · ×0 uses
+**`RunningService`** · `packages/harness-bridge/src/pi/service/server.ts:61-65` · type · ×0 files · ×0 uses
 
 ```ts
 export type RunningService
@@ -115,7 +116,7 @@ export type RunningService
 
 <a id="interface-runService"></a>
 
-**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:99-120` · function · ×0 files · ×0 uses
+**`runService`** · `packages/harness-bridge/src/pi/service/server.ts:81-103` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runService(
@@ -126,5 +127,4 @@ export async function runService(
 ): Promise<RunningService | "already_running">
 ```
 
-Starts the service of `settings.stateDir`, or answers "already_running" when another one serves it. It reports
-`sourceFingerprint` to its clients.
+Starts the service of `settings.stateDir`; "already_running" when another one still owns it.

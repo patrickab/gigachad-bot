@@ -22,11 +22,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LongPollWaiters`](#interface-LongPollWaiters) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/longPoll.ts:6-23` |
+| [`LongPollWaiters`](#interface-LongPollWaiters) | class | ×3 | ×4 |  | `packages/harness-bridge/src/pi/service/longPoll.ts:6-22` |
 
 <a id="interface-LongPollWaiters"></a>
 
-**`LongPollWaiters`** · `packages/harness-bridge/src/pi/service/longPoll.ts:6-23` · class · ×3 files · ×4 uses
+**`LongPollWaiters`** · `packages/harness-bridge/src/pi/service/longPoll.ts:6-22` · class · ×3 files · ×4 uses
 
 ```ts
 export class LongPollWaiters

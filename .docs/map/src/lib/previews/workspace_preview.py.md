@@ -47,27 +47,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WorkspacePreview`](#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:93-104` |
-| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×1 | ×4 |  | `src/lib/previews/workspace_preview.py:82` |
-| [`stop_idle`](#interface-stop_idle) | function | ×1 | ×1 | Stop the running previews that are out of use (module docstring); the number stopped. | `src/lib/previews/workspace_preview.py:274-281` |
-| [`COPY_PROCESS`](#interface-COPY_PROCESS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:85` |
-| [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:83` |
-| [`LiveState`](#interface-LiveState) | class | ×0 | ×0 | What `state.json` keeps of a workspace's preview besides a task preview's fields. | `src/lib/previews/workspace_preview.py:107-127` |
-| [`OPEN_POLL_SECONDS`](#interface-OPEN_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:89` |
-| [`OPEN_WAIT_SECONDS`](#interface-OPEN_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:88` |
-| [`SOURCE_ROOT`](#interface-SOURCE_ROOT) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:90` |
-| [`TCP_ESTABLISHED`](#interface-TCP_ESTABLISHED) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:86` |
-| [`forget`](#interface-forget) | function | ×0 | ×0 | Stop the workspace's preview and drop its database, ports and state; idempotent. | `src/lib/previews/workspace_preview.py:297-299` |
-| [`keep`](#interface-keep) | function | ×0 | ×0 | Count a running preview as used now, which starts nothing; its status. | `src/lib/previews/workspace_preview.py:203-211` |
-| [`open_for_agent`](#interface-open_for_agent) | function | ×0 | ×0 | Start the workspace's preview when *url* is its address, and wait until it answers; why it does not, else None. | `src/lib/previews/workspace_preview.py:175-192` |
-| [`prepare`](#interface-prepare) | function | ×0 | ×0 | Give the workspace its preview without starting it; one it already has is left as it is. | `src/lib/previews/workspace_preview.py:130-143` |
-| [`select`](#interface-select) | function | ×0 | ×0 | Mark the workspace the most recently selected of *repo* and start its preview in *worktree* unless it runs. | `src/lib/previews/workspace_preview.py:146-172` |
-| [`status`](#interface-status) | function | ×0 | ×0 | The workspace's preview; None when it was never prepared or selected, or was forgotten. | `src/lib/previews/workspace_preview.py:229-240` |
-| [`stop`](#interface-stop) | function | ×0 | ×0 | Stop the workspace's preview until it is selected again, unless an agent's browser has it open; its status. | `src/lib/previews/workspace_preview.py:214-226` |
+| [`WorkspacePreview`](#interface-WorkspacePreview) | class | ×2 | ×3 | A workspace's preview: where the browser frames it (`url`) and where a host process reaches it (`agent_url`). | `src/lib/previews/workspace_preview.py:66-76` |
+| [`KEY_PREFIX`](#interface-KEY_PREFIX) | constant | ×1 | ×4 |  | `src/lib/previews/workspace_preview.py:56` |
+| [`stop_idle`](#interface-stop_idle) | function | ×1 | ×1 | Stop the running previews that are out of use (module docstring); the number stopped. | `src/lib/previews/workspace_preview.py:244-251` |
+| [`COPY_PROCESS`](#interface-COPY_PROCESS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:59` |
+| [`IDLE_SECONDS`](#interface-IDLE_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:57` |
+| [`LiveState`](#interface-LiveState) | class | ×0 | ×0 | What `state.json` keeps of a workspace's preview besides a task preview's fields. | `src/lib/previews/workspace_preview.py:79-97` |
+| [`OPEN_POLL_SECONDS`](#interface-OPEN_POLL_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:62` |
+| [`OPEN_WAIT_SECONDS`](#interface-OPEN_WAIT_SECONDS) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:61` |
+| [`SOURCE_ROOT`](#interface-SOURCE_ROOT) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:63` |
+| [`TCP_ESTABLISHED`](#interface-TCP_ESTABLISHED) | constant | ×0 | ×0 |  | `src/lib/previews/workspace_preview.py:60` |
+| [`forget`](#interface-forget) | function | ×0 | ×0 | Remove the workspace's preview with its database, ports and state; one that has none is fine. | `src/lib/previews/workspace_preview.py:265-267` |
+| [`keep`](#interface-keep) | function | ×0 | ×0 | Count a running preview as used now, which starts nothing; its status. | `src/lib/previews/workspace_preview.py:173-181` |
+| [`open_for_agent`](#interface-open_for_agent) | function | ×0 | ×0 | Start the workspace's preview when *url* is its address, and wait until it answers; why it does not, else None. | `src/lib/previews/workspace_preview.py:145-162` |
+| [`prepare`](#interface-prepare) | function | ×0 | ×0 | Give the workspace its preview without starting it; one it already has is left as it is. | `src/lib/previews/workspace_preview.py:100-113` |
+| [`select`](#interface-select) | function | ×0 | ×0 | Mark the workspace the most recently selected of *repo* and start its preview in *worktree* unless it runs. | `src/lib/previews/workspace_preview.py:116-142` |
+| [`status`](#interface-status) | function | ×0 | ×0 | The workspace's preview, restarted if it crashed; None when it was never prepared or selected, or was forgotten. | `src/lib/previews/workspace_preview.py:199-210` |
+| [`stop`](#interface-stop) | function | ×0 | ×0 | Stop the workspace's preview until it is selected again, unless an agent's browser has it open; its status. | `src/lib/previews/workspace_preview.py:184-196` |
 
 <a id="interface-WorkspacePreview"></a>
 
-**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:93-104` · class · ×2 files · ×3 uses
+**`WorkspacePreview`** · `src/lib/previews/workspace_preview.py:66-76` · class · ×2 files · ×3 uses
 
 ```python
 class WorkspacePreview(BaseModel)
@@ -77,7 +77,7 @@ A workspace's preview: where the browser frames it (`url`) and where a host proc
 
 <a id="interface-KEY_PREFIX"></a>
 
-**`KEY_PREFIX`** · `src/lib/previews/workspace_preview.py:82` · constant · ×1 files · ×4 uses
+**`KEY_PREFIX`** · `src/lib/previews/workspace_preview.py:56` · constant · ×1 files · ×4 uses
 
 ```python
 KEY_PREFIX
@@ -85,7 +85,7 @@ KEY_PREFIX
 
 <a id="interface-stop_idle"></a>
 
-**`stop_idle`** · `src/lib/previews/workspace_preview.py:274-281` · function · ×1 files · ×1 uses
+**`stop_idle`** · `src/lib/previews/workspace_preview.py:244-251` · function · ×1 files · ×1 uses
 
 ```python
 def stop_idle() -> int
@@ -95,7 +95,7 @@ Stop the running previews that are out of use (module docstring); the number sto
 
 <a id="interface-COPY_PROCESS"></a>
 
-**`COPY_PROCESS`** · `src/lib/previews/workspace_preview.py:85` · constant · ×0 files · ×0 uses
+**`COPY_PROCESS`** · `src/lib/previews/workspace_preview.py:59` · constant · ×0 files · ×0 uses
 
 ```python
 COPY_PROCESS
@@ -103,7 +103,7 @@ COPY_PROCESS
 
 <a id="interface-IDLE_SECONDS"></a>
 
-**`IDLE_SECONDS`** · `src/lib/previews/workspace_preview.py:83` · constant · ×0 files · ×0 uses
+**`IDLE_SECONDS`** · `src/lib/previews/workspace_preview.py:57` · constant · ×0 files · ×0 uses
 
 ```python
 IDLE_SECONDS
@@ -111,7 +111,7 @@ IDLE_SECONDS
 
 <a id="interface-LiveState"></a>
 
-**`LiveState`** · `src/lib/previews/workspace_preview.py:107-127` · class · ×0 files · ×0 uses
+**`LiveState`** · `src/lib/previews/workspace_preview.py:79-97` · class · ×0 files · ×0 uses
 
 ```python
 class LiveState(PreviewState)
@@ -119,16 +119,14 @@ class LiveState(PreviewState)
 
 What `state.json` keeps of a workspace's preview besides a task preview's fields.
 
-- `selected_at` orders the warm set of `repo`
-- `is_stopped`: runs nothing (stopped by the user, the warm set or idleness, or never started); ports, `agent_url` and
-  an empty-made database stay
+- `is_stopped`: runs nothing, stopped or never started
 - `is_failed`: its last start failed; `error` says why
 - `was_ready`: every process answered since the last start, so a process that ends now crashed
-- `is_database_copied`: the last fresh start made `database` as a copy, which a stop or a failed copy or setup drops
+- `is_database_copied`: `database` is a copy, which goes when the preview stops
 
 <a id="interface-OPEN_POLL_SECONDS"></a>
 
-**`OPEN_POLL_SECONDS`** · `src/lib/previews/workspace_preview.py:89` · constant · ×0 files · ×0 uses
+**`OPEN_POLL_SECONDS`** · `src/lib/previews/workspace_preview.py:62` · constant · ×0 files · ×0 uses
 
 ```python
 OPEN_POLL_SECONDS
@@ -136,7 +134,7 @@ OPEN_POLL_SECONDS
 
 <a id="interface-OPEN_WAIT_SECONDS"></a>
 
-**`OPEN_WAIT_SECONDS`** · `src/lib/previews/workspace_preview.py:88` · constant · ×0 files · ×0 uses
+**`OPEN_WAIT_SECONDS`** · `src/lib/previews/workspace_preview.py:61` · constant · ×0 files · ×0 uses
 
 ```python
 OPEN_WAIT_SECONDS
@@ -144,7 +142,7 @@ OPEN_WAIT_SECONDS
 
 <a id="interface-SOURCE_ROOT"></a>
 
-**`SOURCE_ROOT`** · `src/lib/previews/workspace_preview.py:90` · constant · ×0 files · ×0 uses
+**`SOURCE_ROOT`** · `src/lib/previews/workspace_preview.py:63` · constant · ×0 files · ×0 uses
 
 ```python
 SOURCE_ROOT
@@ -152,7 +150,7 @@ SOURCE_ROOT
 
 <a id="interface-TCP_ESTABLISHED"></a>
 
-**`TCP_ESTABLISHED`** · `src/lib/previews/workspace_preview.py:86` · constant · ×0 files · ×0 uses
+**`TCP_ESTABLISHED`** · `src/lib/previews/workspace_preview.py:60` · constant · ×0 files · ×0 uses
 
 ```python
 TCP_ESTABLISHED
@@ -160,17 +158,17 @@ TCP_ESTABLISHED
 
 <a id="interface-forget"></a>
 
-**`forget`** · `src/lib/previews/workspace_preview.py:297-299` · function · ×0 files · ×0 uses
+**`forget`** · `src/lib/previews/workspace_preview.py:265-267` · function · ×0 files · ×0 uses
 
 ```python
 def forget(workspace_id: str) -> None
 ```
 
-Stop the workspace's preview and drop its database, ports and state; idempotent.
+Remove the workspace's preview with its database, ports and state; one that has none is fine.
 
 <a id="interface-keep"></a>
 
-**`keep`** · `src/lib/previews/workspace_preview.py:203-211` · function · ×0 files · ×0 uses
+**`keep`** · `src/lib/previews/workspace_preview.py:173-181` · function · ×0 files · ×0 uses
 
 ```python
 def keep(workspace_id: str) -> WorkspacePreview | None
@@ -180,7 +178,7 @@ Count a running preview as used now, which starts nothing; its status.
 
 <a id="interface-open_for_agent"></a>
 
-**`open_for_agent`** · `src/lib/previews/workspace_preview.py:175-192` · function · ×0 files · ×0 uses
+**`open_for_agent`** · `src/lib/previews/workspace_preview.py:145-162` · function · ×0 files · ×0 uses
 
 ```python
 def open_for_agent(workspace_id: str, repo: Path, worktree: Path, url: str) -> str | None
@@ -190,7 +188,7 @@ Start the workspace's preview when *url* is its address, and wait until it answe
 
 <a id="interface-prepare"></a>
 
-**`prepare`** · `src/lib/previews/workspace_preview.py:130-143` · function · ×0 files · ×0 uses
+**`prepare`** · `src/lib/previews/workspace_preview.py:100-113` · function · ×0 files · ×0 uses
 
 ```python
 def prepare(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | None
@@ -202,7 +200,7 @@ None when *worktree*'s `factory.yaml` has no `preview` section.
 
 <a id="interface-select"></a>
 
-**`select`** · `src/lib/previews/workspace_preview.py:146-172` · function · ×0 files · ×0 uses
+**`select`** · `src/lib/previews/workspace_preview.py:116-142` · function · ×0 files · ×0 uses
 
 ```python
 def select(workspace_id: str, repo: Path, worktree: Path) -> WorkspacePreview | None
@@ -214,19 +212,19 @@ None when *worktree*'s `factory.yaml` has no `preview` section.
 
 <a id="interface-status"></a>
 
-**`status`** · `src/lib/previews/workspace_preview.py:229-240` · function · ×0 files · ×0 uses
+**`status`** · `src/lib/previews/workspace_preview.py:199-210` · function · ×0 files · ×0 uses
 
 ```python
 def status(workspace_id: str, is_probed: bool = False) -> WorkspacePreview | None
 ```
 
-The workspace's preview; None when it was never prepared or selected, or was forgotten.
+The workspace's preview, restarted if it crashed; None when it was never prepared or selected, or was forgotten.
 
 *is_probed* asks a preview that was ready once over HTTP again, instead of trusting its live processes.
 
 <a id="interface-stop"></a>
 
-**`stop`** · `src/lib/previews/workspace_preview.py:214-226` · function · ×0 files · ×0 uses
+**`stop`** · `src/lib/previews/workspace_preview.py:184-196` · function · ×0 files · ×0 uses
 
 ```python
 def stop(workspace_id: str) -> WorkspacePreview | None

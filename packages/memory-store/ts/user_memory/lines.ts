@@ -1,9 +1,4 @@
-/**
- * The one line format of every text the user_memory plugin answers agents (contract user-memory-text).
- * - Item line: `<indent>- <head> — <rest>`, the line of `renderTree` (ts/render/tree.ts), two spaces per level
- * - A text is lines joined by `\n`, without trailing newline and without blank line
- * - Pure, no I/O: `tools.ts` and `prompt.ts` format through it and nowhere else
- */
+/** The texts the user memory answers agents: topic trees, topics with their facts, and one result line per write. */
 import { renderTree, type TreeNode } from "../plugin-kit.ts";
 import type { EditResult, Topic, TopicNode, UserMemoryErrorCode } from "./topics.ts";
 
@@ -14,15 +9,14 @@ const SEPARATOR = " — ";
 const CONTINUATION_INDENT = "    ";
 const LINE_BREAK = /\r?\n/;
 
-/** One write as its result line names it: `op` is the tool's op name. */
+/** `op`: the tool's name of the op. */
 export type WriteOutcome = { op: string; topic: string; id?: string; to?: string; result: EditResult };
 
-/** Every topic of `nodes` and below, in tree order: each topic before its children. */
+/** The topics of `nodes` and all below, each before its children. */
 export function flattenTopics(nodes: readonly TopicNode[]): TopicNode[] {
   return nodes.flatMap((node) => [node, ...flattenTopics(node.children)]);
 }
 
-/** The rest of a topic's line: `<descriptor> (<factCount>)`, `, pinned` added inside the brackets. */
 function topicRest(descriptor: string, factCount: number, pinned: boolean): string {
   return pinned ? `${descriptor} (${factCount}, pinned)` : `${descriptor} (${factCount})`;
 }
@@ -32,7 +26,7 @@ function itemLine(level: number, head: string, rest: string): string {
   return rest === "" ? `${indentation}- ${head}` : `${indentation}- ${head}${SEPARATOR}${rest}`;
 }
 
-/** The tree of the top-level `nodes`; with `under` narrowed to that topic, its ancestors and everything below it. */
+/** The tree of `nodes`; with `under` only that topic, its ancestors and everything below it. */
 export function treeText(nodes: readonly TopicNode[], under?: string): string {
   const treeNodes: TreeNode[] = flattenTopics(nodes).map((node) => ({
     path: node.path,
@@ -60,21 +54,15 @@ export function writeResultLine({ op, topic, id, to, result }: WriteOutcome): st
   return ["ok", subject, target, result.id].filter(isPresent).join(" ");
 }
 
-/** A failure of a whole call, or of one part of it: `failed <subject>: <code>: <message>`. */
+/** `failed <subject>: <code>: <message>`. */
 export function failedLine(subject: string, code: UserMemoryErrorCode, message: string): string {
   return `failed ${subject}: ${code}: ${oneLine(message)}`;
-}
-
-/** Whether `text` holds a failure line. */
-export function hasFailedLine(text: string): boolean {
-  return text.split("\n").some((line) => line.startsWith("failed "));
 }
 
 function isPresent(part: string | undefined): part is string {
   return part !== undefined && part !== "";
 }
 
-/** A failure stays one line even when a message breaks. */
 function oneLine(message: string): string {
   return message.split(LINE_BREAK).map((line) => line.trim()).filter(isPresent).join(" ");
 }

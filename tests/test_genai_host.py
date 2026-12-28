@@ -1,5 +1,3 @@
-"""genai-host's client plumbing (token, pooling, failures) and `/api/pi/repos`."""
-
 import json
 import os
 from types import SimpleNamespace
@@ -45,7 +43,7 @@ def repositories(tmp_path, monkeypatch):
 
 
 class FakeHost:
-    """Answers `METHOD /path` from `routes`, anything else is a connection failure. Every request is kept."""
+    """Answers `METHOD /path` from `routes`, anything else is a connection failure."""
 
     def __init__(self, routes: dict[str, tuple[int, object]]) -> None:
         self.routes = routes
@@ -164,13 +162,17 @@ async def test_a_genai_host_that_does_not_answer_is_logged_with_the_call_and_the
 
 
 def test_repositories_are_listed(monkeypatch, repositories):
-    names = [repo["name"] for repo in _client().get("/api/pi/repos").json()]
-    assert names == ["app", "notes", "tool", "code/proj"]
+    listed = _client().get("/api/pi/repos").json()
+    assert [repo["name"] for repo in listed] == ["app", "notes", "tool", "code/proj"]
+    home = repositories.parent
+    assert (listed[0]["worktrees_path"], listed[3]["worktrees_path"]) == (
+        str(home / "git" / "worktrees" / "app"), str(home / "code" / "worktrees" / "proj"),
+    )
 
 
 def test_worktrees_are_not_listed_as_repositories(monkeypatch, repositories):
     (repositories / "worktrees" / "app" / "feature").mkdir(parents=True)
-    repository_index.sweep()  # finds `worktrees` itself, directly under `~/git`
+    repository_index.sweep()
     repository_index.add(repositories / "worktrees" / "app" / "feature")
 
     names = [repo["name"] for repo in _client().get("/api/pi/repos").json()]
@@ -194,7 +196,7 @@ def test_repositories_are_sorted_by_their_most_recently_updated_thread(monkeypat
     assert names == ["app", "tool", "notes", "code/proj"]
 
 
-def test_repositories_keep_the_discovery_order_while_the_engine_is_down(monkeypatch, repositories):
+def test_repositories_keep_the_discovery_order_while_the_engine_is_down(monkeypatch, repositories, caplog):
     async def list_threads(thread_ids):
         raise engine.EngineUnavailable("down")
 
@@ -202,6 +204,7 @@ def test_repositories_keep_the_discovery_order_while_the_engine_is_down(monkeypa
     names = [repo["name"] for repo in _client(thread_ids=("t1",)).get("/api/pi/repos").json()]
 
     assert names == ["app", "notes", "tool", "code/proj"]
+    assert [record.levelname for record in caplog.records if record.name == "backend.routes.pi"] == ["WARNING"]
 
 
 def test_logins_without_host_access_are_refused(repositories):

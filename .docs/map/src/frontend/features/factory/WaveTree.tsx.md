@@ -37,15 +37,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveContainers`](#interface-WaveContainers) | function | ×1 | ×1 | The waves of one column in their containers: a container per prefix of their tags (track, milestone) wrapping one per… | `src/frontend/features/factory/WaveTree.tsx:89-100` |
+| [`WaveContainers`](#interface-WaveContainers) | function | ×1 | ×1 | The waves of `group` and the groups below it as containers. | `src/frontend/features/factory/WaveTree.tsx:77-88` |
 
 <a id="interface-WaveContainers"></a>
 
-**`WaveContainers`** · `src/frontend/features/factory/WaveTree.tsx:89-100` · function · ×1 files · ×1 uses
+**`WaveContainers`** · `src/frontend/features/factory/WaveTree.tsx:77-88` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WaveContainers({ group, ...props }: ContainerProps & { group: WaveGroup })
 ```
 
-The waves of one column in their containers: a container per prefix of their tags (track, milestone) wrapping one
-per wave. A wave with a one-segment tag has no outer container, nor has a wave alone in its group.
+The waves of `group` and the groups below it as containers.

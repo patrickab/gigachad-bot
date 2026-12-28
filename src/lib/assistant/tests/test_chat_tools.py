@@ -1,6 +1,5 @@
-"""The chat's tools over genai-host's chat route: what is asked of it, and what model and browser get of its answers."""
-
 import json
+from pathlib import Path
 from typing import Any
 from unittest.mock import AsyncMock
 
@@ -8,15 +7,19 @@ import httpx
 import pytest
 
 from lib.assistant import chat_tools
+from lib.assistant.chat_skills import split_attached_files
 from lib.assistant.chat_tools import ChatTools, ToolOptions
 from lib.assistant.toolcalling import ToolCall, ToolOutcome
 from lib.model_access import genai_host
 
 FIGURE = {"data": [{"type": "bar"}]}
+# Shared with the frontend, which builds the messages.
+CASES_FILE = Path(__file__).parents[4] / "src/frontend/features/chat/__tests__/attachedFilesCases.json"
+ATTACHED_FILES_CASES = json.loads(CASES_FILE.read_text(encoding="utf-8"))
 
 
 class ToolServer:
-    """Answers every message with *result*, or with what *respond* makes of it, and records the messages and the chat they name."""
+    """Answers every message with *result*, or with what *respond* makes of it, and records what it was sent."""
 
     def __init__(self, monkeypatch: pytest.MonkeyPatch) -> None:
         self.result: dict[str, Any] = {}
@@ -44,8 +47,6 @@ class ToolServer:
 
 
 class Figures:
-    """Stores nothing but the figures it was given."""
-
     def __init__(self) -> None:
         self.stored: list[dict[str, Any]] = []
 
@@ -62,8 +63,8 @@ def server(monkeypatch: pytest.MonkeyPatch) -> ToolServer:
     return ToolServer(monkeypatch)
 
 
-def chat(*, sees_images: bool = True, **options: str) -> ChatTools:
-    return ChatTools("Chat ä/1", ToolOptions(**options), Figures(), sees_images, has_host_access=False)  # type: ignore[arg-type]
+def chat(*, sees_images: bool = True, files: Figures | None = None, **options: str) -> ChatTools:
+    return ChatTools("Chat ä/1", ToolOptions(**options), files or Figures(), sees_images, has_host_access=False)
 
 
 async def call(tools: ChatTools, name: str, **arguments: Any) -> ToolOutcome:
@@ -80,6 +81,14 @@ SHOWN = {"content": [text("shown")], "structuredContent": {"title": "Sine", "scr
 def drafted(number: int) -> dict[str, Any]:
     image = {"type": "image", "mimeType": "image/png", "data": "cG5n"}
     return {"content": [text("your draft"), image], "structuredContent": {"draft": number, "title": "Sine", "script": "fig"}}
+
+
+@pytest.mark.parametrize("case", ATTACHED_FILES_CASES, ids=lambda case: case["name"])
+def test_a_message_is_split_into_its_attached_files_and_the_typed_text(case: dict[str, Any]) -> None:
+    attached_files, typed_text = split_attached_files(case["message"])
+
+    assert typed_text == case["text"]
+    assert attached_files.removesuffix("\n\n") == case["block"]
 
 
 @pytest.mark.parametrize("as_event_stream", [False, True])
@@ -99,7 +108,7 @@ async def test_only_the_enabled_tools_are_offered(server: ToolServer, as_event_s
 @pytest.mark.parametrize(("has_host_access", "header"), [(True, "1"), (False, None)])
 async def test_every_message_names_a_login_with_host_access(server: ToolServer, has_host_access: bool, header: str | None) -> None:
     server.respond = lambda message: {"tools": []} if message["method"] == "tools/list" else {"content": [text("a note")]}
-    tools = ChatTools("c", ToolOptions(), Figures(), sees_images=True, has_host_access=has_host_access)  # type: ignore[arg-type]
+    tools = ChatTools("c", ToolOptions(), Figures(), sees_images=True, has_host_access=has_host_access)
 
     await chat_tools.list_tools("c", ["memory_read"], has_host_access=has_host_access)
     await call(tools, "memory_read", topics=["x"])
@@ -163,7 +172,8 @@ async def test_the_domain_setting_narrows_every_search(
 
 
 async def test_model_and_user_get_the_draft_and_the_user_the_shown_figure(server: ToolServer) -> None:
-    tools = chat()
+    files = Figures()
+    tools = chat(files=files)
     server.result = drafted(1)
     draft = await call(tools, "show_plot", title="Sine", script="fig")
     server.result = SHOWN
@@ -172,7 +182,7 @@ async def test_model_and_user_get_the_draft_and_the_user_the_shown_figure(server
     assert (draft.content, draft.summary, draft.images) == ("your draft", "Draft 1", ["data:image/png;base64,cG5n"])
     assert draft.detail == {"draft": 1, "title": "Sine", "script": "fig", "imageAsset": "sandbox/assets/png"}
     assert shown.detail == {"title": "Sine", "script": "fig", "figureAsset": "sandbox/assets/f", "isUnseen": False}
-    assert tools.files.stored == [FIGURE]  # type: ignore[attr-defined]
+    assert files.stored == [FIGURE]
 
 
 @pytest.mark.parametrize(

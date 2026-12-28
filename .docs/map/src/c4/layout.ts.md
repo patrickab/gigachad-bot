@@ -9,6 +9,7 @@ Consumes:
 - LikeC4's laid-out view, as the base that pins are applied to
 
 Provides:
+- The pins the snapshot files hold, per view id, and the list of files that cannot be used, each with a reason for the user
 - A laid-out view in which pinned nodes keep their place, ready to draw or to store as a snapshot
 - Snapshot text formatted as LikeC4 writes it
 - The stable connection key `source->target` used by pins and the UI payload
@@ -19,7 +20,7 @@ Invariants:
 - Parents are moved before children, compounds are grown innermost first
 
 Facts:
-- A snapshot with a single malformed node or edge is ignored as a whole and its view falls back to automatic layout
+- A snapshot that does not parse, or has a single malformed node or edge, is rejected as a whole: its view falls back to automatic layout and the file is listed as unreadable
 - All connections from one source to the same target share one bend, because the key holds only the two ends
 - The bend is the offset of the point the curve passes through; the quadratic control point sits twice as far out
 - A straight connection between two unmoved nodes keeps LikeC4's own route; any other is redrawn as one curve
@@ -32,6 +33,7 @@ Facts:
 ## Imported by
 
 - [`src/c4/ops/apply.ts`](ops/apply.ts.md)
+- [`src/c4/ops/context.ts`](ops/context.ts.md)
 - [`src/c4/ops/operation.ts`](ops/operation.ts.md)
 - [`src/c4/ops/pins.ts`](ops/pins.ts.md)
 - [`src/c4/payload.ts`](payload.ts.md)
@@ -41,31 +43,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Pins`](#interface-Pins) | type | ×4 | ×9 | Per view id; a view without an entry is auto-laid-out and has no snapshot. | `src/c4/layout.ts:31` |
-| [`Snapshots`](#interface-Snapshots) | type | ×3 | ×5 | Snapshot files by workspace-relative path, e.g. `.likec4/index.likec4.snap`. | `src/c4/layout.ts:34` |
-| [`ViewPins`](#interface-ViewPins) | interface | ×2 | ×2 |  | `src/c4/layout.ts:24-28` |
-| [`edgeKey`](#interface-edgeKey) | constant | ×2 | ×2 |  | `src/c4/layout.ts:41` |
-| [`NodePin`](#interface-NodePin) | interface | ×1 | ×2 | A saved node position; a size left out keeps LikeC4's. | `src/c4/layout.ts:17-22` |
-| [`pinView`](#interface-pinView) | function | ×1 | ×1 | LikeC4's auto-layout with `pins` applied, step by step: | `src/c4/layout.ts:155-218` |
-| [`readPins`](#interface-readPins) | function | ×1 | ×2 | The pins the snapshot files hold. A file that does not parse, or has any node or edge without string ids and finite… | `src/c4/layout.ts:91-117` |
-| [`snapshotPath`](#interface-snapshotPath) | constant | ×1 | ×1 |  | `src/c4/layout.ts:39` |
-| [`snapshotText`](#interface-snapshotText) | constant | ×1 | ×1 | The snapshot file text, formatted as LikeC4 writes it. | `src/c4/layout.ts:221` |
-| [`splitEdgeKey`](#interface-splitEdgeKey) | constant | ×1 | ×1 | The inverse of `edgeKey`. | `src/c4/layout.ts:44-47` |
-| [`NodeRect`](#interface-NodeRect) | interface | ×0 | ×0 |  | `src/c4/layout.ts:9-14` |
-
-<a id="interface-Pins"></a>
-
-**`Pins`** · `src/c4/layout.ts:31` · type · ×4 files · ×9 uses
-
-```ts
-export type Pins
-```
-
-Per view id; a view without an entry is auto-laid-out and has no snapshot.
+| [`Snapshots`](#interface-Snapshots) | type | ×3 | ×6 | Snapshot files by workspace-relative path, e.g. `.likec4/index.likec4.snap`. | `src/c4/layout.ts:31` |
+| [`Pins`](#interface-Pins) | type | ×2 | ×6 | Per view id; a view without an entry is auto-laid-out and has no snapshot. | `src/c4/layout.ts:28` |
+| [`SavedLayouts`](#interface-SavedLayouts) | interface | ×2 | ×3 |  | `src/c4/layout.ts:40-45` |
+| [`UnreadableLayout`](#interface-UnreadableLayout) | interface | ×2 | ×4 | A layout file whose positions cannot be used; `reason` is shown to the user. | `src/c4/layout.ts:34-38` |
+| [`ViewPins`](#interface-ViewPins) | interface | ×2 | ×2 |  | `src/c4/layout.ts:21-25` |
+| [`edgeKey`](#interface-edgeKey) | constant | ×2 | ×2 |  | `src/c4/layout.ts:56` |
+| [`NodePin`](#interface-NodePin) | interface | ×1 | ×2 | A saved node position; a size left out keeps LikeC4's. | `src/c4/layout.ts:14-19` |
+| [`pinView`](#interface-pinView) | function | ×1 | ×1 | LikeC4's auto-layout of `view` with its saved positions applied. | `src/c4/layout.ts:240-250` |
+| [`readLayouts`](#interface-readLayouts) | function | ×1 | ×2 | Reads the snapshot files. One that cannot be used has no pins, so its view is auto-laid-out, and is listed as… | `src/c4/layout.ts:123-136` |
+| [`snapshotPath`](#interface-snapshotPath) | constant | ×1 | ×1 |  | `src/c4/layout.ts:50` |
+| [`snapshotText`](#interface-snapshotText) | constant | ×1 | ×1 | Formatted as LikeC4 writes its snapshot files. | `src/c4/layout.ts:253` |
+| [`snapshotView`](#interface-snapshotView) | constant | ×1 | ×1 | The inverse of `snapshotPath`; null for any other file. | `src/c4/layout.ts:53-54` |
+| [`splitEdgeKey`](#interface-splitEdgeKey) | constant | ×1 | ×1 |  | `src/c4/layout.ts:58-61` |
+| [`COMPOUND_PADDING`](#interface-COMPOUND_PADDING) | constant | ×0 | ×0 | Space between a compound's border and its outermost children. | `src/c4/layout.ts:158` |
+| [`COMPOUND_TITLE`](#interface-COMPOUND_TITLE) | constant | ×0 | ×0 | Room above the first child for the compound's own title. | `src/c4/layout.ts:160` |
+| [`NodeRect`](#interface-NodeRect) | interface | ×0 | ×0 |  | `src/c4/layout.ts:6-11` |
 
 <a id="interface-Snapshots"></a>
 
-**`Snapshots`** · `src/c4/layout.ts:34` · type · ×3 files · ×5 uses
+**`Snapshots`** · `src/c4/layout.ts:31` · type · ×3 files · ×6 uses
 
 ```ts
 export type Snapshots
@@ -73,9 +70,37 @@ export type Snapshots
 
 Snapshot files by workspace-relative path, e.g. `.likec4/index.likec4.snap`.
 
+<a id="interface-Pins"></a>
+
+**`Pins`** · `src/c4/layout.ts:28` · type · ×2 files · ×6 uses
+
+```ts
+export type Pins
+```
+
+Per view id; a view without an entry is auto-laid-out and has no snapshot.
+
+<a id="interface-SavedLayouts"></a>
+
+**`SavedLayouts`** · `src/c4/layout.ts:40-45` · interface · ×2 files · ×3 uses
+
+```ts
+export interface SavedLayouts
+```
+
+<a id="interface-UnreadableLayout"></a>
+
+**`UnreadableLayout`** · `src/c4/layout.ts:34-38` · interface · ×2 files · ×4 uses
+
+```ts
+export interface UnreadableLayout
+```
+
+A layout file whose positions cannot be used; `reason` is shown to the user.
+
 <a id="interface-ViewPins"></a>
 
-**`ViewPins`** · `src/c4/layout.ts:24-28` · interface · ×2 files · ×2 uses
+**`ViewPins`** · `src/c4/layout.ts:21-25` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface ViewPins
@@ -83,7 +108,7 @@ export interface ViewPins
 
 <a id="interface-edgeKey"></a>
 
-**`edgeKey`** · `src/c4/layout.ts:41` · constant · ×2 files · ×2 uses
+**`edgeKey`** · `src/c4/layout.ts:56` · constant · ×2 files · ×2 uses
 
 ```ts
 export const edgeKey
@@ -91,7 +116,7 @@ export const edgeKey
 
 <a id="interface-NodePin"></a>
 
-**`NodePin`** · `src/c4/layout.ts:17-22` · interface · ×1 files · ×2 uses
+**`NodePin`** · `src/c4/layout.ts:14-19` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface NodePin
@@ -101,36 +126,27 @@ A saved node position; a size left out keeps LikeC4's.
 
 <a id="interface-pinView"></a>
 
-**`pinView`** · `src/c4/layout.ts:155-218` · function · ×1 files · ×1 uses
+**`pinView`** · `src/c4/layout.ts:240-250` · function · ×1 files · ×1 uses
 
 ```ts
 export function pinView(view: LayoutedElementView, pins: ViewPins | undefined): LayoutedElementView
 ```
 
-LikeC4's auto-layout with `pins` applied, step by step:
-- a pinned node takes its pin, and a pinned bend reshapes its connection;
-- an unpinned descendant moves by as much as its parent did, keeping its place inside it;
-- unpinned top-level groups, i.e. elements added since the view was arranged, move as
-  one block beside the arranged graph;
-- a compound grows to contain its children and never shrinks.
-A pin wins over the inherited and block moves; only the growth can still widen a
-pinned compound. A connection without a bend between two unmoved nodes keeps LikeC4's route.
+LikeC4's auto-layout of `view` with its saved positions applied.
 
-<a id="interface-readPins"></a>
+<a id="interface-readLayouts"></a>
 
-**`readPins`** · `src/c4/layout.ts:91-117` · function · ×1 files · ×2 uses
+**`readLayouts`** · `src/c4/layout.ts:123-136` · function · ×1 files · ×2 uses
 
 ```ts
-export function readPins(snapshots: Snapshots): Pins
+export function readLayouts(files: Snapshots): SavedLayouts
 ```
 
-The pins the snapshot files hold. A file that does not parse, or has any node or
-edge without string ids and finite coordinates, is ignored as a whole, so its view
-is auto-laid-out.
+Reads the snapshot files. One that cannot be used has no pins, so its view is auto-laid-out, and is listed as unreadable.
 
 <a id="interface-snapshotPath"></a>
 
-**`snapshotPath`** · `src/c4/layout.ts:39` · constant · ×1 files · ×1 uses
+**`snapshotPath`** · `src/c4/layout.ts:50` · constant · ×1 files · ×1 uses
 
 ```ts
 export const snapshotPath
@@ -138,27 +154,55 @@ export const snapshotPath
 
 <a id="interface-snapshotText"></a>
 
-**`snapshotText`** · `src/c4/layout.ts:221` · constant · ×1 files · ×1 uses
+**`snapshotText`** · `src/c4/layout.ts:253` · constant · ×1 files · ×1 uses
 
 ```ts
 export const snapshotText
 ```
 
-The snapshot file text, formatted as LikeC4 writes it.
+Formatted as LikeC4 writes its snapshot files.
+
+<a id="interface-snapshotView"></a>
+
+**`snapshotView`** · `src/c4/layout.ts:53-54` · constant · ×1 files · ×1 uses
+
+```ts
+export const snapshotView
+```
+
+The inverse of `snapshotPath`; null for any other file.
 
 <a id="interface-splitEdgeKey"></a>
 
-**`splitEdgeKey`** · `src/c4/layout.ts:44-47` · constant · ×1 files · ×1 uses
+**`splitEdgeKey`** · `src/c4/layout.ts:58-61` · constant · ×1 files · ×1 uses
 
 ```ts
 export const splitEdgeKey
 ```
 
-The inverse of `edgeKey`.
+<a id="interface-COMPOUND_PADDING"></a>
+
+**`COMPOUND_PADDING`** · `src/c4/layout.ts:158` · constant · ×0 files · ×0 uses
+
+```ts
+export const COMPOUND_PADDING
+```
+
+Space between a compound's border and its outermost children.
+
+<a id="interface-COMPOUND_TITLE"></a>
+
+**`COMPOUND_TITLE`** · `src/c4/layout.ts:160` · constant · ×0 files · ×0 uses
+
+```ts
+export const COMPOUND_TITLE
+```
+
+Room above the first child for the compound's own title.
 
 <a id="interface-NodeRect"></a>
 
-**`NodeRect`** · `src/c4/layout.ts:9-14` · interface · ×0 files · ×0 uses
+**`NodeRect`** · `src/c4/layout.ts:6-11` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface NodeRect

@@ -1,13 +1,4 @@
-// Conformance suite: replacing a session's agent definition (`setAgent`).
-// - A definition set before a session's first turn is the one its harness loads; with the subject's
-//   `closeIdleProcess`, so is the one set on a session that already ran, once its idle process ended. Without it that
-//   check is skipped: the contract leaves a running (also an idle) process its setup until it ends
-// - A definition `createSession` refuses for the harness is refused by `setAgent` with the same code, field, harness
-//   and capability, and the session's next start still loads the old one; an unknown session rejects `not_found`
-// - With the harness's capability `fork`, a fork made after `setAgent` loads the new definition; with `contextUsage`,
-//   `contextBreakdown` names the new context files; with `toolHooks`, a session created with `beforeTool` still has
-//   its tool calls decided after `setAgent`
-// Reuses the marked definitions and their check of `definitions.ts`. Uses the `Engine` contract only.
+// Conformance suite: `setAgent` replaces a session's agent definition for its next harness process.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,7 +8,6 @@ import type { AgentDefinition, EngineError, Json, RunHooks, SessionId, ToolCallR
 
 import {
   BUILTIN_TOOLS,
-  EMPTY_AGENT,
   expectLoadedDefinition,
   INVALID_AGENT_DIR_ENTRIES,
   INVALID_AGENT_DIR_FILES_EXTRAS,
@@ -26,7 +16,15 @@ import {
   writeMarkedDefinition,
   type MarkedDefinition,
 } from "./definitions";
-import { rejectionOf, useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
+import {
+  createSubjectSession,
+  EMPTY_AGENT,
+  rejectionOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+  type LoadedDefinition,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
@@ -34,7 +32,6 @@ const UNKNOWN_SESSION = "unknown-session" as SessionId;
 /** What a rejection says beyond its message: the parts `setAgent` must share with `createSession`'s. */
 type Refusal = Pick<EngineError, "code" | "field" | "harness" | "capability">;
 
-/** A definition `createSession` refuses for the harness, with the code the contract names for it. */
 type RefusedDefinition = { agent: AgentDefinition; code: EngineError["code"] };
 
 export function registerSetAgentSuite(subject: ConformanceSubject): void {
@@ -51,19 +48,12 @@ export function registerSetAgentSuite(subject: ConformanceSubject): void {
     });
 
     const createSession = async (agent: AgentDefinition, opts: { workspace?: string; hooks?: RunHooks } = {}) => {
-      const session = await engine().createSession({
-        agent,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: opts.workspace ?? (await subject.workspace()),
-        hooks: opts.hooks,
-      });
+      const session = await createSubjectSession(engine(), subject, { agent, ...opts });
       return session.id;
     };
     const markedDefinition = () => writeMarkedDefinition(subject, definitionFiles);
     const loadedDefinitionOf = (session: SessionId) => runLoadedDefinitionTurn(engine(), subject, session);
 
-    /** The definitions `createSession` refuses for the subject's harness. */
     const refusedDefinitions = (): RefusedDefinition[] => {
       const unnamedTools = BUILTIN_TOOLS.filter((tool) => subject.toolNames[tool] === undefined);
       const piExtrasWith = (fields: { [key: string]: Json }) => ({

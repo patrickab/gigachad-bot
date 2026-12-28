@@ -1,10 +1,5 @@
-// Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory (contract browser-records).
-// - Frames are counted only while an answer streams or something scrolls: a frame callback makes the browser draw at full rate
-// - What a minute brings is collected and leaves together, which bounds the records of a busy hour: per kind of frames one
-//   record per view, of long frames and of slow inputs the longest `MAX_PER_MINUTE`
-// - The display's rate is read from the frames themselves: a minute in which nearly every second frame drops passes for a
-//   display of half the rate
-// - An area whose API the browser lacks is left out
+// Records how smoothly the page runs: long frames, dropped frames, slow inputs and memory, a bounded number per minute.
+// What the browser cannot measure is left out.
 import { appPath } from "@/lib/paths"
 import { isRecording } from "./recording"
 import { addPageRecord, bufferRecord, type RecordContent } from "./records"
@@ -169,6 +164,7 @@ function isActive(kind: FrameKind): boolean {
 
 /** Count frames until nothing streams or scrolls any more; call it when one of them begins. */
 export function followFrames(): void {
+  // Only meanwhile: a frame callback makes the browser draw at full rate
   if (isFollowingFrames || !isRecording()) return
   isFollowingFrames = true
   requestAnimationFrame(countFrame)

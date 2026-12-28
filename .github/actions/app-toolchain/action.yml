@@ -1,6 +1,5 @@
-# What each app build of .github/workflows/desktop.yml needs beside its system packages: Rust and the Tauri CLI in the versions
-# src/desktop/mise.toml pins, the compiled crates of the last build, and the frontend's export.
-# The export comes from the workflow's `web` job, which runs at the same time: this waits for it last, when all else is ready.
+# Sets up one app build: system packages, Rust and the Tauri CLI as src/desktop/mise.toml pins them, the crate cache
+# and the frontend's export from the workflow's `web` job.
 name: app-toolchain
 description: Rust, Tauri CLI, crate cache and the frontend's static export
 inputs:

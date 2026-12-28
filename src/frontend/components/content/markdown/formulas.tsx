@@ -1,8 +1,4 @@
-// Formulas in rendered markdown: KaTeX's own markup, drawn once per formula however often the text around it is parsed again.
-// - The rehype step puts one `gc-formula` element per formula into the tree, holding its TeX as text (SortableTable.tsx sorts by it); `Formula` draws it
-// - The step runs after the sanitizer, which drops a `gc-formula` written as raw HTML: only KaTeX's output is set as HTML
-// - KaTeX loads with the first formula (katex.ts), which shows as its source until then
-// - The markup's root element is React's own, without a wrapper: display formulas are blocks of the text (BlockLayer.tsx, `markdown.css`)
+// Draws the formulas of rendered markdown with KaTeX. Until KaTeX is loaded a formula shows as its source.
 "use client"
 
 import { useMemo, type ReactElement } from "react"
@@ -18,7 +14,7 @@ const ERROR_COLOR = "var(--color-muted-foreground)"
 /** KaTeX's root element, which carries only a class unless the whole formula is an error. */
 const KATEX_ROOT = /^<span class="([^"]*)">([\s\S]*)<\/span>$/
 
-/** Drawn formulas, the least recently used first. */
+/** Least recently used first. */
 const drawnFormulas = new Map<string, ReactElement>()
 
 function isMathCode(node: HastNode): boolean {
@@ -40,12 +36,15 @@ function replaceMathCode(parent: HastNode): void {
   })
 }
 
-/** Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw. */
+/**
+ * Rehype plugin: marks every formula for `FORMULA_COMPONENTS` to draw.
+ * Must run after the sanitizer, which drops a `gc-formula` written as raw HTML.
+ */
 export function rehypeFormulas() {
   return replaceMathCode
 }
 
-/** KaTeX's element for the formula, null when it draws the whole of it as an error. */
+/** KaTeX's element for the formula, without a wrapper so a display formula is a block of the text. Null when all of it is an error. */
 function katexElement(katex: Katex, tex: string, displayMode: boolean, throwOnError: boolean): ReactElement | null {
   const markup = katex.renderToString(tex, { displayMode, throwOnError, strict: "ignore", errorColor: ERROR_COLOR })
   const root = KATEX_ROOT.exec(markup)

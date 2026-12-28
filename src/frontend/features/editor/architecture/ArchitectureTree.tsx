@@ -12,15 +12,10 @@ import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 import type { Mutate } from "./useArchitectureView"
 
 const PANEL_WIDTH_PX = 240
-/** Rows, their icon buttons and the name field grow to finger size on a touch screen; a row's chevron grows to the left, so its label stays in line. */
+/** Finger-sized rows, buttons and name field on a touch screen; a row's chevron grows to the left, so its label stays in line. */
 const TOUCH_ROWS_CLASS = "pointer-coarse:[&_[class*='group/row']]:min-h-11 pointer-coarse:[&_button]:min-h-11 pointer-coarse:[&_input]:min-h-11 pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:grid pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:min-w-11 pointer-coarse:[&_button[aria-label]:not([aria-expanded])]:place-items-center pointer-coarse:[&_button[aria-label][aria-expanded]]:-ml-4 pointer-coarse:[&_button[aria-label][aria-expanded]]:min-w-7 pointer-coarse:[&_button[aria-label][aria-expanded]]:justify-end"
 
-// The project's architecture as files: systems (a folder whose own file declares
-// one system) with their modules, saved views, and anything else hand-written.
-// Creating writes LikeC4 from templates; deleting a system takes its modules
-// along, and the server drops the connections and view entries naming them.
-// A deleted row leaves the tree at once, but its files (and so the diagram) stay
-// until the delete commits when the undo window closes.
+/** Deleting a system takes its modules along. A deleted row leaves the tree at once, its files when the time to undo is over. */
 export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, open, overlay }: {
   slug: string
   workspace: ArchitectureWorkspace
@@ -28,15 +23,14 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, ope
   onOpen: (file: string) => void
   mutate: Mutate
   open: boolean
-  /** Lies over the diagram instead of beside it, for a window too narrow to give up the width. */
+  /** Lies over the diagram instead of beside it. */
   overlay: boolean
 }) {
   const { schedule, pending } = useUndoDelete()
-  // Read when a delete commits, which may be after the user has moved to another file.
+  // A delete commits later, when the user may have moved to another file
   const currentRef = useRef(current)
   useLayoutEffect(() => { currentRef.current = current }, [current])
   const { tree, elements, views } = workspace.model
-  // One undo key per delete, named after its first path: a system's key hides its modules with it.
   const deleteKey = (path: string) => `architecture:${slug}:${path}`
   const allSystems = tree.filter((entry) => entry.role === "system")
   const systems = allSystems.filter((entry) => !pending(deleteKey(entry.path)))
@@ -47,10 +41,9 @@ export function ArchitectureTree({ slug, workspace, current, onOpen, mutate, ope
   const titleOf = (entry: ArchitectureTreeEntry) => (entry.element ? elements.find((element) => element.id === entry.element)?.title : null)
     ?? (entry.role === "view" ? views.find((view) => view.id === entry.view)?.title : null)
     ?? entry.path.split("/").pop()!
-  // Every system starts open, so its modules are visible.
   const defaultExpanded = allSystems.map((entry) => entry.path)
   const controller = useFileTree({ storageKey: DEVICE_SETTINGS.architectureTree.key, defaultExpanded })
-  // A refused name throws, which keeps the tree's name field open with the server's reason.
+  // A refused name must throw: that keeps the tree's name field open with the server's reason
   const create = async (operation: ArchitectureOperation) => {
     const next = await mutate(() => applyArchitectureOperations(slug, [operation], null))
     const [created] = next.created

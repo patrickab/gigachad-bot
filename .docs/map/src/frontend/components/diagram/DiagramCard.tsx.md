@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/DiagramCard.tsx`
 
-The frame of one card in a diagram drawn with React Flow: border, fill and state, the same for every diagram; what it…
+The border, fill and state of one card in a diagram; it fills its React Flow node and does not clip its content. Who…
 
 ## Directory
 
@@ -20,11 +20,11 @@ The frame of one card in a diagram drawn with React Flow: border, fill and state
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiagramCard`](#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:25-42` |
+| [`DiagramCard`](#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:19-36` |
 
 <a id="interface-DiagramCard"></a>
 
-**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:25-42` · function · ×2 files · ×4 uses
+**`DiagramCard`** · `src/frontend/components/diagram/DiagramCard.tsx:19-36` · function · ×2 files · ×4 uses
 
 ```tsx
 export function DiagramCard({ kind, header, selected = false, emphasis = "normal", className, children, ...domProps }: DiagramCardProps)

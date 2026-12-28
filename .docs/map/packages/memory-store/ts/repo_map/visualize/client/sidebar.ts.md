@@ -47,11 +47,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`mountSidebar`](#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:45-62` |
+| [`mountSidebar`](#interface-mountSidebar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` |
 
 <a id="interface-mountSidebar"></a>
 
-**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:45-62` · function · ×1 files · ×1 uses
+**`mountSidebar`** · `packages/memory-store/ts/repo_map/visualize/client/sidebar.ts:32-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function mountSidebar(sidebarRegion: HTMLElement, explorerApp: ExplorerApp): void

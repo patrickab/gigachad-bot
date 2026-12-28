@@ -72,36 +72,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires… | `src/frontend/features/chat/ChatContainer.tsx:44-49` |
-| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:34-38` |
-| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:146-387` |
-| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:75-106` |
-| [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 | What the chat does with its attachments: composer chips and the previews of message attachments. | `src/frontend/features/chat/ChatContainer.tsx:67-73` |
+| [`ChatReveal`](#interface-ChatReveal) | interface | ×4 | ×4 | Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again. With a `hit` it scrolls to the match and… | `src/frontend/features/chat/ChatContainer.tsx:38-43` |
+| [`ChatRevealHit`](#interface-ChatRevealHit) | interface | ×3 | ×3 | The `ordinal`-th match of `query` in a pair's question or answer, as the chat search counts it. | `src/frontend/features/chat/ChatContainer.tsx:28-32` |
+| [`ChatContainer`](#interface-ChatContainer) | function | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:130-366` |
+| [`ChatContainerProps`](#interface-ChatContainerProps) | interface | ×1 | ×1 |  | `src/frontend/features/chat/ChatContainer.tsx:66-92` |
+| [`AttachmentActions`](#interface-AttachmentActions) | interface | ×0 | ×0 |  | `src/frontend/features/chat/ChatContainer.tsx:58-64` |
 
 <a id="interface-ChatReveal"></a>
 
-**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:44-49` · interface · ×4 files · ×4 uses
+**`ChatReveal`** · `src/frontend/features/chat/ChatContainer.tsx:38-43` · interface · ×4 files · ×4 uses
 
 ```tsx
 export interface ChatReveal
 ```
 
-Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
+Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again.
 With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
 
 <a id="interface-ChatRevealHit"></a>
 
-**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:34-38` · interface · ×3 files · ×3 uses
+**`ChatRevealHit`** · `src/frontend/features/chat/ChatContainer.tsx:28-32` · interface · ×3 files · ×3 uses
 
 ```tsx
 export interface ChatRevealHit
 ```
 
-A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it.
+The `ordinal`-th match of `query` in a pair's question or answer, as the chat search counts it.
 
 <a id="interface-ChatContainer"></a>
 
-**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:146-387` · function · ×1 files · ×1 uses
+**`ChatContainer`** · `src/frontend/features/chat/ChatContainer.tsx:130-366` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ChatContainer({
@@ -130,7 +130,7 @@ export function ChatContainer({
 
 <a id="interface-ChatContainerProps"></a>
 
-**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:75-106` · interface · ×1 files · ×1 uses
+**`ChatContainerProps`** · `src/frontend/features/chat/ChatContainer.tsx:66-92` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ChatContainerProps
@@ -138,10 +138,8 @@ export interface ChatContainerProps
 
 <a id="interface-AttachmentActions"></a>
 
-**`AttachmentActions`** · `src/frontend/features/chat/ChatContainer.tsx:67-73` · interface · ×0 files · ×0 uses
+**`AttachmentActions`** · `src/frontend/features/chat/ChatContainer.tsx:58-64` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface AttachmentActions
 ```
-
-What the chat does with its attachments: composer chips and the previews of message attachments.

@@ -1,7 +1,4 @@
-/**
- * The store's routes (contract library-http) over HTTP, on a real library and the owner's agent files in a temp folder.
- * Fake: the catalogues, which stand for repositories and a registry on the network, and an MCP server on loopback.
- */
+/** The store's HTTP routes on a real library; the catalogues and an MCP server are fakes. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { existsSync, mkdirSync, mkdtempSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -67,7 +64,6 @@ function catalogueBase(id: string, kind: LibraryItemKind, offers: Offer[]) {
     label: `acme/${id}`,
     offers,
     isDown: false,
-    /** Throws while the source is down. */
     present(): CatalogueEntry[] {
       if (base.isDown) throw new EngineError("unavailable", `acme/${id} does not answer`);
       return base.offers.map(({ entry, name = entry, description = "", group = null, location = null, version = "1" }) => {
@@ -363,12 +359,10 @@ test("refusals answer their status and a sentence", async () => {
   }
 });
 
-test("a preview's library lies in its own state folder", () => {
-  const ownLibrary = "/preview/tools/library";
-  const reviewPreview = libraryDirectory("mistral/some-model", undefined, "/preview/tools");
-  const livePreview = libraryDirectory(undefined, "/preview/own-threads.json", "/preview/tools");
-
-  expect(reviewPreview).toBe(ownLibrary);
-  expect(livePreview).toBe(ownLibrary);
-  expect(libraryDirectory(undefined, undefined, "/state/tools")).toBeUndefined();
+test("a preview gets a library of its own, the machine's genai-host the machine's", () => {
+  for (const marker of ["DATA_DIR,ZK_ROOT", ""]) {
+    const ownLibrary = libraryDirectory({ FACTORY_SANDBOX_ENV: marker }, "/preview/tools");
+    expect(ownLibrary).toBe("/preview/tools/library");
+  }
+  expect(libraryDirectory({}, "/state/tools")).toBeUndefined();
 });

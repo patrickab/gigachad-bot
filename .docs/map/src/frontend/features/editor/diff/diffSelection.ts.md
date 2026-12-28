@@ -36,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SelectedComment`](#interface-SelectedComment) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/diffSelection.ts:4` |
-| [`selectedComment`](#interface-selectedComment) | function | ×1 | ×2 | Capture code only, excluding gutters and comments, within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:7-46` |
+| [`SelectedComment`](#interface-SelectedComment) | type | ×1 | ×4 |  | `src/frontend/features/editor/diff/diffSelection.ts:5` |
+| [`selectedComment`](#interface-selectedComment) | function | ×1 | ×2 | The selected code, without gutters and comments; null unless it lies within one file and split-view side. | `src/frontend/features/editor/diff/diffSelection.ts:8-47` |
 
 <a id="interface-SelectedComment"></a>
 
-**`SelectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:4` · type · ×1 files · ×4 uses
+**`SelectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:5` · type · ×1 files · ×4 uses
 
 ```ts
 export type SelectedComment
@@ -49,10 +49,10 @@ export type SelectedComment
 
 <a id="interface-selectedComment"></a>
 
-**`selectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:7-46` · function · ×1 files · ×2 uses
+**`selectedComment`** · `src/frontend/features/editor/diff/diffSelection.ts:8-47` · function · ×1 files · ×2 uses
 
 ```ts
 export function selectedComment(container: HTMLElement, patches: Record<string, FilePatch>): SelectedComment | null
 ```
 
-Capture code only, excluding gutters and comments, within one file and split-view side.
+The selected code, without gutters and comments; null unless it lies within one file and split-view side.

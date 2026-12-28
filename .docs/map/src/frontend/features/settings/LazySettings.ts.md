@@ -33,14 +33,14 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:27-30` |
-| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:14-17` |
-| [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:9-12` |
-| [`LazyStoreWindow`](#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:19-25` |
+| [`LazyMachinesWindow`](#interface-LazyMachinesWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:25-28` |
+| [`LazyModelSettingsPanel`](#interface-LazyModelSettingsPanel) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:12-15` |
+| [`LazyPromptEditor`](#interface-LazyPromptEditor) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:7-10` |
+| [`LazyStoreWindow`](#interface-LazyStoreWindow) | constant | ×1 | ×1 |  | `src/frontend/features/settings/LazySettings.ts:17-23` |
 
 <a id="interface-LazyMachinesWindow"></a>
 
-**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:27-30` · constant · ×1 files · ×1 uses
+**`LazyMachinesWindow`** · `src/frontend/features/settings/LazySettings.ts:25-28` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyMachinesWindow
@@ -48,7 +48,7 @@ export const LazyMachinesWindow
 
 <a id="interface-LazyModelSettingsPanel"></a>
 
-**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:14-17` · constant · ×1 files · ×1 uses
+**`LazyModelSettingsPanel`** · `src/frontend/features/settings/LazySettings.ts:12-15` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyModelSettingsPanel
@@ -56,7 +56,7 @@ export const LazyModelSettingsPanel
 
 <a id="interface-LazyPromptEditor"></a>
 
-**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:9-12` · constant · ×1 files · ×1 uses
+**`LazyPromptEditor`** · `src/frontend/features/settings/LazySettings.ts:7-10` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyPromptEditor
@@ -64,7 +64,7 @@ export const LazyPromptEditor
 
 <a id="interface-LazyStoreWindow"></a>
 
-**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:19-25` · constant · ×1 files · ×1 uses
+**`LazyStoreWindow`** · `src/frontend/features/settings/LazySettings.ts:17-23` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyStoreWindow

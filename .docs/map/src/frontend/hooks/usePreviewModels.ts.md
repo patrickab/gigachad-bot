@@ -1,6 +1,6 @@
 # `src/frontend/hooks/usePreviewModels.ts`
 
-The models of a preview (contract preview-model-pin): its calls run on one cheap model until somebody picks another in…
+The models of a preview, whose calls run on one cheap model until somebody picks another: its menus show what runs…
 
 ## Directory
 
@@ -11,6 +11,7 @@ The models of a preview (contract preview-model-pin): its calls run on one cheap
 - [`src/frontend/hooks/useResource.ts`](useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
 - [`src/frontend/lib/models.ts`](../lib/models.ts.md)
+- [`src/frontend/lib/paths.ts`](../lib/paths.ts.md)
 
 ## Imported by
 
@@ -24,22 +25,22 @@ The models of a preview (contract preview-model-pin): its calls run on one cheap
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreviewModels`](#interface-usePreviewModels) | function | ×5 | ×5 | How a model menu shows and picks models; outside a preview both are the plain selection. | `src/frontend/hooks/usePreviewModels.ts:22-38` |
-| [`PreviewModelMenu`](#interface-PreviewModelMenu) | interface | ×0 | ×0 |  | `src/frontend/hooks/usePreviewModels.ts:14-19` |
+| [`usePreviewModels`](#interface-usePreviewModels) | function | ×5 | ×5 | Outside a preview, shows and picks models unchanged. | `src/frontend/hooks/usePreviewModels.ts:21-37` |
+| [`PreviewModelMenu`](#interface-PreviewModelMenu) | interface | ×0 | ×0 |  | `src/frontend/hooks/usePreviewModels.ts:13-18` |
 
 <a id="interface-usePreviewModels"></a>
 
-**`usePreviewModels`** · `src/frontend/hooks/usePreviewModels.ts:22-38` · function · ×5 files · ×5 uses
+**`usePreviewModels`** · `src/frontend/hooks/usePreviewModels.ts:21-37` · function · ×5 files · ×5 uses
 
 ```ts
 export function usePreviewModels(): PreviewModelMenu
 ```
 
-How a model menu shows and picks models; outside a preview both are the plain selection.
+Outside a preview, shows and picks models unchanged.
 
 <a id="interface-PreviewModelMenu"></a>
 
-**`PreviewModelMenu`** · `src/frontend/hooks/usePreviewModels.ts:14-19` · interface · ×0 files · ×0 uses
+**`PreviewModelMenu`** · `src/frontend/hooks/usePreviewModels.ts:13-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PreviewModelMenu

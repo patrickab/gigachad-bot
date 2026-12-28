@@ -1,5 +1,3 @@
-"""`lib.model_access.pi_session_files`: Pi and OMP session files read as thread-view items, the files left untouched."""
-
 import base64
 import json
 import os
@@ -256,7 +254,7 @@ LIVE_FILE = f"sessions/-repo/t_{SESSION_ID}.jsonl"
 ARCHIVED_FILE = f"sessions-archive/-repo/t_{SESSION_ID}.jsonl"
 
 
-# `changes` run between two lookups, in order: (path, id its header then carries; None deletes the file)
+# `changes` happen between two lookups: a file and the session id it then has, None once it is deleted.
 @pytest.mark.parametrize(
     ("first_files", "changes", "expected_file"),
     [

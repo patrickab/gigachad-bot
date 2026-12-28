@@ -1,9 +1,4 @@
-// Wire types for /api/architecture: the LikeC4 workspace the C4 service returns
-// and the operations it accepts. The `.c4` sources are the truth; the surface
-// only proposes changes, which `diffGraph` turns into these operations (model
-// and view edits, plus `layout` operations for positions, saved as LikeC4 manual layouts).
-// - The workspace and its parse errors alias the generated schema (`generated/openapi.ts`); the backend passes the rest of
-//   the C4 service's model through untyped, so elements, views and the tree stay hand-written, mirroring the C4 service
+// Types of `/api/architecture`: the LikeC4 workspace read from a project's `.c4` sources and the operations that change them.
 import type { components } from "@/lib/client/generated/openapi"
 
 type Schemas = components["schemas"]
@@ -33,7 +28,7 @@ export interface ArchitectureViewNode {
 }
 
 interface ArchitectureViewEdge {
-  /** `source->target`, the layout key; a view edge may merge several relations. */
+  /** `source->target`; a view edge may merge several relations. */
   id: string
   source: string
   target: string
@@ -58,20 +53,28 @@ export interface ArchitectureView {
   edges: ArchitectureViewEdge[]
 }
 
+/** A saved layout file that could not be read: its view is laid out automatically and takes no positions. */
+interface UnreadableLayout {
+  view: string
+  file: string
+  reason: string
+}
+
 /** Parse diagnostics in `errors`: `line` is zero-based, as LikeC4 reports it. */
 type ArchitectureModel = Schemas["C4Model"] & {
   kinds: string[]
   elements: ArchitectureElement[]
   views: ArchitectureView[]
   tree: ArchitectureTreeEntry[]
+  /** Absent from an older C4 service. */
+  unreadableLayouts?: UnreadableLayout[]
 }
 
 type Workspace = Schemas["WorkspaceResponse"]
 
 /**
- * How a source file is listed, from what it declares: a system declares one
- * top-level element (`backend/backend.c4`), a module one element extending
- * another file's (`backend/api.c4`), a view file only views.
+ * A listed source file. Its role follows from what it declares: a system one top-level element, a module one element
+ * extending another file's, a view file only views.
  */
 export interface ArchitectureTreeEntry {
   path: string
@@ -88,7 +91,7 @@ export interface NodePin {
   height?: number
 }
 
-/** `created`: per operation, the element id or new file path it created; the backend always sends it. */
+/** `created`: per operation, the element id or new file path it created. */
 export type ArchitectureWorkspace = Omit<Workspace, "model" | "created"> & {
   model: ArchitectureModel
   created: NonNullable<Workspace["created"]>
@@ -114,6 +117,6 @@ export type ArchitectureOperation =
   | { op: "includeInView", view: string, elements: string[], descendants?: boolean }
   /** Edits the view only; the elements stay in the model. */
   | { op: "removeFromView", view: string, elements: string[] }
-  /** A null entry returns a node to LikeC4's placement or straightens a connection. */
+  /** Saves positions. A null entry returns a node to LikeC4's placement or straightens a connection. */
   | { op: "layout", view: string, nodes: Record<string, NodePin | null>, edges: Record<string, { bend: number } | null> }
 

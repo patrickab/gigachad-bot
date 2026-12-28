@@ -1,10 +1,5 @@
-// The one line of a diagram connection, drawn along given points inside a feature's React Flow edge type.
-// - Emphasis, pattern and activity are told apart by width, dashes and dots, not by colour alone; the looks live in DiagramLine.css
-// - Dashes are counted from the head, so that dashed lines sharing their last stretch fill the same places
-// - Pressable only where React Flow lets elements be selected, i.e. on a surface in `edit` mode
-// - The label is HTML in React Flow's label layer, above every line and card, so no crossing line runs through it.
-//   Its events still bubble to the edge through React
-// - Zoomed out, the label grows and then goes with the detail level, as the cards' text does; one being edited keeps its size on the screen
+// The line of a diagram connection along given points, with its arrow and label, for use inside a React Flow edge type.
+// It can be pressed only in an editable diagram.
 "use client"
 
 import type { CSSProperties, ReactNode } from "react"
@@ -14,7 +9,7 @@ import { cn } from "@/lib/utils"
 import { useDiagramDetail, type DiagramDetail } from "./useDiagramDetail"
 import "./DiagramLine.css"
 
-// Wide enough that a curved line flows instead of stepping.
+/** Wide enough that a curved line flows instead of stepping. */
 const CURVE_RADIUS = 48
 
 interface DiagramLineProps {
@@ -24,9 +19,9 @@ interface DiagramLineProps {
   emphasis?: "normal" | "lit" | "dimmed"
   selected?: boolean
   pattern?: "solid" | "dashed"
-  /** Dots travel along the line towards its head; they stand still with reduced motion. */
+  /** Dots travel along the line towards its head. */
   isActive?: boolean
-  /** A CSS colour in place of the default ink, softened until the line is lit, hovered or selected. */
+  /** In place of the default ink, softened until the line is lit, hovered or selected. */
   color?: string
   /** A head at the last point. */
   arrow?: boolean
@@ -39,10 +34,9 @@ interface DiagramLineProps {
   children?: ReactNode
 }
 
-/** The gap between a label and the point it sits above. */
 const LABEL_LIFT = 10
 
-/** How much larger a label is drawn at a detail level, to stay readable; 0 is not at all. */
+/** 0 draws no label. */
 const LABEL_SCALE: Record<DiagramDetail, number> = { full: 1, compact: 2, minimal: 0 }
 
 function labelTransform(points: readonly Point[], above: Point | undefined, scale: number): string {
@@ -51,7 +45,6 @@ function labelTransform(points: readonly Point[], above: Point | undefined, scal
   return `translate(${x}px, ${y}px) scale(${scale}) translate(-50%, -50%)`
 }
 
-/** Emphasis as the stylesheet reads it, a selected line first. */
 const lineLook = (emphasis: DiagramLineProps["emphasis"], selected: boolean) => selected ? "selected" : emphasis
 
 /** The zoom in powers of two, so a line renders again only when the zoom doubled or halved. */
@@ -72,6 +65,7 @@ export function DiagramLine({ points, shape = "elbow", emphasis = "normal", sele
   if (points.length < 2) return null
   const radius = shape === "curved" ? CURVE_RADIUS : CORNER_RADIUS
   const path = roundedPath(points, radius)
+  // Dashes start at the head, so that lines sharing their last stretch fill the same places
   const strokePath = pattern === "dashed" ? roundedPath(points.toReversed(), radius) : path
 
   return <>
@@ -83,6 +77,7 @@ export function DiagramLine({ points, shape = "elbow", emphasis = "normal", sele
       {isPressable && <path className="diagram-line-reach react-flow__edge-interaction" d={path} />}
       {children}
     </g>
+    {/* In React Flow's label layer, above every line and card; its events still bubble to the edge */}
     {label && labelScale > 0 && (
       <EdgeLabelRenderer>
         <div

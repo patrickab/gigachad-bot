@@ -25,6 +25,7 @@ Provides:
 - How notices reach such a supervisor thread: whole for the agent, one short line in the transcript, and when they start a turn
 - How notices reach an engine session without a binding once its own Pi process is gone
 - The stages of a task
+- How a program reads the figures of finished waves as rows (`figures.export`), and what those rows may hold
 
 Facts:
 - Every agent of the factory is a Pi engine thread and fails when the engine cannot be reached; without the `engine` key only an already running service is used

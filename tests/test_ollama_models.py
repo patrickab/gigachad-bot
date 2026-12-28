@@ -1,5 +1,3 @@
-"""Ollama discovery and its Pi provider in `models.json`, against a fake Ollama API."""
-
 from collections.abc import Callable
 import functools
 import json
@@ -158,8 +156,6 @@ def test_an_invalid_file_is_never_overwritten(serve, scratch_pi_agent_dir: Path)
 
 
 class StaticStore:
-    """The model provider store reads `/api/models` makes, empty but for the seeded defaults."""
-
     def load(self) -> dict:
         return {}
 

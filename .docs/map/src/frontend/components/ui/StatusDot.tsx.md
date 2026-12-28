@@ -67,22 +67,28 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StatusDot`](#interface-StatusDot) | function | ×31 | ×40 | Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user,… | `src/frontend/components/ui/StatusDot.tsx:52-84` |
-| [`StatusTone`](#interface-StatusTone) | type | ×12 | ×15 |  | `src/frontend/components/ui/StatusDot.tsx:6` |
+| [`StatusDot`](#interface-StatusDot) | function | ×31 | ×40 |  | `src/frontend/components/ui/StatusDot.tsx:51-91` |
+| [`StatusTone`](#interface-StatusTone) | type | ×12 | ×15 | `attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge. | `src/frontend/components/ui/StatusDot.tsx:6` |
 
 <a id="interface-StatusDot"></a>
 
-**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:52-84` · function · ×31 files · ×40 uses
+**`StatusDot`** · `src/frontend/components/ui/StatusDot.tsx:51-91` · function · ×31 files · ×40 uses
 
 ```tsx
 export function StatusDot({ tone, hollow = false, large = false, share = 0, label, icon: Icon, className }: {
-  tone: StatusTone; hollow?: boolean; large?: boolean; share?: number; icon?: LucideIcon; className?: string
+  tone: StatusTone
+  /** Draws only the ring. */
+  hollow?: boolean
+  large?: boolean
+  /** Progress from 0 to 1, drawn as an arc around the dot. With one, `hollow` and `icon` have no effect. */
+  share?: number
+  /** A sign inside the dot, where colour alone must not tell the state. It needs a larger size in `className`. */
+  icon?: LucideIcon
+  className?: string
   /** Says the state to a screen reader, where no text beside the dot does. */
   label?: string
 })
 ```
-
-Small state dot: faint when nothing runs, pulsing blue while something works, solid ink when it waits on the user, yellow when the user has to decide, green when done, danger on failure, pulsing yellow while finished work is reviewed or merged, a blue and a yellow pulse in turns while both go on. `hollow` draws only its ring, `large` marks a supervisor. A size in `className` wins over both sizes. `share` (0 to 1) puts a slowly turning arc of that length right around the dot, in its colour; both grow and shrink together.
 
 <a id="interface-StatusTone"></a>
 
@@ -91,3 +97,5 @@ Small state dot: faint when nothing runs, pulsing blue while something works, so
 ```tsx
 export type StatusTone
 ```
+
+`attention` waits on the user, `decision` on a choice of theirs, `landing` is finished work under review or merge.

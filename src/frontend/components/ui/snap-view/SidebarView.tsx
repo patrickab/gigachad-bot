@@ -1,6 +1,4 @@
-// The left sidebar's head with the buttons of its tools (`sidebarTools.ts`), and the view docked below it.
-// - The head stays the same whether the sidebar shows the navigation or a tool, only the tool's button lights up
-// - A docked view that is no tool, e.g. a canvas, brings the bar with its name instead
+// The left sidebar's head with the buttons of its tools, and the view docked in the sidebar.
 "use client"
 
 import { PanelLeft, PictureInPicture2 } from "lucide-react"
@@ -19,9 +17,9 @@ export function useSidebarView(): OpenView | null {
   return useStore(openViews, (views) => views.find((view) => view.dockedIn === SIDEBAR_DOCK && snapViewKind(view.kind)) ?? null)
 }
 
-/** The sidebar's top row. A docked tool is taken out by its button or by dragging the row. */
+/** The sidebar's top row. Dragging it takes a docked tool out. */
 export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCollapse: () => void }) {
-  // Joined: a selector returns no new object
+  // Joined, since a selector must return no new object
   const openKinds = useStore(openViews, (views) => views.map(({ kind }) => kind).join(" ")).split(" ")
   const docked = useSidebarView()
   const tool = docked && isSidebarTool(docked) ? docked : null
@@ -43,7 +41,7 @@ export function SidebarHead({ hasTools, onCollapse }: { hasTools: boolean; onCol
   )
 }
 
-/** `view` filling the left sidebar: a tool under the sidebar's own head, any other under its bar, where `onCollapse` shuts the sidebar. */
+/** `view` filling the left sidebar, one that is no tool under a bar of its own with a button for `onCollapse`. */
 export function SidebarView({ view, onCollapse }: { view: OpenView; onCollapse: () => void }) {
   const drag = useDetachDrag({ subject: view.id, id: view.id }, (rect) => floatView(view.id, rect))
   const kind = snapViewKind(view.kind)

@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppEntry`](#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:25-35` |
+| [`AppEntry`](#interface-AppEntry) | function | ×1 | ×1 |  | `src/frontend/app/_components/AppEntry.tsx:19-29` |
 
 <a id="interface-AppEntry"></a>
 
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:25-35` · function · ×1 files · ×1 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.tsx:19-29` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AppEntry()

@@ -1,6 +1,6 @@
 # `src/backend/routes/library.py`
 
-`/api/library`: the store of agents, skills and connectors (contract library-http). Host access only.
+The store of agents, skills and connectors, relayed from genai-host. Host access only.
 
 ## Directory
 
@@ -20,18 +20,18 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConnectorAddress`](#interface-ConnectorAddress) | class | ×0 | ×0 |  | `src/backend/routes/library.py:31-33` |
-| [`StoreEntry`](#interface-StoreEntry) | class | ×0 | ×0 |  | `src/backend/routes/library.py:25-28` |
-| [`delete_item`](#interface-delete_item) | function | ×0 | ×0 |  | `src/backend/routes/library.py:90-92` |
-| [`get_item`](#interface-get_item) | function | ×0 | ×0 |  | `src/backend/routes/library.py:72-74` |
-| [`get_items`](#interface-get_items) | function | ×0 | ×0 |  | `src/backend/routes/library.py:64-68` |
-| [`post_connector`](#interface-post_connector) | function | ×0 | ×0 |  | `src/backend/routes/library.py:84-86` |
-| [`post_install`](#interface-post_install) | function | ×0 | ×0 |  | `src/backend/routes/library.py:78-80` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/library.py:22` |
+| [`ConnectorAddress`](#interface-ConnectorAddress) | class | ×0 | ×0 |  | `src/backend/routes/library.py:30-32` |
+| [`StoreEntry`](#interface-StoreEntry) | class | ×0 | ×0 |  | `src/backend/routes/library.py:24-27` |
+| [`delete_item`](#interface-delete_item) | function | ×0 | ×0 |  | `src/backend/routes/library.py:89-91` |
+| [`get_item`](#interface-get_item) | function | ×0 | ×0 |  | `src/backend/routes/library.py:71-73` |
+| [`get_items`](#interface-get_items) | function | ×0 | ×0 |  | `src/backend/routes/library.py:63-67` |
+| [`post_connector`](#interface-post_connector) | function | ×0 | ×0 |  | `src/backend/routes/library.py:83-85` |
+| [`post_install`](#interface-post_install) | function | ×0 | ×0 |  | `src/backend/routes/library.py:77-79` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/library.py:21` |
 
 <a id="interface-ConnectorAddress"></a>
 
-**`ConnectorAddress`** · `src/backend/routes/library.py:31-33` · class · ×0 files · ×0 uses
+**`ConnectorAddress`** · `src/backend/routes/library.py:30-32` · class · ×0 files · ×0 uses
 
 ```python
 class ConnectorAddress(BaseModel)
@@ -39,7 +39,7 @@ class ConnectorAddress(BaseModel)
 
 <a id="interface-StoreEntry"></a>
 
-**`StoreEntry`** · `src/backend/routes/library.py:25-28` · class · ×0 files · ×0 uses
+**`StoreEntry`** · `src/backend/routes/library.py:24-27` · class · ×0 files · ×0 uses
 
 ```python
 class StoreEntry(BaseModel)
@@ -47,7 +47,7 @@ class StoreEntry(BaseModel)
 
 <a id="interface-delete_item"></a>
 
-**`delete_item`** · `src/backend/routes/library.py:90-92` · function · ×0 files · ×0 uses
+**`delete_item`** · `src/backend/routes/library.py:89-91` · function · ×0 files · ×0 uses
 
 ```python
 async def delete_item(installed_id: str) -> None
@@ -55,7 +55,7 @@ async def delete_item(installed_id: str) -> None
 
 <a id="interface-get_item"></a>
 
-**`get_item`** · `src/backend/routes/library.py:72-74` · function · ×0 files · ×0 uses
+**`get_item`** · `src/backend/routes/library.py:71-73` · function · ×0 files · ×0 uses
 
 ```python
 async def get_item(request: Request, kind: str, catalogue: str, entry: str) -> StoreItemDetail
@@ -63,7 +63,7 @@ async def get_item(request: Request, kind: str, catalogue: str, entry: str) -> S
 
 <a id="interface-get_items"></a>
 
-**`get_items`** · `src/backend/routes/library.py:64-68` · function · ×0 files · ×0 uses
+**`get_items`** · `src/backend/routes/library.py:63-67` · function · ×0 files · ×0 uses
 
 ```python
 async def get_items(
@@ -73,7 +73,7 @@ async def get_items(
 
 <a id="interface-post_connector"></a>
 
-**`post_connector`** · `src/backend/routes/library.py:84-86` · function · ×0 files · ×0 uses
+**`post_connector`** · `src/backend/routes/library.py:83-85` · function · ×0 files · ×0 uses
 
 ```python
 async def post_connector(body: ConnectorAddress) -> StoreItemDetail
@@ -81,7 +81,7 @@ async def post_connector(body: ConnectorAddress) -> StoreItemDetail
 
 <a id="interface-post_install"></a>
 
-**`post_install`** · `src/backend/routes/library.py:78-80` · function · ×0 files · ×0 uses
+**`post_install`** · `src/backend/routes/library.py:77-79` · function · ×0 files · ×0 uses
 
 ```python
 async def post_install(body: StoreEntry) -> StoreItemDetail
@@ -89,7 +89,7 @@ async def post_install(body: StoreEntry) -> StoreItemDetail
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/library.py:22` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/library.py:21` · constant · ×0 files · ×0 uses
 
 ```python
 router

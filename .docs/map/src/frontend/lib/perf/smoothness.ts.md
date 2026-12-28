@@ -41,12 +41,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`followFrames`](#interface-followFrames) | function | ×1 | ×1 | Count frames until nothing streams or scrolls any more; call it when one of them begins. | `src/frontend/lib/perf/smoothness.ts:171-175` |
-| [`startSmoothnessRecording`](#interface-startSmoothnessRecording) | function | ×1 | ×1 | Observe from now on; call it before `startSending`, so that a page that gets hidden hands over its minute before it… | `src/frontend/lib/perf/smoothness.ts:67-76` |
+| [`followFrames`](#interface-followFrames) | function | ×1 | ×1 | Count frames until nothing streams or scrolls any more; call it when one of them begins. | `src/frontend/lib/perf/smoothness.ts:166-171` |
+| [`startSmoothnessRecording`](#interface-startSmoothnessRecording) | function | ×1 | ×1 | Observe from now on; call it before `startSending`, so that a page that gets hidden hands over its minute before it… | `src/frontend/lib/perf/smoothness.ts:62-71` |
 
 <a id="interface-followFrames"></a>
 
-**`followFrames`** · `src/frontend/lib/perf/smoothness.ts:171-175` · function · ×1 files · ×1 uses
+**`followFrames`** · `src/frontend/lib/perf/smoothness.ts:166-171` · function · ×1 files · ×1 uses
 
 ```ts
 export function followFrames(): void
@@ -56,7 +56,7 @@ Count frames until nothing streams or scrolls any more; call it when one of them
 
 <a id="interface-startSmoothnessRecording"></a>
 
-**`startSmoothnessRecording`** · `src/frontend/lib/perf/smoothness.ts:67-76` · function · ×1 files · ×1 uses
+**`startSmoothnessRecording`** · `src/frontend/lib/perf/smoothness.ts:62-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function startSmoothnessRecording(): void

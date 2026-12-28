@@ -1,9 +1,10 @@
+// Runs a user action with its pending and error state.
 "use client"
 
 import { useCallback, useState } from "react"
 import { errorMessage } from "@/lib/utils"
 
-/** Run `action` with pending and error state; `run` resolves false when it threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments. */
+/** `run` resolves false when `action` threw, `error` is "" when none. A function `fallback` builds the message from the call's arguments. */
 export function useAsyncAction<A extends unknown[]>(action: (...args: A) => Promise<unknown>, fallback: string | ((...args: A) => string)): {
   run: (...args: A) => Promise<boolean>
   pending: boolean

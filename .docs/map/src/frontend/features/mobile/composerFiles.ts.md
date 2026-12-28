@@ -36,9 +36,9 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`isImageFile`](#interface-isImageFile) | constant | ×3 | ×4 |  | `src/frontend/features/mobile/composerFiles.ts:11` |
 | [`oneByOne`](#interface-oneByOne) | function | ×2 | ×2 | `work` for one file after another: camera photos decoded all at once can exceed a phone's memory. | `src/frontend/features/mobile/composerFiles.ts:35-39` |
-| [`outgoingImages`](#interface-outgoingImages) | function | ×2 | ×2 | The composer's images as an agent thread takes them. | `src/frontend/features/mobile/composerFiles.ts:51-57` |
-| [`scaledPhoto`](#interface-scaledPhoto) | function | ×2 | ×2 | `file` at most `MAX_EDGE_PX` on its long edge; itself when it is small enough or the browser cannot decode it. | `src/frontend/features/mobile/composerFiles.ts:14-32` |
-| [`filesOfMessage`](#interface-filesOfMessage) | function | ×1 | ×1 | The images of a message taken off the queue, for the composer. | `src/frontend/features/mobile/composerFiles.ts:60-65` |
+| [`outgoingImages`](#interface-outgoingImages) | function | ×2 | ×2 |  | `src/frontend/features/mobile/composerFiles.ts:50-56` |
+| [`scaledPhoto`](#interface-scaledPhoto) | function | ×2 | ×2 | `file` with a long edge of at most `MAX_EDGE_PX`; unchanged when small enough or the browser cannot decode it. | `src/frontend/features/mobile/composerFiles.ts:14-32` |
+| [`filesOfMessage`](#interface-filesOfMessage) | function | ×1 | ×1 |  | `src/frontend/features/mobile/composerFiles.ts:58-63` |
 
 <a id="interface-isImageFile"></a>
 
@@ -60,13 +60,11 @@ export async function oneByOne<T>(files: readonly File[], work: (file: File) => 
 
 <a id="interface-outgoingImages"></a>
 
-**`outgoingImages`** · `src/frontend/features/mobile/composerFiles.ts:51-57` · function · ×2 files · ×2 uses
+**`outgoingImages`** · `src/frontend/features/mobile/composerFiles.ts:50-56` · function · ×2 files · ×2 uses
 
 ```ts
 export function outgoingImages(files: readonly File[]): Promise<OutgoingImage[]>
 ```
-
-The composer's images as an agent thread takes them.
 
 <a id="interface-scaledPhoto"></a>
 
@@ -76,14 +74,12 @@ The composer's images as an agent thread takes them.
 export async function scaledPhoto(file: File): Promise<File>
 ```
 
-`file` at most `MAX_EDGE_PX` on its long edge; itself when it is small enough or the browser cannot decode it.
+`file` with a long edge of at most `MAX_EDGE_PX`; unchanged when small enough or the browser cannot decode it.
 
 <a id="interface-filesOfMessage"></a>
 
-**`filesOfMessage`** · `src/frontend/features/mobile/composerFiles.ts:60-65` · function · ×1 files · ×1 uses
+**`filesOfMessage`** · `src/frontend/features/mobile/composerFiles.ts:58-63` · function · ×1 files · ×1 uses
 
 ```ts
 export function filesOfMessage(message: TakenBackMessage): File[]
 ```
-
-The images of a message taken off the queue, for the composer.

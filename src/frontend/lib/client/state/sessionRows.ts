@@ -1,13 +1,4 @@
-// The rows of the Pi session lists (sidebar, session picker, workspace picker, tab dots, notifications): the user's threads.
-// React binds them in `features/threads/threadSessions.ts`.
-// - Lists stay live while watched: `threads_changed` (the backend announces every owned thread, subscribed or not),
-//   every open of the thread socket, the first too, and the app returning to the foreground re-read them
-// - The socket is followed only once the loaded config grants host access: the backend refuses it to every other login
-// - Unread marks are gigachad-side and follow `updatedAt`: a thread is unread once its `updatedAt` passed the one last read; a
-//   thread seen for the first time counts as read (baseline), so old threads do not all show unread. Persisted in the
-//   platform's storage, read on first use (the platform is configured after this module loads)
-// - An archived, restored, pinned, unpinned or deleted session shows its new state in the list of every session at once, before the re-read
-// - Btw forks never arrive here: the backend's list routes leave them out
+// The rows of the agent session lists: reading them, keeping them live, their unread marks and the actions on a row.
 import {
   archiveThread, deleteThread, fetchThreadHistory, fetchThreadItems, fetchThreads, pinThread, renameThread, searchThreads, type ThreadListFilter,
 } from "../api"
@@ -21,7 +12,7 @@ import type { ThreadSearchResult, ThreadSummary, Transcript } from "./threadType
 
 /** Shown for a row whose thread names no title. */
 export const UNTITLED_SESSION = "Untitled session"
-/** How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime (Anthropic's 5 min). */
+/** How long a provider likely keeps a prompt cached after a thread's last change: the shortest common lifetime. */
 export const PROMPT_CACHE_LIFETIME_MS = 5 * 60_000
 const READ_MARKS_KEY = "thread-read-marks"
 const SESSION_FILE_SUFFIX = ".jsonl"
@@ -61,11 +52,11 @@ export interface SessionStatus {
   unread: boolean
   /** Until when the prompt cache is likely warm (epoch ms), absent while running. */
   cachedUntil?: number
-  /** Known only to lists that watch their sessions' workspaces (`useHeldWorkspaces`). */
+  /** Known only to lists that watch their sessions' workspaces. */
   workspaceJob?: WorkspaceJob
   /** Why the merge of its work stands still until the user acts; known like `workspaceJob`. */
   mergeFailure?: string
-  /** Absent while no wave of the session is at work; known only to lists that read the waves (`useSupervisedWork`). */
+  /** Absent while no wave of the session is at work; known only to lists that read the waves. */
   factoryWork?: FactoryWork
   /** Whether subagents it started still work, which may outlast its own turn; absent where nothing reads them. */
   hasSubagents?: boolean
@@ -131,9 +122,7 @@ export function sessionStatus(row: SessionRow, readMark: string | undefined): Se
   }
 }
 
-// Read marks: thread id -> the `updatedAt` the user last read
-
-/** Null until first read. */
+/** Thread id -> the `updatedAt` the user last read, null until read from storage: the platform is configured after this module loads. */
 let readMarks: Record<string, string> | null = null
 /** The newest `updatedAt` a list showed per thread, what `markThreadRead` records. */
 const latestUpdatedAt = new Map<string, string>()
@@ -162,7 +151,7 @@ function storeMarks(next: Record<string, string>) {
   for (const listener of markListeners) listener()
 }
 
-/** Remember each thread's newest `updatedAt`; a thread not seen before gets it as its baseline read mark. */
+/** Remember each thread's newest `updatedAt`. A thread not seen before counts as read, so old threads do not all show unread. */
 function noteThreads(threads: readonly ThreadSummary[]) {
   const marks = currentReadMarks()
   const baselines: Record<string, string> = {}
@@ -199,8 +188,6 @@ export function subscribeReadMarks(listener: () => void): () => void {
     stopStorageSync = null
   }
 }
-
-// Lists
 
 const sameRows = (current: SessionRow[], next: SessionRow[]) => JSON.stringify(current) === JSON.stringify(next)
 
@@ -245,7 +232,6 @@ async function readRows(list: RowList, filter: ThreadListFilter, signal: AbortSi
   return sessionRows([...list.threads.values()])
 }
 
-/** One list per filter, keyed by the filter's JSON; an unchanged answer keeps the list, so a quiet re-read re-renders nothing. */
 const rowListsByKey = new Map<string, RowList>()
 
 function listKey({ cwd, archived }: ThreadListFilter): string {
@@ -293,22 +279,20 @@ function invalidateThreads(threadIds: readonly string[]) {
 let watchers = 0
 let stopWatching: (() => void) | null = null
 
-/**
- * Follow the thread socket while the loaded config grants host access: the backend refuses it to every other login, whose
- * socket would reconnect forever and show the whole app as "Reconnecting". The config is only followed here, never loaded:
- * a caller without a bound would keep a hung startup read alive that its retry then joins.
- * The lists are usually read before the socket opens, so they are read again once it does: a change in between is announced to nobody.
- */
+/** Keep the lists live through the thread socket and on every return to the foreground. Returns the stop. */
 function startWatching(): () => void {
   let stopObserving: (() => void) | null = null
   const followHostAccess = () => {
+    // Followed, never loaded here: a load without a time bound would keep a hung startup read alive
     const config = backendConfigResource.get()
     if (!config) return
+    // The backend refuses the socket to every other login: it would reconnect forever and show the app as reconnecting
     if (!config.host_access) {
       stopObserving?.()
       stopObserving = null
       return
     }
+    // A change before the socket opened was announced to nobody, so an open reads the lists again
     stopObserving ??= observeThreadSocket({ onThreadsChanged: invalidateThreads, onOpen: invalidateLists }, { hold: true })
   }
   const stopFollowing = backendConfigResource.subscribe(() => {
@@ -355,12 +339,7 @@ export function observeSessionThreads(listener: (threads: ThreadSummary[]) => vo
   }
 }
 
-// Actions
-
-/**
- * The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is listed
- * (a factory agent's session, contract legacy-session-transcript).
- */
+/** The listed thread of Pi session `sessionId`: the thread with that id or imported from that file. Null when none is listed, e.g. for a factory agent's session. */
 export async function threadOfSession(sessionId: string): Promise<ThreadSummary | null> {
   const rows = await sessionRowList().load()
   const isSession = (thread: ThreadSummary) => thread.threadId === sessionId || importedSessionId(thread) === sessionId
@@ -416,11 +395,7 @@ export async function deleteSessionRow(row: SessionRow): Promise<ThreadSummary> 
   return row.thread
 }
 
-/**
- * The newest page of `row`'s thread, an imported one's history before it when the page reaches the thread's start.
- *
- * A thread held live and loaded (open in a tab) answers from its live state, without a request.
- */
+/** The newest page of `row`'s thread, or all that is loaded while it is held live. An imported thread's history leads it once the page reaches the thread's start. */
 export async function readSessionTranscript(row: SessionRow, signal?: AbortSignal): Promise<Transcript> {
   const { threadId, imported, status } = row.thread
   const live = liveThread(threadId).store.get()

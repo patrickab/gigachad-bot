@@ -1,6 +1,6 @@
 # `src/frontend/lib/domain/fileContent.ts`
 
-What kind of content a file's text is, decided from its path and text alone, so every view shows a file as the same…
+Decides from a text file's path and content what kind of content it is, so that every view treats a file alike.
 
 ## Directory
 
@@ -25,13 +25,13 @@ What kind of content a file's text is, decided from its path and text alone, so 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileContentOf`](#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:54-61` |
-| [`withoutToolHeading`](#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:45-47` |
-| [`FileContent`](#interface-FileContent) | type | ×0 | ×0 |  | `src/frontend/lib/domain/fileContent.ts:11-19` |
+| [`fileContentOf`](#interface-fileContentOf) | function | ×6 | ×6 |  | `src/frontend/lib/domain/fileContent.ts:52-59` |
+| [`withoutToolHeading`](#interface-withoutToolHeading) | function | ×1 | ×1 | A diagram tool's document without its heading, for a view that has no room for it. | `src/frontend/lib/domain/fileContent.ts:43-45` |
+| [`FileContent`](#interface-FileContent) | type | ×0 | ×0 |  | `src/frontend/lib/domain/fileContent.ts:9-17` |
 
 <a id="interface-fileContentOf"></a>
 
-**`fileContentOf`** · `src/frontend/lib/domain/fileContent.ts:54-61` · function · ×6 files · ×6 uses
+**`fileContentOf`** · `src/frontend/lib/domain/fileContent.ts:52-59` · function · ×6 files · ×6 uses
 
 ```ts
 export function fileContentOf(path: string, text: string): FileContent
@@ -39,7 +39,7 @@ export function fileContentOf(path: string, text: string): FileContent
 
 <a id="interface-withoutToolHeading"></a>
 
-**`withoutToolHeading`** · `src/frontend/lib/domain/fileContent.ts:45-47` · function · ×1 files · ×1 uses
+**`withoutToolHeading`** · `src/frontend/lib/domain/fileContent.ts:43-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function withoutToolHeading(text: string): string
@@ -49,7 +49,7 @@ A diagram tool's document without its heading, for a view that has no room for i
 
 <a id="interface-FileContent"></a>
 
-**`FileContent`** · `src/frontend/lib/domain/fileContent.ts:11-19` · type · ×0 files · ×0 uses
+**`FileContent`** · `src/frontend/lib/domain/fileContent.ts:9-17` · type · ×0 files · ×0 uses
 
 ```ts
 export type FileContent

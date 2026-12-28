@@ -29,12 +29,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AppEntry`](#interface-AppEntry) | constant | ×0 | ×0 |  | `src/frontend/app/_components/AppEntry.dev.tsx:11` |
+| [`AppEntry`](#interface-AppEntry) | constant | ×0 | ×0 | Relative: the dev alias would turn the `@/` path back into this file | `src/frontend/app/_components/AppEntry.dev.tsx:7` |
 
 <a id="interface-AppEntry"></a>
 
-**`AppEntry`** · `src/frontend/app/_components/AppEntry.dev.tsx:11` · constant · ×0 files · ×0 uses
+**`AppEntry`** · `src/frontend/app/_components/AppEntry.dev.tsx:7` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const AppEntry
 ```
+
+Relative: the dev alias would turn the `@/` path back into this file

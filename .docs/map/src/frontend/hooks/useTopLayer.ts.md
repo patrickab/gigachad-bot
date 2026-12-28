@@ -9,7 +9,7 @@ Provides:
 - The menu stays in the DOM while drawn fixed at the place its classes gave it, following scroll and resize
 
 Invariants:
-- The menu is the wrapper's second child
+- The caller names the anchor and the menu: the menu must be placed absolutely in that anchor to be lifted
 - It must run after whatever else places the menu
 
 Facts:
@@ -28,14 +28,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTopLayer`](#interface-useTopLayer) | function | ×2 | ×2 | Keep the menu, the second child of `wrapper` after its trigger, above everything while `open`. Call it after whatever… | `src/frontend/hooks/useTopLayer.ts:11-49` |
+| [`liftToTopLayer`](#interface-liftToTopLayer) | function | ×1 | ×1 | Lift `menu` above everything at the place it has now, and keep it there relative to `anchor` while something scrolls.… | `src/frontend/hooks/useTopLayer.ts:10-44` |
+| [`useTopLayer`](#interface-useTopLayer) | function | ×1 | ×1 | Keep a menu its own classes place in `anchorRef` above everything while `open`. | `src/frontend/hooks/useTopLayer.ts:47-52` |
+
+<a id="interface-liftToTopLayer"></a>
+
+**`liftToTopLayer`** · `src/frontend/hooks/useTopLayer.ts:10-44` · function · ×1 files · ×1 uses
+
+```ts
+export function liftToTopLayer(anchor: HTMLElement, menu: HTMLElement): (() => void) | undefined
+```
+
+Lift `menu` above everything at the place it has now, and keep it there relative to `anchor` while something scrolls.
+Returns the undo, nothing for a menu left alone: one not placed absolutely in `anchor`, one under CSS zoom, a browser without popovers.
 
 <a id="interface-useTopLayer"></a>
 
-**`useTopLayer`** · `src/frontend/hooks/useTopLayer.ts:11-49` · function · ×2 files · ×2 uses
+**`useTopLayer`** · `src/frontend/hooks/useTopLayer.ts:47-52` · function · ×1 files · ×1 uses
 
 ```ts
-export function useTopLayer(wrapper: RefObject<HTMLElement | null>, open: boolean)
+export function useTopLayer(anchorRef: RefObject<HTMLElement | null>, menuRef: RefObject<HTMLElement | null>, open: boolean)
 ```
 
-Keep the menu, the second child of `wrapper` after its trigger, above everything while `open`. Call it after whatever else places the menu.
+Keep a menu its own classes place in `anchorRef` above everything while `open`.

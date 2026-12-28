@@ -1,23 +1,16 @@
 /**
- * What the app's Findings panel reads of a repository's explorations and dismisses in them; published through
- * `index.ts`. Alone decides the sections, their order and the scope: readers draw what they get.
- * - Ids are unique only within one exploration, so a finding is named by exploration and id
- * - A collapsed section answers its refs only, its findings once asked in `open`
- * - Git is asked once per answer, for the findings answered in full
- * - With `sessions` the panel holds what these saw; when they saw nothing, all of the repository
- * - An exploration that cannot be read is left out; an unreadable log of reported findings fails the read
- * - A head carries the explanation only in `important`; `explanationState` is told everywhere, the details carry both
- * - Works with `index.ts` for the logs and the clean-up, `explainer.ts` for what became of a finding's explanation,
- *   `reported.ts` for states and numbers, `report.ts` for the order within categories
+ * What the app's Findings panel reads of a repository's explorations and dismisses in them. The sections, their order and
+ * their scope are decided here: readers draw what they get.
  */
 import { MemoryStoreError, type StoreOptions } from "../plugin-kit.ts";
 import { explanationState, isClosedByExplainer, type ExplanationState } from "./explainer.ts";
-import { isCleanUpRunning, listExplorations, readFindings, reportedPath, resolveFindings } from "./index.ts";
+import { isCleanUpRunning, listExplorations, readFindings, readFindingsUnlessDamaged, reportedPath, resolveFindings } from "./index.ts";
 import { evidencePlace, isSeenBy, type Explanation, type Finding, type Level } from "./records.ts";
 import { categoriesOf, byPriority } from "./report.ts";
 import { IMPACTS, type Evidence } from "./report-tool.ts";
 import { categoryNumbers, outdatedFindings, stateOf, type CategoryNumbers } from "./reported.ts";
 
+/** Ids are unique only within one exploration. */
 export interface FindingRef {
   /** `<repository>/explorations/<name>` */
   exploration: string;
@@ -72,7 +65,7 @@ export interface FindingDetails extends FindingRef {
 export interface FindingSection {
   /** Every finding of the section, in order. */
   refs: FindingRef[];
-  /** Null for a collapsed section nobody asked for. */
+  /** Null for a collapsed section not asked for in `open`. */
   findings: FindingHead[] | null;
 }
 
@@ -96,9 +89,9 @@ export interface FindingsPanel {
 }
 
 export interface PanelRequest {
-  /** The repository's primary checkout, read by git to tell which findings are outdated. */
+  /** The repository's primary checkout. */
   directory: string;
-  /** Agent sessions or chats. */
+  /** Agent sessions or chats whose findings to show; when they saw none, all of the repository are shown. */
   sessions?: readonly string[];
   /** The path of the exploration to show; the first listed one when it is not among them. */
   exploration?: string;
@@ -108,7 +101,6 @@ export interface PanelRequest {
 
 const BLANK_DISMISS_REASON = "Dismissed without a reason";
 
-/** A finding and the log that holds it. */
 interface LogFinding {
   exploration: string;
   finding: Finding;
@@ -119,6 +111,7 @@ interface Log {
   findings: Finding[];
 }
 
+/** Leaves out an exploration whose stored data is damaged, but throws when that of the reported findings is. */
 export async function readFindingsPanel(repository: string, request: PanelRequest, options: StoreOptions = {}): Promise<FindingsPanel> {
   const { directory, sessions, open = [] } = request;
   const { reported, explored } = await readLogs(repository, options);
@@ -141,10 +134,10 @@ export async function readFindingsPanel(repository: string, request: PanelReques
   const isMediumOpen = open.includes("medium");
   const isClosedOpen = open.includes("closedByExplainer");
   const answeredInFull = [...important, ...shownFindings, ...(isMediumOpen ? medium : []), ...(isClosedOpen ? closedByExplainer : [])];
-  const outdated = await outdatedAmong(answeredInFull, directory);
+  const outdated = await outdatedFindings(answeredInFull.map(({ finding }) => finding), directory);
   const section = (entries: LogFinding[], { isCollapsed = false, isExplained = false } = {}): FindingSection => ({
     refs: entries.map(({ exploration, finding }) => ({ exploration, id: finding.id })),
-    findings: isCollapsed ? null : entries.map((entry) => findingHead(entry, { isOutdated: outdated.has(entry), isExplained })),
+    findings: isCollapsed ? null : entries.map((entry) => findingHead(entry, { isOutdated: outdated.has(entry.finding), isExplained })),
   });
 
   return {
@@ -169,14 +162,11 @@ export async function readFindingDetails(refs: readonly FindingRef[], directory:
     if (!finding) throw new MemoryStoreError("not_found", `${exploration} has no finding ${id}`);
     return { exploration, finding };
   });
-  const outdated = await outdatedAmong(entries, directory);
-  return entries.map((entry) => findingDetails(entry, outdated.has(entry)));
+  const outdated = await outdatedFindings(entries.map(({ finding }) => finding), directory);
+  return entries.map((entry) => findingDetails(entry, outdated.has(entry.finding)));
 }
 
-/**
- * Resolves the open ones of `refs` as dropped, log after log; findings already closed are left as they are.
- * A blank `reason` is stored as "Dismissed without a reason".
- */
+/** Resolves the open ones of `refs` as dropped; a blank `reason` is replaced by a standard one. */
 export async function dismissFindings(refs: readonly FindingRef[], reason: string, by: string, options: StoreOptions = {}): Promise<void> {
   const resolution = { resolution: "dropped" as const, reason: reason.trim() === "" ? BLANK_DISMISS_REASON : reason };
   for (const [exploration, refsOfLog] of Map.groupBy(refs, (ref) => ref.exploration)) {
@@ -185,14 +175,13 @@ export async function dismissFindings(refs: readonly FindingRef[], reason: strin
   }
 }
 
-/** The log of reported findings and, the last changed first, the readable explorations beside it. */
+/** The log of reported findings and, the last changed first, the undamaged explorations beside it. */
 async function readLogs(repository: string, options: StoreOptions): Promise<{ reported: Log; explored: Log[] }> {
   const reportedExploration = reportedPath(repository);
   const paths = await listExplorations(repository, options);
   const reportedFindings = paths.includes(reportedExploration) ? await readFindings(reportedExploration, options) : [];
   const otherLogs = await Promise.all(paths.filter((path) => path !== reportedExploration).map(async (path) => {
-    // One broken exploration must not hide the reported findings and the other explorations.
-    const findings = await readFindings(path, options).catch(() => null);
+    const findings = await readFindingsUnlessDamaged(path, options);
     return findings && { exploration: path, findings };
   }));
   return {
@@ -229,14 +218,6 @@ function orderedCategories(findings: readonly Finding[]): FindingsPanel["categor
     .toSorted((left, right) => right.reported - left.reported);
 }
 
-/** The entries whose finding is outdated in the checkout `directory`. */
-async function outdatedAmong(entries: readonly LogFinding[], directory: string): Promise<Set<LogFinding>> {
-  // Ids repeat between logs, so each entry goes under its index.
-  const outdatedIds = await outdatedFindings(entries.map(({ finding }, index) => ({ ...finding, id: String(index) })), directory);
-  return new Set(entries.filter((_, index) => outdatedIds.has(String(index))));
-}
-
-/** What a head and the details of a finding share. */
 function findingSummary({ exploration, finding }: LogFinding, isOutdated: boolean) {
   const { id, category, impact, title, gain, complexity } = finding;
   return {

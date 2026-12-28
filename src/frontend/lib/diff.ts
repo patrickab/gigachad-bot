@@ -1,3 +1,5 @@
+// Parses unified patches into numbered lines and side-by-side rows for diff views.
+
 export interface PatchLine {
   kind: "hunk" | "added" | "removed" | "context" | "note"
   text: string
@@ -5,7 +7,7 @@ export interface PatchLine {
   newNumber: number | null
 }
 
-/** One file of a unified patch: paths from its `---`/`+++` header (absent for a bare hunk list), its numbered lines. */
+/** One file of a unified patch; its paths are absent for a bare hunk list. */
 export interface PatchFile {
   oldPath?: string
   newPath?: string
@@ -14,18 +16,11 @@ export interface PatchFile {
 
 const HUNK_HEADER = /^@@ -(\d+)(?:,\d+)? \+(\d+)(?:,\d+)? @@/
 
-/** File path of a `---`/`+++` header without its trailing timestamp. */
 function cleanPatchPath(path: string): string {
   return path.split("\t")[0].trim()
 }
 
-/**
- * The files of a unified patch with numbered display lines, the one parser for every diff view (K5).
- *
- * - A `--- ` line followed by `+++ ` starts a file, a hunk header before any starts a pathless one
- * - Lines before a file's first hunk (`diff --git`, `index`) and lines no hunk prefix matches are dropped
- * - `\ No newline at end of file` becomes a `note`
- */
+/** The files of a unified patch. Lines outside hunks are dropped, `\ No newline at end of file` becomes a `note`. */
 export function parsePatchFiles(patch: string): PatchFile[] {
   const files: PatchFile[] = []
   const lines = patch.split(/\r?\n/)
@@ -66,15 +61,15 @@ export function parsePatchFiles(patch: string): PatchFile[] {
   return files
 }
 
-/** Display lines of a unified patch with line numbers, every file's lines in order, file headers dropped. */
+/** The lines of all files of a unified patch in order, without file headers. */
 export function parsePatch(patch: string): PatchLine[] {
   return parsePatchFiles(patch).flatMap((file) => file.lines)
 }
 
-/** Patch indices per split row, full-width for headers and patch notes. */
+/** Indices into the patch lines; a `full` row spans both sides. */
 type SplitRow = { full: number } | { old: number | null; new: number | null }
 
-/** Pair each run of removed lines with the added run after it, context lines appear on both sides. */
+/** Pairs each run of removed lines with the added run after it; context lines appear on both sides. */
 export function toSplitRows(lines: PatchLine[]): SplitRow[] {
   const rows: SplitRow[] = []
   let index = 0

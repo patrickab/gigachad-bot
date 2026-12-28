@@ -1,4 +1,4 @@
-// A file to look at on the phone, following it on disk: a PDF with touch zoom, image and HTML as such, other text rendered.
+// Shows a file on the phone by its type: a PDF with touch zoom, an image or HTML as such, other text rendered.
 "use client"
 
 import dynamic from "next/dynamic"
@@ -12,7 +12,7 @@ const LazyFilePreview = dynamic(
   { ssr: false, loading: () => <LoadingPlaceholder /> },
 )
 
-/** A file page can be the first page of an app start. */
+// A file page can be the first page of an app start
 const markAppReady = () => interactionPainted("app_load", "ready")
 
 export function FileReader({ path, title }: { path: string; title: string }) {

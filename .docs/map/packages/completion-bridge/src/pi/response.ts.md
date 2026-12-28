@@ -16,7 +16,7 @@ Invariants:
 - Tool calls are numbered by their own order, not by their position among the content blocks
 
 Facts:
-- A chunk that holds only thinking blocks also carries an empty `reasoning_content`; the comment gives LiteLLM's empty-chunk filter as the reason, while the app's Python backend reads streams with the `openai` SDK
+- A streamed signed thinking block comes in a chunk of its own, without `reasoning_content`
 - Unsigned thinking appears as reasoning text only, without a block
 - Prompt tokens include cache reads and cache writes
 
@@ -36,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`toChunks`](#interface-toChunks) | function | ×1 | ×1 | The chunks of a pi-ai event stream. | `packages/completion-bridge/src/pi/response.ts:64-128` |
-| [`toCompletion`](#interface-toCompletion) | function | ×1 | ×1 | The non-stream completion for a finished message. | `packages/completion-bridge/src/pi/response.ts:32-61` |
+| [`toChunks`](#interface-toChunks) | function | ×1 | ×1 | Never throws: a failure is the last value, a `StreamFailure`. | `packages/completion-bridge/src/pi/response.ts:60-122` |
+| [`toCompletion`](#interface-toCompletion) | function | ×1 | ×1 |  | `packages/completion-bridge/src/pi/response.ts:28-57` |
 
 <a id="interface-toChunks"></a>
 
-**`toChunks`** · `packages/completion-bridge/src/pi/response.ts:64-128` · function · ×1 files · ×1 uses
+**`toChunks`** · `packages/completion-bridge/src/pi/response.ts:60-122` · function · ×1 files · ×1 uses
 
 ```ts
 export async function* toChunks(
@@ -52,14 +52,12 @@ export async function* toChunks(
 ): AsyncGenerator<CompletionChunk | StreamFailure>
 ```
 
-The chunks of a pi-ai event stream.
+Never throws: a failure is the last value, a `StreamFailure`.
 
 <a id="interface-toCompletion"></a>
 
-**`toCompletion`** · `packages/completion-bridge/src/pi/response.ts:32-61` · function · ×1 files · ×1 uses
+**`toCompletion`** · `packages/completion-bridge/src/pi/response.ts:28-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function toCompletion(message: AssistantMessage, id: string, modelId: string): Completion
 ```
-
-The non-stream completion for a finished message.

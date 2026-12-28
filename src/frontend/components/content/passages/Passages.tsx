@@ -1,14 +1,11 @@
-// Ask about or comment on text selected in rendered content: the one primitive for it.
-// - A surface names its root, who receives the comments, and `read`: what the selected range is and where it is from
-// - Comments wait in `commentStore` and stay highlighted; `CommentTray` or a composer sends them (`commentsMessage`)
-// - The highlights are no elements, so presses and hovers on them are found by their place. A press on one opens its note
-//   before the content sees it (a press on rendered Markdown would open the block editor)
+// Lets the user ask about or comment on text selected in rendered content. Comments wait for their recipient and stay
+// highlighted; a press on a highlight opens its note.
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useState, type ReactNode } from "react"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
-import { lastLineBounds, useSelectionAction } from "@/hooks/useSelectionAction"
+import { lastLineBounds, useReleasedSelection } from "@/hooks/useSelectionAction"
 import { addComment, removeComment, updateComment, useComments } from "./commentStore"
 import { REVEAL_COMMENT } from "./CommentTray"
 import { anchorAt, type LineRange, type PassageAnchor, type PassageDocument } from "./passage"
@@ -30,27 +27,24 @@ export interface ReadPassage {
 
 export interface SelectedPassage extends ReadPassage { anchor: PassageAnchor; bounds: DOMRect }
 
-/** What an ask surface draws at the passage, `AskCard` with its own way to an answer. */
 export interface AskProps { passage: SelectedPassage; isHidden: boolean; onClose: () => void }
 
 interface PassagesProps {
   root: HTMLElement
-  /** Whose comments these are, see `commentStore`. */
+  /** Who gets the comments. */
   recipient: string
   read: (range: Range) => ReadPassage | null
-  /** The document `root` shows alone: its comments follow its text, and one whose passage is gone is marked. */
+  /** The only document `root` shows: its comments follow its text, and one whose passage is gone is marked as changed. */
   documentKey?: string
-  /** `root` may show only a part of the document: a passage it does not show says nothing about the comment. */
+  /** `root` may show only a part of the document: a passage missing there is not marked as changed. */
   isPartial?: boolean
   /** Parts of `root` whose text is kept apart; without it the whole text is one. */
   scopes?: PassageScopes
-  /** A comment was made at `range`: lets a surface add what it can only find out later. */
   onAdded?: (id: string, range: Range) => void
-  /** Works out a comment's lines again after the text changed; null when the source cannot tell, the comment then goes without lines. */
+  /** The lines of a comment after the text changed, null when the source cannot tell. */
   linesAt?: (range: Range) => LineRange | null
-  /** False where nobody takes comments. Default true. */
   canComment?: boolean
-  /** False while `root` is out of sight within its tab, e.g. in a shut panel: its cards hide. Default true. */
+  /** False while `root` is out of sight within its tab, e.g. in a shut panel: its cards hide. */
   isShown?: boolean
   renderAsk?: (props: AskProps) => ReactNode
   /** Where the comment under the pointer or being read is, null once it is left. */
@@ -90,7 +84,7 @@ export function Passages({ root, recipient, read, documentKey, isPartial = false
     const passage = offsets && read(range)
     return passage && { ...passage, anchor: anchorAt(shown.text, offsets.from, offsets.to), bounds: lastLineBounds(range) }
   }
-  const { selected, clear } = useSelectionAction(useMemo(() => ({ current: root }), [root]), readSelection)
+  const { selected, clear } = useReleasedSelection(useMemo(() => ({ current: root }), [root]), readSelection)
 
   // The marks are where the comments are now: what the agent is told follows them
   const follow = useEffectEvent(() => {
@@ -125,6 +119,7 @@ export function Passages({ root, recipient, read, documentKey, isPartial = false
     setPointed(mark?.id ?? null)
   })
   useEventListener(rootRef, "pointerleave", () => { root.classList.remove("gc-comment-pointed"); setPointed(null) })
+  // Captured, as the content would answer the press itself: rendered Markdown opens its block editor
   useEventListener(rootRef, "click", (event) => {
     if (marks.length === 0 || (event.target as Element).closest(OWN_PRESS) || window.getSelection()?.isCollapsed === false) return
     const mark = markAt(marks, event.clientX, event.clientY)

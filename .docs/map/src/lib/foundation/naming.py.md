@@ -24,8 +24,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`segment`](#interface-segment) | function | ×1 | ×4 | *name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading… | `src/lib/foundation/naming.py:13-18` |
-| [`slugify`](#interface-slugify) | function | ×1 | ×2 | Lowercase, strip non-alphanumeric, collapse dashes, truncate to 64 chars. | `src/lib/foundation/naming.py:6-10` |
+| [`segment`](#interface-segment) | function | ×1 | ×4 | *name* unchanged when it is one visible path segment, else ValueError. | `src/lib/foundation/naming.py:13-18` |
+| [`slugify`](#interface-slugify) | function | ×1 | ×2 | *text* in lowercase words joined by single dashes, 64 characters at most, *fallback* when nothing is left. | `src/lib/foundation/naming.py:6-10` |
 
 <a id="interface-segment"></a>
 
@@ -35,7 +35,7 @@ Facts:
 def segment(name: str) -> str
 ```
 
-*name* as a single path segment. ValueError for an empty name, a separator, a control character, `.`/`..` or a leading dot.
+*name* unchanged when it is one visible path segment, else ValueError.
 
 <a id="interface-slugify"></a>
 
@@ -45,4 +45,4 @@ def segment(name: str) -> str
 def slugify(text: str, fallback: str = "item") -> str
 ```
 
-Lowercase, strip non-alphanumeric, collapse dashes, truncate to 64 chars.
+*text* in lowercase words joined by single dashes, 64 characters at most, *fallback* when nothing is left.

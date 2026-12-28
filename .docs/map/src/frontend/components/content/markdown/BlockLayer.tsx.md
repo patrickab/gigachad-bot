@@ -48,11 +48,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BlockLayer`](#interface-BlockLayer) | function | ×0 | ×0 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:101-189` |
+| [`BlockLayer`](#interface-BlockLayer) | function | ×0 | ×0 |  | `src/frontend/components/content/markdown/BlockLayer.tsx:95-184` |
 
 <a id="interface-BlockLayer"></a>
 
-**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:101-189` · function · ×0 files · ×0 uses
+**`BlockLayer`** · `src/frontend/components/content/markdown/BlockLayer.tsx:95-184` · function · ×0 files · ×0 uses
 
 ```tsx
 export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = false, onEditingChange }: {
@@ -60,6 +60,7 @@ export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = f
   readSource: () => string
   writeSource: (next: string) => void
   savesWhileTyping?: boolean
+  /** Gets what Escape does while a block is open, null once it closed. Meanwhile the rendered text must stay as it is. */
   onEditingChange?: (cancel: (() => void) | null) => void
 })
 ```

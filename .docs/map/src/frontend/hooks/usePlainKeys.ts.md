@@ -1,6 +1,6 @@
 # `src/frontend/hooks/usePlainKeys.ts`
 
-Shortcuts of a single key without a modifier, one set of rules for all of them.
+Shortcuts of a single key without a modifier. They are heard only while the tab is in front and for the caller's own…
 
 ## Directory
 
@@ -25,11 +25,11 @@ Shortcuts of a single key without a modifier, one set of rules for all of them.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePlainKeys`](#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:17-27` |
+| [`usePlainKeys`](#interface-usePlainKeys) | function | ×5 | ×5 | Run the entry of the lower-case key pressed. An undefined entry leaves its key alone: use it where there is nothing to… | `src/frontend/hooks/usePlainKeys.ts:16-26` |
 
 <a id="interface-usePlainKeys"></a>
 
-**`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:17-27` · function · ×5 files · ×5 uses
+**`usePlainKeys`** · `src/frontend/hooks/usePlainKeys.ts:16-26` · function · ×5 files · ×5 uses
 
 ```ts
 export function usePlainKeys(shortcuts: Record<string, (() => void) | undefined>): void

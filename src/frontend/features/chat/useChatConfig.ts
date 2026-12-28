@@ -1,4 +1,4 @@
-// The model and prompt config every tab shares, read and saved through the shared backend resources.
+// The model and prompt config every tab shares.
 "use client"
 
 import { useResource, useResourceState } from "@/hooks/useResource"
@@ -7,7 +7,7 @@ import type { ModelsResponse } from "@/lib/domain/types"
 
 const NO_PROMPTS: Record<string, string> = {}
 
-/** `save` whose response becomes every tab's models. */
+/** The response of `save` becomes every tab's models. */
 function sharingModels<A extends unknown[]>(save: (...args: A) => Promise<ModelsResponse>) {
   return async (...args: A) => modelsResource.set(await save(...args))
 }
@@ -18,7 +18,6 @@ const modelSaves = {
   saveModelDefaults: sharingModels(saveModelDefaults),
 }
 
-/** The model and prompt config every tab shares. */
 export function useChatConfig() {
   const { value: models = null, error: modelLoadError } = useResourceState("Models", modelsResource)
   const prompts = useResource("Prompts", promptsResource) ?? NO_PROMPTS

@@ -8,7 +8,7 @@ const loadFileViewerText = vi.hoisted(() => vi.fn())
 vi.mock("@/lib/client", async (importOriginal) => ({
   ...await importOriginal<typeof import("@/lib/client")>(), loadFileViewerText, projectDocumentsResource: () => "project", notesResource: "global",
 }))
-vi.mock("@/hooks/useResource", () => ({ useResource: (_label: null, resource: "project" | "global") => documents[resource] }))
+vi.mock("@/hooks/useResource", () => ({ useQuietResource: (resource: "project" | "global") => documents[resource] }))
 
 const file = (path: string) => ({ path, name: path.split("/").pop() })
 const MERMAID = "```mermaid\nflowchart LR\n  A --> B\n```"

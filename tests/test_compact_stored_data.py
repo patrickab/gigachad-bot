@@ -1,4 +1,4 @@
-"""scripts/compact_stored_data.py on a real database: what it shrinks, what it leaves alone, and that a second run finds nothing."""
+"""What `scripts/compact_stored_data.py` shrinks and what it leaves alone."""
 
 import json
 
@@ -66,6 +66,6 @@ def test_figures_move_to_files_that_their_chat_keeps(postgres_pool, scope):
     assert message["content"] == "Look"
     assert set(detail) == {"figureAsset", "script"}
     assert json.loads(AssetStore(scope).read(detail["figureAsset"]).content) == FIGURE
-    # The cleanup of sandbox files reads what chats show from here
+    # The cleanup of sandbox files reads what chats show from here.
     [shown] = [meta["sandbox_assets"] for meta in chats.tree_metas().values() if meta["chat_id"] == "c"]
     assert shown == [detail["figureAsset"].rsplit("/", 1)[1]]

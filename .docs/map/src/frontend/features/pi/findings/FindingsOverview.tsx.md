@@ -35,11 +35,11 @@ The findings of the front thread's repository at a glance: how many of which wei
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FindingsOverview`](#interface-FindingsOverview) | function | ×0 | ×0 |  | `src/frontend/features/pi/findings/FindingsOverview.tsx:42-53` |
+| [`FindingsOverview`](#interface-FindingsOverview) | function | ×0 | ×0 |  | `src/frontend/features/pi/findings/FindingsOverview.tsx:38-49` |
 
 <a id="interface-FindingsOverview"></a>
 
-**`FindingsOverview`** · `src/frontend/features/pi/findings/FindingsOverview.tsx:42-53` · function · ×0 files · ×0 uses
+**`FindingsOverview`** · `src/frontend/features/pi/findings/FindingsOverview.tsx:38-49` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FindingsOverview(props: OverviewProps)

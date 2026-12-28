@@ -1,12 +1,4 @@
-/**
- * The `/btw` side questions of an agent thread shown by `BtwPanel` (`useThreadSideQuestion`).
- *
- * - Each side question is a hidden fork of the thread; its exchanges are the fork's user items marked with
- *   `SIDE_QUESTION_PREFIX` (so history the fork inherited never counts as one), each answered by the assistant text
- *   up to the next user item
- * - The mark opens the item or follows a blank line: the backend may lead a message with notes on where the agent works
- *   (`src/lib/threads/thread_sends.py`), which the panel leaves out
- */
+// The `/btw` side questions of a thread: reads the command and turns the hidden fork that answers one into what the panel shows.
 import type { ThreadSummary, Transcript } from "@/lib/client"
 
 export type BtwStatus = "streaming" | "done" | "error" | "cancelled"
@@ -44,7 +36,7 @@ export function sideQuestionText(question: string): string {
   return SIDE_QUESTION_PREFIX + question
 }
 
-/** The question of a user message sent as a side question, without the backend's leading notes; null for any other message. */
+/** The question of a user message sent as a side question, null for any other. Stored forks may hold notes before the mark, which are left out. */
 function askedSideQuestion(message: string): string | null {
   if (message.startsWith(SIDE_QUESTION_PREFIX)) return message.slice(SIDE_QUESTION_PREFIX.length)
   const markAfterNote = `\n\n${SIDE_QUESTION_PREFIX}`
@@ -75,8 +67,7 @@ function exchangesOf(transcript: Transcript): Exchange[] {
 /**
  * A side-question fork as the panel shows it; null while it has nothing to show.
  *
- * - `askedQuestion` stands in while the transcript holds no exchange yet (just asked, not read yet)
- * - `failure` (the ask or a follow-up was refused) marks the newest exchange as failed
+ * `askedQuestion` stands in while the transcript holds no exchange yet, `failure` marks the newest exchange as failed.
  */
 export function sideQuestionThread(
   fork: ThreadSummary, transcript: Transcript | undefined, askedQuestion: string | undefined, failure: string | undefined,

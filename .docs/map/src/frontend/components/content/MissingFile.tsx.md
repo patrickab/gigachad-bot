@@ -47,61 +47,52 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FileImage`](#interface-FileImage) | function | ×7 | ×7 | An `&lt;img>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:52-57` |
-| [`MissingFile`](#interface-MissingFile) | function | ×4 | ×4 | Says that the file `name` is missing, in place of its content. | `src/frontend/components/content/MissingFile.tsx:16-27` |
-| [`useLoadFailure`](#interface-useLoadFailure) | function | ×3 | ×3 | Whether loading `source` failed, as reported through `onError`. | `src/frontend/components/content/MissingFile.tsx:35-41` |
-| [`FileVideo`](#interface-FileVideo) | function | ×2 | ×2 | A `&lt;video>` that shows `MissingFile` once its source fails to load. | `src/frontend/components/content/MissingFile.tsx:60-64` |
-| [`frameFontSize`](#interface-frameFontSize) | function | ×2 | ×2 | `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the… | `src/frontend/components/content/MissingFile.tsx:30-32` |
+| [`FileImage`](#interface-FileImage) | function | ×7 | ×7 |  | `src/frontend/components/content/MissingFile.tsx:44-49` |
+| [`MissingFile`](#interface-MissingFile) | function | ×4 | ×4 | Says that the file `name` is missing; `fontSize` (px) scales the whole notice. | `src/frontend/components/content/MissingFile.tsx:10-22` |
+| [`useLoadFailure`](#interface-useLoadFailure) | function | ×3 | ×3 |  | `src/frontend/components/content/MissingFile.tsx:29-35` |
+| [`FileVideo`](#interface-FileVideo) | function | ×2 | ×2 |  | `src/frontend/components/content/MissingFile.tsx:51-55` |
+| [`frameFontSize`](#interface-frameFontSize) | function | ×2 | ×2 | The notice's `fontSize` in a frame `width` canvas units wide, readable at any zoom that shows the frame whole. | `src/frontend/components/content/MissingFile.tsx:25-27` |
 
 <a id="interface-FileImage"></a>
 
-**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:52-57` · function · ×7 files · ×7 uses
+**`FileImage`** · `src/frontend/components/content/MissingFile.tsx:44-49` · function · ×7 files · ×7 uses
 
 ```tsx
 export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">)
 ```
 
-An `<img>` that shows `MissingFile` once its source fails to load.
-
 <a id="interface-MissingFile"></a>
 
-**`MissingFile`** · `src/frontend/components/content/MissingFile.tsx:16-27` · function · ×4 files · ×4 uses
+**`MissingFile`** · `src/frontend/components/content/MissingFile.tsx:10-22` · function · ×4 files · ×4 uses
 
 ```tsx
 export function MissingFile({ name, fontSize = 12, className }: { name: string; fontSize?: number; className?: string })
 ```
 
-Says that the file `name` is missing, in place of its content.
-
-- Sized in em: `fontSize` (px) scales it as a whole, e.g. in canvas units
-- Phrasing content only, markdown shows it inside a paragraph
+Says that the file `name` is missing; `fontSize` (px) scales the whole notice.
 
 <a id="interface-useLoadFailure"></a>
 
-**`useLoadFailure`** · `src/frontend/components/content/MissingFile.tsx:35-41` · function · ×3 files · ×3 uses
+**`useLoadFailure`** · `src/frontend/components/content/MissingFile.tsx:29-35` · function · ×3 files · ×3 uses
 
 ```tsx
 export function useLoadFailure(source: string | undefined)
 ```
 
-Whether loading `source` failed, as reported through `onError`.
-
 <a id="interface-FileVideo"></a>
 
-**`FileVideo`** · `src/frontend/components/content/MissingFile.tsx:60-64` · function · ×2 files · ×2 uses
+**`FileVideo`** · `src/frontend/components/content/MissingFile.tsx:51-55` · function · ×2 files · ×2 uses
 
 ```tsx
 export function FileVideo({ src, name, missingClassName, ...props }: FileMediaProps & Omit<ComponentProps<"video">, "src" | "onError">)
 ```
 
-A `<video>` that shows `MissingFile` once its source fails to load.
-
 <a id="interface-frameFontSize"></a>
 
-**`frameFontSize`** · `src/frontend/components/content/MissingFile.tsx:30-32` · function · ×2 files · ×2 uses
+**`frameFontSize`** · `src/frontend/components/content/MissingFile.tsx:25-27` · function · ×2 files · ×2 uses
 
 ```tsx
 export function frameFontSize(width: number): number
 ```
 
-`fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the frame whole.
+The notice's `fontSize` in a frame `width` canvas units wide, readable at any zoom that shows the frame whole.

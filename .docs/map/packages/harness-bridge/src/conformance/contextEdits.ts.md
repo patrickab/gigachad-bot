@@ -36,11 +36,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextEdits.ts:26-152` |
+| [`registerContextEditSuite`](#interface-registerContextEditSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/contextEdits.ts:21-140` |
 
 <a id="interface-registerContextEditSuite"></a>
 
-**`registerContextEditSuite`** · `packages/harness-bridge/src/conformance/contextEdits.ts:26-152` · function · ×1 files · ×1 uses
+**`registerContextEditSuite`** · `packages/harness-bridge/src/conformance/contextEdits.ts:21-140` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerContextEditSuite(subject: ConformanceSubject): void

@@ -1,18 +1,5 @@
-// The `web_search` and `web_fetch` tools of gigachad's MCP tool server (contract gigachad-tool-server), ported from
-// the Pi package pi-web-access (its `web_search` and `fetch_content`) so every harness searches and reads pages like
-// terminal Pi does.
-// - Search runs the owner's `searchRouting` of `<PI_CODING_AGENT_DIR or ~/.pi/agent>/web-search.json`: its providers
-//   in order, moving on for the failure kinds its `fallbackOn` lists. Only the providers that configuration uses are
-//   ported: OpenAI (Responses API web_search, API key only), Exa (search API, key only), Brave
-// - Keys come from that file (`openaiApiKey`, `exaApiKey`, `braveApiKey`) or the environment (`OPENAI_API_KEY`,
-//   `EXA_API_KEY`, `BRAVE_API_KEY`), both read on every call; a key never reaches a result, a log or an error text
-// - Fetch reads at most `MAX_RESPONSE_BYTES` of a page: one declaring more is refused unread, one without a
-//   content-length is cancelled once past the limit, so its error names the size read, not the page's full size
-// - Fetch turns HTML into Markdown (Readability, then Turndown); output longer than `maxInlineContentChars`
-//   (default 30000) is cut like pi-web-access cuts it, and `offset` reads the next slice by fetching again
-// - Not ported: Pi-login auth for OpenAI, Exa's keyless MCP endpoint, PDF and image extraction, fetch fallbacks,
-//   SSRF protection for agents, who have the host anyway: they fetch any http or https URL, loopback included
-// - A chat's fetch reaches public addresses only (`publicFetch.ts`): chats are open to logins without host access
+// The `web_search` and `web_fetch` tools: search the web with the providers that `searchRouting` in
+// `<PI_CODING_AGENT_DIR or ~/.pi/agent>/web-search.json` names, and read web pages as Markdown, long ones in slices.
 import { Readability } from "@mozilla/readability";
 import { parseHTML } from "linkedom";
 import { join } from "node:path";
@@ -44,6 +31,12 @@ type SearchResponse = { answer: string; results: SearchResult[] };
 type SearchOptions = { numResults: number; recencyFilter?: RecencyFilter; domainFilter: string[]; signal: AbortSignal };
 type QueryOutcome = { query: string; provider: Provider | null; response?: SearchResponse; error?: string };
 
+class SearchFailure extends Error {
+  constructor(message: string, readonly kind: FailureKind) {
+    super(message);
+  }
+}
+
 const PORTED_PROVIDERS: readonly Provider[] = ["openai", "exa", "brave"];
 const ROUTING_KINDS: readonly RoutingKind[] = [
   "credential", "auth", "invalid-request", "quota", "transient", "network", "invalid-response", "unknown", "empty",
@@ -62,6 +55,20 @@ const SEARCH_QUERY_CONCURRENCY = 3;
 const MAX_ERROR_BODY_CHARS = 300;
 const MILLISECONDS_PER_DAY = 86_400_000;
 
+const KIND_BY_STATUS: Record<number, FailureKind> = {
+  400: "invalid-request", 401: "auth", 402: "quota", 403: "auth", 408: "transient",
+  422: "invalid-request", 425: "transient", 429: "quota",
+};
+/** The first pattern a provider's text matches names its kind. */
+const KIND_BY_WORDING: readonly [FailureKind, RegExp][] = [
+  ["quota", /rate limit|quota|too many requests|usage limit/],
+  ["auth", /unauthorized|forbidden|permission denied|invalid api key|authentication error/],
+  ["invalid-request", /bad request|invalid request/],
+  ["invalid-response", /invalid json|no parseable|invalid response/],
+  ["transient", /temporar|service unavailable|server error|overloaded/],
+  ["network", /aborted due to timeout|fetch failed|network|econnreset|econnrefused|enotfound|etimedout|timed out|socket/],
+];
+
 const OPENAI_RESPONSES_URL = "https://api.openai.com/v1/responses";
 const OPENAI_DEFAULT_MODEL = "gpt-6-luna";
 const OPENAI_TIMEOUT_MS = 60_000;
@@ -79,15 +86,13 @@ const MARKDOWN_FIRST_ACCEPT =
   "text/markdown,text/html;q=0.9,application/xhtml+xml;q=0.9,application/xml;q=0.8,image/avif;q=0.9,image/webp;q=0.9,image/apng;q=0.9,*/*;q=0.7";
 const BINARY_CONTENT_TYPES = ["application/octet-stream", "image/", "audio/", "video/", "application/zip", "application/pdf"];
 
-// --- Configuration ---
-
 function configPath(): string {
   return join(piAgentDir(), "web-search.json");
 }
 
 type RawConfig = { [key: string]: unknown };
 
-/** The configuration file as JSON; a missing file is an empty one, like pi-web-access reads it. */
+/** A missing file reads as an empty one. */
 async function readConfigFile(): Promise<RawConfig> {
   const path = configPath();
   const text = await readIfPresent(path);
@@ -131,7 +136,7 @@ function parseRouting(value: unknown, path: string): Routing {
   return { providers, fallbackOn: fallbackOn.filter((kind) => ROUTING_KINDS.includes(kind)) };
 }
 
-/** The key the file sets, else the environment's; pi-web-access's `!command` and `$VAR` sources are refused. */
+/** The file's key wins over the environment's; `!command` and `$VAR` sources are refused. */
 function apiKey(configured: string | undefined, environmentName: string): string | undefined {
   if (configured?.startsWith("!") || configured?.startsWith("$")) {
     throw new Error(`${environmentName}: command and variable key sources in ${configPath()} are not supported`);
@@ -144,8 +149,6 @@ function providerKey(provider: Provider, config: WebConfig): string | undefined 
   if (provider === "exa") return apiKey(config.exaApiKey, "EXA_API_KEY");
   return apiKey(config.braveApiKey, "BRAVE_API_KEY");
 }
-
-// --- Routing ---
 
 async function routedSearch(query: string, options: SearchOptions, config: WebConfig): Promise<{ provider: Provider; response: SearchResponse }> {
   const { providers, fallbackOn } = config.routing;
@@ -166,7 +169,7 @@ async function routedSearch(query: string, options: SearchOptions, config: WebCo
     } catch (error) {
       if (options.signal.aborted) throw error;
       const message = redact(errorMessage(error), key);
-      const kind = classifyFailure(error, message);
+      const kind = failureKind(error);
       if (!fallbackOn.includes(kind)) throw new Error(`${provider} search failed (${kind}): ${message}`);
       diagnostics.push(`${provider} [${kind}]: ${message}`);
     }
@@ -181,34 +184,35 @@ function searchWith(provider: Provider, key: string, query: string, options: Sea
   return searchWithBrave(query, options, key);
 }
 
-/** pi-web-access's failure kinds, from the HTTP status a provider error names, else its wording. */
-function classifyFailure(error: unknown, message: string): FailureKind {
-  const text = message.toLowerCase().replace(/_/g, " ");
-  const statusMatch = /\b(?:error|status|http)\s+(\d{3})\b/i.exec(message);
-  const status = statusMatch ? Number(statusMatch[1]) : undefined;
-  if (text.includes("aborted due to timeout")) return "network";
-  if (status === 401 || status === 403) return "auth";
-  if (status === 400 || status === 422) return "invalid-request";
-  if (status === 402 || status === 429) return "quota";
-  if (status !== undefined && (status === 408 || status === 425 || status >= 500)) return "transient";
-  if (/rate limit|quota|too many requests|usage limit/.test(text)) return "quota";
-  if (/unauthorized|forbidden|permission denied|invalid api key|authentication error/.test(text)) return "auth";
-  if (/bad request|invalid request/.test(text)) return "invalid-request";
-  if (/invalid json|no parseable|invalid response|no web search call|no answer or sources/.test(text)) return "invalid-response";
-  if (/temporar|service unavailable|server error|overloaded/.test(text)) return "transient";
-  if (error instanceof TypeError || /fetch failed|network|econnreset|econnrefused|enotfound|etimedout|timed out|socket/.test(text)) {
-    return "network";
-  }
-  return "unknown";
+function failureKind(error: unknown): FailureKind {
+  if (error instanceof SearchFailure) return error.kind;
+  // `fetch` and body reads reject with a TypeError on a lost connection and a TimeoutError on a timeout
+  const isTimeout = error instanceof DOMException && error.name === "TimeoutError";
+  return error instanceof TypeError || isTimeout ? "network" : "unknown";
 }
 
-// --- Providers ---
+function statusKind(status: number): FailureKind | undefined {
+  return KIND_BY_STATUS[status] ?? (status >= 500 ? "transient" : undefined);
+}
+
+// Providers report quota and login problems under other statuses too, where only their words tell
+function wordingKind(providerText: string): FailureKind {
+  const text = providerText.toLowerCase().replace(/_/g, " ");
+  return KIND_BY_WORDING.find(([, wording]) => wording.test(text))?.[0] ?? "unknown";
+}
+
+/** For a failure inside a stream, which has no HTTP status of its own. */
+function streamFailureKind(providerText: string): FailureKind {
+  const namedStatus = /\b(?:error|status|http)\s+(\d{3})\b/i.exec(providerText)?.[1];
+  return statusKind(Number(namedStatus)) ?? wordingKind(providerText);
+}
 
 async function providerFetch(provider: string, url: string, init: RequestInit, key: string, timeoutMs: number, signal: AbortSignal): Promise<Response> {
   const response = await fetch(url, { ...init, signal: AbortSignal.any([signal, AbortSignal.timeout(timeoutMs)]) });
   if (response.ok) return response;
   const body = redact(await response.text(), key).slice(0, MAX_ERROR_BODY_CHARS);
-  throw new Error(`${provider} API error ${response.status}: ${body}`);
+  const kind = statusKind(response.status) ?? wordingKind(body);
+  throw new SearchFailure(`${provider} API error ${response.status}: ${body}`, kind);
 }
 
 async function searchWithOpenAI(query: string, options: SearchOptions, key: string, model: string): Promise<SearchResponse> {
@@ -230,10 +234,10 @@ async function searchWithOpenAI(query: string, options: SearchOptions, key: stri
   const init = { method: "POST", headers, body: JSON.stringify(body) };
   const response = await providerFetch("OpenAI", OPENAI_RESPONSES_URL, init, key, OPENAI_TIMEOUT_MS, options.signal);
   const output = parseOpenAIOutput(await response.text());
-  if (!output.some(isWebSearchCall)) throw new Error("OpenAI web_search returned no web_search_call");
+  if (!output.some(isWebSearchCall)) throw new SearchFailure("OpenAI web_search returned no web_search_call", "invalid-response");
   const answer = openAIAnswer(output);
   const results = openAIResults(output).slice(0, options.numResults);
-  if (!answer && results.length === 0) throw new Error("OpenAI web_search returned no answer or sources");
+  if (!answer && results.length === 0) throw new SearchFailure("OpenAI web_search returned no answer or sources", "invalid-response");
   return { answer, results };
 }
 
@@ -251,7 +255,7 @@ function openAIInstructions(options: SearchOptions, allowed: string[], blocked: 
 
 type OpenAIItem = { type?: string; [key: string]: unknown };
 
-/** The output items of a Responses API answer, streamed or not; a stream's error event is thrown. */
+/** Reads a streamed or plain Responses API answer; throws on a stream's error event. */
 function parseOpenAIOutput(text: string): OpenAIItem[] {
   const trimmed = text.trim();
   if (trimmed.startsWith("{")) {
@@ -259,7 +263,7 @@ function parseOpenAIOutput(text: string): OpenAIItem[] {
       const payload = JSON.parse(trimmed) as { output?: OpenAIItem[] };
       return Array.isArray(payload.output) ? payload.output : [];
     } catch (error) {
-      throw new Error(`OpenAI API returned invalid JSON: ${errorMessage(error)}`);
+      throw new SearchFailure(`OpenAI API returned invalid JSON: ${errorMessage(error)}`, "invalid-response");
     }
   }
   const streamedItems: OpenAIItem[] = [];
@@ -274,13 +278,18 @@ function parseOpenAIOutput(text: string): OpenAIItem[] {
       continue;
     }
     const failure = event.type === "error" ? event.error : event.response?.error;
-    if (failure) throw new Error(`OpenAI API stream error: ${openAIErrorText(failure)}`);
-    if (event.type === "response.failed") throw new Error("OpenAI API stream failed with no error payload (invalid response)");
+    if (failure) {
+      const failureText = openAIErrorText(failure);
+      throw new SearchFailure(`OpenAI API stream error: ${failureText}`, streamFailureKind(failureText));
+    }
+    if (event.type === "response.failed") {
+      throw new SearchFailure("OpenAI API stream failed with no error payload (invalid response)", "invalid-response");
+    }
     if (event.type === "response.output_item.done" && event.item) streamedItems.push(event.item);
     if (event.type === "response.completed" && Array.isArray(event.response?.output)) completedOutput = event.response.output;
   }
   const output = completedOutput?.length ? completedOutput : streamedItems;
-  if (output.length === 0) throw new Error("OpenAI API returned no parseable response output");
+  if (output.length === 0) throw new SearchFailure("OpenAI API returned no parseable response output", "invalid-response");
   return output;
 }
 
@@ -403,7 +412,7 @@ async function searchWithBrave(query: string, options: SearchOptions, key: strin
   return { answer: answer.join("\n\n"), results };
 }
 
-/** Brave marks matched terms with tags and escapes the rest. */
+// Brave marks matched terms with tags and escapes the rest
 function stripTags(value: string): string {
   return (parseHTML(`<html><body>${value}</body></html>`).document.body.textContent ?? "").trim();
 }
@@ -426,8 +435,6 @@ function matchesDomainFilter(url: string, allowed: string[], blocked: string[]):
   const isOn = (domain: string) => host === domain || host.endsWith(`.${domain}`);
   return (allowed.length === 0 || allowed.some(isOn)) && !blocked.some(isOn);
 }
-
-// --- web_search ---
 
 type SearchInput = { queries: string[]; numResults: number; recencyFilter?: RecencyFilter; domainFilter: string[] };
 
@@ -458,7 +465,7 @@ async function webSearch(input: { [key: string]: Json }, signal: AbortSignal): P
       return { query, provider: null, error: errorMessage(error) };
     }
   });
-  const text = boundToLimit(formatSearchOutcomes(outcomes), config.maxInlineContentChars, "\n\n---\n[Output truncated.]");
+  const text = truncateWithMarker(formatSearchOutcomes(outcomes), config.maxInlineContentChars, "\n\n---\n[Output truncated.]");
   const sources = outcomes.flatMap(({ response }) => response?.results ?? []).map(({ title, url }) => ({ title, url }));
   const uniqueSources = [...new Map(sources.map((source) => [source.url, source])).values()];
   return { text, structured: { sources: uniqueSources }, isError: outcomes.every((outcome) => outcome.error !== undefined) };
@@ -482,8 +489,7 @@ function formatSearchSummary({ answer, results }: SearchResponse): string {
   return answer ? `${answer}\n\n---\n\n**Sources:**\n${sources}` : sources;
 }
 
-/** Cuts `text` so that, with `marker` appended, it stays within `maxChars`. */
-function boundToLimit(text: string, maxChars: number, marker: string): string {
+function truncateWithMarker(text: string, maxChars: number, marker: string): string {
   return text.length <= maxChars ? text : `${text.slice(0, maxChars - marker.length)}${marker}`;
 }
 
@@ -499,8 +505,6 @@ async function mapWithConcurrency<T, R>(items: T[], limit: number, run: (item: T
   await Promise.all(Array.from({ length: Math.min(limit, items.length) }, worker));
   return results;
 }
-
-// --- web_fetch ---
 
 type Page = { title: string; content: string };
 
@@ -518,7 +522,6 @@ async function webFetch(input: { [key: string]: Json }, signal: AbortSignal, isC
   return { text: pageSlice(page.content, offset, maxChars) };
 }
 
-/** pi-web-access's first-slice cut (back to a line break when that keeps most of it), from `offset` on. */
 function pageSlice(content: string, offset: number, maxChars: number): string {
   if (offset >= content.length) return `Offset ${offset} is past the end of the page (${content.length} chars).`;
   let endOffset = Math.min(content.length, offset + maxChars);
@@ -536,6 +539,7 @@ async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean)
   if (parsed === null || !["http:", "https:"].includes(parsed.protocol)) throw new Error(`Not an http(s) URL: ${url}`);
   const headers = { "User-Agent": FETCH_USER_AGENT, Accept: MARKDOWN_FIRST_ACCEPT, "Accept-Language": "en-US,en;q=0.9" };
   const limited = AbortSignal.any([signal, AbortSignal.timeout(FETCH_TIMEOUT_MS)]);
+  // Chats are open to logins without host access; agents have the host anyway and may fetch loopback
   const response = await (isPublicOnly ? fetchPublic(parsed, headers, limited) : fetch(parsed, { headers, signal: limited }));
   if (!response.ok) throw new Error(`HTTP ${response.status}: ${response.statusText}`);
   const contentType = (response.headers.get("content-type") ?? "").toLowerCase();
@@ -547,7 +551,7 @@ async function readPage(url: string, signal: AbortSignal, isPublicOnly: boolean)
   return htmlToMarkdown(text);
 }
 
-/** The body as text, holding no more than `MAX_RESPONSE_BYTES` of it. */
+/** Throws for a body over `MAX_RESPONSE_BYTES` without holding more of it. */
 async function readLimitedText(response: Response): Promise<string> {
   const declaredBytes = Number(response.headers.get("content-length"));
   if (declaredBytes > MAX_RESPONSE_BYTES) {
@@ -583,8 +587,6 @@ function textTitle(text: string, url: URL): string {
   return heading || url.pathname.split("/").pop() || url.href;
 }
 
-// --- Helpers ---
-
 function nonEmptyString(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() ? value.trim() : undefined;
 }
@@ -601,7 +603,7 @@ function errorMessage(error: unknown): string {
   return error instanceof Error ? error.message : String(error);
 }
 
-/** A tool's input error or failure as a tool error, never a thrown call. */
+/** Answers a failure as a tool error; only a cancelled call throws. */
 function asToolResult(run: (input: { [key: string]: Json }, signal: AbortSignal, isChat: boolean) => Promise<ToolResult>): Tool["call"] {
   return async (input, context) => {
     const isChat = context.role === CHAT_ROLE;

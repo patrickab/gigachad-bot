@@ -1,15 +1,18 @@
 /**
  * Landing a central branch (`land.ts`) in a real git repository: what each value of `landsAs` makes of its commits and
- * what `landingGates` lets a landing skip. The rules all kinds share are in `kinds.test.ts`.
+ * what `landingGates` lets a landing skip and asks of its push. The rules all kinds share are in `kinds.test.ts`.
  */
 import { describe, expect, test } from "bun:test";
 import { writeFileSync } from "node:fs";
-import { join } from "node:path";
+import { dirname, join } from "node:path";
 import { git } from "../base/base-test-kit.ts";
 import { makeRepo, useCoreFixture } from "../task/core-test-kit.ts";
+import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { COMMITS_REF, landingOf, makeCentral, makeCentralWithWork } from "./central-test-kit.ts";
-import { landCentral } from "./land.ts";
+import type { CentralKind } from "./central.ts";
+import { followLanding, landCentral } from "./land.ts";
 
+useInProcessRunners();
 useCoreFixture();
 
 function commit(cwd: string, file: string, text: string): string {
@@ -110,5 +113,66 @@ describe("landCentral", () => {
     await expect(landCentral(central, { ...(await landingOf(central)), skipsGates: true })).rejects.toThrow();
 
     expect(git(repo, "rev-parse", "main")).toBe(before);
+  });
+});
+
+describe("followLanding of a landing another host's landing beat", () => {
+  /** Gives `repo` an upstream; answers how another host lands `theirs.txt` there. */
+  function trackRemote(repo: string): { remote: string; landElsewhere: () => string } {
+    const [remote, other] = [join(dirname(repo), "remote.git"), join(dirname(repo), "other-host")];
+    git(repo, "clone", "--quiet", "--bare", repo, remote);
+    git(repo, "remote", "add", "origin", remote);
+    git(repo, "fetch", "--quiet", "origin");
+    git(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    const landElsewhere = () => {
+      git(repo, "clone", "--quiet", "--branch", "main", remote, other);
+      const theirs = commit(other, "theirs.txt", "theirs\n");
+      git(other, "push", "--quiet", "origin", "main");
+      return theirs;
+    };
+    return { remote, landElsewhere };
+  }
+
+  const PASSES = '[["true"]]';
+  const FAILS = '[["false"]]';
+  const FAILS_TOGETHER = "[[sh, -c, 'test ! -e theirs.txt']]";
+  /** Fails when asked for a selection by changed paths. */
+  const RUNS_IN_FULL = "[[sh, -c, 'test -z \"$FACTORY_BASE$FACTORY_CHANGED\"']]";
+
+  interface PushCase {
+    kind: CentralKind;
+    gates: string;
+    task_gates: string;
+    merge_gates: string;
+    skipsGates?: boolean;
+    isPushed: boolean;
+  }
+  const pushCases: [name: string, PushCase][] = [
+    ["a plan's is refused by merge_gates alone", { kind: "plan", gates: PASSES, task_gates: PASSES, merge_gates: FAILS_TOGETHER, isPushed: false }],
+    ["a wave's is refused by merge_gates alone", { kind: "wave", gates: PASSES, task_gates: PASSES, merge_gates: FAILS_TOGETHER, isPushed: false }],
+    ["a plan's is pushed on its full merge_gates", { kind: "plan", gates: FAILS, task_gates: FAILS, merge_gates: RUNS_IN_FULL, isPushed: true }],
+    ["a wave's is pushed on its full merge_gates", { kind: "wave", gates: FAILS, task_gates: FAILS, merge_gates: RUNS_IN_FULL, isPushed: true }],
+    ["a workspace's is refused by task_gates", { kind: "chat", gates: PASSES, task_gates: FAILS_TOGETHER, merge_gates: PASSES, isPushed: false }],
+    ["a workspace's is pushed on task_gates", { kind: "chat", gates: FAILS, task_gates: PASSES, merge_gates: FAILS, isPushed: true }],
+    ["a workspace's that skipped its gates is pushed without any", { kind: "chat", gates: FAILS, task_gates: FAILS, merge_gates: FAILS, skipsGates: true, isPushed: true }],
+  ];
+  test.each(pushCases)("with gates_at_task_merge: false %s", async (_name, { kind, gates, task_gates, merge_gates, skipsGates, isPushed }) => {
+    const repo = makeRepo();
+    commit(repo, "factory.yaml", `render_map: false\ngates_at_task_merge: false\ngates: ${gates}\ntask_gates: ${task_gates}\nmerge_gates: ${merge_gates}\n`);
+    const { remote, landElsewhere } = trackRemote(repo);
+    const central = await makeCentralWithWork(kind, repo);
+    const landing = await landingOf(central);
+    const { result } = await landCentral(central, { ...landing, skipsGates });
+    expect(result.kind).toBe("merged");
+    const landed = git(repo, "rev-parse", "main");
+    const theirs = landElsewhere();
+
+    const push = await followLanding(central, landed, { config: landing.config, env: process.env, skipsGates });
+
+    expect(push?.error === null).toBe(isPushed);
+    const pushed = git(remote, "rev-parse", "main");
+    expect(git(repo, "rev-parse", "main")).toBe(isPushed ? pushed : landed);
+    if (isPushed) expect(parentsOf(repo, pushed)).toEqual([landed, theirs]);
+    else expect(pushed).toBe(theirs);
   });
 });

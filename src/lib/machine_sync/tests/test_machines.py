@@ -1,5 +1,3 @@
-"""Choosing and reserving a machine (`lib.machine_sync.machines`) over scripted machine answers; no SSH."""
-
 import asyncio
 import json
 import sys
@@ -29,7 +27,7 @@ async def no_tailnet():
 
 @pytest.fixture
 def network(tmp_path, monkeypatch):
-    """Set the machines with their probe answers (an exception: unreachable); returns the reservations made."""
+    """Sets the machines with their probe answers (an exception: unreachable) and returns the reservations made."""
     monkeypatch.setenv("GIGACHAD_MACHINES_FILE", str(tmp_path / "gigachad" / "machines.json"))
     reserved, answers, lost = [], {}, set()
 

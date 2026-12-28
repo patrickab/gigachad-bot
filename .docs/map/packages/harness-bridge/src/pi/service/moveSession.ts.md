@@ -41,8 +41,8 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:38` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/moveSession.ts:26` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:38` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/moveSession.ts:26` · unknown · ×1 files · ×1 uses

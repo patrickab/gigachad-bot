@@ -21,7 +21,6 @@ function Finding({ id, path }: { id: string; path: string }) {
   )
 }
 
-/** A finding, whose `path` is `findingPath`. */
 const findingView = defineSnapView({
   kind: "finding",
   noun: "finding",

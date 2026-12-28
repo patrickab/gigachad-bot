@@ -25,11 +25,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readSourceFingerprint`](#interface-readSourceFingerprint) | function | ×2 | ×2 | Reads the sources anew at each call; throws when one cannot be read. | `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts:15-24` |
+| [`readSourceFingerprint`](#interface-readSourceFingerprint) | function | ×2 | ×2 | Reads the sources anew at each call; throws when one cannot be read. | `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts:11-20` |
 
 <a id="interface-readSourceFingerprint"></a>
 
-**`readSourceFingerprint`** · `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts:15-24` · function · ×2 files · ×2 uses
+**`readSourceFingerprint`** · `packages/harness-bridge/src/pi/wire/sourceFingerprint.ts:11-20` · function · ×2 files · ×2 uses
 
 ```ts
 export function readSourceFingerprint(extraModules: readonly string[] = []): string

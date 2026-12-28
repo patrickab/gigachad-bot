@@ -1,20 +1,5 @@
-/**
- * The search hit a thread transcript is showing: the session picker sets it, the transcript scrolls to and paints it,
- * next/previous and clear change it. One at a time, for the thread it names.
- *
- * - `focusThreadSearchHit` sets it, `useThreadSearch` is the thread view's `search` prop (contract thread-tab-parts).
- *   The picked hit is the engine's (`GET /api/threads/search`): an item id, the hit's ordinal in that item's whole text and
- *   a snippet. The transcript tags no text per item, so the hit's turn (`data-turn-key`) is painted and the ordinal counted
- *   across the turn's prompt and answers; a hit not found in the rendered text scrolls to its turn
- * - The engine lists only a thread's first match, so the hits to step over are the query's matches in the loaded items; the
- *   listed ones stand in until then. A match in the skill file a prompt opens with is folded away: it can be picked, but is
- *   neither counted nor stepped to
- * - The thread view's search header is the hit bar (`SearchHitsBar`): next/previous step over the hits, wrapping; clear drops
- *   the focus, which removes the paint and the bar
- * - Enter / Shift+Enter step and Escape clears while the tab is active and a search is set, from the page body or the
- *   transcript only, never from an input, textarea, select, button or contenteditable element
- * - `seq` is new on every jump, so the transcript scrolls once per jump and not on every render
- */
+// The search hit shown in a thread's transcript, one at a time for the whole app: picked in a search, scrolled to and painted in the
+// transcript, stepped with Enter and Shift+Enter and cleared with Escape.
 import { createElement, useCallback, useEffect, useMemo, useRef, useSyncExternalStore } from "react"
 import { scrollToTurn, type ConversationReveal } from "@/features/conversation/ConversationColumn"
 import { currentRange, scrollToRange, useTextHighlights, type TextFinder, type TextHighlight } from "@/features/conversation/useTextHighlights"
@@ -23,16 +8,16 @@ import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEventListener } from "@/hooks/useEventListener"
 import { splitSkill } from "@/features/threads/skillText"
+import { threadTurnKey } from "@/lib/domain/threads"
 import { useThreadSelector } from "@/features/threads/useThread"
 import { SearchHitsBar } from "./PiSearchBar"
 import type { ThreadTranscriptSearch } from "./ThreadTranscript"
 
-/** The attribute `ConversationColumn` tags each turn with. */
 const TURN_KEY_ATTRIBUTE = "data-turn-key"
 
-/** One search hit: the `ordinal`-th match in the whole text of item `itemId`, its skill file included. */
+/** The `ordinal`-th match in the whole text of item `itemId`, the skill file it opens with included. */
 export interface ThreadSearchHit {
-  itemId: string
+  itemId: string | null
   ordinal: number
   snippet: string
 }
@@ -43,6 +28,7 @@ export interface ThreadSearchFocus {
   /** The thread's hits known when the shown one, at `index`, was picked or stepped to. */
   hits: ThreadSearchHit[]
   index: number
+  /** New on every jump, so the transcript scrolls once per jump. */
   seq: number
 }
 
@@ -66,7 +52,7 @@ function publishThread(next: ThreadSearchFocus | null): void {
 
 const sameThreadHit = (a: ThreadSearchHit, b: ThreadSearchHit) => a.itemId === b.itemId && a.ordinal === b.ordinal
 
-/** Show `hit` of `threadId` for `query`; `listed` are the thread's known hits. */
+/** Shows `hit` in thread `threadId`; `listed` are the thread's known hits. */
 export function focusThreadSearchHit(threadId: string, query: string, hit: ThreadSearchHit, listed: readonly ThreadSearchHit[] = [hit]): void {
   const hits = listed.some((other) => sameThreadHit(other, hit)) ? [...listed] : [hit, ...listed]
   publishThread({ threadId, query, hits, index: hits.findIndex((other) => sameThreadHit(other, hit)), seq: ++seq })
@@ -83,7 +69,6 @@ export function clearThreadSearchHit(): void {
   if (threadFocus) publishThread(null)
 }
 
-/** The hit shown in `threadId`, null when the search is not on that thread. */
 export function useThreadSearchFocus(threadId: string): ThreadSearchFocus | null {
   const current = useSyncExternalStore(subscribe, () => threadFocus, () => null)
   return current?.threadId === threadId ? current : null
@@ -103,7 +88,7 @@ export function findQuery(query: string): TextFinder | null {
   }
 }
 
-/** How many matches `item` holds: `hidden` in the skill file it opens with, then `shown` in its prose. */
+/** Counts the matches in `item`: those in the skill file it opens with are `hidden`, as the transcript folds it away. */
 function countMatches(item: ThreadItem, find: TextFinder): { hidden: number; shown: number } {
   if (item.kind === "assistant") return { hidden: 0, shown: find(item.text).length }
   if (item.kind !== "user") return { hidden: 0, shown: 0 }
@@ -116,7 +101,6 @@ interface ThreadMatch {
   isShown: boolean
 }
 
-/** Every match of `query` in `items`, in transcript order. */
 function threadMatches(items: readonly ThreadItem[], query: string): ThreadMatch[] {
   const find = findQuery(query)
   if (!find) return []
@@ -129,7 +113,7 @@ function threadMatches(items: readonly ThreadItem[], query: string): ThreadMatch
   })
 }
 
-/** The shown match after (`1`) or before (`-1`) `hit`, which may be hidden itself, wrapping. Null when none is shown. */
+/** The next (`1`) or previous (`-1`) shown match from `hit`, wrapping; null when none is shown. */
 function neighbouringHit(matches: readonly ThreadMatch[], hit: ThreadSearchHit, delta: 1 | -1): ThreadSearchHit | null {
   const position = matches.findIndex((match) => sameThreadHit(match.hit, hit))
   const isShownHit = ({ isShown }: ThreadMatch) => isShown
@@ -140,9 +124,8 @@ function neighbouringHit(matches: readonly ThreadMatch[], hit: ThreadSearchHit, 
 }
 
 /**
- * Where `hit` sits in the transcript of `items`: its turn's key (as the thread transcript keys turns: the prompt's item id,
- * `before-<first item id>` before the first prompt) and its ordinal among the query's shown matches in that turn, null for a
- * hidden match. Null when absent.
+ * The turn of `items` that holds `hit`, and the hit's ordinal among the query's shown matches in that turn: null for a hidden
+ * match. Null when the hit is absent.
  */
 export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchHit, query: string): { turnKey: string; ordinal: number | null } | null {
   const find = findQuery(query)
@@ -150,7 +133,7 @@ export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchH
   let matchesBefore = 0
   for (const item of items) {
     if (item.kind === "user" || turnKey === null) {
-      turnKey = item.kind === "user" ? item.itemId : `before-${item.itemId}`
+      turnKey = threadTurnKey(item)
       matchesBefore = 0
     }
     const { hidden, shown } = find ? countMatches(item, find) : { hidden: 0, shown: 0 }
@@ -165,7 +148,7 @@ export function locateThreadHit(items: readonly ThreadItem[], hit: ThreadSearchH
 
 const FIELD_SELECTOR = "input, textarea, select, button, [contenteditable]:not([contenteditable='false'])"
 
-/** Whether a key pressed in `target` belongs to the search: the page body or the transcript, not a field or button. */
+/** Whether a key pressed in `target` steps the search: in the page body or the transcript, but in no field or button. */
 function isSearchKeyTarget(target: EventTarget | null, transcript: HTMLElement | null): boolean {
   if (!(target instanceof Element)) return true
   const isInPlace = target === document.body || (transcript?.contains(target) ?? false)
@@ -175,11 +158,11 @@ function isSearchKeyTarget(target: EventTarget | null, transcript: HTMLElement |
 const selectItems = (state: LiveThreadState) => state.thread.transcript.items
 const selectHasEarlier = (state: LiveThreadState) => state.isLoaded && state.thread.earlier !== null
 
-/** The thread view's `search`: jumps to and paints the hit `focusThreadSearchHit` set for `threadId`, with the hit bar as header. */
+/** Jumps to and paints the hit shown in `threadId`; `header` is the bar over its hits. */
 export function useThreadSearch(threadId: string): ThreadTranscriptSearch | undefined {
   const search = useThreadSearchFocus(threadId)
   const items = useThreadSelector(threadId, selectItems)
-  // The hits are counted and stepped over in the loaded items: a search reads the whole transcript
+  // The hits are counted in the loaded items, as the engine lists only a thread's first match
   const isMissingItems = useThreadSelector(threadId, selectHasEarlier) && search !== null
   useEffect(() => {
     if (isMissingItems) void liveThread(threadId).loadEarlier()

@@ -25,14 +25,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useRequiredContext`](#interface-useRequiredContext) | function | ×6 | ×7 | Value of `context`, throwing `message` when used outside its provider. | `src/frontend/hooks/useRequiredContext.ts:6-10` |
+| [`useRequiredContext`](#interface-useRequiredContext) | function | ×6 | ×7 | Throws `message` when used outside the provider. | `src/frontend/hooks/useRequiredContext.ts:7-11` |
 
 <a id="interface-useRequiredContext"></a>
 
-**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:6-10` · function · ×6 files · ×7 uses
+**`useRequiredContext`** · `src/frontend/hooks/useRequiredContext.ts:7-11` · function · ×6 files · ×7 uses
 
 ```ts
 export function useRequiredContext<T>(context: Context<T | null>, message: string): T
 ```
 
-Value of `context`, throwing `message` when used outside its provider.
+Throws `message` when used outside the provider.

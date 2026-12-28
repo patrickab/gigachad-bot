@@ -28,17 +28,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fetchBytes`](#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`; rejects with `ApiError` on a non-2xx. | `src/frontend/lib/client/http/bytes.ts:13-15` |
+| [`fetchBytes`](#interface-fetchBytes) | function | ×6 | ×6 | The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError`… | `src/frontend/lib/client/http/bytes.ts:6-8` |
 
 <a id="interface-fetchBytes"></a>
 
-**`fetchBytes`** · `src/frontend/lib/client/http/bytes.ts:13-15` · function · ×6 files · ×6 uses
+**`fetchBytes`** · `src/frontend/lib/client/http/bytes.ts:6-8` · function · ×6 files · ×6 uses
 
 ```ts
 export async function fetchBytes(url: string, init: ApiInit = {}): Promise<Blob>
 ```
 
-The bytes behind `url`; rejects with `ApiError` on a non-2xx.
-
-`url` is absolute as given (asset and media URLs, also `blob:` and `data:`), never prefixed with the API base; a
-root-relative backend path (`/api/assets/...`) resolves against the backend's root.
+The bytes behind `url`, absolute (also `blob:` and `data:`) or a backend path from `/api` on. Rejects with `ApiError` on a non-2xx.

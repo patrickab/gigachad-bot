@@ -1,38 +1,15 @@
-"""Neovim terminal sessions for logins with host access (`backend.identity.HOST_CAPABILITY`).
+"""Neovim in the browser: each `WS /api/neovim/session` runs one `nvim` on the host, for logins with host access.
 
-`WS /api/neovim/session` runs one `nvim` per connection, in the mounted root holding a file-root document, else in the home
-directory. Binary frames carry terminal bytes both ways, text frames carry JSON control messages, `type` names each:
+Binary frames carry terminal bytes, text frames JSON messages named by `type`. Line numbers are 1-based.
+- Received: `OpenMessage` first, then the `_Control` messages. One that fits no model is ignored
+- Sent as questions, answered by `ReplyMessage`: `save {id, path, content, base}`, where `base` is the stored text `content` was
+  made from, and `clipboard_read {id, path}`
+- Sent as answers: `open_failed {path, message}` and `written {path, error}`, null when everything is stored
+- Sent as it happens: `yank {content}`, `selection {path, start_line, end_line, text}`, `switched {path}` when Neovim itself showed
+  another file, `run_cell {path, line}`, `forward_search {path, line}`, `unsaved {path, content}`, null once all is saved, `leave`
+  for Esc in normal mode and `exit {code}`
 
-- client -> server: `open` first (`OpenMessage`), then `resize`, `saved` and `clipboard` (answers by `id`), `set_content`,
-  `edit_content`, `write`, `open_file`, `show_passage`, `renamed`, `insert_lines`, `insert_frame`, `insert_image`, `background` and
-  `message` (the `_Control` models
-  below). A frame that fits none of them is ignored
-- server -> client: `save {id, path, content, base}` on `:w` (`base`: the stored text `content` was made from),
-  `clipboard_read {id, path}` when Neovim pastes from `+` or `*` (no
-  answer within 15 s, or a closed socket, shows "Clipboard did not answer" and pastes the last copy), `yank {content}`,
-  `selection {path, start_line, end_line, text}` (visual-mode `<leader>a` with `ask_keymap`), `switched {path}` (Neovim
-  itself showed another file's buffer, not after `open_file`), `open_failed {path, message}`, `leave` (normal-mode `<Esc>`,
-  the browser gives focus back to the app), `run_cell {path, line}`, `forward_search {path, line}` (normal-mode `<leader>v`
-  in a `.tex` file), `unsaved {path, content}` (a Markdown buffer's text while it has unsaved edits, null once it agrees with
-  the file again), `written {path, error}` (the answer to `write`, null for a stored document) and `exit {code}` when `nvim`
-  quits. Lines are 1-based
-
-The browser persists `:w` through the document's own API, so every save keeps that API's validation and side effects. A
-file-root file changed on disk since Neovim last agreed with it saves merged (`NeovimSession`). Disconnecting discards unsaved
-edits.
-
-With `"notebook": true` the document is a notebook's percent text (`# %%` before each cell) and `path` is
-`<notebook>.ipynb<ext>`: absolute, a short alphanumeric extension, the notebook a readable file under the file roots, else the
-socket closes with 1003. The buffer is named beside the notebook, so the user's LSP finds its project and `.venv`, and nothing
-is read from or written to that name. `<C-CR>` saves the text and then sends `run_cell` with the cursor line, `<S-CR>` also
-moves the cursor to the next cell, appending one after the last. Shift+Enter and Ctrl+Enter reach Neovim as CSI-u
-`ESC [ 13 ; 2 u` and `ESC [ 13 ; 5 u`.
-
-Neovim answers no request while it waits at a prompt, so the session turns `more` off and lets messages time out
-(`messagesopt`) after the user's config ran: what the config itself prints at startup is out of reach.
-
-The file roots can run git per mounted clone, so they are only asked in a worker thread. The relay waits for that answer
-before it reads the next message: what follows an `open_file` or `renamed` still reaches Neovim after it.
+Unsaved edits are lost when the connection ends.
 """
 
 from __future__ import annotations
@@ -66,10 +43,13 @@ _SAVE_TIMEOUT_SECONDS = 60
 
 
 class OpenMessage(BaseModel):
-    """The first frame, the document to edit.
+    """The document to edit.
 
-    `path` is the document's app path: absolute for file-root files, a logical key otherwise, a notebook's text with `notebook`.
-    A string `base_content` opens a read-only left diff against it, `ask_keymap` maps visual-mode `<leader>a` to `selection`.
+    - `path`: absolute for a file, a logical key for a stored document
+    - `base_content`: shown read-only beside the document, as a diff
+    - `ask_keymap`: visual-mode `<leader>a` sends `selection`
+    - `notebook`: `content` is the text of the notebook `<notebook>.ipynb`, `path` that name with a further extension
+      (`<notebook>.ipynb.py`), at which no file is read or written
     """
 
     path: str
@@ -83,8 +63,6 @@ class OpenMessage(BaseModel):
 
 
 class _Control(BaseModel):
-    """A control message after `open`, checked strictly: one that fits no model is ignored."""
-
     model_config = ConfigDict(strict=True)
 
 
@@ -97,8 +75,7 @@ class ResizeMessage(_Control):
 class ReplyMessage(_Control):
     """The answer to question `id`: `saved` with `content` or `error`, `clipboard` with `text` or `error`.
 
-    A clipboard text ending in a newline pastes linewise, an empty one pastes nothing, an `error` is shown in Neovim, which
-    pastes its last copy instead.
+    A text ending in a newline pastes linewise. After an `error` Neovim pastes its last copy.
     """
 
     model_config = ConfigDict(extra="allow")
@@ -108,7 +85,7 @@ class ReplyMessage(_Control):
 
 
 class SetContentMessage(_Control):
-    """File *path* changed on disk: its buffer takes `content` keeping the cursor, merged into unsaved edits, after a running `:w`."""
+    """The file *path* changed on disk: its buffer takes `content`, merged into unsaved edits, and keeps the cursor."""
 
     type: Literal["set_content"]
     content: str
@@ -116,7 +93,7 @@ class SetContentMessage(_Control):
 
 
 class EditContentMessage(_Control):
-    """An edit of *path* made from `base`, a text with unsaved edits: its buffer takes the change to `content` as unsaved too."""
+    """An edit of *path* from `base`, its text with unsaved edits, to `content`: the buffer takes it as unsaved too."""
 
     type: Literal["edit_content"]
     content: str
@@ -132,10 +109,7 @@ class WriteMessage(_Control):
 
 
 class OpenFileMessage(_Control):
-    """Show the file *path*, loaded into a private copy of its own when not open yet, nothing is saved.
-
-    A positive `line` then puts the cursor on that line at the 0-based byte `column` (both clamped), centred.
-    """
+    """Show the file *path*, with `line` the cursor goes there, at the 0-based byte `column`. Saves nothing."""
 
     type: Literal["open_file"]
     path: str
@@ -154,17 +128,17 @@ class OpenFileMessage(_Control):
 
 
 class ShowPassageMessage(_Control):
-    """Show the text of *path* between two places like a visual selection, without moving the cursor; none given ends it."""
+    """Show a text of *path* like a visual selection without moving the cursor; without `first` and `last` it ends."""
 
     type: Literal["show_passage"]
     path: str
-    # 0-based row and 0-based byte column, `last` exclusive
+    # 0-based row and byte column, `last` exclusive
     first: tuple[int, int] | None = None
     last: tuple[int, int] | None = None
 
 
 class RenamedMessage(_Control):
-    """The file of buffer `from` is now *path*, the buffer keeps its unsaved edits. A notebook's text needs a notebook text *path*."""
+    """The file of buffer `from` is now *path*, its unsaved edits stay. The text of a notebook stays one, see `OpenMessage`."""
 
     type: Literal["renamed"]
     old_path: str = Field(alias="from")
@@ -172,14 +146,14 @@ class RenamedMessage(_Control):
 
 
 class InsertLinesMessage(_Control):
-    """Put the lines of `text` below the cursor of the shown buffer, the cursor lands on the first one."""
+    """Put the lines of `text` below the cursor, which moves to the first one."""
 
     type: Literal["insert_lines"]
     text: str
 
 
 class InsertFrameMessage(_Control):
-    """Put the beamer frame `text` after the frame enclosing the cursor, else below it, never after the end of the document."""
+    """Put the beamer frame `text` after the frame around the cursor, else below the cursor."""
 
     type: Literal["insert_frame"]
     text: str
@@ -194,14 +168,12 @@ class InsertImageMessage(_Control):
 
 
 class BackgroundMessage(_Control):
-    """The theme behind the terminal, Neovim's 'background' follows it."""
-
     type: Literal["background"]
     light: bool
 
 
 class ShowErrorMessage(_Control):
-    """`message`: Neovim shows `text` as an error, for failures that have no request."""
+    """Neovim shows `text` as an error."""
 
     type: Literal["message"]
     text: str
@@ -225,15 +197,14 @@ _CONTROL_MESSAGES: TypeAdapter[_Control] = TypeAdapter(
         Field(discriminator="type"),
     ]
 )
-# Handled before the next message is read: a later theme wins, and later messages stay behind a file that is looked up
+# Handled before the next message is read: the latest theme wins, and what follows a file reaches Neovim after it
 _IN_ORDER = (BackgroundMessage, OpenFileMessage, RenamedMessage)
-
 
 _NOTEBOOK_TEXT = re.compile(r"(?P<notebook>.+\.ipynb)\.[A-Za-z0-9]{1,8}")
 
 
 def working_directory(roots: FileRoots, path: str) -> Path:
-    """The mounted root holding a file-root document, home for everything else."""
+    """The mounted root that holds the document *path*, else the home directory."""
     if Path(path).is_absolute():
         with contextlib.suppress(ValueError):
             return roots.root_of(path)
@@ -241,7 +212,7 @@ def working_directory(roots: FileRoots, path: str) -> Path:
 
 
 def disk_file(roots: FileRoots, path: str) -> Path | None:
-    """The readable file behind an absolute document *path*, None for logical keys and refused paths."""
+    """The readable file of the document *path*, None for a logical key and a path outside the file roots."""
     if not Path(path).is_absolute():
         return None
     try:
@@ -251,7 +222,7 @@ def disk_file(roots: FileRoots, path: str) -> Path | None:
 
 
 def notebook_buffer(roots: FileRoots, path: str) -> Path | None:
-    """The virtual buffer name of the notebook text *path* (`<notebook>.ipynb<ext>`) beside the validated notebook, None if invalid."""
+    """The resolved name for the notebook text *path*, None unless a readable notebook lies beside it."""
     match = _NOTEBOOK_TEXT.fullmatch(path)
     if match is None:
         return None
@@ -264,17 +235,17 @@ class SaveFailed(RuntimeError):
 
 
 class _BrowserSaves:
-    """Forward `:w` to the browser and wait for what it stored, ask it for its clipboard, and tell it what happens in Neovim."""
+    """Has the browser store a `:w` and read its clipboard, and tells it what happens in Neovim."""
 
     def __init__(self, websocket: WebSocket) -> None:
         self._websocket = websocket
         self._pending: dict[int, asyncio.Future[dict]] = {}
         self._next_id = 0
-        # What happens in Neovim, sent by `relay_notices` in the order it happened (one task per frame could reorder them)
+        # One queue: a task per frame could reorder them
         self._notices: asyncio.Queue[dict] = asyncio.Queue()
 
     async def _ask(self, frame: dict, seconds: float | None = None) -> dict:
-        """Send *frame* under a new id and wait for the browser's reply to it."""
+        """The browser's reply to *frame*."""
         self._next_id += 1
         request_id = self._next_id
         reply = self._pending[request_id] = asyncio.get_running_loop().create_future()
@@ -292,7 +263,7 @@ class _BrowserSaves:
         return str(result.get("content", text))
 
     async def read_clipboard(self, path: str) -> str:
-        """The text the browser answers for a paste into *path*, a `ClipboardError` when it answers an error."""
+        """The text to paste into *path*, a `ClipboardError` when the browser cannot read it."""
         reply = await self._ask({"type": "clipboard_read", "path": path})
         if reply.get("error"):
             raise ClipboardError(str(reply["error"]))
@@ -300,7 +271,6 @@ class _BrowserSaves:
         return text if isinstance(text, str) else ""
 
     def notify(self, event_type: str, **fields: object) -> None:
-        """Queue the frame of *event_type* for the browser, behind the notices queued before it."""
         self._notices.put_nowait({"type": event_type, **fields})
 
     async def relay_notices(self) -> None:
@@ -308,7 +278,6 @@ class _BrowserSaves:
             await self._websocket.send_json(await self._notices.get())
 
     def resolve(self, request_id: int, reply: dict) -> None:
-        """Hand the browser's `saved` or `clipboard` *reply* to the question *request_id*."""
         pending = self._pending.get(request_id)
         if pending is not None and not pending.done():
             pending.set_result(reply)
@@ -321,7 +290,7 @@ async def _relay_output(websocket: WebSocket, session: NeovimSession) -> None:
 
 
 async def _guarded(what: str, work: Coroutine[None, None, None]) -> None:
-    """Await *work*, logging instead of raising when Neovim cannot *what*."""
+    """Await *work*; when it fails, log that Neovim could not *what*."""
     try:
         await work
     except (RuntimeError, ConnectionError, TimeoutError) as exc:
@@ -345,9 +314,7 @@ async def _write(session: NeovimSession, saves: _BrowserSaves, path: str) -> Non
 
 
 async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _BrowserSaves, roots: FileRoots) -> None:
-    # `set_text`, `rename` and the others wait for a running `:w`, whose answer arrives on this socket, or for each other
-    # in Neovim, so the work a control message returns runs beside the relay. The relay waits for that of `_IN_ORDER`
-    # messages, of which `open_file` and `rename` only look the file up and leave the rest beside the relay
+    # Work can wait for a running `:w`, whose answer arrives on this socket: awaited here it would never end
     updates: set[asyncio.Task] = set()
 
     def beside_relay(work: Coroutine[None, None, None]) -> None:
@@ -355,8 +322,7 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         updates.add(update)
         update.add_done_callback(updates.discard)
 
-    # Neovim answers nothing while it waits for a key (after `r`), so a passage never holds back the input. Only the
-    # latest one counts: one worker shows them in order and skips those overtaken meanwhile
+    # Neovim answers nothing while it waits for a key (after `r`), so only the latest passage is shown once it does
     latest_passage: ShowPassageMessage | None = None
     is_showing_passages = False
 
@@ -382,7 +348,6 @@ async def _relay_input(websocket: WebSocket, session: NeovimSession, saves: _Bro
         beside_relay(_open_file(session, saves, message, disk_path))
 
     async def rename(message: RenamedMessage) -> None:
-        """Move the document to its new path, whose target is a notebook text's virtual name or the renamed file."""
         find_target = notebook_buffer if session.is_notebook_text(message.old_path) else disk_file
         target = await asyncio.to_thread(find_target, roots, message.path)
         beside_relay(_guarded("take the renamed file", session.rename(message.old_path, message.path, target)))
@@ -434,7 +399,7 @@ async def _run(websocket: WebSocket, session: NeovimSession, roots: FileRoots, *
         asyncio.create_task(_relay_input(websocket, session, saves, roots)),
         asyncio.create_task(saves.relay_notices()),
     ]
-    # Input flows while connecting, so a startup prompt from the user's config can be answered.
+    # Input flows while connecting: the user's config may prompt at startup
     connecting = asyncio.create_task(
         session.connect(
             save=saves.save,

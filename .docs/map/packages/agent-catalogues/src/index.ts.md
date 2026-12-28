@@ -1,6 +1,6 @@
 # `packages/agent-catalogues/src/index.ts`
 
-The entry of agent-catalogues: finds and downloads what the store offers, for genai-host to install into…
+The entry of agent-catalogues: finds and downloads the agents, skills and connectors the store offers, ready to be…
 
 ## Directory
 
@@ -17,14 +17,14 @@ The entry of agent-catalogues: finds and downloads what the store offers, for ge
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`openCatalogues`](#interface-openCatalogues) | function | ×0 | ×0 | Every source of the store. `cacheDirectory`: default `~/.cache/gigachad/catalogues`. Nothing is read until asked. | `packages/agent-catalogues/src/index.ts:14-17` |
+| [`openCatalogues`](#interface-openCatalogues) | function | ×0 | ×0 | Every source of the store; none is read until asked. `cacheDirectory` defaults to `~/.cache/gigachad/catalogues`. | `packages/agent-catalogues/src/index.ts:13-16` |
 
 <a id="interface-openCatalogues"></a>
 
-**`openCatalogues`** · `packages/agent-catalogues/src/index.ts:14-17` · function · ×0 files · ×0 uses
+**`openCatalogues`** · `packages/agent-catalogues/src/index.ts:13-16` · function · ×0 files · ×0 uses
 
 ```ts
 export function openCatalogues(options: { cacheDirectory?: string } = {}): readonly Catalogue[]
 ```
 
-Every source of the store. `cacheDirectory`: default `~/.cache/gigachad/catalogues`. Nothing is read until asked.
+Every source of the store; none is read until asked. `cacheDirectory` defaults to `~/.cache/gigachad/catalogues`.

@@ -1,27 +1,10 @@
 // Conformance suite: a session's harness starts with exactly the agent definition it was created from.
-// - Each definition part carries a unique marker the subject's `loadedDefinition()` turn must report back: system
-//   prompt, context file content, skill frontmatter name, MCP server name; tools are checked by `subject.toolNames`
-// - The system prompt and the context files must reach the harness as one text: the prompt, then one
-//   `<project_instructions path="<absolute path>">` block per file in definition order (contract
-//   `agent-definition-context`); two context files show the order, a path label and an unlabelled file fail it
-// - Rejections: each built-in tool without a name on the harness, and `extras` on a harness that takes none, reject
-//   `unsupported` with `field` and `harness`, before any session exists for the workspace
-// - With `readsPiExtras`, an invalid `agentDirEntries` entry (`../x`, `/abs`, `settings.json`) rejects `invalid_input`
-//   before any session exists for the workspace; so does an invalid `agentDirFiles` key (`../x`, `/abs`, `auth.json`,
-//   `settings.json`, a key equal to an `agentDirEntries` entry of the same extras)
-// - With the harness's capability `fork`, a fork reports its source's definition
-// - With the harness's capability `toolLimit`, a session given one by `createSession` or `setAgent` starts with exactly
-//   the allowed tools among two built-ins, two of an MCP server of the suite's own and one of `subject.toolLimit.extras`
-// Skill and context files live in a temp directory of the suite's own. Uses the `Engine` contract only.
-// The marked definition, its check, the loading turn and the refused parts are exported for suites that start or
-// change a session's definition another way (session import, setAgent).
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
 import {
-  EngineError,
   type AgentDefinition,
   type BuiltinTool,
   type Engine,
@@ -30,12 +13,20 @@ import {
 } from "harness-bridge";
 import { createToolServer, type Tool } from "harness-bridge/tools";
 
-import { useEngine, useHarnessCapabilities, type ConformanceSubject, type LoadedDefinition } from "./subject";
+import {
+  assistantTextsOf,
+  createSubjectSession,
+  EMPTY_AGENT,
+  rejectionOf,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+  type LoadedDefinition,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 const LIMIT_SERVER_NAME = "conformance_limit";
 const LIMIT_SERVER_TOOLS = ["kept_tool", "dropped_tool"];
-export const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 export const BUILTIN_TOOLS = Object.keys({
   read: true,
   write: true,
@@ -46,7 +37,7 @@ export const BUILTIN_TOOLS = Object.keys({
   ls: true,
   web_fetch: true,
   web_search: true,
-  // `browser` is the engine's own tool, not the harness's: the browser suite checks it.
+  // `browser` is the engine's own tool, not the harness's.
 } satisfies Record<Exclude<BuiltinTool, "browser">, true>) as BuiltinTool[];
 export const INVALID_AGENT_DIR_ENTRIES = ["../x", "/abs", "settings.json"];
 /** Pi extras fields each holding one invalid `agentDirFiles` key; the last one's key equals its `agentDirEntries` entry. */
@@ -79,13 +70,8 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       if (definitionFiles) await rm(definitionFiles, { recursive: true, force: true });
     });
 
-    const createSession = async (agent: AgentDefinition, workspace?: string) =>
-      engine().createSession({
-        agent,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: workspace ?? (await subject.workspace()),
-      });
+    const createSession = (agent: AgentDefinition, workspace?: string) =>
+      createSubjectSession(engine(), subject, { agent, workspace });
 
     const loadedDefinitionOf = (session: SessionId) => runLoadedDefinitionTurn(engine(), subject, session);
 
@@ -115,11 +101,7 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       for (const entry of INVALID_AGENT_DIR_ENTRIES) {
         const workspace = await subject.workspace();
         const extras = { ...(subject.extras as { [key: string]: Json }), agentDirEntries: [entry] };
-        const error = await createSession({ ...EMPTY_AGENT, extras }, workspace).then(
-          () => undefined,
-          (rejection: unknown) => rejection,
-        );
-        expect(error).toBeInstanceOf(EngineError);
+        const error = await rejectionOf(createSession({ ...EMPTY_AGENT, extras }, workspace));
         expect(error).toMatchObject({ code: "invalid_input" });
         expect((await engine().list({ workspace })).items).toEqual([]);
       }
@@ -130,11 +112,7 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       for (const invalidFields of INVALID_AGENT_DIR_FILES_EXTRAS) {
         const workspace = await subject.workspace();
         const extras = { ...(subject.extras as { [key: string]: Json }), ...invalidFields };
-        const error = await createSession({ ...EMPTY_AGENT, extras }, workspace).then(
-          () => undefined,
-          (rejection: unknown) => rejection,
-        );
-        expect(error).toBeInstanceOf(EngineError);
+        const error = await rejectionOf(createSession({ ...EMPTY_AGENT, extras }, workspace));
         expect(error).toMatchObject({ code: "invalid_input" });
         expect((await engine().list({ workspace })).items).toEqual([]);
       }
@@ -197,11 +175,7 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
     /** `agent` rejects naming `field` and the harness, and no session exists for its workspace afterwards. */
     async function expectUnappliedField(agent: AgentDefinition, field: keyof AgentDefinition): Promise<void> {
       const workspace = await subject.workspace();
-      const error = await createSession(agent, workspace).then(
-        () => undefined,
-        (rejection: unknown) => rejection,
-      );
-      expect(error).toBeInstanceOf(EngineError);
+      const error = await rejectionOf(createSession(agent, workspace));
       expect(error).toMatchObject({ code: "unsupported", field, harness: subject.harness });
       expect((await engine().list({ workspace })).items).toEqual([]);
     }
@@ -222,8 +196,7 @@ export async function runLoadedDefinitionTurn(
   const message = [{ type: "text" as const, text: subject.scenarios.loadedDefinition() }];
   const turn = await engine.send(session, { message });
   expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
-  const { items } = await engine.transcript(session);
-  const replies = items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : []));
+  const replies = await assistantTextsOf(engine, session, turn);
   expect(replies).toHaveLength(1);
   return JSON.parse(replies[0]!) as LoadedDefinition;
 }

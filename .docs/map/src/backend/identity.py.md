@@ -73,32 +73,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`host_access_only`](#interface-host_access_only) | function | ×19 | ×19 | Router dependency for features that act on the machine owner's host: refuses logins without the host capability and… | `src/backend/identity.py:107-117` |
-| [`get_request_identity`](#interface-get_request_identity) | function | ×16 | ×26 | Resolve the request's login (`request_login`) to one database user. | `src/backend/identity.py:76-99` |
-| [`RequestIdentity`](#interface-RequestIdentity) | class | ×14 | ×24 |  | `src/backend/identity.py:38-42` |
-| [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:33` |
-| [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | The local dev login always acts as the host user, tailnet logins only with the granted capability. | `src/backend/identity.py:71-73` |
-| [`host_denied`](#interface-host_denied) | function | ×1 | ×2 | The refusal message for *feature* when the login lacks `HOST_CAPABILITY`. | `src/backend/identity.py:102-104` |
-| [`request_login`](#interface-request_login) | function | ×1 | ×1 | The Tailscale login, else the development login when the `Host` header names localhost. | `src/backend/identity.py:50-57` |
-| [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:32` |
-| [`LOGIN_NOT_APPROVED`](#interface-LOGIN_NOT_APPROVED) | constant | ×0 | ×0 |  | `src/backend/identity.py:34` |
-| [`development_login`](#interface-development_login) | function | ×0 | ×0 | The login of local requests (`request_login`), None outside a development checkout. | `src/backend/identity.py:45-47` |
-| [`is_host_capability_granted`](#interface-is_host_capability_granted) | function | ×0 | ×0 | Whether Serve's `Tailscale-App-Capabilities` JSON grants `HOST_CAPABILITY`, malformed counts as not granted. | `src/backend/identity.py:60-68` |
+| [`host_access_only`](#interface-host_access_only) | function | ×19 | ×19 | Route dependency that answers 403 to a login without host access and to a request a page of another site sent. | `src/backend/identity.py:96-105` |
+| [`get_request_identity`](#interface-get_request_identity) | function | ×16 | ×26 | The user behind a request; 401 without a login, 403 when the login is not approved. | `src/backend/identity.py:67-89` |
+| [`RequestIdentity`](#interface-RequestIdentity) | class | ×14 | ×24 |  | `src/backend/identity.py:31-35` |
+| [`CAPABILITIES_HEADER`](#interface-CAPABILITIES_HEADER) | constant | ×1 | ×2 |  | `src/backend/identity.py:26` |
+| [`has_host_access`](#interface-has_host_access) | function | ×1 | ×1 | Whether the login acts as the host user: the development login always, others when granted. | `src/backend/identity.py:62-64` |
+| [`host_denied`](#interface-host_denied) | function | ×1 | ×2 |  | `src/backend/identity.py:92-93` |
+| [`request_login`](#interface-request_login) | function | ×1 | ×1 | The Tailscale login, else the development login when the `Host` header names localhost. | `src/backend/identity.py:43-48` |
+| [`HOST_CAPABILITY`](#interface-HOST_CAPABILITY) | constant | ×0 | ×0 |  | `src/backend/identity.py:25` |
+| [`LOGIN_NOT_APPROVED`](#interface-LOGIN_NOT_APPROVED) | constant | ×0 | ×0 |  | `src/backend/identity.py:27` |
+| [`development_login`](#interface-development_login) | function | ×0 | ×0 | The login of local requests, None outside a development checkout. | `src/backend/identity.py:38-40` |
+| [`is_host_capability_granted`](#interface-is_host_capability_granted) | function | ×0 | ×0 | Whether the header's JSON grants `HOST_CAPABILITY`; a malformed one does not. | `src/backend/identity.py:51-59` |
 
 <a id="interface-host_access_only"></a>
 
-**`host_access_only`** · `src/backend/identity.py:107-117` · function · ×19 files · ×19 uses
+**`host_access_only`** · `src/backend/identity.py:96-105` · function · ×19 files · ×19 uses
 
 ```python
 def host_access_only(feature: str) -> DependsMarker
 ```
 
-Router dependency for features that act on the machine owner's host: refuses logins without the host capability and
-requests without `Origin` that a page of another site sent (the app itself refuses untrusted origins).
+Route dependency that answers 403 to a login without host access and to a request a page of another site sent.
 
 <a id="interface-get_request_identity"></a>
 
-**`get_request_identity`** · `src/backend/identity.py:76-99` · function · ×16 files · ×26 uses
+**`get_request_identity`** · `src/backend/identity.py:67-89` · function · ×16 files · ×26 uses
 
 ```python
 def get_request_identity(
@@ -109,11 +108,11 @@ def get_request_identity(
 ) -> RequestIdentity
 ```
 
-Resolve the request's login (`request_login`) to one database user.
+The user behind a request; 401 without a login, 403 when the login is not approved.
 
 <a id="interface-RequestIdentity"></a>
 
-**`RequestIdentity`** · `src/backend/identity.py:38-42` · class · ×14 files · ×24 uses
+**`RequestIdentity`** · `src/backend/identity.py:31-35` · class · ×14 files · ×24 uses
 
 ```python
 class RequestIdentity
@@ -121,7 +120,7 @@ class RequestIdentity
 
 <a id="interface-CAPABILITIES_HEADER"></a>
 
-**`CAPABILITIES_HEADER`** · `src/backend/identity.py:33` · constant · ×1 files · ×2 uses
+**`CAPABILITIES_HEADER`** · `src/backend/identity.py:26` · constant · ×1 files · ×2 uses
 
 ```python
 CAPABILITIES_HEADER
@@ -129,27 +128,25 @@ CAPABILITIES_HEADER
 
 <a id="interface-has_host_access"></a>
 
-**`has_host_access`** · `src/backend/identity.py:71-73` · function · ×1 files · ×1 uses
+**`has_host_access`** · `src/backend/identity.py:62-64` · function · ×1 files · ×1 uses
 
 ```python
 def has_host_access(login: str, capabilities_header: str | None) -> bool
 ```
 
-The local dev login always acts as the host user, tailnet logins only with the granted capability.
+Whether the login acts as the host user: the development login always, others when granted.
 
 <a id="interface-host_denied"></a>
 
-**`host_denied`** · `src/backend/identity.py:102-104` · function · ×1 files · ×2 uses
+**`host_denied`** · `src/backend/identity.py:92-93` · function · ×1 files · ×2 uses
 
 ```python
 def host_denied(feature: str) -> str
 ```
 
-The refusal message for *feature* when the login lacks `HOST_CAPABILITY`.
-
 <a id="interface-request_login"></a>
 
-**`request_login`** · `src/backend/identity.py:50-57` · function · ×1 files · ×1 uses
+**`request_login`** · `src/backend/identity.py:43-48` · function · ×1 files · ×1 uses
 
 ```python
 def request_login(tailscale_login: str | None, host: str | None) -> str | None
@@ -157,11 +154,9 @@ def request_login(tailscale_login: str | None, host: str | None) -> str | None
 
 The Tailscale login, else the development login when the `Host` header names localhost.
 
-The development login needs no proof, so a foreign name that resolves to loopback (DNS rebinding) must not get it.
-
 <a id="interface-HOST_CAPABILITY"></a>
 
-**`HOST_CAPABILITY`** · `src/backend/identity.py:32` · constant · ×0 files · ×0 uses
+**`HOST_CAPABILITY`** · `src/backend/identity.py:25` · constant · ×0 files · ×0 uses
 
 ```python
 HOST_CAPABILITY
@@ -169,7 +164,7 @@ HOST_CAPABILITY
 
 <a id="interface-LOGIN_NOT_APPROVED"></a>
 
-**`LOGIN_NOT_APPROVED`** · `src/backend/identity.py:34` · constant · ×0 files · ×0 uses
+**`LOGIN_NOT_APPROVED`** · `src/backend/identity.py:27` · constant · ×0 files · ×0 uses
 
 ```python
 LOGIN_NOT_APPROVED
@@ -177,20 +172,20 @@ LOGIN_NOT_APPROVED
 
 <a id="interface-development_login"></a>
 
-**`development_login`** · `src/backend/identity.py:45-47` · function · ×0 files · ×0 uses
+**`development_login`** · `src/backend/identity.py:38-40` · function · ×0 files · ×0 uses
 
 ```python
 def development_login() -> str | None
 ```
 
-The login of local requests (`request_login`), None outside a development checkout.
+The login of local requests, None outside a development checkout.
 
 <a id="interface-is_host_capability_granted"></a>
 
-**`is_host_capability_granted`** · `src/backend/identity.py:60-68` · function · ×0 files · ×0 uses
+**`is_host_capability_granted`** · `src/backend/identity.py:51-59` · function · ×0 files · ×0 uses
 
 ```python
 def is_host_capability_granted(capabilities_header: str | None) -> bool
 ```
 
-Whether Serve's `Tailscale-App-Capabilities` JSON grants `HOST_CAPABILITY`, malformed counts as not granted.
+Whether the header's JSON grants `HOST_CAPABILITY`; a malformed one does not.

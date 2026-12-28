@@ -1,8 +1,4 @@
-"""Prompt store backed by the database-native ``prompt`` namespace.
-
-Reads ``templates/prompts/*.md`` files with YAML frontmatter and resolves ``{{block}}``
-includes from ``templates/prompts/_blocks/*.md``.
-"""
+"""The user's stored chat prompts: Markdown with YAML frontmatter, in which `{{name}}` includes a shared block."""
 
 from __future__ import annotations
 
@@ -38,7 +34,7 @@ ORDER_KEY = f"{PROMPT}/_order"
 
 
 def _parse_frontmatter(raw: str) -> tuple[dict[str, object], str]:
-    """Return (metadata-dict, body) from a markdown-with-frontmatter string."""
+    """The metadata, empty without a readable frontmatter, and the body."""
     m = _FRONTMATTER_RE.match(raw)
     if not m:
         return {}, raw
@@ -52,17 +48,13 @@ def _parse_frontmatter(raw: str) -> tuple[dict[str, object], str]:
 
 
 def seed_prompts(store: DataStore) -> None:
-    """Initialize editable prompts once from the shipped defaults.
-
-    An existing collection is authoritative, including deleted prompts. Defaults
-    remain source assets; all subsequent editor writes go to persistent storage.
-    The files appear at once: `lib.machine_sync.settings_sync` takes one missing from the collection for a deleted one.
-    """
+    """Store the shipped prompts unless there is a collection already, even an emptied one."""
     source = config.TEMPLATES / "prompts"
     if not source.is_dir() or store.exists(PROMPT):
         return
     keys = {path: f"{PROMPT}/{path.relative_to(source).as_posix()}" for path in source.rglob("*")}
-    # Another host's prompts may have arrived since the check above: they stay, the exchange brings the rest
+    # Another host's prompts may have arrived since the check above: they stay, the exchange brings the rest.
+    # All in one step: the exchange between hosts takes a prompt missing from the collection for a deleted one.
     with suppress(StorageConflictError):
         store.apply([(key, path.read_bytes(), ABSENT) for path, key in keys.items() if path.is_file()], [])
     # The folders outlive their last prompt, so an emptied collection is not seeded again
@@ -75,8 +67,6 @@ class PromptNameConflict(Exception):
 
 
 class PromptStore:
-    """Reads, resolves, and manages stored prompt definitions. The library is read on first use."""
-
     def __init__(self, data_store: DataStore) -> None:
         self._store = data_store
 
@@ -95,15 +85,15 @@ class PromptStore:
 
     @cached_property
     def _prompt_cache(self) -> dict[str, str]:
-        """Resolved text by prompt name."""
+        """Text with its includes filled in, by prompt name."""
         return {str(meta.get("name", stem)): self._resolve(body).strip() for _, stem, meta, body in self._ranked_prompts()}
 
     def _rank(self, stem: str) -> tuple:
-        """Sort key: position in the ``_order`` manifest; unlisted prompts fall to the end, alphabetical."""
+        """Sort key: the user's order, then the prompts it does not list by name."""
         return (0, self._order.index(stem)) if stem in self._order else (1, stem.lower())
 
     def _md_entries(self, prefix: str) -> Iterator[tuple[str, str]]:
-        """Yield `(stem, raw text)` of every `.md` file directly under *prefix*, ordered by key, read in one round trip."""
+        """The stem and raw text of every `.md` file directly under *prefix*, ordered by key."""
         keys = sorted(entry.key for entry in self._store.list(prefix) if not entry.is_dir and entry.key.endswith(".md"))
         stored = self._store.read_many(keys)
         for key in keys:
@@ -130,13 +120,14 @@ class PromptStore:
         return _INCLUDE_RE.sub(_repl, body)
 
     def prompt_map(self) -> dict[str, str]:
+        """Every prompt's text with its includes filled in, by name."""
         return dict(self._prompt_cache)
 
     def blocks(self) -> dict[str, str]:
         return dict(self._block_cache)
 
     def get_raw(self, slug: str) -> str | None:
-        """Return the raw (unresolved) file content for a prompt by filename slug."""
+        """The prompt's file, frontmatter and includes as written."""
         return read_text_or(self._store, self._key(slug))
 
     @staticmethod
@@ -146,7 +137,7 @@ class PromptStore:
         return str(meta.get("name", slug))
 
     def create(self, slug: str, content: str) -> str:
-        """Write a new prompt file, raising PromptNameConflict when *slug* is taken. Returns the resolved name."""
+        """Store a new prompt and return its name; `PromptNameConflict` when *slug* is taken."""
         try:
             create_text(self._store, self._key(slug), content)
         except FileExistsError as exc:
@@ -154,7 +145,7 @@ class PromptStore:
         return self._name(slug, content)
 
     def save(self, slug: str, content: str) -> str:
-        """Create or overwrite a prompt file. Returns the resolved name."""
+        """Create or overwrite a prompt and return its name."""
         overwrite_text(self._store, self._key(slug), content)
         return self._name(slug, content)
 
@@ -168,16 +159,16 @@ class PromptStore:
         return True
 
     def set_order(self, slugs: list[str]) -> None:
-        """Persist the prompt display order. Slugs not listed fall to the end, alphabetical."""
+        """Order the prompts as *slugs*; those not listed come last, by name."""
         overwrite_text(self._store, ORDER_KEY, "\n".join(slugs) + "\n")
 
     def list_prompts(self) -> list[dict[str, object]]:
-        """Return metadata for all prompts (for the UI)."""
+        """Slug, name and included blocks of every prompt, in the user's order."""
         return [
             {
                 "slug": stem,
                 "name": meta.get("name", stem),
-                "includes": _INCLUDE_RE.findall(body),  # derived from body, not frontmatter
+                "includes": _INCLUDE_RE.findall(body),
             }
             for _, stem, meta, body in self._ranked_prompts()
         ]

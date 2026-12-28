@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerTranscriptSuite`](#interface-registerTranscriptSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/transcript.ts:25-147` |
+| [`registerTranscriptSuite`](#interface-registerTranscriptSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/transcript.ts:22-130` |
 
 <a id="interface-registerTranscriptSuite"></a>
 
-**`registerTranscriptSuite`** · `packages/harness-bridge/src/conformance/transcript.ts:25-147` · function · ×1 files · ×1 uses
+**`registerTranscriptSuite`** · `packages/harness-bridge/src/conformance/transcript.ts:22-130` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerTranscriptSuite(subject: ConformanceSubject): void

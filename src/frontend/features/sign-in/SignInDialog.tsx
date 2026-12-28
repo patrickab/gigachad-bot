@@ -1,11 +1,8 @@
-// The shared sign-in dialog (contract sign-in): draws whatever question, page, device code, progress or refusal a flow reports.
-// It knows no service; what it says comes from the login and its flow.
-// - A `topLayer` window: a popover around the caller may lie in the browser's top layer too, above every z-index
-// - Traps: an answer may be a key, so it lives only in the field and is gone once sent; an address may come from a
-//   service nobody checked, so only web addresses become links
+// The shared sign-in dialog: draws whatever question, page, device code, progress or refusal a sign-in flow reports.
 "use client"
 
 import { useState, type ReactNode } from "react"
+import { useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
 import { LogIn } from "lucide-react"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -13,12 +10,13 @@ import { StatusDot } from "@/components/ui/StatusDot"
 import { useResourceOnMount } from "@/hooks/useResource"
 import { refresh, type Login, type LoginMethod, type SignInFlow, type SignInQuestion } from "@/lib/client"
 import { copyText } from "@/lib/copyText"
-import { loginsBeside } from "./loginsResource"
+import { loginsResourceFor } from "./loginsResource"
 import { useSignInFlow } from "./useSignInFlow"
 
 const QUIET_BUTTON_CLASS = "rounded-lg border border-divider px-3 py-1.5 text-ink-muted hover:text-ink"
 const CHOICE_CLASS = "block w-full rounded-lg border border-divider px-3 py-2 text-left text-ink hover:bg-hover"
 const LINK_CLASS = "break-words text-ink underline underline-offset-2"
+// Addresses may come from a service nobody checked: only web addresses become links
 const WEB_ADDRESS = /(https?:\/\/[^\s]+)/
 const WHOLE_WEB_ADDRESS = /^https?:\/\/\S+$/
 
@@ -26,25 +24,26 @@ function WebLink({ url, children }: { url: string; children: ReactNode }) {
   return <a href={url} target="_blank" rel="noreferrer" className={LINK_CLASS}>{children}</a>
 }
 
-/** `text` with the web addresses in it as links. */
 function LinkedText({ text }: { text: string }) {
   const parts = text.split(WEB_ADDRESS)
   return parts.map((part, index) => WEB_ADDRESS.test(part) ? <WebLink key={index} url={part}>{part}</WebLink> : part)
 }
 
+// Keyed by its text, so `Copied` never stands for an earlier one
 function CopyButton({ text, label }: { text: string; label: string }) {
-  const [copied, setCopied] = useState<string>()
-  return <button type="button" onClick={() => { copyText(text); setCopied(text) }} className={QUIET_BUTTON_CLASS}>
-    {copied === text ? "Copied" : label}
-  </button>
+  const { outcome, run } = useActionFeedback()
+  const shownLabel = { idle: label, succeeded: "Copied", failed: "Could not copy" }[outcome]
+  return <>
+    <button type="button" onClick={() => run(() => copyText(text))} className={QUIET_BUTTON_CLASS}>{shownLabel}</button>
+    <ErrorText className="sr-only">{outcome === "failed" && shownLabel}</ErrorText>
+  </>
 }
 
-/** The page to approve on: opened here, or its link taken to a private window or another machine. */
 function PageLink({ url }: { url: string }) {
   if (!WHOLE_WEB_ADDRESS.test(url)) return <ErrorText>The service named a page that is not a web address</ErrorText>
   return <div className="flex items-center justify-between gap-3">
     <WebLink url={url}>Open the sign-in page</WebLink>
-    <CopyButton text={url} label="Copy link" />
+    <CopyButton key={url} text={url} label="Copy link" />
   </div>
 }
 
@@ -53,7 +52,7 @@ function DeviceCode({ code, url, expiresAt }: NonNullable<SignInFlow["deviceCode
     <PageLink url={url} />
     <div className="flex items-center justify-between gap-3">
       <span aria-label="Code" className="select-all font-mono text-base tracking-wider text-ink">{code}</span>
-      <CopyButton text={code} label="Copy code" />
+      <CopyButton key={code} text={code} label="Copy code" />
     </div>
     {expiresAt && <p className="text-ink-subtle">
       Valid until {new Date(expiresAt).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })}
@@ -61,7 +60,7 @@ function DeviceCode({ code, url, expiresAt }: NonNullable<SignInFlow["deviceCode
   </div>
 }
 
-/** One open question; mounted anew for each, so no answer outlives its question. */
+// Keyed by question: an answer may be a key and must not outlive its question
 function Question({ question, onAnswer }: { question: SignInQuestion; onAnswer: (value: string) => void }) {
   const [value, setValue] = useState("")
   if (question.type === "select") {
@@ -128,15 +127,14 @@ function MethodChoice({ methods, onChoose }: { methods: Login["methods"]; onChoo
   </div>
 }
 
-/** The shared sign-in dialog for `login`, open while mounted. */
 export function SignInDialog({ login: loginId, onClose, onDone }: {
   login: string
-  /** Closed before the sign-in succeeded; a running flow is cancelled. */
+  /** Closing cancels a running flow. */
   onClose: () => void
-  /** The login is stored. Also fires after `onClose`, when the flow was done before the cancel reached it. */
+  /** The login is stored. Also fires after `onClose` when the flow was done before the cancel reached it. */
   onDone: () => void
 }) {
-  const logins = loginsBeside(loginId)
+  const logins = loginsResourceFor(loginId)
   const { value: listed, error } = useResourceOnMount(logins)
   const [chosen, setChosen] = useState<LoginMethod>()
   const login = listed?.find(({ id }) => id === loginId)
@@ -147,6 +145,7 @@ export function SignInDialog({ login: loginId, onClose, onDone }: {
   }
 
   return (
+    // topLayer: a popover around the caller may lie in the browser's top layer, above every z-index
     <FloatingWindow variant="dialog" topLayer onClose={onClose} icon={LogIn} title={login ? `Sign in to ${login.label}` : "Sign in"}>
       <div className="space-y-3 text-xs">
         {!listed && !error && <Waiting message="Loading…" />}

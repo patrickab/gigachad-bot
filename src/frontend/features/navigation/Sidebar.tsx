@@ -1,8 +1,5 @@
-// The app sidebar's frame, always mounted: the panel, the file mount dialog and the re-reads of a tab switch.
-// - Collapsed it costs next to nothing: `SidebarBody`, which reads and shows everything, mounts on the first opening. Once
-//   the panel is shut again it is hidden, not unmounted: its state and scroll position stay, its effects and subscriptions end
-// - `cover` fills the panel in the body's place, which stands still meanwhile as if shut; the head stays above both unless the cover brings its own
-// - What must work with the sidebar closed belongs here, not in the body (dialogs, `useActivationReads`)
+// The app sidebar's frame, always mounted. Its content mounts on the first opening and rests while the sidebar is collapsed,
+// so what must also work then (dialogs, the reads of a tab switch) belongs here.
 "use client"
 
 import { Activity, memo, useEffect, useRef, useState, type ComponentProps, type ReactNode } from "react"
@@ -15,7 +12,7 @@ import { addFileRoot, cloneFileRoot } from "@/lib/client"
 import { FileMountPicker } from "./FileMountPicker"
 import { SidebarBody, type SidebarBodyProps } from "./SidebarBody"
 import { useSidebar } from "./SidebarContext"
-import { mountThen, useActivationReads } from "./useCodeMounts"
+import { changeMounts, useActivationReads } from "./useCodeMounts"
 
 interface SidebarContentProps {
   mode: "visible" | "hidden"
@@ -24,18 +21,14 @@ interface SidebarContentProps {
   body: ComponentProps<typeof SidebarBody>
 }
 
-/**
- * The body, standing still while the sidebar is collapsed.
- *
- * - React renders hidden content again on every change, so collapsed it gets no new props, only the switch to hidden
- * - The front tab comes as a prop: a context would reach the hidden body on every tab switch
- */
+/** The body, which does not render again while the sidebar is collapsed. The front tab is a prop, as a context would still reach it. */
 const SidebarContent = memo(function SidebarContent({ mode, frontTab, body }: SidebarContentProps) {
   return <Activity mode={mode}>
     <TabContext.Provider value={frontTab}><SidebarBody {...body} /></TabContext.Provider>
   </Activity>
 }, (previous, next) => next.collapsed && previous.mode === next.mode)
 
+/** `cover` fills the panel in the content's place, below the sidebar's head unless it brings its own (`coverHasHead`). */
 export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyProps & { cover?: ReactNode; coverHasHead?: boolean }) {
   const { collapsed, toggleCollapsed, width, setWidth } = useSidebar()
   const hostAccess = useHostAccess()
@@ -47,7 +40,7 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
   const [fileMountPickerOpen, setFileMountPickerOpen] = useState(false)
   useActivationReads(tabId)
   useOffersSidebar()
-  // A row that switched tabs keeps no focus, so Tab and Space act on the tabs again, as when each tab's own sidebar went inert
+  // A row that kept the focus would take the next Tab and Space, which switch tabs and open the tab picker
   useEffect(() => {
     const focused = document.activeElement
     if (focused instanceof HTMLElement && panel.current?.contains(focused)) focused.blur()
@@ -63,6 +56,6 @@ export function Sidebar({ cover, coverHasHead = false, ...props }: SidebarBodyPr
       {cover}
     </SidePanel>
     <FileMountPicker open={fileMountPickerOpen} onClose={() => setFileMountPickerOpen(false)}
-      onConfirm={(path) => mountThen(() => addFileRoot(path))} onClone={(url) => mountThen(() => cloneFileRoot(url))} />
+      onConfirm={(path) => changeMounts(() => addFileRoot(path))} onClone={(url) => changeMounts(() => cloneFileRoot(url))} />
   </>
 }

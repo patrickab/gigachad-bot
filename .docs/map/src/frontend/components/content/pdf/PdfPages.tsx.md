@@ -33,7 +33,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfPages`](#interface-PdfPages) | function | ×0 | ×0 | Every page of a PDF stacked at `width` px, each at its own aspect ratio, without text or annotation layers.… | `src/frontend/components/content/pdf/PdfPages.tsx:11-32` |
+| [`PdfPages`](#interface-PdfPages) | function | ×0 | ×0 | Every page of a PDF stacked at `width` px, without selectable text or links. `onFirstPageAspect` gets page 1's height /… | `src/frontend/components/content/pdf/PdfPages.tsx:11-32` |
 
 <a id="interface-PdfPages"></a>
 
@@ -43,4 +43,4 @@ Facts:
 export function PdfPages({ url, width, onFirstPageAspect }: { url: string; width: number; onFirstPageAspect?: (ratio: number) => void })
 ```
 
-Every page of a PDF stacked at `width` px, each at its own aspect ratio, without text or annotation layers. `onFirstPageAspect` gets page 1's height / width.
+Every page of a PDF stacked at `width` px, without selectable text or links. `onFirstPageAspect` gets page 1's height / width.

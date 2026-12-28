@@ -139,13 +139,11 @@ force-sort-within-sections = true
 known-first-party = ["config", "lib", "backend", "perf"]
 section-order = ["future", "standard-library", "third-party", "first-party", "local-folder"]
 
-# Test files relax annotation/unused-arg rules — pytest fixtures don't need
-# full type hints and parametrized cases often intentionally leave args unused.
+# Fixtures need no full type hints, and parametrized cases may leave arguments unused.
 [tool.ruff.lint.per-file-ignores]
 "tests/**/*.py" = ["ANN", "ARG", "S101", "PLR2004"]
 "src/lib/*/tests/**/*.py" = ["ANN", "ARG", "S101", "PLR2004"]
 
-# Enables Ruff formatter with default options (Black-compatible)
 [tool.ruff.format]
 
 [tool.pytest.ini_options]
@@ -154,7 +152,8 @@ testpaths = ["tests", "src/lib/*/tests"]
 # No temp folders of passed tests, those of failed ones only of the latest run; a run still going keeps its own.
 tmp_path_retention_policy = "failed"
 tmp_path_retention_count = 1
-pythonpath = ["src"]
+# The root holds `tests`; this puts a worktree's own ahead of the main checkout's, which the shared `.venv` lists.
+pythonpath = ["src", "."]
 asyncio_mode = "auto"
 # `langsmith` comes in with a dependency and registers a pytest plugin no test uses; loading it costs every process CPU time.
 addopts = "-ra --import-mode=importlib -p no:langsmith_plugin"
@@ -200,7 +199,7 @@ type = "packages"
 # Small helpers without knowledge of the app.
 [tool.importlinter.contracts.packages.foundation]
 interface = [
-  "lib.foundation.addresses", "lib.foundation.async_utils", "lib.foundation.atomic_write", "lib.foundation.background",
+  "lib.foundation.addresses", "lib.foundation.atomic_write", "lib.foundation.background",
   "lib.foundation.clock", "lib.foundation.cron", "lib.foundation.file_lock", "lib.foundation.git", "lib.foundation.git_worktree",
   "lib.foundation.heavy_jobs", "lib.foundation.json_io", "lib.foundation.llm_json", "lib.foundation.machine_settings", "lib.foundation.mime",
   "lib.foundation.naming", "lib.foundation.perf", "lib.foundation.process_owner", "lib.foundation.text_merge", "lib.foundation.ttl_cache",
@@ -307,7 +306,7 @@ interface = [
   "lib.threads.workspace_reviews",
   "lib.threads.workbench_chats",
 ]
-internal = ["lib.threads.factory_agents_migration", "lib.threads.workbench_prompts"]
+internal = ["lib.threads.factory_agents_migration"]
 may_import = ["foundation", "storage", "host_files", "content", "model_access", "factory_client", "previews"]
 uses_config = true
 

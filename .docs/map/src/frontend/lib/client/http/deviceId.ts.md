@@ -37,7 +37,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`deviceHeaders`](#interface-deviceHeaders) | function | ×2 | ×2 |  | `src/frontend/lib/client/http/deviceId.ts:15-18` |
-| [`getDeviceId`](#interface-getDeviceId) | function | ×2 | ×2 | Per-install id sent as X-Device-Id so the sync feed skips this device's own writes. Undefined when storage keeps… | `src/frontend/lib/client/http/deviceId.ts:7-13` |
+| [`getDeviceId`](#interface-getDeviceId) | function | ×2 | ×2 | Undefined when storage keeps nothing (server render, blocked storage). | `src/frontend/lib/client/http/deviceId.ts:7-13` |
 
 <a id="interface-deviceHeaders"></a>
 
@@ -55,4 +55,4 @@ export function deviceHeaders(): Record<string, string>
 export function getDeviceId(): string | undefined
 ```
 
-Per-install id sent as X-Device-Id so the sync feed skips this device's own writes. Undefined when storage keeps nothing (server render, blocked storage).
+Undefined when storage keeps nothing (server render, blocked storage).

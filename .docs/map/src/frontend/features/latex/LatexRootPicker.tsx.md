@@ -26,11 +26,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LatexRootPicker`](#interface-LatexRootPicker) | function | ×1 | ×1 | The PDF pane of a file no root was found for: the files that could be its root, named relative to its `folder`.… | `src/frontend/features/latex/LatexRootPicker.tsx:11-36` |
+| [`LatexRootPicker`](#interface-LatexRootPicker) | function | ×1 | ×1 |  | `src/frontend/features/latex/LatexRootPicker.tsx:8-33` |
 
 <a id="interface-LatexRootPicker"></a>
 
-**`LatexRootPicker`** · `src/frontend/features/latex/LatexRootPicker.tsx:11-36` · function · ×1 files · ×1 uses
+**`LatexRootPicker`** · `src/frontend/features/latex/LatexRootPicker.tsx:8-33` · function · ×1 files · ×1 uses
 
 ```tsx
 export function LatexRootPicker({ folder, candidates, onChoose }: {
@@ -39,6 +39,3 @@ export function LatexRootPicker({ folder, candidates, onChoose }: {
   onChoose: (root: string) => Promise<void>
 })
 ```
-
-The PDF pane of a file no root was found for: the files that could be its root, named relative to its `folder`.
-Choosing one goes to `onChoose`, a failure shows below the list.

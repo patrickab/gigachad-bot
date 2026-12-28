@@ -1,20 +1,10 @@
-// The factory lists views share (contract factory-read-client): one value, one read and one failure per action and params.
-// Consumes the core's list actions through `callFactory`, the factory change notices and the views' declarations
-// (`./factoryViews.ts`), provides `factoryRead`, which `hooks/useFactoryRead.ts` binds to React.
-// - Each read starts a factory process on the host: a notice is read only while a reader is visible, once for all of them
-// - Mounted readers observe the notices of the read's topics even while hidden, so a reader that shows again knows
-//   whether it missed one
-// - An answer equal as JSON keeps the held object and renders nothing: what follows the clock needs its own timer
-// - Each read observes the notices by itself: the stream paces per observer, so a slow read never holds back another
-// - The brainstorm arrives in parts: its reader loads what the shown answer lacks, and `loadPart` what a view asks for
-// - A `waves.list` read with other `parts` is another read: an answer never stands in for one with other parts
-// - A factory that does not know `rows` of `tasks.list` refuses it and is asked for whole tasks until the page loads again
-// - Read a resource again only through its read's `refresh`: a `load` or `invalidate` beside it escapes the pacing and the failure
+// The agent factory's lists as shared reads: views of equal action and params share one answer, which is read again after a
+// change notice only while one of them is visible.
 import { callFactory } from "../api"
 import type { FactoryViewRead } from "./factoryViews"
 import { observeFactoryChanges, type FactoryTopic } from "../streams/factoryChanges"
 import { pacedRuns } from "../streams/pacedRuns"
-import { createResource, onResourcesReset, type Resource } from "./resource"
+import { createResource, onResourcesReset } from "./resource"
 import { KEEP_EQUAL } from "./resources"
 import type { WavesListPart } from "agent-factory/answers"
 import { parseFactoryAnswer, type FactoryAnswers } from "@/lib/domain/factoryAnswers"
@@ -25,23 +15,23 @@ export type FactoryReadAnswers = Pick<FactoryAnswers, "tasks.list" | "waves.list
 
 export type FactoryReadAction = keyof FactoryReadAnswers
 
-/** One shared read: its value, its failure and who shows it. */
+/** One shared read of a factory list. */
 export interface FactoryRead<T> {
-  /** The last good answer, kept without subscribers and through failed reads. */
-  resource: Resource<T>
+  /** The last good answer, kept through failed reads and while nobody shows it; undefined before the first. */
+  answer: () => T | undefined
   /** When the last good answer arrived, equal to the held one or not, in ms since the epoch; 0 before the first. */
   readAtMs: () => number
   /** What the last read, or the load of what its answer lacked, failed with; null after a good read. */
   failure: () => unknown
-  /** Observe the notices for a mounted reader, visible or not. Returns the unobserve. */
+  /** Follow the change notices for a mounted reader, visible or not. Returns the stop. */
   watch: () => () => void
-  /** Count a visible reader that wants `restMs` between notice reads; the least of all visible readers holds. Reads at once when a notice may have been missed. */
+  /** Count a visible reader that wants `restMs` between the reads notices cause; the least of all visible readers holds. Reads at once when a notice may have been missed. Returns the stop. */
   show: (restMs: number) => () => void
   /** Read again, settling once a read begun after this call ended. Never rejects. */
   refresh: () => Promise<void>
-  /** `refresh` while a visible reader shows the read, else nothing: its notice is read once one shows. */
+  /** `refresh` while a visible reader shows the read, else nothing. */
   refreshIfShown: () => void
-  /** Load the part `id` the answer left out, in a brainstorm an ended plan: `resource` then holds it. Rejects with the load's failure. */
+  /** Load the part `id` the answer left out, in a brainstorm an ended plan: `answer` then holds it. Rejects with the load's failure. */
   loadPart: (id: string) => Promise<void>
 }
 
@@ -98,7 +88,7 @@ const answerReaders: { [A in FactoryReadAction]?: CreateAnswerReader<FactoryRead
   "tasks.list": createTaskListReader,
   "brainstorm.get": (params, show) => {
     const { read, loadMissing, loadPlan } = createBrainstormReader(params, show)
-    // It answers the held object while nothing changed: comparing megabytes as text is what this spares
+    // It answers the held object while nothing changed, which spares comparing megabytes as text
     return { read, same: Object.is, loadMissing, loadPart: loadPlan }
   },
 }
@@ -162,7 +152,7 @@ function createFactoryRead<A extends FactoryReadAction>(
   const leastRestMs = () => visibleReaders.size === 0 ? 0 : Math.min(...[...visibleReaders].map((reader) => reader.restMs))
   const readMissedNotice = () => isOutdated && visibleReaders.size > 0 ? refresh() : undefined
   const noticeReads = pacedRuns(readMissedNotice, leastRestMs)
-  /** Answers the promise of this read alone, which the stream waits for before the next notice; undefined when none began. */
+  /** Answers this read's promise, which the stream waits for before the next notice; undefined when none began. */
   const onNotice = () => {
     isOutdated = true
     return visibleReaders.size > 0 ? noticeReads.ask() : undefined
@@ -190,7 +180,7 @@ function createFactoryRead<A extends FactoryReadAction>(
   const refreshIfShown = () => { if (visibleReaders.size > 0) void refresh() }
 
   return {
-    resource, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh, refreshIfShown,
+    answer: resource.get, readAtMs: () => readAtMs, failure: () => failure, watch, show, refresh, refreshIfShown,
     loadPart: loadPart ?? (() => Promise.resolve()),
   }
 }
@@ -220,7 +210,7 @@ export function refreshShownFactoryReads(action: FactoryReadAction): void {
 /** The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. */
 export function heldFactoryAnswers<A extends FactoryReadAction>(action: A): FactoryReadAnswers[A][] {
   const newestFirst = [...reads[action].values()].sort((left, right) => right.readAtMs() - left.readAtMs())
-  return newestFirst.map((read) => read.resource.get()).filter((answer) => answer !== undefined)
+  return newestFirst.map((read) => read.answer()).filter((answer) => answer !== undefined)
 }
 
 /** Run `listener` when the value or failure of any factory read changed. */

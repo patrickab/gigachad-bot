@@ -34,7 +34,7 @@ The frontend reaches stored data, host files, agents and the agent factory throu
 | [`identity.py`](backend/identity.py.md)                 | Works out who sends a request and whether they may act on the host machine. |
 | [`install_deps.py`](backend/install_deps.py.md)         | Installs Node.js and the locked frontend packages, and repairs outdated lock files in development. |
 | [`jupyter_service.py`](backend/jupyter_service.py.md)   | Separate process that runs the Jupyter Server and its notebook kernels for all backend workers. |
-| [`machine_samples.py`](backend/machine_samples.py.md)   | Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment. |
+| [`machine_samples.py`](backend/machine_samples.py.md)   | Records regularly what the whole machine was doing, so that a slow moment can be explained by it. |
 | [`plugin_service.py`](backend/plugin_service.py.md)     | Separate process that runs the servers of project plugins for all backend workers. |
 | [`preview_gate.py`](backend/preview_gate.py.md)         | Access gate in front of factory previews: lets only logins with host access reach a preview's running app. |
 | [`request_records.py`](backend/request_records.py.md)   | Records how the backend performs (requests, socket messages, event loop lag) and starts the jobs on stored records. |

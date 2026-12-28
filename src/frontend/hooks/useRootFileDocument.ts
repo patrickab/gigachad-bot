@@ -1,11 +1,7 @@
-// Load, edit, save and follow one file the backend serves, through a codec for its text.
-// - Saves are chained; any load failure but a tolerated 404 leaves the value null, so a blank never overwrites the file
-// - An edit no save has stored yet is never replaced, also when it was made while a save or a read ran
-// - A refused save (409) hands the refusing text to `onFollowed`, and a later save replaces it: an editor that saves
-//   by itself must merge it first or wait for the user
+// Loads, edits, saves and follows one file the backend serves, through a codec for its text.
 "use client"
 
-import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react"
+import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState } from "react"
 import { useFollowFiles } from "@/hooks/useFollowFiles"
 import { ApiError, loadFileViewerText, syncCursorReady } from "@/lib/client"
 import { isDiskPath } from "@/lib/paths"
@@ -18,25 +14,25 @@ export interface DocumentCodec<T> {
   serialize: (value: T) => string
 }
 
-/** Plain text documents edit the stored text itself. */
 export const TEXT_CODEC: DocumentCodec<string> = { parse: (text) => text, serialize: (text) => text }
 
 interface RootFileDocumentOptions<T> {
   path: string
   codec: DocumentCodec<T>
   /**
-   * Write `text` to its store, answering what was stored when the store may have merged it with changes made elsewhere.
-   * `base` is the stored text the edit was made from, undefined when unknown. A store that got it refuses text it cannot
-   * merge with an `ApiError` of status 409: the edit stays, and the next save is made over the text that refused it.
+   * Store `text`, made from the stored text `base`, and answer what was stored when that differs.
+   * Reject with an `ApiError` of status 409 when the two cannot be merged: the next save then replaces the text that refused this one.
    */
-  write: (text: string, base?: string) => Promise<string | void>
-  /** A 404 starts a blank document (an editor creating it on save) instead of failing with "missing". */
+  write: (text: string, base: string) => Promise<string | void>
+  /** A 404 starts a blank document instead of failing with "missing". */
   blankWhenMissing: boolean
+  /** A new `path` is the same document renamed: it stays as it is and is not read again. Otherwise it is another file. */
+  followsRename?: boolean
   /** Re-read the stored text after each save, for stores that normalize what they keep. */
   readBackAfterSave?: boolean
   onSaved?: (text: string) => void
-  /** Called with the text of a followed change, or of one that refused a save, whatever the state of the edit, and the value it replaces (as last loaded or saved), for editors that merge it themselves. */
-  onFollowed?: (text: string, path: string, replaced: T | null) => void
+  /** Called with a text the file got from elsewhere and the last loaded or saved value it replaces, also while an unsaved edit keeps it from being shown. */
+  onFollowed?: (incoming: T, path: string, replaced: T | null) => void
 }
 
 /** Whether a write failed because the store holds text it cannot merge with the written one. */
@@ -53,184 +49,237 @@ export function loadFailureOf(error: unknown): FileLoadFailure {
   return "failed"
 }
 
+/** What is known of one file, its unsaved edit included. */
+class FileSession<T> {
+  edit: { value: T } | null = null
+  /** As last read or written. */
+  saved: { value: T | null; text: string } = { value: null, text: "" }
+  /** The stored text the shown value was made from, null until the file was read. */
+  diskText: string | null = null
+  loadError: FileLoadFailure | null = null
+  /** The stored text each waiting save was made from. */
+  readonly queuedBases = new Set<{ text: string | null }>()
+  private queue: Promise<void> = Promise.resolve()
+
+  constructor(public path: string) {}
+
+  get value(): T | null {
+    return this.edit ? this.edit.value : this.saved.value
+  }
+
+  get hasUnsavedEdit(): boolean {
+    return this.edit !== null && this.edit.value !== this.saved.value
+  }
+
+  /** Run `task` once every earlier read and save has finished. */
+  enqueue(task: () => Promise<void>): Promise<void> {
+    const run = this.queue.then(task)
+    this.queue = run.catch(() => {})
+    return run
+  }
+
+  setEdit(value: T, base = this.diskText): void {
+    this.edit = { value }
+    this.diskText = base
+  }
+
+  /** An earlier save wrote `text` over `base`: the waiting saves made from `base` hold it too. */
+  moveQueuedBases(base: string, text: string): void {
+    for (const queued of this.queuedBases) {
+      if (queued.text === base) queued.text = text
+    }
+  }
+
+  dropEdit(): void {
+    this.edit = null
+  }
+
+  setLoadError(loadError: FileLoadFailure | null): void {
+    this.loadError = loadError
+  }
+
+  setSaved(value: T, text: string, diskText = text): void {
+    this.saved = { value, text }
+    this.diskText = diskText
+  }
+
+  showLoaded(value: T, text: string, diskText = text): void {
+    this.dropEdit()
+    this.setSaved(value, text, diskText)
+    this.setLoadError(null)
+  }
+
+  moveTo(path: string): void {
+    this.path = path
+  }
+}
+
+interface ShownFile<T> {
+  path: string
+  session: FileSession<T>
+  /** Every file shown so far, so that one shown again still has its unsaved edit. */
+  sessions: FileSession<T>[]
+  value: T | null
+  loadError: FileLoadFailure | null
+}
+
+function shownFile<T>(path: string, earlier: FileSession<T>[]): ShownFile<T> {
+  const known = earlier.find((session) => session.path === path)
+  const session = known ?? new FileSession<T>(path)
+  return { path, session, sessions: known ? earlier : [...earlier, session], value: session.value, loadError: session.loadError }
+}
+
 /**
- * Load, edit and save one file the backend serves, as `codec` reads its text.
+ * Load, edit and save one file the backend serves, and follow the changes others make to it.
  *
- * - Saves are chained so an earlier slow write can never resolve after, and clobber, a newer one, and a followed change is read behind them, so the echo of an own write is recognised
- * - Follows the file (`useFollowFiles`): a change of `path` replaces the value unless it holds an unsaved edit
- * - The caller starts the first load, `reload()` in an effect. One that calls `setValue` is mounted once per path: an edit belongs to the file it was made in
- * - Any failure of the first load except a tolerated 404 leaves `value` null, so nothing can save a blank document over the stored file
- * - While `loadError` is set the caller must not save: `value` may be older than what the file holds now
+ * - `value` is null until the file was read. An unsaved edit is never replaced by a read
+ * - While `loadError` is set, and before the first read, every save rejects and writes nothing. `reload` and the next change of the file try again
+ * - Another `path` loads that file. An unsaved edit stays with its own file and is back when its path is
  */
-export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>) {
-  const [value, setValueState] = useState<T | null>(null)
-  const [loadedPath, setLoadedPath] = useState<string | null>(null)
-  const [loadError, setLoadError] = useState<FileLoadFailure | null>(null)
-  // The last `setValue`, null when the shown value came from the file. A ref, so a change arriving before the next commit still sees it.
-  const editRef = useRef<{ value: T } | null>(null)
-  const savedRef = useRef<{ value: T | null; text: string }>({ value: null, text: "" })
-  // The file's text the shown value was made from: as last read or written, which a codec may have normalized in `savedRef`.
-  const diskTextRef = useRef<string | null>(null)
-  // The bases of `persist` calls still queued: each moves along when an earlier save writes over that same text
-  const queuedBases = useRef(new Set<{ text: string | null }>())
+export function useRootFileDocument<T>({ path, codec, write, blankWhenMissing, followsRename = false, readBackAfterSave = false, onSaved, onFollowed }: RootFileDocumentOptions<T>) {
+  const [shown, setShown] = useState<ShownFile<T>>(() => shownFile(path, []))
+  if (shown.path !== path) setShown(followsRename ? { ...shown, path } : shownFile(path, shown.sessions))
+  const { session } = shown
 
-  const hasUnsavedEdit = useCallback(() => editRef.current !== null && editRef.current.value !== savedRef.current.value, [])
-  const showStored = useCallback((stored: T | null) => {
-    editRef.current = null
-    setValueState(stored)
-  }, [])
+  /** Show what `session` holds now, unless another file took its place. */
+  const show = useCallback(() => setShown((current) => {
+    const isShown = current.session !== session || (current.value === session.value && current.loadError === session.loadError)
+    return isShown ? current : { ...current, value: session.value, loadError: session.loadError }
+  }), [session])
 
-  const apply = useCallback((text: string) => {
-    const loaded = codec.parse(text)
-    setLoadError(null)
-    showStored(loaded)
-    setLoadedPath(path)
-    savedRef.current = { value: loaded, text: codec.serialize(loaded) }
-    diskTextRef.current = text
-  }, [path, codec, showStored])
+  const latestFollower = useRef({ session, onFollowed })
+  useLayoutEffect(() => { latestFollower.current = { session, onFollowed } })
 
-  const showReadFailure = useCallback((error: unknown) => {
-    if (hasUnsavedEdit()) return
-    const failure = loadFailureOf(error)
-    if (failure === "missing" && blankWhenMissing) return apply("")
-    // Unknown now, so the next followed change is applied whatever its text
-    diskTextRef.current = null
-    setLoadError(failure)
-  }, [blankWhenMissing, apply, hasUnsavedEdit])
+  /** Report a text `session` got from elsewhere, unless another file took its place. */
+  const reportFollowed = useCallback((incoming: T) => {
+    const follower = latestFollower.current
+    if (follower.session === session) follower.onFollowed?.(incoming, path, session.saved.value)
+  }, [session, path])
 
-  const reload = useCallback(async () => {
+  const takeRead = useCallback((text: string) => {
+    const incoming = codec.parse(text)
+    const isFollowed = session.diskText !== null && session.diskText !== text
+    if (isFollowed) reportFollowed(incoming)
+    if (session.hasUnsavedEdit) session.setLoadError(null)
+    else session.showLoaded(incoming, codec.serialize(incoming), text)
+    show()
+  }, [session, codec, show, reportFollowed])
+
+  const takeReadFailure = useCallback((failure: FileLoadFailure) => {
+    if (session.hasUnsavedEdit) return
+    if (failure === "missing" && blankWhenMissing) {
+      const blank = codec.parse("")
+      session.showLoaded(blank, codec.serialize(blank), "")
+    } else session.setLoadError(failure)
+    show()
+  }, [session, codec, blankWhenMissing, show])
+
+  /** Read the file again. Never rejects. */
+  const reload = useCallback(() => session.enqueue(async () => {
     try {
-      // After the change feed holds its head, so a change racing this read still arrives as an event.
+      // After the change feed holds its head, so a change racing this read still arrives as an event
       await syncCursorReady()
       const text = await loadFileViewerText(path)
-      if (!hasUnsavedEdit()) apply(text)
+      if (session.path === path) takeRead(text)
     } catch (error) {
-      showReadFailure(error)
+      if (session.path === path) takeReadFailure(loadFailureOf(error))
     }
-  }, [path, apply, hasUnsavedEdit, showReadFailure])
+  }), [session, path, takeRead, takeReadFailure])
+
+  /** Take what the file holds now like a followed change, without waiting for its event. Never rejects. */
+  const refresh = useCallback(() => session.enqueue(async () => {
+    try {
+      const text = await loadFileViewerText(path)
+      const isKnown = text === session.diskText && session.loadError === null
+      if (session.path === path && !isKnown) takeRead(text)
+    } catch (error) {
+      const failure = loadFailureOf(error)
+      // A disk file is missing for a moment while it is replaced, and reported again once it is there
+      const isBeingReplaced = failure === "missing" && isDiskPath(path)
+      if (session.path === path && !isBeingReplaced) takeReadFailure(failure)
+    }
+  }), [session, path, takeRead, takeReadFailure])
+  useFollowFiles([path], (changed) => { if (changed === path) void refresh() })
+
+  const openPath = useEffectEvent(() => {
+    const isRenamed = session.path !== path
+    session.moveTo(path)
+    if (!isRenamed || session.diskText === null) void reload()
+  })
+  useEffect(() => { openPath() }, [session, path])
 
   const setValue = useCallback((next: T) => {
-    editRef.current = { value: next }
-    setValueState(next)
-  }, [])
+    session.setEdit(next)
+    show()
+  }, [session, show])
 
   /** Bring back an unsaved edit of an earlier visit, made from `base` rather than from the text just read. */
   const restoreEdit = useCallback((edited: T, base: string) => {
-    setValue(edited)
-    diskTextRef.current = base
-  }, [setValue])
-
-  // Saves and followed reads run one at a time: a read after a write sees the text that write recorded, so its echo is ignored.
-  const saveChain = useRef(Promise.resolve())
-
-  // A read still running when the path changes must not land on the new document.
-  const pathRef = useRef(path)
-  useEffect(() => { pathRef.current = path }, [path])
-  const applyFollowed = (text: string) => {
-    try {
-      apply(text)
-    } catch {
-      // An editor that merges changes itself goes on without this one; any other would save its older value over it
-      if (onFollowed) return
-      diskTextRef.current = text
-      setLoadError("failed")
-    }
-  }
-  const follow = (changed: string) => {
-    saveChain.current = saveChain.current.then(() => loadFileViewerText(changed)).then((text) => {
-      if (changed !== pathRef.current || text === diskTextRef.current) return
-      onFollowed?.(text, changed, savedRef.current.value)
-      if (!hasUnsavedEdit()) applyFollowed(text)
-    }).catch((error) => {
-      // A disk file missing mid-write is normal, the write that completes it reports again. A stored change reports once.
-      if (!isDiskPath(changed) && changed === pathRef.current) showReadFailure(error)
-    })
-    return saveChain.current
-  }
-  useFollowFiles([path], (changed) => { void follow(changed) })
-  // A ref, so `refresh` stays the same function while the caller passes a fresh `onFollowed` each render
-  const latestFollow = useRef(follow)
-  useLayoutEffect(() => { latestFollow.current = follow })
-  /** Take what the file holds now like a followed change, without waiting for its event. Never rejects. */
-  const refresh = useCallback(() => latestFollow.current(path), [path])
-
-  const latestOnFollowed = useRef(onFollowed)
-  useLayoutEffect(() => { latestOnFollowed.current = onFollowed })
+    session.setEdit(edited, base)
+    show()
+  }, [session, show])
 
   /** Go on as if the unsaved edit had been made from what the file holds now, so the next save replaces that text and nothing newer. */
   const rebaseOnStored = useCallback(async () => {
-    const stored = await loadFileViewerText(path).catch(() => null)
-    if (stored === null) return
-    const parsed = codec.parse(stored)
-    // The followed read of this change will find nothing new
-    latestOnFollowed.current?.(stored, path, savedRef.current.value)
-    savedRef.current = { value: parsed, text: stored }
-    diskTextRef.current = stored
-  }, [path, codec])
+    const stored = await loadFileViewerText(path)
+    const value = codec.parse(stored)
+    reportFollowed(value)
+    session.setSaved(value, stored)
+    show()
+  }, [session, path, codec, show, reportFollowed])
 
-  const persistNow = useCallback(async (next: T, text: string, base: string | undefined) => {
+  const persistNow = useCallback(async (next: T, text: string, base: string) => {
     let answered: string | void
     try {
       answered = await write(text, base)
     } catch (error) {
-      if (isRefusedOverStored(error)) await rebaseOnStored()
+      // When the refusing text cannot be read either, the old base stays and the next save is refused again
+      if (isRefusedOverStored(error)) await rebaseOnStored().catch(() => {})
       throw error
     }
-    for (const queued of queuedBases.current) {
-      if (queued.text === base) queued.text = text
-    }
-    savedRef.current = { value: next, text }
-    diskTextRef.current = text
+    session.moveQueuedBases(base, text)
+    session.setSaved(next, text)
     const stored = readBackAfterSave ? await loadFileViewerText(path).catch(() => text) : answered ?? text
     if (stored !== text) {
       const parsed = codec.parse(stored)
       // Text typed meanwhile was made from `text`, which stays its base, so the next save merges it with `stored`
-      if (!hasUnsavedEdit()) {
-        showStored(parsed)
-        diskTextRef.current = stored
-      }
-      savedRef.current = { value: parsed, text: stored }
+      if (session.hasUnsavedEdit) session.setSaved(parsed, stored, text)
+      else session.showLoaded(parsed, stored)
     }
+    show()
     onSaved?.(text)
-  }, [write, path, codec, readBackAfterSave, onSaved, hasUnsavedEdit, showStored, rebaseOnStored])
+  }, [session, write, path, codec, readBackAfterSave, onSaved, show, rebaseOnStored])
 
   /** The value as last loaded or saved, null before the first load. */
-  const saved = useCallback(() => savedRef.current.value, [])
+  const saved = useCallback(() => session.saved.value, [session])
 
-  const queueSave = useCallback((produce: (saved: T | null) => T | null, baseOf: () => string | null) => {
-    const run = saveChain.current.then(async () => {
-      const next = produce(saved())
-      if (next !== null) await persistNow(next, codec.serialize(next), baseOf() ?? undefined)
-    })
-    saveChain.current = run.catch(() => {})
-    return run
-  }, [codec, persistNow, saved])
+  const queueSave = useCallback((produce: (saved: T | null) => T | null, baseOf: () => string | null) => session.enqueue(async () => {
+    const next = produce(session.saved.value)
+    if (next === null) return
+    const base = baseOf()
+    if (session.loadError !== null || base === null) throw new Error("The file could not be read, so nothing was saved")
+    await persistNow(next, codec.serialize(next), base)
+  }), [session, codec, persistNow])
 
-  /**
-   * Queue a save of what `produce` returns once every earlier save and followed read has finished, null saves nothing.
-   * `produce` gets the value as last loaded or saved, which a value changing outside React state needs to be judged against.
-   * It runs then, so the save's base is the stored text of that moment.
-   */
-  const persistFrom = useCallback((produce: (saved: T | null) => T | null) => queueSave(produce, () => diskTextRef.current), [queueSave])
+  /** Save what `produce` returns for the value as last loaded or saved, null saves nothing. It is called once every earlier read and save has finished. */
+  const persistFrom = useCallback((produce: (saved: T | null) => T | null) => queueSave(produce, () => session.diskText), [session, queueSave])
 
-  /** Queue a save of `next`; `onlyIfChanged` skips text equal to the last loaded or saved one. */
+  /** Save `next`; `onlyIfChanged` skips text equal to the last loaded or saved one. */
   const persist = useCallback((next: T, onlyIfChanged = false) => {
-    // Taken now: a followed read still queued before this save may replace it, but not in the text the caller holds.
-    // Only this editor's own writes move it, the caller's text holds those.
-    const base = { text: diskTextRef.current }
-    queuedBases.current.add(base)
-    const produce = () => onlyIfChanged && codec.serialize(next) === savedRef.current.text ? null : next
-    return queueSave(produce, () => base.text).finally(() => queuedBases.current.delete(base))
-  }, [codec, queueSave])
+    // Taken now: a read still waiting before this save brings text that `next` does not hold
+    const base = { text: session.diskText }
+    session.queuedBases.add(base)
+    const produce = () => onlyIfChanged && codec.serialize(next) === session.saved.text ? null : next
+    return queueSave(produce, () => base.text).finally(() => session.queuedBases.delete(base))
+  }, [session, codec, queueSave])
 
-  /** Neovim owns the text while it runs: persist `text` over `base`, the stored text it names, then show what was stored, unless `setValue` ran meanwhile, and return it. */
+  /** Save `text`, which Neovim made from the stored text `base`, show what was stored unless `setValue` ran meanwhile, and return it. */
   const saveFromNeovim = useCallback(async (text: string, base: string) => {
-    editRef.current = null
+    session.dropEdit()
     const next = codec.parse(text)
     await queueSave(() => next, () => base)
-    if (!hasUnsavedEdit()) showStored(savedRef.current.value)
-    return savedRef.current.text
-  }, [codec, queueSave, hasUnsavedEdit, showStored])
+    return session.saved.text
+  }, [session, codec, queueSave])
 
-  return { value, loadedPath, loadError, reload, refresh, setValue, restoreEdit, persist, persistFrom, saved, saveFromNeovim }
+  return { value: shown.value, loadError: shown.loadError, reload, refresh, setValue, restoreEdit, persist, persistFrom, saved, saveFromNeovim }
 }

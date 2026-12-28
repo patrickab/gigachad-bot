@@ -61,32 +61,30 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FloatingWindow`](#interface-FloatingWindow) | function | ×19 | ×40 | Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:175-177` |
-| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:113-142` |
-| [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 | Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. | `src/frontend/components/ui/FloatingWindow.tsx:52` |
-| [`WindowHeader`](#interface-WindowHeader) | function | ×1 | ×1 | The header every floating window shares: icon, title, the window's controls, then maximize and close. | `src/frontend/components/ui/FloatingWindow.tsx:79-81` |
-| [`WindowHeaderProps`](#interface-WindowHeaderProps) | interface | ×0 | ×0 | What the shared header shows. The window adds maximize and close itself. | `src/frontend/components/ui/FloatingWindow.tsx:14-23` |
+| [`FloatingWindow`](#interface-FloatingWindow) | function | ×19 | ×40 | A modal window centered over the app; a click beside it and Escape call `onClose`. | `src/frontend/components/ui/FloatingWindow.tsx:161-163` |
+| [`FloatingPanel`](#interface-FloatingPanel) | function | ×2 | ×4 | A floating window's panel: fades and grows in, instantly under reduced motion or when `isInstant`. | `src/frontend/components/ui/FloatingWindow.tsx:101-130` |
+| [`FLOATING_PANEL_CLASS`](#interface-FLOATING_PANEL_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/FloatingWindow.tsx:49` |
+| [`WindowHeader`](#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
+| [`WindowHeaderProps`](#interface-WindowHeaderProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/FloatingWindow.tsx:14-22` |
 
 <a id="interface-FloatingWindow"></a>
 
-**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:175-177` · function · ×19 files · ×40 uses
+**`FloatingWindow`** · `src/frontend/components/ui/FloatingWindow.tsx:161-163` · function · ×19 files · ×40 uses
 
 ```tsx
 export function FloatingWindow(props: FloatingWindowProps)
 ```
 
-Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
+A modal window centered over the app; a click beside it and Escape call `onClose`.
 
-- A caller says what the window is, never how it looks: there is no class to pass
-- Lies in the body, so no column or sidebar clips it, and of two windows the one opened last is on top. Leaves with its tab
-- A `dialog` or `form` lies above the other windows, and the window pads its content
-- Takes focus on open unless a child already focused itself, so Escape and keys reach it
-- The panel fades and grows in, instantly under reduced motion
-- Text fields inside are filled by the window: give one a background only to make it seamless (search bar, inline editor)
+- Hides with its tab and keeps its state
+- Takes the focus on open unless a child already has it
+- A `dialog` or `form` lies above the other windows and pads its content
+- Gives the text fields inside a background, unless they have one
 
 <a id="interface-FloatingPanel"></a>
 
-**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:113-142` · function · ×2 files · ×4 uses
+**`FloatingPanel`** · `src/frontend/components/ui/FloatingWindow.tsx:101-130` · function · ×2 files · ×4 uses
 
 ```tsx
 export function FloatingPanel({ children, className, style, ref, onClick, isInstant = false, ...aria }: {
@@ -108,33 +106,26 @@ A floating window's panel: fades and grows in, instantly under reduced motion or
 
 <a id="interface-FLOATING_PANEL_CLASS"></a>
 
-**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:52` · constant · ×1 files · ×1 uses
+**`FLOATING_PANEL_CLASS`** · `src/frontend/components/ui/FloatingWindow.tsx:49` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const FLOATING_PANEL_CLASS
 ```
 
-Look of a floating window's panel, shared by `FloatingWindow` and the picker preview.
-
 <a id="interface-WindowHeader"></a>
 
-**`WindowHeader`** · `src/frontend/components/ui/FloatingWindow.tsx:79-81` · function · ×1 files · ×1 uses
+**`WindowHeader`** · `src/frontend/components/ui/FloatingWindow.tsx:68-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function WindowHeader(props: WindowHeaderProps)
 ```
 
-The header every floating window shares: icon, title, the window's controls, then maximize and close.
-
-- `FloatingWindow` renders it for a window with a `title`
-- Content that owns what the header shows renders it itself. Outside a window it has no close button
+The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button.
 
 <a id="interface-WindowHeaderProps"></a>
 
-**`WindowHeaderProps`** · `src/frontend/components/ui/FloatingWindow.tsx:14-23` · interface · ×0 files · ×0 uses
+**`WindowHeaderProps`** · `src/frontend/components/ui/FloatingWindow.tsx:14-22` · interface · ×0 files · ×0 uses
 
 ```tsx
 export interface WindowHeaderProps
 ```
-
-What the shared header shows. The window adds maximize and close itself.

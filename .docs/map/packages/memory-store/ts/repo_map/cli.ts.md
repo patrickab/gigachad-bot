@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`runCommandLine`](#interface-runCommandLine) | function | ×1 | ×1 | Run the command line `args` and answer its exit code; a failure is reported on stderr. | `packages/memory-store/ts/repo_map/cli.ts:40-48` |
+| [`runCommandLine`](#interface-runCommandLine) | function | ×1 | ×1 | Run the command line `args` and answer its exit code; a failure is reported on stderr. | `packages/memory-store/ts/repo_map/cli.ts:30-38` |
 
 <a id="interface-runCommandLine"></a>
 
-**`runCommandLine`** · `packages/memory-store/ts/repo_map/cli.ts:40-48` · function · ×1 files · ×1 uses
+**`runCommandLine`** · `packages/memory-store/ts/repo_map/cli.ts:30-38` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runCommandLine(args: readonly string[]): Promise<number>

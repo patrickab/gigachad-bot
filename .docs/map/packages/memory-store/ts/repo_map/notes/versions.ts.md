@@ -25,7 +25,8 @@ State:
 Facts:
 - An append compares its text with the last text in the log, not with the version its writer read: a version stored without text reads with exactly that last text
 - Notes of files that are gone are taken by newest version only, not chosen by content
-- The log is read before the append so that a damaged log fails as store_malformed before anything is written
+- A damaged log fails as store_malformed and is left as it is, on a read and on an append
+- The listing of notes/ records it and its subdirectories as read, so that a kept snapshot notices a new or removed log
 - Logs whose confirmations repeat the text and logs from before the entry line existed are still read by the same rule
 - A new text part must be added to the stored fields, the comparison list and the readers of a version, else a change in it is taken for a confirmation or lost
 - Logs are opened one after the other so that a large tree does not open them all at once
@@ -37,13 +38,13 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/plugin-kit.ts`](../../plugin-kit.ts.md)
+- [`packages/memory-store/ts/repo_map/file-reads.ts`](../file-reads.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/types.ts`](types.ts.md)
 - [`packages/memory-store/ts/repo_map/store.ts`](../store.ts.md)
 - [`packages/memory-store/ts/repo_map/types.ts`](../types.ts.md)
 
 ## Imported by
 
-- [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](kept-snapshot.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/status.ts`](status.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
@@ -52,32 +53,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NoteBaseline`](#interface-NoteBaseline) | interface | ×3 | ×9 | What a note was written or confirmed against, computed by the tool. | `packages/memory-store/ts/repo_map/notes/versions.ts:34-39` |
-| [`StoredNote`](#interface-StoredNote) | interface | ×2 | ×11 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:44-48` |
-| [`notesForContents`](#interface-notesForContents) | function | ×2 | ×2 | The note of each file of `versionsByPath`: its newest version for the content the file has, else its newest version. | `packages/memory-store/ts/repo_map/notes/versions.ts:159-170` |
-| [`versionsOfNotes`](#interface-versionsOfNotes) | function | ×2 | ×2 | Every version of the note of each of `paths` that has one, oldest first. | `packages/memory-store/ts/repo_map/notes/versions.ts:144-152` |
-| [`NoteContent`](#interface-NoteContent) | type | ×1 | ×2 | The text parts of a note as they are stored. | `packages/memory-store/ts/repo_map/notes/versions.ts:42` |
-| [`appendNote`](#interface-appendNote) | function | ×1 | ×2 | Append one version to the log of `next.path`; answers it as stored, with the text in force. | `packages/memory-store/ts/repo_map/notes/versions.ts:201-220` |
-| [`noteContentOf`](#interface-noteContentOf) | function | ×1 | ×1 | The text parts of a stored note. | `packages/memory-store/ts/repo_map/notes/versions.ts:126-129` |
-| [`noteLogFiles`](#interface-noteLogFiles) | function | ×1 | ×1 | The absolute path of every note log of the store, sorted; one listing of `notes/`. | `packages/memory-store/ts/repo_map/notes/versions.ts:178-183` |
-| [`noteVersions`](#interface-noteVersions) | function | ×1 | ×1 | Every version of the note of `path`, oldest first, each with the text in force at it; [] without one. | `packages/memory-store/ts/repo_map/notes/versions.ts:138-141` |
-| [`orphanNotes`](#interface-orphanNotes) | function | ×1 | ×2 | The latest version of every note stored under a path not in `files`; each log opened once. | `packages/memory-store/ts/repo_map/notes/versions.ts:186-194` |
-| [`NoteAppend`](#interface-NoteAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:50-55` |
-| [`latestNotes`](#interface-latestNotes) | function | ×0 | ×0 | The latest version of the note of each of `paths` that has one, whatever content it was written for. | `packages/memory-store/ts/repo_map/notes/versions.ts:173-175` |
+| [`NoteBaseline`](#interface-NoteBaseline) | interface | ×3 | ×5 | What a note was written or confirmed against. | `packages/memory-store/ts/repo_map/notes/versions.ts:15-19` |
+| [`StoredNote`](#interface-StoredNote) | interface | ×2 | ×7 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:23-27` |
+| [`notesForContents`](#interface-notesForContents) | function | ×2 | ×2 | Of the versions of each note the newest for the content its file has, else the newest. | `packages/memory-store/ts/repo_map/notes/versions.ts:134-145` |
+| [`versionsOfNotes`](#interface-versionsOfNotes) | function | ×2 | ×2 | `noteVersions` of each of `paths` that has a note. | `packages/memory-store/ts/repo_map/notes/versions.ts:123-131` |
+| [`NoteContent`](#interface-NoteContent) | type | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:21` |
+| [`appendNote`](#interface-appendNote) | function | ×1 | ×2 | Append one version to the log of `next.path` and answer it; the same text as the newest version's is stored as a… | `packages/memory-store/ts/repo_map/notes/versions.ts:174-190` |
+| [`noteContentOf`](#interface-noteContentOf) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:105-108` |
+| [`noteVersions`](#interface-noteVersions) | function | ×1 | ×1 | Every version of the note of `path`, oldest first, a confirmation with the text it confirms. | `packages/memory-store/ts/repo_map/notes/versions.ts:117-120` |
+| [`orphanNotes`](#interface-orphanNotes) | function | ×1 | ×2 | The latest version of every note stored under a path not in `files`. | `packages/memory-store/ts/repo_map/notes/versions.ts:166-171` |
+| [`NoteAppend`](#interface-NoteAppend) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/versions.ts:29-34` |
+| [`latestNotes`](#interface-latestNotes) | function | ×0 | ×0 | The latest version of the note of each of `paths` that has one, whatever content it was written for. | `packages/memory-store/ts/repo_map/notes/versions.ts:148-150` |
 
 <a id="interface-NoteBaseline"></a>
 
-**`NoteBaseline`** · `packages/memory-store/ts/repo_map/notes/versions.ts:34-39` · interface · ×3 files · ×9 uses
+**`NoteBaseline`** · `packages/memory-store/ts/repo_map/notes/versions.ts:15-19` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface NoteBaseline
 ```
 
-What a note was written or confirmed against, computed by the tool.
+What a note was written or confirmed against.
 
 <a id="interface-StoredNote"></a>
 
-**`StoredNote`** · `packages/memory-store/ts/repo_map/notes/versions.ts:44-48` · interface · ×2 files · ×11 uses
+**`StoredNote`** · `packages/memory-store/ts/repo_map/notes/versions.ts:23-27` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface StoredNote
@@ -85,94 +85,76 @@ export interface StoredNote
 
 <a id="interface-notesForContents"></a>
 
-**`notesForContents`** · `packages/memory-store/ts/repo_map/notes/versions.ts:159-170` · function · ×2 files · ×2 uses
+**`notesForContents`** · `packages/memory-store/ts/repo_map/notes/versions.ts:134-145` · function · ×2 files · ×2 uses
 
 ```ts
 export function notesForContents(
   versionsByPath: ReadonlyMap<string, readonly StoredNote[]>,
-  contentHashOf: (path: string) => ContentHash | null,
+  contentHashes: ReadonlyMap<string, ContentHash>,
 ): Map<string, StoredNote>
 ```
 
-The note of each file of `versionsByPath`: its newest version for the content the file has, else its newest version.
-
-`contentHashOf` answers the hash of a file's content in the tree read, null without content.
+Of the versions of each note the newest for the content its file has, else the newest.
 
 <a id="interface-versionsOfNotes"></a>
 
-**`versionsOfNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:144-152` · function · ×2 files · ×2 uses
+**`versionsOfNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:123-131` · function · ×2 files · ×2 uses
 
 ```ts
 export async function versionsOfNotes(store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote[]>>
 ```
 
-Every version of the note of each of `paths` that has one, oldest first.
+`noteVersions` of each of `paths` that has a note.
 
 <a id="interface-NoteContent"></a>
 
-**`NoteContent`** · `packages/memory-store/ts/repo_map/notes/versions.ts:42` · type · ×1 files · ×2 uses
+**`NoteContent`** · `packages/memory-store/ts/repo_map/notes/versions.ts:21` · type · ×1 files · ×2 uses
 
 ```ts
 export type NoteContent
 ```
 
-The text parts of a note as they are stored.
-
 <a id="interface-appendNote"></a>
 
-**`appendNote`** · `packages/memory-store/ts/repo_map/notes/versions.ts:201-220` · function · ×1 files · ×2 uses
+**`appendNote`** · `packages/memory-store/ts/repo_map/notes/versions.ts:174-190` · function · ×1 files · ×2 uses
 
 ```ts
 export async function appendNote(store: ResolvedStore, next: NoteAppend): Promise<StoredNote>
 ```
 
-Append one version to the log of `next.path`; answers it as stored, with the text in force.
-- `next.content` equal to the text in force is stored as a confirmation, without text
-- Decided under the log's lock, so a concurrent write with other text is never confirmed by mistake
+Append one version to the log of `next.path` and answer it; the same text as the newest version's is stored as a confirmation.
 
 <a id="interface-noteContentOf"></a>
 
-**`noteContentOf`** · `packages/memory-store/ts/repo_map/notes/versions.ts:126-129` · function · ×1 files · ×1 uses
+**`noteContentOf`** · `packages/memory-store/ts/repo_map/notes/versions.ts:105-108` · function · ×1 files · ×1 uses
 
 ```ts
 export function noteContentOf({ note }: StoredNote): NoteContent
 ```
 
-The text parts of a stored note.
-
-<a id="interface-noteLogFiles"></a>
-
-**`noteLogFiles`** · `packages/memory-store/ts/repo_map/notes/versions.ts:178-183` · function · ×1 files · ×1 uses
-
-```ts
-export async function noteLogFiles(store: ResolvedStore): Promise<string[]>
-```
-
-The absolute path of every note log of the store, sorted; one listing of `notes/`.
-
 <a id="interface-noteVersions"></a>
 
-**`noteVersions`** · `packages/memory-store/ts/repo_map/notes/versions.ts:138-141` · function · ×1 files · ×1 uses
+**`noteVersions`** · `packages/memory-store/ts/repo_map/notes/versions.ts:117-120` · function · ×1 files · ×1 uses
 
 ```ts
 export async function noteVersions(store: ResolvedStore, path: string): Promise<StoredNote[]>
 ```
 
-Every version of the note of `path`, oldest first, each with the text in force at it; [] without one.
+Every version of the note of `path`, oldest first, a confirmation with the text it confirms.
 
 <a id="interface-orphanNotes"></a>
 
-**`orphanNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:186-194` · function · ×1 files · ×2 uses
+**`orphanNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:166-171` · function · ×1 files · ×2 uses
 
 ```ts
 export async function orphanNotes(store: ResolvedStore, files: ReadonlySet<string>): Promise<StoredNote[]>
 ```
 
-The latest version of every note stored under a path not in `files`; each log opened once.
+The latest version of every note stored under a path not in `files`.
 
 <a id="interface-NoteAppend"></a>
 
-**`NoteAppend`** · `packages/memory-store/ts/repo_map/notes/versions.ts:50-55` · interface · ×0 files · ×0 uses
+**`NoteAppend`** · `packages/memory-store/ts/repo_map/notes/versions.ts:29-34` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface NoteAppend
@@ -180,7 +162,7 @@ export interface NoteAppend
 
 <a id="interface-latestNotes"></a>
 
-**`latestNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:173-175` · function · ×0 files · ×0 uses
+**`latestNotes`** · `packages/memory-store/ts/repo_map/notes/versions.ts:148-150` · function · ×0 files · ×0 uses
 
 ```ts
 export async function latestNotes(store: ResolvedStore, paths: readonly string[]): Promise<Map<string, StoredNote>>

@@ -1,15 +1,4 @@
-"""Tool-server status lines and notices of agent threads (contract thread-features-seams, "Backend HTTP").
-
-- genai-host posts tool servers' `status` and `notice` items (`backend.routes.tool_server`); the browser reads a thread's
-  lines (`backend.routes.threads`)
-- A status line is the latest text per (thread, server, key); a null text removes it. Notices are never stored
-- The only reader and writer of `thread_tool_status`; rows go with their thread (`agent_threads`, `lib.threads.thread_owners`)
-- Production runs several backend workers: every line change is a Postgres NOTIFY on `CHANGES_CHANNEL` (payload: the
-  thread id), every notice one on `NOTICES_CHANNEL` (payload: the notice as JSON); `changes()` and `notices()` listen,
-  `backend.thread_feed` relays them to sockets as `tool_status_changed` and `tool_notice`
-- NOTIFY payloads are limited to 8000 bytes: a notice's text is cut to `MAX_NOTICE_TEXT_CHARS`, then further until the
-  UTF-8 payload fits `MAX_NOTICE_PAYLOAD_BYTES`; a notice too large with no text at all raises `ValueError`
-"""
+"""What tool servers tell the user in an agent thread: status lines, which stay until replaced, and passing notices."""
 
 from __future__ import annotations
 
@@ -26,6 +15,7 @@ from lib.threads.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from contextlib import AbstractAsyncContextManager
 
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
@@ -33,6 +23,7 @@ if TYPE_CHECKING:
 CHANGES_CHANNEL = "thread_tool_status"
 NOTICES_CHANNEL = "thread_tool_notices"
 MAX_NOTICE_TEXT_CHARS = 1000
+# PostgreSQL limits a NOTIFY payload to 8000 bytes.
 MAX_NOTICE_PAYLOAD_BYTES = 7900
 
 NoticeLevel = Literal["info", "warning", "error"]
@@ -48,24 +39,22 @@ class StatusLine:
 
 @dataclass(frozen=True)
 class ToolNotice:
-    """A notice of a thread's tool server; `notice_id` is unique per notice, `action` harness-bridge's `NoticeAction`."""
-
     thread_id: str
     notice_id: str
     level: NoticeLevel
     text: str
-    action: JsonValue
+    action: JsonValue  # harness-bridge's `NoticeAction`
     at: datetime
 
 
 class ThreadToolStatus:
-    """Every thread's tool-server status lines and notices; callers check thread ownership themselves."""
+    """Status lines and notices of every thread; whether the user owns the thread is for the caller to check."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
 
     def set_line(self, thread_id: str, server: str, key: str, text: str | None, at: datetime) -> None:
-        """Replace the line of (*server*, *key*), or remove it for a None *text*; `ThreadNotOwned` for no agent thread."""
+        """Replace the line of (*server*, *key*), or remove it for a None *text*; `ThreadNotOwned` when no user owns the thread."""
         with self._pool.connection() as connection, connection.transaction():
             _require_thread(connection, thread_id)
             if text is None:
@@ -82,7 +71,6 @@ class ThreadToolStatus:
             connection.execute("SELECT pg_notify(%s, %s)", (CHANGES_CHANNEL, thread_id))
 
     def lines(self, thread_id: str) -> list[StatusLine]:
-        """The thread's lines set now, by server and key."""
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "SELECT server, key, text, at FROM thread_tool_status WHERE thread_id = %s ORDER BY server, key",
@@ -91,21 +79,19 @@ class ThreadToolStatus:
         return [StatusLine(*row) for row in rows]
 
     def announce_notice(self, notice: ToolNotice) -> None:
-        """Tell every worker of the notice without storing it; `ThreadNotOwned` for no agent thread."""
+        """Pass the notice on to whoever follows `notices` now, a long text cut; `ThreadNotOwned` when no user owns the thread."""
         payload = _fitting_payload(notice)
         with self._pool.connection() as connection, connection.transaction():
             _require_thread(connection, notice.thread_id)
             connection.execute("SELECT pg_notify(%s, %s)", (NOTICES_CHANNEL, payload))
 
-    @asynccontextmanager
-    async def changes(self) -> AsyncIterator[AsyncIterator[str]]:
-        """Listen on one dedicated connection; yields the ids of threads whose lines changed, on any worker."""
-        async with listen(self._pool, CHANGES_CHANNEL) as payloads:
-            yield payloads
+    def changes(self) -> AbstractAsyncContextManager[AsyncIterator[str]]:
+        """The ids of threads whose lines change from now on, on any backend worker."""
+        return listen(self._pool, CHANGES_CHANNEL)
 
     @asynccontextmanager
     async def notices(self) -> AsyncIterator[AsyncIterator[ToolNotice]]:
-        """Listen on one dedicated connection; yields the notices announced on any worker."""
+        """The notices announced from now on, on any backend worker."""
         async with listen(self._pool, NOTICES_CHANNEL) as payloads:
             yield (_notice_of(payload) async for payload in payloads)
 
@@ -116,7 +102,7 @@ def _require_thread(connection: Connection, thread_id: str) -> None:
 
 
 def _fitting_payload(notice: ToolNotice) -> str:
-    """The notice as JSON within `MAX_NOTICE_PAYLOAD_BYTES`, its text cut as far as needed."""
+    """The notice as JSON of at most `MAX_NOTICE_PAYLOAD_BYTES`, its text cut as far as needed."""
     text = notice.text[:MAX_NOTICE_TEXT_CHARS]
     while True:
         payload = json.dumps({**asdict(notice), "text": text}, default=datetime.isoformat, ensure_ascii=False)

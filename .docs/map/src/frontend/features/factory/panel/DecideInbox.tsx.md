@@ -34,6 +34,7 @@ Facts:
 
 - [`src/frontend/components/content/LaTeXMarkdown.tsx`](../../../components/content/LaTeXMarkdown.tsx.md)
 - [`src/frontend/components/ui/ErrorText.tsx`](../../../components/ui/ErrorText.tsx.md)
+- [`src/frontend/features/factory/panel/AgentLine.tsx`](AgentLine.tsx.md)
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/decideInbox.ts`](decideInbox.ts.md)
 - [`src/frontend/features/factory/panel/useBrainstorm.ts`](useBrainstorm.ts.md)
@@ -51,14 +52,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 | The inbox's rows, in the model's order. | `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` |
+| [`DecideInbox`](#interface-DecideInbox) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/DecideInbox.tsx:44-54` |
 
 <a id="interface-DecideInbox"></a>
 
-**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:53-63` · function · ×2 files · ×2 uses
+**`DecideInbox`** · `src/frontend/features/factory/panel/DecideInbox.tsx:44-54` · function · ×2 files · ×2 uses
 
 ```tsx
-export function DecideInbox({ items, expandedId, onToggle, ...controlProps }: DecideInboxProps)
+export function DecideInbox({ items, expandedId, onToggle, size = "dense", ...controlProps }: DecideInboxProps)
 ```
-
-The inbox's rows, in the model's order.

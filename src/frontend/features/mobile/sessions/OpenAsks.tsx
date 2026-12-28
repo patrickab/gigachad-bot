@@ -1,6 +1,4 @@
-// The decisions agents wait for (contract decision-asks-api), above the phone's sessions: each question opens a sheet with its
-// background and options; an own answer can be typed instead.
-// - The asks come from the shared read `useOpenAsks`; an answered one leaves at once
+// The decisions agents wait for: each question opens a sheet with its background and options, or takes an own answer.
 "use client"
 
 import { useState } from "react"

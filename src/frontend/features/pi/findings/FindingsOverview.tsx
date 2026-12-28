@@ -1,9 +1,5 @@
 // The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for each.
-// - Tiles count each level and filter by it; the map has one square per finding in a row per category; both open or filter the cards below
-// - Local shows what the thread's sessions saw and falls back to the repository's when there is none, which it says (device setting `findingsScope`)
-// - Order is the backend's (contract findings-panel). Read again every 10 s while shown, so findings an agent settles go without a reload
-// - A dismissed finding is hidden while its undo runs and its write is on the way; when it stops being pending the panel is read
-//   at once, so a refusal shows what is really open
+// Local shows what the thread's sessions saw, or the repository's when they saw none. A dismissed finding is hidden while pending.
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -77,6 +73,7 @@ function RepositoryFindings({ thread, ownIds, isShown, shownPath, onOpen }: { th
     repo, onFix: insert, readAgain, onDismissed: (keys) => changeRead((read) => withoutFindings(read, keys)),
   })
   const open: PanelSection[] = isClosedShown ? ["medium", "closedByExplainer"] : ["medium"]
+  // A finding that stops being pending restarts the poll, so a refused dismissal shows what is really open
   usePolling(async (signal) => {
     try {
       const read = await readFindingsPanel(repo, { sessions: scope === "local" ? ownIds : undefined, exploration: chosenExploration, open })
@@ -204,7 +201,6 @@ function Findings({ panel, query, isFallback, isShown, onOpen, onChooseExplorati
   )
 }
 
-/** A level's number, which shows only its findings once pressed. */
 function Tile({ label, title, count, inkClass, isChosen, onClick }: { label: string; title?: string; count: number; inkClass: string; isChosen: boolean; onClick: () => void }) {
   return (
     <button type="button" title={title} aria-pressed={isChosen} disabled={count === 0} onClick={onClick}
@@ -215,7 +211,6 @@ function Tile({ label, title, count, inkClass, isChosen, onClick }: { label: str
   )
 }
 
-/** Where the findings lie: a row per category with a square per finding in its level's color, those the filters hide dimmed. */
 function FindingsMap({ source, findings, shown, category, isOpen, onCategory, onOpen }: {
   source: FindingSource
   findings: readonly FindingHead[]
@@ -246,7 +241,7 @@ function FindingsMap({ source, findings, shown, category, isOpen, onCategory, on
   )
 }
 
-/** The first sentence or so of a Markdown text, without its marks. */
+/** Markdown without its marks, on one line. */
 const plainText = (markdown: string) => markdown.replace(/[*`#$]/g, "").replace(/\s+/g, " ").trim()
 
 function FindingCard({ source, finding, isShown, onOpen }: { source: FindingSource; finding: FindingHead; isShown: boolean; onOpen: () => void }) {
@@ -278,7 +273,7 @@ function FindingCard({ source, finding, isShown, onOpen }: { source: FindingSour
   )
 }
 
-/** What became of the reported findings per category, which shows the kinds of reports that are mostly thrown away. */
+// Shows which categories of reports are mostly thrown away
 function TrackRecord({ categories }: { categories: FindingsPanel["categories"] }) {
   if (categories.length === 0) return null
   return (

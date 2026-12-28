@@ -1,19 +1,12 @@
 /**
- * The line of each file of the module map: the first paragraph of its header comment, joined into one line.
- *
- * - headerComment (the whole comment), headerLine (its one line) and paragraphLine (the one line of any comment text) are pure
- * - A paragraph ends before a blank line or a list item (`- `, `* `, `1. `); a text starting with a list item gives
- *   that item's first line; a line over MAX_LINE_CHARS is cut at a word boundary, marked by a trailing ellipsis
- * - readHeadersAt reads the whole comments from a commit; ts/notes/read.ts takes the lines of the module map
- * - A header is taken from the first HEADER_READ_BYTES bytes only (fileHead), so the same content gives the same
- *   header on disk and at a commit
- * - MAX_LINE_CHARS is the one home of the map's line cut, also the limit of a note's summary
- * - A file without a known comment syntax, or without a comment at its top, has no line; a folder never has one
+ * Reads the header comment at the top of a file, whole or as the one line the map shows for a file without a note. A file
+ * without such a comment, or of a language whose comments are not known, has none.
  */
 import { fileBytesAt } from "../git.ts";
 
-// A header comment cut off by this limit has no closing mark and counts as none.
+/** The bytes of a file a header is looked for in; a header block that goes on beyond them counts as none. */
 export const HEADER_READ_BYTES = 16_384;
+/** The longest line the map shows, also the limit of a summary. */
 export const MAX_LINE_CHARS = 120;
 const ELLIPSIS = "…";
 const MISSING_FILE_CODES = new Set(["ENOENT", "EISDIR", "ENOTDIR"]);
@@ -96,7 +89,7 @@ function lineCommentLines(text: string, marker: string | undefined): string[] | 
   return commentLines.length === 0 ? undefined : commentLines;
 }
 
-/** `line` cut to MAX_LINE_CHARS characters at its last word boundary, else mid-word, the cut marked with an ellipsis. */
+/** `line` cut to MAX_LINE_CHARS at a word boundary, a word longer than that inside it; the cut is marked with an ellipsis. */
 function shortened(line: string): string {
   if (line.length <= MAX_LINE_CHARS) return line;
   const kept = line.slice(0, MAX_LINE_CHARS - ELLIPSIS.length + 1);
@@ -105,7 +98,7 @@ function shortened(line: string): string {
   return `${cut.trimEnd()}${ELLIPSIS}`;
 }
 
-/** The lines of the first paragraph of `text`, each trimmed, joined by one space and cut to MAX_LINE_CHARS. */
+/** The first paragraph of `text` as one line, cut to MAX_LINE_CHARS; it ends before a blank line or a list item. A text starting with a list item gives that item's first line. */
 export function paragraphLine(text: string): string {
   const lines = text.split("\n").map((line) => line.trim());
   const textLines = lines.slice(Math.max(lines.findIndex((line) => line !== ""), 0));
@@ -137,13 +130,13 @@ export function headerComment(filePath: string, content: string): string | undef
   return isEmpty ? undefined : dedented(textLines).join("\n");
 }
 
-/** The one line of the comment at the top of the file `filePath` with `content`: its `paragraphLine`. */
+/** The first paragraph of the file's header comment as one line. */
 export function headerLine(filePath: string, content: string): string | undefined {
   const comment = headerComment(filePath, content);
   return comment === undefined ? undefined : paragraphLine(comment);
 }
 
-/** The text a header is taken from: the first HEADER_READ_BYTES bytes of a file's `bytes`, as reading them from disk gives them. */
+/** The text a header is taken from. */
 export function fileHead(bytes: Uint8Array): string {
   return new TextDecoder().decode(bytes.subarray(0, HEADER_READ_BYTES));
 }
@@ -153,7 +146,6 @@ export function isMissingFileError(error: unknown): boolean {
   return MISSING_FILE_CODES.has((error as NodeJS.ErrnoException).code ?? "");
 }
 
-/** Whether `path` is a file whose comment syntax is known. */
 function canHaveHeader(path: string): boolean {
   return !path.endsWith("/") && commentSyntaxOf(path) !== undefined;
 }

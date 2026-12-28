@@ -1,11 +1,6 @@
 /**
- * Tests of ./decoupling-pass.ts on a temporary git repository and store, with a `factory` played within the
- * test's process.
- *
- * - The played factory's scout ends within its `scouts.start`: it reads its folders from the concern, logs both, and fails
- *   or answers the planned findings
- * - `scouts.get` always fails, so a scout an aborted run left open may still run
- * - Two folders hold a large file, so that the folders do not fit one scout
+ * Tests of ./decoupling-pass.ts with a played `factory` whose `scouts.get` always fails, so a scout an aborted run left
+ * open may still run. Two folders hold a large file, so that the folders do not fit one scout.
  */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { readFileSync } from "node:fs";
@@ -46,7 +41,7 @@ interface FakePlan {
 
 interface StartedScout {
   folders: string[];
-  concern: string;
+  task: string;
 }
 
 const savedStoreRoot = process.env.MEMORY_STORE_ROOT;
@@ -83,10 +78,10 @@ test("every coupled folder goes to one scout with its facts, and the findings ar
   expect(scouts.length).toBeGreaterThan(1);
   expect(scouts.flatMap(({ folders }) => folders).sort()).toEqual(COUPLED_FOLDERS);
   for (const folder of ["src/web", "src/api", "src/api/inner"]) {
-    expect(scoutOf(folder).concern).toContain("src/web/page.ts -> src/api/inner/deep.ts, past src/api/index.ts");
+    expect(scoutOf(folder).task).toContain("src/web/page.ts -> src/api/inner/deep.ts, past src/api/index.ts");
   }
-  expect(scoutOf("lib").concern).toContain("lib -> src/web: 1 file imports");
-  expect(scoutOf("lib").concern).not.toContain("src/api/inner/deep.ts");
+  expect(scoutOf("lib").task).toContain("lib -> src/web: 1 file imports");
+  expect(scoutOf("lib").task).not.toContain("src/api/inner/deep.ts");
 
   expect(outcome).toMatchObject({ alreadyExamined: [], unexamined: [], findingCount: 1 });
   expect(outcome.examined.sort()).toEqual(COUPLED_FOLDERS);
@@ -109,8 +104,8 @@ test("two explorations that examine the same folders send different requests", a
   const secondScouts = startedScouts.slice(firstScouts.length);
 
   expect(folderGroupsInAnyStartOrder(secondScouts)).toEqual(folderGroupsInAnyStartOrder(firstScouts));
-  const concerns = [...firstScouts, ...secondScouts].map(({ concern }) => concern);
-  expect(new Set(concerns).size).toBe(concerns.length);
+  const tasks = [...firstScouts, ...secondScouts].map(({ task }) => task);
+  expect(new Set(tasks).size).toBe(tasks.length);
 }, TEST_TIMEOUT_MS);
 
 test("after a scout failed the next run gives only its folders to a scout", async () => {
@@ -142,7 +137,7 @@ test("a scope limits the folders but not the other side of a fact", async () => 
 
   expect(outcome.examined).toEqual(["src/web"]);
   expect(startedScouts.map(({ folders }) => folders)).toEqual([["src/web"]]);
-  expect(scoutOf("src/web").concern).toContain("lib/base.ts -> src/web/page.ts");
+  expect(scoutOf("src/web").task).toContain("lib/base.ts -> src/web/page.ts");
 }, TEST_TIMEOUT_MS);
 
 test("many facts are delivered in files, a long list of imports shortened with its count", async () => {
@@ -157,7 +152,7 @@ test("many facts are delivered in files, a long list of imports shortened with i
 
   await exploreDecoupling({ ...(await options()), scope: ["hub"] });
 
-  const deliveredFile = scoutOf("hub").concern.match(/^- (\/.*facts-001\.txt)$/m)?.[1];
+  const deliveredFile = scoutOf("hub").task.match(/^- (\/.*facts-001\.txt)$/m)?.[1];
   const factsText = readFileSync(deliveredFile!, "utf8");
   expect(factsText).toContain("hub -> many/folder199: 1 file imports");
   expect(factsText).toContain("hub -> wide: 100 file imports");
@@ -196,7 +191,7 @@ function scoutOf(folder: string): StartedScout {
 async function examineByPlan({ params }: FactoryCall): Promise<FactoryReply> {
   const { failingFolder, finding } = scoutPlan;
   const folders = listedItemsOf(params);
-  startedScouts.push({ folders, concern: params.task });
+  startedScouts.push({ folders, task: params.task });
 
   const isFailing = failingFolder !== undefined && folders.includes(failingFolder);
   const isFinder = finding !== undefined && folders.includes(dirname(finding.evidence[0]!.file));

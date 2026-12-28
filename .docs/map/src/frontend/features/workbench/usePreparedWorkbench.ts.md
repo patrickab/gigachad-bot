@@ -14,6 +14,7 @@ Provides:
 Invariants:
 - A renamed file or another file of the same session counts as prepared and is not prepared again
 - A stored document's entry stays until a mounted view has taken the move, so a move is not lost when its view went away
+- The path handed to `onMoved` counts as prepared, so the item's new path does not prepare again
 
 State:
 - Prepare calls by path, in flight or done, in a module-level map
@@ -39,20 +40,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
+| [`usePreparedWorkbench`](#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
 
 <a id="interface-usePreparedWorkbench"></a>
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)
 ```
 
-Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to `onMoved`.
-
-- `ready` is false until the backend answers
-- The path `onMoved` hands back counts as prepared, so the item's new path does not prepare again
-- A renamed file stays prepared: its item keeps the path it was opened under as `sessionKey`, and `path` is its current path
-- Another file of the same session (`sessionKey`, a LaTeX project's buffer switch) stays prepared too, whatever path the session was prepared under
-- `error` says why preparing `path` failed, `retry` asks again. Another path clears it
+A stored document moves to disk, its new path goes to `onMoved`.
+Other paths of the same `sessionKey`, a rename or a LaTeX buffer switch, stay ready.

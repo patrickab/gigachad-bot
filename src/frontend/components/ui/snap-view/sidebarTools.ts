@@ -1,8 +1,4 @@
-// The tools of the left sidebar: views with a button in its head (`sidebarTool` of their `defineSnapView`), e.g. memory or the zettelkasten.
-// - A tool opens in the sidebar at once and can be taken out as a window; its button shows that it is open and closes it wherever it lies
-// - One tool takes the place of another, which closes; any other view in the sidebar floats again (`dockView`)
-// - A shortcut also opens a shut or covered sidebar for its tool, and closing the tool puts that back (`toggleToolByKey`)
-// - Each tool is open once, and its `path` is the place within it, e.g. a note: it opens again where it was left
+// The tools of the left sidebar: views with a button in its head, e.g. memory. Each is open at most once, and opens again where it was left.
 "use client"
 
 import { useStore } from "@/hooks/useStore"
@@ -16,20 +12,18 @@ const EDGE_GAP_PX = 32
 const TOP_PX = 80
 
 const lastPaths = new Map<string, string>()
-/** Puts the sidebar back as it was before a shortcut opened it for the tool `kind`. Void once that tool is closed or taken out. */
+/** Puts the sidebar back as it was before a shortcut opened it for the tool `kind`. */
 let restoreSidebar: { kind: string; run: () => void } | null = null
 
-/** Whether the open view is one of the sidebar's tools. */
 export function isSidebarTool(view: OpenView): boolean {
   return snapViewKind(view.kind)?.sidebarTool !== undefined
 }
 
-/** Whether the view `id` lies in the left sidebar, where it is slim. */
 export function useIsInSidebar(id: string): boolean {
   return useStore(openViews, (views) => views.some((view) => view.id === id && view.dockedIn === SIDEBAR_DOCK))
 }
 
-/** Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front, where it need not refresh. */
+/** Whether the tool's view `id` can be seen: false in a collapsed sidebar or a tab that is not in front. */
 export function useIsToolShown(id: string): boolean {
   const [isCollapsed] = useDeviceSetting(DEVICE_SETTINGS.sidebarCollapsed)
   const isInSidebar = useIsInSidebar(id)
@@ -42,7 +36,7 @@ export function lastToolPath({ kind }: SnapViewKind): string {
   return lastPaths.get(kind) ?? ""
 }
 
-/** The tool's window before the user placed it: at the right, away from the sidebar. */
+/** Where the tool's window lies before the user placed it, undefined for a kind that is no tool. */
 export function firstToolRect({ sidebarTool }: SnapViewKind): SnapRect | undefined {
   if (!sidebarTool) return undefined
   const width = Math.min(sidebarTool.windowSize.width, window.innerWidth - 2 * EDGE_GAP_PX)
@@ -56,11 +50,10 @@ function closeTool(view: OpenView) {
   closeView(view.id)
 }
 
-/** Show the open view in the left sidebar, in place of what it shows. */
+/** Show the open view in the left sidebar. A tool there closes, any other view floats again. */
 export function dockInSidebar(id: string) {
   const shown = openViews.get().find((view) => view.dockedIn === SIDEBAR_DOCK && view.id !== id)
   if (shown && isSidebarTool(shown)) closeTool(shown)
-  // Docked by hand, it was not a shortcut that opened the sidebar for it
   restoreSidebar = null
   dockView(id, SIDEBAR_DOCK)
 }
@@ -75,7 +68,7 @@ export function toggleSidebarTool(tool: SnapViewKind) {
   } else dockInSidebar(openView(tool.kind, { path: lastToolPath(tool), projectSlug: null }, firstToolRect(tool)))
 }
 
-/** Show the tool at `path`: where it is open already, else in the sidebar, which it opens. */
+/** Show the tool at `path`: in its window when it has one, else in the sidebar, which it opens. */
 export function openSidebarTool(tool: SnapViewKind, path: string) {
   const open = openViews.get().find((view) => view.kind === tool.kind)
   if (open) navigateView(open.id, { path })
@@ -86,7 +79,7 @@ export function openSidebarTool(tool: SnapViewKind, path: string) {
   uncoverSidebar()
 }
 
-/** What a tool's shortcut does: shows the tool, also in a shut or covered sidebar, or closes it when it is on screen. */
+/** Show the tool, also in a shut or covered sidebar, or close it when it is on screen. Closing it puts the sidebar back as it was. */
 export function toggleToolByKey(tool: SnapViewKind) {
   const open = openViews.get().find((view) => view.kind === tool.kind)
   const claim = sidebarTakeover.get()

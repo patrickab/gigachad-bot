@@ -9,7 +9,7 @@ Consumes:
 
 Provides:
 - The server address and headers a host hands to its thread
-- Binding of a grant to a session, and revocation of an unbound grant or of all of a session's tokens
+- Binding of a grant to a session, and revocation of one grant, bound or not, or of all of a session's tokens
 
 Invariants:
 - None of these actions has a view, so no agent role is offered them
@@ -18,6 +18,7 @@ Invariants:
 
 Facts:
 - The caller's thread id and the engine's id of the thread can differ: revocation goes by the first, engine calls by the second
+- A tool server restart forgets grant ids: a grant bound before it can be revoked by session only
 - Issuing starts the tool server when none is listening
 
 ## Directory
@@ -38,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GRANTS`](#interface-GRANTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-61` |
+| [`GRANTS`](#interface-GRANTS) | constant | ×0 | ×0 |  | `packages/agent-factory/src/actions/actions-grants.ts:11-65` |
 
 <a id="interface-GRANTS"></a>
 
-**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-61` · constant · ×0 files · ×0 uses
+**`GRANTS`** · `packages/agent-factory/src/actions/actions-grants.ts:11-65` · constant · ×0 files · ×0 uses
 
 ```ts
 export const GRANTS

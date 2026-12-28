@@ -15,14 +15,14 @@ import type { DirectoryListing } from "@/lib/domain/files"
 
 const HOME = "~"
 
-/** *path* with one trailing `/`, so the next typed segment filters its folders. */
+/** `path` with one trailing `/`. */
 const withSlash = (path: string) => path.endsWith("/") ? path : `${path}/`
 const REPOSITORY_LINK = /^(https:\/\/|ssh:\/\/|[\w.~-]+@[\w.-]+:)/
 
-/** Whether *text* reads as an https or ssh git link, the backend decides if it is a valid one. */
+/** Whether `text` looks like an https or ssh git link; the backend decides whether it is one. */
 const isRepositoryLink = (text: string) => REPOSITORY_LINK.test(text.trim())
 
-/** The directory a typed path lists and the fragment after its last `/` that filters it: `~/git/gi` is `~/git/` and `gi`. */
+/** `~/git/gi` as the directory `~/git/` and the fragment `gi`. */
 export function splitPath(text: string): { dir: string; fragment: string } {
   if (text === HOME) return { dir: HOME, fragment: "" }
   const slash = text.lastIndexOf("/")
@@ -30,20 +30,13 @@ export function splitPath(text: string): { dir: string; fragment: string } {
   return { dir: text.slice(0, slash + 1), fragment: text.slice(slash + 1) }
 }
 
-/** Subdirectories matching *fragment* best first; with none typed, visible folders before dot folders. */
+/** The directories that match `fragment`, best first. Without a fragment all of them, dot folders last. */
 function matches(names: readonly string[], fragment: string): string[] {
   if (fragment) return rankByScore(names, (name) => fuzzyScore(name, fragment))
   return [...names.filter((name) => !name.startsWith(".")), ...names.filter((name) => name.startsWith("."))]
 }
 
-/** Pick a backend directory to add as file mount.
- *
- * - Starts at the backend user's home, the list shows the folders of the typed path's last directory, fuzzy filtered by what follows its last `/`
- * - Up/Down move the highlight, Tab completes it into the path and lists its folders, Enter completes it too while the typed fragment is no folder yet
- * - Clicking a directory opens it, the up button opens its parent
- * - Enter or "Add" adds the typed path
- * - A pasted https or ssh git link is cloned instead, "Clone" replaces "Add"
- */
+/** Dialog that completes a typed path from the folders on the backend's disk. A typed git link goes to `onClone`, anything else to `onConfirm`. */
 export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
   open: boolean
   onClose: () => void
@@ -68,14 +61,13 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
   const inputRef = useRef<HTMLInputElement>(null)
   const requestRef = useRef(0)
 
-  // Every opening starts again at home.
   useResetOnOpen(open, () => {
     setPath(HOME)
     setListing(null)
     setConfirmError("")
   })
 
-  // Typing keeps its own spelling, opening a directory shows its resolved path. Only the latest request applies.
+  // Opening a directory shows its resolved path, typing one keeps the user's spelling
   const load = (target: string, showResolved: boolean) => {
     const request = ++requestRef.current
     browsedRef.current = target
@@ -94,7 +86,6 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
     if (open) void loadEvent(HOME, true)
   }, [open])
 
-  // A git link is no directory: drop the pending listing and its error instead of browsing it.
   const typeTarget = (text: string) => {
     setActive(0)
     if (isRepositoryLink(text)) {
@@ -106,7 +97,6 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
     if (target !== browsedRef.current) void load(target, false)
   }
 
-  /** Put *name* of the listed directory into the path and list it. */
   const complete = (name: string) => {
     const next = `${dir}${name}/`
     setPath(next)
@@ -141,14 +131,12 @@ export function FileMountPicker({ open, onClose, onConfirm, onClone }: {
 
   const childPath = (name: string) => listing!.path === "/" ? `/${name}` : `${listing!.path}/${name}`
 
-  // The highlight stays in view while arrowing
   useEffect(() => {
     listRef.current?.querySelector("[data-active]")?.scrollIntoView?.({ block: "nearest" })
   }, [active, shown.length])
 
   return (
     <FloatingWindow open={open} variant="form" onClose={onClose} icon={FolderPlus} title="Add file mount">
-      {/* A search line like the command picker's: the path is typed over the list it filters, without a box of its own */}
       <form onSubmit={(event) => { event.preventDefault(); confirm() }} className="-mx-4 -mt-4 flex items-center gap-0.5 border-b border-divider/50 py-2 pl-2.5 pr-4">
         <IconButton icon={CornerLeftUp} label="Open parent directory" disabled={!listing?.parent} onClick={() => listing?.parent && openDirectory(listing.parent)} />
         <input

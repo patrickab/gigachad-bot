@@ -35,14 +35,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskSession`](#interface-TaskSession) | function | ×2 | ×2 | A factory agent's session as the question and answer cards of a thread, or why there are none. | `src/frontend/features/factory/TaskSession.tsx:15-28` |
+| [`TaskSession`](#interface-TaskSession) | function | ×2 | ×2 | The session's transcript, or why there is none, and the error of a failed read. | `src/frontend/features/factory/TaskSession.tsx:13-26` |
 
 <a id="interface-TaskSession"></a>
 
-**`TaskSession`** · `src/frontend/features/factory/TaskSession.tsx:15-28` · function · ×2 files · ×2 uses
+**`TaskSession`** · `src/frontend/features/factory/TaskSession.tsx:13-26` · function · ×2 files · ×2 uses
 
 ```tsx
 export function TaskSession({ session }: { session: TaskSessionRead })
 ```
 
-A factory agent's session as the question and answer cards of a thread, or why there are none.
+The session's transcript, or why there is none, and the error of a failed read.

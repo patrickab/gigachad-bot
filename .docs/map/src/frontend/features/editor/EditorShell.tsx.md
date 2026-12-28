@@ -21,14 +21,14 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorShell`](#interface-EditorShell) | function | ×2 | ×4 | Frame of a document editor: a full-pane overlay on `bg-paper`, or with `transparent` on the app background, for a… | `src/frontend/features/editor/EditorShell.tsx:5-18` |
+| [`EditorShell`](#interface-EditorShell) | function | ×2 | ×4 | `transparent` shows the app background, for a surface of framed pages. | `src/frontend/features/editor/EditorShell.tsx:6-19` |
 
 <a id="interface-EditorShell"></a>
 
-**`EditorShell`** · `src/frontend/features/editor/EditorShell.tsx:5-18` · function · ×2 files · ×4 uses
+**`EditorShell`** · `src/frontend/features/editor/EditorShell.tsx:6-19` · function · ×2 files · ×4 uses
 
 ```tsx
 export function EditorShell({ children, transparent = false }: { children: ReactNode; transparent?: boolean })
 ```
 
-Frame of a document editor: a full-pane overlay on `bg-paper`, or with `transparent` on the app background, for a surface of framed pages.
+`transparent` shows the app background, for a surface of framed pages.

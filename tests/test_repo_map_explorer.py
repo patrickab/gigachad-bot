@@ -1,5 +1,3 @@
-"""The proxy to the repo-map explorer: access, paths, queries, content types and failures."""
-
 import unittest
 from unittest.mock import patch
 

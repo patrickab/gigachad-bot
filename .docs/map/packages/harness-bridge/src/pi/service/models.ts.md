@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelList`](#interface-ModelList) | class | ×3 | ×5 |  | `packages/harness-bridge/src/pi/service/models.ts:29-68` |
+| [`ModelList`](#interface-ModelList) | class | ×3 | ×5 |  | `packages/harness-bridge/src/pi/service/models.ts:21-58` |
 
 <a id="interface-ModelList"></a>
 
-**`ModelList`** · `packages/harness-bridge/src/pi/service/models.ts:29-68` · class · ×3 files · ×5 uses
+**`ModelList`** · `packages/harness-bridge/src/pi/service/models.ts:21-58` · class · ×3 files · ×5 uses
 
 ```ts
 export class ModelList

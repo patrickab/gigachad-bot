@@ -37,25 +37,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`continueListOrBreakLine`](#interface-continueListOrBreakLine) | function | ×1 | ×1 | The line break of a markdown field: the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` |
-| [`markdownEditing`](#interface-markdownEditing) | function | ×1 | ×1 | Editing keys and typing aids for markdown in the composer. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:27-36` |
+| [`continueListOrBreakLine`](#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
+| [`markdownEditing`](#interface-markdownEditing) | function | ×1 | ×1 | Needs a markdown language in the editor. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:21-30` |
 
 <a id="interface-continueListOrBreakLine"></a>
 
-**`continueListOrBreakLine`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` · function · ×1 files · ×1 uses
+**`continueListOrBreakLine`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function continueListOrBreakLine(view: EditorView): boolean
 ```
 
-The line break of a markdown field: the next item in a list, else a new line.
+Starts the next item in a list, else a new line.
 
 <a id="interface-markdownEditing"></a>
 
-**`markdownEditing`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:27-36` · function · ×1 files · ×1 uses
+**`markdownEditing`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:21-30` · function · ×1 files · ×1 uses
 
 ```ts
 export function markdownEditing(): Extension
 ```
 
-Editing keys and typing aids for markdown in the composer.
+Needs a markdown language in the editor.

@@ -1,7 +1,4 @@
-"""The real backend app imported anew, for tests of what it reads from `GIGACHAD_CORS_ORIGINS` at import.
-
-Imports the backend, so only for `tests/`.
-"""
+"""The real backend app imported anew: it reads `GIGACHAD_CORS_ORIGINS` at import. Only for `tests/`."""
 
 from collections.abc import Callable
 import importlib
@@ -18,10 +15,8 @@ REIMPORTED_MODULES = ("config", "backend.websocket_origin", "backend.server")
 
 @pytest.fixture(name="reimport_server")
 def reimport_server_fixture(monkeypatch: pytest.MonkeyPatch) -> Callable[[str], ModuleType]:
-    """Import `backend.server` anew with the given CORS origins; later tests get the original modules back.
-
-    An import also sets the module as attribute of its package, where `monkeypatch.setattr("backend.x.y", ...)` finds it.
-    """
+    """Import `backend.server` anew with the given CORS origins; later tests get the original modules back."""
+    # An import also sets the module as an attribute of its package: restored with these
     monkeypatch.setattr(backend, "server", server)
     monkeypatch.setattr(backend, "websocket_origin", websocket_origin)
 

@@ -53,33 +53,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readRepository`](#interface-readRepository) | function | ×9 | ×12 | Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` |
-| [`readDirectories`](#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment, without reading notes or analysing source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` |
-| [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` |
+| [`readRepository`](#interface-readRepository) | function | ×9 | ×12 | The whole map of the working tree or of `options.commit`. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:20-30` |
+| [`readDirectories`](#interface-readDirectories) | function | ×6 | ×10 | The directories of `readRepository` and every file's header comment; reads no note and analyses no source. | `packages/memory-store/ts/repo_map/notes/snapshot.ts:33-42` |
+| [`DirectoriesRead`](#interface-DirectoriesRead) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/notes/snapshot.ts:12-17` |
 
 <a id="interface-readRepository"></a>
 
-**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:35-45` · function · ×9 files · ×12 uses
+**`readRepository`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:20-30` · function · ×9 files · ×12 uses
 
 ```ts
 export async function readRepository(repositoryDir: string, options: NotesReadOptions = {}): Promise<RepositorySnapshot>
 ```
 
-Every file of the module tree and every directory holding one, both sorted by path; one call for the whole map.
+The whole map of the working tree or of `options.commit`.
 
 <a id="interface-readDirectories"></a>
 
-**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:48-57` · function · ×6 files · ×10 uses
+**`readDirectories`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:33-42` · function · ×6 files · ×10 uses
 
 ```ts
 export async function readDirectories(repositoryDir: string, options: NotesReadOptions = {}): Promise<DirectoriesRead>
 ```
 
-The directories of `readRepository` and every file's header comment, without reading notes or analysing source.
+The directories of `readRepository` and every file's header comment; reads no note and analyses no source.
 
 <a id="interface-DirectoriesRead"></a>
 
-**`DirectoriesRead`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:27-32` · interface · ×1 files · ×0 uses
+**`DirectoriesRead`** · `packages/memory-store/ts/repo_map/notes/snapshot.ts:12-17` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface DirectoriesRead

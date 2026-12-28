@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - Turn start, end and item events whose items equal the ones later read from the file, ids included
+- A keyed prompt's message key goes as JSON into the marker command, so into the turn's marker, and not into the prompt the model reads
 - Turns for runs Pi starts by itself, opened by the marker the engine's extension writes, unless the owner already runs a turn
 - Steps run between two Pi events, so such a step never races the check that ends the turn
 - Aborting a turn, also one whose prompt Pi has not accepted yet
@@ -29,6 +30,7 @@ Invariants:
 - Exit listeners run before the active turn is ended, so they can still see which turn it was
 - A step run in event order must not wait for a later event: it would block forever
 - The entry last taken must be kept up to date, since custom messages and compactions are looked up after it
+- The record of a handled prompt is written before a requested stop is sent: the aborted run ends the turn, and only that record holds a keyed command's message
 
 State:
 - The kept conversation, the active turn, the streaming message and how far the file was looked at, for the life of the process
@@ -49,6 +51,10 @@ Facts:
 - Pi's events are taken under the trace of the running turn, since the process whose output they are was started by an earlier call
 - Text and thinking blocks open empty, so their start does not count as the first model output
 - A turn Pi started by itself or handled without a run records no wait for the first output; nor does one that completed without any
+- Pi's answer `handled` to a prompt does not mean that no run started, since the command that injects a context is answered so and starts one: after the turn-handled record a requested stop is still sent to Pi, and the turn is ended explicitly only if it is still active once the events already sent were taken
+- How long a stopped turn may go on before its Pi is ended is the service setting `turnStopLimitMs` (default 30 s)
+- A refused command that closes a refused turn in Pi is logged while Pi runs and ignored once it is gone; Pi is deliberately not closed, which would also end what the user's extensions do in it
+- Relies on Pi marking a run active in the same step as `pi.sendMessage` starts it (seen only by reading Pi's `agent-session.js`), so an `abort` cannot come before that run: a Pi update can break this
 
 ## Directory
 
@@ -83,6 +89,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/modelSwitch.ts`](modelSwitch.ts.md)
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
+- [`packages/harness-bridge/src/pi/service/sendOnce.ts`](sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](toolHooks.ts.md)
@@ -92,19 +99,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LiveSession`](#interface-LiveSession) | class | ×14 | ×57 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:193-729` |
-| [`TurnPrompt`](#interface-TurnPrompt) | type | ×3 | ×14 | What a user message gives Pi: its text and its images. | `packages/harness-bridge/src/pi/service/liveSession.ts:127` |
-| [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt (`data.disposition` of its response): `handled` started no run. | `packages/harness-bridge/src/pi/service/liveSession.ts:124` |
-| [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:136-145` |
-| [`isEntryAppend`](#interface-isEntryAppend) | function | ×1 | ×1 | Whether the event tells of an entry Pi appended to the session file: every way it does so outside a prompt. | `packages/harness-bridge/src/pi/service/liveSession.ts:187-191` |
-| [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 | Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field. | `packages/harness-bridge/src/pi/service/liveSession.ts:130-133` |
-| [`ABORT_SETTLE_LIMIT_MS`](#interface-ABORT_SETTLE_LIMIT_MS) | constant | ×0 | ×0 | How long a turn asked to stop may go on before its Pi process is ended. | `packages/harness-bridge/src/pi/service/liveSession.ts:165` |
-| [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message that only change items already announced. | `packages/harness-bridge/src/pi/service/liveSession.ts:168` |
-| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | What an operation group hears of Pi's events; taken in order, the next event waits for it. | `packages/harness-bridge/src/pi/service/liveSession.ts:184` |
+| [`LiveSession`](#interface-LiveSession) | class | ×15 | ×59 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:138-679` |
+| [`TurnPrompt`](#interface-TurnPrompt) | type | ×4 | ×17 | `messageKey` goes into the turn's marker, never to the model. | `packages/harness-bridge/src/pi/service/liveSession.ts:66` |
+| [`PromptDisposition`](#interface-PromptDisposition) | type | ×1 | ×2 | What Pi did with a prompt; `handled`: an extension took it, which may have started a run. | `packages/harness-bridge/src/pi/service/liveSession.ts:63` |
+| [`TurnListener`](#interface-TurnListener) | type | ×1 | ×2 | What the owner of a running turn hears of it. | `packages/harness-bridge/src/pi/service/liveSession.ts:74-83` |
+| [`isEntryAppend`](#interface-isEntryAppend) | function | ×1 | ×1 | Whether `event` tells of an entry Pi appended to the session file outside a prompt. | `packages/harness-bridge/src/pi/service/liveSession.ts:132-136` |
+| [`piPromptCommand`](#interface-piPromptCommand) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/liveSession.ts:68-71` |
+| [`PREVIEW_INTERVAL_MS`](#interface-PREVIEW_INTERVAL_MS) | constant | ×0 | ×0 | The shortest time between two previews of a streaming message, unless one shows a new item. | `packages/harness-bridge/src/pi/service/liveSession.ts:105` |
+| [`PiEventObserver`](#interface-PiEventObserver) | type | ×0 | ×0 | Pi's next event waits until the observer is done. | `packages/harness-bridge/src/pi/service/liveSession.ts:121` |
 
 <a id="interface-LiveSession"></a>
 
-**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:193-729` · class · ×14 files · ×57 uses
+**`LiveSession`** · `packages/harness-bridge/src/pi/service/liveSession.ts:138-679` · class · ×15 files · ×59 uses
 
 ```ts
 export class LiveSession
@@ -112,27 +118,27 @@ export class LiveSession
 
 <a id="interface-TurnPrompt"></a>
 
-**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:127` · type · ×3 files · ×14 uses
+**`TurnPrompt`** · `packages/harness-bridge/src/pi/service/liveSession.ts:66` · type · ×4 files · ×17 uses
 
 ```ts
 export type TurnPrompt
 ```
 
-What a user message gives Pi: its text and its images.
+`messageKey` goes into the turn's marker, never to the model.
 
 <a id="interface-PromptDisposition"></a>
 
-**`PromptDisposition`** · `packages/harness-bridge/src/pi/service/liveSession.ts:124` · type · ×1 files · ×2 uses
+**`PromptDisposition`** · `packages/harness-bridge/src/pi/service/liveSession.ts:63` · type · ×1 files · ×2 uses
 
 ```ts
 export type PromptDisposition
 ```
 
-What Pi did with a prompt (`data.disposition` of its response): `handled` started no run.
+What Pi did with a prompt; `handled`: an extension took it, which may have started a run.
 
 <a id="interface-TurnListener"></a>
 
-**`TurnListener`** · `packages/harness-bridge/src/pi/service/liveSession.ts:136-145` · type · ×1 files · ×2 uses
+**`TurnListener`** · `packages/harness-bridge/src/pi/service/liveSession.ts:74-83` · type · ×1 files · ×2 uses
 
 ```ts
 export type TurnListener
@@ -142,50 +148,38 @@ What the owner of a running turn hears of it.
 
 <a id="interface-isEntryAppend"></a>
 
-**`isEntryAppend`** · `packages/harness-bridge/src/pi/service/liveSession.ts:187-191` · function · ×1 files · ×1 uses
+**`isEntryAppend`** · `packages/harness-bridge/src/pi/service/liveSession.ts:132-136` · function · ×1 files · ×1 uses
 
 ```ts
 export function isEntryAppend(event: PiRecord): boolean
 ```
 
-Whether the event tells of an entry Pi appended to the session file: every way it does so outside a prompt.
+Whether `event` tells of an entry Pi appended to the session file outside a prompt.
 
 <a id="interface-piPromptCommand"></a>
 
-**`piPromptCommand`** · `packages/harness-bridge/src/pi/service/liveSession.ts:130-133` · function · ×1 files · ×1 uses
+**`piPromptCommand`** · `packages/harness-bridge/src/pi/service/liveSession.ts:68-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function piPromptCommand(prompt: TurnPrompt): PiRecord
 ```
 
-Pi's `prompt` command for `prompt`; a prompt without images carries no `images` field.
-
-<a id="interface-ABORT_SETTLE_LIMIT_MS"></a>
-
-**`ABORT_SETTLE_LIMIT_MS`** · `packages/harness-bridge/src/pi/service/liveSession.ts:165` · constant · ×0 files · ×0 uses
-
-```ts
-export const ABORT_SETTLE_LIMIT_MS
-```
-
-How long a turn asked to stop may go on before its Pi process is ended.
-
 <a id="interface-PREVIEW_INTERVAL_MS"></a>
 
-**`PREVIEW_INTERVAL_MS`** · `packages/harness-bridge/src/pi/service/liveSession.ts:168` · constant · ×0 files · ×0 uses
+**`PREVIEW_INTERVAL_MS`** · `packages/harness-bridge/src/pi/service/liveSession.ts:105` · constant · ×0 files · ×0 uses
 
 ```ts
 export const PREVIEW_INTERVAL_MS
 ```
 
-The shortest time between two previews of a streaming message that only change items already announced.
+The shortest time between two previews of a streaming message, unless one shows a new item.
 
 <a id="interface-PiEventObserver"></a>
 
-**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:184` · type · ×0 files · ×0 uses
+**`PiEventObserver`** · `packages/harness-bridge/src/pi/service/liveSession.ts:121` · type · ×0 files · ×0 uses
 
 ```ts
 export type PiEventObserver
 ```
 
-What an operation group hears of Pi's events; taken in order, the next event waits for it.
+Pi's next event waits until the observer is done.

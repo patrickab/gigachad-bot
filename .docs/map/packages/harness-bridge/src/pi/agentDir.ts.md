@@ -43,22 +43,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`BUILT_AGENT_DIR_NAMES`](#interface-BUILT_AGENT_DIR_NAMES) | constant | ×1 | ×1 | Top-level names this build places itself: no `agentDirEntries` entry or `agentDirFiles` path may lie at or under one. | `packages/harness-bridge/src/pi/agentDir.ts:37-42` |
-| [`buildSessionAgentDir`](#interface-buildSessionAgentDir) | function | ×1 | ×1 | Rebuilds `directory` as the Pi agent dir of a session started with `definition`. | `packages/harness-bridge/src/pi/agentDir.ts:45-61` |
+| [`BUILT_AGENT_DIR_NAMES`](#interface-BUILT_AGENT_DIR_NAMES) | constant | ×1 | ×1 | No `agentDirEntries` entry or `agentDirFiles` path may lie at or under one of these. | `packages/harness-bridge/src/pi/agentDir.ts:21-26` |
+| [`buildSessionAgentDir`](#interface-buildSessionAgentDir) | function | ×1 | ×1 | Removes `directory` and builds it anew, so no Pi process of the session may be running. | `packages/harness-bridge/src/pi/agentDir.ts:29-46` |
 
 <a id="interface-BUILT_AGENT_DIR_NAMES"></a>
 
-**`BUILT_AGENT_DIR_NAMES`** · `packages/harness-bridge/src/pi/agentDir.ts:37-42` · constant · ×1 files · ×1 uses
+**`BUILT_AGENT_DIR_NAMES`** · `packages/harness-bridge/src/pi/agentDir.ts:21-26` · constant · ×1 files · ×1 uses
 
 ```ts
 export const BUILT_AGENT_DIR_NAMES: ReadonlySet<string>
 ```
 
-Top-level names this build places itself: no `agentDirEntries` entry or `agentDirFiles` path may lie at or under one.
+No `agentDirEntries` entry or `agentDirFiles` path may lie at or under one of these.
 
 <a id="interface-buildSessionAgentDir"></a>
 
-**`buildSessionAgentDir`** · `packages/harness-bridge/src/pi/agentDir.ts:45-61` · function · ×1 files · ×1 uses
+**`buildSessionAgentDir`** · `packages/harness-bridge/src/pi/agentDir.ts:29-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function buildSessionAgentDir(
@@ -68,4 +68,4 @@ export async function buildSessionAgentDir(
 ): Promise<void>
 ```
 
-Rebuilds `directory` as the Pi agent dir of a session started with `definition`.
+Removes `directory` and builds it anew, so no Pi process of the session may be running.

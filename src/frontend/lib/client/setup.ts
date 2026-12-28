@@ -1,10 +1,7 @@
-// What the data layer needs from the platform it runs on (contract client-data-layer, "Setup"): the app installs one
-// `ClientPlatform` through `configureClient` before its first request; the browser and desktop one is `lib/clientSetup.ts`.
-// - A request or stream before `configureClient` throws, naming the missing setup
-// - Kept on `globalThis` under a symbol: a module reloaded on its own (hot reload, `vi.resetModules`) still finds it
-// - Every optional field has a working default without it: timers instead of display frames, no signal otherwise
+// What the data layer needs from the platform it runs on. The app installs one `ClientPlatform` through `configureClient`
+// before its first request; a request or stream before that throws.
 
-/** Persistent key-value storage (device id, read marks); best effort, never throws. */
+/** Persistent key-value storage; best effort, never throws. */
 export interface ClientStorage {
   get(key: string): string | null
   set(key: string, value: string): void
@@ -14,7 +11,7 @@ export interface ClientStorage {
 export interface ClientPlatform {
   /** The backend's API base (`<origin>/api`), read at call time: the desktop app's chosen server can change. */
   apiBase(): string
-  /** The origin the app's own pages are served from (share links). */
+  /** The origin the app's own pages are served from. */
   appOrigin(): string
   storage: ClientStorage
   /** Run `callback` at the next display frame; returns the cancel, or undefined when no frame comes (hidden page). */
@@ -31,22 +28,20 @@ export interface ClientPlatform {
   onStorageChange?(listener: (key: string | null) => void): () => void
   /** Headers that mark a request for the performance records. */
   requestHeaders?(): Record<string, string>
-  /** Called with every message received over a WebSocket, an EventSource or a streamed reply of the layer; `type`: the event's name where the transport has one. */
+  /** Called with every message of a WebSocket, an EventSource or a streamed reply; `type`: the event's name where it has one. */
   onStreamMessage?(data: string | ArrayBuffer, type?: string): void
 }
 
+// On `globalThis`: a module reloaded on its own (hot reload, `vi.resetModules`) still finds the platform
 const PLATFORM_KEY = Symbol.for("gigachad.clientPlatform")
-/** Delay of a frame when the platform schedules none. */
 const FALLBACK_FRAME_MS = 50
 
 type PlatformHolder = { [PLATFORM_KEY]?: ClientPlatform }
 
-/** Install the platform every request and stream of the layer uses; call once, before the first request. */
 export function configureClient(platform: ClientPlatform): void {
   (globalThis as PlatformHolder)[PLATFORM_KEY] = platform
 }
 
-/** The installed platform; throws before `configureClient`. */
 export function clientPlatform(): ClientPlatform {
   const platform = (globalThis as PlatformHolder)[PLATFORM_KEY]
   if (!platform) throw new Error("The data layer is not set up: call configureClient(platform) before the first request")
@@ -57,7 +52,6 @@ export function getApiBase(): string {
   return clientPlatform().apiBase()
 }
 
-/** Tell the platform about a message received over one of the layer's streams. */
 export function reportStreamMessage(data: string | ArrayBuffer, type?: string): void {
   clientPlatform().onStreamMessage?.(data, type)
 }
@@ -87,7 +81,7 @@ export function onForeground(listener: () => void): () => void {
   return clientPlatform().onForeground?.(listener) ?? NO_SIGNAL
 }
 
-/** Whether the app is out of sight; never when the platform cannot tell. */
+/** Whether the app is out of sight; false when the platform cannot tell. */
 export function isHidden(): boolean {
   return clientPlatform().isHidden?.() ?? false
 }

@@ -1,11 +1,5 @@
-// Conformance suite: the tool server kit end to end through an engine. A session started with `runRole` from a role
-// whose `serverTools` names one of a tool server's two tools lists exactly that tool, its call reaches the tool with
-// the session's id and the role's name, the other tool is refused without running, and a wake from the tool becomes a
-// `context_injected` item of the session (a `user` item where the harness cannot inject context).
-// - Runs only when the subject has both scenarios `listServerTools` and `callServerTool`; the wake tests are gated by
-//   the capability the server wakes through: `injectContext` where the harness declares it, else a `steer` send
-// - Asserts nothing harness-specific: a tool call's name differs per harness (`mcp__<server>__<tool>` on Pi)
-// Uses the `Engine` contract, `runRole` and `harness-bridge/tools` only; this is the one suite that loads the MCP SDK.
+// Conformance suite of the tool server kit through an engine: a role's session gets the tools the role names, their
+// calls reach the server, and a tool can wake the session.
 import { afterAll, beforeAll, describe, expect, test } from "bun:test";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -22,7 +16,7 @@ import {
 import { createToolServer, type Tool, type ToolContext, type ToolServer } from "harness-bridge/tools";
 
 import {
-  transcriptWhen,
+  transcriptOf,
   useEngine,
   useHarnessCapabilities,
   type ConformanceScenarios,
@@ -40,7 +34,6 @@ type ToolScenarios = {
   callServerTool(server: string, tool: string, input: { [key: string]: Json }): string;
 };
 
-/** What a tool saw of one call. */
 type ReceivedCall = { tool: string; session: SessionId; role: string; input: { [key: string]: Json } };
 
 type GrantedInput = { marker: string; wake?: string };
@@ -66,7 +59,6 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       await server?.close();
     });
 
-    /** A session started by `runRole` whose first turn lists the server's tools; answers the listed names. */
     const startSession = async (): Promise<{ session: SessionId; listedTools: Json }> => {
       const run = await runRole(engine(), toolUserRole(subject), {
         workspace: await subject.workspace(),
@@ -121,7 +113,6 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
       expect(results.map((result) => result.isError)).toEqual([true]);
     }, TURN_TIMEOUT_MS);
 
-    /** Calls the granted tool with a wake line; answers the line once its item arrived and every turn has ended. */
     const wakeFromTool = async (session: SessionId, isWakeItem: (item: TranscriptItem, line: string) => boolean) => {
       const line = uniqueMarker("wake-line");
       const events = engine().events({ session })[Symbol.asyncIterator]();
@@ -140,7 +131,7 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
 
       const line = await wakeFromTool(session, isInjectionOf);
 
-      const items = await transcriptWhen(engine(), session, (all) => all.some((item) => isInjectionOf(item, line)));
+      const items = await transcriptOf(engine(), session);
       expect(items.filter((item) => isInjectionOf(item, line))).toMatchObject([
         { summary: line, outcome: "info", source: { kind: "toolServer", server: SERVER_NAME }, react: true },
       ]);
@@ -154,7 +145,7 @@ export function registerToolServerSuite(subject: ConformanceSubject): void {
 
       const line = await wakeFromTool(session, isUserItemOf);
 
-      const items = await transcriptWhen(engine(), session, (all) => all.some((item) => isUserItemOf(item, line)));
+      const items = await transcriptOf(engine(), session);
       expect(items.filter((item) => isUserItemOf(item, line))).not.toEqual([]);
     }, TURN_TIMEOUT_MS);
   });
@@ -167,7 +158,6 @@ function hasToolScenarios(scenarios: ConformanceScenarios): scenarios is Conform
 type ToolResultItem = Extract<TranscriptItem, { type: "tool_result" }>;
 type UserItem = Extract<TranscriptItem, { type: "user" }>;
 
-/** A role that may use only the granted tool of the suite's server. */
 function toolUserRole(subject: ConformanceSubject): Role<string> {
   return {
     name: ROLE_NAME,
@@ -185,7 +175,6 @@ function toolUserRole(subject: ConformanceSubject): Role<string> {
   };
 }
 
-/** Records the call and wakes the session with `input.wake` when given. */
 function grantedTool(receivedCalls: ReceivedCall[]): Tool {
   return {
     name: GRANTED_TOOL,

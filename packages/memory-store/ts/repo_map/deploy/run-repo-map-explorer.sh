@@ -1,10 +1,6 @@
 #!/usr/bin/env bash
-# Runs the repo-map explorer for repo-map-explorer.service with the given options, plus the tailnet host it answers.
-#
-# - The host is REPO_MAP_ALLOW_HOST when set and not empty, else `<name>.<tailnet>` of the machine file
-# - Without either the explorer answers loopback names only
-# - A refused machine file ends the start with its message
-# - Runs cli.ts with bun directly: an installed repo-map wrapper may add a --host of its own
+# Runs the repo-map explorer with the given options. It also answers REPO_MAP_ALLOW_HOST, else `<name>.<tailnet>` of
+# the machine file; without either, loopback names only.
 set -euo pipefail
 
 script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -17,4 +13,5 @@ if [[ -z $allowed_host ]]; then
     allowed_host="${tailnet:+$machine_name.$tailnet}"
 fi
 
+# bun on cli.ts: an installed repo-map wrapper may add a --host of its own
 exec bun "$script_dir/../cli.ts" "$@" ${allowed_host:+--allow-host "$allowed_host"}

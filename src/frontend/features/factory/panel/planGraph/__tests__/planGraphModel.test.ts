@@ -1,4 +1,3 @@
-// The plan graph's model over a `work` of the contract's shape: visibility, folding, chains, relations and links.
 import { describe, expect, it } from "vitest"
 import type { WorkGraph, WorkLink, WorkNode } from "agent-factory/answers"
 import type { BrainstormGraphNode } from "@/lib/domain/brainstorm"

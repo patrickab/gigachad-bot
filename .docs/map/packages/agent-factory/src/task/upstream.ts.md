@@ -15,6 +15,7 @@ A target branch and its upstream, which other hosts land on too: first come, fir
 - [`packages/agent-factory/src/pool/borrowed-folder.ts`](../pool/borrowed-folder.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](after-merge.ts.md)
 - [`packages/agent-factory/src/task/gates.ts`](gates.ts.md)
+- [`packages/agent-factory/src/task/merge.ts`](merge.ts.md)
 - [`packages/agent-factory/src/task/prepare-branch.ts`](prepare-branch.ts.md)
 
 ## Imported by
@@ -28,17 +29,17 @@ A target branch and its upstream, which other hosts land on too: first come, fir
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`bringUpstreamIn`](#interface-bringUpstreamIn) | function | ×2 | ×2 | Fetches the upstream of `branch` and brings it into the local branch. Without an upstream or with `push: false` it does… | `packages/agent-factory/src/task/upstream.ts:87-113` |
-| [`gatesOnMerge`](#interface-gatesOnMerge) | function | ×2 | ×2 | The check that runs `gates` on the merge, in a borrowed folder; the merge they refused last is refused again without a… | `packages/agent-factory/src/task/upstream.ts:55-81` |
-| [`refreshTarget`](#interface-refreshTarget) | function | ×2 | ×2 | `MergeInput.refreshTarget` for a landing on `branch`: only fast-forwards it. A problem is logged only, the landing goes… | `packages/agent-factory/src/task/upstream.ts:126-131` |
-| [`Upstream`](#interface-Upstream) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/upstream.ts:27-33` |
-| [`upstreamOf`](#interface-upstreamOf) | function | ×1 | ×2 | The upstream of `branch` in `repo`, null when it tracks none. | `packages/agent-factory/src/task/upstream.ts:36-40` |
-| [`BroughtIn`](#interface-BroughtIn) | interface | ×0 | ×0 | Where the local branch stands afterwards. | `packages/agent-factory/src/task/upstream.ts:43-49` |
-| [`MergeCheck`](#interface-MergeCheck) | type | ×0 | ×0 | Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null. | `packages/agent-factory/src/task/upstream.ts:52` |
+| [`bringUpstreamIn`](#interface-bringUpstreamIn) | function | ×2 | ×2 | Fetches the upstream of `branch` and brings it into the local branch. Without an upstream or with `push: false` it does… | `packages/agent-factory/src/task/upstream.ts:93-119` |
+| [`gatesOnMerge`](#interface-gatesOnMerge) | function | ×2 | ×2 | The check that runs the gates of `required` on the merge, in a borrowed folder: a change's measured against the… | `packages/agent-factory/src/task/upstream.ts:59-87` |
+| [`refreshTarget`](#interface-refreshTarget) | function | ×2 | ×2 | `MergeInput.refreshTarget` for a landing on `branch`: only fast-forwards it. A problem is logged only, the landing goes… | `packages/agent-factory/src/task/upstream.ts:132-137` |
+| [`Upstream`](#interface-Upstream) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/upstream.ts:28-34` |
+| [`upstreamOf`](#interface-upstreamOf) | function | ×1 | ×2 | The upstream of `branch` in `repo`, null when it tracks none. | `packages/agent-factory/src/task/upstream.ts:37-41` |
+| [`BroughtIn`](#interface-BroughtIn) | interface | ×0 | ×0 | Where the local branch stands afterwards. | `packages/agent-factory/src/task/upstream.ts:44-50` |
+| [`MergeCheck`](#interface-MergeCheck) | type | ×0 | ×0 | Judges `commit`, the merge of a branch with its upstream's `theirs`: why the branch must not move to it, else null. | `packages/agent-factory/src/task/upstream.ts:53` |
 
 <a id="interface-bringUpstreamIn"></a>
 
-**`bringUpstreamIn`** · `packages/agent-factory/src/task/upstream.ts:87-113` · function · ×2 files · ×2 uses
+**`bringUpstreamIn`** · `packages/agent-factory/src/task/upstream.ts:93-119` · function · ×2 files · ×2 uses
 
 ```ts
 export async function bringUpstreamIn(repo: string, branch: string, config: FactoryConfig, check: MergeCheck): Promise<BroughtIn>
@@ -49,17 +50,18 @@ Fetches the upstream of `branch` and brings it into the local branch. Without an
 
 <a id="interface-gatesOnMerge"></a>
 
-**`gatesOnMerge`** · `packages/agent-factory/src/task/upstream.ts:55-81` · function · ×2 files · ×2 uses
+**`gatesOnMerge`** · `packages/agent-factory/src/task/upstream.ts:59-87` · function · ×2 files · ×2 uses
 
 ```ts
-export function gatesOnMerge(repo: string, config: FactoryConfig, gates: string[][] = blockingGates(config)): MergeCheck
+export function gatesOnMerge(repo: string, config: FactoryConfig, required: GateRequirement): MergeCheck
 ```
 
-The check that runs `gates` on the merge, in a borrowed folder; the merge they refused last is refused again without a run.
+The check that runs the gates of `required` on the merge, in a borrowed folder: a change's measured against the upstream's
+side, a full suite without a base. The merge they refused last is refused again without a run.
 
 <a id="interface-refreshTarget"></a>
 
-**`refreshTarget`** · `packages/agent-factory/src/task/upstream.ts:126-131` · function · ×2 files · ×2 uses
+**`refreshTarget`** · `packages/agent-factory/src/task/upstream.ts:132-137` · function · ×2 files · ×2 uses
 
 ```ts
 export function refreshTarget(repo: string, branch: string, config: FactoryConfig, log: (text: string) => void = console.error): () => Promise<void>
@@ -70,7 +72,7 @@ with the local branch.
 
 <a id="interface-Upstream"></a>
 
-**`Upstream`** · `packages/agent-factory/src/task/upstream.ts:27-33` · interface · ×1 files · ×1 uses
+**`Upstream`** · `packages/agent-factory/src/task/upstream.ts:28-34` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface Upstream
@@ -78,7 +80,7 @@ export interface Upstream
 
 <a id="interface-upstreamOf"></a>
 
-**`upstreamOf`** · `packages/agent-factory/src/task/upstream.ts:36-40` · function · ×1 files · ×2 uses
+**`upstreamOf`** · `packages/agent-factory/src/task/upstream.ts:37-41` · function · ×1 files · ×2 uses
 
 ```ts
 export async function upstreamOf(repo: string, branch: string): Promise<Upstream | null>
@@ -88,7 +90,7 @@ The upstream of `branch` in `repo`, null when it tracks none.
 
 <a id="interface-BroughtIn"></a>
 
-**`BroughtIn`** · `packages/agent-factory/src/task/upstream.ts:43-49` · interface · ×0 files · ×0 uses
+**`BroughtIn`** · `packages/agent-factory/src/task/upstream.ts:44-50` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface BroughtIn
@@ -98,7 +100,7 @@ Where the local branch stands afterwards.
 
 <a id="interface-MergeCheck"></a>
 
-**`MergeCheck`** · `packages/agent-factory/src/task/upstream.ts:52` · type · ×0 files · ×0 uses
+**`MergeCheck`** · `packages/agent-factory/src/task/upstream.ts:53` · type · ×0 files · ×0 uses
 
 ```ts
 export type MergeCheck

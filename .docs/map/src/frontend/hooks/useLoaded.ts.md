@@ -34,6 +34,7 @@ Facts:
 - [`src/frontend/features/editor/pdf/AnnotatedPdfViewer.tsx`](../features/editor/pdf/AnnotatedPdfViewer.tsx.md)
 - [`src/frontend/features/factory/ChangelogView.tsx`](../features/factory/ChangelogView.tsx.md)
 - [`src/frontend/features/factory/panel/FactoryDocs.tsx`](../features/factory/panel/FactoryDocs.tsx.md)
+- [`src/frontend/features/factory/panel/WaveAnalytics.tsx`](../features/factory/panel/WaveAnalytics.tsx.md)
 - [`src/frontend/features/factory/panel/setup/FactorySetupForm.tsx`](../features/factory/panel/setup/FactorySetupForm.tsx.md)
 - [`src/frontend/features/latex/present/PresenterView.tsx`](../features/latex/present/PresenterView.tsx.md)
 - [`src/frontend/features/latex/present/slideEmbeds.ts`](../features/latex/present/slideEmbeds.ts.md)
@@ -47,27 +48,26 @@ Facts:
 - [`src/frontend/features/pi/PiTab.tsx`](../features/pi/PiTab.tsx.md)
 - [`src/frontend/features/pi/RepoWiki.tsx`](../features/pi/RepoWiki.tsx.md)
 - [`src/frontend/features/pi/ThreadPlot.tsx`](../features/pi/ThreadPlot.tsx.md)
-- [`src/frontend/features/pi/ThreadView.tsx`](../features/pi/ThreadView.tsx.md)
 - [`src/frontend/features/pi/WorktreeNote.tsx`](../features/pi/WorktreeNote.tsx.md)
 - [`src/frontend/features/pi/useSkillCommands.ts`](../features/pi/useSkillCommands.ts.md)
 - [`src/frontend/features/sharing/useSharedResource.ts`](../features/sharing/useSharedResource.ts.md)
 - [`src/frontend/features/threads/useThread.ts`](../features/threads/useThread.ts.md)
 - [`src/frontend/features/threads/useThreadBranches.ts`](../features/threads/useThreadBranches.ts.md)
+- [`src/frontend/features/threads/useThreadCommands.ts`](../features/threads/useThreadCommands.ts.md)
 - [`src/frontend/features/workbench/FileChat.tsx`](../features/workbench/FileChat.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useLoaded`](#interface-useLoaded) | function | ×30 | ×32 | What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and… | `src/frontend/hooks/useLoaded.ts:8-14` |
+| [`useLoaded`](#interface-useLoaded) | function | ×31 | ×35 | What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable. | `src/frontend/hooks/useLoaded.ts:25-37` |
 
 <a id="interface-useLoaded"></a>
 
-**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:8-14` · function · ×30 files · ×32 uses
+**`useLoaded`** · `src/frontend/hooks/useLoaded.ts:25-37` · function · ×31 files · ×35 uses
 
 ```ts
-export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): { value: T | undefined; error: unknown }
+export function useLoaded<K, T>(key: K | null, load: (key: K) => Promise<T>): LoadedValue<T>
 ```
 
-What `load(key)` resolved for the current `key` and `load`. `value` is undefined while it loads, after it failed and for a null key.
- `error` is the failure of the current read, else null. A result for an earlier key or load is dropped. Pass a stable `load`.
+What `load(key)` resolves to, read again when `key` or `load` changes. `load` must be stable.

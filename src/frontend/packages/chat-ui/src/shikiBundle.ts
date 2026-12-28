@@ -1,9 +1,4 @@
-/**
- * Shiki's core, the theme and the table of grammars code blocks can use: the chunk `syntaxHighlighting` loads on the first highlight.
- *
- * - Import it only dynamically: it stays out of the page bundle
- * - Each grammar is a chunk of its own, loaded by its `load` when a code block needs it
- */
+// Shiki's core, the theme and the grammars code blocks can use. Import it only dynamically: it stays out of the page bundle.
 import type { LanguageRegistration } from "shiki/core"
 export { createHighlighterCore, hastToHtml } from "shiki/core"
 export { createJavaScriptRegexEngine } from "shiki/engine/javascript"
@@ -12,19 +7,17 @@ import { schemeTheme } from "./schemeTheme.ts"
 export const themes = [schemeTheme]
 
 export interface GrammarSource {
-  /** The fence languages the grammar colours. The first is the name Shiki registers it under. */
+  /** Fence languages the grammar colours. The first is its Shiki name. */
   names: [string, ...string[]]
   load: () => Promise<{ default: LanguageRegistration[] }>
 }
 
-/**
- * Shiki ships no LikeC4 grammar: this is the VS Code extension's TextMate grammar,
- * vendored unchanged from likec4/likec4@v1.59.4 packages/vscode (MIT, (c) Denis Davydkov),
- * pinned to the LikeC4 version gigachad-bot's src/c4 parses with. The import attribute lets Node load it from the package.
- */
+// Shiki ships no LikeC4 grammar. This one is vendored unchanged from likec4/likec4@v1.59.4 packages/vscode (MIT, (c) Denis Davydkov),
+// the version `src/c4` parses with
 async function loadLikeC4() {
+  // Node loads JSON only with the import attribute
   const { default: grammar } = await import("./grammars/likec4.tmLanguage.json", { with: { type: "json" } })
-  // SAFETY: a TextMate grammar as JSON, the shape Shiki registers; the JSON import types `patterns` too loosely for `LanguageRegistration`
+  // The JSON import types `patterns` too loosely for `LanguageRegistration`
   return { default: [grammar as unknown as LanguageRegistration] }
 }
 

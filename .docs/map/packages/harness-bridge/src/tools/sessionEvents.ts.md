@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SessionEvents`](#interface-SessionEvents) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/sessionEvents.ts:23-83` |
-| [`SessionEvent`](#interface-SessionEvent) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/sessionEvents.ts:14-16` |
+| [`SessionEvents`](#interface-SessionEvents) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/sessionEvents.ts:18-78` |
+| [`SessionEvent`](#interface-SessionEvent) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/sessionEvents.ts:9-11` |
 
 <a id="interface-SessionEvents"></a>
 
-**`SessionEvents`** · `packages/harness-bridge/src/tools/sessionEvents.ts:23-83` · class · ×1 files · ×1 uses
+**`SessionEvents`** · `packages/harness-bridge/src/tools/sessionEvents.ts:18-78` · class · ×1 files · ×1 uses
 
 ```ts
 export class SessionEvents
@@ -53,7 +53,7 @@ export class SessionEvents
 
 <a id="interface-SessionEvent"></a>
 
-**`SessionEvent`** · `packages/harness-bridge/src/tools/sessionEvents.ts:14-16` · type · ×0 files · ×0 uses
+**`SessionEvent`** · `packages/harness-bridge/src/tools/sessionEvents.ts:9-11` · type · ×0 files · ×0 uses
 
 ```ts
 export type SessionEvent

@@ -54,48 +54,44 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. | `genai-host/src/engine/threadSetup.ts:270-286` |
-| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 | The config version each thread last applied. | `genai-host/src/engine/threadSetup.ts:91-95` |
-| [`ThreadRecords`](#interface-ThreadRecords) | type | ×1 | ×1 | The backend's thread records (contract thread-config, internal routes). | `genai-host/src/engine/threadSetup.ts:53-60` |
-| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:108-111` |
-| [`backendThreadRecords`](#interface-backendThreadRecords) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:62-88` |
-| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:121-148` |
-| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask of the engine in place of `thinking` for a thread on `modelId` under the preview model pin. | `genai-host/src/engine/threadSetup.ts:253-267` |
-| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/threadSetup.ts:97-106` |
+| [`configVersionStore`](#interface-configVersionStore) | function | ×2 | ×2 | The config version each thread last applied, forgotten on restart without `statePath`. | `genai-host/src/engine/threadSetup.ts:230-246` |
+| [`ConfigVersions`](#interface-ConfigVersions) | type | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:56-60` |
+| [`ThreadRecords`](#interface-ThreadRecords) | type | ×1 | ×2 |  | `genai-host/src/engine/threadSetup.ts:21-26` |
+| [`ThreadSetup`](#interface-ThreadSetup) | type | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:72-75` |
+| [`backendThreadRecords`](#interface-backendThreadRecords) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:28-54` |
+| [`createThreadSetup`](#interface-createThreadSetup) | function | ×1 | ×1 |  | `genai-host/src/engine/threadSetup.ts:83-110` |
+| [`runnableThinking`](#interface-runnableThinking) | function | ×1 | ×1 | The thinking level to ask for in place of `thinking` under the preview model pin: the nearest one `modelId` has, the… | `genai-host/src/engine/threadSetup.ts:213-227` |
+| [`ThreadSetupOptions`](#interface-ThreadSetupOptions) | type | ×0 | ×0 |  | `genai-host/src/engine/threadSetup.ts:62-70` |
 
 <a id="interface-configVersionStore"></a>
 
-**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:270-286` · function · ×2 files · ×2 uses
+**`configVersionStore`** · `genai-host/src/engine/threadSetup.ts:230-246` · function · ×2 files · ×2 uses
 
 ```ts
 export function configVersionStore(statePath?: string): ConfigVersions
 ```
 
-Versions kept in `statePath`, read on first use and written whole after each change; in memory without one.
+The config version each thread last applied, forgotten on restart without `statePath`.
 
 <a id="interface-ConfigVersions"></a>
 
-**`ConfigVersions`** · `genai-host/src/engine/threadSetup.ts:91-95` · type · ×1 files · ×1 uses
+**`ConfigVersions`** · `genai-host/src/engine/threadSetup.ts:56-60` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConfigVersions
 ```
 
-The config version each thread last applied.
-
 <a id="interface-ThreadRecords"></a>
 
-**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:53-60` · type · ×1 files · ×1 uses
+**`ThreadRecords`** · `genai-host/src/engine/threadSetup.ts:21-26` · type · ×1 files · ×2 uses
 
 ```ts
 export type ThreadRecords
 ```
 
-The backend's thread records (contract thread-config, internal routes).
-
 <a id="interface-ThreadSetup"></a>
 
-**`ThreadSetup`** · `genai-host/src/engine/threadSetup.ts:108-111` · type · ×1 files · ×1 uses
+**`ThreadSetup`** · `genai-host/src/engine/threadSetup.ts:72-75` · type · ×1 files · ×1 uses
 
 ```ts
 export type ThreadSetup
@@ -103,7 +99,7 @@ export type ThreadSetup
 
 <a id="interface-backendThreadRecords"></a>
 
-**`backendThreadRecords`** · `genai-host/src/engine/threadSetup.ts:62-88` · function · ×1 files · ×1 uses
+**`backendThreadRecords`** · `genai-host/src/engine/threadSetup.ts:28-54` · function · ×1 files · ×1 uses
 
 ```ts
 export function backendThreadRecords(requestBackend: BackendRequest): ThreadRecords
@@ -111,7 +107,7 @@ export function backendThreadRecords(requestBackend: BackendRequest): ThreadReco
 
 <a id="interface-createThreadSetup"></a>
 
-**`createThreadSetup`** · `genai-host/src/engine/threadSetup.ts:121-148` · function · ×1 files · ×1 uses
+**`createThreadSetup`** · `genai-host/src/engine/threadSetup.ts:83-110` · function · ×1 files · ×1 uses
 
 ```ts
 export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
@@ -119,7 +115,7 @@ export function createThreadSetup(options: ThreadSetupOptions): ThreadSetup
 
 <a id="interface-runnableThinking"></a>
 
-**`runnableThinking`** · `genai-host/src/engine/threadSetup.ts:253-267` · function · ×1 files · ×1 uses
+**`runnableThinking`** · `genai-host/src/engine/threadSetup.ts:213-227` · function · ×1 files · ×1 uses
 
 ```ts
 export async function runnableThinking(
@@ -129,14 +125,12 @@ export async function runnableThinking(
 ): Promise<ThinkingLevel | undefined>
 ```
 
-The thinking level to ask of the engine in place of `thinking` for a thread on `modelId` under the preview model pin.
-
-- A level the model lacks becomes its nearest one, the lower of two equally near; undefined when it has none
-- For a model or level the engine does not know, `thinking` stays: the engine judges it
+The thinking level to ask for in place of `thinking` under the preview model pin: the nearest one `modelId` has,
+the lower of two equally near, undefined when it has none. Unchanged for a model or level the engine does not know.
 
 <a id="interface-ThreadSetupOptions"></a>
 
-**`ThreadSetupOptions`** · `genai-host/src/engine/threadSetup.ts:97-106` · type · ×0 files · ×0 uses
+**`ThreadSetupOptions`** · `genai-host/src/engine/threadSetup.ts:62-70` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadSetupOptions

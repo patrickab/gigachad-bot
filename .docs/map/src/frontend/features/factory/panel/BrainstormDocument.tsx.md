@@ -51,22 +51,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat beside the document: who gets its comments, and how a question about it is answered. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` |
-| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-304` |
+| [`PlanDiscussion`](#interface-PlanDiscussion) | interface | ×2 | ×3 | The chat a document is discussed with. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` |
+| [`BrainstormDocument`](#interface-BrainstormDocument) | function | ×1 | ×1 | The document of an idea or plan; `actions` and `refusal` belong to its card. | `src/frontend/features/factory/panel/BrainstormDocument.tsx:213-292` |
 
 <a id="interface-PlanDiscussion"></a>
 
-**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:39-43` · interface · ×2 files · ×3 uses
+**`PlanDiscussion`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:29-33` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface PlanDiscussion
 ```
 
-The chat beside the document: who gets its comments, and how a question about it is answered.
+The chat a document is discussed with.
 
 <a id="interface-BrainstormDocument"></a>
 
-**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:226-304` · function · ×1 files · ×1 uses
+**`BrainstormDocument`** · `src/frontend/features/factory/panel/BrainstormDocument.tsx:213-292` · function · ×1 files · ×1 uses
 
 ```tsx
 export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDismissRefusal, actions, belowHeader, discussion = null, isShown = true }: {
@@ -84,4 +84,4 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
 })
 ```
 
-The document of an idea or plan on tab `tab`; `actions` and `refusal` belong to its card.
+The document of an idea or plan; `actions` and `refusal` belong to its card.

@@ -1,15 +1,6 @@
 /**
- * The viewer's static copy: `exportViewer` of the contract repo-map-viewer writes the page, its assets and the documents to a directory.
- *
- * - A fixed layout: index.html, client.js, styles.css, vendor/<name> per asset, graph.js; nothing else in the directory is touched
- * - File names come only from that layout and the assets' vendor names, never from a repository's name
- * - graph.js is one classic-script statement setting `window.REPO_MAP_STATIC` to a StaticDocument, so the copy opens
- *   from file:// without fetch
- * - Without a repository: the whole listing and a graph per available repository; with a name: that entry and its graph.
- *   Each repository with a graph also has the page of every node and its search index (contract explorer-api)
- * - Every document is read before anything is written: a failing read or an unknown name leaves the directory as it was
- * - Takes the assets as a value and the documents from graph.ts; never imports the page, the client or the loader
- * - Adapted from OpenWiki (src/visualize/static-export.ts), MIT, licence text in ts/visualize/vendor/LICENSE.openwiki.txt
+ * Writes the viewer's static copy: the page with the maps of one or all repositories embedded, which opens from disk.
+ * Adapted from OpenWiki's src/visualize/static-export.ts (MIT; licence text in vendor/LICENSE.openwiki.txt).
  */
 import { mkdir, writeFile } from "node:fs/promises";
 import { join } from "node:path";
@@ -18,9 +9,9 @@ import { findAvailableRepository, readKnownRepositoryDocuments, type RepositoryD
 import type { StaticDocument, ViewerAssets } from "./types.ts";
 
 export interface ViewerExport {
-  /** The one repository to export, by name; null: the start page and every available repository. */
+  /** Null exports every available repository, and the page opens on the list. */
   repository: string | null;
-  /** Created when missing; the files of the layout are overwritten, nothing else in it is touched. */
+  /** Created when missing; files of the copy are overwritten, others stay. */
   outputDir: string;
   assets: ViewerAssets;
   /** The memory-store root; default memory-store's. */
@@ -33,7 +24,7 @@ function staticScript(document: StaticDocument): string {
   return `window.REPO_MAP_STATIC = ${JSON.stringify(document)};\n`;
 }
 
-/** The copy's files: relative path to content. */
+/** Contents by relative path. */
 function exportFiles(assets: ViewerAssets, document: StaticDocument): Map<string, string> {
   const files = new Map<string, string>([
     ["index.html", assets.staticPage],
@@ -45,14 +36,12 @@ function exportFiles(assets: ViewerAssets, document: StaticDocument): Map<string
   return files;
 }
 
-/** The exported repositories' listing, graphs, pages and search indexes of this moment. */
 async function readStaticDocument(repository: string | null, root: string | undefined): Promise<StaticDocument> {
   const knownRepositories = await listRepositories({ root });
   const exportedRepositories: KnownRepository[] =
     repository === null ? knownRepositories : [findAvailableRepository(knownRepositories, repository)];
   const availableRepositories = exportedRepositories.filter((known) => known.isAvailable);
   const documents = await Promise.all(availableRepositories.map((known) => readKnownRepositoryDocuments(known, root)));
-  // A repository's documents carry its name as graph.repository
   const byName = <Value>(pick: (repositoryDocuments: RepositoryDocuments) => Value): Record<string, Value> =>
     Object.fromEntries(documents.map((repositoryDocuments) => [repositoryDocuments.graph.repository, pick(repositoryDocuments)]));
   return {
@@ -64,7 +53,7 @@ async function readStaticDocument(repository: string | null, root: string | unde
   };
 }
 
-/** Write the static copy of the repositories' documents of this moment to `outputDir`. */
+/** An unknown repository or a failing read rejects before anything is written. */
 export async function exportViewer(viewerExport: ViewerExport): Promise<void> {
   const { repository, outputDir, assets, root } = viewerExport;
   const document = await readStaticDocument(repository, root);

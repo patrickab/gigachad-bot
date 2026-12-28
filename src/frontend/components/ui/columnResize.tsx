@@ -1,5 +1,4 @@
-// Width the user drags by a box's side edges, kept in localStorage: the chat column's, shared by chats, agent sessions and diffs.
-// - The drag captures the pointer on the strip (`lib/pointer.ts`): a release over an embedded page would otherwise be lost
+// Lets the user drag the width of a centered box, such as the chat column, by its side edges and remembers it on this device.
 "use client"
 
 import { useCallback, useEffect, useRef, type PointerEvent as ReactPointerEvent } from "react"
@@ -7,27 +6,20 @@ import { useStoredString } from "@/hooks/useStoredString"
 import { capturePointerDrag } from "@/lib/pointer"
 import { DEVICE_SETTINGS } from "@/lib/settings/deviceSettings"
 
-/** Default chat column width, also the narrowest a dragged column gets. */
+/** Default width of the chat column, also its narrowest. */
 export const CHAT_COLUMN_MAX_PX = 960
 
 export type ResizeStart = (e: ReactPointerEvent<HTMLElement>, side: "left" | "right") => void
 
-/** A centered box whose width the user drags, kept in localStorage. */
 export interface ResizableWidth {
   storageKey: string
-  /** CSS selector of the box, found from a drag strip with `closest`. Its parent element bounds the width. */
+  /** CSS selector of the box, which holds its drag strips. Its parent element bounds the width. */
   boxSelector: string
   defaultPx: number
   minPx: number
 }
 
-/**
- * The width the user dragged for `box`, kept in `localStorage` under `box.storageKey`.
- *
- * - `width` is `defaultPx` until an edge is dragged, or when the stored value is below `minPx`
- * - `startResize` goes on an edge's `onPointerDown`: both sides move equally, within `minPx` and the box's parent width
- * - The box is the closest `boxSelector` of the dragged edge
- */
+/** The width the user dragged for `box`, else its default. `startResize` goes on an edge's `onPointerDown`; both sides move equally. */
 export function useResizableWidth(box: ResizableWidth): { width: number; startResize: ResizeStart } {
   const { storageKey, boxSelector, defaultPx, minPx } = box
   const [stored, store] = useStoredString(storageKey)
@@ -63,12 +55,12 @@ const CHAT_COLUMN: ResizableWidth = {
   minPx: CHAT_COLUMN_MAX_PX,
 }
 
-/** The chat column width, shared by every chat and Pi session: the `[data-chat-column]` box, never narrower than its default. */
+/** The width shared by every `[data-chat-column]` box. */
 export function useColumnWidth(): { width: number; startResize: ResizeStart } {
   return useResizableWidth(CHAT_COLUMN)
 }
 
-/** Drag strips on a card's side edges, lit on hover like the sidebars' (`SidePanel`); the card's wrapper must be `relative`. */
+/** Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. */
 export function ResizeEdges({ onResizeStart }: { onResizeStart?: ResizeStart }) {
   if (!onResizeStart) return null
   return (["left", "right"] as const).map((side) => (

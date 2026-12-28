@@ -50,17 +50,18 @@ The list of named operations, defined in `operation.ts`, comes from the diagram 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Operation`](ops/operation.ts.md#interface-Operation) | type | ×1 | ×1 |  | `src/c4/ops/operation.ts:7-24` |
-| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×9 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:44` |
-| [`applyOperations`](ops/apply.ts.md#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing. `home` is the file new top-level elements are written into (the window's… | `src/c4/ops/apply.ts:83-99` |
+| [`Operation`](ops/operation.ts.md#interface-Operation) | type | ×1 | ×2 |  | `src/c4/ops/operation.ts:7-24` |
+| [`OperationError`](ops/operation.ts.md#interface-OperationError) | class | ×1 | ×10 | A request the current model cannot honour; the message is shown to the user. | `src/c4/ops/operation.ts:43` |
+| [`applyOperations`](ops/apply.ts.md#interface-applyOperations) | function | ×1 | ×1 | Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into. | `src/c4/ops/apply.ts:78-94` |
+| [`isOperationName`](ops/plan.ts.md#interface-isOperationName) | constant | ×1 | ×1 |  | `src/c4/ops/plan.ts:39` |
 
-**`Operation`** · `src/c4/ops/operation.ts:7-24` · type · ×1 files · ×1 uses
+**`Operation`** · `src/c4/ops/operation.ts:7-24` · type · ×1 files · ×2 uses
 
 ```ts
 export type Operation
 ```
 
-**`OperationError`** · `src/c4/ops/operation.ts:44` · class · ×1 files · ×9 uses
+**`OperationError`** · `src/c4/ops/operation.ts:43` · class · ×1 files · ×10 uses
 
 ```ts
 export class OperationError extends Error
@@ -68,13 +69,16 @@ export class OperationError extends Error
 
 A request the current model cannot honour; the message is shown to the user.
 
-**`applyOperations`** · `src/c4/ops/apply.ts:83-99` · function · ×1 files · ×1 uses
+**`applyOperations`** · `src/c4/ops/apply.ts:78-94` · function · ×1 files · ×1 uses
 
 ```ts
-export async function applyOperations(sources: Sources, pins: Pins, operations: Operation[], home: string | null): Promise<ApplyResult>
+export async function applyOperations(sources: Sources, layouts: SavedLayouts, operations: Operation[], home: string | null): Promise<ApplyResult>
 ```
 
-Applies `operations` in order, all or nothing. `home` is the file new
-top-level elements are written into (the window's file). Saved positions
-(`pins`) follow renames, take `layout` operations, and come back as the
-snapshot files of every pinned view.
+Applies `operations` in order, all or nothing; `home` is the file new top-level elements go into.
+
+**`isOperationName`** · `src/c4/ops/plan.ts:39` · constant · ×1 files · ×1 uses
+
+```ts
+export const isOperationName
+```

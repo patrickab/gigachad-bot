@@ -1,8 +1,6 @@
-// The page zoom the app's keys and Ctrl+wheel ask for (contract explorer-app, "Keys the app owns").
-// - Copied from gigachad-bot's desktop platform (zoomForKey, installZoom): 10% steps, range 0.5-3, default 1.25
-//   because WebKitGTK renders at the desktop's scale only, so the default is a step larger for readable text
-// - Pure: shell.ts applies the result through the app, which stores it as plain text (src/main.rs)
+// The page zoom that a key press, a Ctrl+wheel step or a stored text asks for.
 
+// WebKitGTK renders at the desktop's scale only: a larger default keeps text readable
 export const DEFAULT_ZOOM = 1.25;
 const ZOOM_STEP = 0.1;
 const ZOOM_RANGE = [0.5, 3] as const;
@@ -15,13 +13,13 @@ const ZOOM_RESET_CODES = ["Digit0", "Numpad0"];
 type ZoomKeyEvent = Pick<KeyboardEvent, "ctrlKey" | "metaKey" | "altKey" | "key"> & { code?: string };
 type ZoomWheelEvent = Pick<WheelEvent, "ctrlKey" | "deltaY">;
 
-/** `level` within the zoom range, rounded to whole percent. */
+/** `level` moved into the zoom range and rounded to whole percent. */
 function clampZoom(level: number): number {
   const clamped = Math.min(ZOOM_RANGE[1], Math.max(ZOOM_RANGE[0], level));
   return Math.round(clamped * 100) / 100;
 }
 
-/** The zoom a stored text names, the default when there is none or it is no number within the range. */
+/** The zoom a stored text names, the default when it names none within the range. */
 export function zoomFromStored(stored: string | null): number {
   const level = Number(stored);
   const isWithinRange = stored !== null && level >= ZOOM_RANGE[0] && level <= ZOOM_RANGE[1];
