@@ -4,22 +4,22 @@
  */
 import { describe, expect, test } from "bun:test";
 import type { AgentType, CoderFigures, SessionFigures, WaveTableRow } from "../answers.ts";
-import { recordRunFact, type LaunchFact, type RunFacts, type RuntimeSpan } from "../base/run-facts.ts";
+import { recordRunFact, type RuntimeSpan } from "../base/run-facts.ts";
 import { callAction } from "../core.ts";
 import { recordWaveKept } from "../wave/wave-kept.ts";
 import { appendWaveEvent, readWave } from "../wave/wave-store.ts";
 import { useWaveFixture, WAVE, waveRepo } from "../wave/wave-test-kit.ts";
 import { contextOf, overheadOf, parallelismOf, toolInputOf, waitingOf } from "./insights-roles.ts";
 import { errorsOf } from "./insights-errors.ts";
+import { insightWave, launchFact, runFacts } from "./insights-test-kit.ts";
 import { specificationsOf } from "./insights-specs.ts";
 import { insightsOf, type InsightWave, type PlanLanding } from "./insights.ts";
 import type { ToolFailure } from "../agents/tool-failures.ts";
 
 const AT = "2025-01-01T12:00:00.000Z";
 const BEGAN = "2025-01-01T10:00:00.000Z";
-const EMPTY_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
 const WINDOW = { from: BEGAN, to: AT };
-const NO_FACTS = { facts: EMPTY_FACTS, window: WINDOW, failures: null };
+const NO_FACTS = { facts: runFacts(), window: WINDOW, failures: null };
 
 type RowFixture = { role: AgentType; id: string; wallMs?: number | null; cost?: number | null; output?: number; input?: Partial<SessionFigures["input"]>; rounds?: number };
 
@@ -43,7 +43,7 @@ function run(id: string, type: AgentType, task: string | null, cost: number | nu
 }
 
 function wave(id: string, parts: Partial<InsightWave> = {}): InsightWave {
-  return { id, tag: `tag/${id}`, plan: "", began: BEGAN, ended: "2025-01-01T11:00:00.000Z", table: { wave: id, tag: `tag/${id}`, plan: "", at: AT, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "note" }, runs: [], tasks: [], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true }, ...parts };
+  return insightWave(id, { ended: "2025-01-01T11:00:00.000Z", ...parts });
 }
 
 function withRows(id: string, rows: WaveTableRow[], parts: Partial<InsightWave> = {}): InsightWave {
@@ -132,11 +132,9 @@ describe("insightsOf", () => {
   });
 
   test("the run-facts sections: a covered wave gets its figures, an uncovered one null, specifications only in scope all", () => {
-    const launch = (at: string, agent: string, role: AgentType, session: string): LaunchFact => ({
-      at, agent, role, wave: "w1", plan: "plan-a", model: null, provider: "p", chars: { systemPrompt: 100, brief: 50, map: 30, contracts: 20, other: 0 }, session, tier: null, thinking: null, release: null, parts: [], prices: null, usage: null,
-    });
-    const facts: RunFacts = {
-      ...EMPTY_FACTS,
+    const chars = { systemPrompt: 100, brief: 50, map: 30, contracts: 20, other: 0 };
+    const launch = (at: string, agent: string, role: AgentType, session: string) => launchFact({ at, agent, role, wave: "w1", plan: "plan-a", provider: "p", chars, session });
+    const facts = runFacts({
       coveredWaves: ["w1"],
       launches: [launch("2025-01-01T10:00:00.000Z", "orchestrator:w1", "orchestrator", "s-orch"), launch("2025-01-01T10:20:00.000Z", "coder:id-a", "coder", "s-coder")],
       spans: [
@@ -145,7 +143,7 @@ describe("insightsOf", () => {
       ],
       providerEvents: [{ at: "2025-01-01T10:25:00.000Z", agent: "coder:id-a", role: "coder", wave: "w1", plan: "plan-a", model: null, provider: "p", kind: "stop_reason", message: "overloaded", latencyMs: null }],
       specInputs: [{ plan: "plan-a", at: BEGAN, repo: { sourceFiles: 3, sourceChars: 300, map: { unexplored: 1, stale: 0, check: 0, current: 2 } }, specifications: [{ id: "spec-1", requirements: 2, textChars: 400, estimate: null }] }],
-    };
+    });
     const rows = [row({ role: "orchestrator", id: "orchestrator:w1", wallMs: 1_800_000, cost: 1 }), row({ role: "coder", id: "coder:id-a", wallMs: 1_800_000, cost: 2, rounds: 1 })];
     const covered = withRows("w1", rows, { plan: "plan-a", specifications: ["spec-1"], tasks: [doneTask("a", 1_800_000)], runs: [run("coder:id-a", "coder", "id-a", 2)] });
     const uncovered = withRows("w2", [row({ role: "coder", id: "coder:id-b", wallMs: 60_000, cost: 3 })], { plan: "plan-a" });
@@ -191,7 +189,7 @@ describe("insightsOf", () => {
       { ...slotWait("scout:s1", "2025-01-01T10:07:00.000Z", 1000), kind: "agent" },
       { ...slotWait("architect:p1", "2025-01-01T10:07:00.000Z", 1000), wave: "out-of-scope" },
     ];
-    const answer = insightsOf({ scope: "wave", wave: wave("w1"), at: AT, ...NO_FACTS, facts: { ...EMPTY_FACTS, coveredWaves: ["w1"], spans } });
+    const answer = insightsOf({ scope: "wave", wave: wave("w1"), at: AT, ...NO_FACTS, facts: runFacts({ coveredWaves: ["w1"], spans }) });
     expect(answer.folderWaits).toEqual({
       reviewer: { waits: 3, totalMs: 12_000, medianMs: 2000, longestMs: 9000, peakInUse: 4, cap: 20 },
       coder: { waits: 2, totalMs: 12_000, medianMs: 6000, longestMs: 7000, peakInUse: null, cap: null },

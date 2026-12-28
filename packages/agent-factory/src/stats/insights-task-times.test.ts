@@ -2,8 +2,10 @@
 import { describe, expect, test } from "bun:test";
 import type { CoderTime, CommandFact, MachineUsage, RoundTrigger, TaskTime, WaveTableRow } from "../answers.ts";
 import type { GateFact, LaunchFact, RunFacts } from "../base/run-facts.ts";
+import { EMPTY_TABLE } from "../views/view-fixtures.ts";
 import type { InsightWave } from "./insights.ts";
 import { taskTimesOf } from "./insights-task-times.ts";
+import { insightWave, launchFact, runFacts } from "./insights-test-kit.ts";
 
 const WAVE = "wave-1";
 const TASK_ID = "task-1";
@@ -15,11 +17,8 @@ const SECOND_MS = 1000;
 const at = (seconds: number): string => new Date(Date.parse("2025-01-01T10:00:00.000Z") + seconds * SECOND_MS).toISOString();
 const usage = (cpuUserMs: number | null, cpuSystemMs: number | null = 0): MachineUsage => ({ cpuUserMs, cpuSystemMs, cpuStalledMs: null, memoryPeakBytes: null, pidsPeak: null });
 
-const NO_FACTS: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
-
 function launch(seconds: number, session = SESSION): LaunchFact {
-  const chars = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
-  return { at: at(seconds), agent: CODER, role: "coder", wave: WAVE, plan: null, model: null, provider: null, chars, session, tier: null, thinking: null, release: null, parts: [], prices: null, usage: null };
+  return launchFact({ at: at(seconds), agent: CODER, wave: WAVE, session });
 }
 const reading = (seconds: number, cpu: MachineUsage, session = SESSION) => ({ at: at(seconds), session, machine: "m", usage: cpu });
 
@@ -45,10 +44,9 @@ function taskTime(facts: Partial<RunFacts>, { triggers = ["start"], time = {}, s
     role: "coder", name: "a", id: CODER, tier: null, model: null, figures: null, wallMs: null, cost: null,
     coder: { outputBeforeFirstChange: null, linesChanged: null, linesPerThousandOutput: null, rounds, ...kept },
   };
-  const table = { wave: WAVE, tag: "t", plan: "", at: at(0), rows: [row], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "" };
-  const wave: InsightWave = { id: WAVE, tag: "t", plan: "", began: at(0), ended, table, runs: [], tasks: [{ key: "a", id: TASK_ID, state, time: null }], titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true } };
+  const wave = insightWave(WAVE, { ended, table: { ...EMPTY_TABLE, rows: [row] }, tasks: [{ key: "a", id: TASK_ID, state, time: null }] });
   const task = { wave: WAVE, key: "a", title: "a", durationMs: null, cost: null, rounds: triggers.length };
-  return taskTimesOf([task], [wave], { ...NO_FACTS, ...facts })[0]!;
+  return taskTimesOf([task], [wave], runFacts(facts))[0]!;
 }
 
 describe("where a task's time went", () => {

@@ -2,8 +2,8 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentType, CommandFact, MachineInsight, MachineSample, MachineUsage } from "../answers.ts";
 import type { AgentReading, LaunchFact, RunFacts } from "../base/run-facts.ts";
-import type { InsightWave } from "./insights.ts";
 import { machineInsightOf } from "./insights-machine.ts";
+import { insightWave, launchFact, runFacts } from "./insights-test-kit.ts";
 
 // Two hours: a pressure span is one minute long.
 const WINDOW = { from: "2025-01-01T10:00:00.000Z", to: "2025-01-01T12:00:00.000Z" };
@@ -14,12 +14,11 @@ const UNKNOWN: MachineUsage = { cpuUserMs: null, cpuSystemMs: null, cpuStalledMs
 const at = (minutes: number) => new Date(Date.parse(WINDOW.from) + minutes * 60_000).toISOString();
 const usage = (figures: Partial<MachineUsage>): MachineUsage => ({ ...UNKNOWN, ...figures });
 
-const WAVE: InsightWave = {
-  id: "wave-a", tag: "tag/a", plan: "", began: WINDOW.from, ended: null, titles: {}, specifications: [], mergedAt: null, queued: { ms: 0, since: null }, mergeHold: { ms: 0, since: null }, reviews: [], rests: { phases: [], questions: [], isAtRest: true },
-  table: { wave: "wave-a", tag: "tag/a", plan: "", at: WINDOW.to, rows: [], byRole: {}, flow: { coders: null, longestChain: null, idleMs: 0 }, estimated: "" },
+const WAVE = insightWave("wave-a", {
+  tag: "tag/a",
   runs: [{ id: "coder:t1", type: "coder", task: "t1", started: WINDOW.from, time: null, usage: null }, { id: "scout:s1", type: "scout", task: "t1", started: WINDOW.from, time: null, usage: null }],
   tasks: [{ key: "store", id: "t1", state: "done", time: null }],
-};
+});
 
 /** A command that ran for one minute until `endedAt`. */
 function command(fact: Partial<CommandFact>): CommandFact {
@@ -29,8 +28,7 @@ function command(fact: Partial<CommandFact>): CommandFact {
 }
 
 function launch(role: AgentType, id: string, fact: Partial<LaunchFact> = {}): LaunchFact {
-  const chars = { systemPrompt: 0, brief: 0, map: 0, contracts: 0, other: 0 };
-  return { at: at(1), agent: `${role}:${id}`, role, wave: "wave-a", plan: null, model: null, provider: null, chars, session: id, tier: null, thinking: null, release: null, parts: [], prices: null, machine: "alpha", usage: null, ...fact };
+  return launchFact({ at: at(1), agent: `${role}:${id}`, role, wave: "wave-a", session: id, machine: "alpha", ...fact });
 }
 
 function sample(fact: Partial<MachineSample>): MachineSample {
@@ -40,8 +38,7 @@ function sample(fact: Partial<MachineSample>): MachineSample {
 const reading = (session: string, readAt: string): AgentReading => ({ at: readAt, session, machine: "alpha", usage: UNKNOWN });
 
 function machinesOf(facts: Partial<RunFacts>): MachineInsight[] {
-  const all: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [], ...facts };
-  return machineInsightOf([WAVE], all, WINDOW).machines;
+  return machineInsightOf([WAVE], runFacts(facts), WINDOW).machines;
 }
 
 describe("commands", () => {
