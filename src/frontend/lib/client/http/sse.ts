@@ -1,5 +1,4 @@
-// Reads a `text/event-stream` response body into events, for the POST streams `EventSource` cannot open (chat, OCR).
-// Every event is reported to the platform as a stream message.
+// Reads the `text/event-stream` answer of a POST request, which `EventSource` cannot send, into events.
 import { reportStreamMessage } from "../setup"
 
 export interface SSEEvent {
@@ -12,7 +11,15 @@ export interface SSEStreamResult {
   [Symbol.asyncIterator]: () => AsyncIterator<SSEEvent>
 }
 
-/** Yields response lines without terminators. A chunk may end mid-line, so the tail is buffered. Handles CRLF. */
+/** No answer came to the request that opens a stream: a stream that breaks once answered throws a plain `TypeError`. */
+export class UnansweredRequestError extends TypeError {}
+
+function asUnanswered(error: unknown): never {
+  if (error instanceof TypeError) throw new UnansweredRequestError(error.message, { cause: error })
+  throw error
+}
+
+/** Yields the response's lines without their LF or CRLF. */
 async function* readLines(res: Response): AsyncGenerator<string> {
   if (!res.body) throw new Error("No response body")
   const reader = res.body.getReader()
@@ -35,11 +42,11 @@ async function* readLines(res: Response): AsyncGenerator<string> {
   }
 }
 
-/** POST-based SSE (EventSource cannot POST): `open` sends the request. Aborting cancels it. Iteration throws on non-2xx. */
+/** Streams the events of the response `open` requests at once. Iteration throws on a non-2xx and on a broken connection. */
 export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>): SSEStreamResult {
   const controller = new AbortController()
 
-  const promise = open(controller.signal)
+  const promise = open(controller.signal).catch(asUnanswered)
 
   async function* iterate(): AsyncGenerator<SSEEvent> {
     const res = await promise
@@ -48,7 +55,7 @@ export function createSSEStream(open: (signal: AbortSignal) => Promise<Response>
       throw new Error(text || `HTTP ${res.status}`)
     }
 
-    // Per the SSE spec, an event is dispatched at a blank line. Multiple `data:` lines join with "\n"
+    // SSE spec: a blank line dispatches the event, several `data:` lines join with "\n"
     let currentEvent = "message"
     let eventData: string[] = []
 

@@ -1,26 +1,15 @@
-// A thread's browser stream (`WS /api/threads/{thread_id}/browser`, contract session-browser): the agent's Chrome as JPEG
-// frames, who holds control of it, and the owner's mouse and keyboard input.
-// - One socket per open session; the backend relays it unchanged to genai-host, which relays agent-browser's screencast
-// - Every frame is acked (`{type:"ack", seq}`) once the listener has drawn it: agent-browser paces its frames on the acks
-// - Unless this socket holds control it asks for at most `WATCHING_MAX_FPS` frames per second
-// - While the app is hidden the drawn frame's ack is held, so no further frame comes; it goes out once the app is visible again.
-//   Every return sends `gigachad.resume` first: genai-host would otherwise hold the ack itself once the agent has been quiet
-// - Input goes out only while the last `gigachad.status` says this socket holds control; otherwise it is dropped here
-// - Reconnects with capped backoff until `close()`: an upstream restart (1012) or a browser that cannot start (1011, its
-//   reason is reported) is retried; a refusal of the login or thread (1008, 4404) is final
-// - Watching starts no browser: `isRunning` says whether one runs, `start()` starts it. Its idle shutdown closes the socket (1012), and
-//   the next one waits for the agent or `start()`
-// - Its own small reconnect loop rather than `connection.ts`: a browser that fails to start must not mark the whole app offline
+// Shows the browser of a thread's agent live: its page as JPEG frames and who controls it, and sends the owner's mouse and
+// keyboard input. Watching starts no browser.
 import { isHidden, onForeground } from "../setup"
 import { threadBrowserUrl } from "../urls"
 import { openWebSocket } from "./transports"
 
 export type BrowserHolder = "agent" | "human"
 
-/** Who controls the browser, as genai-host reports it on open and on every change. */
+/** Whether a browser runs and who controls it. */
 export interface BrowserStatus {
   holder: BrowserHolder
-  /** This socket holds control: its input reaches the browser. */
+  /** This session holds control: its input reaches the browser. */
   isHeldByYou: boolean
   /** A `browser` tool call runs an action command right now. */
   isAgentActing: boolean
@@ -54,7 +43,7 @@ export interface BrowserPageCopy {
 
 export type MouseButton = "left" | "middle" | "right"
 
-/** Owner input in page coordinates, the shapes agent-browser's stream takes. */
+/** Owner input in page coordinates. */
 export type BrowserInput =
   | { type: "input_mouse"; eventType: "mousePressed" | "mouseReleased"; x: number; y: number; button: MouseButton; clickCount: number }
   | { type: "input_mouse"; eventType: "mouseMoved"; x: number; y: number; button: "none" }
@@ -67,7 +56,7 @@ export type BrowserConnectionState = "connecting" | "open" | "reconnecting" | "r
 
 export interface BrowserConnection {
   state: BrowserConnectionState
-  /** Why the last socket closed, when the server named a reason (e.g. the browser could not start). */
+  /** Why the last connection closed, when the server named a reason (e.g. the browser could not start). */
   closeReason: string | null
 }
 
@@ -82,17 +71,16 @@ export interface ThreadBrowserListener {
 }
 
 export interface ThreadBrowserSession {
-  /** Send `input`; dropped unless this socket holds control. */
+  /** Send `input`; dropped unless this session holds control. */
   sendInput(input: BrowserInput): void
   /** Take (`true`) or release (`false`) control; the next status tells whether it held. */
   setControl(take: boolean): void
-  /** Ask the host to resize the page viewport (CSS pixels); kept and sent again on every reconnect. */
+  /** Resize the page's viewport (CSS pixels), also of a browser that starts later. */
   setViewport(size: { width: number; height: number }): void
-  /** Start the browser when none runs; kept until the socket is open. */
+  /** Start the browser when none runs, once connected. */
   start(): void
   /** Read the page the agent's browser shows; null when it cannot be read or no answer comes in time. */
   readPage(): Promise<BrowserPageCopy | null>
-  /** Close the socket and stop reconnecting. */
   close(): void
 }
 
@@ -150,7 +138,7 @@ function parsePageCopy({ page }: Record<string, unknown>): BrowserPageCopy | nul
   return { url: page.url, session: Object.fromEntries(entries) }
 }
 
-/** Open `threadId`'s browser stream and keep it open, reconnecting, until `close()`. */
+/** Follow the browser of `threadId`, reconnecting until `close()` or a refusal. */
 export function openThreadBrowser(threadId: string, listener: ThreadBrowserListener): ThreadBrowserSession {
   let socket: WebSocket | null = null
   let isOpen = false
@@ -160,10 +148,9 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
   let reconnectTimer: ReturnType<typeof setTimeout> | undefined
   let viewport: { width: number; height: number } | null = null
   let isStartDue = false
-  /** The drawn frame of the current socket whose ack waits for the app to be visible. */
+  // agent-browser sends the next frame only after the ack of the last one: held while hidden, it stops the frames
   let heldAckSeq: number | undefined
   let pages: BrowserPage[] = []
-  /** Those waiting for the next `gigachad.page`. */
   let pageReaders: ((page: BrowserPageCopy | null) => void)[] = []
 
   function answerPageReaders(page: BrowserPageCopy | null): void {
@@ -198,7 +185,8 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
 
   function resume(): void {
     if (isHidden()) return
-    // Also without a held ack: a frame queued while the phone froze the page is drawn and acked only after this
+    // First, or genai-host holds the ack itself once the agent has been quiet. Also without a held ack: a frame queued
+    // while the phone froze the page is drawn and acked only after this
     send({ type: "gigachad.resume" })
     if (heldAckSeq === undefined) return
     send({ type: "ack", seq: heldAckSeq })
@@ -247,6 +235,7 @@ export function openThreadBrowser(threadId: string, listener: ThreadBrowserListe
       listener.onConnection({ state: "refused", closeReason })
       return
     }
+    // Not on `connection.ts`: a browser that fails to start must not mark the whole app offline
     failedAttempts += 1
     listener.onConnection({ state: "reconnecting", closeReason })
     const delayMs = Math.min(INITIAL_BACKOFF_MS * 2 ** (failedAttempts - 1), MAX_BACKOFF_MS)
