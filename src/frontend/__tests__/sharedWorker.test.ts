@@ -1,4 +1,3 @@
-// vitest.runner.ts keeps the test files of one worker apart: a file that leaves changes behind, then one that looks for them.
 // @vitest-environment node
 import { execFile } from "node:child_process"
 import path from "node:path"
@@ -6,7 +5,6 @@ import { expect, test } from "vitest"
 
 const frontend = path.resolve(__dirname, "..")
 
-/** What a vitest of their own prints for the sample files. */
 function runSamples(): Promise<string> {
   const args = ["run", "--config", path.join(__dirname, "shared-worker/vitest.config.ts")]
   const inherited = Object.entries(process.env).filter(([name]) => !name.startsWith("VITEST") && name !== "FORCE_COLOR")

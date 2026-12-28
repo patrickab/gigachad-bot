@@ -1,7 +1,7 @@
 """Measures the search over all sessions of the user, for words that many, few and no sessions hold.
 
-- Read-only. The variants differ in how many session files the search must read and parse
-- The first run of a word is the slow one: the engine keeps the texts of the files it parsed last
+- Read-only
+- The first run of a word is the slow one
 """
 
 from secrets import token_hex

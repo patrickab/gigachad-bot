@@ -263,6 +263,7 @@ slowest = (
 - `uv run python` from the repository root. `detail` is JSON text
 - A record with `count` above 1 holds sums in `ms` and `bytes`: leave it out of percentiles
 - `scan_summary` gives the daily summaries, also of days whose records are gone
+- A sum (`bytes`, `total_ms`) is null where no record had a value. Summaries stored by older code hold 0 in `bytes` there
 
 ### Join records with the samples
 
@@ -378,7 +379,7 @@ record({ area: "index", name: "hit", bytes: size });
 ```
 
 - A new process calls `start_recording` / `startRecording` once in its entry, and its launcher exports the instance
-- Both recorders write the same format: change `recorder.py`, `recorder.ts` and the columns in `store.py` together
+- Both recorders write the same format, held by the cases in `record-cases.json`: change the cases, `recorder.py`, `recorder.ts` and the columns in `store.py` together
 - The TypeScript recorder's tests are `genai-host/test/perfRecorder.test.ts`: the gates run no test file inside `perf/`
 
 **Web page**: a new interaction is a name in `InteractionName` and its last step in `LAST_STEPS` (`src/frontend/lib/perf/interactions.ts`), plus the two calls. The backend needs no change.

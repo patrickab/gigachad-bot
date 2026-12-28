@@ -1,9 +1,5 @@
-// What the app needs from Android itself: a restart, and its own updates. Called by src/android.rs only.
-//
-// - An update is a session of Android's PackageInstaller: Android refuses an APK signed with another key or of an older version
-// - Installing ends the app. Where Android lets the app update itself unasked (Android 12+, "Install unknown apps" allowed) the
-//   update therefore waits until the app has been away for AWAY_MS: a file chooser or a glance at another app must not end it
-// - Everywhere else Android has to ask, so the session is committed at once, while the app may still show the question
+// What the app needs from Android itself: a restart and its own updates. Android refuses an update signed with another key
+// or of an older version, and asks the user first where the app may not update itself unasked.
 package dev.gigachadbot.app
 
 import android.app.Activity
@@ -34,6 +30,7 @@ import kotlin.concurrent.thread
 import org.json.JSONObject
 
 private const val TAG = "GigaChadUpdate"
+// Installing ends the app, so an unasked update waits this long: a file chooser or a glance at another app must not end it
 private const val AWAY_MS = 60_000L
 private const val TIMEOUT_MS = 30_000
 private const val EXTRA_SESSION = "session"
@@ -53,19 +50,20 @@ class AppPlugin(private val activity: Activity) : Plugin(activity) {
         Runtime.getRuntime().exit(0)
     }
 
-    /** Resolves with `version` when the manifest names a newer build than the installed one. */
+    /** Resolves with `version` only when the manifest names a newer build. */
     @Command
     fun checkUpdate(invoke: Invoke) = inBackground(invoke) { manifestUrl ->
         val manifest = readManifest(manifestUrl)
         JSObject().apply { if (isNewer(manifest)) put("version", manifest.getString("version")) }
     }
 
-    /** Downloads the update into an install session; resolves once Android has the whole APK. */
+    /** Resolves once Android has the whole APK. */
     @Command
     fun installUpdate(invoke: Invoke) = inBackground(invoke) { manifestUrl ->
         val manifest = readManifest(manifestUrl)
         if (isNewer(manifest)) {
-            val session = download(URL(manifest.getString("url")))
+            val session = downloadIntoSession(URL(manifest.getString("url")))
+            // Where Android has to ask, commit at once, while the app may still show the question
             if (mayInstallUnasked()) UpdateInstaller.commitOnceAway(activity, session) else UpdateInstaller.commit(activity, session)
         }
         JSObject()
@@ -111,8 +109,7 @@ class AppPlugin(private val activity: Activity) : Plugin(activity) {
 
     private fun readManifest(url: String) = JSONObject(open(URL(url)).inputStream.bufferedReader().use { it.readText() })
 
-    /** The id of a new install session that holds the APK at `url`. */
-    private fun download(url: URL): Int {
+    private fun downloadIntoSession(url: URL): Int {
         val installer = activity.packageManager.packageInstaller
         // Downloads that never got installed
         UpdateInstaller.abandonSessions(activity)
@@ -140,7 +137,7 @@ class AppPlugin(private val activity: Activity) : Plugin(activity) {
     }
 }
 
-/** Commits a downloaded session, at once or by an alarm (which also reaches a frozen or ended app), and shows Android's question if it has one. */
+/** Commits a downloaded session, at once or once the app is left, and shows Android's question if it has one. */
 class UpdateInstaller : BroadcastReceiver() {
     override fun onReceive(context: Context, intent: Intent) {
         val status = intent.getIntExtra(PackageInstaller.EXTRA_STATUS, NO_STATUS)
@@ -166,7 +163,7 @@ class UpdateInstaller : BroadcastReceiver() {
         private var shown: Activity? = null
         private var hasDroppedLeftovers = false
 
-        /** Once per process: an alarm an ended process left behind then finds no session to install while the app is in use. */
+        // Once per process: an alarm an ended process left behind then finds no session to install while the app is in use
         @Synchronized
         fun dropLeftovers(context: Context) {
             if (!hasDroppedLeftovers) abandonSessions(context)
@@ -184,7 +181,6 @@ class UpdateInstaller : BroadcastReceiver() {
             }
         }
 
-        /** Install the downloaded `session` once the app has been away for AWAY_MS; it may have been left during the download. */
         @Synchronized
         fun commitOnceAway(context: Context, session: Int) {
             pendingSession = session
@@ -197,7 +193,7 @@ class UpdateInstaller : BroadcastReceiver() {
             pendingSession?.let { cancelCommit(activity, it) }
         }
 
-        /** An older activity may stop only after its successor is shown: the app is not away then. */
+        // An older activity may stop only after its successor is shown: the app is not away then
         @Synchronized
         fun onLeft(activity: Activity) {
             if (shown !== activity) return
@@ -222,6 +218,7 @@ class UpdateInstaller : BroadcastReceiver() {
 
         private fun alarm(context: Context, session: Int) = intent(context, session, PendingIntent.FLAG_IMMUTABLE)
 
+        // By alarm, which also reaches a frozen or ended app
         private fun commitLater(context: Context, session: Int) {
             val at = SystemClock.elapsedRealtime() + AWAY_MS
             context.getSystemService(AlarmManager::class.java)

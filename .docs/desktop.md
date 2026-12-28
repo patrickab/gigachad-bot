@@ -57,8 +57,6 @@ From the repository root:
 - An AppImage needs at least the glibc it was built with: for another machine, build it on Ubuntu 22.04 as CI does
 - `TAURI_BUILD_CONFIG='{"version":"0.1.<n>"}'` stamps the AppImage: the committed `0.1.0` is replaced by the published
   release at the first launch
-- The export step rewrites `src/frontend/next-env.d.ts`
-  (`.next/dev/types` → `.next/types`); do not commit that change
 - Android, with JDK 21, the Android SDK and NDK 28 or newer (`JAVA_HOME`, `ANDROID_HOME`, `NDK_HOME`) and
   `rustup target add aarch64-linux-android`. The signing key comes from the environment (see "Signing key"):
 

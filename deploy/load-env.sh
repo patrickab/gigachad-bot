@@ -1,4 +1,6 @@
 #!/usr/bin/env bash
+# Source it to load gigachad's environment file (GIGACHAD_ENV_FILE, else ~/.config/gigachad-bot/env, which may be missing).
+# Variables already set win.
 
 _gigachad_load_env() {
     local env_file
