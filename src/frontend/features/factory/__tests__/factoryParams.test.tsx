@@ -29,7 +29,6 @@ const BACKEND_TAG = "me"
 const MODELS = ["anthropic/claude-sonnet-5-5", "anthropic/claude-opus-5-5"]
 const RESOLVED: FactoryResolvedSettings = {
   maxRounds: 3,
-  preview: false,
   fixMinors: false,
   outputReportTokens: 0,
   outputStopTokens: 0,

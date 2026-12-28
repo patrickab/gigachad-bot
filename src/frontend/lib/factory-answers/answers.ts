@@ -210,7 +210,7 @@ export type ModelRole = (typeof MODEL_ROLES)[number];
 export type TierModels = Record<Tier, string>;
 export type Roles = { coder: Tier[] } & Record<Exclude<ModelRole, "coder">, Tier>;
 /** Settings as stored or given: every key optional. */
-export type StoredSettings = Partial<Omit<Settings, "models" | "branch" | "lane" | "thinking">> & { models?: Partial<TierModels>; roles?: Partial<Roles>; preview?: boolean; fixMinors?: boolean };
+export type StoredSettings = Partial<Omit<Settings, "models" | "branch" | "lane" | "thinking">> & { models?: Partial<TierModels>; roles?: Partial<Roles>; fixMinors?: boolean };
 export type ModelSettings = { models: TierModels; roles: Roles };
 /** A repository's stored settings over the factory's defaults. */
 export type ResolvedSettings = Required<Omit<StoredSettings, keyof ModelSettings>> & ModelSettings;

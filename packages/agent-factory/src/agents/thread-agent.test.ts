@@ -2,7 +2,6 @@
 import { describe, expect, test } from "bun:test";
 import type { AgentDefinition, Engine, Harness, ThinkingLevel } from "harness-bridge";
 import { AGENTS_SLICE } from "../base/control-group.ts";
-import { threadHarness } from "../base/settings.ts";
 import { threadAgent, threadModel } from "./thread-agent.ts";
 
 const EMPTY_DEFINITION: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
@@ -19,7 +18,7 @@ describe("threadAgent", () => {
 /** An engine whose one harness offers `MODEL` with `thinkingLevels`. */
 function engineOffering(thinkingLevels: ThinkingLevel[]): Pick<Engine, "harnesses"> {
   const model = { id: MODEL, label: MODEL, contextWindow: null, thinkingLevels };
-  return { harnesses: async () => [{ id: threadHarness("small"), models: [model] } as unknown as Harness] };
+  return { harnesses: async () => [{ id: "pi-bare", models: [model] } as unknown as Harness] };
 }
 
 describe("threadModel", () => {

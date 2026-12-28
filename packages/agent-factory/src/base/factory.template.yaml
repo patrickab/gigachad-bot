@@ -108,4 +108,3 @@ changelog: true
 #   outputReportTokens: 25000    # a task's agent is told once to report after this many output tokens; 0: off
 #   outputStopTokens: 100000     # a round ends blocked after this many output tokens; 0: off
 #   fixMinors: true              # minors tasks for a plan's open medium findings: carried into its next wave, one closing task in its last wave
-#   preview: false               # for clients only

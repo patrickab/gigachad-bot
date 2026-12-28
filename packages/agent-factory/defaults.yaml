@@ -20,8 +20,6 @@
 #     service when none runs
 #     agentDir, stateDir, piCommand: each optional; defaults: the dir holding the factory home (~/.pi/agent),
 #       <agentDir>/harness-bridge, [pi]; these share the engine service of gigachad's genai-host
-#   harnesses: tier -> harness id of the engine threads the factory starts, e.g. { small: pi-bare };
-#     optional, also per tier; a tier not named runs on pi-bare, the only harness the Pi engine serves
 models:
   cheap: mistral/deepseek-v4-1-flash-1017
   mini: anthropic/claude-haiku-5-5

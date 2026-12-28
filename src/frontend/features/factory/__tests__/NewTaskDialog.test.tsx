@@ -1,3 +1,4 @@
+// The dialog that starts a factory task: what it sends, the models it offers and when it refuses to start.
 import { describe, it, expect, vi, beforeEach } from "vitest"
 import { fireEvent, render, waitFor } from "@testing-library/react"
 import type { FactoryResolvedSettings, FactoryTaskStart } from "@/lib/domain/factory"
@@ -31,7 +32,7 @@ import { NewTaskDialog } from "@/features/factory/NewTaskDialog"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const SETTINGS: FactoryResolvedSettings = { maxRounds: 3, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } }
+const SETTINGS: FactoryResolvedSettings = { maxRounds: 3, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } }
 
 beforeEach(() => {
   core.startTask.mockReset().mockResolvedValue({})

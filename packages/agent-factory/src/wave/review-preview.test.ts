@@ -1,3 +1,4 @@
+// The preview a wave's reviewer gets: started from real commands, with the browser program faked.
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
@@ -35,7 +36,7 @@ function depsWithFakeBrowser(): { deps: WavePreviewDeps; closedSessions: string[
   const exec: Exec = async (argv, options) => {
     if (argv[0] !== "agent-browser") return runCommand(argv, options);
     closedSessions.push(argv[argv.indexOf("--session") + 1]!);
-    return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "", pipesLeftOpen: false };
+    return { exitCode: 0, killed: false, timedOut: false, durationMs: 0, stdout: "", stdoutTruncated: false, output: "" };
   };
   return { deps: { exec, cleanup: exec, cancelled: () => false, log }, closedSessions };
 }

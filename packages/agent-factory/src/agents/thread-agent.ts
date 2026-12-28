@@ -31,13 +31,15 @@ import { fileURLToPath } from "node:url";
 import { agentRole, copiedAgentDirFiles, type AgentDefinition, type Engine, type HarnessId, type Json, type ModelId, type PiExtras, type Role, type ThinkingLevel, type ToolCallRequest, type ToolDecision } from "harness-bridge";
 import type { AgentLaunch } from "../answers.ts";
 import { AGENTS_SLICE } from "../base/control-group.ts";
-import { agentConfig, factoryExtensions, threadHarness } from "../base/settings.ts";
+import { agentConfig, factoryExtensions } from "../base/settings.ts";
 import { holdFactoryCpuWeight } from "../base/spawn.ts";
 import { rangedReadInput } from "../base/util.ts";
 import { agentDefinition, agentDefinitionPath } from "./agent-definitions.ts";
 import { PRUNING_TOOLS, ROLES, threadServerTools, visibleTools, type AgentRole } from "./agent-roles.ts";
 import { TOOL_SERVER_NAME } from "./tool-server.ts";
 
+/** The only harness the Pi engine serves. */
+const THREAD_HARNESS = "pi-bare" as HarnessId;
 const BUILTIN_PREFIX = "builtin:";
 const CODEMODE_EXTENSION = `${BUILTIN_PREFIX}codemode`;
 /** Below the user's Pi agent dir: pi-context-prune's, pi-rtk-optimizer's and pi-hashline's settings; a missing one is skipped. */
@@ -82,7 +84,7 @@ export function loadThreadRole(role: AgentRole): Role {
 
 /** The harness, model and thinking level a thread of `agent` starts with. */
 export async function threadModel(engine: Pick<Engine, "harnesses">, agent: AgentLaunch): Promise<{ harness: HarnessId; model: ModelId; thinking?: ThinkingLevel }> {
-  const harness = threadHarness(agent.tier) as HarnessId;
+  const harness = THREAD_HARNESS;
   const model = agent.model as ModelId;
   if (agent.thinking === null) return { harness, model };
   const harnesses = await engine.harnesses();

@@ -1,3 +1,4 @@
+// The factory board: which column and card each task and wave gets, and starting, deleting and archiving tasks from it.
 import { describe, it, expect, vi, afterEach, beforeEach } from "vitest"
 import { act, fireEvent, render, waitFor, within } from "@testing-library/react"
 import type { ListedTask } from "agent-factory/answers"
@@ -34,8 +35,8 @@ const REPO = "/home/me/git/gigachad-bot"
 
 const SETTINGS: FactoryRepoSettings = {
   stored: {},
-  resolved: { maxRounds: 3, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
-  defaults: { maxRounds: 2, preview: false, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
+  resolved: { maxRounds: 3, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
+  defaults: { maxRounds: 2, fixMinors: false, outputReportTokens: 0, outputStopTokens: 0, models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" }, roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" } },
   source: null,
 }
 

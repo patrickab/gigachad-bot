@@ -65,7 +65,6 @@ function settingRows({ stored, resolved }: FactoryRepoSettings): SettingRow[] {
     // An older factory does not know every tier
     ...FACTORY_TIERS.filter((tier) => resolved.models[tier] !== undefined).map((tier) => ({ label: TIER_MODEL_LABELS[tier], value: resolved.models[tier], isDefault: stored.models?.[tier] === undefined })),
     ...ROLES.map((role) => ({ label: ROLE_LABELS[role], value: [resolved.roles[role]].flat().join(", "), isDefault: stored.roles?.[role] === undefined })),
-    { label: "Preview", value: resolved.preview ? "on" : "off", isDefault: stored.preview === undefined },
     { label: "Max rounds", value: String(resolved.maxRounds), isDefault: stored.maxRounds === undefined },
   ]
 }
