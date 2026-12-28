@@ -824,10 +824,6 @@ async def set_pinned(thread_id: ThreadId, pinned: bool) -> None:
     await _call("pin", thread_id, pinned)
 
 
-async def set_visibility(thread_id: ThreadId, visibility: Visibility) -> None:
-    await _call("setVisibility", thread_id, visibility)
-
-
 async def rename_thread(thread_id: ThreadId, title: str) -> None:
     """Name the thread, also in its harness's own UI; a blank title is refused."""
     await _call("rename", thread_id, title)

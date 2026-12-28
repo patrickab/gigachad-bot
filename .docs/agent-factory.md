@@ -239,8 +239,6 @@ Deeper behavior from here on.
   - The factory's threads share gigachad's engine service but stay out of the owner's session lists: the factory
     creates them hidden in the engine, and the backend's sweep adopts no hidden session (`src/lib/threads/factory_sessions.py`).
     They are read in the factory's views. Threads the owner starts himself stay listed
-  - Agents of earlier releases are named in `<agent dir>/factory/agent-threads` instead: a one-time migration
-    (`src/lib/threads/factory_agents_migration.py`) hides them in the engine and then removes the file
   - **Deploy order**: a landing gets it right by itself (`redeploy.sh landed` deploys gigachad before it promotes); only for
     a promotion by hand (`bun run promote`, `release.promote`) of the release in which every agent is a thread, or of the
     one that creates them hidden, deploy the backend first, else it adopts the agents' sessions
