@@ -798,7 +798,7 @@ thread-workspaces).
   transcript notice of the landing or release
   - After a release, `!` commands and harness commands are refused until the next message opened a fresh one: the work is
     on the branch, not in the main checkout. After a landing they read the main checkout
-  - Not guarded: rewind, context reads and dialog answers
+  - Not guarded: removing turns, context reads and dialog answers
   - The end is noticed when the thread's workspace is next read, not pushed by the factory
 - **Live preview**: settings in the repo's `factory.yaml` `preview` section; the processes run in the worktree itself, so
   edits hot-reload

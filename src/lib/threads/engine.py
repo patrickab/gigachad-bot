@@ -1106,14 +1106,6 @@ async def require_move(thread_id: ThreadId) -> None:
             raise
 
 
-async def rewind(thread_id: ThreadId, checkpoint_id: str, restore_files: bool) -> None:
-    """Drop every turn after *checkpoint_id*; with *restore_files* the workspace returns to it too."""
-    if restore_files:
-        await _call("rewind", thread_id, checkpoint_id, timeout=HARNESS_TIMEOUT_SECONDS)
-        return
-    await _call("rewind", thread_id, checkpoint_id, {"restoreFiles": False}, timeout=HARNESS_TIMEOUT_SECONDS)
-
-
 async def pending_messages(thread_id: ThreadId) -> list[PendingMessage]:
     """The messages waiting for delivery, oldest first."""
     return await _call_as(list[PendingMessage], "pendingMessages", thread_id)
@@ -1131,9 +1123,9 @@ async def steer_pending(thread_id: ThreadId, message_id: str) -> None:
     await _call("steerPending", thread_id, message_id)
 
 
-async def remove_turn(thread_id: ThreadId, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
-    """Remove *turn* and every later one and return them oldest first; a *dry_run* only returns them."""
-    options: dict[str, JsonValue] = {"dryRun": dry_run, "restoreFiles": restore_files}
+async def remove_turn(thread_id: ThreadId, turn: str, restore_files: bool) -> list[str]:
+    """Remove *turn* and every later one and return them oldest first; with *restore_files* the workspace returns too."""
+    options: dict[str, JsonValue] = {"restoreFiles": restore_files}
     return await _call_as(list[str], "removeTurn", thread_id, turn, options, timeout=HARNESS_TIMEOUT_SECONDS)
 
 

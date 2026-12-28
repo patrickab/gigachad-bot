@@ -215,19 +215,17 @@ export function fetchThreadCheckpoints(threadId: ThreadId, signal?: AbortSignal)
 }
 
 export interface RemoveTurnOptions {
-  /** Only answer which turns would go; changes nothing. */
-  dryRun?: boolean
   /** Restore the workspace files to before `turn` too (default true). */
   restoreFiles?: boolean
 }
 
 /**
  * Remove `turn` and every later turn; answers them, oldest first. Rejects with ApiError 409 while a turn runs.
- * No event announces the removed items: read the items again after a real run.
+ * No event announces the removed items: read the items again afterwards.
  */
-export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { dryRun = false, restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
+export async function removeThreadTurn(threadId: ThreadId, turn: TurnId, { restoreFiles = true }: RemoveTurnOptions = {}): Promise<TurnId[]> {
   const path = { thread_id: threadId }
-  const body = { turn, dryRun, restoreFiles }
+  const body = { turn, restoreFiles }
   const { droppedTurns } = await dataOf(apiClient.POST("/api/threads/{thread_id}/remove-turn", { params: { path }, body }))
   return droppedTurns
 }

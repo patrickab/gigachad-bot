@@ -79,12 +79,12 @@ function jsonResponse(body: unknown, status = 200): Response {
   return new Response(body === null ? null : JSON.stringify(body), { status, headers: { "Content-Type": "application/json" } })
 }
 
-/** Drop `turn` and the later ones, unless a dry run; answers the dropped turns. */
-function removeTurn(threadId: string, { turn, dryRun }: { turn: TurnId; dryRun: boolean }): TurnId[] {
+/** Drop `turn` and the later ones; answers the dropped turns. */
+function removeTurn(threadId: string, { turn }: { turn: TurnId }): TurnId[] {
   const thread = persisted.get(threadId)!
   const turns = [...new Set(thread.items.map((item) => item.turn))]
   const droppedTurns = turns.slice(turns.indexOf(turn))
-  if (!dryRun) thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
+  thread.items = thread.items.filter((item) => !droppedTurns.includes(item.turn))
   return droppedTurns
 }
 
@@ -285,7 +285,7 @@ describe("useWholeTranscript", () => {
 })
 
 describe("removeTurn", () => {
-  it("re-reads the thread before a non-dry run resolves; a dry run changes nothing", async () => {
+  it("re-reads the thread before it resolves", async () => {
     persisted.set("rt", { items: [assistant("a1", "t1"), assistant("a2", "t2"), assistant("a3", "t3")], checkpoints: [] })
     const live = liveThread("rt")
     unmounts.push(live.attach())
@@ -295,9 +295,6 @@ describe("removeTurn", () => {
     const { result: actions } = renderHook(() => useThreadActions("rt"))
 
     // Awaited without `act`, which would also flush a re-read that `removeTurn` did not wait for
-    expect(await actions.current.removeTurn("t2", { dryRun: true })).toEqual(["t2", "t3"])
-    expect(itemIds()).toEqual(["a1", "a2", "a3"])
-
     expect(await actions.current.removeTurn("t2", { restoreFiles: false })).toEqual(["t2", "t3"])
     expect(itemIds()).toEqual(["a1"])
   })

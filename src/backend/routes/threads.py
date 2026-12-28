@@ -192,14 +192,8 @@ class ForkBody(ContractModel):
     checkpoint_id: str
 
 
-class RewindBody(ContractModel):
-    checkpoint_id: str
-    restore_files: bool
-
-
 class RemoveTurnBody(ContractModel):
     turn: str
-    dry_run: bool = False
     restore_files: bool = True
 
 
@@ -792,11 +786,13 @@ async def post_steer_pending(thread_id: EngineThread, message_id: str) -> None:
 
 
 @http_router.post("/{thread_id}/remove-turn")
-async def post_remove_turn(thread_id: EngineThread, body: RemoveTurnBody, announce: AnnounceChanged) -> RemoveTurnAnswer:
-    """Remove the turn and every later one; a dry run only answers which, and announces nothing."""
-    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.dry_run, body.restore_files)
-    if not body.dry_run:
-        announce(thread_id)
+async def post_remove_turn(
+    thread_id: EngineThread, body: RemoveTurnBody, pool: Pool, announce: AnnounceChanged
+) -> RemoveTurnAnswer:
+    """Remove the turn and every later one; answers which."""
+    dropped_turns = await engine.remove_turn(thread_id, body.turn, body.restore_files)
+    await thread_workspaces.forget_told_reading(pool, thread_id)
+    announce(thread_id)
     return RemoveTurnAnswer(dropped_turns=dropped_turns)
 
 
@@ -897,13 +893,6 @@ async def get_side_questions(
 ) -> list[engine.ThreadSummary]:
     """The thread's side questions, oldest first."""
     return await user_threads.with_records(configs, await user_threads.side_questions(owners, secrets, thread_id))
-
-
-@http_router.post("/{thread_id}/rewind", status_code=204)
-async def post_rewind(thread_id: OwnedThread, body: RewindBody, pool: Pool, announce: AnnounceChanged) -> None:
-    await engine.rewind(thread_id, body.checkpoint_id, body.restore_files)
-    await thread_workspaces.forget_told_reading(pool, thread_id)
-    announce(thread_id)
 
 
 @router.websocket(f"{PREFIX}/ws")

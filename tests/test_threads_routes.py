@@ -161,9 +161,6 @@ class FakeEngine:
         self.calls.append(("fork", (thread_id, checkpoint_id)))
         return _summary("forked").model_copy(update={"parent_thread_id": thread_id})
 
-    async def rewind(self, thread_id: str, checkpoint_id: str, restore_files: bool) -> None:
-        self.calls.append(("rewind", (thread_id, checkpoint_id, restore_files)))
-
     async def thread_usage(self, thread_id: str) -> engine.TokenUsage:
         self.calls.append(("thread_usage", (thread_id,)))
         return engine.TokenUsage(input_tokens=5)
@@ -185,8 +182,8 @@ class FakeEngine:
     async def steer_pending(self, thread_id: str, message_id: str) -> None:
         self.calls.append(("steer_pending", (thread_id, message_id)))
 
-    async def remove_turn(self, thread_id: str, turn: str, dry_run: bool, restore_files: bool) -> list[str]:
-        self.calls.append(("remove_turn", (thread_id, turn, dry_run, restore_files)))
+    async def remove_turn(self, thread_id: str, turn: str, restore_files: bool) -> list[str]:
+        self.calls.append(("remove_turn", (thread_id, turn, restore_files)))
         return [turn, "t3"]
 
     async def context_breakdown(self, thread_id: str) -> engine.ContextBreakdown:
@@ -234,7 +231,6 @@ def fake(monkeypatch) -> FakeEngine:
         "delete_thread",
         "checkpoints",
         "fork",
-        "rewind",
         "events",
         "thread_usage",
         "context_usage",
@@ -277,7 +273,6 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("DELETE", "", None),
     ("GET", "/checkpoints", None),
     ("POST", "/fork", {"checkpointId": "cp-1"}),
-    ("POST", "/rewind", {"checkpointId": "cp-1", "restoreFiles": True}),
     ("GET", "/usage", None),
     ("GET", "/context-usage", None),
     ("GET", "/pending", None),
@@ -640,17 +635,6 @@ def test_fork_registers_the_new_thread_to_the_requester_and_announces_it(fake, p
     assert ThreadOwners(pool, alice).owned() == ["forked", "mine"]
 
 
-def test_rewind_passes_the_checkpoint_and_announces_the_thread(fake, alice):
-    client = _client(alice)
-
-    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
-        response = client.post("/api/threads/mine/rewind", json={"checkpointId": "cp-1", "restoreFiles": True})
-        assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
-
-    assert response.status_code == 204
-    assert fake.calls == [("rewind", ("mine", "cp-1", True))]
-
-
 _LISTENERS = "FROM pg_stat_activity WHERE datname = current_database() AND query = %s"
 
 
@@ -697,20 +681,7 @@ def test_the_waiting_messages_of_an_event_come_without_the_merge_note(fake, alic
     assert frame["event"]["pending"] == [message | {"text": "later"}]
 
 
-def test_a_dry_run_removal_answers_the_dropped_turns_and_announces_nothing(fake, alice):
-    client = _client(alice)
-
-    with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
-        response = client.post("/api/threads/mine/remove-turn", json={"turn": "t2", "dryRun": True, "restoreFiles": False})
-        # Frames are in order: an error frame first means no `threads_changed` was sent.
-        socket.send_json({"type": "subscribe", "threadId": "unknown"})
-        assert socket.receive_json()["type"] == "error"
-
-    assert response.json() == {"droppedTurns": ["t2", "t3"]}
-    assert fake.calls == [("remove_turn", ("mine", "t2", True, False))]
-
-
-def test_a_removal_restores_files_by_default_and_announces_the_thread(fake, alice):
+def test_a_removal_restores_files_by_default_answers_the_dropped_turns_and_announces_the_thread(fake, alice):
     client = _client(alice)
 
     with client.websocket_connect(SOCKET, headers={"origin": ORIGIN}) as socket:
@@ -718,7 +689,7 @@ def test_a_removal_restores_files_by_default_and_announces_the_thread(fake, alic
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
 
     assert response.json() == {"droppedTurns": ["t2", "t3"]}
-    assert fake.calls == [("remove_turn", ("mine", "t2", False, True))]
+    assert fake.calls == [("remove_turn", ("mine", "t2", True))]
 
 
 def test_the_list_holds_only_owned_threads(fake, alice, bob):

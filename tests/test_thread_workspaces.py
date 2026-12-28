@@ -1536,16 +1536,16 @@ def test_a_move_back_the_agent_did_not_hear_of_is_told_with_the_next_message(cli
     assert "You now read the main checkout" in reading and "You are back in your worktree" in back
 
 
-def test_a_rewound_session_is_told_again_that_it_reads(client, folders, fake_engine, factory, monkeypatch):
-    async def rewind(*_args: object) -> None:
-        pass
+def test_a_session_is_told_again_that_it_reads_after_a_turn_was_removed(client, folders, fake_engine, factory, monkeypatch):
+    async def remove_turn(_thread_id: str, turn: str, *_args: object) -> list[str]:
+        return [turn]
 
-    monkeypatch.setattr(engine, "rewind", rewind)
+    monkeypatch.setattr(engine, "remove_turn", remove_turn)
     thread_id = _start(client, folders)
     factory.end("landed")
     _send(client, thread_id, "what changed?")
-    body = {"checkpointId": "cp-1", "restoreFiles": False}
-    assert client.post(f"/api/threads/{thread_id}/rewind", json=body).status_code == 204
+    body = {"turn": "t1", "restoreFiles": False}
+    assert client.post(f"/api/threads/{thread_id}/remove-turn", json=body).status_code == 200
     _send(client, thread_id, "and why?")
 
     assert ["You now read the main checkout" in text for text in fake_engine.added] == [True, True]

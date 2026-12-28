@@ -3715,7 +3715,7 @@ export interface paths {
         put?: never;
         /**
          * Post Remove Turn
-         * @description Remove the turn and every later one; a dry run only answers which, and announces nothing.
+         * @description Remove the turn and every later one; answers which.
          */
         post: operations["post_remove_turn_api_threads__thread_id__remove_turn_post"];
         delete?: never;
@@ -3939,23 +3939,6 @@ export interface paths {
          * @description Fork the thread for a /btw question; no list shows the fork.
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/api/threads/{thread_id}/rewind": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Post Rewind */
-        post: operations["post_rewind_api_threads__thread_id__rewind_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7716,11 +7699,6 @@ export interface components {
             /** Turn */
             turn: string;
             /**
-             * Dryrun
-             * @default false
-             */
-            dryRun: boolean;
-            /**
              * Restorefiles
              * @default true
              */
@@ -7902,13 +7880,6 @@ export interface components {
             fix?: components["schemas"]["ReviewFix"] | null;
             /** Fixed At */
             fixed_at?: string | null;
-        };
-        /** RewindBody */
-        RewindBody: {
-            /** Checkpointid */
-            checkpointId: string;
-            /** Restorefiles */
-            restoreFiles: boolean;
         };
         /** RootBody */
         RootBody: {
@@ -17817,43 +17788,6 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ThreadSummary"];
                 };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    post_rewind_api_threads__thread_id__rewind_post: {
-        parameters: {
-            query?: never;
-            header?: {
-                "Tailscale-User-Login"?: string | null;
-                "Tailscale-App-Capabilities"?: string | null;
-                "X-Device-Id"?: string | null;
-            };
-            path: {
-                thread_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RewindBody"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -466,17 +466,12 @@ async def test_fork_passes_thread_and_checkpoint_and_answers_the_new_summary(mon
     assert fake.args_of("fork") == [[THREAD_ID, "cp-1"]]
 
 
-@pytest.mark.parametrize(
-    ("restore_files", "engine_arguments"),
-    [(True, [THREAD_ID, "cp-1"]), (False, [THREAD_ID, "cp-1", {"restoreFiles": False}])],
-    ids=["restoring files", "keeping files"],
-)
-async def test_rewind_calls_the_engine_with_the_checkpoint(monkeypatch, restore_files, engine_arguments):
-    fake = _fake(monkeypatch, {"rewind": None})
+@pytest.mark.parametrize("restore_files", [True, False])
+async def test_remove_turn_tells_the_engine_whether_to_restore_files_and_answers_the_dropped_turns(monkeypatch, restore_files):
+    fake = _fake(monkeypatch, {"removeTurn": ["t2", "t3"]})
 
-    await engine.rewind(THREAD_ID, "cp-1", restore_files=restore_files)
-
-    assert fake.args_of("rewind") == [engine_arguments]
+    assert await engine.remove_turn(THREAD_ID, "t2", restore_files) == ["t2", "t3"]
+    assert fake.args_of("removeTurn") == [[THREAD_ID, "t2", {"restoreFiles": restore_files}]]
 
 
 @pytest.mark.parametrize("cost_usd", [0.25, None])
