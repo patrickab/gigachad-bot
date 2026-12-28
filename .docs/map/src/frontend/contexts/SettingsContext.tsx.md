@@ -7,7 +7,6 @@ Combines the backend's config with the user's saved settings, which it loads whe
 Consumes:
 - The shared backend config: vision model, Neovim availability, host access
 - Per-user settings: last model, Neovim preference, animated background
-- The platform's feature list, which decides whether Neovim can be hosted at all
 
 Provides:
 - The shape of a tab's chat config and the configuration every new tab starts from
@@ -16,7 +15,7 @@ Provides:
 
 Invariants:
 - No model name is hardcoded: a new tab's model is the user's last used one, blank until known
-- Neovim needs both the platform's support and the backend's permission; the preference alone never enables it
+- Neovim is available only when the backend says so; the preference alone never enables it
 - A tab's `tools` start as null, filled only once the user's settings are loaded (`useEnabledTools.ts`)
 
 Facts:

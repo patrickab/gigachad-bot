@@ -7,6 +7,7 @@ The command picker, the popover selector and the agent feature's own popovers bu
 Consumes:
 - The trigger's position in the window, measured on open and on resize, for a panel in the page body
 - The app's stack of Escape layers, so that an open popover closes before a dialog around it
+- The browser's top layer, for a panel that stays in place
 
 Provides:
 - Open state owned by the caller, so content can close its own panel
@@ -15,11 +16,10 @@ Provides:
 - Escape closes only the open popover wherever the focus is; pressed on the trigger or in the panel, also one in the page body, the key handlers there have it first
 
 Invariants:
-- Centered alignment works only for a panel placed at the trigger in the page body
 - A docked panel gets no position here: the caller places it, by classes or, as the command picker's preview does, by styles set on the panel
-- The layer taking Escape is registered before those for the trigger's box and the panel, so they lie on top
 
 Facts:
+- Centered alignment is allowed only for a panel placed at the trigger in the page body, which the prop types enforce
 - A centered panel is placed twice: its width is known only after it has mounted
 - Scrolling does not move a panel in the page body: only opening and resizing measure again
 - A field in the panel keeps Escape for itself by stopping the key in its own handler

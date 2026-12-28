@@ -6,17 +6,18 @@ genai-host keeps several small records on disk, such as tool grants and thread v
 
 Provides:
 - Whole-file writes through a temporary file and rename: a reader sees the old or the new content, never a part
-- State records loaded on first use, written after each change in order, readable by their owner only
+- State records loaded on first use, written after each change, readable by their owner only
 - Reads that treat only a missing file as absent and throw on every other failure
 
 Invariants:
-- The temporary file lies beside its target under a name unique per write, so concurrent writers never share one
+- `writeAtomically` writes its temporary file beside the target under a name unique per write, so concurrent writers never share one
+- `jsonFileRecord` writes in the order of the changes
 
 Facts:
 - A state record is read from disk once per process: a change another process makes to the file is not seen and gets overwritten
 - A failed first read is kept too: a malformed state file fails every use until genai-host restarts
 - A change stays in memory even when writing it to disk fails
-- Plain atomic writes use default file rights unless a mode is given; only state records are owner-only by themselves
+- Plain atomic writes use default file rights unless a mode is given; state records are owner-only by themselves
 
 ## Directory
 

@@ -27,7 +27,8 @@ Facts:
 - Drag data is unreadable before the drop, so the kind travels in the data type's name
 - An item appearing among its own ancestors is skipped, which stops cyclic data from recursing
 - The choice window is portaled, because the sidebar would contain and squeeze a fixed overlay
-- A create form's choice window listens on the window, since the name field behind it may hold focus
+- A create form's choice window takes its keys from the window, since its list never has the focus
+- The create form's name field takes the focus once no choice window is open
 - Leaving a rename after the same name was refused drops it instead of asking again
 - Branches over their child limit still show a later child holding the active row
 

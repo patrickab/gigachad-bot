@@ -27,7 +27,7 @@ State:
 - The last used tab of each project, in a ref
 
 Facts:
-- The open link is handled one timer tick after mounting: right after the first commit the tab manager's handle still holds the placeholder tab, not the tabs restored from session storage, and the link would open nothing
+- The open link and the handed-over draft are handled once the tab manager reports its tabs restored (`onTabsRestored`): earlier its handle holds the placeholder tab
 - The chrome is an inline render function, so every render of the tab manager renders the chrome component again
 - The dashboard is mounted only while open and its code loads on first use
 - Closing a tab deletes the draft of its unsent new chat and closes its views
