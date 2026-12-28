@@ -41,8 +41,7 @@ import { sessionFile, sessionThread } from "./agent-runs.ts";
 import { compose } from "./context-launcher.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runRoleChild, withRoleSlot, type RoleLaunch } from "./role-child.ts";
-import { SUBMIT_REPORT } from "agent-definitions/contracts";
-import { obj, str } from "harness-bridge/schema";
+import { ORCHESTRATION_DONE, SUBMIT_REPORT } from "agent-definitions/contracts";
 import { readHandOver } from "./hand-over.ts";
 import { checkSubmitReport } from "./scouts.ts";
 import { threadRecordPath, toolServerPaths, type ThreadRecord } from "./tool-server.ts";
@@ -63,7 +62,7 @@ const THREAD_SHELL_EXTENSION = join(ownFactoryRoot, "src", "pi", "thread-shell.t
 const API_CREDITS_EXTENSION = fileURLToPath(import.meta.resolve("completion-bridge/api-credits-extension"));
 
 /** The run of the scout `name` in a slot of `repo` and the session it left. */
-async function runScout(name: string, repo: string, prompt: string, answer: Pick<RoleLaunch, "handOver" | "outputSchema">) {
+async function runScout(name: string, repo: string, prompt: string) {
   const session = { dir: join(caseDir, `${name}-session`), id: `${name}-session-id` };
   const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "scout" as const, id: SCOUT_ID }, child: false, session, cancelled: () => false };
   let slotDir = "";
@@ -78,7 +77,7 @@ async function runScout(name: string, repo: string, prompt: string, answer: Pick
     rolePrompt: undefined,
     prompt,
     values: { FACTORY_SCOUT_ID: SCOUT_ID },
-    ...answer,
+    handOver: { contract: SUBMIT_REPORT, expect: "required", check: checkSubmitReport },
     log: () => {},
     cancelled: () => false,
   });
@@ -257,13 +256,36 @@ async function runScouts() {
     writeFileToolCall("stray.txt", "an edit"),
     callServerTool("factory", "submit_report", { report: "THREAD REPORT" }),
   );
-  const asked = fakePiPrompt(outsideReply(JSON.stringify({ report: "ASKED REPORT" })), reply("no JSON"));
-  const handOver = { contract: SUBMIT_REPORT, expect: "required" as const, check: checkSubmitReport };
-  const edited = await runScout("editing", makeRepo(true, "edited"), editing, { handOver });
+  const edited = await runScout("editing", makeRepo(true, "edited"), editing);
   const bashCalls = readFileSync(join(caseDir, BASH_LOG), "utf8").trim().split("\n").map((line) => JSON.parse(line) as unknown);
-  // A role without a contract answers by its output schema.
-  const textAnswer = { outputSchema: obj({ report: str() }) };
-  return { editing: { ...edited, bashCalls }, asked: await runScout("asked", makeRepo(true, "asked"), asked, textAnswer) };
+  return { editing: { ...edited, bashCalls } };
+}
+
+/** A second orchestrator run that owes a hand-over, on a thread left without the contract's tool, as an older release started it. */
+async function runWithoutTool(repo: string) {
+  const session = { dir: join(caseDir, "asked-session"), id: "asked-session-id" };
+  const request = { repo, commit: git(repo, "rev-parse", "HEAD"), owner: { kind: "wave" as const, id: "w1" }, child: false, session, cancelled: () => false };
+  const run = await withRoleSlot(request, async (slot) => {
+    const launch: RoleLaunch = {
+      slot,
+      dir: session.dir,
+      sessionId: session.id,
+      agentRole: "orchestrator",
+      handle: "orchestrator:w1",
+      caller: { kind: "wave", id: "w1" },
+      agent: { tier: "small", model: "fake/echo", thinking: null },
+      rolePrompt: undefined,
+      prompt: fakePiPrompt(reply("ready")),
+      log: () => {},
+      cancelled: () => false,
+    };
+    await runRoleChild("orchestrator", launch);
+    const thread = (await sessionThread(session))!;
+    writeFileSync(threadRecordPath(thread), JSON.stringify({ ...threadRecordOf(thread), contracts: [] }));
+    const prompt = fakePiPrompt(outsideReply(ORCHESTRATION), reply("no JSON"));
+    return runRoleChild("orchestrator", { ...launch, prompt, handOver: { contract: ORCHESTRATION_DONE, expect: "required" } });
+  });
+  return { run: run!, entries: await agentSessionEntries(session) };
 }
 
 /** A read-only role: its thread and a second run of it, the record's release removed between them. */
@@ -376,6 +398,7 @@ async function runThreads() {
   const { pi, argvDir } = configureAgents();
   try {
     const scouts = await runScouts();
+    const asked = await runWithoutTool(makeRepo(true, "asked"));
     const repo = await makeRulesRepo();
     takeThreadArgv(argvDir);
     const reader = await runReadingRole(repo, argvDir, pi.stateDir);
@@ -383,7 +406,7 @@ async function runThreads() {
     const coder = await runCoder(repo, argvDir, pi.stateDir);
     const orchestrator = await runOrchestratorTurns();
     const visibleThreads = { hidden: await threadsOf("hidden"), listed: await threadsOf("listed") };
-    return { ...scouts, reader, coder, orchestrator, visibleThreads };
+    return { ...scouts, asked, reader, coder, orchestrator, visibleThreads };
   } finally {
     await stopToolServer().finally(() => pi.stop());
   }
@@ -430,12 +453,12 @@ test(
 );
 
 test(
-  "a scout whose last message is no handoff is asked for it, and what that cost is counted",
+  "a thread without the contract's tool that ends without an answer is asked for it outside its conversation, and what that cost is counted",
   async () => {
     const { run, entries } = (await threadRuns()).asked;
 
     expect(run.end).toEqual({ kind: "settled", error: null });
-    expect(run.handoff).toEqual({ report: "ASKED REPORT" });
+    expect(run.handOver).toMatchObject({ kind: "accepted", value: JSON.parse(ORCHESTRATION) });
     expect(entries.filter((entry) => entry.type === "usage")).toHaveLength(1);
   },
   ENGINE_TEST_TIMEOUT_MS,

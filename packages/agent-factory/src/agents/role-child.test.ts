@@ -133,7 +133,7 @@ describe("role children in reading folders", () => {
         return await running;
       });
       expect(git(repo, "rev-parse", "B")).toBe(merged);
-      expect(run).toMatchObject({ end: { kind: "settled" }, handoff: null, edited: ["edited.txt"] });
+      expect(run).toMatchObject({ end: { kind: "settled" }, edited: ["edited.txt"] });
     },
     HOST_TEST_TIMEOUT_MS,
   );
@@ -264,7 +264,7 @@ describe("role children in reading folders", () => {
 
   test("a thread that cannot start is a failed run with the reason", async () => {
     const run = await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { values: { FAKE_PI_EXIT: "1" } })));
-    expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, handoff: null, edited: [] });
+    expect(run).toMatchObject({ end: { kind: "failed", error: "the played agent exits at once" }, edited: [] });
   });
 
   test(
@@ -537,17 +537,6 @@ describe("role children in reading folders", () => {
     });
     expect(run).toMatchObject({ end: { kind: "settled" }, handOver: { kind: "missing" } });
     expect(isLeftThreadRunning).toBe(false);
-  });
-
-  test("a role that still answers by its output schema is recorded with its refused answers", async () => {
-    let refusalsLeft = 1;
-    const takeHandoff = () => {
-      if (refusalsLeft-- > 0) throw new FactoryError("invalid", "not yet");
-    };
-    const values = { FAKE_ORCHESTRATION: "planned" };
-    await withRoleSlot(slotRequest(), (slot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator", values, outputSchema: { type: "object", properties: {} }, takeHandoff })));
-    const { handOvers } = await readRunFacts({ wave: "w1" });
-    expect(handOvers).toMatchObject([{ role: "orchestrator", path: "text", expect: "required", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
   });
 
   test(
