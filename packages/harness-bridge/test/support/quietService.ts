@@ -10,7 +10,6 @@ import { join } from "node:path";
 import type { Engine, SessionId } from "harness-bridge";
 
 import { connectService, stopService } from "../../src/pi/client";
-import { LIFECYCLE_METHODS } from "../../src/pi/wire/operations";
 import { fakePiNativeCommand } from "./fakePi";
 import { commandLineOf, connectFakePi, startStandInPi, waitFor } from "./piSessions";
 
@@ -60,11 +59,13 @@ export async function replaceKilledService(home: PiHome): Promise<void> {
 
 /** Ends the idle Pi process of `session` over a service connection of its own. */
 export async function closeIdleProcess(directories: Directories, session: SessionId): Promise<void> {
-  const connection = await connectRunningService(directories);
+  const engine = await connectFakePi(directories);
   try {
-    await connection.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
+    // A move closes the idle process; one to where the session already is changes nothing else
+    const { workspace, isReadOnly } = await engine.getSession(session);
+    await engine.moveSession(session, workspace, { readOnly: isReadOnly });
   } finally {
-    await connection.close();
+    await engine.close();
   }
 }
 

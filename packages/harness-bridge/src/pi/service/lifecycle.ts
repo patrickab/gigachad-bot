@@ -8,7 +8,7 @@ import { EngineError, type SessionId, type TurnId, type TurnResult } from "harne
 import { readFileUnlessMissingSync, writeFileByRenameSync } from "../../files";
 import { decodeTurnId, encodeTurnId } from "../ids";
 import { signalProcessGroup } from "../piProcess";
-import { LIFECYCLE_METHODS, OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
+import { OPERATIONS, TURN_LEFT_WITHOUT_END } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { ServiceApi } from "./server";
 import type { OperationGroup } from "./sessionMethods";
@@ -31,7 +31,6 @@ const lifecycle: OperationGroup = {
   register: async ({ service, sessions, turnControl }) => {
     const processes = new PiProcessLifecycle(service, sessions, turnControl);
     await processes.endTurnsOfStoppedService();
-    service.registerMethod(LIFECYCLE_METHODS.closeIdleProcess, (input) => processes.closeIdleProcess(input.id));
   },
 };
 
@@ -66,12 +65,6 @@ class PiProcessLifecycle {
     api.onStop(() => {
       for (const timer of this.idleTimers.values()) clearTimeout(timer);
     });
-  }
-
-  async closeIdleProcess(id: SessionId): Promise<void> {
-    await this.sessions.getSession(id);
-    this.sessions.requireIdle(id);
-    await closeProcessUnlessRunning({ service: this.api, sessions: this.sessions }, id);
   }
 
   /** Ends the turns a stopped service left running, as their files read; call it before clients are answered. */

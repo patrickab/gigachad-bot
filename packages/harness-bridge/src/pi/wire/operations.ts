@@ -153,11 +153,6 @@ export const IMAGE_METHODS = {
   image: serviceMethod<{ id: ImageId }, Uint8Array>("sessions.image"),
 };
 
-/** Closes the session's Pi process when no turn runs. */
-export const LIFECYCLE_METHODS = {
-  closeIdleProcess: serviceMethod<SessionInput, void>("lifecycle.closeIdleProcess"),
-};
-
 /** `after`: the version of the last answer the caller read; without it the call answers at once. */
 export type RunUsageQuery = { id: SessionId; after?: string };
 
@@ -270,7 +265,7 @@ export const OPERATIONS = {
   setAgent: { capabilities: [], methods: SET_AGENT_METHODS },
   moveSession: { capabilities: [], methods: MOVE_SESSION_METHODS },
   images: { capabilities: ["images"], methods: IMAGE_METHODS },
-  lifecycle: { capabilities: [], methods: LIFECYCLE_METHODS },
+  lifecycle: { capabilities: [], methods: {} },
   runUsage: { capabilities: [], methods: RUN_USAGE_METHODS },
   marks: { capabilities: ["archive", "pin"], methods: MARK_METHODS },
   visibility: { capabilities: ["visibility"], methods: VISIBILITY_METHODS },
