@@ -1,18 +1,16 @@
 # `src/frontend/components/ui/Dialog.tsx`
 
-The shell of small centered dialogs: dimmed backdrop, animated card and an icon-and-title header.
+A yes/no question in a small dialog window, asked before a destructive action.
 
 Consumes:
-- The shared backdrop, which centers it on the content area
-- The app's stack of Escape handlers, joined only while open
+- The floating window in its dialog variant, which draws backdrop, card and header
 
 Provides:
-- Closing by Escape or a backdrop click, both reported to the owner, who holds the open state
+- Enter confirms unless Cancel has the focus; Escape and the backdrop cancel; the owner holds the open state
 
 Facts:
-- Initial focus waits 50 ms, because the field mounts with the enter animation
-- The card does not clip its content, so a select's list may reach past its edge
-- The card has no dialog role or accessible name of its own
+- It is drawn in the body and stops mouse presses at its wrapper, so the menu or picker that opened it stays open
+- The confirm button takes the focus when the dialog opens
 
 ## Directory
 

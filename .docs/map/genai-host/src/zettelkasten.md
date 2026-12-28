@@ -1,6 +1,12 @@
 # `genai-host/src/zettelkasten`
 
-?
+Stores and searches the user's notes (zettelkasten), Markdown files on disk, and serves them to the app.
+
+A zettelkasten is a box of linked notes; here they are Markdown files in folders one level deep, which the user also edits by hand or with Obsidian. `routes.ts` serves them to the app over HTTP and `store.ts` does the reading and writing, so the app and the agent tools work on the same files; a search matches in a process of its own, which is killed when a search expression runs too long. For a new note an agent tool has the thread's model write it (`writeRequest.ts`) and a cheap model pick folder and tags (`sortNote.ts`). The Pi extension for note paths loads `noteFile.ts`, which therefore must not need Bun.
+
+## Boundaries
+
+- What counts as a note link outside code is decided both in store.ts and in src/frontend/features/zettelkasten/noteLinks.ts: a changed rule needs a case in genai-host/test/noteLinkCases.json, which both sides' tests read
 
 ## Parent
 

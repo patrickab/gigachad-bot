@@ -8,10 +8,10 @@ Long work runs in a runner, a background process that outlives its caller: the s
 
 ## Boundaries
 
-- Lowest area of the factory: apart from its tests it imports no other area of src/, and of the files directly in src/ only the published answers.ts and, for a type, answer-schemas.ts; names another area needs too, such as the path of a wave's lock, are therefore defined here
+- Lowest area of the factory: apart from its tests it imports no other area of src/, and of the files directly in src/ only the published answers.ts; names another area needs too, such as the path of a wave's lock, are therefore defined here
 - Every other area of the factory may import it
-- spawn.ts imports only Node built-ins, control-group.ts and read-only-view.ts, which keep to the same, and store.ts nothing heavy, because a task's runner loads them
-- util.ts imports only Node built-ins, memory-store, harness-bridge/schema and types of the published answer files, so that every module can import it
+- spawn.ts imports only Node built-ins, control-group.ts, read-only-view.ts and machine-settings/browser-scope, which load nothing further at run time, and store.ts nothing heavy, because a task's runner loads them
+- util.ts imports only Node built-ins, memory-store, harness-bridge/schema and types of answers.ts, so that every module can import it
 
 ## Where to change
 

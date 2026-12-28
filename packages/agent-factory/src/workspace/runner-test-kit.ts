@@ -5,6 +5,7 @@
  * - Every other process (git, a gate's command) stays real; `isolated` gives a
  *   test the real runners too, which one of a process's stop, death or handover needs
  * - `lockRunner` never finds a runner in the test process: wait with `ended`, not on `liveWaveRunners`, and never stop one
+ * - A runner that does not end fails the test that left it, by name, and is then forgotten: later tests do not wait for it
  * - Two waves run beside each other only while neither reviews nor merges: that state is the process's (`wave-process.ts`)
  *
  * Use it when a test needs the runner's work done; `wave/stand-in-runners-test-kit.ts` when a runner only has to be there.
@@ -68,21 +69,22 @@ export interface InProcessRunners {
 export function useInProcessRunners(): InProcessRunners {
   const { startRunner: startDetached } = locks;
   const { spawnDetached } = spawns;
-  const running = new Set<Promise<void>>();
+  /** Each runner still going, with its name and arguments. */
+  const running = new Map<Promise<void>, string>();
   /** Per wave run in the test process, what ends it early. */
   const waveEnds = new Set<() => void>();
   let isIsolated = false;
 
   const ended = async (): Promise<void> => {
-    while (running.size > 0) await Promise.all(running);
+    while (running.size > 0) await Promise.all(running.keys());
   };
 
-  const run = (name: string, work: Promise<unknown>): void => {
+  const run = (name: string, args: readonly string[], work: Promise<unknown>): void => {
     const settled: Promise<void> = work
       .then(() => undefined)
       .catch((error: unknown) => console.error(`${name}: ${errorText(error)}`))
       .finally(() => running.delete(settled));
-    running.add(settled);
+    running.set(settled, [name, ...args].join(" "));
   };
 
   const startInProcess = async (start: RunnerStart): Promise<void> => {
@@ -94,14 +96,14 @@ export function useInProcessRunners(): InProcessRunners {
     // The spawn of a real runner creates its log.
     appendFileSync(start.log, "");
     if (name === "wave-runner.ts") waveEnds.add(waveEnd(args[0]));
-    run(name, main(start, args));
+    run(name, args, main(start, args));
   };
 
   const spawnInProcess = async (...spawned: Parameters<typeof spawnDetached>): Promise<number | undefined> => {
     const [, entry, repo, target, origin] = spawned[0];
     const name = basename(entry);
     if (isIsolated || name !== "target-moved-runner.ts") return spawnDetached(...spawned);
-    run(name, syncMovedTarget(repo, target, origin));
+    run(name, [repo, target], syncMovedTarget(repo, target, origin));
     return process.pid;
   };
 
@@ -118,8 +120,9 @@ export function useInProcessRunners(): InProcessRunners {
         for (const end of waveEnds) end();
         await Promise.race([ended(), Bun.sleep(END_REPEAT_MS)]);
       } while (running.size > 0 && Date.now() < deadline);
-      if (running.size > 0) throw new Error(`${running.size} runners still run in the test process ${END_WAIT_MS} ms after their test`);
+      if (running.size > 0) throw new Error(`still running in the test process ${END_WAIT_MS} ms after their test: ${[...running.values()].join(", ")}`);
     } finally {
+      running.clear();
       waveEnds.clear();
       undoSpies();
     }
