@@ -1,13 +1,13 @@
 /**
- * What is read of a task's Pi session from outside it: its factory states, the task's main
- * branch and its inbox, the file of messages a runner (`runner.ts`) sends to the task's agent.
+ * What is read of a task's Pi session from outside it: its factory states, the task it records
+ * and its inbox, the file of messages a runner (`runner.ts`) sends to the task's agent.
  * - An inbox line is `{"text": ...}\n`; `<inbox>.read` holds how many bytes were sent, written atomically before the
  *   send, so no line goes out twice (after it for a line taken over into the message pools, `tool-outbox.ts`)
  * - A withdrawn line is blanked in place: the offsets of the lines around it hold
  */
 import { open, readFile } from "node:fs/promises";
 import { lastSessionEntry, sessionEntries, sessionFile } from "../agents/agent-runs.ts";
-import { rebuild } from "./state.ts";
+import { rebuild, type Task } from "./state.ts";
 import type { StateData } from "../answers.ts";
 import { ifMissing, isRecord, writeAtomic } from "../base/util.ts";
 
@@ -17,9 +17,14 @@ export async function readFactoryStates(sessionDir: string, sessionId: string): 
   return { count: states.length, last: states.at(-1)?.data as StateData | undefined };
 }
 
+/** The task as its session records it, `undefined` before its `factory-task` entry is written. */
+export async function recordedTask(sessionDir: string, sessionId: string): Promise<Task | undefined> {
+  return rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-task"))?.task;
+}
+
 /** The branch the task merges into (`Task.mainBranch`), `undefined` before its `factory-task` entry is written. */
 export async function taskMainBranch(sessionDir: string, sessionId: string): Promise<string | undefined> {
-  return rebuild(await sessionEntries(await sessionFile({ dir: sessionDir, id: sessionId }), "factory-task"))?.task.mainBranch;
+  return (await recordedTask(sessionDir, sessionId))?.mainBranch;
 }
 
 /** The data of the last `factory-state` entry of the session file, `undefined` before the first. */

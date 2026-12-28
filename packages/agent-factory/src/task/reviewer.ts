@@ -134,7 +134,7 @@ function uiCheckOf({ check, result, screenshot, detail }: SubmittedUiCheck): UiC
 }
 
 /** The usage of every assistant message of a run. */
-function runUsage(run: RoleRun): Usage {
+export function runUsage(run: RoleRun): Usage {
   return run.events.filter(isAssistantEnd).reduce<Usage>((sum, event) => addUsage(sum, piUsage((event.message as { usage?: unknown }).usage)), NO_USAGE);
 }
 

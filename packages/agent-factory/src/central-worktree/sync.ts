@@ -25,14 +25,14 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { noteStates } from "memory-store/repo-map";
 import { MERGE_ATTEMPTS, moveBranch } from "merge-queue";
-import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, heldTargetCommit, isAncestor, mergeCommit, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, treeWithPathsOf, worktreeChangedPaths } from "../base/git.ts";
+import { assertCheckoutReady, commitSubjects, conflictMarkerFiles, git, heldTargetCommit, isAncestor, mergeCommit, mergePreferringOurs, mergeTrees, nulList, primaryCheckout, snapshotCommit, snapshotTree, worktreeChangedPaths } from "../base/git.ts";
 import { lockFile, unlockFile, withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, runnerEnv, timedOut, type Exec } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { onPath, spawnDetached, type RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError, isBusy, outputTail, shellWord } from "../base/util.ts";
 import { localBranchExists } from "../task/launch.ts";
-import { type Task } from "../task/state.ts";
+import { bulletList, type Task } from "../task/state.ts";
 import type { CentralBranch, CentralSync, SyncConflict } from "./central.ts";
 import { recordedTargetGate, targetGate, type LandedCommits } from "./proof.ts";
 
@@ -275,10 +275,7 @@ async function heldFirstParentCommit(repo: string, target: string, tip: string):
 async function withCommit(repo: string, base: string, commit: string): Promise<string> {
   if (await isAncestor(runCommand, repo, commit, base)) return base;
   const mergeBase = await git(runCommand, repo, ["merge-base", base, commit]);
-  const merged = await mergeTrees(runCommand, repo, mergeBase, base, commit, { prefersOurs: true });
-  // Preferring lines settles no file that one side deleted: those are taken from `base` whole.
-  const tree = merged.conflicts.length === 0 ? merged.tree : await treeWithPathsOf(runCommand, repo, merged.tree, base, merged.conflicts);
-  return commitMerged(repo, tree, base, commit);
+  return commitMerged(repo, await mergePreferringOurs(runCommand, repo, mergeBase, base, commit), base, commit);
 }
 
 /** `base` with `commit` merged in, conflict markers left; `base` itself when it holds `commit`, null when a conflict leaves no markers. */
@@ -583,10 +580,6 @@ export async function syncMessage({ cwd, from, to, files, conflicts, isDiffInclu
   sections.push(`Commits on them:\n${await commitSubjects(runCommand, cwd, from, to, files)}`);
   sections.push(isDiffIncluded ? await cappedDiffs(cwd, from, to, files) : `Their diff:\ngit diff ${from} ${to} -- ${files.map(shellWord).join(" ")}`);
   return sections.join("\n\n");
-}
-
-function bulletList(lines: readonly string[]): string {
-  return lines.map((line) => `- ${line}`).join("\n");
 }
 
 /** Each file's `from..to` diff until `SYNC_DIFF_LINES` are shown; the rest named with its command. */
