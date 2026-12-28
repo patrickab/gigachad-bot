@@ -12,7 +12,6 @@ from urllib.parse import quote
 from uuid import UUID
 
 from fastapi.routing import APIRoute
-import httpx
 from PIL import Image
 import psycopg
 import pytest
@@ -20,22 +19,28 @@ from starlette import status
 from starlette.websockets import WebSocketDisconnect
 
 from backend import sync, thread_feed
-from backend.identity import RequestIdentity, get_request_identity
+from backend.identity import get_request_identity
 from backend.routes import deps, threads
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_roots_repository import PostgresFileRootRepository
-from lib.model_access import genai_host
 from lib.storage.changes import UserScope
 from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
 from lib.threads.thread_ui_parts import WIDGET_TOOL, ThreadUiParts, UiPart
-from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.database import clean_database_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.genai_host import genai_host_token_fixture, serve_genai_host  # noqa: F401
 from tests.support.git import git
-from tests.support.routes import route_client
+from tests.support.routes import request_identity, route_client, route_pool_fixture  # noqa: F401
 from tests.support.thread_imports import record_import
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_owner,
+    thread_summary,
+)
 
 pytestmark = pytest.mark.usefixtures("clean_database")
 
@@ -67,21 +72,6 @@ REVIEWER = ThreadAgent(id="library:pr-review", version="3f2a", name="PR review")
 REVIEWER_ISSUES = [{"kind": "sign_in", "login": "linear", "text": "Sign in to Linear"}]
 
 
-def _summary(thread_id: str) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id,
-        title=None,
-        cwd="/home/me/git/app",
-        harness="pi",
-        model=engine.ModelRef(harness="pi", model="sonnet"),
-        created_at="2026-11-19T10:00:00Z",
-        updated_at="2026-11-19T10:00:00Z",
-        status="idle",
-        archived=False,
-        pinned=False,
-    )
-
-
 class FakeEngine:
     """The engine functions the tests reach, recording their calls and raising the failure a test sets."""
 
@@ -101,7 +91,7 @@ class FakeEngine:
         self.calls.append(("create_thread", (cwd, model, role, title, agent)))
         if self.create_failure is not None:
             raise self.create_failure
-        return _summary("created")
+        return thread_summary("created")
 
     async def resolve(self, cwd, role, deviations=None, agent: AgentRef | None = None) -> engine.Resolution:
         if self.resolve_failure is not None:
@@ -118,10 +108,10 @@ class FakeEngine:
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
         self.calls.append(("get_thread", (thread_id,)))
-        return _summary(thread_id)
+        return thread_summary(thread_id)
 
     async def list_threads(self, thread_ids) -> list[engine.ThreadSummary]:
-        return [_summary(thread_id) for thread_id in thread_ids]
+        return [thread_summary(thread_id) for thread_id in thread_ids]
 
     async def send(self, thread_id, text, images, mode) -> None:
         self.calls.append(("send", (thread_id, text, images, mode)))
@@ -159,7 +149,7 @@ class FakeEngine:
 
     async def fork(self, thread_id: str, checkpoint_id: str) -> engine.ThreadSummary:
         self.calls.append(("fork", (thread_id, checkpoint_id)))
-        return _summary("forked").model_copy(update={"parent_thread_id": thread_id})
+        return thread_summary("forked", parent_thread_id=thread_id)
 
     async def thread_usage(self, thread_id: str) -> engine.TokenUsage:
         self.calls.append(("thread_usage", (thread_id,)))
@@ -208,60 +198,25 @@ class FakeEngine:
 
 
 @pytest.fixture
-def pool(postgres_pool, monkeypatch):
-    monkeypatch.setattr("backend.routes.deps.get_postgres_pool", lambda: postgres_pool)
-    return postgres_pool
-
-
-@pytest.fixture
 def fake(monkeypatch) -> FakeEngine:
     fake = FakeEngine()
-    for name in (
-        "create_thread",
-        "resolve",
-        "get_thread",
-        "list_threads",
-        "send",
-        "send_once",
-        "sent_turn",
-        "list_sessions",
-        "interrupt",
-        "set_archived",
-        "require_deletable",
-        "delete_thread",
-        "checkpoints",
-        "fork",
-        "events",
-        "thread_usage",
-        "context_usage",
-        "pending_messages",
-        "take_back_pending",
-        "steer_pending",
-        "remove_turn",
-        "context_breakdown",
-        "image",
-    ):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
     return fake
 
 
 def _client(user_id: UUID, overrides: dict[Callable[..., Any], Any] | None = None):
-    identity = RequestIdentity(user_id, "someone@example.test", None, has_host_access=True)
+    identity = request_identity(user_id=user_id)
     return route_client(threads.router, overrides={get_request_identity: identity, **(overrides or {})})
 
 
 @pytest.fixture
 def alice(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("mine")
-    return user_id
+    return thread_owner(pool, "mine")
 
 
 @pytest.fixture
 def bob(pool) -> UUID:
-    user_id = create_user(pool)
-    ThreadOwners(pool, user_id).register("theirs")
-    return user_id
+    return thread_owner(pool, "theirs")
 
 
 # With valid bodies: a route without the ownership check gets as far as its effect.
@@ -307,16 +262,10 @@ THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
 @pytest.mark.parametrize("thread_id", ["theirs", "unknown"])
 @pytest.mark.parametrize(("method", "path", "body"), THREAD_ROUTES)
 def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(
-    fake, alice, bob, monkeypatch, thread_id, method, path, body
+    fake, alice, bob, genai_host_token, monkeypatch, thread_id, method, path, body
 ):
-    genai_host_requests: list[httpx.Request] = []
-
-    def answer_genai_host(request: httpx.Request) -> httpx.Response:
-        genai_host_requests.append(request)
-        return httpx.Response(200, json={"result": None})
-
     run_shell = AsyncMock()
-    monkeypatch.setattr(genai_host, "_transport", httpx.MockTransport(answer_genai_host))
+    genai_host = serve_genai_host(monkeypatch, (200, {"result": None}))
     monkeypatch.setattr(thread_shell, "run_shell", run_shell)
     stores = MagicMock()
     store_dependencies = (
@@ -334,7 +283,7 @@ def test_a_foreign_or_unknown_thread_answers_404_without_reaching_the_engine(
     # The detail too: some routes answer another 404 of their own, after reading a store.
     assert (response.status_code, response.json()) == (404, {"detail": "Thread not found"})
     assert fake.calls == []
-    assert genai_host_requests == []
+    assert genai_host.requests == []
     assert run_shell.mock_calls == []
     assert stores.mock_calls == []
 
@@ -683,12 +632,6 @@ def test_a_removal_restores_files_by_default_answers_the_dropped_turns_and_annou
     assert fake.calls == [("remove_turn", ("mine", "t2", True))]
 
 
-def test_the_list_holds_only_owned_threads(fake, alice, bob):
-    response = _client(alice).get("/api/threads")
-
-    assert [summary["threadId"] for summary in response.json()] == ["mine"]
-
-
 def test_the_list_answers_only_the_named_threads_and_leaves_out_foreign_ones(fake, pool, alice, bob):
     ThreadOwners(pool, alice).register("second")
     client = _client(alice)
@@ -707,7 +650,7 @@ def test_listing_threads_leaves_a_repository_unmounted_that_the_user_removed(fak
     git(repository, "init", "-q")
 
     async def list_threads(thread_ids) -> list[engine.ThreadSummary]:
-        return [_summary(thread_id).model_copy(update={"cwd": str(repository)}) for thread_id in thread_ids]
+        return [thread_summary(thread_id, cwd=str(repository)) for thread_id in thread_ids]
 
     def mounts() -> list[str]:
         return PostgresFileRootRepository(UserScope(pool, alice)).load()
