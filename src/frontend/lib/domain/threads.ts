@@ -16,8 +16,6 @@ type WireMember<Engine> =
   : Engine extends ReadonlySet<infer Member> ? Wire<Member>[]
   : { [Key in keyof Engine]: Wire<Engine[Key]> }
 
-export type HarnessId = string
-export type ModelId = string
 export type ThreadId = string
 export type TurnId = string
 export type CheckpointId = string

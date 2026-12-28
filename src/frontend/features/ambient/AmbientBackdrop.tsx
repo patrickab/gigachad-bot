@@ -7,7 +7,7 @@ import { readSceneAnchor, startNightOcean, type NightOceanFrame } from "deepfocu
 import { toRgba } from "@gigachad/chat-ui/themeColors"
 import { useAnimatedBackground } from "@/contexts/SettingsContext"
 import { useThemeName } from "@/hooks/useThemeName"
-import { setAmbientCanvas } from "@/lib/ambientCanvas"
+import { ambientCanvas } from "@/lib/ambientCanvas"
 import { readToken } from "@/lib/palette"
 
 // A new bake needs a new file name; without the file the sea is computed live
@@ -118,7 +118,7 @@ function NightOcean() {
   useEffect(() => {
     const canvas = canvasRef.current
     if (!canvas) return
-    setAmbientCanvas(canvas)
+    ambientCanvas.set(canvas)
     const isMotionReduced = window.matchMedia?.("(prefers-reduced-motion: reduce)").matches ?? false
     let scene: typeof DEFAULT_SCENE | null = null
     const frame = (): NightOceanFrame => {
@@ -161,7 +161,7 @@ function NightOcean() {
     }
     return () => {
       clearTimeout(replace)
-      setAmbientCanvas(null)
+      ambientCanvas.set(null)
       stop?.()
       setHasFrame(false)
     }
