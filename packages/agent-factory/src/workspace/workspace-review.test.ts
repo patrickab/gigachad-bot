@@ -19,6 +19,7 @@ import { workspaceCard } from "../views/cards.ts";
 import { workspace } from "../views/view-fixtures.ts";
 import { callServerTool, fakePiPrompt, streamedText } from "../../../harness-bridge/test/support/fakePi.ts";
 import { useInProcessRunners } from "./runner-test-kit.ts";
+import { readWorkspaceReviews, workspaceReviewDiffFile } from "./workspace-review-log.ts";
 import { reviewJob } from "./workspace-review.ts";
 import { announceSession } from "./workspace-turns.ts";
 import { findWorkspace, updateWorkspace } from "./workspaces.ts";
@@ -102,6 +103,33 @@ test(
     expect(approved).toMatchObject({ state: "open", review: { state: "done", verdict: "approve", findings: [] } });
     expect(approved.cost).toBeCloseTo(2 * FAKE_REVIEW_COST);
     expect(worktreeState(workspace.path!)).toBe(before);
+  },
+  REVIEW_TEST_TIMEOUT_MS,
+);
+
+test(
+  "each review of a workspace leaves a log line with its own session, tree, findings, cost and patch, and its tree stays in git",
+  async () => {
+    process.env.FAKE_VERDICT_wave = "reject approve";
+    const workspace = await workspaceWithOpenWork();
+    await reviewed(workspace);
+    writeFileSync(join(workspace.path!, "new.txt"), "second\n");
+    await reviewed(workspace);
+
+    const reviews = await readWorkspaceReviews(workspace.id);
+    expect(reviews).toMatchObject([
+      { verdict: "rejected", status: "ok", findings: [{ claim: "x is wrong" }, { claim: "style" }], usage: { cost: FAKE_REVIEW_COST }, release: null },
+      { verdict: "approved", status: "ok", findings: [], usage: { cost: FAKE_REVIEW_COST }, release: null },
+    ]);
+    const [first, second] = reviews;
+    expect(second!.session).not.toBe(first!.session);
+    expect(second!.tree).not.toBe(first!.tree);
+    const patchOf = (session: string) => JSON.parse(readFileSync(workspaceReviewDiffFile(workspace.id, session), "utf8")).patch;
+    expect(patchOf(first!.session)).toContain("+new");
+    expect(patchOf(second!.session)).toContain("+second");
+
+    git(workspace.repo, "prune", "--expire=now");
+    expect(git(workspace.repo, "show", `${first!.tree}:new.txt`)).toBe("new");
   },
   REVIEW_TEST_TIMEOUT_MS,
 );
@@ -200,12 +228,14 @@ test(
     await callAction("workspaces.review", { id: workspace.id, brief });
     await until(() => existsSync(`${gate}.asked`), REVIEW_TEST_TIMEOUT_MS);
     await stopJob(reviewJob, workspace.id);
+    expect(await readWorkspaceReviews(workspace.id)).toEqual([]);
 
     writeFileSync(gate, "");
     await callAction("workspaces.get", { id: workspace.id });
     const ended = await reviewEnded(workspace);
 
     expect(ended.review).toMatchObject({ state: "done", verdict: "approve", findings: [], brief });
+    expect(await readWorkspaceReviews(workspace.id)).toHaveLength(1);
   },
   REVIEW_TEST_TIMEOUT_MS,
 );

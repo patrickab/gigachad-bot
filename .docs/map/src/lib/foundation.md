@@ -70,9 +70,9 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamRequestFailed`](foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×19 | ×33 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:23-24` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×16 | ×24 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
-| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×12 | ×19 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`GitError`](foundation/git.py.md#interface-GitError) | class | ×13 | ×20 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
+| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×10 | ×23 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that. | `src/lib/foundation/atomic_write.py:16-38` |
-| [`git_text`](foundation/git.py.md#interface-git_text) | function | ×9 | ×22 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`ContractModel`](foundation/upstream.py.md#interface-ContractModel) | class | ×7 | ×139 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings anew, waiting for a subprocess. Raises `MachineFileError` or `MachineSettingsUnavailable`. | `src/lib/foundation/machine_settings.py:40-43` |
 | [`async_file_lock`](foundation/file_lock.py.md#interface-async_file_lock) | function | ×5 | ×7 | Hold the lock *name* without blocking the event loop while another holds it. | `src/lib/foundation/file_lock.py:32-38` |
@@ -166,7 +166,7 @@ class UpstreamContractError(Exception)
 
 The upstream service answered in an unknown shape.
 
-**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×12 files · ×19 uses
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×13 files · ×20 uses
 
 ```python
 class GitError(RuntimeError)
@@ -174,19 +174,7 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:16-38` · function · ×10 files · ×10 uses
-
-```python
-def write_atomically(
-    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
-) -> bool
-```
-
-Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
-
-*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
-
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×9 files · ×22 uses
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×10 files · ×23 uses
 
 ```python
 def git_text(
@@ -199,6 +187,18 @@ def git_text(
 ```
 
 What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
+
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:16-38` · function · ×10 files · ×10 uses
+
+```python
+def write_atomically(
+    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
+) -> bool
+```
+
+Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
+
+*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.
 
 **`ContractModel`** · `src/lib/foundation/upstream.py:51-54` · class · ×7 files · ×139 uses
 

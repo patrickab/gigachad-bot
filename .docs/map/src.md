@@ -50,14 +50,17 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`UserScope`](src/lib/storage/changes.py.md#interface-UserScope) | class | ×2 | ×6 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
+| [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
+| [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`AssetStore`](src/lib/storage/asset_store.py.md#interface-AssetStore) | class | ×1 | ×1 | One user's binary assets. | `src/lib/storage/asset_store.py:45-177` |
 | [`COPY_ACTIONS`](src/lib/previews/preview_plans.py.md#interface-COPY_ACTIONS) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:41` |
 | [`ChatStore`](src/lib/content/chat_store.py.md#interface-ChatStore) | class | ×1 | ×1 | The chats of one user, addressed by their file name below the chat root. | `src/lib/content/chat_store.py:83-571` |
 | [`FACTORY_CLI`](src/lib/previews/preview_plans.py.md#interface-FACTORY_CLI) | constant | ×1 | ×1 |  | `src/lib/previews/preview_plans.py:37` |
 | [`FactoryCallError`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×1 | ×1 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
-| [`FactoryCliMissing`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×1 | ×1 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
+| [`FactoryCliMissing`](src/lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×1 | ×2 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
 | [`FedFolders`](src/lib/previews/preview_plans.py.md#interface-FedFolders) | class | ×1 | ×2 | Where a preview keeps what it is fed. | `src/lib/previews/preview_plans.py:60-90` |
 | [`FileRoots`](src/lib/host_files/file_roots.py.md#interface-FileRoots) | class | ×1 | ×1 |  | `src/lib/host_files/file_roots.py:69-292` |
+| [`GitError`](src/lib/foundation/git.py.md#interface-GitError) | class | ×1 | ×1 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`InvalidCanvasSnapshot`](src/lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×1 | ×1 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:51-52` |
 | [`Meta`](src/lib/storage/data_store.py.md#interface-Meta) | constant | ×1 | ×1 |  | `src/lib/storage/data_store.py:14` |
 | [`PLOTLY_MEDIA_TYPE`](src/lib/assistant/sandbox_files.py.md#interface-PLOTLY_MEDIA_TYPE) | constant | ×1 | ×1 |  | `src/lib/assistant/sandbox_files.py:18` |
@@ -73,13 +76,12 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`bun_program`](src/lib/previews/preview_plans.py.md#interface-bun_program) | function | ×1 | ×1 | The bun program itself on *path*: a version manager's shim needs a PATH the stand-in does not give. | `src/lib/previews/preview_plans.py:226-231` |
 | [`canonical_snapshot`](src/lib/content/canvas_store.py.md#interface-canonical_snapshot) | function | ×1 | ×1 | The canvas in *content*, older shapes upgraded and every entity with an id; blank content is an empty canvas. | `src/lib/content/canvas_store.py:128-164` |
 | [`canvas_meta`](src/lib/content/references.py.md#interface-canvas_meta) | function | ×1 | ×1 | The meta stored beside a canvas. | `src/lib/content/references.py:86-88` |
-| [`database_url`](src/lib/storage/db_schema.py.md#interface-database_url) | function | ×1 | ×1 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](src/lib/content/workbench.py.md#interface-document_folder) | function | ×1 | ×1 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`dump_json`](src/lib/foundation/json_io.py.md#interface-dump_json) | function | ×1 | ×1 | *data* as compact UTF-8, ValueError when a text cannot be encoded. | `src/lib/foundation/json_io.py:18-24` |
 | [`factory_actions`](src/lib/factory_client/factory_cli.py.md#interface-factory_actions) | function | ×1 | ×1 | Each action by name: its summary, the JSON schema of its params and whether it changes anything. | `src/lib/factory_client/factory_cli.py:98-103` |
 | [`factory_call`](src/lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
+| [`finding_answers`](src/lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
 | [`get_postgres_pool`](src/lib/storage/postgres_pool.py.md#interface-get_postgres_pool) | function | ×1 | ×1 |  | `src/lib/storage/postgres_pool.py:105-118` |
-| [`git_text`](src/lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`install_stand_in`](src/lib/previews/preview_plans.py.md#interface-install_stand_in) | function | ×1 | ×1 | Put a stand-in before the factory's CLI *command* that shows and lets change only what *scope* allows. | `src/lib/previews/preview_plans.py:234-267` |
 | [`is_canvas_key`](src/lib/content/canvas_store.py.md#interface-is_canvas_key) | function | ×1 | ×3 |  | `src/lib/content/canvas_store.py:104-105` |
 | [`load_json`](src/lib/foundation/json_io.py.md#interface-load_json) | function | ×1 | ×1 | Parse *content*, ValueError when it is malformed. | `src/lib/foundation/json_io.py:9-15` |
@@ -87,6 +89,7 @@ A request from the frontend reaches a route in `backend/`, which, apart from a f
 | [`remove_fed_data`](src/lib/previews/preview_plans.py.md#interface-remove_fed_data) | function | ×1 | ×1 | Remove all a feeding wrote. | `src/lib/previews/preview_plans.py:176-184` |
 | [`resolve_user`](src/lib/storage/identity_store.py.md#interface-resolve_user) | function | ×1 | ×1 | The user owning *login*, registered with *device_id* when new. Refreshes the device every `DEVICE_SEEN_INTERVAL`. | `src/lib/storage/identity_store.py:16-47` |
 | [`sandbox_asset`](src/lib/storage/storage_namespace.py.md#interface-sandbox_asset) | function | ×1 | ×1 | An asset of the sandbox, one for all chats that hold the same content. | `src/lib/storage/storage_namespace.py:160-162` |
+| [`stored_findings`](src/lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`upgrade`](src/lib/storage/db_schema.py.md#interface-upgrade) | function | ×1 | ×1 | Apply all pending steps or none, return their names. RuntimeError when an applied one was edited. | `src/lib/storage/db_schema.py:84-103` |
 | [`write_atomically`](src/lib/foundation/atomic_write.py.md#interface-write_atomically) | function | ×1 | ×1 | Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that. | `src/lib/foundation/atomic_write.py:16-38` |
 
@@ -97,6 +100,28 @@ class UserScope
 ```
 
 The user, and the device they act from, that database access is limited to.
+
+**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×2 files · ×2 uses
+
+```python
+def database_url(explicit_url: str | None = None) -> str
+```
+
+*explicit_url*, else that of the environment. RuntimeError without either.
+
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×2 files · ×4 uses
+
+```python
+def git_text(
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
+) -> str
+```
+
+What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
 
 **`AssetStore`** · `src/lib/storage/asset_store.py:45-177` · class · ×1 files · ×1 uses
 
@@ -136,7 +161,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×1 files · ×1 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×1 files · ×2 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -157,6 +182,14 @@ Where a preview keeps what it is fed.
 ```python
 class FileRoots
 ```
+
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×1 files · ×1 uses
+
+```python
+class GitError(RuntimeError)
+```
+
+A git command failed, with git's own message (or the timeout/OS error).
 
 **`InvalidCanvasSnapshot`** · `src/lib/content/canvas_store.py:51-52` · class · ×1 files · ×1 uses
 
@@ -287,14 +320,6 @@ def canvas_meta(document: object) -> Meta
 
 The meta stored beside a canvas.
 
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×1 files · ×1 uses
-
-```python
-def database_url(explicit_url: str | None = None) -> str
-```
-
-*explicit_url*, else that of the environment. RuntimeError without either.
-
 **`document_folder`** · `src/lib/content/workbench.py:48-50` · function · ×1 files · ×1 uses
 
 ```python
@@ -327,25 +352,19 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
 
 The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for.
 
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+
+```python
+def finding_answers(row: dict) -> dict[str, FindingAnswer]
+```
+
+The agent's answers to the round's findings by their ids; empty until it reported.
+
 **`get_postgres_pool`** · `src/lib/storage/postgres_pool.py:105-118` · function · ×1 files · ×1 uses
 
 ```python
 def get_postgres_pool() -> ConnectionPool
 ```
-
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×1 files · ×3 uses
-
-```python
-def git_text(
-    directory: Path,
-    *args: str,
-    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
-    env: Mapping[str, str] | None = None,
-    errors: str | None = None,
-) -> str
-```
-
-What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
 
 **`install_stand_in`** · `src/lib/previews/preview_plans.py:234-267` · function · ×1 files · ×1 uses
 
@@ -400,6 +419,14 @@ def sandbox_asset(sha256: str) -> str
 ```
 
 An asset of the sandbox, one for all chats that hold the same content.
+
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+
+```python
+def stored_findings(row: dict) -> list[WorkspaceFinding]
+```
+
+The round's findings, also those of an older round, stored as lines.
 
 **`upgrade`** · `src/lib/storage/db_schema.py:84-103` · function · ×1 files · ×1 uses
 

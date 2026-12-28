@@ -158,6 +158,7 @@ Facts:
 - [`packages/agent-factory/src/stats/insights-summary.ts`](../stats/insights-summary.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
 - [`packages/agent-factory/src/stats/plan-report.ts`](../stats/plan-report.ts.md)
+- [`packages/agent-factory/src/stats/reviews-export.ts`](../stats/reviews-export.ts.md)
 - [`packages/agent-factory/src/task/after-merge.ts`](../task/after-merge.ts.md)
 - [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
@@ -244,6 +245,7 @@ Facts:
 - [`packages/agent-factory/src/workspace/target-moved-runner.ts`](../workspace/target-moved-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-full-run.ts`](../workspace/workspace-full-run.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-land.ts`](../workspace/workspace-land.ts.md)
+- [`packages/agent-factory/src/workspace/workspace-review-log.ts`](../workspace/workspace-review-log.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review-runner.ts`](../workspace/workspace-review-runner.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-review.ts`](../workspace/workspace-review.ts.md)
 - [`packages/agent-factory/src/workspace/workspace-sync.ts`](../workspace/workspace-sync.ts.md)
@@ -255,9 +257,9 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`FactoryError`](#interface-FactoryError) | class | ×123 | ×414 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
-| [`errorText`](#interface-errorText) | function | ×94 | ×219 |  | `packages/agent-factory/src/base/util.ts:62-64` |
+| [`errorText`](#interface-errorText) | function | ×94 | ×220 |  | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`short`](#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:149-151` |
-| [`ifMissing`](#interface-ifMissing) | re-export | ×40 | ×77 |  | `packages/agent-factory/src/base/util.ts:16` |
+| [`ifMissing`](#interface-ifMissing) | re-export | ×42 | ×80 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`writeAtomic`](#interface-writeAtomic) | re-export | ×36 | ×48 |  | `packages/agent-factory/src/base/util.ts:16` |
 | [`isRecord`](#interface-isRecord) | function | ×21 | ×59 |  | `packages/agent-factory/src/base/util.ts:83-85` |
 | [`oneLine`](#interface-oneLine) | function | ×21 | ×39 | One line: each newline with the whitespace around it becomes one space (git output in an error). | `packages/agent-factory/src/base/util.ts:131-133` |
@@ -265,9 +267,9 @@ Facts:
 | [`nonEmpty`](#interface-nonEmpty) | function | ×15 | ×27 |  | `packages/agent-factory/src/base/util.ts:205-207` |
 | [`plural`](#interface-plural) | function | ×15 | ×60 |  | `packages/agent-factory/src/base/util.ts:135-137` |
 | [`outputTail`](#interface-outputTail) | function | ×13 | ×24 | The trimmed end of a command's output, `"killed"` when it printed nothing. | `packages/agent-factory/src/base/util.ts:95-97` |
+| [`readJsonl`](#interface-readJsonl) | function | ×10 | ×19 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:164-166` |
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×9 | ×13 |  | `packages/agent-factory/src/base/util.ts:168` |
 | [`addUsage`](#interface-addUsage) | function | ×9 | ×11 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:171` |
-| [`readJsonl`](#interface-readJsonl) | function | ×9 | ×18 | `jsonLines` of the file `path`; none when it does not exist. | `packages/agent-factory/src/base/util.ts:164-166` |
 | [`dollars`](#interface-dollars) | function | ×8 | ×34 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:159-161` |
 | [`attemptUndo`](#interface-attemptUndo) | function | ×6 | ×18 | Runs one step of an undo or clean-up: a failure adds `what` with its error to `leftovers` instead of throwing. | `packages/agent-factory/src/base/util.ts:67-73` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:194-203` |
@@ -304,7 +306,7 @@ One sentence with a code (`core.ts` names them).
 
 <a id="interface-errorText"></a>
 
-**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×94 files · ×219 uses
+**`errorText`** · `packages/agent-factory/src/base/util.ts:62-64` · function · ×94 files · ×220 uses
 
 ```ts
 export function errorText(error: unknown): string
@@ -322,7 +324,7 @@ An id as the views show it: its first 8 characters.
 
 <a id="interface-ifMissing"></a>
 
-**`ifMissing`** · `packages/agent-factory/src/base/util.ts:16` · re-export · ×40 files · ×77 uses
+**`ifMissing`** · `packages/agent-factory/src/base/util.ts:16` · re-export · ×42 files · ×80 uses
 
 <a id="interface-writeAtomic"></a>
 
@@ -376,6 +378,16 @@ export function outputTail(output: string, chars: number = ERROR_TAIL_CHARS): st
 
 The trimmed end of a command's output, `"killed"` when it printed nothing.
 
+<a id="interface-readJsonl"></a>
+
+**`readJsonl`** · `packages/agent-factory/src/base/util.ts:164-166` · function · ×10 files · ×19 uses
+
+```ts
+export async function readJsonl<T = Record<string, unknown>>(path: string): Promise<T[]>
+```
+
+`jsonLines` of the file `path`; none when it does not exist.
+
 <a id="interface-NO_USAGE"></a>
 
 **`NO_USAGE`** · `packages/agent-factory/src/base/util.ts:168` · constant · ×9 files · ×13 uses
@@ -393,16 +405,6 @@ export function addUsage(a: Usage, b: Usage | null): Usage
 ```
 
 `a` plus `b`, null when both are.
-
-<a id="interface-readJsonl"></a>
-
-**`readJsonl`** · `packages/agent-factory/src/base/util.ts:164-166` · function · ×9 files · ×18 uses
-
-```ts
-export async function readJsonl<T = Record<string, unknown>>(path: string): Promise<T[]>
-```
-
-`jsonLines` of the file `path`; none when it does not exist.
 
 <a id="interface-dollars"></a>
 

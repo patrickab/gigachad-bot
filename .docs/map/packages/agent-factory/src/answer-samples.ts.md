@@ -2,7 +2,7 @@
 
 Generated sample answers of the factory's published read actions, type-checked against the answer contract.
 
-Holds one made-up answer for each of eight published actions and a second, slim one of the brainstorm, on waves, brainstorm, plan, insights, workspaces and the exported figures; the other published answers, such as those on tasks, the release and `map.agentView`, have none here. Because every sample is typed with the published answer types, the package's type check fails when a sample no longer satisfies the contract; a new optional field goes unnoticed.
+Holds one made-up answer for each of ten published actions and a second, slim one of the brainstorm, on waves, brainstorm, plan, insights, workspaces, the exported figures and the exported reviews; the other published answers, such as those on tasks, the release and `map.agentView`, have none here. Because every sample is typed with the published answer types, the package's type check fails when a sample no longer satisfies the contract; a new optional field goes unnoticed.
 
 Consumes:
 - The published answer types in `answers.ts`, which each sample must satisfy
@@ -18,7 +18,7 @@ Invariants:
 Facts:
 - Thousands of lines of literal data: read the answer types for the contract, and this file only for an example value
 - The samples are not one consistent snapshot: the same workspace is `open` in the list and `conflict` in the single answer
-- The `figures.export` sample is also committed as JSON (`figures-export-sample.json`), written by the same script, for readers outside TypeScript
+- The `figures.export`, `reviews.findings` and `reviews.texts` samples are also committed as JSON files beside it, written by the same script, for readers outside TypeScript
 
 ## Directory
 
@@ -32,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-6410` |
+| [`ANSWER_SAMPLES`](#interface-ANSWER_SAMPLES) | constant | ×0 | ×0 |  | `packages/agent-factory/src/answer-samples.ts:8-6634` |
 
 <a id="interface-ANSWER_SAMPLES"></a>
 
-**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-6410` · constant · ×0 files · ×0 uses
+**`ANSWER_SAMPLES`** · `packages/agent-factory/src/answer-samples.ts:8-6634` · constant · ×0 files · ×0 uses
 
 ```ts
 export const ANSWER_SAMPLES: {
@@ -49,5 +49,7 @@ export const ANSWER_SAMPLES: {
   "workspaces.get": WorkspaceView;
   "workspaces.list": WorkspacesListAnswer;
   "figures.export": FiguresExport;
+  "reviews.findings": ReviewFindingsExport;
+  "reviews.texts": ReviewTextsExport;
 }
 ```

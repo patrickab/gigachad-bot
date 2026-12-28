@@ -1694,14 +1694,14 @@
     "mutates": false
   },
   "figures.export": {
-    "summary": "Answer the figures of finished waves as rows, for programs that keep them",
-    "help": "- Answers {version, release, at, waves, tasks, agents, reviews, gates}: one row per finished wave, per task that left pending, per agent, per review and per recorded gate run\n- Each figure is the one insights and waves.table answer; dollars and ms, unrounded; null or an absent field: unknown, never 0\n- release: the commit of the release that computed the answer, null from a checkout; a wave's launchRelease: the one that ran it\n- Keys stay the same in every later export: wave; wave and task; wave and agent; a review's and a gate run's id\n- Refused (invalid): from is no time",
+    "summary": "Answer the figures of finished waves and workspace reviews as rows, for programs that keep them",
+    "help": "- Answers {version, release, at, waves, tasks, agents, reviews, workspaceReviews, gates}: one row per finished wave, per task that left pending, per agent, per review of a wave or its tasks, per review of a workspace and per recorded gate run\n- Each figure is the one insights and waves.table answer; dollars and ms, unrounded; null or an absent field: unknown, never 0\n- release: the commit of the release that computed the answer, null from a checkout; a wave's launchRelease: the one that ran it\n- Keys stay the same in every later export: wave; wave and task; wave and agent; the id of a review, a workspace's review and a gate run\n- Refused (invalid): from is no time",
     "params": {
       "type": "object",
       "properties": {
         "from": {
           "type": "string",
-          "description": "ISO time: only the waves that ended at or after it, with all their rows, and the gate runs that ended at or after it, whatever their wave. Default: all"
+          "description": "ISO time: only the waves that ended at or after it, with all their rows, and the workspace reviews and gate runs that ended at or after it, whatever their wave. Default: all"
         }
       },
       "additionalProperties": false
@@ -2307,6 +2307,44 @@
       "additionalProperties": false
     },
     "mutates": true
+  },
+  "reviews.findings": {
+    "summary": "Answer what reviews found and what became of it as rows, for programs that keep them",
+    "help": "- Answers {version, release, at, findings}: one row per finding of the reviews figures.export answers for the same from; review and finding are its key\n- A finding carried over to later reviews is the row of the review that raised it\n- answers, settlements: what later reviews of its task or wave were told and said, oldest first; ruling: the wave's orchestrator's; point: a medium finding on its plan's list of points\n- Of a workspace's finding only its content: answers and settlements are empty, ruling and point null\n- Refused (invalid): from is no time",
+    "params": {
+      "type": "object",
+      "properties": {
+        "from": {
+          "type": "string",
+          "description": "ISO time: only the findings of the waves and workspace reviews that ended at or after it. Default: all"
+        }
+      },
+      "additionalProperties": false
+    },
+    "mutates": false
+  },
+  "reviews.texts": {
+    "summary": "Answer the prompt, patch and report of reviews, for programs that keep them",
+    "help": "- Answers {version, release, at, texts}: one row per known id, in any order; none for an unknown id and for a review with scope unchanged\n- null: not recorded, or not certain to be of this review's own run\n- tree: the reviewed state, kept by refs/factory/reviewed/<tree>; base: the commit it is based on; patch: what the reviewer was shown, of a since_ scope only what changed since the tree judged before\n- Refused (invalid): no id or more than 50",
+    "params": {
+      "type": "object",
+      "properties": {
+        "ids": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          },
+          "description": "1 to 50 review ids, as reviews and workspaceReviews of figures.export give them",
+          "minItems": 1,
+          "maxItems": 50
+        }
+      },
+      "required": [
+        "ids"
+      ],
+      "additionalProperties": false
+    },
+    "mutates": false
   },
   "scouts.start": {
     "summary": "Send a read-only agent (a scout or an explainer) that does one task and returns one report",

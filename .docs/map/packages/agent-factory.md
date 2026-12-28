@@ -62,7 +62,7 @@ Work enters through the `factory` command, the library, a Pi extension or the fa
 | --- | --- | --- | --- | --- | --- |
 | [`AgentLaunch`](agent-factory/src/answers.ts.md#interface-AgentLaunch) | interface | ×1 | ×2 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
 | [`EntryDraft`](agent-factory/src/task/state.ts.md#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:218` |
-| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:276` |
+| [`NewWaveEvent`](agent-factory/src/wave/wave-record.ts.md#interface-NewWaveEvent) | type | ×1 | ×3 | An event to append; `at` defaults to now. | `packages/agent-factory/src/wave/wave-record.ts:277` |
 | [`PlanSpecification`](agent-factory/src/answers.ts.md#interface-PlanSpecification) | interface | ×1 | ×1 | One brainstorm specification of the plan, as stored on its record; ids `specification-&lt;n>`. | `packages/agent-factory/src/answers.ts:674-685` |
 | [`State`](agent-factory/src/answers.ts.md#interface-State) | type | ×1 | ×1 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:28` |
 | [`TaskRecord`](agent-factory/src/task/tasks.ts.md#interface-TaskRecord) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/tasks.ts:29-62` |
@@ -98,7 +98,7 @@ One agent launch as recorded: the tier picked, the model id that tier resolved t
 export type EntryDraft
 ```
 
-**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:276` · type · ×1 files · ×3 uses
+**`NewWaveEvent`** · `packages/agent-factory/src/wave/wave-record.ts:277` · type · ×1 files · ×3 uses
 
 ```ts
 export type NewWaveEvent

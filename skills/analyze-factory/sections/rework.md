@@ -24,7 +24,7 @@ print(reviews.group_by("scope").agg(pl.len(), cost=field("usage.cost").sum()).so
 **Read it**
 - `gates` rounds: checks the agent could have run itself. `review`: real defects or unclear tasks. `conflict`: tasks that touch the same files, `planning.md`
 - `retry` rounds are often the provider, not the work: compare with `factory insights --json | jq -c '.errors.byKind'`
-- Whether a rejection was worth it: read its findings, no figure says it
+- Whether a rejection was worth it: what became of its findings, [reviews.md](reviews.md)
 
 **Misleads**
 - `sentBackShare` and "sent back" count map rounds: above 80 % looks alarming and is mostly cheap map upkeep. Split by cause
@@ -32,7 +32,7 @@ print(reviews.group_by("scope").agg(pl.len(), cost=field("usage.cost").sum()).so
 - Map upkeep moved: since `factory-lean` scouts update the map once per wave, and a `map` round only asks for a missing file header. Fewer map rounds with more scout cost is no saving
 - Rounds have a cost only in newer waves, none before 2026-12-20: their rise in dollars is unknown
 - Review scopes are recorded only since `factory-lean`, null before
-- `ledToChange` covers only critical and high findings of rejected task reviews, and means only that the next round changed a file the finding names. After a rejection that is nearly certain, so it does not prove the review's worth
+- `ledToChange` covers only critical and high findings of rejected task reviews, and means only that the next round changed a file the finding names. After a rejection that is nearly certain, so it does not prove the review's worth. What the author answered and the next reviewer said of it is in [reviews.md](reviews.md)
 - Fewer rejections can mean a weaker review, not better code
 
 **Baselines** (recent waves)

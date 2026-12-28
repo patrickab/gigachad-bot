@@ -9,6 +9,7 @@ Apply checksum-protected PostgreSQL schema steps.
 ## Imported by
 
 - [`factory/preview_seed.py`](../../../factory/preview_seed.py.md)
+- [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`scripts/compact_stored_data.py`](../../../scripts/compact_stored_data.py.md)
 - [`src/backend/server.py`](../../backend/server.py.md)
 - [`src/lib/content/references.py`](../content/references.py.md)
@@ -19,7 +20,7 @@ Apply checksum-protected PostgreSQL schema steps.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`database_url`](#interface-database_url) | function | ×5 | ×5 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
+| [`database_url`](#interface-database_url) | function | ×6 | ×6 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`upgrade`](#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. RuntimeError when an applied one was edited. | `src/lib/storage/db_schema.py:84-103` |
 | [`APPLIED_TABLE`](#interface-APPLIED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:21` |
 | [`LOCK_KEY`](#interface-LOCK_KEY) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:20` |
@@ -31,7 +32,7 @@ Apply checksum-protected PostgreSQL schema steps.
 
 <a id="interface-database_url"></a>
 
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×5 files · ×5 uses
+**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×6 files · ×6 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str

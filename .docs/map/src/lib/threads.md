@@ -55,6 +55,7 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 ## Imported by
 
 - [`factory/`](../../factory.md)
+- [`perf/`](../../perf.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
 
@@ -126,6 +127,8 @@ A thread is one agent conversation; it runs in the agent engine behind genai-hos
 | [`ThreadWorkspace`](threads/thread_workspaces.py.md#interface-ThreadWorkspace) | class | ×1 | ×3 | A thread's factory workspace: its branch, its folder (None once released) and its state. | `src/lib/threads/thread_workspaces.py:182-204` |
 | [`canvas_key`](threads/workbench_chats.py.md#interface-canvas_key) | function | ×1 | ×1 | *path* as the key of a stored canvas, None when it is none. | `src/lib/threads/workbench_chats.py:188-194` |
 | [`decision_changes`](threads/decision_asks.py.md#interface-decision_changes) | function | ×1 | ×1 | The `DecisionList` of each change from now on, on any backend worker. | `src/lib/threads/decision_asks.py:274-276` |
+| [`finding_answers`](threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
+| [`stored_findings`](threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`thread_changes`](threads/thread_owners.py.md#interface-thread_changes) | function | ×1 | ×1 | Yields the ids given to `announce_change` from now on, of every user and by any worker. | `src/lib/threads/thread_owners.py:84-87` |
 
 **`ThreadOwners`** · `src/lib/threads/thread_owners.py:108-238` · class · ×7 files · ×12 uses
@@ -613,6 +616,22 @@ def decision_changes(pool: ConnectionPool) -> AbstractAsyncContextManager[AsyncI
 ```
 
 The `DecisionList` of each change from now on, on any backend worker.
+
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+
+```python
+def finding_answers(row: dict) -> dict[str, FindingAnswer]
+```
+
+The agent's answers to the round's findings by their ids; empty until it reported.
+
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+
+```python
+def stored_findings(row: dict) -> list[WorkspaceFinding]
+```
+
+The round's findings, also those of an older round, stored as lines.
 
 **`thread_changes`** · `src/lib/threads/thread_owners.py:84-87` · function · ×1 files · ×1 uses
 

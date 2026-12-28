@@ -52,6 +52,7 @@ Facts:
 - [`packages/agent-factory/src/stats/cold-resumes.ts`](../stats/cold-resumes.ts.md)
 - [`packages/agent-factory/src/stats/insights-card.ts`](../stats/insights-card.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](../stats/insights.ts.md)
+- [`packages/agent-factory/src/stats/reviews-export.ts`](../stats/reviews-export.ts.md)
 - [`packages/agent-factory/src/task/coder-hand-over.ts`](../task/coder-hand-over.ts.md)
 - [`packages/agent-factory/src/task/coder-inbox.ts`](../task/coder-inbox.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
@@ -73,9 +74,9 @@ Facts:
 | [`CHARS_PER_TOKEN`](#interface-CHARS_PER_TOKEN) | constant | ×5 | ×5 | Estimated characters per token: the factory's one token estimate, no tokenizer runs. | `packages/agent-factory/src/agents/agent-contexts.ts:13` |
 | [`ContextPartRecord`](#interface-ContextPartRecord) | type | ×4 | ×17 | One rendered part of an agent's first context, as the agent got it. | `packages/agent-factory/src/agents/agent-contexts.ts:16` |
 | [`contextPart`](#interface-contextPart) | function | ×3 | ×8 |  | `packages/agent-factory/src/agents/agent-contexts.ts:18-20` |
+| [`AgentContext`](#interface-AgentContext) | type | ×2 | ×4 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
+| [`readAgentContexts`](#interface-readAgentContexts) | function | ×2 | ×3 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`recordContext`](#interface-recordContext) | function | ×2 | ×3 | Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes. | `packages/agent-factory/src/agents/agent-contexts.ts:39-42` |
-| [`AgentContext`](#interface-AgentContext) | type | ×1 | ×3 | One launch of an agent session with its parts; `cacheShare` null until answered or without input tokens. | `packages/agent-factory/src/agents/agent-contexts.ts:29` |
-| [`readAgentContexts`](#interface-readAgentContexts) | function | ×1 | ×1 | The session's launches in file order; lines before any launch are skipped. | `packages/agent-factory/src/agents/agent-contexts.ts:45-62` |
 | [`ContextEntry`](#interface-ContextEntry) | type | ×0 | ×0 | A line of an agent session's context record: a launch opens, `parts` adds to it, `first_answer` gives its first… | `packages/agent-factory/src/agents/agent-contexts.ts:23-26` |
 
 <a id="interface-AgentSession"></a>
@@ -116,19 +117,9 @@ One rendered part of an agent's first context, as the agent got it.
 export function contextPart(name: string, source: string, stable: boolean, text: string): ContextPartRecord
 ```
 
-<a id="interface-recordContext"></a>
-
-**`recordContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:39-42` · function · ×2 files · ×3 uses
-
-```ts
-export async function recordContext(session: AgentSession, entry: ContextEntry): Promise<void>
-```
-
-Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes.
-
 <a id="interface-AgentContext"></a>
 
-**`AgentContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:29` · type · ×1 files · ×3 uses
+**`AgentContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:29` · type · ×2 files · ×4 uses
 
 ```ts
 export type AgentContext
@@ -138,13 +129,23 @@ One launch of an agent session with its parts; `cacheShare` null until answered 
 
 <a id="interface-readAgentContexts"></a>
 
-**`readAgentContexts`** · `packages/agent-factory/src/agents/agent-contexts.ts:45-62` · function · ×1 files · ×1 uses
+**`readAgentContexts`** · `packages/agent-factory/src/agents/agent-contexts.ts:45-62` · function · ×2 files · ×3 uses
 
 ```ts
 export async function readAgentContexts(session: AgentSession): Promise<AgentContext[]>
 ```
 
 The session's launches in file order; lines before any launch are skipped.
+
+<a id="interface-recordContext"></a>
+
+**`recordContext`** · `packages/agent-factory/src/agents/agent-contexts.ts:39-42` · function · ×2 files · ×3 uses
+
+```ts
+export async function recordContext(session: AgentSession, entry: ContextEntry): Promise<void>
+```
+
+Appends `entry` to the session's context record; append only, since launcher and plugin write from different processes.
 
 <a id="interface-ContextEntry"></a>
 

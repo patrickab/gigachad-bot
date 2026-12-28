@@ -8,11 +8,11 @@ A recorded call only appends to memory, and about once a second the lines go to 
 
 On top of that, one report command ranks what took the most time, leaving samples out unless asked for, and another follows one figure over the commits; unless an instance is asked for, both leave out previews and agents' browsers, except that the report of one trace or one moment shows every instance. The parts they share lie in `report_parts.py`. To tell whether the machine was loaded, the ranking also reads the samples that the agent factory (the part that has coding agents build changes in the background) writes itself. With `--at` or `--slowest` the report puts events beside the samples of their time, and with `--browser` it shows what the user felt instead: it splits each wait into page, network, backend, engine and model by joining the page's record with the server records of the same trace. The benchmarks in `bench/` measure chosen waits and sizes on demand and record them like any other measurement; one of them instead drives a browser through the app and checks that the page's own records arrive. `reports/` holds written reports of performance rounds, and `README.md` explains how to use all of it and how to add a measurement.
 
-Apart from these records, the factory's figures on waves, tasks, agents, reviews and gates are kept for good: `factory_export.py`, which the backend runs every hour outside a preview, asks the factory for them and stores them through `factory_records.py`.
+Apart from these records, what the factory did and what its reviews read and said is kept for good: figures on waves, tasks, agents, reviews and gates, review findings, the reviewers' prompts, patches and reports, and, from the app's database, what became of workspace review rounds and their translations. `factory_export.py`, which the backend runs at start and hourly outside a preview, asks the factory and the database for them; `factory_records.py` stores and reads the tables, those that may hold prompts, code or answers in a folder apart, and `review_records.py` declares the review tables. A part of the export that fails leaves its stored records whole and the other parts their turn, and after a failed or broken-off factory part the next export asks for everything again.
 
 ## Boundaries
 
-- The reader, compaction and the factory records must not be imported by a serving process: their table library, polars, would cost memory and start time
+- The reader, compaction and the factory and review records must not be imported by a serving process: their table library, polars, would cost memory and start time
 - The Python recorder uses the standard library only; the app imports it through `lib.foundation.perf`
 
 ## Where to change
@@ -20,6 +20,7 @@ Apart from these records, the factory's figures on waves, tasks, agents, reviews
 - Add a field to a record: `perf/record-cases.json`, `perf/recorder.py`, `perf/recorder.ts`, `perf/store.py`
 - Change how long records are kept: `perf/compact.py`
 - Change how a user's wait is split among page, network, backend, engine and model: `perf/browser_report.py`
+- Keep another figure or review text of the factory for good: `perf/factory_export.py`, `perf/factory_records.py`, `perf/review_records.py`
 
 ## Parent
 
@@ -34,7 +35,7 @@ Apart from these records, the factory's figures on waves, tasks, agents, reviews
 | [`README.md`](perf/README.md.md)                   | Explains the performance records and factory records: what is kept, where it lies, how to read, report and measure. |
 | [`browser_report.py`](perf/browser_report.py.md)   | Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and… |
 | [`compact.py`](perf/compact.py.md)                 | Turn every finished day of raw performance records into Parquet and limit how much detail is kept. |
-| [`factory_export.py`](perf/factory_export.py.md)   | `python -m perf.factory_export [--all]` brings the figure tables of `perf.factory_records` up to date. |
+| [`factory_export.py`](perf/factory_export.py.md)   | `python -m perf.factory_export [--all]` brings the tables of `perf.factory_records` and `perf.review_records` up to… |
 | [`factory_records.py`](perf/factory_records.py.md) | Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames. |
 | [`follow.py`](perf/follow.py.md)                   | Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`. |
 | [`moment_report.py`](perf/moment_report.py.md)     | Answer what the machine was doing at a time: at a moment (`--at`) or at the end of the slowest events (`--slowest`). |
@@ -44,6 +45,7 @@ Apart from these records, the factory's figures on waves, tasks, agents, reviews
 | [`recorder.ts`](perf/recorder.ts.md)               | Records what the app's TypeScript processes measure, one `PerfRecord` per JSON line. |
 | [`report.py`](perf/report.py.md)                   | Answer where the app's time goes: `uv run python -m perf.report` ranks what took the most time among the recorded… |
 | [`report_parts.py`](perf/report_parts.py.md)       | What the reports over performance records share: which records they take and compare, their figures, texts and tables. |
+| [`review_records.py`](perf/review_records.py.md)   | Keeps the agent factory's reviews and the app's translations of them, so that they can be judged and run again. |
 | [`store.py`](perf/store.py.md)                     | Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`. |
 | [`tsconfig.json`](perf/tsconfig.json.md)           | ? |
 
@@ -51,6 +53,8 @@ Apart from these records, the factory's figures on waves, tasks, agents, reviews
 
 - [`src/lib/factory_client/`](src/lib/factory_client.md)
 - [`src/lib/foundation/`](src/lib/foundation.md)
+- [`src/lib/storage/`](src/lib/storage.md)
+- [`src/lib/threads/`](src/lib/threads.md)
 
 ## Imported by
 
@@ -70,19 +74,21 @@ Apart from these records, the factory's figures on waves, tasks, agents, reviews
 | [`start_recording`](perf/recorder.py.md#interface-start_recording) | function | ×2 | ×1 | Record from now on, as *instance* or else the one the environment names; without either recording stays off. | `perf/recorder.py:242-258` |
 | [`stop_recording`](perf/recorder.py.md#interface-stop_recording) | function | ×2 | ×1 | Write what is buffered and stop. | `perf/recorder.py:261-268` |
 | [`tally`](perf/recorder.py.md#interface-tally) | function | ×2 | ×1 | Count a frequent event: one record per minute, area and name holds the sums. | `perf/recorder.py:309-313` |
-| [`AGENTS`](perf/factory_records.py.md#interface-AGENTS) | constant | ×1 | ×1 |  | `perf/factory_records.py:223-247` |
+| [`AGENTS`](perf/factory_records.py.md#interface-AGENTS) | constant | ×1 | ×1 |  | `perf/factory_records.py:230-254` |
 | [`Detail`](perf/recorder.py.md#interface-Detail) | constant | ×1 | ×0 |  | `perf/recorder.py:28` |
 | [`DetailValue`](perf/recorder.py.md#interface-DetailValue) | unknown | ×1 | ×0 |  | `perf/recorder.py` |
-| [`GATES`](perf/factory_records.py.md#interface-GATES) | constant | ×1 | ×1 |  | `perf/factory_records.py:279-302` |
+| [`GATES`](perf/factory_records.py.md#interface-GATES) | constant | ×1 | ×1 |  | `perf/factory_records.py:286-309` |
 | [`Instance`](perf/recorder.py.md#interface-Instance) | constant | ×1 | ×0 |  | `perf/recorder.py:26` |
 | [`PerfRecord`](perf/recorder.py.md#interface-PerfRecord) | class | ×1 | ×0 | One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time. | `perf/recorder.py:43-56` |
-| [`REVIEWS`](perf/factory_records.py.md#interface-REVIEWS) | constant | ×1 | ×1 |  | `perf/factory_records.py:248-278` |
-| [`TASKS`](perf/factory_records.py.md#interface-TASKS) | constant | ×1 | ×2 |  | `perf/factory_records.py:199-222` |
-| [`WAVES`](perf/factory_records.py.md#interface-WAVES) | constant | ×1 | ×1 |  | `perf/factory_records.py:166-198` |
+| [`REVIEWS`](perf/factory_records.py.md#interface-REVIEWS) | constant | ×1 | ×2 |  | `perf/factory_records.py:255-285` |
+| [`TASKS`](perf/factory_records.py.md#interface-TASKS) | constant | ×1 | ×2 |  | `perf/factory_records.py:206-229` |
+| [`WAVES`](perf/factory_records.py.md#interface-WAVES) | constant | ×1 | ×1 |  | `perf/factory_records.py:173-205` |
+| [`WORKSPACE_REVIEWS`](perf/review_records.py.md#interface-WORKSPACE_REVIEWS) | constant | ×1 | ×1 |  | `perf/review_records.py:14-24` |
 | [`current_trace`](perf/recorder.py.md#interface-current_trace) | function | ×1 | ×0 | The trace of the enclosing action, also in a thread `asyncio.to_thread` started. | `perf/recorder.py:355-358` |
+| [`finding_outcomes`](perf/review_records.py.md#interface-finding_outcomes) | function | ×1 | ×1 | Tell for each row of `REVIEW_FINDINGS` what was last said of it; what nobody said is null. | `perf/review_records.py:109-146` |
 | [`measure`](perf/recorder.py.md#interface-measure) | function | ×1 | ×0 | Record how long the block takes; what it puts into the yielded dict joins *detail*. | `perf/recorder.py:317-331` |
 | [`model_wait`](perf/recorder.py.md#interface-model_wait) | function | ×1 | ×0 | `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`. | `perf/recorder.py:335-339` |
-| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×6 | Read all rows ever stored, one per key, as they are now; a column or struct field never stored is null. | `perf/factory_records.py:305-319` |
+| [`scan`](perf/factory_records.py.md#interface-scan) | function | ×1 | ×8 | Read all rows ever stored, one per key; a column or struct field never stored is null. | `perf/factory_records.py:312-324` |
 
 **`record`** · `perf/recorder.py:275-306` · function · ×4 files · ×5 uses
 
@@ -175,7 +181,7 @@ def tally(area: str, name: str, bytes: int) -> None
 
 Count a frequent event: one record per minute, area and name holds the sums.
 
-**`AGENTS`** · `perf/factory_records.py:223-247` · constant · ×1 files · ×1 uses
+**`AGENTS`** · `perf/factory_records.py:230-254` · constant · ×1 files · ×1 uses
 
 ```python
 AGENTS
@@ -189,7 +195,7 @@ Detail
 
 **`DetailValue`** · `perf/recorder.py` · unknown · ×1 files · ×0 uses
 
-**`GATES`** · `perf/factory_records.py:279-302` · constant · ×1 files · ×1 uses
+**`GATES`** · `perf/factory_records.py:286-309` · constant · ×1 files · ×1 uses
 
 ```python
 GATES
@@ -209,22 +215,28 @@ class PerfRecord(TypedDict)
 
 One line of a raw file. `ms` and `bytes` are sums when `count` is given; `ms` leaves out awaited model time.
 
-**`REVIEWS`** · `perf/factory_records.py:248-278` · constant · ×1 files · ×1 uses
+**`REVIEWS`** · `perf/factory_records.py:255-285` · constant · ×1 files · ×2 uses
 
 ```python
 REVIEWS
 ```
 
-**`TASKS`** · `perf/factory_records.py:199-222` · constant · ×1 files · ×2 uses
+**`TASKS`** · `perf/factory_records.py:206-229` · constant · ×1 files · ×2 uses
 
 ```python
 TASKS
 ```
 
-**`WAVES`** · `perf/factory_records.py:166-198` · constant · ×1 files · ×1 uses
+**`WAVES`** · `perf/factory_records.py:173-205` · constant · ×1 files · ×1 uses
 
 ```python
 WAVES
+```
+
+**`WORKSPACE_REVIEWS`** · `perf/review_records.py:14-24` · constant · ×1 files · ×1 uses
+
+```python
+WORKSPACE_REVIEWS
 ```
 
 **`current_trace`** · `perf/recorder.py:355-358` · function · ×1 files · ×0 uses
@@ -234,6 +246,20 @@ def current_trace() -> str | None
 ```
 
 The trace of the enclosing action, also in a thread `asyncio.to_thread` started.
+
+**`finding_outcomes`** · `perf/review_records.py:109-146` · function · ×1 files · ×1 uses
+
+```python
+def finding_outcomes() -> pl.LazyFrame
+```
+
+Tell for each row of `REVIEW_FINDINGS` what was last said of it; what nobody said is null.
+
+- `workspace`: null for a finding of a wave's review
+- `answer`, `answerReason`: of who had to fix it
+- `isSettled`: whether the last reviewer asked about it closed it
+- `mustFix`: the ruling of the wave's orchestrator or of the workspace's user
+- `pointState`: of a medium finding on its plan's list of points
 
 **`measure`** · `perf/recorder.py:317-331` · function · ×1 files · ×0 uses
 
@@ -251,10 +277,12 @@ def model_wait(area: str, name: str) -> Iterator[None]
 
 `measure` a wait for a model and count it as model time of the enclosing action; *area* starts with `model.`.
 
-**`scan`** · `perf/factory_records.py:305-319` · function · ×1 files · ×6 uses
+**`scan`** · `perf/factory_records.py:312-324` · function · ×1 files · ×8 uses
 
 ```python
 def scan(table: Table) -> pl.LazyFrame
 ```
 
-Read all rows ever stored, one per key, as they are now; a column or struct field never stored is null.
+Read all rows ever stored, one per key; a column or struct field never stored is null.
+
+The rows are those stored now; of a table split by day, those stored when the query runs.

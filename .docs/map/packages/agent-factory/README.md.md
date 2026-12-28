@@ -17,7 +17,7 @@ Provides:
 - Which entries of the machine file size the core budget and the pi-slots, when a change of it acts, the order in which commands wait, who grants them cores and how browsers count
 - Which release (the factory's code as one landed commit) a chat, a wave, a task and a new start run on, and when a release is deleted
 - Which agents work in a prepared folder and which in a bare one, what sets the cap of each kind, and how a reading agent runs a test
-- The main locations of persistent state: factory home, map store, git directory and worktrees
+- The main locations of persistent state: factory home, map store, git directory and worktrees, among them workspace review logs and the refs that keep reviewed trees
 - The install steps and the external programs that must be on PATH
 - Which Pi engine service agents use with and without the `engine` key
 - How an agent thread differs from the owner's own Pi, and how to get back to a release with Pi processes
@@ -25,7 +25,7 @@ Provides:
 - How notices reach such a supervisor thread: whole for the agent, one short line in the transcript, and when they start a turn
 - How notices reach an engine session without a binding once its own Pi process is gone
 - The stages of a task
-- How a program reads the figures of finished waves as rows (`figures.export`), and what those rows may hold
+- How a program reads the figures of finished waves and workspace reviews as rows (`figures.export`), what those rows may hold, and what reviews found and read (`reviews.findings`, `reviews.texts`)
 
 Facts:
 - Every agent of the factory is a Pi engine thread and fails when the engine cannot be reached; without the `engine` key only an already running service is used

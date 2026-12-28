@@ -34,6 +34,7 @@ The backend and the other packages of the backend's library reach the database t
 ## Imported by
 
 - [`factory/`](../../factory.md)
+- [`perf/`](../../perf.md)
 - [`scripts/`](../../scripts.md)
 - [`src/backend/`](../backend.md)
 - [`src/backend/routes/`](../backend/routes.md)
@@ -63,10 +64,10 @@ The backend and the other packages of the backend's library reach the database t
 | [`Asset`](storage/asset_store.py.md#interface-Asset) | class | ×5 | ×11 |  | `src/lib/storage/asset_store.py:34-42` |
 | [`NOTE`](storage/storage_namespace.py.md#interface-NOTE) | constant | ×5 | ×10 |  | `src/lib/storage/storage_namespace.py:12` |
 | [`PostgresDataStore`](storage/postgres_data_store.py.md#interface-PostgresDataStore) | class | ×5 | ×8 | One user's files. Every write and delete is logged for the user's devices. | `src/lib/storage/postgres_data_store.py:28-336` |
+| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×5 | ×5 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`GRAPH`](storage/storage_namespace.py.md#interface-GRAPH) | constant | ×4 | ×5 |  | `src/lib/storage/storage_namespace.py:14` |
 | [`JsonDocs`](storage/json_docs.py.md#interface-JsonDocs) | class | ×4 | ×7 |  | `src/lib/storage/json_docs.py:17-101` |
 | [`Revision`](storage/data_store.py.md#interface-Revision) | class | ×4 | ×18 | Names one state of a stored file. Only its store can read the token. | `src/lib/storage/data_store.py:38-41` |
-| [`database_url`](storage/db_schema.py.md#interface-database_url) | function | ×4 | ×4 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`project_json`](storage/storage_namespace.py.md#interface-project_json) | function | ×4 | ×13 | A project's state: kanban, tabs, files, linked root. | `src/lib/storage/storage_namespace.py:53-55` |
 | [`read_text`](storage/data_store.py.md#interface-read_text) | function | ×4 | ×7 |  | `src/lib/storage/data_store.py:120-122` |
 | [`ATTACHMENT`](storage/storage_namespace.py.md#interface-ATTACHMENT) | constant | ×3 | ×6 |  | `src/lib/storage/storage_namespace.py:13` |
@@ -229,6 +230,14 @@ class PostgresDataStore
 
 One user's files. Every write and delete is logged for the user's devices.
 
+**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×5 files · ×5 uses
+
+```python
+def database_url(explicit_url: str | None = None) -> str
+```
+
+*explicit_url*, else that of the environment. RuntimeError without either.
+
 **`GRAPH`** · `src/lib/storage/storage_namespace.py:14` · constant · ×4 files · ×5 uses
 
 ```python
@@ -248,14 +257,6 @@ class Revision
 ```
 
 Names one state of a stored file. Only its store can read the token.
-
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×4 files · ×4 uses
-
-```python
-def database_url(explicit_url: str | None = None) -> str
-```
-
-*explicit_url*, else that of the environment. RuntimeError without either.
 
 **`project_json`** · `src/lib/storage/storage_namespace.py:53-55` · function · ×4 files · ×13 uses
 

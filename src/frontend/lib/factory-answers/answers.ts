@@ -2,7 +2,7 @@
 /**
  * `agent-factory/answers`: the answer types of `waves.list`, `brainstorm.get`, `brainstorm.details`, `plans.get`, `insights`, `workspaces.get`,
  * `workspaces.list`, `map.agentView`, `tasks.list`, `tasks.get`, `tasks.timeline`, `scouts.get`, `release.status`, `release.promote`,
- * `figures.export` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
+ * `figures.export`, `reviews.findings`, `reviews.texts` and the resolved settings, and every type and enumeration they reach, for clients such as gigachad-bot (contract `factory-answer-types`).
  * Their one home: the factory's modules import them from here.
  * - A closed set: it imports only `generated-answers.ts`, the types that have a schema in `answer-schemas.ts`, so a client
  *   type-checks it without Bun, node or Pi types (`answers.test.ts`)
@@ -15,7 +15,7 @@ import type { EarlierFinding, Finding, FindingRuling, Severity, WorkGraph, WorkN
 export type * from "./generated-answers.ts";
 
 /** The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. */
-export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1, "figures.export": 1 } as const;
+export const ANSWER_VERSIONS = { "waves.list": 1, "brainstorm.get": 1, "brainstorm.details": 2, "plans.get": 1, insights: 1, "workspaces.get": 1, "figures.export": 1, "reviews.findings": 1, "reviews.texts": 1 } as const;
 /** A brainstorm record's item as memory-store stores it: its record's fields beside these. */
 export type BrainstormItem = { id: string; seq: number; at: string; by: string } & Record<string, unknown>;
 
@@ -1487,6 +1487,7 @@ export type FiguresExport = {
   tasks: FiguresTaskRow[];
   agents: FiguresAgentRow[];
   reviews: FiguresReviewRow[];
+  workspaceReviews: FiguresWorkspaceReviewRow[];
   gates: FiguresGateRow[];
 };
 export type SeverityCount = { severity: Severity; count: number };
@@ -1550,6 +1551,8 @@ export type FiguresReviewRow = {
   usage: Usage;
   wallMs: number;
 };
+/** A workspace's review; `id` and `session` are the reviewer's session. */
+export type FiguresWorkspaceReviewRow = Omit<FiguresReviewRow, "wave" | "task" | "round" | "scope"> & { workspace: string };
 export type FiguresGateRow = {
   id: string;
   kind: GateKind;
@@ -1568,6 +1571,63 @@ export type FiguresGateRow = {
   steps: { name: string; durationMs: number; exit: number }[];
   tests: { run: number; failed: number } | null;
   merges: number | null;
+};
+
+// Review exports (contract `review-records`): the findings and texts of the reviews `figures.export` lists, for programs.
+// null is what was never recorded.
+
+export type ReviewFindingsExport = {
+  version: (typeof ANSWER_VERSIONS)["reviews.findings"];
+  /** As in `FiguresExport`. */
+  release: string | null;
+  at: string;
+  findings: ReviewFindingRow[];
+};
+/** Keyed by `review` and `finding`; the answers, settlements, ruling and point of a workspace's finding are not the factory's. */
+export type ReviewFindingRow = {
+  /** The id of the review that raised it: `reviews.id` or `workspaceReviews.id` of `figures.export`. */
+  review: string;
+  finding: string;
+  /** Of that review. */
+  at: string;
+  file: string;
+  line: number | null;
+  severity: Severity;
+  claim: string;
+  failingScenario: string | null;
+  fix: string | null;
+  /** Oldest first; `round`: of the later review that was told the answer. */
+  answers: { round: number; answer: "fixed" | "rejected" | "left_open"; reason: string }[];
+  /** Oldest first; `round`: of the later review that said it. */
+  settlements: { round: number; isSettled: boolean; reason: string }[];
+  /** Of the wave's orchestrator. */
+  ruling: { mustFix: boolean; reason: string } | null;
+  /** A medium finding on its plan's list of points. */
+  point: { state: "open" | "closed" | "dropped"; why: string | null } | null;
+};
+
+export type ReviewTextsExport = {
+  version: (typeof ANSWER_VERSIONS)["reviews.texts"];
+  /** As in `FiguresExport`. */
+  release: string | null;
+  at: string;
+  texts: ReviewTextRow[];
+};
+export type ReviewTextRow = {
+  /** The review's id. */
+  id: string;
+  /** The factory release that ran the reviewer: its tools and the schema of its verdict. */
+  launchRelease: string | null;
+  /** Kept by `refs/factory/reviewed/<tree>`. */
+  tree: string | null;
+  base: string | null;
+  /** The prompt as sent, in its order; the stable parts are the system prompt. */
+  parts: { name: string; isStable: boolean; text: string }[] | null;
+  /** What `read_diff` served. */
+  paths: string[] | null;
+  patch: string | null;
+  /** The verdict's report; the rest of the reviewer's answer is its findings. */
+  report: string | null;
 };
 
 // Workspaces (contract `workspaces`): a long-lived worktree an outside agent works in, landed through the factory.

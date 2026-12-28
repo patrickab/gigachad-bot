@@ -1,4 +1,4 @@
-"""Records every review of a workspace with what its agent made of the findings, and answers them for the UI.
+"""Records every review of a workspace with what became of its findings, and answers them for the UI.
 
 Findings keep their ids across rounds (contract finding-answers); a rejection the reviewer did not accept is the user's to
 decide. A cheap model translates the findings in the background. All that is not `async` here blocks on the database.
@@ -139,7 +139,7 @@ def ensure_started(pool: ConnectionPool, workspace_id: str, thread_id: str) -> N
 def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview | None) -> None:
     """Record how the latest round ended, None when it broke off; a recorded end stays."""
     verdict, findings, failure = (None, [], None) if review is None else (review.verdict, review.findings, review.failure)
-    stored_findings = Jsonb([finding.model_dump(mode="json") for finding in findings])
+    findings_column = Jsonb([finding.model_dump(mode="json") for finding in findings])
     reviewed_tree = None if review is None else review.reviewed_tree
     earlier = [] if review is None else [each.model_dump(mode="json") for each in review.earlier]
     with pool.connection() as connection:
@@ -148,7 +148,7 @@ def record_end(pool: ConnectionPool, workspace_id: str, review: WorkspaceReview 
             " earlier = %s"
             " WHERE workspace_id = %s AND ended_at IS NULL"
             " AND number = (SELECT max(number) FROM workspace_reviews WHERE workspace_id = %s)",
-            (verdict, stored_findings, failure, reviewed_tree, Jsonb(earlier), workspace_id, workspace_id),
+            (verdict, findings_column, failure, reviewed_tree, Jsonb(earlier), workspace_id, workspace_id),
         )
 
 
@@ -163,7 +163,7 @@ def record_fix(pool: ConnectionPool, workspace_id: str, report: FixReport) -> No
             " WHERE workspace_id = %s AND verdict IS NOT NULL ORDER BY number DESC LIMIT 1 FOR UPDATE",
             (workspace_id,),
         ).fetchone()
-        finding_ids = [] if row is None else [finding.id for finding in _stored_findings(row)]
+        finding_ids = [] if row is None else [finding.id for finding in stored_findings(row)]
         if row is None or not finding_ids:
             raise NoReviewToAnswer("No review with findings has ended in this workspace: there is nothing to report.")
         _require_known_findings(report, finding_ids)
@@ -201,9 +201,9 @@ def findings_to_settle(pool: ConnectionPool, workspace_id: str) -> list[FindingT
     judged_rows = _judged(rows)
     to_settle: dict[str, FindingToSettle] = {}
     for row in judged_rows:
-        answers = _answers(row)
+        answers = finding_answers(row)
         is_latest = row is judged_rows[-1]
-        for finding in _stored_findings(row):
+        for finding in stored_findings(row):
             if not is_latest and finding.id not in waived_ids:
                 continue
             answer = answers.get(finding.id)
@@ -243,7 +243,7 @@ def _rows(pool: ConnectionPool, workspace_id: str) -> list[dict]:
 def _shown_round(pool: ConnectionPool, rows: list[dict], repository: Path, *, is_last: bool) -> ReviewRound:
     """The round of the last of *rows*, the others are those before it."""
     row = rows[-1]
-    findings = _stored_findings(row)
+    findings = stored_findings(row)
     translation = _stored_translation(row, findings)
     key = (row["workspace_id"], row["number"])
     if translation is None and findings:
@@ -265,7 +265,8 @@ def _shown_round(pool: ConnectionPool, rows: list[dict], repository: Path, *, is
     )
 
 
-def _stored_findings(row: dict) -> list[WorkspaceFinding]:
+def stored_findings(row: dict) -> list[WorkspaceFinding]:
+    """The round's findings, also those of an older round, stored as lines."""
     return [
         WorkspaceFinding.of_line(stored, position, str(row["number"]))
         if isinstance(stored, str)
@@ -278,13 +279,13 @@ def _judged(rows: list[dict]) -> list[dict]:
     return [row for row in rows if row["verdict"]]
 
 
-def _answers(row: dict) -> dict[str, FindingAnswer]:
+def finding_answers(row: dict) -> dict[str, FindingAnswer]:
     """The agent's answers to the round's findings by their ids; empty until it reported."""
     fix = row["fix"]
     if not fix:
         return {}
     if "outcomes" in fix:  # an older round, answered by the finding's number from 1
-        finding_ids = [finding.id for finding in _stored_findings(row)]
+        finding_ids = [finding.id for finding in stored_findings(row)]
         answers = [
             FindingAnswer(
                 finding=finding_ids[outcome["finding"] - 1],
@@ -314,11 +315,11 @@ def _disputed_ids(rows: list[dict]) -> list[str]:
     if len(judged_rows) < 2:
         return []
     answered_row, latest_row = judged_rows[-2:]
-    answers = _answers(answered_row)
+    answers = finding_answers(answered_row)
     rejected_ids = {finding_id for finding_id, answer in answers.items() if answer.answer == "rejected"}
     unaccepted_ids = rejected_ids & _reasons_kept_open(latest_row).keys()
     undecided_ids = unaccepted_ids - _rulings(rows).keys()
-    findings = _stored_findings(latest_row)
+    findings = stored_findings(latest_row)
     return [finding.id for finding in findings if finding.id in undecided_ids and is_rejecting(finding.severity)]
 
 
@@ -372,7 +373,7 @@ def _shown_findings(
     """
     translations = [] if translation is None else translation.translations
     translated_by_id = {translated.finding: translated for translated in translations}
-    answers = _answers(rows[-1]) if rows else {}
+    answers = finding_answers(rows[-1]) if rows else {}
     reasons_kept_open = _reasons_kept_open(rows[-1]) if rows else {}
     rulings = _rulings(rows)
     disputed = _disputed_ids(rows)

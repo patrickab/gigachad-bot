@@ -15,6 +15,7 @@ The factory's one home for review findings: gives them their ids, reads recorded
 
 - [`packages/agent-factory/src/plan/plan-points.ts`](../plan/plan-points.ts.md)
 - [`packages/agent-factory/src/stats/figures-export.ts`](../stats/figures-export.ts.md)
+- [`packages/agent-factory/src/stats/reviews-export.ts`](../stats/reviews-export.ts.md)
 - [`packages/agent-factory/src/task/pipeline.ts`](pipeline.ts.md)
 - [`packages/agent-factory/src/task/reviewer.ts`](reviewer.ts.md)
 - [`packages/agent-factory/src/task/state.ts`](state.ts.md)
@@ -35,21 +36,29 @@ The factory's one home for review findings: gives them their ids, reads recorded
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`answeredFinding`](#interface-answeredFinding) | function | ×4 | ×4 |  | `packages/agent-factory/src/task/findings.ts:146-148` |
 | [`readFindings`](#interface-readFindings) | function | ×4 | ×6 | Reads the findings recorded for a review's `round`. An older one gets the same id from every log that holds it. | `packages/agent-factory/src/task/findings.ts:29-42` |
-| [`answeredFinding`](#interface-answeredFinding) | function | ×3 | ×3 |  | `packages/agent-factory/src/task/findings.ts:146-148` |
 | [`findingIdFaults`](#interface-findingIdFaults) | function | ×3 | ×3 | What is wrong with the ids `named` in `field` of a hand-over, where each of `due` has to be named exactly once. | `packages/agent-factory/src/task/findings.ts:69-79` |
 | [`findingText`](#interface-findingText) | function | ×3 | ×3 | The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again. | `packages/agent-factory/src/task/findings.ts:63-66` |
+| [`newFindings`](#interface-newFindings) | function | ×3 | ×5 | What a review found itself: its findings without those carried over, which its `earlier` names. | `packages/agent-factory/src/task/findings.ts:142-144` |
 | [`KEPT_SEVERITY`](#interface-KEPT_SEVERITY) | constant | ×2 | ×3 | The severity of what the factory itself keeps or downgrades: it never rejects. | `packages/agent-factory/src/task/findings.ts:15` |
 | [`RecordedFinding`](#interface-RecordedFinding) | type | ×2 | ×3 |  | `packages/agent-factory/src/task/findings.ts:12` |
 | [`answeredReview`](#interface-answeredReview) | function | ×2 | ×3 | A review of a task or wave as published. | `packages/agent-factory/src/task/findings.ts:151-153` |
 | [`earlierFindingsSection`](#interface-earlierFindingsSection) | function | ×2 | ×2 | The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling. | `packages/agent-factory/src/task/findings.ts:97-117` |
-| [`newFindings`](#interface-newFindings) | function | ×2 | ×3 | What a review found itself: its findings without those carried over, which its `earlier` names. | `packages/agent-factory/src/task/findings.ts:142-144` |
 | [`rejectingText`](#interface-rejectingText) | function | ×2 | ×2 | The findings that reject, each whole; one the reviewer kept open (`earlier`) or a ruling upheld says why. | `packages/agent-factory/src/task/findings.ts:126-133` |
 | [`acceptedFindingId`](#interface-acceptedFindingId) | function | ×1 | ×1 | The id of the finding at `position` of an accepted verdict: the same one each time the hand-over is accepted. | `packages/agent-factory/src/task/findings.ts:24-26` |
 | [`disputedText`](#interface-disputedText) | function | ×1 | ×1 | The disputed findings whole, each with both sides' reasons, for who rules on them. | `packages/agent-factory/src/task/findings.ts:136-139` |
 | [`findingsToSettle`](#interface-findingsToSettle) | function | ×1 | ×1 | The earlier findings a review has to settle: all but those a ruling closed. | `packages/agent-factory/src/task/findings.ts:85-87` |
 | [`indentedInItem`](#interface-indentedInItem) | function | ×1 | ×1 | Indents the further lines of `text`, so they stay within the Markdown list item it is written into. | `packages/agent-factory/src/task/findings.ts:58-60` |
 | [`readSeverityCounts`](#interface-readSeverityCounts) | function | ×1 | ×1 | Counts by severity as an ended wave's figures recorded them, under today's names. | `packages/agent-factory/src/task/findings.ts:45-48` |
+
+<a id="interface-answeredFinding"></a>
+
+**`answeredFinding`** · `packages/agent-factory/src/task/findings.ts:146-148` · function · ×4 files · ×4 uses
+
+```ts
+export function answeredFinding(finding: Finding): AnsweredFinding
+```
 
 <a id="interface-readFindings"></a>
 
@@ -60,14 +69,6 @@ export function readFindings(round: number, recorded: readonly RecordedFinding[]
 ```
 
 Reads the findings recorded for a review's `round`. An older one gets the same id from every log that holds it.
-
-<a id="interface-answeredFinding"></a>
-
-**`answeredFinding`** · `packages/agent-factory/src/task/findings.ts:146-148` · function · ×3 files · ×3 uses
-
-```ts
-export function answeredFinding(finding: Finding): AnsweredFinding
-```
 
 <a id="interface-findingIdFaults"></a>
 
@@ -88,6 +89,16 @@ export function findingText(finding: Finding): string
 ```
 
 The whole finding as a Markdown list item with its id, for the agent that fixes it, rules on it or reviews again.
+
+<a id="interface-newFindings"></a>
+
+**`newFindings`** · `packages/agent-factory/src/task/findings.ts:142-144` · function · ×3 files · ×5 uses
+
+```ts
+export function newFindings({ findings, earlier = [] }: { findings: readonly Finding[]; earlier?: readonly EarlierFinding[] }): Finding[]
+```
+
+What a review found itself: its findings without those carried over, which its `earlier` names.
 
 <a id="interface-KEPT_SEVERITY"></a>
 
@@ -126,16 +137,6 @@ export function earlierFindingsSection(earlier: readonly FindingToSettle[]): str
 ```
 
 The prompt lines on the earlier findings a review is told of: those it has to settle, then those closed by a ruling.
-
-<a id="interface-newFindings"></a>
-
-**`newFindings`** · `packages/agent-factory/src/task/findings.ts:142-144` · function · ×2 files · ×3 uses
-
-```ts
-export function newFindings({ findings, earlier = [] }: { findings: readonly Finding[]; earlier?: readonly EarlierFinding[] }): Finding[]
-```
-
-What a review found itself: its findings without those carried over, which its `earlier` names.
 
 <a id="interface-rejectingText"></a>
 

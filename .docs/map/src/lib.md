@@ -79,12 +79,12 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`StorageNotFoundError`](lib/storage/data_store.py.md#interface-StorageNotFoundError) | class | ×6 | ×11 | No file is stored under the key. | `src/lib/storage/data_store.py:29-30` |
 | [`UpstreamRequestFailed`](lib/foundation/upstream.py.md#interface-UpstreamRequestFailed) | class | ×6 | ×7 | The upstream service refused the request, `status` and `message` are its own. | `src/lib/foundation/upstream.py:31-36` |
 | [`DiskFiles`](lib/host_files/disk_files.py.md#interface-DiskFiles) | class | ×5 | ×11 |  | `src/lib/host_files/disk_files.py:44-86` |
+| [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×5 | ×6 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`ThreadImports`](lib/threads/thread_imports.py.md#interface-ThreadImports) | class | ×5 | ×6 | The imports of every user; callers check ownership. | `src/lib/threads/thread_imports.py:60-93` |
 | [`ThreadNotOwned`](lib/threads/thread_owners.py.md#interface-ThreadNotOwned) | class | ×5 | ×9 | The user does not own the thread, or no such thread is registered. | `src/lib/threads/thread_owners.py:64-65` |
 | [`UserScope`](lib/storage/changes.py.md#interface-UserScope) | class | ×5 | ×24 | The user, and the device they act from, that database access is limited to. | `src/lib/storage/changes.py:28-69` |
 | [`ArchitectureStore`](lib/content/architecture_workspace.py.md#interface-ArchitectureStore) | class | ×4 | ×11 | The architecture workspace at one location of *files*. | `src/lib/content/architecture_workspace.py:154-241` |
 | [`ContractModel`](lib/foundation/upstream.py.md#interface-ContractModel) | class | ×4 | ×62 | A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields. | `src/lib/foundation/upstream.py:51-54` |
-| [`GitError`](lib/foundation/git.py.md#interface-GitError) | class | ×4 | ×5 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:62-63` |
 | [`ModelProviderStore`](lib/model_access/model_provider_store.py.md#interface-ModelProviderStore) | class | ×4 | ×7 |  | `src/lib/model_access/model_provider_store.py:181-251` |
 | [`UpstreamContractError`](lib/foundation/upstream.py.md#interface-UpstreamContractError) | class | ×4 | ×6 | The upstream service answered in an unknown shape. | `src/lib/foundation/upstream.py:27-28` |
 | [`is_foreign_thread`](lib/threads/own_threads.py.md#interface-is_foreign_thread) | function | ×4 | ×4 | Whether this backend is a preview that did not create the thread; also when it cannot tell. | `src/lib/threads/own_threads.py:14-25` |
@@ -100,6 +100,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`TextMergeConflict`](lib/foundation/text_merge.py.md#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
 | [`TextMergeError`](lib/foundation/text_merge.py.md#interface-TextMergeError) | class | ×3 | ×3 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
 | [`WorkspaceEnded`](lib/threads/thread_workspaces.py.md#interface-WorkspaceEnded) | class | ×3 | ×9 | No turn or `!` command can start in the thread now; the message says why. | `src/lib/threads/thread_workspaces.py:80-81` |
+| [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×3 | ×3 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`record`](../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:24` |
 | [`stop_owned`](lib/foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what still runs of this process's marked children and their descendants, return their pids. | `src/lib/foundation/process_owner.py:134-137` |
 | [`AccountRefused`](lib/machine_sync/claude_accounts.py.md#interface-AccountRefused) | class | ×2 | ×2 | The change is not possible with the logins as they are; the text says why. | `src/lib/machine_sync/claude_accounts.py:97-98` |
@@ -111,7 +112,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`DocumentNameConflict`](lib/content/document_service.py.md#interface-DocumentNameConflict) | class | ×2 | ×2 | Another document already has the destination name. | `src/lib/content/document_service.py:51-52` |
 | [`DocumentNotFound`](lib/content/document_service.py.md#interface-DocumentNotFound) | class | ×2 | ×3 | The document is unknown, outside the scope it was named in, or not stored. | `src/lib/content/document_service.py:47-48` |
 | [`FactoryCallError`](lib/factory_client/factory_cli.py.md#interface-FactoryCallError) | class | ×2 | ×2 | The factory refused an action or gave no answer. | `src/lib/factory_client/factory_cli.py:31-41` |
-| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×2 | ×2 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
+| [`FactoryCliMissing`](lib/factory_client/factory_cli.py.md#interface-FactoryCliMissing) | class | ×2 | ×3 | No factory CLI could be started. | `src/lib/factory_client/factory_cli.py:27-28` |
 | [`FactoryTaskRef`](lib/factory_client/factory_task_code.py.md#interface-FactoryTaskRef) | class | ×2 | ×4 | What locates a task's code. | `src/lib/factory_client/factory_task_code.py:22-29` |
 | [`FollowUpPending`](lib/threads/workspace_follow_up_store.py.md#interface-FollowUpPending) | class | ×2 | ×4 | The workspace has a pending follow-up: no review or landing starts until it is done. | `src/lib/threads/workspace_follow_up_store.py:42-46` |
 | [`InvalidCanvasSnapshot`](lib/content/canvas_store.py.md#interface-InvalidCanvasSnapshot) | class | ×2 | ×2 | The stored content is not a canvas this version can read. | `src/lib/content/canvas_store.py:51-52` |
@@ -146,9 +147,9 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`UiPart`](lib/threads/thread_ui_parts.py.md#interface-UiPart) | class | ×2 | ×2 |  | `src/lib/threads/thread_ui_parts.py:39-43` |
 | [`UserSettingsStore`](lib/storage/user_settings.py.md#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:101-119` |
 | [`WorkspaceBusy`](lib/threads/thread_workspaces.py.md#interface-WorkspaceBusy) | class | ×2 | ×4 | The workspace's state allows no review or merge now; the message names the state. | `src/lib/threads/thread_workspaces.py:115-119` |
-| [`database_url`](lib/storage/db_schema.py.md#interface-database_url) | function | ×2 | ×2 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
 | [`document_folder`](lib/content/workbench.py.md#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
 | [`forwardable_headers`](lib/foundation/upstream.py.md#interface-forwardable_headers) | function | ×2 | ×2 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:79-82` |
+| [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×2 | ×4 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`is_neovim_installed`](lib/host_programs/neovim_session.py.md#interface-is_neovim_installed) | function | ×2 | ×2 | Whether `nvim` is on PATH and the user has a config for it. | `src/lib/host_programs/neovim_session.py:46-49` |
 | [`is_project_document`](lib/content/references.py.md#interface-is_project_document) | function | ×2 | ×2 |  | `src/lib/content/references.py:138-140` |
 | [`is_recording`](../perf/recorder.py.md#interface-is_recording) | re-export | ×2 | ×2 | from perf/recorder.py | `src/lib/foundation/perf.py:21` |
@@ -326,10 +327,10 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`factory_call`](lib/factory_client/factory_cli.py.md#interface-factory_call) | function | ×1 | ×1 | The result of the factory's *action*, None when it answers nothing; *origin* is the Pi session it runs for. | `src/lib/factory_client/factory_cli.py:44-52` |
 | [`factory_home`](lib/factory_client/factory_changes.py.md#interface-factory_home) | function | ×1 | ×2 | The factory's state folder in Pi's agent folder. | `src/lib/factory_client/factory_changes.py:110-112` |
 | [`find_grant`](lib/content/share_links.py.md#interface-find_grant) | function | ×1 | ×2 | What a live secret grants, None for an unknown, rotated or revoked one. | `src/lib/content/share_links.py:134-147` |
+| [`finding_answers`](lib/threads/workspace_reviews.py.md#interface-finding_answers) | function | ×1 | ×1 | The agent's answers to the round's findings by their ids; empty until it reported. | `src/lib/threads/workspace_reviews.py:282-299` |
 | [`folders_shown`](lib/host_files/file_roots.py.md#interface-folders_shown) | function | ×1 | ×1 | The folders a tree lists: *expanded* ones and the folders directly in them, all in *whole* ones, and the way to both. | `src/lib/host_files/file_roots.py:55-66` |
 | [`forget_report`](lib/model_access/provider_usage.py.md#interface-forget_report) | function | ×1 | ×1 | Stop answering the last good report of *provider*, whose quota has changed since. | `src/lib/model_access/provider_usage.py:223-226` |
 | [`get_preview`](lib/previews/factory_preview.py.md#interface-get_preview) | function | ×1 | ×1 | The preview of *task_id*, None when none was started or it was stopped. | `src/lib/previews/factory_preview.py:146-153` |
-| [`git_text`](lib/foundation/git.py.md#interface-git_text) | function | ×1 | ×3 | What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError. | `src/lib/foundation/git.py:66-79` |
 | [`head_cursor`](lib/storage/changes.py.md#interface-head_cursor) | function | ×1 | ×1 | The user's highest sequence number, 0 before their first change. | `src/lib/storage/changes.py:91-94` |
 | [`holds_root_document`](lib/host_files/latex.py.md#interface-holds_root_document) | function | ×1 | ×1 |  | `src/lib/host_files/latex.py:394-395` |
 | [`image_thumbnail`](lib/model_access/completions.py.md#interface-image_thumbnail) | function | ×1 | ×1 | *content* as a small WebP, None when it is no image Pillow reads or is smaller as it is. | `src/lib/model_access/completions.py:197-206` |
@@ -375,6 +376,7 @@ Periodic work, such as adopting terminal sessions, is a job in its own module th
 | [`start_recording`](../perf/recorder.py.md#interface-start_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:25` |
 | [`stop_preview`](lib/previews/preview_runtime.py.md#interface-stop_preview) | function | ×1 | ×1 | End the preview under state key *key* and remove its database and directory. Nothing to stop is fine. | `src/lib/previews/preview_runtime.py:400-417` |
 | [`stop_recording`](../perf/recorder.py.md#interface-stop_recording) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:26` |
+| [`stored_findings`](lib/threads/workspace_reviews.py.md#interface-stored_findings) | function | ×1 | ×1 | The round's findings, also those of an older round, stored as lines. | `src/lib/threads/workspace_reviews.py:268-275` |
 | [`stream_chat_with_tools`](lib/assistant/chat_tools.py.md#interface-stream_chat_with_tools) | function | ×1 | ×1 | Stream the events of a turn that may call the *enabled* tools. | `src/lib/assistant/chat_tools.py:225-239` |
 | [`sync_library_pdf`](lib/content/attachment_materialize.py.md#interface-sync_library_pdf) | function | ×1 | ×1 | `replace_library_pdf`, skipped when the library copy already equals *content*. Returns the SHA-256 of *content*. | `src/lib/content/attachment_materialize.py:51-57` |
 | [`tally`](../perf/recorder.py.md#interface-tally) | re-export | ×1 | ×1 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
@@ -470,6 +472,14 @@ The upstream service refused the request, `status` and `message` are its own.
 class DiskFiles
 ```
 
+**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×5 files · ×6 uses
+
+```python
+class GitError(RuntimeError)
+```
+
+A git command failed, with git's own message (or the timeout/OS error).
+
 **`ThreadImports`** · `src/lib/threads/thread_imports.py:60-93` · class · ×5 files · ×6 uses
 
 ```python
@@ -509,14 +519,6 @@ class ContractModel(BaseModel)
 ```
 
 A frozen model in camelCase that is written in camelCase: it reads both names and ignores unknown fields.
-
-**`GitError`** · `src/lib/foundation/git.py:62-63` · class · ×4 files · ×5 uses
-
-```python
-class GitError(RuntimeError)
-```
-
-A git command failed, with git's own message (or the timeout/OS error).
 
 **`ModelProviderStore`** · `src/lib/model_access/model_provider_store.py:181-251` · class · ×4 files · ×7 uses
 
@@ -632,6 +634,14 @@ class WorkspaceEnded(Exception)
 
 No turn or `!` command can start in the thread now; the message says why.
 
+**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×3 files · ×3 uses
+
+```python
+def database_url(explicit_url: str | None = None) -> str
+```
+
+*explicit_url*, else that of the environment. RuntimeError without either.
+
 **`record`** · `src/lib/foundation/perf.py:24` · re-export · ×3 files · ×5 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-record)
@@ -706,7 +716,7 @@ The factory refused an action or gave no answer.
 
 `detail` is the core's hint, if any: `{"force": true}` when the parameter `force` would allow a refused removal.
 
-**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×2 files · ×2 uses
+**`FactoryCliMissing`** · `src/lib/factory_client/factory_cli.py:27-28` · class · ×2 files · ×3 uses
 
 ```python
 class FactoryCliMissing(RuntimeError)
@@ -956,14 +966,6 @@ class WorkspaceBusy(Exception)
 
 The workspace's state allows no review or merge now; the message names the state.
 
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×2 files · ×2 uses
-
-```python
-def database_url(explicit_url: str | None = None) -> str
-```
-
-*explicit_url*, else that of the environment. RuntimeError without either.
-
 **`document_folder`** · `src/lib/content/workbench.py:48-50` · function · ×2 files · ×4 uses
 
 ```python
@@ -979,6 +981,20 @@ def forwardable_headers(headers: Iterable[tuple[str, str]], dropped: frozenset[s
 ```
 
 *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*.
+
+**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×2 files · ×4 uses
+
+```python
+def git_text(
+    directory: Path,
+    *args: str,
+    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
+    env: Mapping[str, str] | None = None,
+    errors: str | None = None,
+) -> str
+```
+
+What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
 
 **`is_neovim_installed`** · `src/lib/host_programs/neovim_session.py:46-49` · function · ×2 files · ×2 uses
 
@@ -2319,6 +2335,14 @@ def find_grant(pool: ConnectionPool, secret: str) -> ShareGrant | None
 
 What a live secret grants, None for an unknown, rotated or revoked one.
 
+**`finding_answers`** · `src/lib/threads/workspace_reviews.py:282-299` · function · ×1 files · ×1 uses
+
+```python
+def finding_answers(row: dict) -> dict[str, FindingAnswer]
+```
+
+The agent's answers to the round's findings by their ids; empty until it reported.
+
 **`folders_shown`** · `src/lib/host_files/file_roots.py:55-66` · function · ×1 files · ×1 uses
 
 ```python
@@ -2344,20 +2368,6 @@ def get_preview(task_id: str) -> Preview | None
 The preview of *task_id*, None when none was started or it was stopped.
 
 `failed` when a process no longer runs or `ready_timeout_s` passed without all of them answering.
-
-**`git_text`** · `src/lib/foundation/git.py:66-79` · function · ×1 files · ×3 uses
-
-```python
-def git_text(
-    directory: Path,
-    *args: str,
-    timeout: float | None = DEFAULT_TIMEOUT_SECONDS,
-    env: Mapping[str, str] | None = None,
-    errors: str | None = None,
-) -> str
-```
-
-What git prints in *directory*, *errors* as in `run_git`. Any failure raises GitError.
 
 **`head_cursor`** · `src/lib/storage/changes.py:91-94` · function · ×1 files · ×1 uses
 
@@ -2717,6 +2727,14 @@ End the preview under state key *key* and remove its database and directory. Not
 **`stop_recording`** · `src/lib/foundation/perf.py:26` · re-export · ×1 files · ×1 uses
 
 Defined in [`perf/recorder.py`](../perf/recorder.py.md#interface-stop_recording)
+
+**`stored_findings`** · `src/lib/threads/workspace_reviews.py:268-275` · function · ×1 files · ×1 uses
+
+```python
+def stored_findings(row: dict) -> list[WorkspaceFinding]
+```
+
+The round's findings, also those of an older round, stored as lines.
 
 **`stream_chat_with_tools`** · `src/lib/assistant/chat_tools.py:225-239` · function · ×1 files · ×1 uses
 

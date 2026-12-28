@@ -138,11 +138,11 @@ Facts:
 | [`SNAPSHOT_VERSION`](#interface-SNAPSHOT_VERSION) | constant | ×2 | ×3 | The shape of `Snapshot` in a cached session summary (`cache/sessions`): a cache of another version is read again. Raise… | `packages/agent-factory/src/task/state.ts:121` |
 | [`Trigger`](#interface-Trigger) | type | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:33` |
 | [`applyEntry`](#interface-applyEntry) | function | ×2 | ×4 |  | `packages/agent-factory/src/task/state.ts:308-311` |
-| [`approvedFrom`](#interface-approvedFrom) | function | ×2 | ×2 | `approved` is never the reviewer's own claim: it follows from the severities. | `packages/agent-factory/src/task/state.ts:398-400` |
-| [`conflictFeedback`](#interface-conflictFeedback) | function | ×2 | ×4 | The task branch does not rebase cleanly onto `branch`: the conflicting files and how to resolve them. `leftOpen`: a… | `packages/agent-factory/src/task/state.ts:431-436` |
+| [`conflictFeedback`](#interface-conflictFeedback) | function | ×2 | ×4 | The task branch does not rebase cleanly onto `branch`: the conflicting files and how to resolve them. `leftOpen`: a… | `packages/agent-factory/src/task/state.ts:437-442` |
 | [`customDraft`](#interface-customDraft) | function | ×2 | ×10 |  | `packages/agent-factory/src/task/state.ts:373-375` |
-| [`parseStartPayload`](#interface-parseStartPayload) | function | ×2 | ×2 | The payload of `/factory start &lt;json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. | `packages/agent-factory/src/task/state.ts:454-459` |
-| [`ANSWER_FINDINGS_ORDER`](#interface-ANSWER_FINDINGS_ORDER) | constant | ×1 | ×1 | What a coder is to do with the review findings it is given. | `packages/agent-factory/src/task/state.ts:443` |
+| [`parseStartPayload`](#interface-parseStartPayload) | function | ×2 | ×2 | The payload of `/factory start &lt;json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one. | `packages/agent-factory/src/task/state.ts:460-465` |
+| [`reviewVerdictFrom`](#interface-reviewVerdictFrom) | function | ×2 | ×2 | The verdict a review log records for a run: one that did not end `ok` judged nothing. | `packages/agent-factory/src/task/state.ts:403-406` |
+| [`ANSWER_FINDINGS_ORDER`](#interface-ANSWER_FINDINGS_ORDER) | constant | ×1 | ×1 | What a coder is to do with the review findings it is given. | `packages/agent-factory/src/task/state.ts:449` |
 | [`CommitAskDraft`](#interface-CommitAskDraft) | interface | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:228-234` |
 | [`CustomEntry`](#interface-CustomEntry) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:212-216` |
 | [`EntryDraft`](#interface-EntryDraft) | type | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:218` |
@@ -150,19 +150,20 @@ Facts:
 | [`FeedbackDraft`](#interface-FeedbackDraft) | interface | ×1 | ×2 |  | `packages/agent-factory/src/task/state.ts:220-226` |
 | [`OUTPUT_TAIL_CHARS`](#interface-OUTPUT_TAIL_CHARS) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:187` |
 | [`RETRY_PROMPT`](#interface-RETRY_PROMPT) | constant | ×1 | ×1 | The prompt of `/factory retry`. | `packages/agent-factory/src/task/state.ts:185` |
+| [`approvedFrom`](#interface-approvedFrom) | function | ×1 | ×1 | `approved` is never the reviewer's own claim: it follows from the severities. | `packages/agent-factory/src/task/state.ts:398-400` |
 | [`blockCause`](#interface-blockCause) | function | ×1 | ×1 | The cause of a blocked task's stored `reason`; `other` for one no release here writes, or none. | `packages/agent-factory/src/task/state.ts:61-63` |
 | [`closeSpan`](#interface-closeSpan) | function | ×1 | ×4 | Closes the open span at `at` and counts it for `key`. | `packages/agent-factory/src/task/state.ts:111-113` |
-| [`commandFeedback`](#interface-commandFeedback) | function | ×1 | ×2 | A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. | `packages/agent-factory/src/task/state.ts:408-413` |
-| [`conflictMarkersFeedback`](#interface-conflictMarkersFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:438-440` |
+| [`commandFeedback`](#interface-commandFeedback) | function | ×1 | ×2 | A failed gate: its command, exit and the last lines of its output; the rerun, which books cores, shows the rest. | `packages/agent-factory/src/task/state.ts:414-419` |
+| [`conflictMarkersFeedback`](#interface-conflictMarkersFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:444-446` |
 | [`feedbackDraft`](#interface-feedbackDraft) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:381-383` |
 | [`followUpMessages`](#interface-followUpMessages) | function | ×1 | ×1 | The user's messages to the task of a session branch after its request, in order: the user `message` entries after the… | `packages/agent-factory/src/task/state.ts:347-367` |
 | [`isFactoryPrompt`](#interface-isFactoryPrompt) | function | ×1 | ×2 | A user message the plugin sent itself: a `/factory` command or the prompt of `/factory retry`. | `packages/agent-factory/src/task/state.ts:337-339` |
 | [`isFactoryTurn`](#interface-isFactoryTurn) | constant | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:31` |
 | [`mergeFailedPrompt`](#interface-mergeFailedPrompt) | function | ×1 | ×1 | The prompt of `/factory retry` after a failed merge: no message the coder saw holds the merge's error. | `packages/agent-factory/src/task/state.ts:325-327` |
-| [`missingHeadersFeedback`](#interface-missingHeadersFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:423-425` |
-| [`missingTestsFeedback`](#interface-missingTestsFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:419-421` |
-| [`protectedFeedback`](#interface-protectedFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:415-417` |
-| [`reviewFeedback`](#interface-reviewFeedback) | function | ×1 | ×1 | The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. A finding… | `packages/agent-factory/src/task/state.ts:449-451` |
+| [`missingHeadersFeedback`](#interface-missingHeadersFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:429-431` |
+| [`missingTestsFeedback`](#interface-missingTestsFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:425-427` |
+| [`protectedFeedback`](#interface-protectedFeedback) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:421-423` |
+| [`reviewFeedback`](#interface-reviewFeedback) | function | ×1 | ×1 | The next round's feedback: the rejecting findings, each whole; the others never reach the coder as a round. A finding… | `packages/agent-factory/src/task/state.ts:455-457` |
 | [`roundsUsed`](#interface-roundsUsed) | function | ×1 | ×1 |  | `packages/agent-factory/src/task/state.ts:369-371` |
 | [`spentUntil`](#interface-spentUntil) | function | ×1 | ×1 | A task's wall time by state until `now`: the open span counts for its state, for `blocked` when its runner died, for… | `packages/agent-factory/src/task/state.ts:116-118` |
 | [`isEntryType`](#interface-isEntryType) | function | ×0 | ×0 |  | `packages/agent-factory/src/task/state.ts:304-306` |
@@ -397,19 +398,9 @@ export type Trigger
 export function applyEntry<K extends EntryType>(snapshot: Snapshot | undefined, customType: K, data: EntryData[K], at = new Date().toISOString()): Snapshot | undefined
 ```
 
-<a id="interface-approvedFrom"></a>
-
-**`approvedFrom`** · `packages/agent-factory/src/task/state.ts:398-400` · function · ×2 files · ×2 uses
-
-```ts
-export function approvedFrom(status: ReviewStatus, findings: readonly Finding[]): boolean
-```
-
-`approved` is never the reviewer's own claim: it follows from the severities.
-
 <a id="interface-conflictFeedback"></a>
 
-**`conflictFeedback`** · `packages/agent-factory/src/task/state.ts:431-436` · function · ×2 files · ×4 uses
+**`conflictFeedback`** · `packages/agent-factory/src/task/state.ts:437-442` · function · ×2 files · ×4 uses
 
 ```ts
 export function conflictFeedback(round: number, branch: string, files: string[], leftOpen: boolean, stack: string | null = null): string
@@ -428,7 +419,7 @@ export function customDraft<K extends EntryType>(customType: K, data: EntryData[
 
 <a id="interface-parseStartPayload"></a>
 
-**`parseStartPayload`** · `packages/agent-factory/src/task/state.ts:454-459` · function · ×2 files · ×2 uses
+**`parseStartPayload`** · `packages/agent-factory/src/task/state.ts:460-465` · function · ×2 files · ×2 uses
 
 ```ts
 export function parseStartPayload(text: string): StartPayload
@@ -436,9 +427,19 @@ export function parseStartPayload(text: string): StartPayload
 
 The payload of `/factory start <json>`, which `launchTask` wrote from resolved settings. Throws on a wrong one.
 
+<a id="interface-reviewVerdictFrom"></a>
+
+**`reviewVerdictFrom`** · `packages/agent-factory/src/task/state.ts:403-406` · function · ×2 files · ×2 uses
+
+```ts
+export function reviewVerdictFrom(status: ReviewStatus, findings: readonly Finding[]): "approved" | "rejected" | "failed"
+```
+
+The verdict a review log records for a run: one that did not end `ok` judged nothing.
+
 <a id="interface-ANSWER_FINDINGS_ORDER"></a>
 
-**`ANSWER_FINDINGS_ORDER`** · `packages/agent-factory/src/task/state.ts:443` · constant · ×1 files · ×1 uses
+**`ANSWER_FINDINGS_ORDER`** · `packages/agent-factory/src/task/state.ts:449` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ANSWER_FINDINGS_ORDER
@@ -504,6 +505,16 @@ export const RETRY_PROMPT
 
 The prompt of `/factory retry`.
 
+<a id="interface-approvedFrom"></a>
+
+**`approvedFrom`** · `packages/agent-factory/src/task/state.ts:398-400` · function · ×1 files · ×1 uses
+
+```ts
+export function approvedFrom(status: ReviewStatus, findings: readonly Finding[]): boolean
+```
+
+`approved` is never the reviewer's own claim: it follows from the severities.
+
 <a id="interface-blockCause"></a>
 
 **`blockCause`** · `packages/agent-factory/src/task/state.ts:61-63` · function · ×1 files · ×1 uses
@@ -526,7 +537,7 @@ Closes the open span at `at` and counts it for `key`.
 
 <a id="interface-commandFeedback"></a>
 
-**`commandFeedback`** · `packages/agent-factory/src/task/state.ts:408-413` · function · ×1 files · ×2 uses
+**`commandFeedback`** · `packages/agent-factory/src/task/state.ts:414-419` · function · ×1 files · ×2 uses
 
 ```ts
 export function commandFeedback(round: number, argv: string[], result: Pick<CommandResult, "exitCode" | "output">): string
@@ -536,7 +547,7 @@ A failed gate: its command, exit and the last lines of its output; the rerun, wh
 
 <a id="interface-conflictMarkersFeedback"></a>
 
-**`conflictMarkersFeedback`** · `packages/agent-factory/src/task/state.ts:438-440` · function · ×1 files · ×1 uses
+**`conflictMarkersFeedback`** · `packages/agent-factory/src/task/state.ts:444-446` · function · ×1 files · ×1 uses
 
 ```ts
 export function conflictMarkersFeedback(round: number, files: string[]): string
@@ -593,7 +604,7 @@ The prompt of `/factory retry` after a failed merge: no message the coder saw ho
 
 <a id="interface-missingHeadersFeedback"></a>
 
-**`missingHeadersFeedback`** · `packages/agent-factory/src/task/state.ts:423-425` · function · ×1 files · ×1 uses
+**`missingHeadersFeedback`** · `packages/agent-factory/src/task/state.ts:429-431` · function · ×1 files · ×1 uses
 
 ```ts
 export function missingHeadersFeedback(round: number, files: string[]): string
@@ -601,7 +612,7 @@ export function missingHeadersFeedback(round: number, files: string[]): string
 
 <a id="interface-missingTestsFeedback"></a>
 
-**`missingTestsFeedback`** · `packages/agent-factory/src/task/state.ts:419-421` · function · ×1 files · ×1 uses
+**`missingTestsFeedback`** · `packages/agent-factory/src/task/state.ts:425-427` · function · ×1 files · ×1 uses
 
 ```ts
 export function missingTestsFeedback(round: number, files: string[]): string
@@ -609,7 +620,7 @@ export function missingTestsFeedback(round: number, files: string[]): string
 
 <a id="interface-protectedFeedback"></a>
 
-**`protectedFeedback`** · `packages/agent-factory/src/task/state.ts:415-417` · function · ×1 files · ×1 uses
+**`protectedFeedback`** · `packages/agent-factory/src/task/state.ts:421-423` · function · ×1 files · ×1 uses
 
 ```ts
 export function protectedFeedback(round: number, paths: string[]): string
@@ -617,7 +628,7 @@ export function protectedFeedback(round: number, paths: string[]): string
 
 <a id="interface-reviewFeedback"></a>
 
-**`reviewFeedback`** · `packages/agent-factory/src/task/state.ts:449-451` · function · ×1 files · ×1 uses
+**`reviewFeedback`** · `packages/agent-factory/src/task/state.ts:455-457` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewFeedback(round: number, findings: readonly Finding[], earlier: readonly EarlierFinding[] = [], rulings: readonly FindingRuling[] = []): string

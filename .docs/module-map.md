@@ -2,13 +2,13 @@
 
 GigaChad Bot: a self-hosted personal workspace joining AI chats, coding agents and document editors in one app.
 
-The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in its native app on Linux, Windows or Android, or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code; `perf/` records how long the app's work takes, keeps the factory's figures and reports where time goes.
+The app is built for one keyboard-first power user on a personal Linux machine, who reaches it in a browser, in its native app on Linux, Windows or Android, or on the phone. Beside the app, the repository holds the agent factory, which has coding agents build changes in the background and merges them; the factory also works on this repository itself. The general prompt and built-in tools of each of the factory's agents lie in `agents/`, apart from the factory's own code; `perf/` records how long the app's work takes and reports where time goes, and keeps the factory's figures and reviews for good.
 
 One command, `run.sh`, starts the development stack; production runs from a git worktree of its own as system services, with the web frontend built as static files. The Pi engine, which holds the running agent threads (one agent conversation each), starts first, then genai-host, the local service for models and agent tools, then the Python backend with its database and helper services. The frontend gets its data from the backend, which stores most user data in PostgreSQL (workbench documents are files on disk) and passes chat completions and agent threads on to genai-host. The engine is a service apart from genai-host, so a restart of genai-host or the backend does not end running threads; the exception is development without the engine's systemd unit, where `run.sh` starts the engine itself and stops the one it started when the backend ends. When factory work lands on the default branch, `redeploy.sh` moves production to it and restarts the services the change affects, unless the change touches only files those services do not run, such as the frontend, docs or tests; a full deploy from the app's deploy button restarts the backend also when nothing changed.
 
 ## Boundaries
 
-- The web frontend is not part of the root bun workspace, which joins agents, genai-host, packages/, perf and src/c4; it has its own npm install
+- The web frontend is not part of the root bun workspace, which joins agents, genai-host, packages/*, perf and src/c4; it has its own npm install
 - The root launchers (run.sh and run-*.sh) take shell helpers or service addresses from deploy/, in development too
 - Packages under packages/ are developed only here; genai-host imports the ones it uses from the workspace, not as published versions
 - Development, production and previews share the host's one Pi engine service, so a change to it reaches all of them
@@ -333,6 +333,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── actions-planner.ts            The planner namespace (contract planner-run): `planner.start` runs the optional planner of a repository in the…
 │   │   │   │   ├── actions-plans.ts              Actions to start approved plans, land a finished one, read its state and cost report, and settle its open points
 │   │   │   │   ├── actions-release.ts            Actions to check whether the factory's own installed release is out of date and to promote a newer one
+│   │   │   │   ├── actions-reviews.ts            The reviews namespace: `reviews.findings` and `reviews.texts`, the factory's reviews for programs that keep them…
 │   │   │   │   ├── actions-scouts.ts             Actions to send a read-only agent (scout or explainer) that does one task, and to read its report
 │   │   │   │   ├── actions-settings.ts           Actions for setting the factory up: allowed models, registered repositories, branches, settings and factory.yaml
 │   │   │   │   ├── actions-tasks.ts              Actions on single coding tasks: list, inspect, start, message, retry, change, cancel, remove and wait for them
@@ -502,11 +503,13 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── reading-folders.ts            Hands out bare work folders to agents that only read code, apart from the folders coders work in.
 │   │   │   │   └── test-streaks.ts               Which tests a task is stuck on (contract test-runs): run again and again, slowly, without a pass.
 │   │   │   ├── release.ts                        Promotes, rolls back and reports releases: which built version of the factory this machine actually runs.
+│   │   │   ├── review-findings-sample.json       ?
+│   │   │   ├── review-texts-sample.json          ?
 │   │   │   ├── scenarios/                        Test support for running the whole agent factory end to end with real git and Pi, and the language model faked.
 │   │   │   │   └── scenario-kit.ts               Test kit that runs the whole factory end to end in a temporary folder, with the language model faked.
 │   │   │   ├── stats/                            Measures the factory's work: cost, time, machine use and failures per role, task and plan, as statistics and reports.
 │   │   │   │   ├── cold-resumes.ts               Finds and logs agent requests sent after the model's prompt cache expired, with what the lost cache cost.
-│   │   │   │   ├── figures-export.ts             The `figures.export` answer (contract factory-figures-answer): one row per finished wave, its tasks, agents and…
+│   │   │   │   ├── figures-export.ts             The `figures.export` answer (contracts factory-figures-answer and review-records): one row per finished wave, its…
 │   │   │   │   ├── insights-card.ts              The card of the `insights` answer (`insights.ts`, action `actions/actions-insights.ts`): totals and roles, then a block…
 │   │   │   │   ├── insights-comparison.ts        The `measures` and `comparison` sections of the `insights` answer (contract insights-comparison): per wave its time…
 │   │   │   │   ├── insights-errors.ts            Computes the failure part of the factory's statistics: failed tool calls, probes and model provider incidents.
@@ -519,7 +522,8 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │   │   ├── insights-summary.ts           Words what stands out in the factory's recent waves against the weeks before, plus a daily trend and outliers.
 │   │   │   │   ├── insights-task-times.ts        Computes where each task's time went (queue, model, tools, tests, review) and how much of its work was discarded.
 │   │   │   │   ├── insights.ts                   Builds the factory's statistics answer: cost, time, tokens and outliers per role, task and plan.
-│   │   │   │   └── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
+│   │   │   │   ├── plan-report.ts                Builds a plan's report: cost, time and reviews per wave and task, with failures, machine use and a closing summary.
+│   │   │   │   └── reviews-export.ts             The `reviews.findings` and `reviews.texts` answers (contract review-records): what reviews of waves and workspaces…
 │   │   │   ├── task/                             Carries one factory task from launch through its agent's work, checks and review to the merge into its target branch.
 │   │   │   │   ├── after-merge.ts                `hooks.after_merge` in the primary checkout: which changed files need them, running them, whether a run is owed.…
 │   │   │   │   ├── coder-hand-over.ts            How a coder or documenter hands over its rounds with `coder_done` and its commit message with `commit_message`, for…
@@ -629,6 +633,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   │       ├── workspace-full-run.ts         Runs the repository's full checks after a workspace landed and starts a repair task when they fail.
 │   │   │       ├── workspace-land-runner.ts      Background process that lands one workspace on its target branch and then follows the full checks to their end.
 │   │   │       ├── workspace-land.ts             Lands a workspace's work on its target branch: checks, commit message, merge, push and release.
+│   │   │       ├── workspace-review-log.ts       The review log of a workspace (contract `review-records`): one line per review whose reviewer ran to its end, the only…
 │   │   │       ├── workspace-review-runner.ts    Background process that lets the factory's reviewer agent judge one workspace's changes and records the outcome.
 │   │   │       ├── workspace-review.ts           Starts and resumes the review of a workspace's changes by the factory's reviewer agent.
 │   │   │       ├── workspace-sync.ts             Merges new commits of the target branch into a workspace's worktree without disturbing a running agent.
@@ -1061,7 +1066,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   └── session_start.py                      Benchmarks how long a new agent session takes until it is ready, with and without a spare thread to take over.
 │   ├── browser_report.py                         Answer what the user felt: `uv run python -m perf.report --browser` shows the web page's waits, traffic, smoothness and…
 │   ├── compact.py                                Turn every finished day of raw performance records into Parquet and limit how much detail is kept.
-│   ├── factory_export.py                         `python -m perf.factory_export [--all]` brings the figure tables of `perf.factory_records` up to date.
+│   ├── factory_export.py                         `python -m perf.factory_export [--all]` brings the tables of `perf.factory_records` and `perf.review_records` up to…
 │   ├── factory_records.py                        Keeps records of the agent factory for good, one table per kind of record, and reads them as polars frames.
 │   ├── follow.py                                 Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`.
 │   ├── moment_report.py                          Answer what the machine was doing at a time: at a moment (`--at`) or at the end of the slowest events (`--slowest`).
@@ -1075,6 +1080,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │   ├── 2026-12-27-1332-analysis.md           First performance report: the baseline figures of the app's key waits on dev that later rounds compare with.
 │   │   ├── 2026-12-27-1523-analysis.md           ?
 │   │   └── 2026-12-27-1523-optimization.md       ?
+│   ├── review_records.py                         Keeps the agent factory's reviews and the app's translations of them, so that they can be judged and run again.
 │   ├── store.py                                  Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`.
 │   └── tsconfig.json                             ?
 ├── pi-extensions/                                Add-ons for Pi, the coding agent program: open files an agent changed, and wake terminal Pi on tool events.
@@ -1118,6 +1124,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   │       ├── cost.md                           ?
 │   │       ├── orchestration.md                  ?
 │   │       ├── planning.md                       ?
+│   │       ├── reviews.md                        ?
 │   │       ├── rework.md                         ?
 │   │       ├── tools.md                          ?
 │   │       └── waiting.md                        ?

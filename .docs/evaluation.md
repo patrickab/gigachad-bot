@@ -17,7 +17,7 @@ What every evaluation of an area uses, such as of performance or of the agent fa
 | Area | Skill | Open measurements | Records |
 |---|---|---|---|
 | Performance | [analyze-performance](../skills/analyze-performance/SKILL.md) | [open-measurements.md](../skills/analyze-performance/open-measurements.md) | `perf.store`: [perf/README.md](../perf/README.md) |
-| Agent factory | [analyze-factory](../skills/analyze-factory/SKILL.md) | [open-measurements.md](../skills/analyze-factory/open-measurements.md) | `perf.factory_records`: [perf/README.md, "Factory records"](../perf/README.md#factory-records) |
+| Agent factory | [analyze-factory](../skills/analyze-factory/SKILL.md) | [open-measurements.md](../skills/analyze-factory/open-measurements.md) | `perf.factory_records`, and `perf.review_records` for reviews and translations: [perf/README.md, "Factory records"](../perf/README.md#factory-records) |
 
 - An area has exactly this one place for its open measurements: `skills/analyze-<area>/open-measurements.md`
 - Reports and skill sections link to it and repeat no entry
