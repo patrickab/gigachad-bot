@@ -5,12 +5,12 @@
  */
 import { readFile } from "node:fs/promises";
 import { join, posix } from "node:path";
-import { languageOf, type ImportRecord, type LanguageId, type ParseOutcome } from "./analysis/index.ts";
+import { languageOf, type ImportRecord, type LanguageId } from "./analysis/index.ts";
 import { directoriesAbove } from "./analysis/languages/unit.ts";
 import { changedPathsSince, repositoryRoot } from "./git.ts";
 import { isTestFile, readGraphFiles } from "./module-map/tree.ts";
 import { readTreeAnalyses } from "./notes/read.ts";
-import { addTestSetups, configuredRunner, isRecord, isScript, parsedOrNull, SCRIPT_LANGUAGES, type TestRunner } from "./test-setups.ts";
+import { addTestSetups, configuredRunner, isRecord, isScript, parsedOrNull, SCRIPT_LANGUAGES, type GraphFile, type TestRunner } from "./test-setups.ts";
 import type { StoreOptions } from "./types.ts";
 
 export interface AffectedTestsRequest {
@@ -24,19 +24,6 @@ export type AffectedTests = ({ all: false; reason: null; tests: string[] } | { a
   /** The tests whose bun or vitest configuration is a changed file, loads one or cannot be read; absent when there are none. */
   bySetup?: string[];
 };
-
-export interface GraphFile {
-  isTest: boolean;
-  hasContent: boolean;
-  /** null: not analysed (no grammar or no content). */
-  outcome: ParseOutcome | null;
-  /** For a test configuration, also the files it names for the test run. */
-  imports: readonly string[];
-  /** The runners whose module it imports: `bun:test`, `vitest`. */
-  importedRunners: readonly TestRunner[];
-  /** A test configuration that loads files nobody can name without executing it. */
-  hasUnreadableSetup: boolean;
-}
 
 /** A package of the repository, as an import by its name finds it. */
 interface NamedPackage {
