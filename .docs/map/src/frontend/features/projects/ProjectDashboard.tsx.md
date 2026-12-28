@@ -18,7 +18,8 @@ State:
 Facts:
 - Nothing shows until the board is read, which happens on every opening
 - A board that fails to load closes its window
-- A move shows at once; a failed one puts the card back and shows the reason until a move succeeds
+- A move shows at once; a failed one puts the card back and shows the reason
+- A successful move clears that reason only if no move was refused while it ran, so a move started before the refusal leaves it shown
 - A card waiting for its undoable delete is hidden but still exists on the backend
 - Entering and leaving a column while dragging is counted, because child elements fire leave events
 - A failed add keeps the dialog open with the typed text and shows the reason

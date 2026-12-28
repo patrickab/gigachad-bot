@@ -39,17 +39,18 @@ Facts:
 
 ## Imported by
 
+- [`packages/agent-factory/src/stats/figures-export.ts`](figures-export.ts.md)
 - [`packages/agent-factory/src/stats/insights.ts`](insights.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`taskTimesOf`](#interface-taskTimesOf) | function | ×1 | ×1 |  | `packages/agent-factory/src/stats/insights-task-times.ts:39-43` |
+| [`taskTimesOf`](#interface-taskTimesOf) | function | ×2 | ×2 |  | `packages/agent-factory/src/stats/insights-task-times.ts:39-43` |
 
 <a id="interface-taskTimesOf"></a>
 
-**`taskTimesOf`** · `packages/agent-factory/src/stats/insights-task-times.ts:39-43` · function · ×1 files · ×1 uses
+**`taskTimesOf`** · `packages/agent-factory/src/stats/insights-task-times.ts:39-43` · function · ×2 files · ×2 uses
 
 ```ts
 export function taskTimesOf(tasks: readonly InsightTask[], waves: readonly InsightWave[], facts: RunFacts): TaskTime[]
