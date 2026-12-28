@@ -34,6 +34,8 @@ import {
 } from "../answers.ts";
 import { timeoutText } from "../base/run.ts";
 import type { ScoutView } from "../agents/scouts.ts";
+import { isRejecting } from "agent-definitions/contracts";
+import { KEPT_SEVERITY } from "../task/findings.ts";
 import { isFinal } from "../task/state.ts";
 import { failingTests, selectionText } from "../task/gates.ts";
 import { dollars, duration, kiloTokens, oneLine, plural, short, toCents } from "../base/util.ts";
@@ -61,12 +63,12 @@ function tail(text: string): string {
   return [first, ...rest.slice(-TAIL_LINES)].join("\n");
 }
 
-/** The blocker and major `findings`, then every minor one stored with the review (and the wave's task) that found it. */
+/** The claims of the rejecting `findings`, then of every minor one stored with the review (and the wave's task) that found it. */
 function findingsOf(findings: readonly AnsweredFinding[], minors: readonly MinorFinding[] = []): CardFinding[] {
-  const minor = minors.map((found) => ({ ...found, severity: "minor" as const, text: `${found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
-  return [...findings.filter((finding) => finding.severity !== "minor"), ...minor].map(({ severity, file, line, text }) => ({
-    severity: severity as CardFinding["severity"],
-    text,
+  const minor = minors.map((found) => ({ ...found, severity: KEPT_SEVERITY, claim: `${found.claim ?? found.text} (${found.task === undefined ? "" : `task ${found.task}, `}review ${found.round})` }));
+  return [...findings.filter((finding) => isRejecting(finding.severity)), ...minor].map(({ severity, file, line, text, claim }) => ({
+    severity,
+    text: claim ?? text,
     ...(file === "" ? {} : { file }),
     ...(line === null ? {} : { line }),
   }));
@@ -202,7 +204,7 @@ const isMultilineDetail = (view: WaveView): boolean => view.detail !== null && v
 /** A wave's open findings: its last review's and its tasks' notes, none once its points are counted. */
 function waveFindings(view: WaveView): CardFinding[] {
   if (view.points !== null) return [];
-  return [...findingsOf(view.reviews.at(-1)?.findings ?? [], view.minors), ...view.notes.map((note) => ({ severity: "minor" as const, text: `${note.kind}: ${note.text} (task ${note.task})` }))];
+  return [...findingsOf(view.reviews.at(-1)?.findings ?? [], view.minors), ...view.notes.map((note) => ({ severity: KEPT_SEVERITY, text: `${note.kind}: ${note.text} (task ${note.task})` }))];
 }
 
 /** A wave card's text: a multiline detail, the failed gate's output. */

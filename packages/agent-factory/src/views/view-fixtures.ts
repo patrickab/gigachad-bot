@@ -5,7 +5,10 @@
  * - `regeneratedShapes` keeps `answer-shapes.json`, the samples' key paths, from losing a break unless its version was raised
  * - Every sample is deterministic (fixed ids and clock) and JSON-safe
  */
+import type { Finding } from "agent-definitions/contracts";
 import type { Item } from "memory-store";
+import { answeredFinding } from "../task/findings.ts";
+import { minorFindings } from "../task/state.ts";
 import type { TaskView } from "../answers.ts";
 import { ANSWER_VERSIONS, WORKSPACE_ACTIONS, type CoderTime, type CommandFact, type MachineSample, type WaveTable, type WaveTableRow, type AgentType, type Insights, type SessionFigures, type StandstillFigure, type AgentRow, type ArchitectView, type BrainstormAnswer, type BrainstormDetails, type BrainstormLook, type BrainstormSlimAnswer, type PlanAnswer, type PlanSpecification, type PlanState, type PlanView, type WavesListAnswer, type WaveView, type WorkNode, type WorkspacesListAnswer, type WorkspaceView, type FiguresExport } from "../answers.ts";
 import type { EndedFold } from "../wave/wave-record.ts";
@@ -192,10 +195,11 @@ export const review = (verdict: "approved" | "rejected" | "failed", findings: Wa
   wallMs: 360_000,
 });
 
-export const FINDINGS: WaveView["reviews"][number]["findings"] = [
-  { severity: "major", file: "src/wave/wave-runner.ts", line: 309, text: "A wave whose tasks can never start\nstays building forever." },
-  { severity: "minor", file: "src/task/tasks.ts", line: null, text: "tasks.start can put a task onto a wave's central branch." },
+const REVIEW_FINDINGS: Finding[] = [
+  { id: "5e0f7a21", severity: "major", file: "src/wave/wave-runner.ts", line: 309, claim: "A wave whose tasks can never start\nstays building forever.", failing_scenario: "Its only task waits for a cancelled one.", fix: "Block the wave." },
+  { id: "c41b9d08", severity: "minor", file: "src/task/tasks.ts", line: null, claim: "tasks.start can put a task onto a wave's central branch.", failing_scenario: null, fix: "Refuse that branch." },
 ];
+export const FINDINGS = REVIEW_FINDINGS.map(answeredFinding);
 
 const PROOF_ID = "9c1d2e3f-aaaa-4bbb-8ccc-dddddddddddd";
 
@@ -385,10 +389,13 @@ function detailsSample(answer: BrainstormAnswer): BrainstormDetails {
   };
 }
 
+/** The standing wave after a rejecting review, for the published shape of findings. */
+const REJECTED_WAVE: WaveView = { ...STANDING_WAVE, reviews: [review("rejected", FINDINGS)], minors: minorFindings(2, REVIEW_FINDINGS) };
+
 function wavesListSample(look: BrainstormLook): WavesListAnswer {
   // The tree holds no workspace row: the committed shapes of `tree.now[]` come from wave rows.
   const input: TreeInput = { ...LISTED_INPUT, brainstorm: look };
-  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), STANDING_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
+  return { version: ANSWER_VERSIONS["waves.list"], waves: [...LISTED.map((listed) => listed.view), REJECTED_WAVE], orchestrators: [], plans: [...input.plans], tree: factoryTree(input, NOW), agents: agentTable(input, NOW), brainstormRef: { repo: look.repo, store: look.store }, brainstorm: brainstormSample(look), workspaces: workspacesListSample().workspaces };
 }
 
 function planSample(): PlanAnswer {

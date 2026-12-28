@@ -63,7 +63,8 @@ describe("role children in reading folders, as threads", () => {
         submitVerdict({ findings: [FINDING], ui_checks: [{ ...failed, screenshot: "/shots/1.jpg" }] }),
       );
       const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt })));
-      expect(run).toMatchObject({ status: "ok", findings: [FINDING], uiChecks: [{ ...failed, screenshot: "/shots/1.jpg" }] });
+      const { text: claim, ...place } = FINDING;
+      expect(run).toMatchObject({ status: "ok", findings: [{ ...place, claim }], uiChecks: [{ ...failed, screenshot: "/shots/1.jpg" }] });
       expect(await handOverRefusals({ dir: join(caseDir, "reviews"), id: "wave-session" })).toEqual({ malformed: 0, refused: 1 });
     },
     THREAD_TEST_TIMEOUT_MS,
@@ -159,7 +160,8 @@ describe("role children in reading folders, as threads", () => {
         const run = await withRoleSlot(slotRequest(), (slot) => runReviewer(reviewerLaunch(slot, { agent: FAKE_PI_REVIEWER, prompt, changed })));
         expect(run?.findings).toHaveLength(1);
         expect(run?.findings[0]).toMatchObject({ file: "x.txt", severity, unchanged: true });
-        expect(run?.findings[0].text.includes("checked:")).toBe(checked);
+        expect(run?.findings[0].id).toMatch(/\S/);
+        expect(run?.findings[0].claim.includes("checked:")).toBe(checked);
       }
     },
     THREAD_TEST_TIMEOUT_MS,

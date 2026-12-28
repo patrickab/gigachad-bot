@@ -13,8 +13,8 @@
  *   the workspace no longer reviews
  * - Its main runs through `runJob`
  */
+import type { Finding } from "agent-definitions/contracts";
 import { join } from "node:path";
-import type { AnsweredFinding } from "../answers.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { taskMap } from "../agents/context-map.ts";
 import { composedPrompt, withRoleSlot } from "../agents/role-child.ts";
@@ -24,6 +24,7 @@ import { runJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import { errorText, oneLine } from "../base/util.ts";
+import { answeredFinding } from "../task/findings.ts";
 import { runReviewer, VERDICT_ENDING, type ReviewerRun } from "../task/reviewer.ts";
 import { approvedFrom } from "../task/state.ts";
 import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./workspace-review.ts";
@@ -32,7 +33,10 @@ import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } fr
 
 type ReviewOutcome = { verdict: "approve" | "changes"; findings: string[]; usd: number };
 
-const findingLine = ({ file, line, severity, text }: AnsweredFinding): string => `${file}${line === null ? "" : `:${line}`} ${severity}: ${text}`;
+const findingLine = (finding: Finding): string => {
+  const { file, line, severity, text } = answeredFinding(finding);
+  return `${file}${line === null ? "" : `:${line}`} ${severity}: ${text}`;
+};
 
 const failedOutcome = (reason: string, usd = 0): ReviewOutcome => ({ verdict: "changes", findings: [`the review failed: ${reason}; review again`], usd });
 

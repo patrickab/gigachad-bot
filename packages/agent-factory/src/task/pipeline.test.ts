@@ -4,8 +4,8 @@ import { reviewedDrafts, runMerge, runRound, type PipelineSteps } from "./pipeli
 import type { FailedGateRun, MergeOutcome } from "./merge.ts";
 import type { CommandResult } from "../base/run.ts";
 import type { MergeData, Settings } from "../answers.ts";
-import { CONFLICT_TASKS, type Draft, type Snapshot } from "./state.ts";
-import type { ReviewData, ReviewStatus } from "../answers.ts";
+import { CONFLICT_TASKS, type Draft, type RecordedReview, type Snapshot } from "./state.ts";
+import type { ReviewStatus } from "../answers.ts";
 
 const config: FactoryConfig = {
   worktree: true, hooks: { after_create: [], after_merge: [], after_land: [] },
@@ -52,8 +52,16 @@ function commandResult(exitCode: number | null, output = ""): CommandResult {
   return { exitCode, killed: exitCode === null, timedOut: false, durationMs: 5, stdout: output, stdoutTruncated: false, output };
 }
 
-function reviewOf(status: ReviewStatus, severities: ("blocker" | "major" | "minor")[] = []): ReviewData {
-  const findings = severities.map((severity) => ({ file: "a.ts", line: 1, severity, text: `${severity} problem` }));
+function reviewOf(status: ReviewStatus, severities: ("blocker" | "major" | "minor")[] = []): RecordedReview {
+  const findings = severities.map((severity) => ({
+    id: `id-${severity}`,
+    file: "a.ts",
+    line: 1,
+    severity,
+    claim: `${severity} problem\nits second line`,
+    failing_scenario: `${severity} scenario`,
+    fix: `${severity} fix`,
+  }));
   const approved = status === "ok" && severities.every((severity) => severity === "minor");
   return { round: 1, status, approved, findings, model: "m", usage: { input: 0, output: 0, cacheRead: 0, cacheWrite: 0, cost: 0 }, wallMs: 1 };
 }
@@ -372,8 +380,10 @@ describe("review per task", () => {
     expect(kinds(result.entries)).toEqual(["factory-review", "factory-round", "custom_message", "factory-state"]);
     expect(lastState(result.entries)).toEqual({ state: "running", round: 2, reason: "review" });
     const feedback = result.entries.find((entry) => entry.type === "custom_message");
-    expect(feedback?.type === "custom_message" && feedback.content).toContain("[major] a.ts:1: major problem");
-    expect(feedback?.type === "custom_message" && feedback.content).not.toContain("minor problem");
+    const text = feedback?.type === "custom_message" ? feedback.content : "";
+    const parts = ["id-major", "[major]", "a.ts:1", "major problem", "its second line", "major scenario", "major fix"];
+    expect(parts.filter((part) => !text.includes(part))).toEqual([]);
+    expect([text.includes("minor problem"), text.includes("id-minor")]).toEqual([false, false]);
   });
 
   test("out of rounds: blocked, max_rounds: review", () => {

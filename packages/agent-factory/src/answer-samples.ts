@@ -363,11 +363,65 @@ export const ANSWER_SAMPLES: {
           "total": 2,
           "done": 0
         },
-        "reviews": [],
+        "reviews": [
+          {
+            "round": 2,
+            "at": "2025-01-02T11:00:00.000Z",
+            "sessionId": "0197c0de-5555-7666-8777-888899990000",
+            "agent": {
+              "tier": "big",
+              "model": "openai/gpt",
+              "thinking": null
+            },
+            "verdict": "rejected",
+            "status": "ok",
+            "findings": [
+              {
+                "id": "5e0f7a21",
+                "severity": "major",
+                "file": "src/wave/wave-runner.ts",
+                "line": 309,
+                "claim": "A wave whose tasks can never start\nstays building forever.",
+                "failing_scenario": "Its only task waits for a cancelled one.",
+                "fix": "Block the wave.",
+                "text": "A wave whose tasks can never start\nstays building forever.\n\nFailing scenario: Its only task waits for a cancelled one.\n\nFix: Block the wave."
+              },
+              {
+                "id": "c41b9d08",
+                "severity": "minor",
+                "file": "src/task/tasks.ts",
+                "line": null,
+                "claim": "tasks.start can put a task onto a wave's central branch.",
+                "failing_scenario": null,
+                "fix": "Refuse that branch.",
+                "text": "tasks.start can put a task onto a wave's central branch.\n\nFix: Refuse that branch."
+              }
+            ],
+            "usage": {
+              "input": 1,
+              "output": 1,
+              "cacheRead": 0,
+              "cacheWrite": 0,
+              "cost": 0.9
+            },
+            "wallMs": 360000
+          }
+        ],
         "gates": [],
         "merge": null,
         "points": null,
-        "minors": [],
+        "minors": [
+          {
+            "round": 2,
+            "id": "c41b9d08",
+            "file": "src/task/tasks.ts",
+            "line": null,
+            "claim": "tasks.start can put a task onto a wave's central branch.",
+            "failing_scenario": null,
+            "fix": "Refuse that branch.",
+            "text": "tasks.start can put a task onto a wave's central branch.\n\nFix: Refuse that branch."
+          }
+        ],
         "notes": [],
         "updates": [],
         "usage": {

@@ -26,7 +26,8 @@ import { create, memoryStoreRoot } from "../base/store.ts";
 import { openBrainstorm } from "../plan/brainstorm.ts";
 import { appendPlanEvent } from "../plan/plan-state.ts";
 import { appendPoints, planPoints, pointId } from "../plan/plan-points.ts";
-import type { AnsweredFinding, ReviewScope, UiCheck, WaveStage } from "../answers.ts";
+import type { Finding } from "agent-definitions/contracts";
+import type { ReviewScope, UiCheck, WaveStage } from "../answers.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 import { useFakePiModels, useInProcessAgents } from "./in-process-agents-test-kit.ts";
 import { readDiffText } from "../task/reviewer.ts";
@@ -57,7 +58,7 @@ function standInFinalReview(outcome: Partial<reviews.FinalReviewRun> = {}, act: 
   standIns.push(spyOn(reviews, "reviewFit").mockImplementation(standIn));
 }
 
-const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ file: "x.txt", line: 1, severity: "major", text: "x is wrong" }] };
+const REJECTED: Partial<reviews.FinalReviewRun> = { verdict: "rejected", findings: [{ id: "f1", file: "x.txt", line: 1, severity: "major", claim: "x is wrong", failing_scenario: null, fix: null }] };
 
 /** The wave's landing succeeds without touching git: its target does not move. */
 function standInLanding(): void {
@@ -535,12 +536,12 @@ describe("the closing minors task of a plan's last wave", () => {
 
   test("the closing task holds the minor finding of the final review that approved", async () => {
     process.env.FAKE_PI_START_END = "done";
-    const nit: AnsweredFinding = { file: "x.txt", line: 2, severity: "minor", text: "a minor nit" };
+    const nit: Finding = { id: "f1", file: "x.txt", line: 2, severity: "minor", claim: "a minor nit", failing_scenario: null, fix: null };
     standInFinalReview({ findings: [nit] });
     standInLanding();
     const store = await planWave("merged");
     await runWave(WAVE());
-    const reviewMinor = pointId(WAVE(), { task: null, kind: "minor", file: nit.file, line: nit.line, text: nit.text });
+    const reviewMinor = pointId(WAVE(), { task: null, kind: "minor", file: nit.file, line: nit.line, text: nit.claim });
     const { fold } = await readWave(WAVE());
     const closingTask = fold.tasks.find((task) => task.key === `minors-${WAVE().slice(0, 8)}`);
     expect([fold.stage, fold.minorsTasks.map((task) => task.points)]).toEqual(["merged", [["m1", reviewMinor]]]);

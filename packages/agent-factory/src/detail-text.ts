@@ -20,8 +20,9 @@ export function section(title: string, items: readonly string[], separator = "\n
   return `## ${title}\n\n${items.length > 0 ? items.join(separator) : "_none_"}`;
 }
 
+/** A finding as a list item, the further lines of its text within it. */
 function findingLine(finding: AnsweredFinding): string {
-  return `- ${finding.severity} \`${finding.file}${finding.line === null ? "" : `:${finding.line}`}\` ${finding.text}`;
+  return `- ${finding.severity} \`${finding.file}${finding.line === null ? "" : `:${finding.line}`}\` ${finding.text.replace(/\n(?=[^\n])/g, "\n  ")}`;
 }
 
 function uiCheckLine(check: UiCheck): string {

@@ -42,7 +42,7 @@ import { proofGate } from "./wave-proof-gate.ts";
 import { startWaveTasks } from "./wave-task-start.ts";
 import { cancelledConflictDetail, ProtectedConflictError, undoConflictBranch } from "./wave-fixes.ts";
 import { dueReviews, handOverVerdicts } from "./review-each.ts";
-import type { AnsweredFinding, Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
+import type { Standstill, WakeReason, WaveReason, WaveStage } from "../answers.ts";
 import { errorText, FactoryError, oneLine, short } from "../base/util.ts";
 import { awaitedCoderQuestions, awaitsOrchestratorAnswer, type CoderQuestion, hasRestingQuestion, openOrchestratorQuestion, postOlderQuestions, questionsLeftOpen, untoldAnswerCount, wakesOrchestrator } from "./wave-questions.ts";
 import { awaitsRuling, awaitsStandstillTurn, gateProofWaitDetail, givenTaskCount, isPlanComplete, isRoundsBlock, orchestratedGoal, waveFinal, type NewWaveEvent, type WaveEvent, type WaveFold } from "./wave-record.ts";
@@ -50,6 +50,7 @@ import { appendWaveEvents, readWave, listWaves, noteToSupervisor } from "./wave-
 import type { RunnerEnv } from "../base/spawn.ts";
 import { cancelTask } from "./wave-task-steps.ts";
 import type { TaskView } from "../answers.ts";
+import { findingText } from "../task/findings.ts";
 import { tasksWithIds } from "../task/tasks.ts";
 import { allCancelled, openConflict, readyForReview, stackOf, type StandstillJudgement, standstillOf, strandedKeys, type TaskStates, waveTaskState } from "./wave-tasks.ts";
 import { targetConfig, type Next, runner, stopping, stopped, log, type Chooser, choice, moveStage, reviewEachDeps, isJobRunning, reviewJob, runInBackground } from "./wave-process.ts";
@@ -325,7 +326,8 @@ function rulingTurn(fold: WaveFold, views: ReadonlyMap<string, TaskView>, events
   const blocked = [...views].find(([key, task]) => isRoundsBlock(task) && awaitsRuling(events, key, task.at ?? ""));
   if (blocked === undefined) return null;
   const [key, task] = blocked;
-  const findings = (task.review?.findings ?? []).map(findingLine);
+  const lastReview = fold.taskReviews.findLast((review) => review.taskId === task.id);
+  const findings = (lastReview?.findings ?? []).map(findingText);
   const handoff = task.reason === OUTPUT_LIMIT_REASON ? (task.lastMessage ?? "") : "";
   const detail = [task.reason ?? "", task.failure ?? "", handoff, ...findings].filter((line) => line !== "").join("\n");
   return async () => {
@@ -515,8 +517,6 @@ async function openWavesLinkedTo(fold: WaveFold): Promise<Standstill["waiting"]>
   const linked = await wavesLinkedTo(fold, await listWaves({ scope: "open" }));
   return linked.map(({ id, tag }) => ({ id, tag }));
 }
-
-export const findingLine = (finding: AnsweredFinding) => `- ${finding.severity} ${finding.file}${finding.line === null ? "" : `:${finding.line}`}: ${finding.text}`;
 
 /**
  * The started tasks stacked on a cancelled task work on commits that never merge: each is cancelled as `tasks.cancel`

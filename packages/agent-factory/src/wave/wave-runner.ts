@@ -34,9 +34,10 @@ import { PoolsUnreachableError } from "./orchestrator.ts";
 import { clearPoke, lockWave, noteToSupervisor, planNameOf, waveLockPath, wavePokePath, appendWaveEvents, readWave, waveChangedPath } from "./wave-store.ts";
 import { lockHolderPid, unlockFile } from "../base/lock.ts";
 import type { WaveStage } from "../answers.ts";
+import { findingText } from "../task/findings.ts";
 import { targetMoved } from "../central-worktree/central.ts";
 import { MARKER_POLL_MS, type Next, runner, stopped, stopping, stopRunner, log, moveStage, releaseReviewSlot, isJobRunning, runInBackground, settleJobs } from "./wave-process.ts";
-import { build, findingLine, recordChangelog, rule } from "./wave-build.ts";
+import { build, recordChangelog, rule } from "./wave-build.ts";
 import { followWaveLanding, suiteRulingDetail, review, merge } from "./wave-review.ts";
 import { landFinishedPlan } from "../plan/plan-stage.ts";
 import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
@@ -145,7 +146,7 @@ async function step(id: string, reported: Reported): Promise<Next> {
   const isLandingWaiting = waveFinal(fold.stage) && (await landPlanOrNote(wave));
   if (fold.started && !waveFinal(fold.stage)) await reportMovedTarget(fold, reported);
   if (awaitsWaveRuling(fold.stage, fold.goal !== undefined, events)) {
-    const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingLine);
+    const findings = (fold.reviews.at(-1)?.findings ?? []).map(findingText);
     const detail = fold.reason === "rejected" ? [fold.detail ?? "", ...findings].join("\n") : await suiteRulingDetail(fold);
     return ruleOncePoolsAnswer(wave, detail);
   }
