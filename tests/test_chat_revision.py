@@ -1,3 +1,5 @@
+"""Saving, branching, merging, moving and deleting a chat loses nothing another device wrote and overwrites no unreadable chat."""
+
 from collections.abc import Callable
 import json
 from typing import Any
@@ -17,6 +19,7 @@ from lib.storage.postgres_data_store import PostgresDataStore
 from lib.storage.storage_namespace import project_json
 from tests.support.database import clean_database_fixture, data_store_fixture, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.routes import route_client
+from tests.support.stores import compete_once
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 SLUG = "proj"
@@ -143,18 +146,7 @@ def chats(data_store: PostgresDataStore) -> ChatStore:
 @pytest.fixture
 def before_next_write(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], object]], None]:
     """Has another device act once, right before the next write of the data store."""
-    waiting: list[Callable[[], object]] = []
-
-    def after_waiting(write: Callable[..., Any]) -> Callable[..., Any]:
-        def run(*args: object, **kwargs: object) -> object:
-            while waiting:
-                waiting.pop()()
-            return write(*args, **kwargs)
-        return run
-
-    for name in ("apply", "write_bytes"):
-        monkeypatch.setattr(data_store, name, after_waiting(getattr(data_store, name)))
-    return waiting.append
+    return lambda action: compete_once(monkeypatch, data_store, ("apply", "write_bytes"), action)
 
 
 def turns(*questions: str) -> list[dict[str, str]]:
@@ -374,16 +366,9 @@ def test_a_merge_with_an_unreadable_sub_branch_is_refused(chats, data_store) -> 
 @pytest.fixture
 def before_next_read(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[str, Callable[[], object]], None]:
     """Has another device act once, right before the next read of one chat."""
-    waiting: dict[str, Callable[[], object]] = {}
-    read_bytes = data_store.read_bytes
-
-    def read_after_waiting(key: str) -> object:
-        if action := waiting.pop(key, None):
-            action()
-        return read_bytes(key)
-
-    monkeypatch.setattr(data_store, "read_bytes", read_after_waiting)
-    return lambda filename, action: waiting.update({f"chat/{filename}": action})
+    return lambda filename, action: compete_once(
+        monkeypatch, data_store, ("read_bytes",), action, is_moment=lambda key: key == f"chat/{filename}"
+    )
 
 
 def delete_elsewhere(data_store: PostgresDataStore, filename: str) -> Callable[[], object]:
