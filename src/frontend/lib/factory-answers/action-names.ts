@@ -43,6 +43,7 @@ export type FactoryActionName =
   | "explainers.wake"
   | "explainers.cleanUp"
   | "explainers.get"
+  | "figures.export"
   | "gates.prove"
   | "grants.issue"
   | "grants.bind"

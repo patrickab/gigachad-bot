@@ -21,7 +21,7 @@ Provides:
 - For a run with a contract: the accepted, missing or refused hand-over; what the caller's effect refuses goes back to the thread up to the refusal limit, and a required one missing is asked for once
 - A handoff the caller's check refuses goes back to the same thread with the refusal, at most twice; the run then answers the last refusal
 - A `hand_over` run fact for a hand-over or output-schema answer, unless the run is void, cancelled or failed for another reason
-- An end that reads `failed` with the provider's message when the turn ended on a provider error
+- An end that reads `failed` with the provider's message when the turn ended on a provider error, followed by why asking for the typed result again failed where it did
 - An end that reads `failed` with the reason when the engine cannot be reached, so callers block as for a refused start
 - An end that reads `failed`, with nothing recorded, when the role's definition is faulty; a fault that composing the first message already meets throws from the caller's compose first
 - A new thread on an engine service too old to start it waits, without a time limit, for a newer one and says so in the caller's log; a cancel meanwhile ends the run `cancelled`, without a thread

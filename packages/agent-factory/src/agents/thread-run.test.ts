@@ -100,8 +100,6 @@ async function stopToolServer(): Promise<void> {
 const EXTENSION_TOOLS = ["hashline_edit", "extension_reader", "extension_hidden", "context_prune"];
 /** Pi's built-in tools a thread has too; `powershell` is none of harness-bridge's. */
 const BUILTIN_TOOLS = ["read", "write", "edit", "bash", "grep", "find", "ls"];
-/** Submit an answer without a contract: a thread hands off by its output schema. */
-const SUBMIT_TOOLS = ["orchestration_done"];
 const GLOBAL_NOTE = "NOTE OF THE USER'S PLACE";
 const REPOSITORY_NOTE = "NOTE OF THE REPOSITORY'S PLACE";
 const PLACE_ADDING_NOTE = '---\ncontextFiles: ["role:note.md"]\n---\n';
@@ -212,7 +210,7 @@ function threadLaunch(argv: string[], stateDir: string, entries: Awaited<ReturnT
 /** The tools `role` sees: of the built-ins, the extensions and the factory tools. */
 function roleTools(role: AgentRole): string[] {
   const loaded = [...BUILTIN_TOOLS, ...EXTENSION_TOOLS, "codemode", ...FACTORY_TOOLS];
-  return visibleTools(role, loaded).filter((name) => !SUBMIT_TOOLS.includes(name)).sort();
+  return visibleTools(role, loaded).sort();
 }
 
 /** The configured extensions, less the factory's own and the one a thread has no switch for. */
@@ -324,7 +322,7 @@ async function runCoder(repo: string, argvDir: string, stateDir: string) {
 }
 
 /**
- * The turns of one wave's orchestrator thread: a relay whose closing is refused and corrected, after a call that
+ * The turns of one wave's orchestrator thread: a relay whose closing the check refuses and that corrects it, after a call that
  * crosses the output limit; one without a closing; a relay sent while a turn still runs on the thread.
  */
 async function runOrchestratorTurns() {
@@ -340,7 +338,8 @@ async function runOrchestratorTurns() {
     const { fold } = await readWave(id);
     return { ...fold, plan: fold.plan as string };
   };
-  const closing = (summary: string) => ({ done: "answered", closing: { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] } });
+  const closing = (summary: string) =>
+    callServerTool("factory", "orchestration_done", { summary, plan_complete: false, decisions: [{ key: "corrected", decision: "CORRECTED-DECISION", reason: "R" }] });
   const relay = async (prompt: string) => {
     await appendWaveEvent(id, { kind: "message", text: prompt });
     return relayChanges(await wave(), [], { reason: "supervisor_message", because: "a message" }, deps);
@@ -348,15 +347,15 @@ async function runOrchestratorTurns() {
   const corrected = fakePiPrompt(
     toolCall({ name: "bash", input: { command: `true ${SPEND_MARKER}` }, output: "" }),
     toolCall({ name: "bash", input: { command: "true" }, output: "" }),
-    reply(JSON.stringify(closing("  "))),
-    outsideReply(JSON.stringify(closing("S"))),
+    closing("  "),
+    closing("S"),
   );
   await relay(corrected);
   const decisions = await facts("plan-w", `${CONTRACT_DIR}/${waveContractName("plan/w1")}/decisions`);
   const { dir, sessionId } = orchestratorHome(id);
   const session = { dir, id: sessionId };
   const answerEntries = await agentSessionEntries(session);
-  const unchanged = fakePiPrompt(reply(JSON.stringify({ done: "nothing to change" })));
+  const unchanged = fakePiPrompt(reply("nothing to change"));
   const isUnchangedRelayed = await relay(unchanged);
   const thread = (await sessionThread(session))!;
   const engine = await agentEngine(() => {});
@@ -521,11 +520,12 @@ const textsOf = (entries: Awaited<ReturnType<typeof agentSessionEntries>>, role:
   entries.filter((entry) => (entry.message as { role: string } | undefined)?.role === role).map((entry) => JSON.stringify((entry.message as { content: unknown }).content));
 
 test(
-  "a refused handoff goes back to the same thread with the refusal, and the corrected closing of a relay turn counts",
+  "a relay's closing the check refuses is corrected in the same session and recorded once",
   async () => {
-    const { decisions, answerEntries, isSameThread } = (await threadRuns()).orchestrator;
+    const { decisions, answerEntries, events, isSameThread } = (await threadRuns()).orchestrator;
 
-    expect(textsOf(answerEntries, "user").filter((text) => text.includes("summary must not be empty"))).toHaveLength(1);
+    expect(textsOf(answerEntries, "toolResult").filter((text) => text.includes("summary must not be empty"))).toHaveLength(1);
+    expect(events.filter((event) => event.kind === "contract")).toHaveLength(1);
     expect(decisions.map((fact) => fact.text).join("\n")).toContain("CORRECTED-DECISION");
     expect(isSameThread).toBe(true);
   },
@@ -541,8 +541,8 @@ test(
     const isNotice = (entry: (typeof answerEntries)[number]) => JSON.stringify(entry).includes("output tokens since your last result");
     const noticeIndex = answerEntries.findIndex(isNotice);
     expect(answerEntries.filter(isNotice)).toHaveLength(1);
-    // After the crossing call's result, before the next call's.
-    expect([roles.slice(0, noticeIndex).filter((role) => role === "toolResult").length, roles.slice(noticeIndex).filter((role) => role === "toolResult").length]).toEqual([1, 1]);
+    // After the crossing call's result, before those of the next call and the two closings.
+    expect([roles.slice(0, noticeIndex).filter((role) => role === "toolResult").length, roles.slice(noticeIndex).filter((role) => role === "toolResult").length]).toEqual([1, 3]);
   },
   ENGINE_TEST_TIMEOUT_MS,
 );

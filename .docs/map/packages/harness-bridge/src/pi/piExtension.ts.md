@@ -19,7 +19,7 @@ Provides:
 - A step-stop record and an aborted run when the service answers that dialog with `stop`
 
 Invariants:
-- The five record type constants have their only home here; others import them, so this file imports nothing at run time but Pi's packages and Node modules, and Pi's only lazily
+- The types of the engine's turn, steer, step-stop, injected context and rewind records have their only home here; others import them, so this file imports nothing at run time but Pi's packages and Node modules, and Pi's only lazily
 - A command registered here must also be in the engine command set, else consumers see it
 - The service must send the turn marker right before the prompt that starts the turn
 - The service must report a refused prompt behind a marker, else the turn stays open and the next run Pi starts by itself gets no marker

@@ -26,7 +26,7 @@ import { listWaves } from "../src/wave/wave-store.ts";
 /** How `agents/role-child.ts` opens the turn that sends a refused answer back, and how many such turns it allows. */
 const REFUSAL_PROMPT = "Your final answer was refused: ";
 const MAX_REFUSAL_TURNS = 2;
-/** How `wave/orchestrator.ts` ends the prompt of a relay, the one turn that may end without a hand-over. */
+/** How earlier releases ended the prompt of a relay, the one turn that may end without a hand-over: their transcripts are still read. */
 const RELAY_ENDING = "end the turn with a final structured answer. done says what you did";
 const UNKNOWN_COUNTS: HandOverCounts = { expected: null, accepted: null, missing: null, malformed: null, refused: null, failed: null };
 

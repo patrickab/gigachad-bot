@@ -3,17 +3,18 @@
 A tool costs twice: its result stays in the context of every later turn, and each call is usually one more turn.
 
 **Look at**
-```bash
+```python
 # Per role and tool, the six with the most result tokens: calls and result tokens per agent, before and recent
-jq -r '["role", "tool", "calls before", "recent", "tokens before", "recent"],
-  (map(select(.figures)) | group_by(.role)[] | .[0].role as $role
-   | (group_by(.period) | map({key: .[0].period, value: length}) | from_entries) as $n
-   | [.[] | .period as $p | .figures.tools | to_entries[] | . + {p: $p}] | group_by(.key)
-   | map({tool: .[0].key} + ([("before", "recent") as $p | {($p): (map(select(.p == $p)) | {calls: ((map(.value.calls) | add // 0) / ($n[$p] // 1)), tokens: ((map(.value.inTokens) | add // 0) / ($n[$p] // 1))})}] | add))
-   | sort_by(-.recent.tokens)[:6][] | [$role, .tool, (.before.calls * 10 | round / 10), (.recent.calls * 10 | round / 10), (.before.tokens | round), (.recent.tokens | round)])
-  | @tsv' agents.json | column -t -s "$(printf '\t')"
+measured = agents.drop_nulls(["period", "figures"]).with_columns(of_period=pl.len().over("role", "period"))
+uses = measured.select("role", "period", "of_period", use=field("figures.tools")).explode("use").drop_nulls("use")
+per_agent = uses.group_by("role", "period", tool=field("use.tool")).agg(
+    calls=field("use.calls").sum() / pl.col("of_period").first(), tokens=field("use.inTokens").sum() / pl.col("of_period").first())
+print(per_agent.sort("period").pivot("period", index=["role", "tool"], values=["calls", "tokens"]).fill_null(0)
+    .sort("role", "tokens_recent", descending=[False, True]).group_by("role", maintain_order=True).head(6))
+```
+```bash
 # Failed calls by tool and role, all time
-jq -r '.failures[:8][] | [.tool, .failures, (.byRole | tojson)] | @tsv' insights.json
+factory insights --json | jq -r '.failures[:8][] | [.tool, .failures, (.byRole | tojson)] | @tsv'
 # The errors themselves: name a plan of the period you look at
 factory plans.report '{"plan":"gigachad-bot/factory-lean"}' --json |
   jq -r '.toolFailures[] | .role as $r | .failures[] | [$r, .tool, (.error | gsub("\\s+"; " ") | .[:120])] | @tsv' | sort | uniq -c | sort -rn | head -20
