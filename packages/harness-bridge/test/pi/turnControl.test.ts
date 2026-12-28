@@ -1,9 +1,8 @@
 // Turn control of the Pi engine end to end on the fake Pi: steers, queued messages, interrupts and keyed messages
 // (`sendOnce`, `sentTurn`).
-import { afterAll, beforeAll, expect, test } from "bun:test";
+import { beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { appendFile, mkdir, mkdtemp, open, readFile, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { appendFile, open, readFile, rm, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -12,15 +11,13 @@ import {
   type AgentDefinition,
   type Engine,
   type EngineEvent,
-  type PendingMessage,
   type SessionId,
   type TranscriptItem,
   type TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
-import { transcriptWhen } from "../../src/conformance/subject";
-import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
+import { EMPTY_AGENT, readEvents, transcriptWhen } from "../../src/conformance/subject";
+import { connectService, type ServiceClient } from "../../src/pi/client";
 import { PiEngine } from "../../src/pi/engine";
 import { decodeTurnId } from "../../src/pi/ids";
 import { parseSessionFile } from "../../src/pi/sessionFile";
@@ -40,13 +37,11 @@ import {
   sendCustomMessage,
   streamedText,
 } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
-import { readEvents as readStream } from "../../src/conformance/subject";
-import { createFakeSession, sendText, waitFor } from "../support/piSessions";
+import { usePi } from "../support/quietService";
+import { createFakeSession, findSessionFile, sendText, waitFor } from "../support/piSessions";
 
 const execFileAsync = promisify(execFile);
 
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const STEER_TEXT = "steered in while the turn runs";
 /** A skill call as the application writes it out. */
@@ -54,26 +49,15 @@ const SKILL_STEER = '<skill name="review" location="/skills/review/SKILL.md">\nL
 const QUEUED_TEXT = "queued behind the running turn";
 const STEER_ARRIVAL_LIMIT_MS = 10_000;
 
+const home = usePi();
 let root: string;
 let agentDir: string;
 let stateDir: string;
 let workspace: string;
 let engine: Engine;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-turn-control-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  await startQuietService({ agentDir, stateDir });
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
+beforeAll(() => {
+  ({ root, agentDir, stateDir, workspace, engine } = home);
 });
 
 function untilFileExists(path: string): Promise<void> {
@@ -81,7 +65,7 @@ function untilFileExists(path: string): Promise<void> {
 }
 
 async function newSession(): Promise<SessionId> {
-  return createFakeSession(engine, { agent: AGENT, workspace });
+  return createFakeSession(engine, { agent: EMPTY_AGENT, workspace });
 }
 
 function send(session: SessionId, text: string, delivery?: "steer" | "queue"): Promise<TurnId> {
@@ -91,18 +75,6 @@ function send(session: SessionId, text: string, delivery?: "steer" | "queue"): P
 /** A reply streamed slowly enough for a message to be queued while it runs. */
 function slowReply(): string {
   return fakePiPrompt(streamedText(["a slow", " reply", " that", " takes", " a while"], { pauseMs: 200 }));
-}
-
-/** A session's events read on demand: `until` pulls only as far as it needs, `seen` holds everything pulled. */
-function readEvents(session: SessionId) {
-  return readStream(engine.events({ session }));
-}
-
-function isPendingList(expected: Pick<PendingMessage, "delivery" | "text">[]): (event: EngineEvent) => boolean {
-  return (event) =>
-    event.type === "pending.updated" &&
-    event.pending.length === expected.length &&
-    event.pending.every((message, index) => message.delivery === expected[index]!.delivery && message.text === expected[index]!.text);
 }
 
 function userItemsHolding(items: readonly TranscriptItem[], text: string): TranscriptItem[] {
@@ -233,84 +205,10 @@ test(
 );
 
 test(
-  "a queued message is pending until it runs as a turn of its own after the running one",
-  async () => {
-    const session = await newSession();
-    const events = readEvents(session);
-    try {
-      const runningTurn = await send(session, slowReply());
-      const queuedTurn = await send(session, QUEUED_TEXT, "queue");
-      expect(queuedTurn).not.toBe(runningTurn);
-
-      await events.until(isPendingList([{ delivery: "queue", text: QUEUED_TEXT }]));
-      expect((await engine.pendingMessages(session)).map((message) => message.text)).toEqual([QUEUED_TEXT]);
-      expect((await engine.awaitTurn(runningTurn)).status).toBe("completed");
-      expect((await engine.awaitTurn(queuedTurn)).status).toBe("completed");
-      await events.until((event) => event.type === "turn.ended" && event.turn === queuedTurn);
-
-      const turnEvents = events.seen.filter((event) => event.type === "turn.started" || event.type === "turn.ended");
-      expect(turnEvents.map((event) => [event.type, "turn" in event ? event.turn : null])).toEqual([
-        ["turn.started", runningTurn],
-        ["turn.ended", runningTurn],
-        ["turn.started", queuedTurn],
-        ["turn.ended", queuedTurn],
-      ]);
-      const pendingLists = events.seen.flatMap((event) => (event.type === "pending.updated" ? [event.pending.length] : []));
-      expect(pendingLists).toEqual([1, 0]);
-      const { items: stored } = await engine.transcript(session);
-      expect(userItemsHolding(stored, QUEUED_TEXT).map((item) => item.turn)).toEqual([queuedTurn]);
-      expect(await engine.pendingMessages(session)).toEqual([]);
-      expect((await engine.getSession(session)).status).toBe("idle");
-    } finally {
-      await events.close();
-    }
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "an interrupt ends the turn interrupted, drops what is pending and starts no turn after it",
-  async () => {
-    const session = await newSession();
-    const events = readEvents(session);
-    try {
-      const busyTurn = await send(session, busyUntilAborted());
-      expect(await send(session, STEER_TEXT, "steer")).toBe(busyTurn);
-      const queuedTurn = await send(session, QUEUED_TEXT, "queue");
-      await events.until(
-        isPendingList([
-          { delivery: "steer", text: STEER_TEXT },
-          { delivery: "queue", text: QUEUED_TEXT },
-        ]),
-      );
-
-      await engine.interrupt(session);
-      await events.until(isPendingList([]));
-      expect(await engine.pendingMessages(session)).toEqual([]);
-      expect(await engine.awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
-      expect(await engine.awaitTurn(queuedTurn)).toEqual({ status: "interrupted" });
-      expect((await engine.getSession(session)).status).toBe("idle");
-
-      const laterTurn = await send(session, "hello");
-      expect((await engine.awaitTurn(laterTurn)).status).toBe("completed");
-      await events.until((event) => event.type === "turn.ended" && event.turn === laterTurn);
-      const startedTurns = events.seen.flatMap((event) => (event.type === "turn.started" ? [event.turn] : []));
-      expect(startedTurns).toEqual([busyTurn, laterTurn]);
-      const { items: stored } = await engine.transcript(session);
-      expect(userItemsHolding(stored, STEER_TEXT)).toEqual([]);
-      expect(userItemsHolding(stored, QUEUED_TEXT)).toEqual([]);
-    } finally {
-      await events.close();
-    }
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
   "a message steered in right after an interrupt opens the next turn, also when the interrupt's reads are slower",
   async () => {
     const session = await newSession();
-    const events = readEvents(session);
+    const events = readEvents(engine.events({ session }));
     try {
       const stoppedTurn = await send(session, busyUntilAborted());
       // Announced after the last read of the turn's start
@@ -346,7 +244,7 @@ test(
   "a steer Pi takes only after the interrupt has its run stopped, and the next message is answered",
   async () => {
     const session = await newSession();
-    const events = readEvents(session);
+    const events = readEvents(engine.events({ session }));
     try {
       const inputRelease = join(root, "input-release");
       const stoppedTurn = await send(session, revealSteer());
@@ -409,7 +307,7 @@ export default function rewriting() {
 async function newRewritingSession(): Promise<SessionId> {
   const extension = join(root, "rewriting.ts");
   await writeFile(extension, REWRITING_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  const agent: AgentDefinition = { ...EMPTY_AGENT, extras: { extensions: [extension] } };
   return createFakeSession(engine, { agent, workspace });
 }
 
@@ -417,7 +315,7 @@ test(
   "the user is told of a rewritten steer that Pi queued only after the stop and that was dropped",
   async () => {
     const session = await newRewritingSession();
-    const events = readEvents(session);
+    const events = readEvents(engine.events({ session }));
     try {
       const lateRelease = join(root, "rewritten-release");
       const stoppedTurn = await send(session, revealSteer());
@@ -514,9 +412,9 @@ test(
   async () => {
     const extension = join(root, "held-command.ts");
     await writeFile(extension, heldCommandExtension(extension));
-    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const agent: AgentDefinition = { ...EMPTY_AGENT, extras: { extensions: [extension] } };
     const session = await createFakeSession(engine, { agent, workspace });
-    const events = readEvents(session);
+    const events = readEvents(engine.events({ session }));
     try {
       // Answered once Pi is done with the command
       const sent = send(session, "/hold");
@@ -562,7 +460,7 @@ test(
   async () => {
     const extension = join(root, "self-start.ts");
     await writeFile(extension, SELF_START_EXTENSION);
-    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const agent: AgentDefinition = { ...EMPTY_AGENT, extras: { extensions: [extension] } };
     const session = await createFakeSession(engine, { agent, workspace });
 
     const { turn, isRepeat } = await sendOnce(session, `/self-start ${busyUntilAborted()}`);
@@ -636,7 +534,7 @@ test(
   async () => {
     const extension = join(root, "slow-start.ts");
     await writeFile(extension, slowStartExtension(extension));
-    const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+    const agent: AgentDefinition = { ...EMPTY_AGENT, extras: { extensions: [extension] } };
     const session = await createFakeSession(engine, { agent, workspace });
     const command = `/slow-start ${busyUntilAborted()}`;
 
@@ -651,8 +549,7 @@ test(
     await engine.awaitTurn(turn);
 
     expect(await sendOnce(session, command)).toEqual({ turn, isRepeat: true });
-    const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-    const { entries } = parseSessionFile(await readFile(file!));
+    const { entries } = parseSessionFile(await readFile(await findSessionFile(agentDir, session)));
     expect(entries.filter((entry) => entry.type === "custom" && entry.customType === SLOW_COMMAND_RECORD)).toHaveLength(1);
   },
   TURN_TIMEOUT_MS,
@@ -677,11 +574,11 @@ test(
   "a key whose turn marker was stored without its message, as after a crash, can be sent",
   async () => {
     const session = await newSession();
-    const [file] = await Array.fromAsync(new Bun.Glob(`sessions/**/*_${session}.jsonl`).scan({ cwd: agentDir, absolute: true }));
-    const parentId = parseSessionFile(await readFile(file!)).entries.at(-1)!.id;
+    const file = await findSessionFile(agentDir, session);
+    const parentId = parseSessionFile(await readFile(file)).entries.at(-1)!.id;
     const data = { turn: "cut-off", messageKey: KEY };
     const marker = { type: "custom", customType: TURN_MARKER_TYPE, id: "cutoff01", parentId, timestamp: new Date().toISOString(), data };
-    await appendFile(file!, `${JSON.stringify(marker)}\n`);
+    await appendFile(file, `${JSON.stringify(marker)}\n`);
 
     expect(await engine.sentTurn(session, KEY)).toBeNull();
     const { turn, isRepeat } = await sendOnce(session, "keyed");
@@ -713,26 +610,6 @@ test(
     } finally {
       await olderEngine.close();
     }
-  },
-  TURN_TIMEOUT_MS,
-);
-
-test(
-  "send without a delivery on a running session rejects conflict / running",
-  async () => {
-    const session = await newSession();
-    const busyTurn = await send(session, busyUntilAborted());
-    try {
-      const error = await send(session, "hello").then(
-        () => undefined,
-        (rejection: unknown) => rejection,
-      );
-      expect(error).toBeInstanceOf(EngineError);
-      expect(error).toMatchObject({ code: "conflict", conflict: "running" });
-    } finally {
-      await engine.interrupt(session);
-    }
-    expect(await engine.awaitTurn(busyTurn)).toEqual({ status: "interrupted" });
   },
   TURN_TIMEOUT_MS,
 );

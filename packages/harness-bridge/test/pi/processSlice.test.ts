@@ -1,19 +1,21 @@
+// Which systemd slice a session's Pi process runs in, and that it ends with the service. Skipped without a user
+// service manager.
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
+import { mkdir, mkdtemp } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { basename, dirname, join } from "node:path";
 
-import type { Engine, HarnessId, Json, ModelId } from "harness-bridge";
+import type { Engine, Json } from "harness-bridge";
 import { connectPi } from "harness-bridge/pi";
 
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
-import { busyUntilAborted, FAKE_PI_MODEL, fakePiNativeCommand } from "../support/fakePi";
+import { busyUntilAborted, fakePiNativeCommand } from "../support/fakePi";
+import { createFakeSession, sendText, waitFor } from "../support/piSessions";
+import { hasUserManager, isAlive, run, RUNTIME_DIRECTORY, skipReason } from "../support/userManager";
 
 const QUIET_SERVICE_MODULE = join(import.meta.dir, "../support/quietService.ts");
-const RUNTIME_DIRECTORY = `/run/user/${process.getuid?.()}`;
-const WAIT_LIMIT_MS = 10_000;
-const POLL_MS = 20;
 // Dashed, so that systemd nests it in a second slice.
 const PARENT_SLICE_NAME = `harness_bridge_test_${crypto.randomUUID().slice(0, 8)}`;
 const SLICE = `${PARENT_SLICE_NAME}-pi.slice`;
@@ -26,9 +28,6 @@ const PI_WITH_DETACHED_CHILD = [
   ...fakePiNativeCommand(),
 ];
 
-const hasUserManager = Bun.which("systemd-run") !== null && run(["systemctl", "--user", "show-environment"]).success;
-const skipReason = hasUserManager ? "" : " (skipped: no systemd user service manager runs)";
-
 const root = await mkdtemp(join(tmpdir(), "pi-process-slice-"));
 const agentDir = join(root, "agent");
 const stateDir = join(root, "state");
@@ -37,7 +36,6 @@ const unit = `harness-bridge-test-${crypto.randomUUID()}.service`;
 afterAll(async () => {
   await stopService(stateDir);
   if (hasUserManager) run(["systemctl", "--user", "stop", unit, `${PARENT_SLICE_NAME}.slice`]);
-  await rm(root, { recursive: true, force: true });
 });
 
 describe.skipIf(!hasUserManager)(`the slice of a session's Pi process${skipReason}`, () => {
@@ -56,7 +54,7 @@ describe.skipIf(!hasUserManager)(`the slice of a session's Pi process${skipReaso
       expect(usage?.memoryBytes).toBeGreaterThan(0);
 
       await stopService(stateDir);
-      await until(() => !isAlive(sliced.detachedPid) && !isAlive(plain.detachedPid));
+      await waitFor(async () => !isAlive(sliced.detachedPid) && !isAlive(plain.detachedPid));
     } finally {
       await engine.close();
     }
@@ -80,21 +78,16 @@ writeFileSync(${JSON.stringify(ready)}, "");
   const options = ["--user", "--quiet", "--collect", `--unit=${unit}`, "--property=KillMode=control-group"];
   const started = run(["systemd-run", ...options, ...main]);
   if (!started.success) throw new Error(`The starter unit did not start: ${started.error}`);
-  await until(() => existsSync(ready));
+  await waitFor(async () => existsSync(ready));
 }
 
 async function startBusySession(engine: Engine, name: string, extras: Json) {
   const workspace = join(root, `workspace-${name}`);
   await mkdir(workspace);
-  const { id } = await engine.createSession({
-    agent: { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [], extras },
-    harness: "pi-bare" as HarnessId,
-    model: `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId,
-    workspace,
-  });
-  await engine.send(id, { message: [{ type: "text", text: busyUntilAborted() }] });
+  const id = await createFakeSession(engine, { agent: { ...EMPTY_AGENT, extras }, workspace });
+  await sendText(engine, id, busyUntilAborted());
   const pidFile = join(workspace, DETACHED_PID_FILE);
-  await until(() => existsSync(pidFile) && readFileSync(pidFile, "utf8").endsWith("\n"));
+  await waitFor(async () => existsSync(pidFile) && readFileSync(pidFile, "utf8").endsWith("\n"));
   return { session: id, detachedPid: Number(readFileSync(pidFile, "utf8")) };
 }
 
@@ -107,24 +100,3 @@ function sliceOf(pid: number): string {
   return basename(dirname(group));
 }
 
-function run(command: string[]): { success: boolean; output: string; error: string } {
-  const env = { ...process.env, XDG_RUNTIME_DIR: RUNTIME_DIRECTORY };
-  const { success, stdout, stderr } = Bun.spawnSync(command, { env });
-  return { success, output: stdout.toString(), error: stderr.toString() };
-}
-
-function isAlive(pid: number): boolean {
-  try {
-    return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));
-  } catch {
-    return false;
-  }
-}
-
-async function until(isReached: () => boolean): Promise<void> {
-  const deadline = Date.now() + WAIT_LIMIT_MS;
-  while (!isReached()) {
-    if (Date.now() > deadline) throw new Error(`Not reached within ${WAIT_LIMIT_MS} ms: ${isReached}`);
-    await Bun.sleep(POLL_MS);
-  }
-}
