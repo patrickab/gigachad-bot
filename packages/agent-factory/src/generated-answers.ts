@@ -34,9 +34,9 @@ export type EarlierFinding = {
 export type FindingRuling = {
   /** The id of the disputed finding, exactly as you were given it */
   finding: string;
-  /** true: the finding stays open and has to be fixed. false: it is closed, do not report it anew */
+  /** true: the finding stays open, has to be fixed and is not disputed again. false: it is closed for good, do not report it anew */
   must_fix: boolean;
-  /** Why you decide so; whoever fixes and the next reviewer read it */
+  /** What decided it, for true also what counts as fixed; whoever fixes and the next reviewer read it */
   reason: string;
 };
 
