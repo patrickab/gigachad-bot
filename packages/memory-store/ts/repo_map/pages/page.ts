@@ -5,6 +5,7 @@
 import { headCommit } from "../git.ts";
 import { MAX_LINE_CHARS, readHeadersAt } from "../module-map/module-lines.ts";
 import { readTreeAt, type ModuleTree } from "../module-map/tree.ts";
+import { isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../paths.ts";
 import { resolveStore, type ResolvedStore } from "../store.ts";
 import {
   RepoMapError,
@@ -33,7 +34,6 @@ import {
 import { pageBaseline, staleReasons } from "./staleness.ts";
 
 export const MAX_TEXT_CHARACTERS = 4_000;
-const ROOT_DIRECTORY = "";
 
 /** The own files of a directory with their headers, and its child directories. */
 export interface DirectoryContents {
@@ -49,12 +49,6 @@ interface DirectoryAt extends DirectoryContents {
   headers: ReadonlyMap<string, string>;
 }
 
-/** The directory a tree path sits in; a folder path ends in '/'. */
-function parentOf(path: string): DirectoryPath {
-  const segments = path.replace(/\/$/, "").split("/");
-  return segments.slice(0, -1).join("/");
-}
-
 /** The own files and child directories of a directory, each in tree order. */
 interface OwnPaths {
   readonly filePaths: readonly string[];
@@ -68,14 +62,17 @@ const ownPathsByTree = new WeakMap<ModuleTree, ReadonlyMap<DirectoryPath, OwnPat
 
 function groupByParent(tree: ModuleTree): ReadonlyMap<DirectoryPath, OwnPaths> {
   const groups = new Map<DirectoryPath, { filePaths: string[]; childPaths: DirectoryPath[] }>();
-  for (const path of tree.paths) {
-    const parent = parentOf(path);
+  for (const treePath of tree.paths) {
+    // A folder path ends in '/'
+    const isFolder = treePath.endsWith("/");
+    const path = isFolder ? treePath.slice(0, -1) : treePath;
+    const parent = parentDirectoryOf(path);
     let group = groups.get(parent);
     if (group === undefined) {
       group = { filePaths: [], childPaths: [] };
       groups.set(parent, group);
     }
-    if (path.endsWith("/")) group.childPaths.push(path.slice(0, -1));
+    if (isFolder) group.childPaths.push(path);
     else group.filePaths.push(path);
   }
   return groups;
@@ -89,9 +86,6 @@ function ownPathsOf(tree: ModuleTree, directory: DirectoryPath): OwnPaths {
   }
   return groups.get(directory) ?? NO_OWN_PATHS;
 }
-
-const isBelow = (directory: DirectoryPath, path: string): boolean =>
-  directory === ROOT_DIRECTORY || path.startsWith(`${directory}/`);
 
 /** `directory` and every directory of `tree` below it, sorted. */
 export function directoriesFrom(tree: ModuleTree, directory: DirectoryPath): DirectoryPath[] {
@@ -180,7 +174,8 @@ export function overviewWithReasons(
   return stored === undefined ? null : overviewOf(stored, baselineOf(contents, overviews));
 }
 
-function isOneLine(value: string): boolean {
+/** Whether `value` holds text and, once trimmed, no line break. */
+export function isOneLine(value: string): boolean {
   const trimmed = value.trim();
   return trimmed !== "" && !/[\r\n]/.test(trimmed);
 }

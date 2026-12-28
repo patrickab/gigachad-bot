@@ -7,10 +7,11 @@ import type { AddressInfo } from 'node:net'
 import { fileURLToPath } from 'node:url'
 import { readLayouts, type Snapshots } from './layout.ts'
 import { applyOperations } from './ops/apply.ts'
-import { OperationError, type Operation } from './ops/operation.ts'
+import { OperationError } from './ops/operation.ts'
 import { isOperationName } from './ops/plan.ts'
 import { renderModel } from './payload.ts'
-import { Workspace, type Sources } from './workspace.ts'
+import type { Operation, Sources } from './wire.ts'
+import { Workspace } from './workspace.ts'
 
 const MAX_BODY_BYTES = 8 * 1024 * 1024
 

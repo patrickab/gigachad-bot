@@ -5,6 +5,7 @@ import type { Json, JsonSchema, SessionId } from "harness-bridge";
 import { FAILURE_SNAPSHOT_ARGS, withPageAfterFailure } from "harness-bridge/failed-browser-command";
 import type { Tool, ToolContext, ToolImage, ToolResult } from "harness-bridge/tools";
 import { type AgentBrowser, type BrowserCommandOutput, browserSessions, parseJsonResponse } from "./browserSessions";
+import { errorMessage } from "../json";
 import { BackendError, threadPath } from "./backend";
 import { canUseUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
@@ -154,7 +155,7 @@ export function createBrowserTools(browser: AgentBrowser, openPreview: OpenPrevi
         sections.push(isBatch ? `$ ${command}\n${text}` : text);
         if (image !== undefined) images.push(image);
       } catch (error) {
-        const message = error instanceof Error ? error.message : String(error);
+        const message = errorMessage(error);
         sections.push(isBatch ? `$ ${command}\n${message}\n(batch stopped)` : message);
         isError = true;
         break;

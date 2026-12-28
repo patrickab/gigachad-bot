@@ -4,7 +4,7 @@
  */
 import { mkdir, readdir, readFile } from "node:fs/promises";
 import { join } from "node:path";
-import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
+import { createMemoryStore, defaultRoot, ifMissing, isMemoryStore, isRecord, MemoryStoreError, writeAtomic, type Action, type Field, type Item, type Log } from "../plugin-kit.ts";
 import { recordFileRead } from "./file-reads.ts";
 import { GitCommandError, primaryCheckoutDir, repoStoreName } from "./git.ts";
 import { RepoMapError, type StoreOptions } from "./types.ts";
@@ -69,7 +69,7 @@ async function readRecordedCheckoutDir(recordFile: string): Promise<string | nul
   if (recordText === null) return null;
   try {
     const value: unknown = JSON.parse(recordText);
-    return isJsonObject(value) && typeof value.checkoutDir === "string" ? value.checkoutDir : null;
+    return isRecord(value) && typeof value.checkoutDir === "string" ? value.checkoutDir : null;
   } catch {
     return null;
   }
@@ -131,8 +131,4 @@ async function refusingDamage<T>(accessLog: () => Promise<T>): Promise<T> {
     if (!isDamagedLog) throw error;
     throw new RepoMapError("store_malformed", error.message);
   }
-}
-
-function isJsonObject(value: unknown): value is Record<string, unknown> {
-  return typeof value === "object" && value !== null && !Array.isArray(value);
 }

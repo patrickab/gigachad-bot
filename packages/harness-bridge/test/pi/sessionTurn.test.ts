@@ -1,7 +1,8 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
+// A session's turns on the Pi engine end to end, with the fake Pi: events, stored entries and Pi processes that exit or
+// answer late.
+import { beforeAll, expect, test } from "bun:test";
 import { execFile } from "node:child_process";
-import { mkdir, mkdtemp, open, readdir, readFile, rename, rm, writeFile, type FileHandle } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, open, readdir, readFile, rename, writeFile, type FileHandle } from "node:fs/promises";
 import { join } from "node:path";
 import { promisify } from "node:util";
 
@@ -12,13 +13,13 @@ import type {
   HarnessId,
   ModelId,
   RunUsage,
+  RunHooks,
   SessionId,
   SessionSummary,
   TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
-import { isLiveEvent } from "../../src/conformance/subject";
+import { eventsUntil, isLiveEvent } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
 import { decodeTurnId } from "../../src/pi/ids";
 import {
@@ -28,14 +29,13 @@ import {
   FAKE_PI_MODEL,
   FAKE_PI_SECOND_MODEL,
   failingTurn,
-  fakePiNativeCommand,
   fakePiPrompt,
   foldContext,
   heldInput,
   reply,
 } from "../support/fakePi";
-import { findSessionFile, waitFor } from "../support/piSessions";
-import { startQuietService } from "../support/quietService";
+import { connectFakePi, createFakeSession, findSessionFile, pidsMatching, sendText, waitFor } from "../support/piSessions";
+import { usePi } from "../support/quietService";
 
 const EXIT_BEFORE_SETTLE_EXTENSION = `
 export default function exitBeforeSettle() {
@@ -141,6 +141,7 @@ export default function appendDuringIdleLook(pi) {
 }
 `;
 
+const home = usePi();
 let root: string;
 let agentDir: string;
 let stateDir: string;
@@ -148,38 +149,24 @@ let workspace: string;
 let engine: Engine;
 let session: SessionSummary;
 
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-session-turn-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  await startQuietService({ agentDir, stateDir });
-  engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+beforeAll(() => {
+  ({ root, agentDir, stateDir, workspace, engine } = home);
 });
 
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-async function collect(events: AsyncIterator<EngineEvent>, isLast: (event: EngineEvent) => boolean): Promise<EngineEvent[]> {
-  const collected: EngineEvent[] = [];
-  while (true) {
-    const { done, value } = await events.next();
-    if (done) throw new Error(`The events ended before the last one expected: ${JSON.stringify(collected)}`);
-    collected.push(value);
-    if (isLast(value)) return collected;
-  }
+function newSession(): Promise<SessionId> {
+  return createFakeSession(engine, { agent: AGENT, workspace });
 }
 
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
+/** A session whose Pi process loads `code` as an extension, written as `<name>.mjs`. */
+async function newSessionWithExtension(name: string, code: string, hooks?: RunHooks): Promise<SessionId> {
+  const extension = join(root, `${name}.mjs`);
+  await writeFile(extension, code);
+  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
+  return createFakeSession(engine, { agent, workspace, hooks });
+}
+
+function send(session: SessionId, prompt: string): Promise<TurnId> {
+  return sendText(engine, session, prompt);
 }
 
 function isTurnEnded(event: EngineEvent): boolean {
@@ -212,7 +199,7 @@ test("a session created on a non-default model and level runs its first turn on 
   const model = `${FAKE_PI_SECOND_MODEL.provider}/${FAKE_PI_SECOND_MODEL.id}` as ModelId;
   const created = await engine.createSession({ agent: AGENT, harness: PI_BARE, model, thinking: "high", workspace });
 
-  const turn = await engine.send(created.id, { message: [{ type: "text", text: fakePiPrompt("hello", reply(FINAL_ANSWER)) }] });
+  const turn = await send(created.id, fakePiPrompt("hello", reply(FINAL_ANSWER)));
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
 
   expect(await engine.getSession(created.id)).toMatchObject({ model, thinking: "high" });
@@ -228,9 +215,9 @@ test("one turn runs end to end, live and stored alike", async () => {
     reply(FINAL_ANSWER),
   );
 
-  const turn = await engine.send(session.id, { message: [{ type: "text", text: prompt }] });
+  const turn = await send(session.id, prompt);
   const result = await engine.awaitTurn(turn);
-  const streamed = await collect(sessionEvents, isTurnEnded);
+  const streamed = await eventsUntil(sessionEvents, isTurnEnded);
 
   expect(result.status).toBe("completed");
   expect(streamed.find(isTurnEnded)).toMatchObject({ turn, result });
@@ -242,7 +229,7 @@ test("one turn runs end to end, live and stored alike", async () => {
   expect(stored.map((item) => item.type)).toContain("context_folded");
   expect(stored.at(-1)).toMatchObject({ type: "assistant", text: FINAL_ANSWER, turn });
 
-  const allScope = await collect(allEvents, (event) => event.type === "session.updated" && event.summary.status === "idle");
+  const allScope = await eventsUntil(allEvents, (event) => event.type === "session.updated" && event.summary.status === "idle");
   expect(new Set(allScope.map((event) => event.type))).toEqual(new Set(["session.updated"]));
   const statuses = allScope.flatMap((event) => (event.type === "session.updated" ? [event.summary.status] : []));
   expect(statuses.indexOf("running")).toBeGreaterThanOrEqual(0);
@@ -256,68 +243,59 @@ test("a message Pi handles without a run ends its turn, and the session takes th
   const sessionEvents = engine.events({ session: session.id })[Symbol.asyncIterator]();
   const command = `/${FAKE_PI_COMMANDS.turnless}`;
 
-  const turn = await engine.send(session.id, { message: [{ type: "text", text: command }] });
+  const turn = await send(session.id, command);
   const result = await engine.awaitTurn(turn);
-  const streamed = await collect(sessionEvents, isTurnEnded);
+  const streamed = await eventsUntil(sessionEvents, isTurnEnded);
 
   expect(result.status).toBe("completed");
   expect(streamed.filter((event) => event.type === "turn.started")).toMatchObject([{ turn }]);
   expect(streamed.find(isTurnEnded)).toMatchObject({ turn, result });
   expect((await engine.getSession(session.id)).status).toBe("idle");
 
-  const nextTurn = await engine.send(session.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
+  const nextTurn = await send(session.id, fakePiPrompt("again", reply(FINAL_ANSWER)));
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
 });
 
 test("an interrupt that arrives before Pi takes a message it handles without a run still ends the turn", async () => {
   const release = join(root, "turnless-release");
   const command = `/${FAKE_PI_COMMANDS.turnless} ${heldInput(release)}`;
-  const session = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
-  const sending = engine.send(session.id, { message: [{ type: "text", text: command }] });
+  const session = await newSession();
+  const sending = send(session, command);
   await waitFor(() => Bun.file(`${release}.asked`).exists());
 
-  const interrupted = engine.interrupt(session.id);
+  const interrupted = engine.interrupt(session);
   // Answered only after the interrupt arrived
-  await engine.getSession(session.id);
+  await engine.getSession(session);
   await writeFile(release, "");
   await interrupted;
 
   expect((await engine.awaitTurn(await sending)).status).toBe("completed");
-  expect((await engine.getSession(session.id)).status).toBe("idle");
+  expect((await engine.getSession(session)).status).toBe("idle");
 });
 
 test("the last records of a Pi process that exits at once are taken before its turn ends", async () => {
-  const extension = join(root, "exitAfterSettle.mjs");
-  await writeFile(extension, EXIT_AFTER_SETTLE_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const exiting = await newSessionWithExtension("exitAfterSettle", EXIT_AFTER_SETTLE_EXTENSION);
 
-  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("long", reply(LONG_ANSWER)) }] });
+  const turn = await send(exiting, fakePiPrompt("long", reply(LONG_ANSWER)));
   const result = await engine.awaitTurn(turn);
 
   expect(result.status).toBe("completed");
-  const { items } = await engine.transcript(exiting.id);
+  const { items } = await engine.transcript(exiting);
   expect(items.at(-1)).toMatchObject({ type: "assistant", text: LONG_ANSWER, turn });
 });
 
 test("a turn whose Pi process exits after the answer, before it settled, ends by that answer for events and file alike", async () => {
-  const extension = join(root, "exitBeforeSettle.mjs");
-  await writeFile(extension, EXIT_BEFORE_SETTLE_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
-  const events = engine.events({ session: exiting.id })[Symbol.asyncIterator]();
+  const exiting = await newSessionWithExtension("exitBeforeSettle", EXIT_BEFORE_SETTLE_EXTENSION);
+  const events = engine.events({ session: exiting })[Symbol.asyncIterator]();
 
-  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("answer", reply(FINAL_ANSWER)) }] });
-  const streamed = await collect(events, isTurnEnded);
+  const turn = await send(exiting, fakePiPrompt("answer", reply(FINAL_ANSWER)));
+  const streamed = await eventsUntil(events, isTurnEnded);
 
   expect(streamed.find(isTurnEnded)).toMatchObject({ turn, result: { status: "completed" } });
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
 });
 
 test("a request of a Pi process gone before its entry was read is still announced and counted", async () => {
-  const extension = join(root, "exitWithEntriesUnanswered.mjs");
-  await writeFile(extension, EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
   const lastUsage = Promise.withResolvers<void>();
   let runOutputTokens = 0;
   const onUsage = (usage: RunUsage) => {
@@ -325,15 +303,16 @@ test("a request of a Pi process gone before its entry was read is still announce
     if (runOutputTokens === FAKE_PI_MESSAGE_USAGE.output) lastUsage.resolve();
     return "continue" as const;
   };
-  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace, hooks: { onUsage } });
-  const events = engine.events({ session: exiting.id })[Symbol.asyncIterator]();
+  const code = EXIT_WITH_ENTRIES_UNANSWERED_EXTENSION;
+  const exiting = await newSessionWithExtension("exitWithEntriesUnanswered", code, { onUsage });
+  const events = engine.events({ session: exiting })[Symbol.asyncIterator]();
 
-  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt(failingTurn("overloaded")) }] });
+  const turn = await send(exiting, fakePiPrompt(failingTurn("overloaded")));
   const result = await engine.awaitTurn(turn);
-  const streamed = await collect(events, isTurnEnded);
+  const streamed = await eventsUntil(events, isTurnEnded);
 
   expect(result).toMatchObject({ status: "failed", message: "overloaded" });
-  const { items: storedRequests } = await engine.modelRequests(exiting.id);
+  const { items: storedRequests } = await engine.modelRequests(exiting);
   const announcedRequests = streamed.flatMap((event) => (event.type === "model.request" ? [event.request] : []));
   expect(storedRequests).toHaveLength(1);
   expect(announcedRequests).toEqual(storedRequests);
@@ -342,45 +321,36 @@ test("a request of a Pi process gone before its entry was read is still announce
 });
 
 test("a turn ends and frees its session when its Pi process is gone as the service looks for outside entries", async () => {
-  const extension = join(root, "exitAtEntriesRequest.mjs");
-  await writeFile(extension, EXIT_AT_ENTRIES_REQUEST_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  const exiting = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const exiting = await newSessionWithExtension("exitAtEntriesRequest", EXIT_AT_ENTRIES_REQUEST_EXTENSION);
 
-  const turn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
+  const turn = await send(exiting, fakePiPrompt("first", reply(FINAL_ANSWER)));
   expect((await engine.awaitTurn(turn)).status).toBe("completed");
 
-  const nextTurn = await engine.send(exiting.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
-  expect(decodeTurnId(nextTurn).session).toBe(exiting.id);
+  const nextTurn = await send(exiting, fakePiPrompt("next", reply(FINAL_ANSWER)));
+  expect(decodeTurnId(nextTurn).session).toBe(exiting);
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
 });
 
 test("a send made as soon as turn.ended is seen is accepted, however long the look for outside entries takes", async () => {
-  const extension = join(root, "slowEntries.mjs");
-  await writeFile(extension, SLOW_ENTRIES_EXTENSION);
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  const slow = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
-  const events = engine.events({ session: slow.id })[Symbol.asyncIterator]();
+  const slow = await newSessionWithExtension("slowEntries", SLOW_ENTRIES_EXTENSION);
+  const events = engine.events({ session: slow })[Symbol.asyncIterator]();
 
-  await engine.send(slow.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
-  await collect(events, isTurnEnded);
-  const nextTurn = await engine.send(slow.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
+  await send(slow, fakePiPrompt("first", reply(FINAL_ANSWER)));
+  await eventsUntil(events, isTurnEnded);
+  const nextTurn = await send(slow, fakePiPrompt("next", reply(FINAL_ANSWER)));
 
   expect((await engine.awaitTurn(nextTurn)).status).toBe("completed");
 });
 
 test("an entry Pi appends while the idle look waits for its entries is not taken for another writer's", async () => {
-  const extension = join(root, "appendDuringIdleLook.mjs");
   const startsFile = join(root, "appendDuringIdleLook.starts");
-  await writeFile(extension, appendDuringIdleLookExtension(startsFile));
-  const agent: AgentDefinition = { ...AGENT, extras: { extensions: [extension] } };
-  const appending = await engine.createSession({ agent, harness: PI_BARE, model: MODEL, workspace });
+  const appending = await newSessionWithExtension("appendDuringIdleLook", appendDuringIdleLookExtension(startsFile));
 
-  const turn = await engine.send(appending.id, { message: [{ type: "text", text: fakePiPrompt("first", reply(FINAL_ANSWER)) }] });
+  const turn = await send(appending, fakePiPrompt("first", reply(FINAL_ANSWER)));
   await engine.awaitTurn(turn);
-  const file = await sessionFileOf(appending.id);
+  const file = await sessionFileOf(appending);
   while (!(await readFile(file, "utf8")).includes("appended-during-look")) await Bun.sleep(10);
-  const nextTurn = await engine.send(appending.id, { message: [{ type: "text", text: fakePiPrompt("next", reply(FINAL_ANSWER)) }] });
+  const nextTurn = await send(appending, fakePiPrompt("next", reply(FINAL_ANSWER)));
   await engine.awaitTurn(nextTurn);
 
   // A session behind its file is restarted for its next turn.
@@ -388,14 +358,14 @@ test("an entry Pi appends while the idle look waits for its entries is not taken
 });
 
 test("awaitTurn asked after turn.ended still answers only once the session is announced", async () => {
-  const announced = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
-  const events = engine.events({ session: announced.id })[Symbol.asyncIterator]();
+  const announced = await newSession();
+  const events = engine.events({ session: announced })[Symbol.asyncIterator]();
   const dialog = { kind: "confirm", title: "Go on?", message: "The turn waits here." } as const;
-  const turn = await engine.send(announced.id, { message: [{ type: "text", text: fakePiPrompt(askDialog(dialog)) }] });
-  const requested = (await collect(events, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
+  const turn = await send(announced, fakePiPrompt(askDialog(dialog)));
+  const requested = (await eventsUntil(events, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
   const marksReads = await holdMarksReads();
   let hasTurnEndArrived = false;
-  void collect(events, isTurnEnded).then(() => (hasTurnEndArrived = true));
+  void eventsUntil(events, isTurnEnded).then(() => (hasTurnEndArrived = true));
   await engine.answerDialog(requested.request.requestId, { confirmed: true });
   // The read held once `turn.ended` arrived is the announcement of the session after the turn.
   while (true) {
@@ -411,7 +381,7 @@ test("awaitTurn asked after turn.ended still answers only once the session is an
     return result;
   });
   // Reads the session file as an `awaitTurn` that does not wait would, so that one had answered by now.
-  await engine.transcript(announced.id);
+  await engine.transcript(announced);
   const hasAnsweredBeforeAnnouncement = hasTurnResultArrived;
   await marksReads.release();
 
@@ -420,11 +390,11 @@ test("awaitTurn asked after turn.ended still answers only once the session is an
 });
 
 test("a session stream opened when awaitTurn resolved yields nothing of that turn", async () => {
-  const ordered = await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace });
-  const earlierEvents = engine.events({ session: ordered.id })[Symbol.asyncIterator]();
+  const ordered = await newSession();
+  const earlierEvents = engine.events({ session: ordered })[Symbol.asyncIterator]();
   const dialog = { kind: "confirm", title: "Go on?", message: "The turn waits here." } as const;
-  const earlierTurn = await engine.send(ordered.id, { message: [{ type: "text", text: fakePiPrompt(askDialog(dialog)) }] });
-  const requested = (await collect(earlierEvents, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
+  const earlierTurn = await send(ordered, fakePiPrompt(askDialog(dialog)));
+  const requested = (await eventsUntil(earlierEvents, (event) => event.type === "dialog.requested")).at(-1) as DialogRequested;
   const marksReads = await holdMarksReads();
 
   let hasTurnResultArrived = false;
@@ -433,9 +403,9 @@ test("a session stream opened when awaitTurn resolved yields nothing of that tur
     return result;
   });
   let hasTurnEndArrived = false;
-  void collect(earlierEvents, isTurnEnded).then(() => (hasTurnEndArrived = true));
+  void eventsUntil(earlierEvents, isTurnEnded).then(() => (hasTurnEndArrived = true));
   await engine.answerDialog(requested.request.requestId, { confirmed: true });
-  const laterStream = turnResult.then(() => openSessionStream(ordered.id));
+  const laterStream = turnResult.then(() => openSessionStream(ordered));
   // A round trip takes in every frame the service sent before it: once `turn.ended` arrived, the read held is the
   // announcement of the session after the turn, and a turn result sent ahead of it has arrived too.
   while (true) {
@@ -449,8 +419,8 @@ test("a session stream opened when awaitTurn resolved yields nothing of that tur
 
   expect((await turnResult).status).toBe("completed");
   const laterEvents = await laterStream;
-  const laterTurn = await engine.send(ordered.id, { message: [{ type: "text", text: fakePiPrompt("again", reply(FINAL_ANSWER)) }] });
-  const streamed = await collect(laterEvents, isTurnEnded);
+  const laterTurn = await send(ordered, fakePiPrompt("again", reply(FINAL_ANSWER)));
+  const streamed = await eventsUntil(laterEvents, isTurnEnded);
   const sessionUpdates = streamed.flatMap((event) => (event.type === "session.updated" ? [event.summary.status] : []));
   expect(sessionUpdates[0]).toBe("running");
   expect(streamed.filter((event) => "turn" in event && event.turn === earlierTurn)).toEqual([]);
@@ -461,7 +431,7 @@ test("after stopService no process of the test is left", async () => {
   // An open engine whose hooks follow a session starts the stopped service again.
   await engine.close();
   await stopService(stateDir);
-  expect(await processesUnder(root)).toEqual([]);
+  expect(await pidsMatching(root)).toEqual([]);
 });
 
 async function expectMarkerBeforeUserEntry(turn: TurnId): Promise<void> {
@@ -525,14 +495,14 @@ async function writeAndClose(handle: FileHandle, content: string): Promise<void>
   await handle.close();
 }
 
-const sessionFileOf = (id: string) => findSessionFile(agentDir, id as SessionId);
+const sessionFileOf = (id: SessionId) => findSessionFile(agentDir, id);
 
 async function expectResumedOnSecondConnection(streamed: EngineEvent[]): Promise<void> {
   const resumeAfter = streamed.findIndex((event) => event.type === "item.added");
-  const secondEngine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+  const secondEngine = await connectFakePi({ agentDir, stateDir });
   try {
     const resumed = secondEngine.events({ session: session.id }, streamed[resumeAfter]!.cursor)[Symbol.asyncIterator]();
-    const replayed = await collect(resumed, isTurnEnded);
+    const replayed = await eventsUntil(resumed, isTurnEnded);
     expect(replayed).toEqual(streamed.slice(resumeAfter + 1));
   } finally {
     await secondEngine.close();

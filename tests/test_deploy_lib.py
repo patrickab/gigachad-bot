@@ -64,32 +64,32 @@ def test_the_launchers_workspace_install_holds_the_lock_copies_of_the_packages_w
 
 
 AREA_CASES = [
-    ("gigachad", ["src/frontend/app/page.tsx"], ["frontend"]),
-    ("gigachad", ["scripts/compress_ui.py"], ["frontend"]),
-    ("gigachad", [".docs/x.md"], []),
-    ("gigachad", ["tests/test_x.py", "src/lib/storage/tests/test_db_schema.py", "conftest.py"], []),
-    ("gigachad", ["packages/memory-store/ts/index.ts"], ["genai-host"]),
-    ("gigachad", ["packages/memory-store/ts/index.ts", "bun.lock"], ["backend", "genai-host"]),
-    ("gigachad", ["genai-host/src/server.ts"], ["genai-host"]),
-    ("gigachad", ["packages/agent-factory/src/cli.ts"], ["factory"]),
-    ("gigachad", ["packages/merge-queue/src/queue.ts"], ["factory"]),
-    ("gigachad", ["agents/scout.md"], ["factory"]),
-    ("gigachad", ["agents/contracts/shapes.ts"], ["genai-host", "factory"]),
-    ("gigachad", ["agents/package.json"], ["genai-host", "factory"]),
-    ("gigachad", ["perf/recorder.ts"], ["backend", "genai-host"]),
-    ("gigachad", ["src/backend/server.py"], ["backend"]),
-    ("gigachad", ["uv.lock"], ["backend"]),
-    ("gigachad", ["deploy/addresses.json"], ["backend", "genai-host", "frontend"]),
-    ("gigachad", ["pi-extensions/x.ts"], ["backend"]),
-    ("gigachad", ["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host", "frontend"]),
-    ("gigachad", [], []),
+    (["src/frontend/app/page.tsx"], ["frontend"]),
+    (["scripts/compress_ui.py"], ["frontend"]),
+    ([".docs/x.md"], []),
+    (["tests/test_x.py", "src/lib/storage/tests/test_db_schema.py", "conftest.py"], []),
+    (["packages/memory-store/ts/index.ts"], ["genai-host"]),
+    (["packages/memory-store/ts/index.ts", "bun.lock"], ["backend", "genai-host"]),
+    (["genai-host/src/server.ts"], ["genai-host"]),
+    (["packages/agent-factory/src/cli.ts"], ["factory"]),
+    (["packages/merge-queue/src/queue.ts"], ["factory"]),
+    (["agents/scout.md"], ["factory"]),
+    (["agents/contracts/shapes.ts"], ["genai-host", "factory"]),
+    (["agents/package.json"], ["genai-host", "factory"]),
+    (["perf/recorder.ts"], ["backend", "genai-host"]),
+    (["src/backend/server.py"], ["backend"]),
+    (["uv.lock"], ["backend"]),
+    (["deploy/addresses.json"], ["backend", "genai-host", "frontend"]),
+    (["pi-extensions/x.ts"], ["backend"]),
+    (["genai-host/a.ts", "src/frontend/b.tsx", "src/lib/c.py", "genai-host/d.ts"], ["backend", "genai-host", "frontend"]),
+    ([], []),
 ]
 
 
-@pytest.mark.parametrize(("kind", "paths", "areas"), AREA_CASES)
-def test_deploy_areas_maps_changed_paths_to_areas(kind: str, paths: list[str], areas: list[str]):
+@pytest.mark.parametrize(("paths", "areas"), AREA_CASES)
+def test_deploy_areas_maps_changed_paths_to_areas(paths: list[str], areas: list[str]):
     done = subprocess.run(
-        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas {kind}'],
+        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas'],
         input="".join(f"{path}\n" for path in paths),
         text=True,
         capture_output=True,
@@ -97,18 +97,6 @@ def test_deploy_areas_maps_changed_paths_to_areas(kind: str, paths: list[str], a
     )
 
     assert done.stdout.splitlines() == areas
-
-
-def test_deploy_areas_refuses_an_unknown_kind():
-    done = subprocess.run(
-        ["bash", "-c", f'source {REPOSITORY / "deploy/lib.sh"}; deploy_areas other'],
-        input="x\n",
-        text=True,
-        capture_output=True,
-        check=False,
-    )
-
-    assert done.returncode == 2
 
 
 HOME_FOLDER_CASES = [

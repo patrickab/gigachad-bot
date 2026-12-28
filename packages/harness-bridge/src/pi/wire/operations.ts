@@ -1,6 +1,5 @@
 // The operations a Pi service answers: per operation group its methods, with what each takes and answers, and the
-// capabilities Pi's harness has because of it. Unless noted a method is the `Engine` operation of the same name; what an
-// older service would ignore as an unknown field has a method of its own, which that service rejects `outdated`.
+// capabilities Pi's harness has because of it. Unless noted a method is the `Engine` operation of the same name.
 import type {
   AgentDefinition,
   BtwResult,
@@ -138,23 +137,13 @@ export const INJECTED_CONTEXT_METHODS = {
 
 export type SetAgentInput = { id: SessionId; agent: AgentDefinition };
 
-/** The `WithConnectors` pair takes a definition with an MCP server that has `signIn` or `isOnDemand`. */
 export const SET_AGENT_METHODS = {
   setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgent"),
-  createSessionWithConnectors: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithConnectors"),
-  setAgentWithConnectors: serviceMethod<SetAgentInput, void>("sessions.setAgentWithConnectors"),
-};
-
-/** For a definition with a `toolLimit`; the `WithServerTools` pair for one with an MCP server that lists `tools`. */
-export const TOOL_LIMIT_METHODS = {
-  createSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithToolLimit"),
-  setAgent: serviceMethod<SetAgentInput, void>("sessions.setAgentWithToolLimit"),
-  createSessionWithServerTools: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createWithServerTools"),
-  setAgentWithServerTools: serviceMethod<SetAgentInput, void>("sessions.setAgentWithServerTools"),
 };
 
 export type MoveSessionInput = { id: SessionId; workspace: string };
 
+/** Read-only has a method of its own: an older service would ignore it as a field and give write access. */
 export const MOVE_SESSION_METHODS = {
   moveSession: serviceMethod<MoveSessionInput, SessionSummary>("sessions.moveSession"),
   moveSessionReadOnly: serviceMethod<MoveSessionInput, SessionSummary>("sessions.moveSessionReadOnly"),
@@ -162,11 +151,6 @@ export const MOVE_SESSION_METHODS = {
 
 export const IMAGE_METHODS = {
   image: serviceMethod<{ id: ImageId }, Uint8Array>("sessions.image"),
-};
-
-/** Closes the session's Pi process when no turn runs. */
-export const LIFECYCLE_METHODS = {
-  closeIdleProcess: serviceMethod<SessionInput, void>("lifecycle.closeIdleProcess"),
 };
 
 /** `after`: the version of the last answer the caller read; without it the call answers at once. */
@@ -193,9 +177,6 @@ export const MARK_METHODS = {
 
 export const VISIBILITY_METHODS = {
   setVisibility: serviceMethod<{ id: SessionId; visibility: SessionVisibility }, void>("sessions.setVisibility"),
-  createHiddenSession: serviceMethod<CreateSessionInput, SessionSummary>("sessions.createHidden"),
-  forkHidden: serviceMethod<ForkInput, SessionSummary>("sessions.forkHidden"),
-  listByVisibility: serviceMethod<ListOptions, Page<SessionSummary>>("sessions.listByVisibility"),
 };
 
 export const RENAME_METHODS = {
@@ -252,7 +233,6 @@ export type StepAsk = { requestId: string; step: RunStep };
 
 /** `nextStep` is a long poll: `null` when no step came meanwhile. */
 export const STEP_HOOK_METHODS = {
-  createSession: serviceMethod<CreateSessionInput, SessionSummary>("stepHooks.createSession"),
   isHooked: serviceMethod<SessionInput, boolean>("stepHooks.isHooked"),
   nextStep: serviceMethod<NextAskInput, StepAsk | null>("stepHooks.next"),
   decide: serviceMethod<{ requestId: string; decision: StepDecision }, void>("stepHooks.decide"),
@@ -285,7 +265,7 @@ export const OPERATIONS = {
   setAgent: { capabilities: [], methods: SET_AGENT_METHODS },
   moveSession: { capabilities: [], methods: MOVE_SESSION_METHODS },
   images: { capabilities: ["images"], methods: IMAGE_METHODS },
-  lifecycle: { capabilities: [], methods: LIFECYCLE_METHODS },
+  lifecycle: { capabilities: [], methods: {} },
   runUsage: { capabilities: [], methods: RUN_USAGE_METHODS },
   marks: { capabilities: ["archive", "pin"], methods: MARK_METHODS },
   visibility: { capabilities: ["visibility"], methods: VISIBILITY_METHODS },
@@ -297,7 +277,7 @@ export const OPERATIONS = {
   structuredOutput: { capabilities: ["structuredOutput"], methods: {} },
   btw: { capabilities: ["btw", "handoff"], methods: BTW_METHODS },
   toolHooks: { capabilities: ["toolHooks"], methods: TOOL_HOOK_METHODS },
-  toolLimit: { capabilities: ["toolLimit"], methods: TOOL_LIMIT_METHODS },
+  toolLimit: { capabilities: ["toolLimit"], methods: {} },
   modelRequests: { capabilities: ["modelRequests"], methods: MODEL_REQUEST_METHODS },
   resourceUsage: { capabilities: ["resourceUsage"], methods: RESOURCE_USAGE_METHODS },
   stepHooks: { capabilities: ["stepHooks"], methods: STEP_HOOK_METHODS },

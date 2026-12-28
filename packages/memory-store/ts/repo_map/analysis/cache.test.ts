@@ -1,8 +1,9 @@
+/** Tests that the parse cache answers only for the same content and code, survives damage and kills, and stays bounded. */
 import { afterEach, expect, test } from "bun:test";
-import { existsSync, mkdirSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
+import { existsSync, mkdtempSync, readdirSync, readFileSync, renameSync, rmSync, utimesSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { dirname, join } from "node:path";
-import { CACHE_DIRECTORY, cacheEntryPath, codeFingerprint, MAX_CACHE_ENTRIES, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
+import { CACHE_DIRECTORY, cacheEntryPath, codeFingerprint, MAX_ENTRIES_PER_SHARD, openExtractionCache } from "./cache.ts";
 import { analyseFiles } from "./index.ts";
 import { MIN_FILES_FOR_WORKERS } from "./pool.ts";
 import { unitFor } from "./languages/index.ts";
@@ -11,7 +12,6 @@ import type { AnalysisInput, FileAnalysis } from "./types.ts";
 const PATH = "src/a.ts";
 const CONTENT = "export function run(): void {}\n";
 const UNIT = unitFor(PATH)!;
-const FORMER_BOUND = 5_000;
 
 const temporaryDirectories: string[] = [];
 
@@ -197,39 +197,25 @@ test("a read never drops its own entries when their shard is over its bound", as
   expect(inputs.every((input) => definitionNames(analyses.get(input.path)!)[0] === "fromCache")).toBe(true);
 });
 
-test("reads keep each other's entries beyond the former bound, and a full shard drops the least recently used", async () => {
+test("a full shard drops its least recently used entries and keeps those of earlier reads", async () => {
   const store = temporaryStore();
-  await analyse(store);
-  const markedExtraction = readFileSync(entryPath(store), "utf8").replaceAll('"name":"run"', '"name":"fromCache"');
-  const largeRead = numberedInputs(FORMER_BOUND + 1, "large");
-  for (const input of largeRead) {
-    mkdirSync(dirname(entryPath(store, input.content)), { recursive: true });
-    writeFileSync(entryPath(store, input.content), markedExtraction);
-  }
-  const isWhollyFromCache = (analyses: Map<string, FileAnalysis>) =>
-    [...analyses.values()].every((analysis) => definitionNames(analysis)[0] === "fromCache");
-
-  expect(isWhollyFromCache(await analyseAll(store, largeRead))).toBe(true);
-  await analyseAll(store, numberedInputs(3, "few"));
-  expect(isWhollyFromCache(await analyseAll(store, largeRead))).toBe(true);
-
-  const newContent = "export const fresh = 1;\n";
-  const shard = dirname(entryPath(store, newContent));
-  const filesAlreadyInShard = readdirSync(shard).map((name) => join(shard, name));
+  const inputs = inputsOfOneShard(store, 4);
+  const earlierInputs = inputs.slice(0, 3);
+  const newInput = inputs[3]!;
+  await analyseAll(store, earlierInputs);
+  const shard = dirname(entryPath(store, newInput.content));
+  const earlierFiles = earlierInputs.map((input) => entryPath(store, input.content));
   const unusedFiles = Array.from({ length: MAX_ENTRIES_PER_SHARD }, (_, index) => join(shard, `unused ${index}.json`));
   unusedFiles.forEach((file, index) => {
-    writeFileSync(file, markedExtraction);
+    writeFileSync(file, "{}");
     const usedAt = new Date(Date.UTC(2020, 0, 1) + index * 1_000);
     utimesSync(file, usedAt, usedAt);
   });
 
-  await analyse(store, newContent);
+  await analyseAll(store, [newInput]);
 
-  const excessCount = filesAlreadyInShard.length + 1;
+  const keptFiles = [...earlierFiles, entryPath(store, newInput.content)];
   expect(readdirSync(shard).length).toBe(MAX_ENTRIES_PER_SHARD);
-  expect(unusedFiles.filter((file) => !existsSync(file))).toEqual(unusedFiles.slice(0, excessCount));
-  expect([...filesAlreadyInShard, entryPath(store, newContent)].every((file) => existsSync(file))).toBe(true);
-  const entriesDirectory = dirname(shard);
-  const entryCount = readdirSync(entriesDirectory).reduce((count, name) => count + readdirSync(join(entriesDirectory, name)).length, 0);
-  expect(entryCount).toBeLessThanOrEqual(MAX_CACHE_ENTRIES);
+  expect(unusedFiles.filter((file) => !existsSync(file))).toEqual(unusedFiles.slice(0, keptFiles.length));
+  expect(keptFiles.every((file) => existsSync(file))).toBe(true);
 });

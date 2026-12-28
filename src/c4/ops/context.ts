@@ -3,7 +3,7 @@
 import { GrammarUtils, type AstNode, type CstNode } from 'langium'
 import { modelBlockOf, type ElementNode, type RelationNode } from '../ast.ts'
 import { nameOf, parentOf } from '../fqn.ts'
-import type { UnreadableLayout } from '../layout.ts'
+import type { UnreadableLayout } from '../wire.ts'
 import type { Workspace } from '../workspace.ts'
 import { OperationError } from './operation.ts'
 import { appendBlockAtEof, indentAt, indented, INDENT_UNIT, insertAt, lineStart, wholeLines, type TextEdit } from './text.ts'

@@ -1,27 +1,14 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Tests what a turn with an output schema keeps in Pi's session file: its result and the sent text, also after a
+// service restart.
+import { beforeAll, expect, test } from "bun:test";
+import type { JsonSchema, SessionId, TurnId, TurnResult } from "harness-bridge";
 
-import type {
-  AgentDefinition,
-  Engine,
-  EngineEvent,
-  HarnessId,
-  JsonSchema,
-  ModelId,
-  SessionId,
-  TurnId,
-  TurnResult,
-} from "harness-bridge";
-
+import { EMPTY_AGENT, endedResultOf } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
-import { FAKE_PI_MODEL, fakePiPrompt, reply } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
+import { fakePiPrompt, reply } from "../support/fakePi";
+import { connectQuietPi, usePi } from "../support/quietService";
+import { createFakeSession } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const VERDICT_SCHEMA: JsonSchema = {
   type: "object",
   properties: { verdict: { type: "string" }, score: { type: "number" } },
@@ -32,47 +19,22 @@ const VERDICT = { verdict: "accepted", score: 3 };
 
 type SentTurn = { turn: TurnId; sentText: string; result: TurnResult };
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let engine: Engine;
+const home = usePi();
 let session: SessionId;
+let fencedResult: TurnResult;
 const sentTurns: SentTurn[] = [];
 
+// Every kind of result, so that the restart test reads each one from the file.
 beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-structured-output-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  const workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-  session = (await engine.createSession({ agent: AGENT, harness: PI_BARE, model: MODEL, workspace })).id;
+  session = await createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace: home.workspace });
+  fencedResult = await sendWithSchema(`\`\`\`json\n${JSON.stringify(VERDICT, null, 2)}\n\`\`\``);
+  for (const replyText of [JSON.stringify(VERDICT), "not json at all", JSON.stringify({ verdict: 3 }), ""]) {
+    await sendWithSchema(replyText);
+  }
 });
 
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
-
-test("a final message that is the JSON value completes with that value as output, also inside one code fence", async () => {
-  const plain = await sendWithSchema(JSON.stringify(VERDICT));
-  const fenced = await sendWithSchema(`\`\`\`json\n${JSON.stringify(VERDICT, null, 2)}\n\`\`\``);
-
-  expect(plain).toMatchObject({ status: "completed", output: VERDICT });
-  expect(fenced).toMatchObject({ status: "completed", output: VERDICT });
-});
-
-test("a final message that is no JSON or does not fit the schema fails output_invalid", async () => {
-  const notJson = await sendWithSchema("not json at all");
-  const notFitting = await sendWithSchema(JSON.stringify({ verdict: 3 }));
-
-  expect(notJson).toMatchObject({ status: "failed", reason: "output_invalid" });
-  expect(notFitting).toMatchObject({ status: "failed", reason: "output_invalid" });
-});
-
-test("a turn without assistant text fails output_missing", async () => {
-  expect(await sendWithSchema("")).toMatchObject({ status: "failed", reason: "output_missing" });
+test("a final message that is the JSON value inside one code fence completes with that value as output", () => {
+  expect(fencedResult).toMatchObject({ status: "completed", output: VERDICT });
 });
 
 test("the turn's user item holds exactly the sent text", async () => {
@@ -80,21 +42,21 @@ test("the turn's user item holds exactly the sent text", async () => {
 });
 
 test("a service started again answers the same results and user items from the session file", async () => {
-  await engine.close();
-  await stopService(stateDir);
-  engine = await connectQuietPi({ agentDir, stateDir });
+  await home.engine.close();
+  await stopService(home.stateDir);
+  home.engine = await connectQuietPi(home);
 
-  const results = await Promise.all(sentTurns.map(({ turn }) => engine.awaitTurn(turn)));
+  const results = await Promise.all(sentTurns.map(({ turn }) => home.engine.awaitTurn(turn)));
   expect(results).toEqual(sentTurns.map(({ result }) => result));
   expect(await userTextsOf(sentTurns)).toEqual(sentTurns.map(({ sentText }) => sentText));
 });
 
 async function sendWithSchema(replyText: string): Promise<TurnResult> {
   const sentText = fakePiPrompt("judge it", reply(replyText));
-  const events = engine.events({ session })[Symbol.asyncIterator]();
+  const events = home.engine.events({ session })[Symbol.asyncIterator]();
   try {
-    const turn = await engine.send(session, { message: [{ type: "text", text: sentText }], outputSchema: VERDICT_SCHEMA });
-    const result = await engine.awaitTurn(turn);
+    const turn = await home.engine.send(session, { message: [{ type: "text", text: sentText }], outputSchema: VERDICT_SCHEMA });
+    const result = await home.engine.awaitTurn(turn);
     expect(await endedResultOf(events, turn)).toEqual(result);
     sentTurns.push({ turn, sentText, result });
     return result;
@@ -103,16 +65,8 @@ async function sendWithSchema(replyText: string): Promise<TurnResult> {
   }
 }
 
-async function endedResultOf(events: AsyncIterator<EngineEvent>, turn: TurnId): Promise<TurnResult> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error(`The events ended before turn ${turn} did`);
-    if (step.value.type === "turn.ended" && step.value.turn === turn) return step.value.result;
-  }
-}
-
 async function userTextsOf(turns: readonly SentTurn[]): Promise<string[]> {
-  const { items } = await engine.transcript(session);
+  const { items } = await home.engine.transcript(session);
   return turns.map(({ turn }) => {
     const userItem = items.find((item) => item.type === "user" && item.turn === turn);
     if (userItem?.type !== "user") throw new Error(`No user item of turn ${turn} in ${JSON.stringify(items)}`);

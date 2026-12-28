@@ -19,8 +19,6 @@ backend_entry_points=(uvicorn)
 main_dir="${GIGACHAD_MAIN_DIR:-$HOME/git/gigachad-bot}"
 
 genai_host_unit=gigachad-bot-genai-host.service
-# genai-host's unit on hosts from before its rename.
-pi_host_unit=gigachad-bot-pi-host.service
 genai_host_restart_unit=gigachad-bot-genai-host-restart
 
 preview_gate_unit=gigachad-bot-preview-gate.service
@@ -214,13 +212,19 @@ ensure_backend_entry_points() {
     report ran "python deps" "uv sync --frozen: the venv had no working ${backend_entry_points[*]}"
 }
 
+# Reports <step> failed and returns 1 when <unit> is not installed.
+# Usage: check_unit_installed <step> <unit>
+check_unit_installed() {
+    systemctl --user cat "$2" >/dev/null 2>&1 && return
+    report failed "$1" "$2 is not installed: run $prod/deploy/install-systemd-service.sh"
+    return 1
+}
+
 restart_genai_host_job() {
     if ! command -v pi >/dev/null; then
         fail genai-host "no pi on PATH"
     fi
-    if ! systemctl --user cat "$genai_host_unit" >/dev/null 2>&1; then
-        fail genai-host "$genai_host_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-    fi
+    check_unit_installed genai-host "$genai_host_unit" || exit 1
     genai_host_token_file="$(prod_setting GENAI_HOST_TOKEN_FILE "$state_dir/genai-host.token")"
     restart_pi_engine_keeper
     systemctl --user restart "$genai_host_unit"
@@ -235,10 +239,7 @@ restart_genai_host_job() {
 # Restarts only the process that watches the Pi engine: the service it started, and so every turn, keeps running.
 # Must come before genai-host's restart, or genai-host may replace an older service with one in its own unit.
 restart_pi_engine_keeper() {
-    if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-        return
-    fi
+    check_unit_installed "pi engine" "$pi_engine_unit" || return 0
     if ! systemctl --user restart "$pi_engine_unit"; then
         journalctl --user -u "$pi_engine_unit" -n 30 --no-pager -o cat >&2 || true
         report failed "pi engine" "$pi_engine_unit did not come up"
@@ -287,17 +288,9 @@ are_packages_stale() {
     ! cmp -s "$main_dir/$node_modules/.package-lock.json" "$prod/$node_modules/.package-lock.json"
 }
 
-is_tracked_in_production() {
-    [[ -n $(git -C "$prod" ls-files -- "$1") ]]
-}
-
 # Rebases the production worktree onto the fetched origin/master and brings its Python packages up to date.
 update_production_clone() {
-    local old=$1 new=$2 next_types=src/frontend/next-env.d.ts
-    # A checkout from before this file was ignored still tracks it, rewritten by its last `next build`.
-    if is_tracked_in_production "$next_types"; then
-        git -C "$prod" checkout --quiet -- "$next_types"
-    fi
+    local old=$1 new=$2
     if [[ -n $(git -C "$prod" status --porcelain --untracked-files=no) ]]; then
         fail "production clone" "uncommitted changes in $prod"
     fi
@@ -316,27 +309,9 @@ update_production_clone() {
     fi
     ensure_backend_entry_points
     settle packages "${#failures[@]}"
-    if [[ -e $HOME/.config/systemd/user/$pi_host_unit ]]; then
-        replace_pi_host_unit
-    elif ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
+    if ! git -C "$prod" diff --quiet "$old" "$new" -- 'deploy/*.service' 'deploy/*.timer' deploy/install-systemd-service.sh; then
         report skipped "systemd units" "unit files changed: run deploy/install-systemd-service.sh"
     fi
-}
-
-# Moves a host that still has genai-host's former unit, which holds the same ports, to the current units.
-replace_pi_host_unit() {
-    if [[ -e $state_dir/pi-host.token ]]; then
-        # A token that exists under the new name is in use and stays.
-        mv -n -- "$state_dir/pi-host.token" "$state_dir/genai-host.token"
-        rm -f -- "$state_dir/pi-host.token"
-    fi
-    "$prod/deploy/install-systemd-service.sh"
-    systemctl --user disable --now "$pi_host_unit"
-    rm -- "$HOME/.config/systemd/user/$pi_host_unit"
-    systemctl --user daemon-reload
-    report ran "systemd units" "installed, $pi_host_unit replaced by $genai_host_unit"
-    # Its running launcher watches the former folder, so it cannot restart itself across the rename.
-    report skipped development "needs one restart: systemctl --user restart gigachad-bot-dev.service"
 }
 
 # Restarts <unit> and waits until the command <is up> succeeds. Reports a failure and returns 1.
@@ -361,10 +336,7 @@ restart_backend() {
 }
 
 restart_preview_gate() {
-    if ! systemctl --user cat "$preview_gate_unit" >/dev/null 2>&1; then
-        report failed "preview gate" "$preview_gate_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-        return
-    fi
+    check_unit_installed "preview gate" "$preview_gate_unit" || return 0
     restart_and_wait "preview gate" "$preview_gate_unit" preview_gate_up || return 0
     report ran "preview gate" "$preview_gate_unit is up on $preview_gate_url"
 }
@@ -379,10 +351,7 @@ start_pi_engine() {
         report skipped "pi engine" "$pi_engine_unit is running, never restarted"
         return
     fi
-    if ! systemctl --user cat "$pi_engine_unit" >/dev/null 2>&1; then
-        report failed "pi engine" "$pi_engine_unit is not installed: run $prod/deploy/install-systemd-service.sh"
-        return
-    fi
+    check_unit_installed "pi engine" "$pi_engine_unit" || return 0
     if ! systemctl --user start "$pi_engine_unit"; then
         journalctl --user -u "$pi_engine_unit" -n 30 --no-pager -o cat >&2 || true
         report failed "pi engine" "$pi_engine_unit did not start"
@@ -623,7 +592,7 @@ deploy_full() {
     rm -f "$catch_up_tries"
     start_report full "$(short "$prod" "$old")..$(short "$prod" "$new")"
     # A factory change stays owed: the next catch-up promotes it.
-    begin_areas $'backend\nfrontend\nheavy-jobs\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
+    begin_areas $'backend\nfrontend\nheavy-jobs\n'"$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
     # Told only of something new: two hosts would else restart each other forever.
@@ -672,7 +641,7 @@ deploy_master() {
     old="$(git -C "$prod" rev-parse HEAD)"
     git -C "$prod" fetch origin master
     new="$(git -C "$prod" rev-parse origin/master)"
-    begin_areas "$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas gigachad)"
+    begin_areas "$(git -C "$prod" diff --name-only "$old" "$new" | deploy_areas)"
     deploy_gigachad "$old" "$new"
     start_pi_engine
 }

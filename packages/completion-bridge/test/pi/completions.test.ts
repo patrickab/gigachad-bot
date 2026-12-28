@@ -1,16 +1,29 @@
+// The Pi bridge's completions on pi-ai's faux provider: text, tools, images, reasoning, refusals, breaks and aborts.
 import { beforeEach, describe, expect, test } from "bun:test";
 import {
   type AssistantMessage,
+  createAssistantMessageEventStream,
   createModels,
   type FauxProviderHandle,
   fauxAssistantMessage,
   fauxProvider,
   fauxText,
   fauxToolCall,
+  getCurrentTools,
   type Models,
+  type Provider,
   type TranscriptContext,
 } from "@earendil-works/pi-ai";
-import type { Completion, CompletionBridge, CompletionChunk, CompletionRequest, StreamFailure } from "../../src/index";
+import {
+  type Completion,
+  type CompletionBridge,
+  type CompletionChunk,
+  CompletionError,
+  type CompletionMessage,
+  type CompletionRequest,
+  type StreamFailure,
+  type ThinkingLevel,
+} from "../../src/index";
 import { createPiBridge } from "../../src/pi/index";
 import { vibeQuotaPayload } from "../../src/pi/request";
 
@@ -36,23 +49,122 @@ async function complete(request: CompletionRequest): Promise<Completion> {
   return result.completion;
 }
 
-async function streamedChunks(request: CompletionRequest): Promise<CompletionChunk[]> {
-  const result = await bridge.complete({ ...request, stream: true }, new AbortController().signal);
+const isChunk = (value: CompletionChunk | StreamFailure): value is CompletionChunk => !("error" in value);
+
+async function openStream(request: CompletionRequest, signal = new AbortController().signal) {
+  const result = await bridge.complete({ ...request, stream: true }, signal);
   if (result.type !== "stream") throw new Error(`expected a stream, got a ${result.type}`);
-  const isChunk = (value: CompletionChunk | StreamFailure): value is CompletionChunk => !("error" in value);
-  const values = await Array.fromAsync(result.chunks);
+  return result.chunks;
+}
+
+async function streamedChunks(request: CompletionRequest): Promise<CompletionChunk[]> {
+  const values = await Array.fromAsync(await openStream(request));
   expect(values.every(isChunk)).toBe(true);
   return values.filter(isChunk);
 }
 
+const deltasOf = (chunks: CompletionChunk[]) => chunks.flatMap((chunk) => chunk.choices.map((choice) => choice.delta));
+const textOf = (chunks: CompletionChunk[]) => deltasOf(chunks).map((delta) => delta.content ?? "").join("");
+const finishReasonsOf = (chunks: CompletionChunk[]) =>
+  chunks.flatMap((chunk) => chunk.choices.flatMap((choice) => choice.finish_reason ?? []));
+
 const user = (content: string) => ({ role: "user" as const, content });
 const signedThinking = { type: "thinking" as const, thinking: "let me think", thinkingSignature: "sig-1" };
 
-test("signed thinking_blocks go out (stream and non-stream) and come back in", async () => {
+test("a completion answers the text with its token counts", async () => {
+  faux.setResponses([fauxAssistantMessage("Sunny, 21 °C")]);
+  const completion = await complete({ model: "anthropic/claude-test", messages: [user("weather?")] });
+  expect(completion.object).toBe("chat.completion");
+  expect(completion.choices).toHaveLength(1);
+  expect(completion.choices[0]).toMatchObject({ message: { role: "assistant", content: "Sunny, 21 °C" }, finish_reason: "stop" });
+  expect(completion.usage.prompt_tokens + completion.usage.completion_tokens).toBe(completion.usage.total_tokens);
+});
+
+test.each([false, true])("a stream ends with the usage only when asked (%p)", async (isUsageAsked) => {
+  faux.setResponses([fauxAssistantMessage("Sunny, 21 °C and no wind at all")]);
+  const chunks = await streamedChunks({
+    model: "anthropic/claude-test",
+    messages: [user("weather?")],
+    stream_options: { include_usage: isUsageAsked },
+  });
+  expect(textOf(chunks)).toBe("Sunny, 21 °C and no wind at all");
+  expect(finishReasonsOf(chunks)).toEqual(["stop"]);
+  const usageChunks = chunks.filter((chunk) => chunk.usage || chunk.choices.length === 0);
+  expect(usageChunks).toEqual(isUsageAsked ? [chunks.at(-1)!] : []);
+  if (!isUsageAsked) return;
+  const { choices, usage } = usageChunks[0]!;
+  expect(choices).toEqual([]);
+  expect(usage!.prompt_tokens + usage!.completion_tokens).toBe(usage!.total_tokens);
+});
+
+test("images reach the provider, as an object or a bare data URL", async () => {
   let seen: TranscriptContext | undefined;
   faux.setResponses([
-    fauxAssistantMessage([signedThinking, fauxText("answer")]),
-    fauxAssistantMessage([signedThinking, fauxText("answer")]),
+    (context) => {
+      seen = context;
+      return fauxAssistantMessage("two dots");
+    },
+  ]);
+  const content: CompletionMessage["content"] = [
+    { type: "text", text: "What is this?" },
+    { type: "image_url", image_url: { url: "data:image/png;base64,cG5n" } },
+    { type: "image_url", image_url: "data:image/gif;base64,Z2lm" },
+  ];
+  await complete({ model: "anthropic/claude-test", messages: [{ role: "user", content }] });
+  expect(seen?.messages.find((message) => message.role === "user")?.content).toMatchObject([
+    { type: "text" },
+    { type: "image", data: "cG5n" },
+    { type: "image", data: "Z2lm" },
+  ]);
+});
+
+test("tool calls go out and their results come back in", async () => {
+  const calls = [
+    fauxToolCall("weather", { city: "Paris" }, { id: "call_paris" }),
+    fauxToolCall("weather", { city: "Rome" }, { id: "call_rome" }),
+  ];
+  let seen: TranscriptContext | undefined;
+  faux.setResponses([
+    fauxAssistantMessage(calls, { stopReason: "toolUse" }),
+    (context) => {
+      seen = context;
+      return fauxAssistantMessage("sunny in both");
+    },
+  ]);
+  const request: CompletionRequest = {
+    model: "anthropic/claude-test",
+    messages: [user("weather?")],
+    tools: [{ type: "function", function: { name: "weather", parameters: { type: "object" } } }],
+  };
+  const { message, finish_reason } = (await complete(request)).choices[0]!;
+  expect(finish_reason).toBe("tool_calls");
+  expect(message.tool_calls?.map(({ id, function: call }) => [id, call.name, JSON.parse(call.arguments)])).toEqual([
+    ["call_paris", "weather", { city: "Paris" }],
+    ["call_rome", "weather", { city: "Rome" }],
+  ]);
+
+  const results: CompletionMessage[] = [
+    { role: "tool", tool_call_id: "call_paris", content: "sunny" },
+    { role: "tool", tool_call_id: "call_rome", content: "sunny too" },
+  ];
+  await complete({ ...request, messages: [...request.messages, message, ...results] });
+  expect(getCurrentTools(seen!.messages).map((tool) => tool.name)).toEqual(["weather"]);
+  expect(seen!.messages.filter((entry) => entry.role === "toolResult")).toMatchObject([
+    { toolCallId: "call_paris", content: [{ text: "sunny" }] },
+    { toolCallId: "call_rome", content: [{ text: "sunny too" }] },
+  ]);
+});
+
+test("signed thinking_blocks go out (stream and non-stream) and come back in", async () => {
+  let seen: TranscriptContext | undefined;
+  const levels: (ThinkingLevel | undefined)[] = [];
+  const reasoned = (_context: TranscriptContext, options?: { reasoning?: ThinkingLevel }) => {
+    levels.push(options?.reasoning);
+    return fauxAssistantMessage([signedThinking, fauxText("answer")]);
+  };
+  faux.setResponses([
+    reasoned,
+    reasoned,
     (context) => {
       seen = context;
       return fauxAssistantMessage("second turn");
@@ -64,6 +176,8 @@ test("signed thinking_blocks go out (stream and non-stream) and come back in", a
   expect(message.thinking_blocks).toEqual([{ type: "thinking", thinking: "let me think", signature: "sig-1" }]);
 
   const chunks = await streamedChunks(request);
+  expect(levels).toEqual(["high", "high"]);
+  expect(deltasOf(chunks).map((delta) => delta.reasoning_content ?? "").join("")).toBe("let me think");
   const blockChunks = chunks.filter((chunk) => chunk.choices[0]?.delta.thinking_blocks);
   expect(blockChunks).toHaveLength(1);
   expect(blockChunks[0]!.choices[0]!.delta).toEqual({
@@ -94,23 +208,107 @@ test("a completion's usage holds the cost Pi counted for the call", async () => 
   expect(completion.usage.cost_usd).toBe(0.25);
 });
 
-test("a tool call after text streams at tool index 0, its first delta naming the call", async () => {
-  const toolCall = fauxToolCall("get_time", { timezone: "Asia/Tokyo" }, { id: "call_1" });
-  faux.setResponses([fauxAssistantMessage([fauxText("checking"), toolCall], { stopReason: "toolUse" })]);
-  const chunks = await streamedChunks({ model: "anthropic/claude-test", messages: [user("time in Tokyo?")] });
-  const toolDeltas = chunks.flatMap((chunk) => chunk.choices[0]?.delta.tool_calls ?? []);
-  expect(toolDeltas[0]).toEqual({ index: 0, id: "call_1", type: "function", function: { name: "get_time", arguments: "" } });
-  expect(new Set(toolDeltas.map((delta) => delta.index))).toEqual(new Set([0]));
+test("tool calls after text stream by index from 0, the first delta of each naming the call", async () => {
+  const calls = [
+    fauxToolCall("get_time", { timezone: "Asia/Tokyo" }, { id: "call_1" }),
+    fauxToolCall("get_time", { timezone: "Europe/Rome, near the old town" }, { id: "call_2" }),
+  ];
+  faux.setResponses([fauxAssistantMessage([fauxText("checking"), ...calls], { stopReason: "toolUse" })]);
+  const chunks = await streamedChunks({ model: "anthropic/claude-test", messages: [user("time?")] });
+  const toolDeltas = deltasOf(chunks).flatMap((delta) => delta.tool_calls ?? []);
+  expect(new Set(toolDeltas.map((delta) => delta.index))).toEqual(new Set([0, 1]));
+  for (const [index, call] of calls.entries()) {
+    const [first, ...rest] = toolDeltas.filter((delta) => delta.index === index);
+    expect(first).toEqual({ index, id: call.id, type: "function", function: { name: "get_time", arguments: "" } });
+    expect(JSON.parse(rest.map((delta) => delta.function!.arguments).join(""))).toEqual(call.arguments);
+  }
+  expect(finishReasonsOf(chunks)).toEqual(["tool_calls"]);
 });
 
-test.each([false, true])("a refusal carries the provider's own text (stream %p)", async (stream) => {
-  const refusal = '400 {"type":"error","error":{"type":"invalid_request_error","message":"bad"}}';
-  const refuse = () => {
-    throw new Error(refusal);
-  };
-  faux.setResponses([refuse]);
-  const request = { model: "anthropic/claude-test", messages: [user("hi")], stream };
-  await expect(bridge.complete(request, new AbortController().signal)).rejects.toMatchObject({ status: 400, message: refusal });
+test.each([400, 429, 529].flatMap((status) => [[status, false] as const, [status, true] as const]))(
+  "a refusal is a CompletionError with status %p and the provider's own text (stream %p)",
+  async (status, stream) => {
+    const refusal = `${status} {"type":"error","error":{"message":"refused"}}`;
+    const refuse = () => {
+      throw new Error(refusal);
+    };
+    faux.setResponses([refuse]);
+    const request = { model: "anthropic/claude-test", messages: [user("hi")], stream };
+    const error = await bridge.complete(request, new AbortController().signal).catch((thrown: unknown) => thrown);
+    expect(error).toBeInstanceOf(CompletionError);
+    expect(error).toMatchObject({ status, message: refusal });
+  },
+);
+
+test("a stream that breaks ends with the failure as its last value", async () => {
+  faux.setResponses([fauxAssistantMessage("Sunny, but", { stopReason: "error", errorMessage: "provider went away" })]);
+  const values = await Array.fromAsync(await openStream({ model: "anthropic/claude-test", messages: [user("hi")] }));
+  expect(textOf(values.filter(isChunk))).toBe("Sunny, but");
+  expect(values.filter((value) => !isChunk(value))).toEqual([values.at(-1) as StreamFailure]);
+  expect(values.at(-1)).toEqual({ error: { message: expect.stringContaining("provider went away"), type: expect.any(String) } });
+});
+
+describe("abort", () => {
+  const request = { model: "anthropic/claude-test", messages: [user("hi")] };
+
+  /** A bridge whose provider sends `text`, if any, and then nothing until its call is cancelled. */
+  function hangingBridge(text?: string) {
+    const called = Promise.withResolvers<void>();
+    const cancelled = Promise.withResolvers<void>();
+    // The faux provider cannot send text and then wait
+    const streamSimple: Provider["streamSimple"] = (_model, _context, options) => {
+      const stream = createAssistantMessageEventStream();
+      if (text) {
+        const partial = fauxAssistantMessage(text, { stopReason: "pending" });
+        stream.push({ type: "start", partial });
+        stream.push({ type: "text_start", contentIndex: 0, partial });
+        stream.push({ type: "text_delta", contentIndex: 0, delta: text, partial });
+      }
+      options!.signal!.addEventListener("abort", () => {
+        const error = fauxAssistantMessage(text ?? [], { stopReason: "aborted", errorMessage: "Request was aborted" });
+        stream.push({ type: "error", reason: "aborted", error });
+        cancelled.resolve();
+      });
+      called.resolve();
+      return stream;
+    };
+    const models = modelsOf({ ...faux.provider, streamSimple });
+    bridge = createPiBridge({ models: async () => models });
+    return { called: called.promise, cancelled: cancelled.promise };
+  }
+
+  test("without a stream cancels the provider's call and rejects", async () => {
+    const { called, cancelled } = hangingBridge();
+    const abort = new AbortController();
+    const completion = bridge.complete(request, abort.signal);
+    await called;
+    abort.abort();
+    await expect(completion).rejects.toThrow();
+    await cancelled;
+  });
+
+  test("before any output of a stream cancels the provider's call", async () => {
+    const { called, cancelled } = hangingBridge();
+    const abort = new AbortController();
+    // Whether the stream is open before the provider says anything is not fixed
+    const drained = openStream(request, abort.signal).then(Array.fromAsync, () => undefined);
+    await called;
+    abort.abort();
+    await drained;
+    await cancelled;
+  });
+
+  test("during a stream cancels the provider's call", async () => {
+    const { cancelled } = hangingBridge("Sunny");
+    const abort = new AbortController();
+    let text = "";
+    for await (const value of await openStream(request, abort.signal)) {
+      if (isChunk(value)) text += textOf([value]);
+      if (text === "Sunny") abort.abort();
+    }
+    expect(text).toBe("Sunny");
+    await cancelled;
+  });
 });
 
 test.each([

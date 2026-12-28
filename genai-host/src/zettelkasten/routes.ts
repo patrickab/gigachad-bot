@@ -1,6 +1,7 @@
 // The HTTP routes under `/zettelkasten/`, through which the app lists, searches, reads and changes notes, folders and images.
 // A refusal of the store answers `{code, message}`, any other error is thrown.
 import type { Answer } from "../answer-schemas.ts";
+import { methodNotAllowed } from "../auth.ts";
 import { asRecord } from "../json.ts";
 import {
   createFolder, deleteFolder, deleteNote, editNote, listFolders, listNotes, markRead, moveNote, readImage, readNote, renameFolder, saveImage, searchNotes, ZettelkastenError,
@@ -47,7 +48,7 @@ async function fieldsOf(request: Request): Promise<Fields> {
 export async function handleZettelkasten(request: Request, url: URL): Promise<Response | undefined> {
   const route = ROUTES[url.pathname];
   if (!route) return undefined;
-  if (request.method !== route.method) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+  if (request.method !== route.method) return methodNotAllowed();
   try {
     return Response.json(await route.answer(request, url));
   } catch (error) {

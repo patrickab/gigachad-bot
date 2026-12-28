@@ -1,3 +1,4 @@
+/** Tests the language told for each kind of file, and that every registered grammar and query loads. */
 import { expect, test } from "bun:test";
 import { loadGrammar, parse, sharedQuery } from "./grammars.ts";
 import { analyseFiles, languageOf } from "./index.ts";
@@ -15,10 +16,10 @@ function expectNothingExtracted(analysis: FileAnalysis): void {
 }
 
 test.each<[string, LanguageSupport]>([
-  ["src/a.ts", { language: "typescript", grammar: true, importResolution: true, codeFence: "ts" }],
-  ["src/a.rs", { language: "rust", grammar: true, importResolution: true, codeFence: "rust" }],
-  ["README.md", { language: null, grammar: false, importResolution: false }],
-  ["Makefile", { language: null, grammar: false, importResolution: false }],
+  ["src/a.ts", { language: "typescript", grammar: true, codeFence: "ts" }],
+  ["src/a.rs", { language: "rust", grammar: true, codeFence: "rust" }],
+  ["README.md", { language: null, grammar: false }],
+  ["Makefile", { language: null, grammar: false }],
 ])("languageOf(%p)", (path, support) => {
   expect(languageOf(path)).toEqual(support);
 });
@@ -34,13 +35,12 @@ test("every registered grammar loads and parses a small text", async () => {
 test("every unit's queries compile against its grammar", async () => {
   for (const unit of LANGUAGE_UNITS) {
     const language = await loadGrammar(unit.grammar);
-    for (const source of Object.values(unit.queries ?? {})) sharedQuery(language, source);
+    for (const source of Object.values(unit.queries)) sharedQuery(language, source);
   }
 });
 
 test("a file of unknown language gives empty lists and outcome no-grammar", async () => {
   const analysis = await analyse("notes.txt", "import { a } from './b';\n");
-  expect(analysis.support.language).toBeNull();
   expect(analysis.outcome).toBe("no-grammar");
   expectNothingExtracted(analysis);
 });

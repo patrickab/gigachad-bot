@@ -34,35 +34,27 @@ test("renders no trailing space, also for an empty label", () => {
   expect(text).toBe("- a\n  - b\n");
 });
 
-test("narrows to the shown nodes of under and depth without changing indents", () => {
-  const cases: [TreeRenderOptions, string[]][] = [
-    [{ under: "work/projects" }, ["work", "work/projects", "work/projects/alpha"]],
-    [{ under: "work" }, ["work", "work/projects", "work/projects/alpha", "work/notes"]],
-    [{ under: "work", depth: 1 }, ["work", "work/projects", "work/notes"]],
-    [{ under: "work/projects", depth: 1 }, ["work", "work/projects", "work/projects/alpha"]],
-    [{ under: "work/projects/alpha", depth: 1 }, ["work", "work/projects", "work/projects/alpha"]],
-    [{ depth: 1 }, ["work", "home"]],
-    [{ depth: 2 }, ["work", "work/projects", "work/notes", "home"]],
+test("narrows to the shown nodes of under without changing indents", () => {
+  const cases: [string, string[]][] = [
+    ["work/projects", ["work", "work/projects", "work/projects/alpha"]],
+    ["work", ["work", "work/projects", "work/projects/alpha", "work/notes"]],
+    ["work/projects/alpha", ["work", "work/projects", "work/projects/alpha"]],
   ];
-  for (const [options, shownPaths] of cases) {
+  for (const [under, shownPaths] of cases) {
     const expected = renderTree(nodes.filter((node) => shownPaths.includes(node.path)));
-    expect(renderTree(nodes, options)).toBe(expected);
+    expect(renderTree(nodes, { under })).toBe(expected);
   }
 });
 
 test("renders a root node above the top level, also narrowed", () => {
   const rootNode: TreeNode = { path: "", label: "(root)", descriptor: "All topics" };
   const indentedTree = renderTree(nodes).replace(/^/gm, "  ").trimEnd();
-  expect(renderTree([rootNode, ...nodes])).toBe(`- (root) — All topics\n${indentedTree}\n`);
-
-  const cases: [TreeRenderOptions, string[]][] = [
-    [{ depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "  - home — Private"]],
-    [{ under: "", depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "  - home — Private"]],
-    [{ under: "work/projects", depth: 1 }, ["- (root) — All topics", "  - work/ — Work topics", "    - projects", "      - alpha — 3 memories"]],
-  ];
-  for (const [options, lines] of cases) {
-    expect(renderTree([rootNode, ...nodes], options)).toBe(`${lines.join("\n")}\n`);
-  }
+  const wholeTree = `- (root) — All topics\n${indentedTree}\n`;
+  expect(renderTree([rootNode, ...nodes])).toBe(wholeTree);
+  expect(renderTree([rootNode, ...nodes], { under: "" })).toBe(wholeTree);
+  expect(renderTree([rootNode, ...nodes], { under: "work/projects" })).toBe(
+    "- (root) — All topics\n  - work/ — Work topics\n    - projects\n      - alpha — 3 memories\n",
+  );
 });
 
 test("rejects invalid input and an unknown under", () => {
@@ -73,7 +65,6 @@ test("rejects invalid input and an unknown under", () => {
     [[{ path: "a" }, { path: "a" }], {}, "invalid"],
     [[{ path: "a//b" }], {}, "invalid"],
     [[{ path: "a/" }], {}, "invalid"],
-    [[{ path: "a" }], { depth: 0 }, "invalid"],
     [[{ path: "a" }], { under: "b" }, "not_found"],
   ];
   for (const [invalidNodes, options, code] of cases) {

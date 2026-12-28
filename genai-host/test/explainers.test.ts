@@ -1,58 +1,10 @@
-import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
-import { chmod, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
-import { startCleanUp, wakeExplainer } from "../src/explainers.ts";
-
-let directory: string;
-let configuredCli: string | undefined;
-
-beforeEach(async () => {
-  directory = await mkdtemp(join(tmpdir(), "explainers-"));
-  configuredCli = process.env.AGENT_FACTORY_CLI;
-});
-
-afterEach(async () => {
-  if (configuredCli === undefined) delete process.env.AGENT_FACTORY_CLI;
-  else process.env.AGENT_FACTORY_CLI = configuredCli;
-  await rm(directory, { recursive: true, force: true });
-});
-
-async function useFakeFactory(answer: object): Promise<() => Promise<string[]>> {
-  const command = join(directory, "factory");
-  const argumentsFile = join(directory, "arguments");
-  await Bun.write(command, `#!/bin/sh\nprintf '%s\\n' "$@" > '${argumentsFile}'\necho '${JSON.stringify(answer)}'\n`);
-  await chmod(command, 0o755);
-  process.env.AGENT_FACTORY_CLI = command;
-  return async () => (await Bun.file(argumentsFile).text()).trimEnd().split("\n");
-}
-
-test("startCleanUp passes the directory to explainers.cleanUp", async () => {
-  const calledArguments = await useFakeFactory({ result: { repo: "/some/repository" } });
-
-  await startCleanUp("/some/repository");
-
-  const [action, params, mode] = await calledArguments();
-  expect([action, JSON.parse(params!), mode]).toEqual(["explainers.cleanUp", { repo: "/some/repository" }, "--call"]);
-});
-
-test("startCleanUp throws the factory's refusal", async () => {
-  await useFakeFactory({ error: { code: "refused", message: "A clean-up is not finished" } });
-
-  await expect(startCleanUp("/some/repository")).rejects.toMatchObject({
-    code: "refused",
-    message: "A clean-up is not finished",
-  });
-});
-
-test("startCleanUp throws unavailable when the factory cannot be started", async () => {
-  process.env.AGENT_FACTORY_CLI = join(directory, "missing");
-
-  await expect(startCleanUp("/some/repository")).rejects.toMatchObject({ code: "unavailable" });
-});
+// Waking the factory's explainers: the command it runs, and that a failure is only logged.
+import { expect, spyOn, test } from "bun:test";
+import { wakeExplainer } from "../src/explainers.ts";
+import { fakeFactoryCommand, missingFactoryCommand } from "./support/fixtures.ts";
 
 test("wakeExplainer passes the directory to explainers.wake", async () => {
-  const calledArguments = await useFakeFactory({ result: { explainers: [] } });
+  const calledArguments = fakeFactoryCommand({ result: { explainers: [] } });
 
   await wakeExplainer("/some/repository");
 
@@ -61,10 +13,10 @@ test("wakeExplainer passes the directory to explainers.wake", async () => {
 });
 
 test.each([
-  ["a refusal", () => useFakeFactory({ error: { code: "refused", message: "not here" } })],
-  ["a factory that cannot be started", async () => void (process.env.AGENT_FACTORY_CLI = join(directory, "missing"))],
+  ["a refusal", () => void fakeFactoryCommand({ error: { code: "refused", message: "not here" } })],
+  ["a factory that cannot be started", missingFactoryCommand],
 ])("wakeExplainer only logs %s", async (_case, breakFactory) => {
-  await breakFactory();
+  breakFactory();
   const warn = spyOn(console, "warn").mockImplementation(() => {});
 
   try {

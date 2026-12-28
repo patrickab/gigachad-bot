@@ -9,6 +9,7 @@ import {
 import type { MessagePools } from "../../src/messagePools/types";
 import { createToolServer, type ToolServer, type ToolServerOptions } from "../../src/tools";
 import { FakeEngine } from "../support/fakeEngine";
+import { eventReader } from "./eventReader";
 
 const FIXED_TOKEN = "f".repeat(64);
 const SESSION = "terminal/1" as SessionId;
@@ -72,28 +73,10 @@ function confirmMessage(server: ToolServer, id: string, token: string | null = F
   return requestSession(server, `messages/${encodeURIComponent(id)}/confirm`, { method }, token);
 }
 
-/** The event blocks of a new stream of `SESSION`, comments left out. */
+/** Opens a new stream of `SESSION` and answers the read of its next event. */
 async function openEvents(server: ToolServer, lastEventId?: string) {
   const headers: Record<string, string> = lastEventId === undefined ? {} : { "Last-Event-ID": lastEventId };
-  const response = await requestSession(server, "events", { headers });
-  const reader = response.body!.pipeThrough(new TextDecoderStream()).getReader();
-  let buffer = "";
-  return async function next(): Promise<{ id?: string; event: string; data: unknown }> {
-    while (true) {
-      const end = buffer.indexOf("\n\n");
-      if (end === -1) {
-        const chunk = await reader.read();
-        if (chunk.done) throw new Error("The event stream ended");
-        buffer += chunk.value;
-        continue;
-      }
-      const block = buffer.slice(0, end);
-      buffer = buffer.slice(end + 2);
-      if (block.startsWith(":")) continue;
-      const fields = Object.fromEntries(block.split("\n").map((line) => line.split(/: (.*)/s, 2)));
-      return { ...fields, data: JSON.parse(fields.data) };
-    }
-  };
+  return eventReader(await requestSession(server, "events", { headers })).next;
 }
 
 afterEach(async () => {

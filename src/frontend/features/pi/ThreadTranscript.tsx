@@ -353,7 +353,6 @@ function renderItem(item: ThreadItem, { live, fileLinks, openFile }: ItemContext
     case "contextInjected": return <InjectedContextRow key={item.itemId} item={item} />
     // Drawn between the turns, by `useFoldedTurns`
     case "contextFolded": return null
-    case "subagent": return <p key={item.itemId} className="my-1 text-xs text-ink-muted">{item.label}{item.status && ` · ${item.status}`}</p>
     case "notice": return <p key={item.itemId} className={item.level === "error" ? "my-1 text-xs text-danger" : "my-1 text-xs text-ink-muted"}>{item.text}</p>
     case "uiPart": return <Fragment key={item.itemId}>{renderUiPart(item, () => unrenderedUiPart(item))}</Fragment>
     case "user": return null

@@ -3,7 +3,9 @@
  * escaped, except markdown, which the caller's renderer must make safe.
  */
 import type { DirectoryFull, FileInterface, FileState, FileStatus, FileView, NoteRead, Overview, StaleReason } from "../../index.ts";
-import { ROOT_ID, STATE_LABELS, escapeHtml, parentId } from "../client-lib.ts";
+import { NOTE_LISTS } from "../../notes/render.ts";
+import { isBelow, parentDirectoryOf, ROOT_DIRECTORY } from "../../paths.ts";
+import { STATE_LABELS, directoryId, escapeHtml } from "../client-lib.ts";
 import type { MapNode, NodePage } from "../types.ts";
 
 /** Markdown to HTML that is safe to insert: the page passes marked followed by DOMPurify.sanitize. */
@@ -19,10 +21,6 @@ export type PagePending = { kind: "loading" } | { kind: "failed"; message: strin
 
 export const EMPTY_PAGE_HTML = `<div class="empty">Select a file or directory in the tree, on the canvas or with Ctrl+K to read its page.</div>`;
 
-function directoryId(path: string): string {
-  return path === "" ? ROOT_ID : `${path}/`;
-}
-
 export function pageHtml(page: NodePage, context: PageContext): string {
   return page.kind === "file" ? filePageHtml(page.path, page.full, page.interfaces, context) : directoryPageHtml(page, context);
 }
@@ -35,14 +33,14 @@ export function pendingPageHtml(node: MapNode, pending: PagePending, context: Pa
       : `<p class="page-pending failed">The page could not be loaded: ${escapeHtml(pending.message)}</p>`;
   const isFile = node.kind === "file";
   const head = titleHtml(isFile ? "File" : "Directory", node.id) + placeHtml(node.path, context) + stateLineHtml(node.state, "");
-  const base = isFile ? parentDirectory(node.path) : node.path;
+  const base = isFile ? parentDirectoryOf(node.path) : node.path;
   const summary = node.summary === null ? "" : `<p class="page-lead">${inlineHtml(node.summary, base, context)}</p>`;
   return head + summary + pendingLine;
 }
 
 function filePageHtml(path: string, read: NoteRead | undefined, interfaces: FileInterface[] | undefined, context: PageContext): string {
   if (read === undefined) throw new Error(`The page of ${path} holds no full read: it was not read at detail full.`);
-  const base = parentDirectory(path);
+  const base = parentDirectoryOf(path);
   return (
     fileHeadHtml(path, read.status, read.carriedFrom, context) +
     fileNoteHtml(read, context) +
@@ -81,7 +79,7 @@ const DIRECTORY_STATE_REASONS: Readonly<Record<FileState, string>> = {
 };
 
 function fileHeadHtml(path: string, status: FileStatus, carriedFrom: string | undefined, context: PageContext): string {
-  const directory = parentDirectory(path);
+  const directory = parentDirectoryOf(path);
   const changedImports = status.state === "check" ? `<ul class="path-list">${status.changedImports.map((id) => pathRowHtml(id, directory, context)).join("")}</ul>` : "";
   const carried =
     carriedFrom === undefined ? "" : `<p class="page-pending">The note follows this file from ${escapeHtml(carriedFrom)}.</p>`;
@@ -96,7 +94,7 @@ function directoryHeadHtml(path: string, state: FileState, overview: Overview | 
 }
 
 function placeHtml(path: string, context: PageContext): string {
-  return path === "" ? "" : `<div class="page-place">In ${pathLinkHtml(directoryId(parentDirectory(path)), context)}</div>`;
+  return path === ROOT_DIRECTORY ? "" : `<div class="page-place">In ${pathLinkHtml(directoryId(parentDirectoryOf(path)), context)}</div>`;
 }
 
 function titleHtml(kind: string, id: string): string {
@@ -119,16 +117,8 @@ function staleReasonsHtml(reasons: readonly StaleReason[], directory: string, co
   return `<ul class="stale-reasons">${rows.join("")}</ul>`;
 }
 
-const NOTE_LISTS: ReadonlyArray<[heading: string, key: "consumes" | "provides" | "invariants" | "state" | "facts"]> = [
-  ["Consumes", "consumes"],
-  ["Provides", "provides"],
-  ["Invariants", "invariants"],
-  ["State", "state"],
-  ["Facts", "facts"],
-];
-
 function fileNoteHtml(file: FileView, context: PageContext): string {
-  const base = parentDirectory(file.path);
+  const base = parentDirectoryOf(file.path);
   const { note } = file;
   if (note === null && file.summary !== null) {
     return sectionHtml("Header comment", `<p class="page-lead">${inlineHtml(file.summary, base, context)}</p><p class="page-muted">This file has no note.</p>`);
@@ -267,7 +257,7 @@ function linkInlineCode(html: string, base: string, context: PageContext): strin
 function resolveCodePath(text: string, base: string, context: PageContext): string | null {
   const path = text.startsWith("./") ? text.slice(2) : text;
   if (path === "" || path === "/" || /\s/.test(path)) return null;
-  const relative = base === "" ? path : `${base}/${path}`;
+  const relative = base === ROOT_DIRECTORY ? path : `${base}/${path}`;
   const candidates = [relative, `${relative}/`, path, `${path}/`].map((candidate) => candidate.replace(/\/\/$/, "/"));
   return candidates.find((candidate) => context.nodeById(candidate) !== undefined) ?? null;
 }
@@ -281,13 +271,7 @@ function listSection(heading: string, rowsHtml: readonly string[]): string {
   return sectionHtml(`${heading} <span class="section-count">${rowsHtml.length}</span>`, `<ul class="path-list">${rowsHtml.join("")}</ul>`);
 }
 
-/** "" for the root's own entries. */
-function parentDirectory(path: string): string {
-  const id = parentId(path);
-  return id === null || id === ROOT_ID ? "" : id.slice(0, -1);
-}
-
 function relativeLabel(id: string, base: string): string {
-  if (base === "" || !id.startsWith(`${base}/`) || id === `${base}/`) return id;
+  if (base === ROOT_DIRECTORY || !isBelow(base, id) || id === `${base}/`) return id;
   return id.slice(base.length + 1);
 }

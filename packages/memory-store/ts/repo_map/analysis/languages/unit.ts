@@ -2,32 +2,24 @@
 import type { LanguageId } from "../types.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
 
-/** `a/b/c.py` -> `.`, `a`, `a/b`. */
-export function directoriesAbove(path: string): string[] {
-  const directorySegments = path.split("/").slice(0, -1);
-  return [".", ...directorySegments.map((_segment, depth) => directorySegments.slice(0, depth + 1).join("/"))];
-}
-
 export interface LanguageUnit {
   id: LanguageId;
   /** With the dot. */
   extensions: readonly string[];
   grammar: string;
   codeFence: string;
-  queries?: UnitQueries;
+  queries: UnitQueries;
   /** From the comments directly above, or from the `@definition.documentation` node; "" for none. */
-  documentation?: (commentTexts: readonly string[]) => string;
+  documentation: (commentTexts: readonly string[]) => string;
   /** `content` with valid forms the grammar cannot read replaced by equally long ones it can. */
   parseableText?: (content: string) => string;
   /** `listedNames` come from `queries.listedExports`. Absent: every definition is exported. */
   isExported?: (name: string, listedNames: ReadonlySet<string>, kind: InterfaceKind) => boolean;
-  /** The specifier in an `@import.source` node's text. Absent: the text itself. */
-  specifierOf?: (sourceText: string) => string;
   /** Joins the `@import.source` captures of one match (Rust `a::{b::{C}}` -> `a::b`). Absent: one capture. */
   importPathSeparator?: string;
   /** The local bound by an import with `import.defaultBinding`. */
   moduleBinding?: (specifier: string) => string;
-  resolution?: ImportResolution;
+  resolution: ImportResolution;
 }
 
 /**
@@ -46,7 +38,7 @@ export interface UnitQueries {
    * - Properties: `definition.kind` (an InterfaceKind), `definition.exported "true"` (offered to other files;
    *   else only when a local export list names it)
    */
-  definitions?: string;
+  definitions: string;
   /**
    * The matches of one `@import` statement form one record.
    *
@@ -55,7 +47,7 @@ export interface UnitQueries {
    * - Properties: `import.name` (fixed name), `import.handsOn` (re-exports only), `import.handsOnBindings`
    *   (uses and re-exports), `import.defaultBinding` (binds `moduleBinding`), `import.tracksMembers`
    */
-  imports?: string;
+  imports: string;
   /** One match per listed name: `@export` the statement, `@export.local`, `@export.name` when renamed. */
   localExports?: string;
   /** `@export.listed`: a name the file lists as exported (`__all__`). */
@@ -67,7 +59,7 @@ export interface UnitQueries {
    * - `@local.ignore`: a node holding no references
    * - `@local.member.binding` with `@local.member.name`: a member reached through a binding
    */
-  locals?: string;
+  locals: string;
   /** `@comment` nodes. */
   comments?: string;
 }

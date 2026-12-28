@@ -13,7 +13,9 @@ import {
 } from "harness-bridge";
 
 import {
+  completeTurn,
   createSubjectSession,
+  eventsUntil,
   expectAllNotFound,
   useEngine,
   useHarnessCapabilities,
@@ -115,10 +117,7 @@ export function registerSessionDeletionSuite(subject: ConformanceSubject): void 
 /** Writes a file, forks (when `isForkDeclared`), starts a busy turn and deletes the session while it runs. */
 async function deleteRunningSession(engine: Engine, subject: ConformanceSubject, isForkDeclared: boolean): Promise<Deletion> {
   const session = await createSubjectSession(engine, subject);
-  const writeTurn = await engine.send(session.id, {
-    message: [{ type: "text", text: subject.scenarios.writeFile(WRITTEN_FILE, WRITTEN_CONTENT) }],
-  });
-  expect(await engine.awaitTurn(writeTurn)).toMatchObject({ status: "completed" });
+  await completeTurn(engine, session.id, subject.scenarios.writeFile(WRITTEN_FILE, WRITTEN_CONTENT));
   const fork = isForkDeclared ? await engine.fork(session.id) : undefined;
 
   const allScope = engine.events({ all: true })[Symbol.asyncIterator]();
@@ -150,20 +149,6 @@ function isRunningUpdateOf(event: EngineEvent, session: SessionId): boolean {
 
 function isDeletionOf(event: EngineEvent, session: SessionId): boolean {
   return event.type === "session.deleted" && event.session === session;
-}
-
-/** The events up to and including the first one matching `isLast`. */
-async function eventsUntil(
-  events: AsyncIterator<EngineEvent>,
-  isLast: (event: EngineEvent) => boolean,
-): Promise<EngineEvent[]> {
-  const collected: EngineEvent[] = [];
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error("The events ended before the awaited event arrived");
-    collected.push(step.value);
-    if (isLast(step.value)) return collected;
-  }
 }
 
 async function eventsUntilDone(events: AsyncIterator<EngineEvent>): Promise<EngineEvent[]> {

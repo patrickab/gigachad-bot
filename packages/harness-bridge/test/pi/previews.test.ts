@@ -1,75 +1,33 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Tests the items a turn streams while it runs: merged by id they equal the stored transcript.
+import { expect, test } from "bun:test";
+import type { EngineEvent, SessionId, TranscriptItem, TurnId } from "harness-bridge";
 
-import type {
-  AgentDefinition,
-  Engine,
-  EngineEvent,
-  SessionId,
-  TranscriptItem,
-  TurnId,
-} from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
-
-import { stopService } from "../../src/pi/client";
+import { EMPTY_AGENT, eventsUntil, isAssistantItemAdded } from "../../src/conformance/subject";
 import { PREVIEW_INTERVAL_MS } from "../../src/pi/service/liveSession";
 import {
-  fakePiNativeCommand,
   fakePiPrompt,
   holdSteer,
   reasoning,
   streamedText,
   toolCall,
 } from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
-import { createFakeSession, sendText } from "../support/piSessions";
+import { usePi } from "../support/quietService";
+import { connectFakePi, createFakeSession, sendText } from "../support/piSessions";
 
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const STEER_TEXT = "steered in after the first item showed";
 const STREAM_PAUSE_MS = 20;
 const MANY_DELTAS = 400;
 const MANY_DELTAS_PAUSE_MS = 2;
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-previews-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
+const home = usePi();
 
 async function newSession(): Promise<SessionId> {
-  return createFakeSession(engine, { agent: AGENT, workspace });
+  return createFakeSession(home.engine, { agent: EMPTY_AGENT, workspace: home.workspace });
 }
 
 function send(session: SessionId, text: string, delivery?: "steer"): Promise<TurnId> {
-  return sendText(engine, session, text, delivery);
-}
-
-async function collect(events: AsyncIterator<EngineEvent>, isLast: (event: EngineEvent) => boolean): Promise<EngineEvent[]> {
-  const collected: EngineEvent[] = [];
-  while (true) {
-    const { done, value } = await events.next();
-    if (done) throw new Error(`The events ended before the last one expected: ${JSON.stringify(collected)}`);
-    collected.push(value);
-    if (isLast(value)) return collected;
-  }
+  return sendText(home.engine, session, text, delivery);
 }
 
 function mergedItems(events: readonly EngineEvent[]): TranscriptItem[] {
@@ -84,26 +42,22 @@ function isTurnEnded(event: EngineEvent): boolean {
   return event.type === "turn.ended";
 }
 
-function isAssistantItemAdded(event: EngineEvent): boolean {
-  return event.type === "item.added" && event.item.type === "assistant";
-}
-
 test(
   "an assistant message's first item arrives before the message ends, so a held turn is steered after it",
   async () => {
     const session = await newSession();
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
     try {
       const turn = await send(session, holdSteer());
       // `holdSteer` ends its first message only on reading a steer: this item comes from a message still streaming.
-      const untilFirstItem = await collect(events, isAssistantItemAdded);
+      const untilFirstItem = await eventsUntil(events, isAssistantItemAdded);
       expect(untilFirstItem.some(isTurnEnded)).toBe(false);
 
       expect(await send(session, STEER_TEXT, "steer")).toBe(turn);
-      expect((await engine.awaitTurn(turn)).status).toBe("completed");
-      const streamed = [...untilFirstItem, ...(await collect(events, isTurnEnded))];
+      expect((await home.engine.awaitTurn(turn)).status).toBe("completed");
+      const streamed = [...untilFirstItem, ...(await eventsUntil(events, isTurnEnded))];
 
-      const { items: stored } = await engine.transcript(session);
+      const { items: stored } = await home.engine.transcript(session);
       const steerItem = stored.find((item) => item.type === "user" && item.content.some((part) => part.type === "text" && part.text === STEER_TEXT));
       expect(steerItem?.turn).toBe(turn);
       expect(mergedItems(streamed)).toEqual(stored);
@@ -118,26 +72,26 @@ test(
   "items merged by id from item.added / item.updated equal the stored transcript, live and replayed from a cursor",
   async () => {
     const session = await newSession();
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
     const prompt = fakePiPrompt(reasoning("thinking it over"), streamedText(["a reply", " streamed", " in parts"], { pauseMs: STREAM_PAUSE_MS }));
     let streamed: EngineEvent[];
     try {
       await send(session, prompt);
-      streamed = await collect(events, isTurnEnded);
+      streamed = await eventsUntil(events, isTurnEnded);
     } finally {
       await events.return?.();
     }
 
-    const { items: stored } = await engine.transcript(session);
+    const { items: stored } = await home.engine.transcript(session);
     const assistantItem = stored.find((item) => item.type === "assistant");
     expect(assistantItem).toMatchObject({ text: "a reply streamed in parts" });
     expect(streamed.some((event) => event.type === "item.updated" && event.item.id === assistantItem?.id)).toBe(true);
     expect(mergedItems(streamed)).toEqual(stored);
 
     const [first] = streamed;
-    const secondEngine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+    const secondEngine = await connectFakePi(home);
     try {
-      const replayed = await collect(secondEngine.events({ session }, first!.cursor)[Symbol.asyncIterator](), isTurnEnded);
+      const replayed = await eventsUntil(secondEngine.events({ session }, first!.cursor)[Symbol.asyncIterator](), isTurnEnded);
       expect(mergedItems([first!, ...replayed])).toEqual(stored);
     } finally {
       await secondEngine.close();
@@ -150,7 +104,7 @@ test(
   "a message rebuilt from Pi's deltas shows its text, reasoning and tool call growing with their final ids and at, and its end replaces them",
   async () => {
     const session = await newSession();
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
     const chunks = ["one", " two", " three"];
     const prompt = fakePiPrompt(
       reasoning("weighing it"),
@@ -160,12 +114,12 @@ test(
     let streamed: EngineEvent[];
     try {
       await send(session, prompt);
-      streamed = await collect(events, isTurnEnded);
+      streamed = await eventsUntil(events, isTurnEnded);
     } finally {
       await events.return?.();
     }
 
-    const { items: stored } = await engine.transcript(session);
+    const { items: stored } = await home.engine.transcript(session);
     const reasoningItem = stored.find((item) => item.type === "reasoning")!;
     const toolCallItem = stored.find((item) => item.type === "tool_call")!;
     const answerItem = stored.find((item) => item.type === "assistant")!;
@@ -190,19 +144,19 @@ test(
   "a tool call shows its arguments while they stream, and an edit's result carries its patch",
   async () => {
     const session = await newSession();
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
     const input = { path: "a.txt", content: "x".repeat(200) };
     const patch = "--- a.txt\n+++ a.txt\n@@ -1 +1 @@\n-old\n+new\n";
     const inputPauseMs = 2 * PREVIEW_INTERVAL_MS;
     let streamed: EngineEvent[];
     try {
       await send(session, fakePiPrompt(toolCall({ name: "edit", input, output: "Replaced", details: { patch, other: "unread" }, inputPauseMs })));
-      streamed = await collect(events, isTurnEnded);
+      streamed = await eventsUntil(events, isTurnEnded);
     } finally {
       await events.return?.();
     }
 
-    const { items: stored } = await engine.transcript(session);
+    const { items: stored } = await home.engine.transcript(session);
     const callItem = stored.find((item) => item.type === "tool_call")!;
     const inputs = announcementsOf(streamed, callItem.id).map((item) => (item.type === "tool_call" ? item.input : null));
     const partialContents = inputs.flatMap((shown) => {
@@ -223,17 +177,17 @@ test(
   "a message of many deltas gives at most one item.updated per preview interval, and its end",
   async () => {
     const session = await newSession();
-    const events = engine.events({ session })[Symbol.asyncIterator]();
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
     const chunks = Array.from({ length: MANY_DELTAS }, (_, index) => `chunk ${index} `);
     let streamed: EngineEvent[];
     try {
       await send(session, streamedText(chunks, { pauseMs: MANY_DELTAS_PAUSE_MS }));
-      streamed = await collect(events, isTurnEnded);
+      streamed = await eventsUntil(events, isTurnEnded);
     } finally {
       await events.return?.();
     }
 
-    const { items: stored } = await engine.transcript(session);
+    const { items: stored } = await home.engine.transcript(session);
     const assistantItem = stored.find((item) => item.type === "assistant")!;
     expect(assistantItem).toMatchObject({ text: chunks.join("") });
     expect(mergedItems(streamed)).toEqual(stored);

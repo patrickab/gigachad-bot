@@ -1,28 +1,23 @@
-import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { homedir, tmpdir } from "node:os";
+// The context pruning a coding thread's setup loads.
+import { beforeEach, expect, test } from "bun:test";
+import { mkdir, writeFile } from "node:fs/promises";
+import { homedir } from "node:os";
 import { join } from "node:path";
 import { placeSetup, resolveThreadPlace, ROLES_DIRECTORY } from "../src/engine/roleDefinition.ts";
+import { setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const CONTEXT_PRUNE_EXTENSION = join(homedir(), ".pi/agent/git/github.com/patrickab/pi-context-prune/index.ts");
 const PRUNE_SETTINGS = "context-prune/settings.json";
 const TOOL_SERVER = { name: "gigachad" } as Parameters<typeof placeSetup>[1];
 
-const savedAgentDir = process.env.PI_CODING_AGENT_DIR;
 let scratch: string;
 
 beforeEach(async () => {
-  scratch = await mkdtemp(join(tmpdir(), "coding-context-prune-"));
+  scratch = temporaryFolder();
   const agentDir = join(scratch, "agent");
   await mkdir(join(agentDir, "context-prune"), { recursive: true });
   await writeFile(join(agentDir, PRUNE_SETTINGS), '{"enabled":true}');
-  process.env.PI_CODING_AGENT_DIR = agentDir;
-});
-
-afterEach(async () => {
-  if (savedAgentDir === undefined) delete process.env.PI_CODING_AGENT_DIR;
-  else process.env.PI_CODING_AGENT_DIR = savedAgentDir;
-  await rm(scratch, { recursive: true, force: true });
+  setEnvironment("PI_CODING_AGENT_DIR", agentDir);
 });
 
 test("a coding thread's setup loads pi-context-prune with a copy of its settings, no global place file needed", async () => {

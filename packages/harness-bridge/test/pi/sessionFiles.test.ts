@@ -1,3 +1,4 @@
+// The cache of parsed session files: what it reads again after an append or rewrite, and what it releases.
 import { afterEach, beforeEach, expect, jest, test } from "bun:test";
 import { appendFile, mkdtemp, readFile, rename, rm, stat, truncate, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -5,8 +6,9 @@ import { join } from "node:path";
 
 import { SessionFileCache, UNUSED_FILE_RELEASE_MS } from "../../src/pi/service/sessionFiles";
 import { activeBranch, parseSessionFile } from "../../src/pi/sessionFile";
+import { PiSessionWriter, textPart } from "../support/piSessionWriter";
 
-const HEADER = line({ type: "session", version: 3, id: "session", timestamp: "2026-01-01T10:00:00.000Z", cwd: "/work" });
+const HEADER = new PiSessionWriter({ id: "session" }).content();
 const FIRST = entryLine("a", null);
 const SECOND = entryLine("b", "a");
 
@@ -25,13 +27,11 @@ afterEach(async () => {
   await rm(directory, { recursive: true, force: true });
 });
 
-function line(fields: object): string {
-  return `${JSON.stringify(fields)}\n`;
-}
-
 function entryLine(id: string, parentId: string | null, text = `täxt of ${id}`): string {
-  const message = { role: "user", content: [{ type: "text", text }], timestamp: 0 };
-  return line({ type: "message", id, parentId, timestamp: "2026-01-01T10:00:00.000Z", message });
+  const writer = PiSessionWriter.continuing("");
+  writer.branchFrom(parentId);
+  writer.user([textPart(text)], { id });
+  return writer.content();
 }
 
 async function readIds(): Promise<string[]> {

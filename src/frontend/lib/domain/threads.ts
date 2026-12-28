@@ -195,8 +195,6 @@ export type ThreadItem = ItemBase & (
    * `nestedCalls`: the calls the tool made, of all depths, each followed by the calls it made; absent when it made none.
    */
   | { kind: "toolCall"; callId: string; toolName: string; args: Json; result?: ToolResult; liveOutput?: string; startedAt?: string; nestedCalls?: NestedToolCall[] }
-  /** `status` is null until a summary of the child thread is known. */
-  | { kind: "subagent"; childThreadId?: string; label: string; status: ThreadStatus | null }
   | { kind: "notice"; level: NoticeLevel; text: string }
   /** The harness folded the items `fromItemId` to `toItemId` (inclusive) into `summary`. */
   | ({ kind: "contextFolded" } & ThreadContextFold)

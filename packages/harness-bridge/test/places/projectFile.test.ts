@@ -3,32 +3,17 @@ import { mkdir } from "node:fs/promises";
 import { join } from "node:path";
 import { defaultBranch, findProjectPlaceFile, readCommittedFile } from "../../src/places/projectFile";
 import {
+  commitFile,
   git,
+  newRepository,
   removeTemporaryDirectories,
-  temporaryDirectory as createTemporaryDirectory,
+  temporaryDirectory,
   writeText,
 } from "../support/gitRepository";
 
 const PLACE_FILE = ".agents/place.md";
 
 afterAll(removeTemporaryDirectories);
-
-const temporaryDirectory = () => createTemporaryDirectory("project-file");
-
-async function newRepository(branch = "main", directory?: string): Promise<string> {
-  const repository = directory ?? (await temporaryDirectory());
-  await mkdir(repository, { recursive: true });
-  git(repository, "init", "--quiet", "-b", branch);
-  return repository;
-}
-
-/** Answers the new commit. */
-async function commitFile(repository: string, pathInRepo: string, text: string): Promise<string> {
-  await writeText(join(repository, pathInRepo), text);
-  git(repository, "add", "--", pathInRepo);
-  git(repository, "commit", "--quiet", "-m", `write ${pathInRepo}`);
-  return git(repository, "rev-parse", "HEAD");
-}
 
 async function placeText(cwd: string): Promise<string | undefined> {
   return (await findProjectPlaceFile(cwd))?.text;

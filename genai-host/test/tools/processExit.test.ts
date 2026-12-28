@@ -1,14 +1,12 @@
+/** How the `terminal` tool reports a process that ended to its session, also while the engine cannot take the report. */
 import { afterEach, describe, expect, setSystemTime, test } from "bun:test";
 import { spawnSync } from "node:child_process";
-import { createHash } from "node:crypto";
-import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { EngineError, type InjectedContext, type SessionId } from "harness-bridge";
 import type { PublishedUiPart } from "../../src/tools/deps";
 import { createProcessTools } from "../../src/tools/process";
 import { fakeToolDeps, TEST_ROLE, TEST_SESSION } from "../support/toolServer";
-import { callTerminal, cleanUpTerminals, endRecordedRun, logContaining, onCleanUp, POLL_INTERVAL_MS, recordRun, startTerminal, waitFor, type RecordedRun, type TerminalHarness } from "./terminalHarness";
+import { callTerminal, cleanUpTerminals, endRecordedRun, logContaining, onCleanUp, POLL_INTERVAL_MS, recordRun, restartTerminal, startTerminal, temporaryTerminalOptions, waitFor, type RecordedRun, type TerminalHarness } from "./terminalHarness";
 
 /** Longer than a run without window and exit code counts as starting, before it is lost. */
 const BEYOND_STARTING_MS = 6_000;
@@ -128,9 +126,8 @@ describe("an exit the engine cannot take now", () => {
     harness.processTools.close();
     engine.isBack = true;
 
-    const { stateDirectory, tmuxSocketPath } = harness;
     for (let restart = 0; restart < 2; restart += 1) {
-      const restarted = createProcessTools(harness.deps, { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false });
+      const restarted = restartTerminal(harness);
       await restarted.poll();
       restarted.close();
     }
@@ -169,23 +166,13 @@ describe("an exit the engine cannot take now", () => {
   });
 });
 
-/** `recordRun` for another session than the test session. */
-async function recordExitedRun(stateDirectory: string, session: SessionId, name: string): Promise<void> {
-  const folder = join(stateDirectory, `gc-${createHash("sha256").update(session).digest("hex").slice(0, 12)}`);
-  const record = { session, role: TEST_ROLE, name, command: "true", cwd: tmpdir(), notify: null, startedAt: Date.now() };
-  await mkdir(folder, { recursive: true });
-  await writeFile(join(folder, `${name}.json`), JSON.stringify(record));
-  await writeFile(join(folder, `${name}.log`), "");
-  await writeFile(join(folder, `${name}.exit`), "0\n");
-}
-
 test("a slow exit report delays the same session's next one, but no other session's", async () => {
-  const stateDirectory = await mkdtemp(join(tmpdir(), "terminal-"));
-  onCleanUp(() => rm(stateDirectory, { recursive: true, force: true }));
+  const { options } = await temporaryTerminalOptions();
+  const { stateDirectory } = options;
   const otherSession = "other-session" as SessionId;
   await recordRun(stateDirectory, { name: "first", exit: "0" });
   await recordRun(stateDirectory, { name: "second", exit: "0" });
-  await recordExitedRun(stateDirectory, otherSession, "job");
+  await recordRun(stateDirectory, { session: otherSession, name: "job", exit: "0" });
 
   const slowReport = Promise.withResolvers<void>();
   const injected: SessionId[] = [];
@@ -193,8 +180,6 @@ test("a slow exit report delays the same session's next one, but no other sessio
     injected.push(session);
     if (session === TEST_SESSION) await slowReport.promise;
   };
-  const tmuxSocketPath = join(stateDirectory, "tmux.sock");
-  const options = { stateDirectory, tmuxSocketPath, pollIntervalMs: POLL_INTERVAL_MS, isolateFromService: false };
   const processTools = createProcessTools(fakeToolDeps({ injectContext }), options);
   onCleanUp(async () => processTools.close());
 

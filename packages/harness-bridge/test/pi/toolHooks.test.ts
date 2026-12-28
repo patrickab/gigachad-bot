@@ -1,10 +1,11 @@
+// Tool hooks of the Pi engine on the fake Pi: the calls and writes a hook is put, what its decision changes, and the
+// gate across restarts and codemode scripts.
 import { afterAll, expect, test } from "bun:test";
-import { execFile, spawn } from "node:child_process";
+import { spawn } from "node:child_process";
 import { existsSync } from "node:fs";
-import { cp, mkdir, mkdtemp, readFile, rm, symlink, writeFile } from "node:fs/promises";
+import { cp, mkdir, mkdtemp, readFile, symlink, writeFile } from "node:fs/promises";
 import { homedir, tmpdir } from "node:os";
 import { join } from "node:path";
-import { promisify } from "node:util";
 
 import type {
   AgentDefinition,
@@ -16,25 +17,23 @@ import type {
   TranscriptItem,
   TurnId,
 } from "harness-bridge";
-import { connectPi } from "harness-bridge/pi";
 
+import { EMPTY_AGENT } from "../../src/conformance/subject";
 import { connectService, stopService, type ServiceClient } from "../../src/pi/client";
-import { LIFECYCLE_METHODS, TOOL_HOOK_METHODS, type NextAskInput } from "../../src/pi/wire/operations";
+import { TOOL_HOOK_METHODS, type NextAskInput } from "../../src/pi/wire/operations";
 import {
   codemodeToolCall,
   fakePiNativeCommand,
   writeFileToolCall,
   type CodemodeNestedCall,
 } from "../support/fakePi";
-import { startQuietService } from "../support/quietService";
-import { createFakeSession } from "../support/piSessions";
+import { connectFakePi, createFakeSession, pidsMatching, sendText } from "../support/piSessions";
+import { closeIdleProcess, startQuietService } from "../support/quietService";
 
-const execFileAsync = promisify(execFile);
-const AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const TURN_TIMEOUT_MS = 30_000;
 const UNDECIDED_WATCH_MS = 1_000;
 const DENIAL: ToolDecision = { allow: false, reason: "denied by the test" };
-const CODEMODE_AGENT: AgentDefinition = { ...AGENT, tools: ["write"], extras: { extensions: [], codemode: true } };
+const CODEMODE_AGENT: AgentDefinition = { ...EMPTY_AGENT, tools: ["write"], extras: { extensions: [], codemode: true } };
 
 type ToolResultItem = Extract<TranscriptItem, { type: "tool_result" }>;
 
@@ -65,8 +64,8 @@ async function directoriesOnSharedService(): Promise<Directories> {
   return { ...sharedDirectories, workspace: await mkdtemp(join(root, "workspace-")) };
 }
 
-async function connect({ agentDir, stateDir }: Directories): Promise<Engine> {
-  const engine = await connectPi({ agentDir, stateDir, piCommand: fakePiNativeCommand() });
+async function connect(directories: Directories): Promise<Engine> {
+  const engine = await connectFakePi(directories);
   openEngines.push(engine);
   return engine;
 }
@@ -81,19 +80,10 @@ afterAll(async () => {
   await Promise.all(openEngines.map((engine) => engine.close()));
   await Promise.all(openConnections.map((connection) => connection.close()));
   await Promise.all(stateDirs.map((stateDir) => stopService(stateDir)));
-  expect(await processesUnder(root)).toEqual([]);
-  await rm(root, { recursive: true, force: true });
+  expect(await pidsMatching(root)).toEqual([]);
 });
 
-async function processesUnder(directory: string): Promise<string[]> {
-  const { stdout } = await execFileAsync("pgrep", ["-f", directory]).catch((error: { code?: number }) => {
-    if (error.code === 1) return { stdout: "" };
-    throw error;
-  });
-  return stdout.split("\n").filter((line) => line !== "");
-}
-
-async function newSession(engine: Engine, workspace: string, hooks?: RunHooks, agent = AGENT): Promise<SessionId> {
+async function newSession(engine: Engine, workspace: string, hooks?: RunHooks, agent = EMPTY_AGENT): Promise<SessionId> {
   return createFakeSession(engine, { agent, workspace, hooks });
 }
 
@@ -116,7 +106,7 @@ test(
 );
 
 function sendScript(engine: Engine, session: SessionId, calls: CodemodeNestedCall[]): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text: codemodeToolCall({ calls }) }] });
+  return sendText(engine, session, codemodeToolCall({ calls }));
 }
 
 async function scriptResultOf(engine: Engine, session: SessionId, turn: TurnId): Promise<ToolResultItem> {
@@ -153,7 +143,7 @@ function startEchoMcpServer() {
 }
 
 function sendWrite(engine: Engine, session: SessionId, path: string, content: string): Promise<TurnId> {
-  return engine.send(session, { message: [{ type: "text", text: writeFileToolCall(path, content) }] });
+  return sendText(engine, session, writeFileToolCall(path, content));
 }
 
 function recordingHook(decisionOf: (call: ToolCallRequest) => ToolDecision | Promise<ToolDecision>) {
@@ -179,11 +169,6 @@ async function waitingCall(directories: Directories, session: SessionId): Promis
     const waiting = await connection.call(TOOL_HOOK_METHODS.nextCall, query);
     if (waiting !== null) return waiting.call;
   }
-}
-
-async function closeIdleProcess(directories: Directories, session: SessionId): Promise<void> {
-  const connection = await connectToService(directories);
-  await connection.call(LIFECYCLE_METHODS.closeIdleProcess, { id: session });
 }
 
 test(

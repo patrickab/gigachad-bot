@@ -5,6 +5,7 @@
  */
 import { languageOf, type FileAnalysis, type NameUse } from "../analysis/index.ts";
 import { paragraphLine } from "../module-map/module-lines.ts";
+import { compareCodeUnits } from "../paths.ts";
 import type { FileInterface } from "./types.ts";
 
 type DefinitionFacts = Pick<FileInterface, "kind" | "line" | "endLine" | "description" | "documentation" | "signature">;
@@ -172,7 +173,7 @@ function isExportedBy(analysis: FileAnalysis | undefined, name: string): boolean
 }
 
 function hasImportResolution(path: string): boolean {
-  return languageOf(path).importResolution;
+  return languageOf(path).grammar;
 }
 
 function useCountLookup(nameUses: readonly NameUse[]): (path: string, name: string) => number {
@@ -206,9 +207,4 @@ function sum(values: Iterable<number>): number {
   let total = 0;
   for (const value of values) total += value;
   return total;
-}
-
-function compareCodeUnits(first: string, second: string): number {
-  if (first === second) return 0;
-  return first < second ? -1 : 1;
 }

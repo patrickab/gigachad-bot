@@ -9,7 +9,7 @@ import { connectPi } from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
 import { measure } from "perf";
 import addresses from "../../../deploy/addresses.json";
-import { gatewayTokenPath, loadToken } from "../auth.ts";
+import { gatewayTokenPath, loadToken, methodNotAllowed } from "../auth.ts";
 import { isRecord } from "../json.ts";
 import { PREVIEW_PIN, type PreviewPin } from "../gateway/previewModel.ts";
 import { createThreadAgents, requestedAgent } from "./agents.ts";
@@ -459,25 +459,25 @@ export function createEngineBridge({
   return {
     async handle(request, url) {
       if (url.pathname === CALL_PATH) {
-        if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        if (request.method !== "POST") return methodNotAllowed();
         return answering(() => call(request));
       }
       if (url.pathname === RESOLVE_PATH) {
-        if (request.method !== "POST") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        if (request.method !== "POST") return methodNotAllowed();
         return answering(() => resolveRoute(request));
       }
       if (url.pathname === AGENTS_PATH) {
-        if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        if (request.method !== "GET") return methodNotAllowed();
         return answering(listAgentsRoute);
       }
       if (url.pathname === SKILLS_PATH || url.pathname.startsWith(`${SKILLS_PATH}/`)) {
-        if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+        if (request.method !== "GET") return methodNotAllowed();
         const name = decodeURIComponent(url.pathname.slice(SKILLS_PATH.length + 1));
         return answering(async () => Response.json(name === "" ? await listSkills(skillLibrary) : await readSkill(name, skillLibrary)));
       }
       const image = IMAGE_PATH.exec(url.pathname);
       if (!image) return undefined;
-      if (request.method !== "GET") return Response.json({ error: "method_not_allowed" }, { status: 405 });
+      if (request.method !== "GET") return methodNotAllowed();
       return answering(() => serveImage(decodeURIComponent(image[1]!), url));
     },
 

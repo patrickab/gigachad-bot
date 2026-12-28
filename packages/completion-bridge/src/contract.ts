@@ -126,8 +126,6 @@ export interface Completer {
    * - `signal` is the one way to cancel the upstream call: a caller that stops iterating early must abort it
    */
   complete(request: CompletionRequest, signal: AbortSignal): Promise<CompletionResult>;
-  /** Ends what this instance itself started. Idempotent, never throws; no call may follow. */
-  close(): void;
 }
 
 export type UsageWindow = "5h" | "7d" | "week" | "month" | "api";
@@ -180,11 +178,9 @@ export interface CompletionBridge extends Completer {
 
 /** An upstream or request failure with a known HTTP status; any other error is an internal failure. */
 export class CompletionError extends Error {
-  /** `body`: the upstream's own JSON error body, whole; absent when it sent none. */
   constructor(
     readonly status: number,
     message: string,
-    readonly body?: unknown,
   ) {
     super(message);
   }
