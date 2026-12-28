@@ -16,7 +16,7 @@ from lib.foundation import git_worktree
 from lib.foundation.atomic_write import write_atomically
 from lib.foundation.git import remembered_main_checkout
 from lib.host_files.file_walk import build_tree, walk_files
-from lib.host_files.host_access import host_readable, linked_worktree_of
+from lib.host_files.host_access import host_readable, worktree_or_submodule_of
 from lib.host_files.wiki_links import resolve_wiki_content
 
 if TYPE_CHECKING:
@@ -145,12 +145,12 @@ class FileRoots:
     def root_of(self, path: str) -> Path:
         """The innermost root or worktree that holds *path*, ValueError when there is none.
 
-        With host access a linked worktree of a clone that is not mounted counts too.
+        With host access a linked worktree or submodule outside every mount counts too.
         """
         target = Path(path).expanduser().resolve()
         holding = self._accessible_roots(target)
-        if not holding and self._host_access and (worktree := linked_worktree_of(target)):
-            holding = [worktree]
+        if not holding and self._host_access and (checkout := worktree_or_submodule_of(target)):
+            holding = [checkout]
         if not holding:
             raise ValueError(f"Path outside file roots: {path}")
         return max(holding, key=lambda root: len(root.parts))

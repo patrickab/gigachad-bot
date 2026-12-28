@@ -13,11 +13,15 @@ import re
 import shutil
 import signal
 import time
+from typing import TYPE_CHECKING
 import zlib
 
 from lib.foundation.file_lock import async_file_lock
 from lib.host_files.disk_files import rewrite_text
 from lib.host_files.tex_source import COMMENT, plain_lines
+
+if TYPE_CHECKING:
+    from collections.abc import Callable
 
 BUILD_DIRECTORY = ".latex-build"
 _AUX_SUFFIXES = (
@@ -318,17 +322,20 @@ def discard_build(source: Path) -> None:
 
 
 def is_build_output(path: Path) -> bool:
-    """Whether *path* is LaTeX build output. An aux file counts only beside its `.tex` file."""
-    if BUILD_DIRECTORY in path.parts or path.name.endswith(".view.pdf"):
+    """Whether *path* is, or lies in, LaTeX build output."""
+    is_in_build_directory = BUILD_DIRECTORY in path.parts
+    return is_in_build_directory or is_build_output_name(path.name, lambda name: path.with_name(name).is_file())
+
+
+def is_build_output_name(name: str, has_sibling_file: Callable[[str], bool]) -> bool:
+    """Whether *name* names LaTeX build output in its folder.
+
+    An aux file (`main.aux`) counts only if *has_sibling_file* finds its source (`main.tex`).
+    """
+    if name == BUILD_DIRECTORY or name.endswith(".view.pdf"):
         return True
-    source = aux_source_name(path.name)
-    return source is not None and path.with_name(source).is_file()
-
-
-def aux_source_name(name: str) -> str | None:
-    """The `.tex` file whose aux file *name* would be (`main.aux` -> `main.tex`), None without an aux suffix."""
     suffix = next((suffix for suffix in _AUX_SUFFIXES if name.endswith(suffix)), None)
-    return None if suffix is None else f"{name.removesuffix(suffix)}.tex"
+    return suffix is not None and has_sibling_file(f"{name.removesuffix(suffix)}.tex")
 
 
 def _read_head(source: Path) -> str:

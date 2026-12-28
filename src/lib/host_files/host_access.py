@@ -81,7 +81,7 @@ def _is_gitdir_pointer(git_file: Path) -> bool:
         return False
 
 
-def linked_worktree_of(target: Path) -> Path | None:
+def worktree_or_submodule_of(target: Path) -> Path | None:
     """The linked git worktree or submodule that holds *target*, None in a clone or outside git."""
     for directory in (target, *target.parents):
         marker = directory / ".git"

@@ -17,7 +17,7 @@ from typing import TYPE_CHECKING
 from pathspec import GitIgnoreSpec
 from pathspec.patterns.gitignore.spec import GitIgnoreSpecPattern
 
-from lib.host_files.latex import BUILD_DIRECTORY, aux_source_name
+from lib.host_files.latex import BUILD_DIRECTORY, is_build_output_name
 
 if TYPE_CHECKING:
     from collections.abc import Callable, Iterator
@@ -107,14 +107,6 @@ def _is_ignored(path: str, is_dir: bool, layers: _IgnoreLayers) -> bool:
     return ignored
 
 
-def _is_build_output(entry: os.DirEntry, siblings: dict[str, os.DirEntry]) -> bool:
-    """`latex.is_build_output` without further disk access. *siblings* are the entries of its directory by name."""
-    if entry.name == BUILD_DIRECTORY or entry.name.endswith(".view.pdf"):
-        return True
-    source = siblings.get(aux_source_name(entry.name) or "")
-    return source is not None and source.is_file()
-
-
 def _is_linked_worktree(directory: str) -> bool:
     """Whether *directory* is a linked git worktree. A submodule is none."""
     try:
@@ -137,13 +129,17 @@ def _visible_entries(directory: Path | str, inherited: _IgnoreLayers) -> tuple[l
         siblings = {entry.name: entry for entry in os.scandir(directory)}
     except OSError:
         return [], layers
+
+    def has_sibling_file(name: str) -> bool:
+        return name in siblings and siblings[name].is_file()
+
     visible = []
     for entry in siblings.values():
         is_dir = entry.is_dir(follow_symlinks=False)
         # `.git` is a file in linked worktrees and submodules
         if (is_dir and entry.name in _SKIP_DIRS) or entry.name == ".git" or _is_ignored(entry.path, is_dir, layers):
             continue
-        if _is_build_output(entry, siblings) or (is_dir and _is_linked_worktree(entry.path)):
+        if is_build_output_name(entry.name, has_sibling_file) or (is_dir and _is_linked_worktree(entry.path)):
             continue
         visible.append((entry, is_dir))
     return visible, layers
