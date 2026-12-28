@@ -36,6 +36,7 @@ export async function figuresExport({ from }: { from?: string } = {}): Promise<F
     tasks: taskRows(finished, facts),
     agents: agentRows(finished, facts),
     reviews: finished.flatMap(({ fold }) => reviewRows(fold)),
+    workspaceReviews: [],
     gates: gates.map((gate) => gateRow(gate, taskIds)),
   };
 }

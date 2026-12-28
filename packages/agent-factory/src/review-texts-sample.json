@@ -1,0 +1,65 @@
+{
+  "version": 1,
+  "release": null,
+  "at": "2025-01-02T11:00:00.000Z",
+  "texts": [
+    {
+      "id": "review-1",
+      "launchRelease": "0123456789abcdef0123456789abcdef01234567",
+      "tree": "9c4f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+      "base": "89abcdef0123456789abcdef0123456789abcdef",
+      "parts": [
+        {
+          "name": "role",
+          "isStable": true,
+          "text": "You review a change."
+        },
+        {
+          "name": "brief",
+          "isStable": false,
+          "text": "Review the record store."
+        }
+      ],
+      "paths": [
+        "src/record.ts",
+        "src/store.ts"
+      ],
+      "patch": "diff --git a/src/record.ts b/src/record.ts\n",
+      "report": "The record is written too early."
+    },
+    {
+      "id": "0197c0de-aaaa-7666-8777-888899990001",
+      "launchRelease": "0123456789abcdef0123456789abcdef01234567",
+      "tree": "9c4f1a2b3c4d5e6f708192a3b4c5d6e7f8091a2b",
+      "base": "89abcdef0123456789abcdef0123456789abcdef",
+      "parts": [
+        {
+          "name": "role",
+          "isStable": true,
+          "text": "You review a change."
+        },
+        {
+          "name": "brief",
+          "isStable": false,
+          "text": "Review the record store."
+        }
+      ],
+      "paths": [
+        "src/record.ts",
+        "src/store.ts"
+      ],
+      "patch": "diff --git a/src/record.ts b/src/record.ts\n",
+      "report": "The record is written too early."
+    },
+    {
+      "id": "review-2",
+      "launchRelease": null,
+      "tree": null,
+      "base": null,
+      "parts": null,
+      "paths": null,
+      "patch": null,
+      "report": null
+    }
+  ]
+}
