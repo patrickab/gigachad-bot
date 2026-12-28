@@ -10,16 +10,12 @@ import {
   type StreamFailure,
 } from "completion-bridge";
 import { completionBridge } from "./completionBridge.ts";
-import { asRecord } from "../json.ts";
+import { asRecord, errorMessage } from "../json.ts";
 import { PREVIEW_PIN, type PreviewPin } from "./previewModel.ts";
 
 export type GatewayHandler = (request: Request, url: URL) => Promise<Response | undefined>;
 
 const SSE_HEADERS = { "content-type": "text/event-stream", "cache-control": "no-cache" };
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
-}
 
 /** OpenAI's error form; without a known status a 500. */
 function completionErrorResponse(error: unknown): Response {

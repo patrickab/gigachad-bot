@@ -121,6 +121,10 @@ test("a malformed request is 400, an unknown finding 404", async () => {
   expect((await post("/explorations/dismiss", { findings: [unknown], reason: "" })).status).toBe(404);
 });
 
+test("a body that is an array is refused as no JSON object", async () => {
+  expect(await post("/explorations/details", [])).toEqual({ status: 400, body: { code: "invalid", message: "the body must be a JSON object" } });
+});
+
 test("a removed or unknown path is not answered here", async () => {
   for (const path of ["/explorations", "/explorations/overview", "/memory/tree"]) {
     const url = new URL(path, "http://host");

@@ -6,7 +6,7 @@ import { join } from "node:path";
 import TurndownService from "turndown";
 import { type Json, piAgentDir } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
-import { readIfPresent } from "../json.ts";
+import { errorMessage, readIfPresent } from "../json.ts";
 import { CHAT_ROLE } from "./chatTools.ts";
 import type { ToolFactory } from "./deps";
 import { fetchPublic } from "./publicFetch.ts";
@@ -574,10 +574,6 @@ function hostOf(url: string): string {
 
 function redact(text: string, key: string): string {
   return text.split(key).join("[redacted]");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 /** Answers a failure as a tool error; only a cancelled call throws. */

@@ -5,7 +5,7 @@ import type { Json } from "harness-bridge";
 import type { Tool, ToolListing, ToolResult } from "harness-bridge/tools";
 import { isRecord } from "../json.ts";
 import { BackendError } from "./backend.ts";
-import type { ToolFactory } from "./deps.ts";
+import { refusal, type ToolFactory } from "./deps.ts";
 import { CHAT_ROLE } from "./chatTools.ts";
 import { applyEdits, EditRefused, EDITS_SCHEMA, hasEdits, readEdits } from "./edits.ts";
 import { workspaceFile } from "./preview.ts";
@@ -65,8 +65,6 @@ numpy, plotly, polars. No pandas: plotly.express takes a polars DataFrame, never
 
 # After it is shown
 Give an extremely concise companion explanation: explain how the underlying concept works and how the graphic encodes that mechanism. Make the graphic easier to grasp. Do not explain every little detail - focus on what's important for the user to understand. Use layered, skimmable layout with clean markdown-flavored latex. Do not explain code or restate the visible chart.`;
-
-const refusal = (text: string): ToolResult => ({ text, isError: true });
 
 type Figure = { [key: string]: Json };
 

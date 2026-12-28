@@ -19,6 +19,7 @@ import { renewLogin } from "completion-bridge/pi";
 import { completionBridge } from "./gateway/completionBridge.ts";
 import { handleGateway } from "./gateway/index.ts";
 import { handleExplorations } from "./explorations.ts";
+import { errorMessage } from "./json.ts";
 import { createLibraryRoutes, type LibraryRoutes } from "./library.ts";
 import { createLogins, type Logins } from "./logins.ts";
 import { handleMemory } from "./memory/routes.ts";
@@ -181,7 +182,7 @@ if (import.meta.main) {
       statePath: toolsStatePath,
     });
   } catch (error) {
-    console.error(`genai-host: ${error instanceof Error ? error.message : String(error)}`);
+    console.error(`genai-host: ${errorMessage(error)}`);
     process.exit(1);
   }
   const requestBackend = createBackendRequest(tokens.full);

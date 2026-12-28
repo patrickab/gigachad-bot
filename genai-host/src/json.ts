@@ -1,4 +1,5 @@
-/** JSON value checks, and reading and writing genai-host's small state files. */
+// JSON value checks, the text of a caught error, and reading and writing genai-host's small state files.
+// Pi's Node process loads this too: nothing here may need Bun.
 import { randomUUID } from "node:crypto";
 import { mkdir, readFile, rename, writeFile } from "node:fs/promises";
 import { dirname, join } from "node:path";
@@ -14,6 +15,10 @@ export function isRecord(value: unknown): value is Record<string, unknown> {
 /** `value` when `isRecord` holds for it, else an empty object. */
 export function asRecord(value: unknown): Record<string, unknown> {
   return isRecord(value) ? value : {};
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 export async function readIfPresent(path: string): Promise<string | undefined> {

@@ -1,6 +1,6 @@
 // The `show_widget` tool: shows the user an HTML page beside the thread, which the agent can later change by exact
 // text replacements.
-import { isRecord } from "../json.ts";
+import { errorMessage, isRecord } from "../json.ts";
 import type { SessionId } from "harness-bridge";
 import type { Tool, ToolResult } from "harness-bridge/tools";
 import { BackendError, threadPath } from "./backend.ts";
@@ -85,7 +85,7 @@ export const widgetTools: ToolFactory = ({ publishUiPart, requestBackend }) => {
         await publishUiPart(part, { isThreadRequired: true });
         return { text: `Shown to the user as "${widget.title}" (widget ${widget.widget}).` };
       } catch (error) {
-        const reason = error instanceof Error ? error.message : String(error);
+        const reason = errorMessage(error);
         return { text: error instanceof WidgetRefused || error instanceof EditRefused ? reason : `The widget was not shown: ${reason}`, isError: true };
       }
     },
