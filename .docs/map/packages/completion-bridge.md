@@ -28,5 +28,5 @@ genai-host holds one bridge. When a call is refused because an allowance is used
 | [`src/`](completion-bridge/src.md)                    | Runs chat completions for genai-host behind one interface, through Pi's model library and logins. |
 | [`README.md`](completion-bridge/README.md.md)         | Guide to the completion-bridge package: its entries, how to call a bridge and how to add an adapter. |
 | [`bunfig.toml`](completion-bridge/bunfig.toml.md)     | A temp folder of the run's own, removed with it. |
-| [`package.json`](completion-bridge/package.json.md)   | Package manifest of completion-bridge: its four public entries, dependencies and check scripts. |
+| [`package.json`](completion-bridge/package.json.md)   | Package manifest of completion-bridge: its three public entries, dependencies and check scripts. |
 | [`tsconfig.json`](completion-bridge/tsconfig.json.md) | TypeScript settings for type-checking the completion-bridge package and its tests. |

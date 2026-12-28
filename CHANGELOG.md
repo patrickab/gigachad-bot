@@ -2,6 +2,21 @@
 
 # 2026-12-28
 
+## docs(perf): report the first agent factory round of 2026-12-28
+
+*Interactive session*
+
+- The first factory round is documented in `perf/reports/factory/`: what the agent factory wasted, and what was changed about it
+- A merged task cost $2.81 after the previous factory change instead of $3.16 before, with no loss of quality found. This rests on 43 waves
+- What the new fixes save is still open: the next round measures it
+
+<details><summary>What changed</summary>
+
+- `2026-12-28-0805-analysis.md`: key figures, findings and how each was sorted
+- `2026-12-28-0805-optimization.md`: each change with its commit, added lines and the figure it should move, plus what is held for a decision
+
+</details>
+
 ## perf(factory): commands and landings wait less for processor cores
 
 *Brainstorm plan factory-round-2026-12-28*
