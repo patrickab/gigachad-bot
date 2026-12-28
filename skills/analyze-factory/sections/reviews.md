@@ -169,7 +169,8 @@ git diff "$BASE" "$TREE"                          # the whole change under revie
 
 **What is missing**
 - What the reviewer's tools answered beyond the diff, and the app it had running for UI checks
-- A task's repeated reviews share one `session`: the later ones also knew the conversation before. Run again only the first `round`
+- Nothing of an earlier conversation: the repeated reviews of a task, or of a wave, share one `session`, but each runs in a fresh thread. What it knew of earlier findings stands in its `parts`, so a later `round` runs again like the first one
+- Exception: a factory release from before commit 9d12dd7774 (2026-12-26) could also resume the reviewer's earlier conversation, and the record does not tell whether it did. For such a `launchRelease` (in `REVIEW_TEXTS`, null: unknown) run again only the first `round`
 - The `patch` of a `since_...` scope holds only what changed since the tree judged before, not the change against `base`
 - A wave's own review has no `base`, and up to 2026-12-28 no `tree`. The trees recorded until then were kept by no ref: of 2,321, git has already lost 1,294
 - `commit` of a translation is that of the app when the row was stored, which can be newer than the answer
