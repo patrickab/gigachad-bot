@@ -202,7 +202,11 @@ case $action in
         ;;
     follow) cd "$(git rev-parse --show-toplevel)" ;;
     stop)
-        on_machine "$session" <<<'if in_tmux "$1"; then own_tmux kill-session -t "=$1"; else screen -S "$1" -X quit; fi'
+        on_machine "$session" <<'SCRIPT'
+# `screen -S` would also take the beginning of another session's name.
+is_reserved "$1" || { echo "there is no reservation $1" >&2; exit 1; }
+if in_tmux "$1"; then own_tmux kill-session -t "=$1"; else screen -S "$1" -X quit; fi
+SCRIPT
         exit
         ;;
     *) usage ;;
