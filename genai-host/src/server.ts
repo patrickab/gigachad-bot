@@ -9,7 +9,7 @@
  *   the tool server's `PUT /tools/secret-values/*` and `POST /tools/chat`, the chats' tools (`tools/host.ts`, contract gigachad-tool-server); `GET /tools/running-terminal?session=`
  *   `{terminal}`, where the backend attaches the user to a thread's processes (`tools/process.ts`); `GET /health`
  *   `{ok, piVersion}` for redeploy.sh; the Memory window's `/memory/*` (`memory/routes.ts`, contract
- *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); `POST /cheap/answers` (`gateway/cheapModel.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
+ *   user-memory-wiring); the zettelkasten's `/zettelkasten/*` (`zettelkasten/routes.ts`); `POST /cheap/answers`, the cheap model's hand-over of a contract (`gateway/cheapModel.ts`); the Findings panel's `/explorations*` (`explorations.ts`); `WS /browser/stream` (`tools/browserStream.ts`, contract session-browser) when
  *   `startServer` got browser sessions; `POST /logins/renew`, where the backend has a login of Pi renewed ahead of time;
  *   the sign-in and sign-out of every login kind, `/logins` and below (`logins.ts`, contract sign-in), among them `claude`,
  *   whose login the backend's `POST /api/internal/tools/claude-accounts` stores (contract claude-account), and

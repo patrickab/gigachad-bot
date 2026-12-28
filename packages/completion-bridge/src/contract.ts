@@ -63,6 +63,8 @@ export type TokenUsage = {
   total_tokens: number;
   prompt_tokens_details?: { cached_tokens?: number; cache_creation_tokens?: number };
   completion_tokens_details?: { reasoning_tokens?: number };
+  /** What the call cost in dollars, where the adapter counts it. */
+  cost_usd?: number;
 };
 
 export type FinishReason = "stop" | "length" | "tool_calls";
