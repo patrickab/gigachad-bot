@@ -122,6 +122,7 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`callUsage`](agents/metrics.ts.md#interface-callUsage) | function | ×4 | ×5 | The usage of the model call `entry` holds, null for any other entry. | `packages/agent-factory/src/agents/metrics.ts:31-33` |
 | [`cancelScouts`](agents/scouts.ts.md#interface-cancelScouts) | function | ×4 | ×5 | Cancels every scout of `caller` that has not ended (a cancelled task or wave), except those `isKept` holds for. | `packages/agent-factory/src/agents/scouts.ts:379-384` |
 | [`deliveredUses`](agents/context-map.ts.md#interface-deliveredUses) | function | ×4 | ×4 | The `delivered` lines of a launch context's map, for `recordMapUse`. | `packages/agent-factory/src/agents/context-map.ts:48-50` |
+| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×4 | ×7 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`runsUsage`](agents/metrics.ts.md#interface-runsUsage) | function | ×4 | ×5 | The known usages summed; null when none is known. | `packages/agent-factory/src/agents/metrics.ts:73-75` |
 | [`say`](agents/message-client.ts.md#interface-say) | function | ×4 | ×6 | What a person or a supervisor says to `to` through a factory action. It answers the open question of `to` to `from`:… | `packages/agent-factory/src/agents/message-client.ts:79-91` |
 | [`AGENT_ROLES`](agents/agent-roles.ts.md#interface-AGENT_ROLES) | constant | ×3 | ×4 |  | `packages/agent-factory/src/agents/agent-roles.ts:301` |
@@ -133,7 +134,6 @@ For the factory's message pools, through which agents and their supervisors writ
 | [`isProbe`](agents/session-figures.ts.md#interface-isProbe) | function | ×3 | ×3 | Whether a failed result only probed: a bash command that exited 1 printing nothing (a grep without a match, `test`), an… | `packages/agent-factory/src/agents/session-figures.ts:45-52` |
 | [`openQuestions`](agents/message-client.ts.md#interface-openQuestions) | function | ×3 | ×3 | Questions to `to` that have no answer and did not go back, oldest first, delivered or not. | `packages/agent-factory/src/agents/message-client.ts:47-49` |
 | [`readDeliveryRecord`](agents/tool-server.ts.md#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:175-177` |
-| [`readSupervisorBinding`](agents/tool-server.ts.md#interface-readSupervisorBinding) | function | ×3 | ×6 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`sessionRecords`](agents/agent-runs.ts.md#interface-sessionRecords) | function | ×3 | ×3 | The first record of each distinct session, in order: a rerun or follow-up appends a record of the same session. | `packages/agent-factory/src/agents/agent-runs.ts:51-58` |
 | [`sessionThread`](agents/agent-runs.ts.md#interface-sessionThread) | function | ×3 | ×5 | The session's last engine thread, the one a run resumes; null when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:154-156` |
 | [`sessionThreads`](agents/agent-runs.ts.md#interface-sessionThreads) | function | ×3 | ×5 | Every engine thread of the session, oldest first; none when it has none. | `packages/agent-factory/src/agents/agent-runs.ts:149-151` |
@@ -615,6 +615,14 @@ export function deliveredUses(delivered: readonly DeliveredOverview[], role: Age
 
 The `delivered` lines of a launch context's map, for `recordMapUse`.
 
+**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:170-172` · function · ×4 files · ×7 uses
+
+```ts
+export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
+```
+
+The supervisor binding of the engine session; null when it has none.
+
 **`runsUsage`** · `packages/agent-factory/src/agents/metrics.ts:73-75` · function · ×4 files · ×5 uses
 
 ```ts
@@ -702,14 +710,6 @@ export function readDeliveryRecord(session: string): Promise<DeliveryRecord | nu
 ```
 
 The delivery record of the engine session; null when it has none.
-
-**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:170-172` · function · ×3 files · ×6 uses
-
-```ts
-export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
-```
-
-The supervisor binding of the engine session; null when it has none.
 
 **`sessionRecords`** · `packages/agent-factory/src/agents/agent-runs.ts:51-58` · function · ×3 files · ×3 uses
 

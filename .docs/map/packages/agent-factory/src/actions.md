@@ -144,7 +144,7 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` |
 | [`startMessageReactions`](actions/thread-supervisors.ts.md#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` |
 | [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` |
-| [`supervisorBrainstormTool`](actions/brainstorm-session.ts.md#interface-supervisorBrainstormTool) | function | ×1 | ×1 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:98-101` |
+| [`supervisorBrainstormTool`](actions/brainstorm-session.ts.md#interface-supervisorBrainstormTool) | function | ×1 | ×1 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:106-109` |
 | [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:76-79` |
 | [`toolRole`](actions/factory-call.ts.md#interface-toolRole) | function | ×1 | ×2 | The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/actions/factory-call.ts:99-103` |
 | [`wakeOrigin`](actions/thread-supervisors.ts.md#interface-wakeOrigin) | constant | ×1 | ×1 | What the tool server's process adds to a wake it gives the engine itself. | `packages/agent-factory/src/actions/thread-supervisors.ts:84` |
@@ -456,7 +456,7 @@ export function startMessageReactions({ onError, graceMs = MESSAGE_GRACE_MS }: M
 export function startThreadSupervisors({ wake, onError }: ThreadSupervisorsOptions): { stop(): Promise<void> }
 ```
 
-**`supervisorBrainstormTool`** · `packages/agent-factory/src/actions/brainstorm-session.ts:98-101` · function · ×1 files · ×1 uses
+**`supervisorBrainstormTool`** · `packages/agent-factory/src/actions/brainstorm-session.ts:106-109` · function · ×1 files · ×1 uses
 
 ```ts
 export function supervisorBrainstormTool({ repo }: Brainstorm, origin: string): BrainstormTool

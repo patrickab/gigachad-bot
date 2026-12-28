@@ -2,6 +2,22 @@
 
 # 2026-12-28
 
+## fix(factory): let a plan belong to the session that recorded it
+
+*Interactive session*
+
+- A factory plan now belongs to the chat that wrote it, even if you approve it in another one: its agents, notices and questions all show up there
+- When you approve another chat's plan, the approving chat is told who supervises it
+- If the chat that wrote a plan was deleted, the chat that approves or changes the plan takes it over
+
+<details><summary>What changed</summary>
+
+- The first session on the plan record decides the owner for every way a plan starts, including automatic ones
+- Waves the factory starts itself to repair a conflict or a failed landing report to the plan's owner too
+- Waves that are already running keep their owner; an unreachable engine never moves a plan
+
+</details>
+
 ## feat(eval): reviews and their translations are recorded so that their quality can be judged later
 
 *Brainstorm plan review-records*

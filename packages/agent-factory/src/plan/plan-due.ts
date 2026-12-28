@@ -37,7 +37,7 @@ import { goalsGoneFromPlan } from "../wave/wave-queue.ts";
 import { waveFinal, type FoldedWave } from "../wave/wave-record.ts";
 import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave } from "../wave/wave-store.ts";
 import { architectJob, cutOffTurns } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, sessionsOf, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, lookBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { hasDeclarableGoal, planStandings, planStoreWaves, standingLandingFailure, type PlanStanding } from "./plan-standing.ts";
 import { readPlanState } from "./plan-state.ts";
@@ -104,7 +104,7 @@ async function startDuePlansHere(brainstormRepo: string, { env }: DueContext): P
     }
     const planName = String(plan.record.plan_name);
     try {
-      const { declared } = await startApprovedPlan(brainstormRepo, planName, { origin: sessionsOf(plan.record)[0], env });
+      const { declared } = await startApprovedPlan(brainstormRepo, planName, { env });
       due.push({ plan: planName, declared, error: null });
     } catch (error) {
       due.push({ plan: planName, declared: [], error: errorText(error) });

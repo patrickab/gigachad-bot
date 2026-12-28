@@ -50,6 +50,7 @@ Facts:
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](../agents/thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](../agents/tool-server-runner.ts.md)
 - [`packages/agent-factory/src/cli.ts`](../cli.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/scenarios/scenario-kit.ts`](../scenarios/scenario-kit.ts.md)
 - [`packages/agent-factory/src/task/core-test-kit.ts`](../task/core-test-kit.ts.md)
@@ -67,7 +68,7 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`closeEngine`](#interface-closeEngine) | function | ×7 | ×8 | Ends this process's connection, if it made one; the engine service and its threads stay. | `packages/agent-factory/src/base/engine.ts:73-78` |
 | [`agentEngine`](#interface-agentEngine) | function | ×5 | ×7 | The engine an agent runs on. | `packages/agent-factory/src/base/engine.ts:38-48` |
-| [`connectEngine`](#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
+| [`connectEngine`](#interface-connectEngine) | function | ×4 | ×4 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`viewEngine`](#interface-viewEngine) | function | ×2 | ×2 | The engine for a view, which neither logs nor waits on a start that failed moments ago. | `packages/agent-factory/src/base/engine.ts:67-70` |
 
 <a id="interface-closeEngine"></a>
@@ -92,7 +93,7 @@ The engine an agent runs on.
 
 <a id="interface-connectEngine"></a>
 
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×3 files · ×3 uses
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×4 files · ×4 uses
 
 ```ts
 export function connectEngine(log: (line: string) => void): Promise<Engine | null>

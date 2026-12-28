@@ -250,6 +250,27 @@ describe("plans.finish on a landing stop", () => {
 
   const configOf = (mergeBatch: number, protectedGlob = "unused.txt") => `gates: []\nmerge_batch: ${mergeBatch}\nprotected: [${protectedGlob}]\n`;
 
+  test.each([
+    { stop: "a sync's conflict", isUncommitted: false, declare: (plan: PlanState) => syncMovedTarget(plan.repo, plan.target) },
+    { stop: "a landing's conflict", isUncommitted: false, declare: finish },
+    { stop: "uncommitted changes that do not apply at a landing", isUncommitted: true, declare: finish },
+  ])("the fix wave of $stop reports to the plan's supervisor, not to the session its store was started for", async ({ isUncommitted, declare }) => {
+    const { plan, planId } = await approvedPlanStore(await registeredRepo());
+    const { logs } = await openBrainstorm(plan.repo);
+    await logs.plan.edit(planId, { sessions: ["supervisor", "author"] }, "factory", (await logs.plan.get(planId))!.seq);
+    if (isUncommitted) {
+      commit(plan.worktree, "planned.txt", "planned\n");
+      await endedWave(plan, "w1", "merged");
+      writeFileSync(join(plan.worktree, "a.txt"), "uncommitted\n");
+    } else {
+      commit(plan.worktree, "a.txt", "planned\n");
+      await endedWave(plan, "w1", "merged");
+    }
+    commit(plan.repo, "a.txt", "landed\n");
+    await declare(plan);
+    expect((await fixWavesOf(plan)).map(({ fold }) => fold.origin)).toEqual(["supervisor"]);
+  });
+
   test("a target conflicting in factory.yaml too declares the fix wave on the plan's factory.yaml whole, its request naming every version", async () => {
     const plan = await conflictingPlan();
     const mergeBase = headOf(plan, `${plan.branch}^`);

@@ -6,6 +6,8 @@
  * (`purgePlan`).
  * What refuses a start is `plan-startable.ts`. No plan waits for another; its waves wait for the upstreams of their goals
  * (`wave-links.ts`), of any plan.
+ * - A plan belongs to the session its record names first, whoever approves it: its store, architect and new waves report
+ *   there (`settleOwner`)
  * - Links between plans written before links named goals become links of goals before any start (`plan-links.ts`)
  * - A plan starts by naming its stores in its record (`claimPlanStart`), under the lock that writes of approvals and names
  *   take, before anything of the start exists: a call that finds a claimed store, a wave's central branch or its runner
@@ -36,9 +38,11 @@
  */
 import { readFile } from "node:fs/promises";
 import { basename, join } from "node:path";
+import { EngineError, type SessionId } from "harness-bridge";
 import type { Item } from "memory-store";
 import { noteStates } from "memory-store/repo-map";
 import { card } from "../base/card.ts";
+import { connectEngine } from "../base/engine.ts";
 import { git, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { runCommand } from "../base/run.ts";
@@ -60,9 +64,11 @@ import type { WaveUpstream } from "../wave/wave-links.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { goalLinksOf } from "../wave-graph/goal-links.ts";
 import { upstreamText } from "../wave-graph/upstreams.ts";
+import { readSupervisorBinding } from "../agents/tool-server.ts";
 import { architectContracts, architectPending, startArchitect } from "./architect.ts";
 import { findBrainstorm, lookBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { tellDroppedPlanLinks, turnPlanLinks } from "./plan-links.ts";
+import { supervisorOf } from "./plan-supervisors.ts";
 import { planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
 import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
@@ -457,6 +463,48 @@ export async function startApprovedPlan(brainstormRepo: string, planName: string
   return startInRelease(await currentFactoryRoot(), "plans.start", params, context, () => startPlanHere(brainstormRepo, planName, context));
 }
 
+/** What the engine says of `session`; `unknown` when it cannot tell, which moves no plan. */
+async function sessionState(session: string): Promise<"exists" | "gone" | "unknown"> {
+  const engine = await connectEngine(() => {});
+  if (engine === null) return "unknown";
+  // The engine knows a moved thread only by the id its binding names
+  const engineSession = (await readSupervisorBinding(session))?.engineSession ?? session;
+  try {
+    await engine.getSession(engineSession as SessionId);
+    return "exists";
+  } catch (error) {
+    return error instanceof EngineError && error.code === "not_found" ? "gone" : "unknown";
+  }
+}
+
+/** Names `session` first in the record of the plan `planId`, which makes it the plan's supervisor. */
+function handOver(brainstorm: Brainstorm, planId: string, session: string): Promise<void> {
+  return withPlanRecordsLock(brainstorm.repo, async () => {
+    const plan = (await brainstorm.logs.plan.get(planId))!;
+    const others = sessionsOf(plan).filter((other) => other !== session);
+    await brainstorm.logs.plan.edit(planId, { sessions: [session, ...others] }, "factory", plan.seq, "the session it belonged to is gone");
+  });
+}
+
+/**
+ * The session the plan's new waves report to: its supervisor, also when an older start gave its store another one.
+ * `caller` takes the plan over once the supervisor is gone; an automatic start may name a gone session itself, or none.
+ */
+async function settleOwner(brainstorm: Brainstorm, { plan }: ApprovedPlan, caller: string | undefined): Promise<string | undefined> {
+  const supervisor = supervisorOf(plan) ?? (await storedOrigin(plan));
+  if (supervisor === undefined || caller === undefined) return supervisor ?? caller;
+  const isOrphaned = supervisor !== caller && (await sessionState(supervisor)) === "gone";
+  if (!isOrphaned || (await sessionState(caller)) !== "exists") return supervisor;
+  await handOver(brainstorm, plan.id, caller);
+  return caller;
+}
+
+/** The session the plan's stores were started for, the only trace of one in a plan whose record names no session. */
+async function storedOrigin(plan: Item): Promise<string | undefined> {
+  const stores = await Promise.all((plan.factory_plans as string[]).map(readPlanState));
+  return stores.find((store) => store?.origin)?.origin ?? undefined;
+}
+
 /** `startApprovedPlan` in this process's release. */
 async function startPlanHere(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart> {
   const lock = join(factoryHome(), "locks", `approval-${basename(brainstormRepo)}-${planName}`);
@@ -465,11 +513,12 @@ async function startPlanHere(brainstormRepo: string, planName: string, context: 
     if (brainstorm === null) return { declared: [], updated: [], waiting: [] };
     const approved = await claimPlanStart(brainstorm, planName);
     if (approved === null) return { declared: [], updated: [], waiting: [] };
-    await createMissingStores(approved, planName, context.origin);
+    const origin = await settleOwner(brainstorm, approved, context.origin);
+    await createMissingStores(approved, planName, origin);
     await pokeUntouchedWaves(planName, approved.specifications, context.env);
-    const architected = await architectedStores(planName, approved.specifications, context.origin);
+    const architected = await architectedStores(planName, approved.specifications, origin);
     const upstreams = await specificationUpstreams(planName, approved);
-    const declared = await declareWaves(brainstorm, planName, approved, upstreams, architected, context);
+    const declared = await declareWaves(brainstorm, planName, approved, upstreams, architected, { ...context, origin });
     const waves = await specificationWaves(planName, approved.specifications);
     const updated = await updateSpecificationGoals(approved, upstreams, waves, context);
     const waiting = approved.specifications.filter((specification) => !waves.has(specification.id));

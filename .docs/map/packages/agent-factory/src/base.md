@@ -182,6 +182,7 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`agentValue`](base/agent-values.ts.md#interface-agentValue) | function | ×4 | ×26 |  | `packages/agent-factory/src/base/agent-values.ts:85-89` |
 | [`appendToolFailure`](base/run-facts.ts.md#interface-appendToolFailure) | function | ×4 | ×4 |  | `packages/agent-factory/src/base/run-facts.ts:200-204` |
 | [`cacheHitRate`](base/util.ts.md#interface-cacheHitRate) | function | ×4 | ×4 | Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens. | `packages/agent-factory/src/base/util.ts:180-184` |
+| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×4 | ×4 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`git`](base/base-test-kit.ts.md#interface-git) | function | ×4 | ×33 |  | `packages/agent-factory/src/base/base-test-kit.ts:93-95` |
 | [`isCommitPresent`](base/git.ts.md#interface-isCommitPresent) | function | ×4 | ×6 | Whether the repository still has `commit`, a hash or a ref. | `packages/agent-factory/src/base/git.ts:303-305` |
 | [`jsonLines`](base/util.ts.md#interface-jsonLines) | re-export | ×4 | ×6 |  | `packages/agent-factory/src/base/util.ts:16` |
@@ -204,7 +205,6 @@ Long work runs in a runner, a background process that outlives its caller: the s
 | [`agentConfig`](base/settings.ts.md#interface-agentConfig) | function | ×3 | ×3 | The shipped `agents` with each key the machine file sets replaced; `~/` expanded in every path. | `packages/agent-factory/src/base/settings.ts:149-155` |
 | [`assertCheckoutReady`](base/git.ts.md#interface-assertCheckoutReady) | function | ×3 | ×4 | Throws unless `root` is on `branch` with no merge, cherry-pick, revert or rebase in progress. | `packages/agent-factory/src/base/git.ts:384-390` |
 | [`conflictMarkerFiles`](base/git.ts.md#interface-conflictMarkerFiles) | function | ×3 | ×4 | The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a… | `packages/agent-factory/src/base/git.ts:459-470` |
-| [`connectEngine`](base/engine.ts.md#interface-connectEngine) | function | ×3 | ×3 | The engine of this process; null when it cannot be reached. | `packages/agent-factory/src/base/engine.ts:51-64` |
 | [`decisionAsk`](base/decision-ask.ts.md#interface-decisionAsk) | function | ×3 | ×3 | The structured ask in `params`, or null for a free-text ask; throws naming the first broken rule. | `packages/agent-factory/src/base/decision-ask.ts:33-50` |
 | [`hookTimeoutMs`](base/config.ts.md#interface-hookTimeoutMs) | function | ×3 | ×5 | The limit of one hook run (`after_create`, `after_merge`): 10 min, `FACTORY_HOOK_TIMEOUT_MS` in tests. | `packages/agent-factory/src/base/config.ts:100-102` |
 | [`initDraft`](base/draft.ts.md#interface-initDraft) | function | ×3 | ×3 | `source` is the script the gates come from, empty when the template is left as it is. | `packages/agent-factory/src/base/draft.ts:12-19` |
@@ -982,6 +982,14 @@ export function cacheHitRate(usage: Usage | null): number | null
 
 Cache reads over all input tokens (input + cacheRead + cacheWrite), 0..1; null without input tokens.
 
+**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×4 files · ×4 uses
+
+```ts
+export function connectEngine(log: (line: string) => void): Promise<Engine | null>
+```
+
+The engine of this process; null when it cannot be reached.
+
 **`git`** · `packages/agent-factory/src/base/base-test-kit.ts:93-95` · function · ×4 files · ×33 uses
 
 ```ts
@@ -1135,14 +1143,6 @@ export async function conflictMarkerFiles(exec: Exec, root: string, base: string
 
 The files of `base..head` whose added lines hold a merge's conflict markers, sorted: `git diff --check` reports a
 marker line and the file at `head` opens a conflict (`<<<<<<<`). A lone `=======` (a setext heading) is no conflict.
-
-**`connectEngine`** · `packages/agent-factory/src/base/engine.ts:51-64` · function · ×3 files · ×3 uses
-
-```ts
-export function connectEngine(log: (line: string) => void): Promise<Engine | null>
-```
-
-The engine of this process; null when it cannot be reached.
 
 **`decisionAsk`** · `packages/agent-factory/src/base/decision-ask.ts:33-50` · function · ×3 files · ×3 uses
 

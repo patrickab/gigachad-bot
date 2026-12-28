@@ -4,6 +4,7 @@
  * its upstream, again after a refused push, and both are named in the dependent's goal; a later wave of that store gets the
  * store's dependencies.
  * Its start: a wave for every goal at once, once whatever calls race, and completed after it was cut off.
+ * Whose it is: the session that recorded it, the approving one once that is gone.
  * What a started plan refuses: its deletion while it is built, moving a specification that has a wave, and edits of one
  * whose wave takes no new goal, except of its links until the plan landed.
  * Uses the wave fixture (`wave-test-kit.ts`) for a home with a faked `pi`.
@@ -11,6 +12,8 @@
 import { afterEach, beforeEach, expect, mock, spyOn } from "bun:test";
 import { existsSync, mkdirSync, renameSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
+import { EngineError, type Engine } from "harness-bridge";
+import * as engineModule from "../base/engine.ts";
 import { memoryStoreRoot } from "../base/store.ts";
 import { machineName, readRunFacts, recordRunFact } from "../base/run-facts.ts";
 import { loadDefaults } from "../base/settings.ts";
@@ -22,9 +25,12 @@ import * as waveStore from "../wave/wave-store.ts";
 import { waveUpstreams } from "../wave/wave-links.ts";
 import { appendWaveEvent, createWave, listWaves, waveLogPath } from "../wave/wave-store.ts";
 import { beforePlanRecordsLock, caseDir, commit, declaration, editGoal, useWaveFixture } from "../wave/wave-test-kit.ts";
+import * as toolServerModule from "../agents/tool-server.ts";
 import { openBrainstorm, type Brainstorm } from "./brainstorm.ts";
 import { performUserCall, startApprovedPlan } from "./plan-approval.ts";
 import { appendPlanEvent, readPlanState } from "./plan-state.ts";
+import * as architectModule from "./architect.ts";
+import { supervisorOf } from "./plan-supervisors.ts";
 import { createPlanStore, specificationMarkdown, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const test = useWaveFixture();
@@ -501,4 +507,143 @@ test("approving a plan records one spec_inputs fact per plan store, with its spe
       ],
     },
   ]);
+}, 30_000);
+
+/** An approved plan `p` with an architect as `architect` says, recorded by the session `author`. */
+async function authoredPlan(name: string, author: string, architect: "yes" | "no" = "no"): Promise<{ repo: string; brainstorm: Brainstorm; store: string }> {
+  const { repo } = await plannedRepo(name);
+  const brainstorm = await openBrainstorm(repo, author);
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: a", requirements: ["REQ a"] }, "user");
+  await brainstorm.logs.plan.add({ plan_name: "p", approved: "yes", architect }, "user");
+  return { repo, brainstorm, store: `${basename(repo)}/p` };
+}
+
+/** An engine that knows every session but those in `gone`. */
+function engineWithout(...gone: string[]): void {
+  const getSession = async (id: string) => {
+    if (gone.includes(id)) throw new EngineError("not_found", `no session ${id}`);
+    return { id };
+  };
+  spyOn(engineModule, "connectEngine").mockResolvedValue({ getSession } as unknown as Engine);
+}
+
+const originsOf = async (repo: string, store: string) => [(await readPlanState(store))?.origin, ...(await listWaves({ repo })).map(({ fold }) => fold.origin)];
+
+test("a plan another session approves belongs to the session that recorded it", async () => {
+  const { repo, store } = await authoredPlan("authored", "author");
+  engineWithout();
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  expect(await originsOf(repo, store)).toEqual(["author", "author"]);
+}, 30_000);
+
+test("the architect of a plan another session approves reports to the session that recorded it", async () => {
+  const { repo, store } = await authoredPlan("authored-architect", "author", "yes");
+  engineWithout();
+  const start = spyOn(architectModule, "startArchitect").mockResolvedValue(true);
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  expect(start.mock.calls).toEqual([[store, "author"]]);
+}, 30_000);
+
+test("a plan whose author's session is gone belongs to the approving session, for its notices and its questions alike", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("orphaned", "author");
+  engineWithout("author");
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  expect(await originsOf(repo, store)).toEqual(["approver", "approver"]);
+  const [plan] = await brainstorm.logs.plan.state();
+  expect(supervisorOf(plan)).toBe("approver");
+}, 30_000);
+
+test("new waves follow the plan record, whose first session also gets the questions, not the session of the store", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("running", "author");
+  engineWithout();
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  const [plan] = await brainstorm.logs.plan.state();
+  await brainstorm.logs.plan.edit(plan.id, { sessions: ["another", "author"] }, "factory", plan.seq);
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  const [, ...waveOrigins] = await originsOf(repo, store);
+  expect(waveOrigins.sort()).toEqual(["another", "author"]);
+}, 30_000);
+
+test("an engine that fails after a takeover gives no new wave back to the deleted session", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("taken-over-outage", "author");
+  engineWithout();
+  await startApprovedPlan(repo, "p", { origin: "author" });
+  const [plan] = await brainstorm.logs.plan.state();
+  await brainstorm.logs.plan.edit(plan.id, { sessions: ["approver", "author"] }, "factory", plan.seq);
+  spyOn(engineModule, "connectEngine").mockResolvedValue(null);
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+  await startApprovedPlan(repo, "p", { origin: "author" });
+  const [, ...waveOrigins] = await originsOf(repo, store);
+  expect(waveOrigins.sort()).toEqual(["approver", "author"]);
+}, 30_000);
+
+test("a start for an earlier owner that is gone too leaves the plan with its last one", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("two-takeovers", "last");
+  const [plan] = await brainstorm.logs.plan.state();
+  await brainstorm.logs.plan.edit(plan.id, { sessions: ["last", "second", "first"] }, "factory", plan.seq);
+  engineWithout("last", "second", "first");
+  await startApprovedPlan(repo, "p", { origin: "second" });
+  expect(await originsOf(repo, store)).toEqual(["last", "last"]);
+  const [settled] = await brainstorm.logs.plan.state();
+  expect(supervisorOf(settled)).toBe("last");
+}, 30_000);
+
+test("a caller the engine cannot tell about takes no plan over", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("unknown-caller", "author");
+  const getSession = (id: string) => Promise.reject(new EngineError(id === "author" ? "not_found" : "unavailable", "no answer"));
+  spyOn(engineModule, "connectEngine").mockResolvedValue({ getSession } as unknown as Engine);
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  expect(await originsOf(repo, store)).toEqual(["author", "author"]);
+  const [plan] = await brainstorm.logs.plan.state();
+  expect(plan!.sessions).toEqual(["author"]);
+}, 30_000);
+
+test("a moved thread, known to the engine by another id, keeps its plan", async () => {
+  const { repo, store } = await authoredPlan("moved", "author");
+  engineWithout("author");
+  spyOn(toolServerModule, "readSupervisorBinding").mockImplementation(async (session) =>
+    session === "author" ? { session, engineSession: "moved-author", workspace: repo, boundAt: 0 } : null,
+  );
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  expect(await originsOf(repo, store)).toEqual(["author", "author"]);
+}, 30_000);
+
+const failingEngine = { getSession: () => Promise.reject(new EngineError("unavailable", "no answer")) } as unknown as Engine;
+
+for (const [name, engine] of [["unreachable", null], ["failing", failingEngine]] as const) {
+  test(`an engine that is ${name} takes no plan from its author`, async () => {
+    const { repo, store } = await authoredPlan(`engine-${name}`, "author");
+    spyOn(engineModule, "connectEngine").mockResolvedValue(engine);
+    await startApprovedPlan(repo, "p", { origin: "approver" });
+    expect(await originsOf(repo, store)).toEqual(["author", "author"]);
+  }, 30_000);
+}
+
+for (const [name, origin] of [["for the deleted session", "author"], ["for no session", undefined]] as const) {
+  test(`an automatic start ${name} gives new waves to the session that took the plan over`, async () => {
+    const { repo, brainstorm, store } = await authoredPlan(`taken-over-${origin}`, "author");
+    engineWithout();
+    await startApprovedPlan(repo, "p", { origin: "author" });
+    const [plan] = await brainstorm.logs.plan.state();
+    await brainstorm.logs.plan.edit(plan.id, { sessions: ["approver", "author"] }, "factory", plan.seq);
+    engineWithout("author");
+    await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+    await startApprovedPlan(repo, "p", { origin });
+    const [, ...waveOrigins] = await originsOf(repo, store);
+    expect(waveOrigins.sort()).toEqual(["approver", "author"]);
+  }, 30_000);
+}
+
+test("a goal added after the plan's session was deleted reports to the session that added it", async () => {
+  const { repo, brainstorm, store } = await authoredPlan("orphaned-later", "author");
+  engineWithout();
+  await startApprovedPlan(repo, "p", { origin: "author" });
+  engineWithout("author");
+  await brainstorm.logs.specification.add({ plan_name: "p", title: "feat: b", requirements: ["REQ b"] }, "user");
+  await startApprovedPlan(repo, "p", { origin: "approver" });
+  const [, ...waveOrigins] = await originsOf(repo, store);
+  expect(waveOrigins.sort()).toEqual(["approver", "author"]);
+  const [plan] = await brainstorm.logs.plan.state();
+  expect(supervisorOf(plan)).toBe("approver");
 }, 30_000);

@@ -230,7 +230,7 @@ Facts:
 | [`WaveStage`](#interface-WaveStage) | type | ×20 | ×43 |  | `packages/agent-factory/src/answers.ts:435` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×17 | ×29 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
 | [`Usage`](#interface-Usage) | type | ×17 | ×52 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
-| [`PlanState`](#interface-PlanState) | interface | ×16 | ×70 |  | `packages/agent-factory/src/answers.ts:622-642` |
+| [`PlanState`](#interface-PlanState) | interface | ×16 | ×71 |  | `packages/agent-factory/src/answers.ts:622-642` |
 | [`AgentType`](#interface-AgentType) | type | ×15 | ×39 |  | `packages/agent-factory/src/answers.ts:726` |
 | [`AgentCaller`](#interface-AgentCaller) | type | ×11 | ×26 | Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner,… | `packages/agent-factory/src/answers.ts:261` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×11 | ×16 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:202` |
@@ -533,7 +533,7 @@ Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
 <a id="interface-PlanState"></a>
 
-**`PlanState`** · `packages/agent-factory/src/answers.ts:622-642` · interface · ×16 files · ×70 uses
+**`PlanState`** · `packages/agent-factory/src/answers.ts:622-642` · interface · ×16 files · ×71 uses
 
 ```ts
 export interface PlanState

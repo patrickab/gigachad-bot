@@ -26,24 +26,37 @@ Which session supervises a plan, a wave or a private message pool, which plans a
 
 ## Imported by
 
+- [`packages/agent-factory/src/actions/brainstorm-session.ts`](../actions/brainstorm-session.ts.md)
 - [`packages/agent-factory/src/notify/older-plan-messages.ts`](../notify/older-plan-messages.ts.md)
 - [`packages/agent-factory/src/notify/planner-report.ts`](../notify/planner-report.ts.md)
 - [`packages/agent-factory/src/plan/coder-kind.ts`](coder-kind.ts.md)
 - [`packages/agent-factory/src/plan/message-kinds.ts`](message-kinds.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](plan-approval.ts.md)
+- [`packages/agent-factory/src/plan/plan-fix-waves.ts`](plan-fix-waves.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`supervisorOf`](#interface-supervisorOf) | constant | ×5 | ×6 | The session that supervises the plan: the one the factory starts it as. | `packages/agent-factory/src/plan/plan-supervisors.ts:94` |
 | [`livePlans`](#interface-livePlans) | function | ×3 | ×5 | Those of `plans`, records of `brainstorm`, that are neither landed nor cancelled, in the given order. | `packages/agent-factory/src/plan/plan-supervisors.ts:103-116` |
 | [`supervisorIn`](#interface-supervisorIn) | function | ×3 | ×3 | The session that supervises in the private pool `pool` now, null when nobody does. Rejects when it cannot be found out. | `packages/agent-factory/src/plan/plan-supervisors.ts:85-91` |
-| [`supervisorOf`](#interface-supervisorOf) | constant | ×3 | ×4 | The session that supervises the plan: the one the factory starts it as. | `packages/agent-factory/src/plan/plan-supervisors.ts:94` |
+| [`waveSupervisorLookup`](#interface-waveSupervisorLookup) | function | ×3 | ×3 | Answers which session supervises a wave, null for none; one lookup reads each plan once. | `packages/agent-factory/src/plan/plan-supervisors.ts:125-145` |
 | [`seatHolder`](#interface-seatHolder) | function | ×2 | ×4 |  | `packages/agent-factory/src/plan/plan-supervisors.ts:56-82` |
 | [`unlessRemoved`](#interface-unlessRemoved) | function | ×2 | ×4 | What `read` answers, null when what it names was removed. | `packages/agent-factory/src/plan/plan-supervisors.ts:41-48` |
-| [`waveSupervisorLookup`](#interface-waveSupervisorLookup) | function | ×2 | ×2 | Answers which session supervises a wave, null for none; one lookup reads each plan once. | `packages/agent-factory/src/plan/plan-supervisors.ts:125-145` |
 | [`planOfStore`](#interface-planOfStore) | function | ×1 | ×2 | The record of the plan that claims `store`, else the first one of its name: names are not unique. | `packages/agent-factory/src/plan/plan-supervisors.ts:119-122` |
 | [`supervisedPlans`](#interface-supervisedPlans) | function | ×1 | ×1 | The plan records `session` supervises, in the order they were added. | `packages/agent-factory/src/plan/plan-supervisors.ts:97-100` |
 | [`SeatHolder`](#interface-SeatHolder) | type | ×0 | ×0 | What a session is for the pools; null: an agent without a seat. | `packages/agent-factory/src/plan/plan-supervisors.ts:33-38` |
+
+<a id="interface-supervisorOf"></a>
+
+**`supervisorOf`** · `packages/agent-factory/src/plan/plan-supervisors.ts:94` · constant · ×5 files · ×6 uses
+
+```ts
+export const supervisorOf
+```
+
+The session that supervises the plan: the one the factory starts it as.
 
 <a id="interface-livePlans"></a>
 
@@ -65,15 +78,15 @@ export async function supervisorIn(pool: string): Promise<string | null>
 
 The session that supervises in the private pool `pool` now, null when nobody does. Rejects when it cannot be found out.
 
-<a id="interface-supervisorOf"></a>
+<a id="interface-waveSupervisorLookup"></a>
 
-**`supervisorOf`** · `packages/agent-factory/src/plan/plan-supervisors.ts:94` · constant · ×3 files · ×4 uses
+**`waveSupervisorLookup`** · `packages/agent-factory/src/plan/plan-supervisors.ts:125-145` · function · ×3 files · ×3 uses
 
 ```ts
-export const supervisorOf
+export function waveSupervisorLookup(): (wave: Pick<WaveFold, "plan" | "origin">) => Promise<string | null>
 ```
 
-The session that supervises the plan: the one the factory starts it as.
+Answers which session supervises a wave, null for none; one lookup reads each plan once.
 
 <a id="interface-seatHolder"></a>
 
@@ -92,16 +105,6 @@ export async function unlessRemoved<T>(read: Promise<T>): Promise<T | null>
 ```
 
 What `read` answers, null when what it names was removed.
-
-<a id="interface-waveSupervisorLookup"></a>
-
-**`waveSupervisorLookup`** · `packages/agent-factory/src/plan/plan-supervisors.ts:125-145` · function · ×2 files · ×2 uses
-
-```ts
-export function waveSupervisorLookup(): (wave: Pick<WaveFold, "plan" | "origin">) => Promise<string | null>
-```
-
-Answers which session supervises a wave, null for none; one lookup reads each plan once.
 
 <a id="interface-planOfStore"></a>
 

@@ -71,7 +71,7 @@ Facts:
 | [`holdingDeclaration`](#interface-holdingDeclaration) | function | ×2 | ×5 | The upstreams of a goal that keep its wave from being declared: the commits it takes from other repositories are fixed… | `packages/agent-factory/src/plan/plan-startable.ts:109-111` |
 | [`requireStartable`](#interface-requireStartable) | function | ×2 | ×2 | Throws unless the approved plan may start: every refusal is checked before anything is created. | `packages/agent-factory/src/plan/plan-startable.ts:179-200` |
 | [`storeTarget`](#interface-storeTarget) | function | ×2 | ×3 | The branch the plan's store in `repo` starts from and lands on: in the brainstorm's repository the plan's stored… | `packages/agent-factory/src/plan/plan-startable.ts:166-170` |
-| [`ApprovedPlan`](#interface-ApprovedPlan) | type | ×1 | ×7 | `goalTitles`, `goalLinks`: of every live specification, also of other plans, by id. | `packages/agent-factory/src/plan/plan-startable.ts:38` |
+| [`ApprovedPlan`](#interface-ApprovedPlan) | type | ×1 | ×8 | `goalTitles`, `goalLinks`: of every live specification, also of other plans, by id. | `packages/agent-factory/src/plan/plan-startable.ts:38` |
 | [`ApprovedSpecification`](#interface-ApprovedSpecification) | type | ×1 | ×13 | One specification as approval sees it: its links, those of them inside its plan (`buildsOn`) and the supervisor's… | `packages/agent-factory/src/plan/plan-startable.ts:36` |
 | [`dependenciesByHand`](#interface-dependenciesByHand) | function | ×1 | ×1 | `waveDependencies` of a wave `waves.start` declares by hand for the goals `goalIds`; refused while an upstream in… | `packages/agent-factory/src/plan/plan-startable.ts:146-157` |
 | [`elsewhereWithWave`](#interface-elsewhereWithWave) | function | ×1 | ×1 | The upstreams in other repositories that have a wave, with that wave. | `packages/agent-factory/src/plan/plan-startable.ts:114-116` |
@@ -153,7 +153,7 @@ target; without one, and in any other repository, the branch checked out.
 
 <a id="interface-ApprovedPlan"></a>
 
-**`ApprovedPlan`** · `packages/agent-factory/src/plan/plan-startable.ts:38` · type · ×1 files · ×7 uses
+**`ApprovedPlan`** · `packages/agent-factory/src/plan/plan-startable.ts:38` · type · ×1 files · ×8 uses
 
 ```ts
 export type ApprovedPlan

@@ -235,10 +235,9 @@ function moveFaults(moves: readonly Move[], { graph, openGoals }: PlansBefore): 
 async function startPlansOfMovedGoals(brainstorm: Brainstorm, { changes }: GraphBatch, { before }: WrittenBatch, context: { env?: RunnerEnv; origin?: string }): Promise<string[]> {
   const targetIds = new Set(movesOf(changes).map((move) => move.plan));
   const notes: string[] = [];
-  for (const { id, name } of before.graph.plans.filter((plan) => plan.approved && targetIds.has(plan.id))) {
-    const owner = sessionsOf(before.planRecords.find((record) => record.id === id))[0];
+  for (const { name } of before.graph.plans.filter((plan) => plan.approved && targetIds.has(plan.id))) {
     try {
-      await startApprovedPlan(brainstorm.repo, name, { env: context.env, origin: owner ?? context.origin });
+      await startApprovedPlan(brainstorm.repo, name, context);
     } catch (error) {
       notes.push(`The goals were moved, but the plan ${name} did not start: ${errorText(error)}`);
     }

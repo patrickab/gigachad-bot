@@ -74,6 +74,7 @@ Facts:
 - [`packages/agent-factory/src/agents/thread-transcript.ts`](thread-transcript.ts.md)
 - [`packages/agent-factory/src/agents/tool-server-runner.ts`](tool-server-runner.ts.md)
 - [`packages/agent-factory/src/pi/supervisor-session.ts`](../pi/supervisor-session.ts.md)
+- [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/plan/plan-supervisors.ts`](../plan/plan-supervisors.ts.md)
 - [`packages/agent-factory/src/plan/planner.ts`](../plan/planner.ts.md)
 - [`packages/agent-factory/src/plan/report-finding.ts`](../plan/report-finding.ts.md)
@@ -88,8 +89,8 @@ Facts:
 | --- | --- | --- | --- | --- | --- |
 | [`readThreadRecord`](#interface-readThreadRecord) | function | ×9 | ×11 | The thread record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:160-162` |
 | [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×6 | ×9 |  | `packages/agent-factory/src/agents/tool-server.ts:48` |
+| [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×5 | ×8 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`ThreadRecord`](#interface-ThreadRecord) | type | ×4 | ×11 | The assignment file shape (`base/agent-values.ts`) plus the thread's workspace as given (a symlink is not resolved).… | `packages/agent-factory/src/agents/tool-server.ts:99-109` |
-| [`readSupervisorBinding`](#interface-readSupervisorBinding) | function | ×4 | ×7 | The supervisor binding of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:170-172` |
 | [`toolServerPaths`](#interface-toolServerPaths) | function | ×4 | ×4 | The tool server's files: control socket, kit state, kept port, message store, pid lock and log. | `packages/agent-factory/src/agents/tool-server.ts:115-128` |
 | [`readDeliveryRecord`](#interface-readDeliveryRecord) | function | ×3 | ×3 | The delivery record of the engine session; null when it has none. | `packages/agent-factory/src/agents/tool-server.ts:175-177` |
 | [`threadContract`](#interface-threadContract) | function | ×3 | ×4 | The contract `name` as the thread of `record` was started with it; undefined when it has no such tool. | `packages/agent-factory/src/agents/tool-server.ts:165-167` |
@@ -137,6 +138,16 @@ The thread record of the engine session; null when it has none.
 export const TOOL_SERVER_NAME
 ```
 
+<a id="interface-readSupervisorBinding"></a>
+
+**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:170-172` · function · ×5 files · ×8 uses
+
+```ts
+export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
+```
+
+The supervisor binding of the engine session; null when it has none.
+
 <a id="interface-ThreadRecord"></a>
 
 **`ThreadRecord`** · `packages/agent-factory/src/agents/tool-server.ts:99-109` · type · ×4 files · ×11 uses
@@ -151,16 +162,6 @@ Absent on a thread of an older release:
 - `findingCategories`: what the agent may report a finding as
 - `session`: the factory session the thread belongs to, where its opened turn is found (`hand-over.ts`)
 - `contracts`: the hand-over contracts the thread was started with, as they were then
-
-<a id="interface-readSupervisorBinding"></a>
-
-**`readSupervisorBinding`** · `packages/agent-factory/src/agents/tool-server.ts:170-172` · function · ×4 files · ×7 uses
-
-```ts
-export function readSupervisorBinding(session: string): Promise<SupervisorBinding | null>
-```
-
-The supervisor binding of the engine session; null when it has none.
 
 <a id="interface-toolServerPaths"></a>
 
