@@ -13,6 +13,7 @@ Invariants:
 
 Facts:
 - The notice callback returns nothing, so the stream adds no rest of its own
+- A read that several views share belongs in `useFactoryRead`, not here
 
 ## Directory
 

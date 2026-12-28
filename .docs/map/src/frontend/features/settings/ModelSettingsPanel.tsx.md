@@ -14,9 +14,10 @@ Provides:
 - After a sign-in or sign-out the Pi catalog is read past the server's cache
 
 Invariants:
-- All Pi picks share one provider row, found by its fixed label; the backend routes that row's prefix to genai-host's gateway
+- All Pi picks share one provider row, found by its source, else by the label "Pi"; the backend routes that row's prefix to genai-host's gateway
 - Rows are keyed and patched by their exact label: the add form refuses a label that differs from an existing one only in case, the backend and the Pi row do not check that
 - A login belongs to a catalog provider when its id is `provider:` plus the provider's id
+- A newly created Pi row's label must equal `PROVIDER_LABEL` of `src/lib/model_access/pi_models.py`, by which the backend's provider store keys that row
 
 Facts:
 - The Pi section, sign-ins included, is hidden when genai-host is not installed or the catalog could not be read; installed but unreachable shows a start hint instead

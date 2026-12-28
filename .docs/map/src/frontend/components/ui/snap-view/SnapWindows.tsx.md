@@ -10,7 +10,7 @@ Provides:
 - Windows that dock as a tab, in the side panel or in the sidebar when dropped on an edge
 
 Facts:
-- Starting a drag first stops one whose release never arrived
+- Starting a drag first ends one still running, e.g. when a second finger takes over
 - Windows are drawn in a fixed order and stacked by level, since moving a window's element would end its drag and focus
 
 ## Directory

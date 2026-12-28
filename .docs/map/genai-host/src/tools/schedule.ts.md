@@ -1,6 +1,19 @@
 # `genai-host/src/tools/schedule.ts`
 
-The `schedule_task`, `list_scheduled_tasks` and `delete_scheduled_task` tools of gigachad's MCP tool server: an agent…
+The agent tools that create, list and delete the user's scheduled tasks, which the backend keeps and runs.
+
+Consumes:
+- The backend's scheduled-task routes of the thread
+
+Provides:
+- `schedule_task` (create or change), `list_scheduled_tasks` and `delete_scheduled_task`
+
+Invariants:
+- src/lib/threads/task_scheduler.py runs the tasks, so they come due whether or not a session is open
+
+Facts:
+- The user manages the same tasks in the app
+- A preview's scheduler starts no task by itself
 
 ## Directory
 

@@ -12,6 +12,7 @@ Consumes:
 Provides:
 - A first view computed before React Flow mounts
 - Holding a card at its screen spot across a change, revealing a card, fitting all
+- Running a camera move after the view has followed a resize of its box, with a cancel; nothing runs without a box or ResizeObserver
 - A card that gets keyboard focus, and a connection's label input that gets focus, is brought into view
 
 Invariants:
@@ -25,7 +26,7 @@ State:
 
 Facts:
 - The `fit` view counts as settled once no card was measured for a fixed time, then it is framed again
-- `autoFit` fits after two animation frames, so the host's new size is laid out and carried over first
+- When `autoFit` turns true the graph is fitted at once and again on each resize of the box, until the size rests for that same time
 - A text field inside a card does not move the camera, since a press can focus it
 - Fitting without a card does nothing and leaves the camera free
 

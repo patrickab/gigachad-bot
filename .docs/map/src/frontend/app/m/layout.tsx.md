@@ -4,6 +4,7 @@ The frame of the phone UI under `/m`: an edge-to-edge viewport and what installs
 
 Consumes:
 - The web app manifest and icons in `public`
+- The dark paper colour of `lib/palette.ts`, as the browser's theme colour
 - The mobile feature's client setup, which configures the data layer and performance recording for all phone pages
 
 Provides:
@@ -12,10 +13,9 @@ Provides:
 - Pages under `/m` render in the browser only, after the server-address prompt where the app has no server address
 
 Invariants:
-- The theme colour equals the dark page colour of the shared palette and the manifest's colour; all three are kept in step by hand
+- The theme colour equals the dark page colour of the shared palette and the manifest's colours; they are written by hand and `lib/theme/__tests__/customTheme.test.ts` compares them
 
 Facts:
-- There is no service worker on purpose: the export changes with every deploy and a cache would serve stale code
 - The icons here replace the root layout's, so the favicon is repeated
 
 ## Directory
