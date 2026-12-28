@@ -994,7 +994,7 @@ async def as_shown(pool: ConnectionPool, workspace: ThreadWorkspace) -> ThreadWo
     """*workspace* for the UI, with what is known elsewhere: uncommitted and unmerged work, the sessions at work, the
     progress of its gates and its reviews."""
     progress = await asyncio.to_thread(factory_workspaces.gate_progress, workspace)
-    rounds = await workspace_reviews.shown_rounds(pool, workspace.id, workspace.review)
+    rounds = await workspace_reviews.shown_rounds(pool, workspace.id, Path(workspace.repo), workspace.review)
     workspace = workspace.model_copy(update={"gate_progress": progress, "review_rounds": rounds})
     if workspace.is_ended:
         return workspace.model_copy(update={"has_unmerged_work": await asyncio.to_thread(_has_unmerged_work, workspace)})

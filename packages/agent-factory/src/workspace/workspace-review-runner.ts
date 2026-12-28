@@ -33,7 +33,7 @@ import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./w
 import { catchUp } from "./workspace-sync.ts";
 import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
-type ReviewOutcome = Required<Omit<WorkspaceReviewDone, "state" | "brief">> & { usd: number };
+type ReviewOutcome = Required<Omit<WorkspaceReviewDone, "state" | "brief" | "reviewedTree">> & { usd: number };
 
 const findingLine = (finding: Finding): string => {
   const { file, line, severity, text } = answeredFinding(finding);
@@ -65,7 +65,7 @@ async function endReview({ id, repo }: WorkspaceRecord, { usd, ...outcome }: Rev
   await updateWorkspace(id, (current) => ({
     ...current,
     state: current.state === "reviewing" ? restingState(current.conflict) : current.state,
-    review: { ...current.review, state: "done", ...outcome },
+    review: { ...current.review, state: "done", ...outcome, reviewedTree: current.reviewed?.tree },
     costs: [...current.costs, reviewerCost(usd)],
   }));
   await dropReviewSnapshot(repo, id);
