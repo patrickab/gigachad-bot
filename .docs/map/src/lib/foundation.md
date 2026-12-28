@@ -72,8 +72,8 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`UpstreamUnavailable`](foundation/upstream.py.md#interface-UpstreamUnavailable) | class | ×19 | ×31 | The upstream service does not answer. | `src/lib/foundation/upstream.py:25-26` |
 | [`UpstreamContractError`](foundation/upstream.py.md#interface-UpstreamContractError) | class | ×16 | ×26 | The upstream service answered with a shape the adapter does not know. | `src/lib/foundation/upstream.py:29-30` |
 | [`GitError`](foundation/git.py.md#interface-GitError) | class | ×11 | ×18 | A git command failed, with git's own message (or the timeout/OS error). | `src/lib/foundation/git.py:67-68` |
+| [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×9 | ×9 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 | [`git_text`](foundation/git.py.md#interface-git_text) | function | ×8 | ×21 | Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else… | `src/lib/foundation/git.py:71-84` |
-| [`write_atomically`](foundation/atomic_write.py.md#interface-write_atomically) | function | ×8 | ×8 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
 | [`machine_settings`](foundation/machine_settings.py.md#interface-machine_settings) | function | ×6 | ×6 | Read the settings; `MachineFileError` for a refused file, `MachineSettingsUnavailable` when the reader fails. | `src/lib/foundation/machine_settings.py:46-55` |
 | [`mime_for`](foundation/mime.py.md#interface-mime_for) | function | ×5 | ×13 | Best-effort MIME for a document path: PDF and registered types by suffix, everything else is text. | `src/lib/foundation/mime.py:9-18` |
 | [`run_git`](foundation/git.py.md#interface-run_git) | function | ×5 | ×8 | Run ``git -C directory *args`` with `LC_ALL=C`, *env* added over the inherited environment, *stdin* as its input. | `src/lib/foundation/git.py:45-64` |
@@ -93,7 +93,7 @@ The backend and its other libraries share these modules, so that rules such as h
 | [`forwardable_headers`](foundation/upstream.py.md#interface-forwardable_headers) | function | ×3 | ×3 | *headers* of a proxied message without the hop-by-hop fields and the lowercase names in *dropped*. | `src/lib/foundation/upstream.py:63-66` |
 | [`record`](../../perf/recorder.py.md#interface-record) | re-export | ×3 | ×5 | from perf/recorder.py | `src/lib/foundation/perf.py:27` |
 | [`remembered_main_checkout`](foundation/git.py.md#interface-remembered_main_checkout) | function | ×3 | ×3 | `main_checkout`, which asks git again only when *directory* belongs to another git dir than at its last answer. | `src/lib/foundation/git.py:148-173` |
-| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×3 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
+| [`repeat`](foundation/background.py.md#interface-repeat) | function | ×3 | ×4 | Run now and `every_seconds` after each run's end, or `retry_seconds` after one that failed. | `src/lib/foundation/background.py:22-34` |
 | [`stop_owned`](foundation/process_owner.py.md#interface-stop_owned) | function | ×3 | ×3 | SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids. | `src/lib/foundation/process_owner.py:142-145` |
 | [`text_over`](foundation/text_merge.py.md#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
 | [`unreachable`](foundation/upstream.py.md#interface-unreachable) | function | ×3 | ×5 | Report a failed HTTP exchange inside the block as `UpstreamUnavailable` naming *service*. | `src/lib/foundation/upstream.py:70-75` |
@@ -171,6 +171,18 @@ class GitError(RuntimeError)
 
 A git command failed, with git's own message (or the timeout/OS error).
 
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×9 files · ×9 uses
+
+```python
+def write_atomically(
+    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
+) -> bool
+```
+
+Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+
+*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
+
 **`git_text`** · `src/lib/foundation/git.py:71-84` · function · ×8 files · ×21 uses
 
 ```python
@@ -184,18 +196,6 @@ def git_text(
 ```
 
 Stdout of ``git -C directory *args``, *errors* as in `run_git`. Any failure raises GitError with git's stderr (else stdout).
-
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×8 files · ×8 uses
-
-```python
-def write_atomically(
-    path: Path, content: bytes, *, mode: int | None = None, unless: Callable[[], bool] | None = None
-) -> bool
-```
-
-Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
-
-*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
 
 **`machine_settings`** · `src/lib/foundation/machine_settings.py:46-55` · function · ×6 files · ×6 uses
 
@@ -362,7 +362,7 @@ def remembered_main_checkout(directory: Path) -> Path | None
 - Failures are not remembered: a timeout must not hide a repository until the worker restarts
 - An edited `core.bare` or `core.worktree` goes unnoticed
 
-**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×3 uses
+**`repeat`** · `src/lib/foundation/background.py:22-34` · function · ×3 files · ×4 uses
 
 ```python
 async def repeat(
