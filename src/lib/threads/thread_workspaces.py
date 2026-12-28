@@ -69,6 +69,8 @@ REVIEW_REQUEST = (
 
 # The user's message or harness command, or the backend waking the agent: for work in a worktree or its report after a landing.
 TurnStarter = Literal["message", "command", "work", "report"]
+# A `told_reading` no reading state equals: the agent is told again, and after a move back that it may change files again.
+OUTDATED_TOLD_READING = "outdated"
 TURN_END_WAIT_SECONDS = 10.0
 _TURN_END_RETRY_SECONDS = 0.3
 
@@ -611,12 +613,12 @@ async def mark_folder_told(pool: ConnectionPool, thread_id: str, place: TurnPlac
         await asyncio.to_thread(_store_told_reading, pool, thread_id, _reading_state(place))
     else:
         await asyncio.to_thread(_mark_continuation_told, pool, thread_id, place.workspace.id)
-        await forget_told_reading(pool, thread_id)
+        await asyncio.to_thread(_store_told_reading, pool, thread_id, None)
 
 
 async def forget_told_reading(pool: ConnectionPool, thread_id: str) -> None:
-    """Have the agent told again that it reads: its conversation may no longer hold the note."""
-    await asyncio.to_thread(_store_told_reading, pool, thread_id, None)
+    """Have the agent told its folder again where it last heard that it reads: its conversation may have lost the note."""
+    await asyncio.to_thread(_outdate_told_reading, pool, thread_id)
 
 
 @dataclass(frozen=True)
@@ -1224,6 +1226,14 @@ def _told_reading(pool: ConnectionPool, thread_id: str) -> str | None:
 def _store_told_reading(pool: ConnectionPool, thread_id: str, state: str | None) -> None:
     with pool.connection() as connection:
         connection.execute("UPDATE thread_workspaces SET told_reading = %s WHERE thread_id = %s", (state, thread_id))
+
+
+def _outdate_told_reading(pool: ConnectionPool, thread_id: str) -> None:
+    with pool.connection() as connection:
+        connection.execute(
+            "UPDATE thread_workspaces SET told_reading = %s WHERE thread_id = %s AND told_reading IS NOT NULL",
+            (OUTDATED_TOLD_READING, thread_id),
+        )
 
 
 def _copy_binding(pool: ConnectionPool, thread_id: str, parent_thread_id: str) -> None:

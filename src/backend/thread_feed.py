@@ -18,6 +18,7 @@ from pydantic import JsonValue, TypeAdapter, ValidationError
 from starlette import status
 
 from backend import sync
+from lib.foundation import background
 from lib.foundation.upstream import ContractModel, UpstreamContractError, UpstreamRequestFailed, UpstreamUnavailable
 from lib.threads import engine, thread_sends
 from lib.threads.decision_asks import decision_changes
@@ -28,6 +29,8 @@ from lib.threads.thread_tool_status import NoticeLevel, ThreadToolStatus, ToolNo
 from lib.threads.thread_ui_parts import ThreadUiParts
 
 log = logging.getLogger(__name__)
+_watch_failures = background.FailureLog(log, "Watching %s failed; retrying: %s")
+_WATCHED_EVENTS = "all threads' events"
 
 THREAD_NOT_FOUND = "Thread not found"
 CURSOR_EXPIRED = "cursor_expired"
@@ -260,6 +263,7 @@ class _SummaryWatch(sync.BackgroundWatch):
         while True:
             try:
                 stream = await engine.open_all_events(cursor)
+                _watch_failures.succeeded(_WATCHED_EVENTS)
                 if has_missed_events:
                     await self._announce_all_listed(pool)
                     has_missed_events = False
@@ -273,9 +277,9 @@ class _SummaryWatch(sync.BackgroundWatch):
                     cursor = None
                     has_missed_events = True
                     continue
-                log.warning("Watching all threads' events was refused; retrying: %s", exc)
-            except Exception:
-                log.exception("Watching all threads' events failed; retrying")
+                _watch_failures.failed(_WATCHED_EVENTS, f"refused: {exc}")
+            except Exception as error:
+                _watch_failures.failed(_WATCHED_EVENTS, f"{type(error).__name__}: {error}")
             # Without a cursor nothing replays what happens until the stream stands again.
             has_missed_events = has_missed_events or cursor is None
             await asyncio.sleep(sync.RETRY_SECONDS)
