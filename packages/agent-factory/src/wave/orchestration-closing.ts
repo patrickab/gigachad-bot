@@ -6,7 +6,7 @@
  *   (contract closing-changes), so one it does not mention still holds. Every other field is stated whole
  * - `DECISION` and `decisionEntries` serve the architect's answer too (`plan/architecture-result.ts`)
  */
-import { AUDIENCES, ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
+import { ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
 import { obj, str } from "harness-bridge/schema";
 import { checkOf } from "../agents/hand-over.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -27,16 +27,12 @@ const isBlank = (value: string) => value.trim() === "";
 /** The non-blank strings of an optional list param ([] when absent). */
 const stringList = (values: readonly string[] | undefined): string[] => (values ?? []).filter((value) => !isBlank(value));
 
-/** The closing `params` give; throws for a blank summary or naming the first entry without a valid audience. */
+/** The closing `params` give; throws for a blank summary. */
 function closingOf(params: OrchestrationDone): OrchestrationClosing {
   const { summary, plan_complete } = params;
   if (isBlank(summary)) throw refusal("summary must not be empty");
   const lists = Object.entries(OWNER_NOTE_SECTIONS).map(([name, section]) => {
     const given = params[name as keyof typeof OWNER_NOTE_SECTIONS] ?? [];
-    given.forEach(({ audience }, index) => {
-      if (AUDIENCES.includes(audience)) return;
-      throw refusal(`${name}[${index}].audience must be "owner" or "internal", e.g. {"text": "waves.retry now resumes a blocked wave", "audience": "owner"}`);
-    });
     return { name, section, given: given.filter(({ text }) => !isBlank(text)) };
   });
   const texts = Object.fromEntries(lists.map(({ name, given }) => [name, given.map(({ text }) => text)])) as Record<keyof typeof OWNER_NOTE_SECTIONS, string[]>;
@@ -94,7 +90,7 @@ async function storeDecisions({ decisions, withdrawn = [] }: OrchestrationDone, 
 }
 
 /**
- * `orchestration_done`'s check: throws `invalid` for a blank summary, an entry without a valid audience or decisions
+ * `orchestration_done`'s check: throws `invalid` for a blank summary or decisions
  * that cannot be applied to those in force, the withdrawal of a key none of them has included. Writes nothing.
  */
 export async function checkOrchestration(params: OrchestrationDone, ids: { wave: string; plan: string }): Promise<void> {

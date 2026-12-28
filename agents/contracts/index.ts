@@ -14,7 +14,7 @@ export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
-export { AUDIENCES, findingAnswer, type FindingAnswer } from "./shapes.ts";
+export { findingAnswer, type FindingAnswer } from "./shapes.ts";
 export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";
 
 /** All contracts by name; a retired one stays while a thread may still hold it. */
