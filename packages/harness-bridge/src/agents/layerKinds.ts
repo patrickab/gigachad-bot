@@ -1,12 +1,12 @@
 // The built-in kinds of agent layer (model, thinking, prompts, tools and skills) and the check of an agent's values.
-import { stat } from "node:fs/promises";
 import { basename, join } from "node:path";
 import { isSameConnectorName } from "../connectors/connector";
 import type { BuiltinTool, HarnessId, Json, ModelId, ThinkingLevel } from "../contract";
+import { isFile } from "../files";
 import { isThinkingLevel, THINKING_LEVELS } from "../places/layerFile";
 import { OWNER_PROMPTS_FOLDER } from "../places/ownerFolders";
 import { PlaceError } from "../places/types";
-import { isFilledString, isPlainObject } from "../values";
+import { isFilledString, isNamedReference, isPlainObject } from "../values";
 import type {
   AgentHarness,
   AgentId,
@@ -76,7 +76,7 @@ const toolsParser: LayerParser<string[]> = {
 const skillsParser: LayerParser<LayerRef[]> = {
   kind: "skills",
   parse(value, problems) {
-    if (Array.isArray(value) && value.every(isLayerRef)) return value;
+    if (Array.isArray(value) && value.every(isNamedReference)) return value;
     problems.push("skills: must be a list of skill names");
     return undefined;
   },
@@ -228,8 +228,8 @@ function addTo(lists: Map<string, string[]>, key: string, item: string): void {
 /** Rejects `PlaceError` `invalid` naming every prompt that does not exist. */
 async function existingPromptFiles(directory: string, names: string[], agent: AgentId): Promise<string[]> {
   const paths = names.map((name) => join(directory, `${name}.md`));
-  const isFile = await Promise.all(paths.map((path) => stat(path).then((entry) => entry.isFile(), () => false)));
-  const missing = names.filter((_, index) => !isFile[index]);
+  const isExisting = await Promise.all(paths.map(isFile));
+  const missing = names.filter((_, index) => !isExisting[index]);
   if (missing.length > 0) {
     throw new PlaceError("invalid", agent, missing.map((name) => `prompts: "${name}" does not exist in ${directory}`));
   }
@@ -252,9 +252,4 @@ function parseNames(field: string, value: Json, problems: string[]): string[] | 
 
 function isModelLayer(value: Json): value is ModelLayer {
   return isPlainObject(value) && (isFilledString(value.id) || isFilledString(value.alias));
-}
-
-function isLayerRef(value: Json): value is LayerRef {
-  if (!isPlainObject(value)) return false;
-  return isFilledString(value.name) && (value.version === undefined || isFilledString(value.version));
 }

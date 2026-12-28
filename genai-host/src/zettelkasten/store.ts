@@ -5,7 +5,7 @@
 import { mkdir, readdir, readFile, rename, rm, rmdir, stat, utimes, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Answer } from "../answer-schemas.ts";
-import { isRecord, readIfPresent, writeAtomically } from "../json.ts";
+import { errorMessage, isRecord, readIfPresent, writeAtomically } from "../json.ts";
 import type { MatchAnswer, MatchRequest } from "./matchNotes.ts";
 import { splitHeader, withoutUnreadMark, zettelkastenDir } from "./noteFile.ts";
 
@@ -329,7 +329,7 @@ function requireHeader(source: string): void {
   try {
     header = Bun.YAML.parse(parts.yaml);
   } catch (error) {
-    throw new ZettelkastenError("invalid", `The header is not valid YAML: ${error instanceof Error ? error.message : String(error)}`);
+    throw new ZettelkastenError("invalid", `The header is not valid YAML: ${errorMessage(error)}`);
   }
   if (header !== null && (typeof header !== "object" || Array.isArray(header))) {
     throw new ZettelkastenError("invalid", "The header must hold `name: value` lines.");

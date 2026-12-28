@@ -1,10 +1,10 @@
 // The `show_preview` tool (src/tools/preview.ts) over a real folder.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdir, mkdtemp, realpath, rm, symlink, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { mkdir, realpath, symlink, writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { PublishedUiPart } from "../../src/tools/deps";
 import { previewTools } from "../../src/tools/preview";
+import { temporaryFolder } from "../support/fixtures";
 import { fakeToolDeps, startToolServer, type TestToolServer } from "../support/toolServer";
 
 let root: string;
@@ -12,7 +12,7 @@ let shown: PublishedUiPart[];
 let server: TestToolServer;
 
 beforeEach(async () => {
-  root = await realpath(await mkdtemp(join(tmpdir(), "show-preview-")));
+  root = await realpath(temporaryFolder());
   await mkdir(join(root, "work/docs"), { recursive: true });
   await writeFile(join(root, "work/docs/plan.md"), "# Plan");
   await writeFile(join(root, "secret.txt"), "private");
@@ -24,10 +24,7 @@ beforeEach(async () => {
   });
   server = await startToolServer({ tools: previewTools(deps) });
 });
-afterEach(async () => {
-  await server.close();
-  await rm(root, { recursive: true });
-});
+afterEach(() => server.close());
 
 const show = (file: string) => server.callTool("show_preview", { title: "Plan", file });
 

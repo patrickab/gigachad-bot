@@ -97,13 +97,11 @@ test("a role of an agent has its name, prompt and tools and nothing else of its 
     name: "scout",
     path: "/agents/scout.md",
     defaults: DEFAULTS,
-    hasHandoff: false,
     systemPrompt: "Look first.",
     tools: ["read", "grep"],
     mcpServers: [],
     skills: [],
     contextFiles: [],
-    handoffSchema: null,
     harnessExtras: {},
     serverTools: {},
   });

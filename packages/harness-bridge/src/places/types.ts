@@ -1,7 +1,7 @@
 // Public types of places, the sources an agent thread's setup is merged from: a thread's deviations, the resolved place
 // with where each value came from, and `PlaceError`.
 import type { AgentId, AgentIssue, AgentRef, AgentRegistry } from "../agents/types";
-import type { AgentDefinition, BuiltinTool, HarnessId, Json, McpServer, ModelId, ThinkingLevel } from "../contract";
+import type { AgentDefinition, BuiltinTool, HarnessId, McpServer, ModelId, ThinkingLevel } from "../contract";
 
 /** In precedence order, lowest first. */
 export type PlaceName = "global" | "role" | "project" | "agent" | "thread";
@@ -37,8 +37,6 @@ export type ThreadDeviations = {
   harness?: HarnessId;
   model?: ModelId;
   thinking?: ThinkingLevel;
-  /** True: the caller should start the thread in a workspace of its own. */
-  worktree?: boolean;
   systemPrompt?: string;
   tools?: BuiltinTool[];
   mcpServers?: McpServer[];
@@ -47,7 +45,6 @@ export type ThreadDeviations = {
   mcpTools?: { [mcpServer: string]: string[] };
   skills?: string[];
   contextFiles?: string[];
-  harnessBlocks?: { [harnessId: string]: { contextFiles?: string[]; extras?: { [key: string]: Json } } };
   hide?: PlaceHide;
 };
 

@@ -742,7 +742,6 @@ describe("PiTab", () => {
         ...call("w1", "pi.widget/subagent-async", widget("PI_SUBAGENT_ASYNC_JSON", { runs: [run] })),
         ...call("w2", "pi.widget/subagent-inspect", widget("PI_SUBAGENT_INSPECT_JSON", { requestId: "r1" })),
         ...call("c1", "subagent", JSON.stringify(result)),
-        { id: "s1", turn: "turn-1", at: "", type: "subagent", session: "child-1", title: "review the diff" },
         { id: "a1", turn: "turn-1", at: "", type: "assistant", text: "I looked around." },
       ],
     })

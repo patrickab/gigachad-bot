@@ -1,11 +1,12 @@
+// The `intercom` tool between threads and terminal Pi sessions, over a fake engine.
 import { afterEach, describe, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { Json, SessionId } from "harness-bridge";
 import type { MessagePools } from "harness-bridge/message-pools";
 import { createToolServer } from "harness-bridge/tools";
 import { INTERCOM_TOOL_NAME, openIntercom } from "../../src/tools/intercom";
+import { temporaryFolder } from "../support/fixtures";
 import { connectSession, connectTerminal, fakeSession, FakeSessionEngine } from "../support/toolServer";
 import { waitFor } from "./terminalHarness";
 
@@ -29,8 +30,7 @@ type Intercom = { pools: MessagePools; as(session: SessionId): Promise<Call>; as
 
 /** The intercom over `engine`; `callers` is what an earlier run recorded of sessions the engine did not know. */
 async function startIntercom(engine: FakeSessionEngine, callers?: { [session: string]: string }): Promise<Intercom> {
-  const directory = await mkdtemp(join(tmpdir(), "intercom-"));
-  cleanups.push(() => rm(directory, { recursive: true, force: true }));
+  const directory = temporaryFolder();
   if (callers) await writeFile(join(directory, "intercom-callers.json"), JSON.stringify(callers));
   const pools = await openIntercom(engine.asEngine(), directory);
   cleanups.push(() => pools.close());

@@ -7,6 +7,7 @@ import type { PlaceLayer } from "../../src/places/layer";
 import { parsePlaceFile, readRoleChain } from "../../src/places/layerFile";
 import { PlaceError } from "../../src/places/types";
 import { RoleError } from "../../src/roles/role";
+import { rejectionAs } from "../support/gitRepository";
 
 const VALID_DEFAULTS = "defaults:\n  harness: pi\n  model: claude-opus\n";
 
@@ -28,15 +29,6 @@ async function writeFileIn(relativePath: string, content: string): Promise<strin
 
 function roleFile(name: string, fields: string, body = "Body"): string {
   return `---\nname: ${name}\n${fields}---\n${body}\n`;
-}
-
-async function rejection<E extends Error>(promise: Promise<unknown>, errorClass: new (...args: never[]) => E): Promise<E> {
-  const error = await promise.then(
-    () => null,
-    (reason: unknown) => reason,
-  );
-  if (!(error instanceof errorClass)) throw new Error(`expected a ${errorClass.name}, got ${String(error)}`);
-  return error;
 }
 
 function issueFields(error: { issues: string[] }): string[] {
@@ -62,7 +54,7 @@ describe("parsePlaceFile", () => {
       "  pi-bare:",
       '    contextFiles: ["role:pi.md"]',
       "    extensions: [~/.pi/agent/extensions/x.ts]",
-      "    idleCommand: /compact",
+      "    slice: threads.slice",
       "  claude-bare: opaque",
       "hide:",
       "  tools: [web_fetch]",
@@ -95,7 +87,7 @@ describe("parsePlaceFile", () => {
       ],
       harnessContextFiles: { "pi-bare": [{ root: "role", path: piContext }] },
       harnessExtras: {
-        "pi-bare": { extensions: ["~/.pi/agent/extensions/x.ts"], idleCommand: "/compact" },
+        "pi-bare": { extensions: ["~/.pi/agent/extensions/x.ts"], slice: "threads.slice" },
         "claude-bare": "opaque",
       },
       hide: {
@@ -121,7 +113,6 @@ describe("parsePlaceFile", () => {
     const placeText = [
       "---",
       "name: global",
-      "handoff: { type: object }",
       "include: base.role.md",
       "tools: [teleport]",
       "defaults: { harness: '' }",
@@ -130,19 +121,19 @@ describe("parsePlaceFile", () => {
       "",
     ].join("\n");
 
-    const error = await rejection(parsePlaceFile(placeText, source), PlaceError);
+    const error = await rejectionAs(parsePlaceFile(placeText, source), PlaceError);
 
     expect([error.code, error.path]).toEqual(["invalid", source.path]);
     expect(issueFields(error).toSorted()).toEqual(
-      ["name", "handoff", "include", "tools[0]", "defaults.harness", "hide.skills"].toSorted(),
+      ["name", "include", "tools[0]", "defaults.harness", "hide.skills"].toSorted(),
     );
   });
 });
 
 describe("readRoleChain", () => {
-  test("a chain answers its layers base first, the asked name, the nearest handoff and the texts read", async () => {
-    const baseText = roleFile("base", `${VALID_DEFAULTS}handoff: { type: object, title: base }\ntools: [read]\n`, "Base prompt");
-    const middleText = roleFile("middle", "include: ../base.role.md\nhandoff: { type: object, title: middle }\n");
+  test("a chain answers its layers base first, the asked name and the texts read", async () => {
+    const baseText = roleFile("base", `${VALID_DEFAULTS}tools: [read]\n`, "Base prompt");
+    const middleText = roleFile("middle", "include: ../base.role.md\n");
     const childText = roleFile("child", "include: templates/middle.role.md\ndefaults: { thinking: high }\n", "");
     const basePath = await writeFileIn("chain/base.role.md", baseText);
     const middlePath = await writeFileIn("chain/templates/middle.role.md", middleText);
@@ -156,7 +147,6 @@ describe("readRoleChain", () => {
       { place: "role", path: childPath, name: "child" },
     ]);
     expect([chain.name, chain.path]).toEqual(["child", childPath]);
-    expect(chain.handoffSchema).toEqual({ type: "object", title: "middle" });
     expect(chain.texts).toEqual([baseText, middleText, childText]);
     const [base, middle, child] = chain.layers;
     expect([base!.harness, base!.model, base!.systemPrompt, base!.tools]).toEqual(["pi", "claude-opus", "Base prompt", ["read"]]);
@@ -183,20 +173,20 @@ describe("readRoleChain", () => {
 
   test("a `null` from readText is a missing file", async () => {
     const missingPath = join(directory, "virtual", "absent.role.md");
-    const error = await rejection(readRoleChain(missingPath, async () => null), RoleError);
+    const error = await rejectionAs(readRoleChain(missingPath, async () => null), RoleError);
     expect([error.code, error.path]).toEqual(["not_found", missingPath]);
   });
 
   test("a missing base rejects RoleError not_found naming the missing file", async () => {
     const childPath = await writeFileIn("orphan/child.role.md", roleFile("child", "include: gone.role.md\n"));
-    const error = await rejection(readRoleChain(childPath), RoleError);
+    const error = await rejectionAs(readRoleChain(childPath), RoleError);
     expect([error.code, error.path]).toEqual(["not_found", join(directory, "orphan", "gone.role.md")]);
   });
 
   test("an include cycle rejects RoleError invalid with an issue starting `include:`", async () => {
     const firstPath = await writeFileIn("cycle/first.role.md", roleFile("first", "include: second.role.md\n"));
     await writeFileIn("cycle/second.role.md", roleFile("second", "include: first.role.md\n"));
-    const error = await rejection(readRoleChain(firstPath), RoleError);
+    const error = await rejectionAs(readRoleChain(firstPath), RoleError);
     expect(error.code).toBe("invalid");
     expect(error.issues).toHaveLength(1);
     expect(error.issues[0]).toStartWith("include:");
@@ -209,7 +199,7 @@ describe("readRoleChain", () => {
     const inheritingPath = await writeFileIn("inherit/child.role.md", roleFile("child", "include: base.role.md\n"));
     await writeFileIn("inherit/base.role.md", roleFile("base", VALID_DEFAULTS));
 
-    const error = await rejection(readRoleChain(unsetPath), RoleError);
+    const error = await rejectionAs(readRoleChain(unsetPath), RoleError);
     const chain = await readRoleChain(inheritingPath);
 
     expect([error.code, error.path]).toEqual(["invalid", unsetBasePath]);

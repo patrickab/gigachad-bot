@@ -17,9 +17,10 @@ import {
 
 import { buildSessionAgentDir } from "./agentDir";
 import { resolvePiDefinition, type ResolvedPiDefinition } from "./definition";
-import { readFileUnlessMissing } from "./files";
+import { readFileUnlessMissing } from "../files";
 import { ALSO_TOOLS_VARIABLE } from "./toolHookExtension";
 import type { ToolGate } from "./wire/operations";
+import { errorText } from "../values";
 
 const execFileAsync = promisify(execFile);
 
@@ -74,10 +75,8 @@ export type PiLaunchInput = {
   extensions: string[];
   /** `undefined` for a session created without `beforeTool`. */
   toolGate?: ToolGate;
-  /** Answers a server with `signIn` as the session reaches it; required once the setup has one. */
-  connectSignedInServer?: (server: McpServer) => Promise<McpServer>;
-  /** Default: this process's environment. */
-  environment?: Record<string, string | undefined>;
+  /** Answers a server with `signIn` as the session reaches it. */
+  connectSignedInServer: (server: McpServer) => Promise<McpServer>;
 };
 
 export type PiLaunch = {
@@ -143,7 +142,7 @@ export async function buildPiLaunch(input: PiLaunchInput): Promise<PiLaunch> {
       : await preparedSetup(input, input.setup);
   const gateExtensions = input.toolGate === undefined ? [] : [engineExtensionPaths(input.stateDir).toolHook];
   const extensionArguments = [...input.extensions, ...gateExtensions].flatMap((extension) => ["--extension", extension]);
-  const environment = definedValues(input.environment ?? process.env);
+  const environment = definedValues(process.env);
   const gateEnvironment: Record<string, string> =
     input.toolGate === undefined ? {} : { [ALSO_TOOLS_VARIABLE]: JSON.stringify(input.toolGate.alsoTools) };
   const launch: PiLaunch = {
@@ -175,19 +174,22 @@ async function requireStartable({ command, args, env, cwd }: PiLaunch): Promise<
   try {
     await execFileAsync(command, args, { env, cwd });
   } catch (error) {
-    const reason = error instanceof Error ? error.message : String(error);
-    throw new EngineError("unavailable", `A read-only session needs a working bubblewrap (bwrap) on this machine: ${reason}`);
+    throw new EngineError("unavailable", `A read-only session needs a working bubblewrap (bwrap) on this machine: ${errorText(error)}`);
   }
 }
 
 function modelArguments({ model, thinking }: PiLaunchInput): string[] {
   const thinkingArguments = thinking === undefined || thinking === null ? [] : ["--thinking", thinking];
   if (model === undefined) return thinkingArguments;
+  const { provider, modelId } = providerAndModelId(model);
+  return ["--provider", provider, "--model", modelId, ...thinkingArguments];
+}
+
+/** The two parts of a `<provider>/<id>` model id; rejects `invalid_input` without a provider. */
+export function providerAndModelId(model: ModelId): { provider: string; modelId: string } {
   const separatorIndex = model.indexOf("/");
   if (separatorIndex <= 0) throw new EngineError("invalid_input", `A Pi model id is <provider>/<id>, got ${model}`);
-  const provider = model.slice(0, separatorIndex);
-  const modelId = model.slice(separatorIndex + 1);
-  return ["--provider", provider, "--model", modelId, ...thinkingArguments];
+  return { provider: model.slice(0, separatorIndex), modelId: model.slice(separatorIndex + 1) };
 }
 
 /** Builds the session's launch files and answers what of `setup` the launch passes on. */
@@ -217,14 +219,7 @@ async function preparedSetup(input: PiLaunchInput, setup: AgentDefinition): Prom
 }
 
 function reachableServers(servers: McpServer[], { connectSignedInServer }: PiLaunchInput): Promise<McpServer[]> {
-  const reachableServer = async (server: McpServer) => {
-    if (server.signIn === undefined) return server;
-    if (connectSignedInServer === undefined) {
-      throw new EngineError("invalid_input", `The MCP server "${server.name}" has a sign-in, but the launch got no way to its login`);
-    }
-    return connectSignedInServer(server);
-  };
-  return Promise.all(servers.map(reachableServer));
+  return Promise.all(servers.map((server) => (server.signIn === undefined ? server : connectSignedInServer(server))));
 }
 
 function hasOnDemandServer(definition: ResolvedPiDefinition): boolean {

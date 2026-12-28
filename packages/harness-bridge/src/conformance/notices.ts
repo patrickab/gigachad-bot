@@ -2,7 +2,7 @@
 import { describe, expect, test } from "bun:test";
 import type { SessionId, TranscriptItem } from "harness-bridge";
 
-import { createSubjectSession, itemEventsUntilEnded, transcriptOf, useEngine, type ConformanceSubject } from "./subject";
+import { itemEventsUntilEnded, newSubjectSession, transcriptOf, useEngine, type ConformanceSubject } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
 
@@ -13,10 +13,6 @@ export function registerNoticeSuite(subject: ConformanceSubject): void {
   describe(`${subject.name}: notices`, () => {
     const engine = useEngine(subject);
     const notify = subject.scenarios.notify;
-
-    async function newSession(): Promise<SessionId> {
-      return (await createSubjectSession(engine(), subject)).id;
-    }
 
     async function raiseNotice(session: SessionId, level: NoticeLevel, text: string) {
       const events = engine().events({ session })[Symbol.asyncIterator]();
@@ -35,7 +31,7 @@ export function registerNoticeSuite(subject: ConformanceSubject): void {
       "a warning, error and info notice is each a notice item, live and stored with the same id, and no native item",
       async () => {
         if (!notify) return;
-        const session = await newSession();
+        const session = await newSubjectSession(engine(), subject);
         for (const level of ["warning", "error", "info"] as const) {
           const text = `notice-${level}-marker`;
           const { liveItems, stored } = await raiseNotice(session, level, text);

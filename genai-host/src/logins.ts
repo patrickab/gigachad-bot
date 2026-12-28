@@ -12,6 +12,7 @@ import {
   type SignInQuestion,
 } from "harness-bridge";
 import type { Answer } from "./answer-schemas.ts";
+import { methodNotAllowed } from "./auth.ts";
 import { asRecord } from "./json.ts";
 
 const ENDED_FLOW_KEPT_MS = 10 * 60_000;
@@ -210,7 +211,7 @@ export function createLogins(kinds: LoginKind[]): Logins {
       const route = routes.find(({ path }) => path.test(url.pathname));
       if (!route) return undefined;
       const handler = route.handlers[request.method];
-      if (!handler) return Response.json({ error: "method_not_allowed" }, { status: 405 });
+      if (!handler) return methodNotAllowed();
       const flowId = route.path.exec(url.pathname)?.[1] ?? "";
       try {
         return await handler(request, url, flowId);

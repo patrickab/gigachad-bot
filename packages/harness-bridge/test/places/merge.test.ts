@@ -5,6 +5,7 @@ import { join } from "node:path";
 import { PlaceError, type BuiltinTool, type HarnessId, type Json, type ModelId, type PlaceSource } from "../../src/index";
 import type { PlaceLayer } from "../../src/places/layer";
 import { emptyLayer, flattenLayers, resolveLayers } from "../../src/places/merge";
+import { rejectionAs } from "../support/gitRepository";
 
 const PI = "pi-bare" as HarnessId;
 const CODEX = "codex" as HarnessId;
@@ -64,11 +65,11 @@ describe("nearest wins", () => {
     {
       name: "a non-list extras key",
       layers: [
-        layer(GLOBAL, { harness: PI, model: MODEL, harnessExtras: { [PI]: { idleCommand: "global" } } }),
-        layer(PROJECT, { harnessExtras: { [PI]: { idleCommand: "project" } } }),
+        layer(GLOBAL, { harness: PI, model: MODEL, harnessExtras: { [PI]: { slice: "global.slice" } } }),
+        layer(PROJECT, { harnessExtras: { [PI]: { slice: "project.slice" } } }),
       ],
       read: (place: Resolved) => place.definition.extras,
-      expected: { idleCommand: "project" },
+      expected: { slice: "project.slice" },
     },
   ];
   test.each(cases)("$name", async ({ layers, read, expected }) => {
@@ -378,7 +379,7 @@ test("provenance holds one entry per value and per hidden item", async () => {
       tools: ["read", "bash"],
       serverTools: { memory: ["recall", "store"] },
       contextFiles: [{ root: "workspace", path: "AGENTS.md" }],
-      harnessExtras: { [PI]: { extensions: ["~/ext/a.ts"], idleCommand: "idle" } },
+      harnessExtras: { [PI]: { extensions: ["~/ext/a.ts"], slice: "threads.slice" } },
     }),
     layer(ROLE, {
       thinking: "high",
@@ -411,7 +412,7 @@ test("provenance holds one entry per value and per hidden item", async () => {
     { field: "skills", item: "review", from: ROLE },
     { field: "contextFiles", item: join(workspace, "AGENTS.md"), from: GLOBAL, hiddenBy: PROJECT },
     { field: "extras.extensions", item: join(homedir(), "ext/a.ts"), from: GLOBAL, hiddenBy: PROJECT },
-    { field: "extras.idleCommand", from: GLOBAL },
+    { field: "extras.slice", from: GLOBAL },
   ]);
 });
 
@@ -420,11 +421,10 @@ const unresolvableCases: { name: string; layers: PlaceLayer[]; issue: string }[]
   { name: "model", layers: [layer(GLOBAL, { harness: PI })], issue: "defaults.model:" },
 ];
 test.each(unresolvableCases)("no layer setting the $name rejects PlaceError invalid", async ({ layers, issue }) => {
-  const error = await resolveLayers(layers, workspace).catch((rejection: unknown) => rejection);
+  const error = await rejectionAs(resolveLayers(layers, workspace), PlaceError);
 
-  expect(error).toBeInstanceOf(PlaceError);
   expect(error).toMatchObject({ code: "invalid", path: workspace });
-  expect((error as PlaceError).issues.map((text) => text.split(" ")[0])).toEqual([issue]);
+  expect(error.issues.map((text) => text.split(" ")[0])).toEqual([issue]);
 });
 
 test("flattenLayers of a chain gives one layer whose hide still applies to a lower layer", async () => {

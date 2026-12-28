@@ -19,7 +19,7 @@ import { join } from "node:path";
 
 import { EngineError, type Cursor, type EngineEvent, type LiveEvent, type SessionId } from "harness-bridge";
 
-import { NEWLINE, readFileUnlessMissingSync, writeFileByRenameSync } from "../files";
+import { NEWLINE, readFileUnlessMissingSync, writeFileByRenameSync } from "../../files";
 import type { EventScope } from "../wire/protocol";
 
 type WithoutCursor<Event> = Event extends unknown ? Omit<Event, "cursor"> : never;
@@ -38,8 +38,6 @@ type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
 const SEQUENCE_BLOCK_SIZE = 1000;
 export const FIRST_TAIL_BLOCK_BYTES = 64 * 1024;
 const IDLE_LOG_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
-// Holds a record's line up to the end of its sequence number
-const RECORD_HEAD_BYTES = 32;
 // JSON holds no raw newline, so this matches only where a record's line starts, a torn one included
 const RECORD_SEQUENCE = /^\{"sequence":(\d+),/gm;
 const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
@@ -79,14 +77,10 @@ export class EventLog {
   }
 
   removeIdleSessionLogs(): void {
-    const removableAfterFile = join(this.directory, "removable-after");
-    if (!existsSync(removableAfterFile)) writeSequence(removableAfterFile, this.reservedSequence);
-    const removableAfter = readSequence(removableAfterFile);
     const sessions = join(this.directory, "sessions");
-    // Logs begun before removal first ran are kept
     const idleFiles = readdirSync(sessions)
       .map((name) => join(sessions, name))
-      .filter((file) => isIdle(file) && (firstSequenceOf(file) ?? 0) > removableAfter);
+      .filter(isIdle);
     if (idleFiles.length === 0) return;
 
     this.removedSequence = Math.max(this.removedSequence, ...idleFiles.map(lastSequenceOf));
@@ -332,19 +326,9 @@ function sequencesIn(text: string): number[] {
   return Array.from(text.matchAll(RECORD_SEQUENCE), (match) => Number(match[1]));
 }
 
-function firstSequenceOf(file: string): number | undefined {
-  const descriptor = openSync(file, "r");
-  try {
-    const head = Buffer.alloc(RECORD_HEAD_BYTES);
-    const length = readSync(descriptor, head, 0, head.length, 0);
-    return sequencesIn(head.toString("utf8", 0, length))[0];
-  } finally {
-    closeSync(descriptor);
-  }
-}
-
+/** 0 when `file` holds no record, as after a crash tore its first one. */
 function lastSequenceOf(file: string): number {
-  return sequencesIn(readFileSync(file, "utf8")).at(-1)!;
+  return sequencesIn(readFileSync(file, "utf8")).at(-1) ?? 0;
 }
 
 /** 0 when `file` is missing. */

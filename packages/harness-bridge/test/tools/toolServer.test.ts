@@ -21,13 +21,13 @@ import {
 import {
   createToolServer,
   type Tool,
-  type ToolContext,
   type ToolResult,
   type ToolServer,
   type ThreadItemPart,
   type ToolServerOptions,
 } from "../../src/tools";
 import { FakeEngine, fakeHarness } from "../support/fakeEngine";
+import { eventReader } from "./eventReader";
 
 const FIXED_TOKEN = "f".repeat(64);
 const SESSION = "session-1" as SessionId;
@@ -38,7 +38,6 @@ const LONG_TEXT = `two\nlines ${"x".repeat(600)}`;
 type RecordedCall = { tool: string; input: { [key: string]: Json }; session: SessionId; role: string };
 
 let calls: RecordedCall[];
-let lastContext: ToolContext | undefined;
 let openServers: ToolServer[] = [];
 let openClients: Client[] = [];
 let temporaryDirectories: string[] = [];
@@ -50,7 +49,6 @@ function recordingTool(name: string, result: ToolResult = { text: `${name} done`
     inputSchema: { type: "object", properties: {} },
     async call(input, context) {
       calls.push({ tool: name, input, session: context.session, role: context.role });
-      lastContext = context;
       return result;
     },
   };
@@ -150,35 +148,42 @@ async function temporaryStatePath(): Promise<string> {
   return join(directory, "tokens.json");
 }
 
-type StreamEvent = { id: string; event: string; data: any };
+/** Posts one raw JSON-RPC message to the server's MCP address. */
+function postMcp(
+  server: ToolServer,
+  token: string,
+  message: { [key: string]: Json },
+  { headers = {}, signal }: { headers?: Record<string, string>; signal?: AbortSignal } = {},
+): Promise<Response> {
+  return fetch(`${server.url}/mcp`, {
+    method: "POST",
+    signal,
+    headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
+    body: JSON.stringify({ jsonrpc: "2.0", ...message }),
+  });
+}
 
-function eventReader(response: Response) {
-  const reader = response.body!.getReader();
-  const decoder = new TextDecoder();
-  let buffer = "";
-  return {
-    async next(): Promise<StreamEvent> {
-      while (true) {
-        const end = buffer.indexOf("\n\n");
-        if (end !== -1) {
-          const block = buffer.slice(0, end);
-          buffer = buffer.slice(end + 2);
-          const fields = Object.fromEntries(
-            block
-              .split("\n")
-              .filter((field) => !field.startsWith(":"))
-              .map((field) => [field.slice(0, field.indexOf(":")), field.slice(field.indexOf(":") + 2)]),
-          );
-          if (fields.event === undefined) continue;
-          return { id: fields.id, event: fields.event, data: JSON.parse(fields.data) };
-        }
-        const chunk = await reader.read();
-        if (chunk.done) throw new Error("The event stream ended");
-        buffer += decoder.decode(chunk.value, { stream: true });
-      }
+/** A tool `wait` that runs until aborted or `released`, and what became of its calls by their `name` input. */
+function waitingTool(released: Promise<void> = new Promise(() => {})) {
+  const running = new Set<string>();
+  const aborted = new Set<string>();
+  const tool: Tool = {
+    name: "wait",
+    description: "Waits until aborted",
+    inputSchema: { type: "object" },
+    call: async (input, context) => {
+      const name = String(input.name);
+      const left = new Promise<void>((resolve) => context.signal.addEventListener("abort", () => resolve(void aborted.add(name))));
+      running.add(name);
+      await Promise.race([left, released]);
+      return { text: "done" };
     },
-    cancel: () => reader.cancel(),
   };
+  return { tool, running, aborted };
+}
+
+async function until(isMet: () => boolean): Promise<void> {
+  while (!isMet()) await Bun.sleep(1);
 }
 
 function openEventStream(server: ToolServer, session: string, token = FIXED_TOKEN, lastEventId?: string) {
@@ -189,7 +194,6 @@ function openEventStream(server: ToolServer, session: string, token = FIXED_TOKE
 
 beforeEach(() => {
   calls = [];
-  lastContext = undefined;
 });
 
 afterEach(async () => {
@@ -327,30 +331,14 @@ describe("issued tokens", () => {
   });
 
   test("a running call's signal aborts when the server closes", async () => {
-    let markStarted: () => void;
-    const started = new Promise<void>((resolve) => (markStarted = resolve));
-    let markAborted: () => void;
-    const aborted = new Promise<void>((resolve) => (markAborted = resolve));
-    const waitingTool: Tool = {
-      name: "wait",
-      description: "Waits until aborted",
-      inputSchema: { type: "object" },
-      call: (_input, context) =>
-        new Promise((resolve) => {
-          context.signal.addEventListener("abort", () => {
-            markAborted();
-            resolve({ text: "aborted" });
-          });
-          markStarted();
-        }),
-    };
-    const { server } = await startServer({ tools: [waitingTool], fixedTokens: [] });
+    const { tool, running, aborted } = waitingTool();
+    const { server } = await startServer({ tools: [tool], fixedTokens: [] });
     const client = await connectClient(server, await boundToken(server, ["wait"]));
 
-    const pending = client.callTool({ name: "wait" }).catch(() => null);
-    await started;
+    const pending = client.callTool({ name: "wait", arguments: { name: "call" } }).catch(() => null);
+    await until(() => running.has("call"));
     await server.close();
-    await aborted;
+    await until(() => aborted.has("call"));
     await pending;
   });
 
@@ -373,75 +361,44 @@ describe("issued tokens", () => {
   });
 
   test("a running call's signal aborts when its client leaves", async () => {
-    const started = Promise.withResolvers<void>();
-    const aborted = Promise.withResolvers<void>();
-    const waitingTool: Tool = {
-      name: "wait",
-      description: "Waits until aborted",
-      inputSchema: { type: "object" },
-      call: async (_input, context) => {
-        context.signal.addEventListener("abort", () => aborted.resolve());
-        started.resolve();
-        await aborted.promise;
-        return { text: "aborted" };
-      },
-    };
-    const { server } = await startServer({ tools: [waitingTool], fixedTokens: [] });
+    const { tool, running, aborted } = waitingTool();
+    const { server } = await startServer({ tools: [tool], fixedTokens: [] });
     const token = await boundToken(server, ["wait"]);
     const leaving = new AbortController();
-    const response = fetch(`${server.url}/mcp`, {
-      method: "POST",
-      signal: leaving.signal,
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
-      body: JSON.stringify({ jsonrpc: "2.0", id: 1, method: "tools/call", params: { name: "wait", arguments: {} } }),
-    }).then((answer) => answer.text()).catch(() => "");
-    await started.promise;
+    const call = { id: 1, method: "tools/call", params: { name: "wait", arguments: { name: "call" } } };
+    const response = postMcp(server, token, call, { signal: leaving.signal })
+      .then((answer) => answer.text())
+      .catch(() => "");
+    await until(() => running.has("call"));
     leaving.abort();
-    await aborted.promise;
+    await until(() => aborted.has("call"));
     await response;
   });
 });
 
 describe("cancelling a call", () => {
-  /** A server whose tool `wait` runs until aborted or released, and what became of its calls by their `name` input. */
+  /** A server with the waiting tool, whose calls `finish` releases. */
   async function startWaitingServer() {
     const release = Promise.withResolvers<void>();
-    const running = new Set<string>();
-    const aborted = new Set<string>();
-    const waitingTool: Tool = {
-      name: "wait",
-      description: "Waits until aborted",
-      inputSchema: { type: "object" },
-      call: async (input, context) => {
-        const name = String((input as { name: string }).name);
-        const left = new Promise<void>((resolve) => context.signal.addEventListener("abort", () => resolve(void aborted.add(name))));
-        running.add(name);
-        await Promise.race([left, release.promise]);
-        return { text: "done" };
-      },
-    };
+    const { tool, running, aborted } = waitingTool(release.promise);
     const { server } = await startServer({
-      tools: [waitingTool],
+      tools: [tool],
       fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["wait"] }],
     });
-    const post = (token: string, message: object, headers: Record<string, string> = {}) =>
-      fetch(`${server.url}/mcp`, {
-        method: "POST",
-        headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
-        body: JSON.stringify({ jsonrpc: "2.0", ...message }),
-      });
     const answers: Promise<string>[] = [];
     return {
       server,
       aborted,
       /** Starts a call under the request id 1; answers once its tool runs. */
       async call(token: string, name: string, headers?: Record<string, string>): Promise<void> {
-        answers.push(post(token, { id: 1, method: "tools/call", params: { name: "wait", arguments: { name } } }, headers).then((answer) => answer.text()));
-        while (!running.has(name)) await Bun.sleep(1);
+        const message = { id: 1, method: "tools/call", params: { name: "wait", arguments: { name } } };
+        answers.push(postMcp(server, token, message, { headers }).then((answer) => answer.text()));
+        await until(() => running.has(name));
       },
       /** Cancels the request id 1; the tools have heard of it when this answers. */
       async cancel(token: string, headers?: Record<string, string>): Promise<void> {
-        expect((await post(token, { method: "notifications/cancelled", params: { requestId: 1 } }, headers)).status).toBe(202);
+        const message = { method: "notifications/cancelled", params: { requestId: 1 } };
+        expect((await postMcp(server, token, message, { headers })).status).toBe(202);
         await Bun.sleep(20);
       },
       async finish(): Promise<void> {
@@ -545,84 +502,31 @@ describe("wake", () => {
     await server.wake(session, { text: LONG_TEXT, summary: "one line", react: false });
     expect(engine.sendCalls.map(({ input }) => input)).toEqual([{ message: [{ type: "text", text: LONG_TEXT }], delivery: "steer" }]);
   });
-
-  test("a tool wakes its session through its context after the call returned", async () => {
-    const { server, engine } = await startServer();
-    const client = await connectClient(server, await boundToken(server, ["alpha"], await createEngineSession(engine)));
-
-    await client.callTool({ name: "alpha" });
-    await lastContext!.wake("later");
-    expect(engine.sendCalls.map((call) => call.input.delivery)).toEqual(["steer"]);
-  });
 });
 
 describe("status lines and notices", () => {
   const ORIGIN = { kind: "toolServer", server: "consumer" } as const;
-  const expectedItems = (session: SessionId): ThreadItemPart[] => [
-    { session, at: expect.any(String), item: { type: "status", origin: ORIGIN, key: "runs", text: "2 running" } },
-    { session, at: expect.any(String), item: { type: "status", origin: ORIGIN, key: "runs", text: null } },
-    { session, at: expect.any(String), item: { type: "notice", origin: ORIGIN, level: "warning", text: "slow" } },
-  ];
-
-  function reportingTool(): Tool {
-    return {
-      name: "runner",
-      description: "Reports progress",
-      inputSchema: { type: "object" },
-      async call(_input, context) {
-        context.status("runs", "2 running");
-        context.status("runs", null);
-        context.notice({ level: "warning", text: "slow" });
-        return { text: "started" };
-      },
-    };
-  }
-
   async function startReportingServer() {
     const items: ThreadItemPart[] = [];
-    const { server } = await startServer({
-      tools: [reportingTool()],
-      fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["runner"] }],
-      onThreadItem: (part) => items.push(part),
-    });
+    const { server } = await startServer({ onThreadItem: (part) => items.push(part) });
+    await boundToken(server, ["alpha"]);
     return { server, items };
   }
 
-  function expectValidTimes(items: ThreadItemPart[]): void {
-    for (const { at } of items) expect(Number.isNaN(Date.parse(at))).toBe(false);
-  }
-
-  test("set, cleared and raised inside a tool call reach onThreadItem with the server's origin", async () => {
+  test("a status line set and cleared and a notice reach onThreadItem with the server's origin", async () => {
     const { server, items } = await startReportingServer();
-    const client = await connectClient(server, await boundToken(server, ["runner"]));
-
-    await client.callTool({ name: "runner" });
-    expect(items).toEqual(expectedItems(SESSION));
-    expectValidTimes(items);
-  });
-
-  test("set, cleared and raised by the server after the call returned reach onThreadItem", async () => {
-    const { server, items } = await startReportingServer();
-    const client = await connectClient(server, await boundToken(server, ["runner"]));
-    await client.callTool({ name: "runner" });
-    items.length = 0;
 
     server.status(SESSION, "runs", "2 running");
     server.status(SESSION, "runs", null);
     server.notice(SESSION, { level: "warning", text: "slow" });
-    expect(items).toEqual(expectedItems(SESSION));
-    expectValidTimes(items);
-  });
 
-  test("a fixed-token client's items reach onThreadItem and its event stream", async () => {
-    const { server, items } = await startReportingServer();
-    const events = eventReader(await openEventStream(server, "pi-a"));
-    const client = await connectClient(server, FIXED_TOKEN, { "Harness-Bridge-Session": "pi-a" });
-
-    await client.callTool({ name: "runner" });
-    expect(items).toEqual(expectedItems("pi-a" as SessionId));
-    for (const item of items) expect(await events.next()).toMatchObject({ event: "thread-item", data: item });
-    await events.cancel();
+    const at = expect.any(String);
+    expect(items).toEqual([
+      { session: SESSION, at, item: { type: "status", origin: ORIGIN, key: "runs", text: "2 running" } },
+      { session: SESSION, at, item: { type: "status", origin: ORIGIN, key: "runs", text: null } },
+      { session: SESSION, at, item: { type: "notice", origin: ORIGIN, level: "warning", text: "slow" } },
+    ]);
+    for (const item of items) expect(Number.isNaN(Date.parse(item.at))).toBe(false);
   });
 
   test("an empty status key rejects without an item", async () => {
@@ -670,7 +574,7 @@ describe("fixed tokens", () => {
     expect(calls[0]!.session).toBe(SESSION);
   });
 
-  test("wake lines and notices reach the event stream and resume from a cursor without gap or repeat", async () => {
+  test("wake lines reach the event stream and resume from a cursor without gap or repeat", async () => {
     const { server, engine } = await startServer();
     const live = await openEventStream(server, "pi-a");
     expect(live.status).toBe(200);
@@ -679,17 +583,17 @@ describe("fixed tokens", () => {
 
     await server.wake("pi-a" as SessionId, "one");
     await server.wake("pi-b" as SessionId, "elsewhere");
-    server.notice("pi-a" as SessionId, { level: "warning", text: "two" });
+    await server.wake("pi-a" as SessionId, "two");
     const first = await liveEvents.next();
     const second = await liveEvents.next();
     expect(first).toMatchObject({ event: "wake", data: { line: "one" } });
-    expect(second).toMatchObject({ event: "thread-item", data: { session: "pi-a", item: { type: "notice", text: "two" } } });
+    expect(second).toMatchObject({ event: "wake", data: { line: "two" } });
     await liveEvents.cancel();
     expect(engine.sendCalls).toEqual([]);
 
     await server.wake("pi-a" as SessionId, "three");
     const resumed = eventReader(await openEventStream(server, "pi-a", FIXED_TOKEN, first.id));
-    expect((await resumed.next()).event).toBe("thread-item");
+    expect((await resumed.next()).data).toEqual({ line: "two" });
     expect((await resumed.next()).data).toEqual({ line: "three" });
     await server.wake("pi-a" as SessionId, "four");
     expect((await resumed.next()).data).toEqual({ line: "four" });
@@ -702,7 +606,7 @@ describe("fixed tokens", () => {
     const { server: other } = await startServer();
     const otherEvents = eventReader(await openEventStream(other, "pi-a", FIXED_TOKEN));
     await other.wake("pi-a" as SessionId, "two");
-    const foreignCursor = (await otherEvents.next()).id;
+    const foreignCursor = (await otherEvents.next()).id!;
     await otherEvents.cancel();
 
     expect((await openEventStream(server, "pi-a", FIXED_TOKEN, foreignCursor)).status).toBe(410);
@@ -808,13 +712,8 @@ describe("calls of tools marked inOrder", () => {
   }
 
   /** Posts one message; resolves once the server has taken it in and, for a call, reports on it. */
-  function post(server: ToolServer, token: string, message: { [key: string]: Json }, headers: Record<string, string> = {}): Promise<Response> {
-    return fetch(`${server.url}/mcp`, {
-      method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
-      body: JSON.stringify({ jsonrpc: "2.0", ...message }),
-    });
-  }
+  const post = (server: ToolServer, token: string, message: { [key: string]: Json }, headers?: Record<string, string>) =>
+    postMcp(server, token, message, { headers });
 
   const answered = async (...posted: Parameters<typeof post>) => (await post(...posted)).text();
 
