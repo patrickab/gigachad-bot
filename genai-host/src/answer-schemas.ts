@@ -157,7 +157,6 @@ const findingHead = obj({
 });
 const fileEvidence = obj({ file: str(), line: int() });
 const commandEvidence = obj({ command: str(), input: opt(str()), output: opt(str()) });
-const findingSighting = obj({ session: str(), chat: str(), task: str(), date: str() });
 const findingDetails = obj({
   ...findingRefFields,
   number: str(),
@@ -168,18 +167,14 @@ const findingDetails = obj({
   evidence: arr(union([fileEvidence, commandEvidence])),
   gain: nullable(level),
   complexity: nullable(level),
-  statusReason: str(),
   explanationState,
   explanation: nullable(explanation),
   proposedChange: str(),
   expectedGain: str(),
   addedComplexity: str(),
-  session: str(),
-  chat: str(),
   task: str(),
-  wave: str(),
   plan: str(),
-  sightings: arr(findingSighting),
+  sightings: int(),
   isOutdated: bool(),
 });
 const findingDetailsList = obj({ findings: arr(findingDetails) });
@@ -193,7 +188,6 @@ const categoryNumbers = obj({
   fixed: int(),
   dismissed: int(),
   notReal: int(),
-  open: int(),
 });
 const findingsPanel = obj({
   scope: oneOf(["own", "repository"]),
@@ -250,7 +244,6 @@ export const PYTHON_MODELS = {
   FindingHead: findingHead,
   FileEvidence: fileEvidence,
   CommandEvidence: commandEvidence,
-  FindingSighting: findingSighting,
   FindingDetails: findingDetails,
   FindingDetailsList: findingDetailsList,
   FindingSection: findingSection,

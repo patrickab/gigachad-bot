@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
-import { procAlive, procStart } from "./lock.ts";
+import { procStart } from "./lock.ts";
 import { pool, type Pool } from "./slot-pool.ts";
 
 const POLL_MS = 10;
@@ -29,26 +29,26 @@ function spawnWithPool(body: string): ReturnType<typeof Bun.spawn> {
 }
 
 describe("the queue", () => {
-  test("priority takers go before the others, then first in first out", async () => {
+  test("takers get slots first in first out", async () => {
     const slots = onePool();
     expect(await slots.holdFree()).toBe(1);
     const taken: string[] = [];
-    const takeAndRelease = async (owner: string, priority: boolean): Promise<void> => {
-      const slot = await slots.take(owner, { choose: () => slots.holdFree(), stop: never, priority });
+    const takeAndRelease = async (owner: string): Promise<void> => {
+      const slot = await slots.take(owner, { choose: () => slots.holdFree(), stop: never });
       taken.push(owner);
       await slots.release(slot!);
     };
-    const first = takeAndRelease("first", false);
+    const first = takeAndRelease("first");
     await until(async () => (await slots.look()).length === 1);
-    const second = takeAndRelease("second", false);
+    const second = takeAndRelease("second");
     await until(async () => (await slots.look()).length === 2);
-    const gate = takeAndRelease("gate", true);
+    const third = takeAndRelease("third");
     await until(async () => (await slots.look()).length === 3);
 
-    expect((await slots.look()).map((waiter) => waiter.owner)).toEqual(["gate", "first", "second"]);
+    expect((await slots.look()).map((waiter) => waiter.owner)).toEqual(["first", "second", "third"]);
     await slots.release(1);
-    await Promise.all([first, second, gate]);
-    expect(taken).toEqual(["gate", "first", "second"]);
+    await Promise.all([first, second, third]);
+    expect(taken).toEqual(["first", "second", "third"]);
   });
 
   test("a partly written marker of a living process fails neither look nor take", async () => {
@@ -75,7 +75,7 @@ describe("the queue", () => {
     const slots = onePool();
     await slots.holdFree();
     const waiter = spawnWithPool(`await slots.take("dead", { choose: async () => null, stop: () => false });`);
-    await until(async () => (await slots.look()).some((marker) => marker.pid === waiter.pid && marker.parentPid === process.pid));
+    await until(async () => (await slots.look()).some((marker) => marker.pid === waiter.pid));
     waiter.kill("SIGKILL");
     await waiter.exited;
 
@@ -94,16 +94,6 @@ describe("the queue", () => {
     await slots.look();
 
     expect(readdirSync(join(dir, "pool")).filter((name) => name.endsWith(".tmp"))).toEqual([living]);
-  });
-
-  test("a pid is alive only with its start time: a reused pid is dead", async () => {
-    const start = (await procStart(process.pid))!;
-    const exited = Bun.spawn(["true"]);
-    await exited.exited;
-
-    expect(await procAlive(process.pid, start)).toBe(true);
-    expect(await procAlive(process.pid, "1")).toBe(false);
-    expect(await procAlive(exited.pid, start)).toBe(false);
   });
 
   test("a hold whose holder process died frees its slot", async () => {

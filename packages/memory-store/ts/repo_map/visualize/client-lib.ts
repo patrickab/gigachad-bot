@@ -1,12 +1,17 @@
 /**
- * Helpers several modules of the viewer share: node ids, state colours, escaping, the URL fragment, the start page's
- * entries and the parse error notice.
+ * Helpers several modules of the viewer share: node ids, state colours, escaping, error messages, the URL fragment,
+ * the start page's entries and the parse error notice.
  * Adapted from OpenWiki's src/visualize/client-lib.ts (MIT; licence text in vendor/LICENSE.openwiki.txt).
  */
 import type { FileState, KnownRepository } from "../index.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import type { MapGraph } from "./types.ts";
 
 export const ROOT_ID = "/";
+
+export function directoryId(directoryPath: string): string {
+  return directoryPath === ROOT_DIRECTORY ? ROOT_ID : `${directoryPath}/`;
+}
 
 /** The id of the directory directly holding `id` (a node id or a path); null for the root. */
 export function parentId(id: string): string | null {
@@ -51,6 +56,10 @@ const HTML_ESCAPES: Record<string, string> = {
 /** Safe as HTML text and as a quoted attribute value. */
 export function escapeHtml(value: string): string {
   return value.replace(/[&<>"']/g, (character) => HTML_ESCAPES[character] ?? character);
+}
+
+export function errorMessage(error: unknown): string {
+  return error instanceof Error ? error.message : String(error);
 }
 
 /** `repository` null is the start view. */
@@ -122,12 +131,10 @@ export type SummaryLoad =
   | { status: "loaded"; summary: RepositorySummary }
   | { status: "failed"; message: string };
 
-const ROOT_DIRECTORY_ID = "/";
-
 export function summarizeGraph(graph: Pick<MapGraph, "nodes">): RepositorySummary {
   const fileCountByState: Record<FileState, number> = { unexplored: 0, stale: 0, check: 0, current: 0 };
   for (const node of graph.nodes) if (node.kind === "file") fileCountByState[node.state] += 1;
-  const rootNode = graph.nodes.find((node) => node.id === ROOT_DIRECTORY_ID);
+  const rootNode = graph.nodes.find((node) => node.id === ROOT_ID);
   return { overviewLine: rootNode?.summary ?? null, fileCountByState };
 }
 

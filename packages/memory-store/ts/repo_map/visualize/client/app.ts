@@ -3,10 +3,9 @@
  * to events and never call each other.
  */
 import type { KnownRepository } from "../../index.ts";
-import { type FragmentTarget, documentTitle, fragmentOf, parseFragment } from "../client-lib.ts";
+import { type FragmentTarget, documentTitle, errorMessage, fragmentOf, parseFragment } from "../client-lib.ts";
 import type { MapGraph, MapNode } from "../types.ts";
 import { loadRepositories, pollGraph, staticDocument } from "./data.ts";
-import { errorMessage } from "./dom.ts";
 
 /** Who changed the selection; the canvas moves its camera for every source but "canvas". */
 export type SelectionSource = "canvas" | "tree" | "page" | "search" | "url";

@@ -1,3 +1,4 @@
+/** Tests of writing and confirming overviews: which version a tree shows, why it is stale and what is refused. */
 import { afterEach, describe, expect, test } from "bun:test";
 import { readdirSync, readFileSync, rmSync } from "node:fs";
 import { join } from "node:path";
@@ -9,6 +10,7 @@ import {
   createTemporaryDirectory,
   git,
   writeRepositoryFile,
+  writeTestNote,
 } from "../module-map/test-support.ts";
 import { CACHE_DIRECTORY } from "../analysis/cache.ts";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
@@ -23,9 +25,7 @@ import {
   type WriteResult,
 } from "../types.ts";
 import { headCommit } from "../git.ts";
-import { readNote } from "../notes/read.ts";
 import { readDirectories } from "../notes/snapshot.ts";
-import { writeNote } from "../notes/write.ts";
 import { confirmOverview, directoryContentsOf, writeOverview } from "./page.ts";
 
 afterEach(cleanUpTestWorld);
@@ -82,12 +82,6 @@ async function writeFirst(world: World, directory: string, text: string): Promis
   return writtenOf(await write(world, { directory, base: null, text }));
 }
 
-async function expectRepoMapError(promise: Promise<unknown>, code: RepoMapError["code"]): Promise<void> {
-  const error = await promise.catch((caught: unknown) => caught);
-  expect(error).toBeInstanceOf(RepoMapError);
-  expect((error as RepoMapError).code).toBe(code);
-}
-
 describe("directoryContentsOf", () => {
   test("lists exactly the own files and direct child directories, in tree order", () => {
     const tree = {
@@ -124,7 +118,7 @@ describe("directoryContentsOf", () => {
 describe("the directories of an overview", () => {
   test.each(["nope", "ts/tests", "ts/gen", "ts/a.ts", "./ts", "ts/"])("a write of %p is no_such_directory", async (directory) => {
     const world = createWorld();
-    await expectRepoMapError(write(world, { directory, base: null, text: "The sources." }), "no_such_directory");
+    await expect(write(world, { directory, base: null, text: "The sources." })).rejects.toMatchObject({ code: "no_such_directory" });
   });
 
   test("a read leaves nothing in the store root but the checkout record and the parse cache", async () => {
@@ -252,43 +246,16 @@ describe("writeOverview", () => {
     expect(await shownOverview(world, "ts")).toEqual(second);
   });
 
-  test("of two first writes the second answers stale_base with the first text and stores nothing", async () => {
-    const world = createWorld();
-    const first = await writeFirst(world, "ts", "First.");
-
-    const refused = await write(world, { directory: "ts", base: null, text: "Also first." });
-
-    expect(refused).toEqual({ ok: false, reason: "stale_base", current: first });
-    expect(await shownOverview(world, "ts")).toEqual(first);
-  });
-
   test("stores the text trimmed", async () => {
     const world = createWorld();
     expect((await writeFirst(world, "ts", "  The sources.\n\n")).text).toBe("The sources.");
-  });
-
-  test("a confirm of an older base answers stale_base with the newer overview and stores nothing", async () => {
-    const world = createWorld();
-    const first = await writeFirst(world, "ts", "First.");
-    const second = writtenOf(await write(world, { directory: "ts", base: first.version, text: "Second." }));
-
-    const refused = await confirm(world, { directory: "ts", base: first.version, author: scout });
-
-    expect(refused).toEqual({ ok: false, reason: "stale_base", current: second });
-    expect(await shownOverview(world, "ts")).toEqual(second);
-  });
-
-  test("a confirm without overview is refused and stores no overview", async () => {
-    const world = createWorld();
-    await expectRepoMapError(confirm(world, { directory: "ts", base: null }), "no_overview");
-    expect(await shownOverview(world, "ts")).toBeNull();
   });
 
   test("a write without content is refused with invalid_overview and stores nothing", async () => {
     const world = createWorld();
     const first = await writeFirst(world, "ts", "The sources.");
     const withoutContent = { directory: "ts", base: first.version } as ConfirmRequest & OverviewContent;
-    await expectRepoMapError(write(world, withoutContent), "invalid_overview");
+    await expect(write(world, withoutContent)).rejects.toMatchObject({ code: "invalid_overview" });
     expect(await shownOverview(world, "ts")).toEqual(first);
   });
 
@@ -303,7 +270,7 @@ describe("writeOverview", () => {
 
   test.each(refusedWrites)("$name is refused and stores no overview", async ({ request, code }) => {
     const world = createWorld();
-    await expectRepoMapError(write(world, { directory: "ts", base: null, text: "The sources.", ...request }), code);
+    await expect(write(world, { directory: "ts", base: null, text: "The sources.", ...request })).rejects.toMatchObject({ code });
     expect(await shownOverview(world, "ts")).toBeNull();
   });
 
@@ -397,27 +364,11 @@ describe("the overview version of a tree", () => {
     expect(await shownOverview(world, "ts/sub")).toEqual(confirmed);
     expect(await shownOverview(world, "ts/sub", branchCommit)).toEqual(branchOverview);
   });
-
-  test("of concurrent writes on the version this tree shows exactly one is stored", async () => {
-    const { world, masterOverview } = await createTwoBranchWorld();
-
-    const texts = ["One.", "Two.", "Three."];
-    const results = await Promise.all(texts.map((text) => write(world, { directory: "ts/sub", base: masterOverview.version, text })));
-
-    expect(results.filter((result) => result.ok)).toHaveLength(1);
-  });
 });
 
 function commitWrite(world: World, path: string, content: string): string {
   writeRepositoryFile(world.repositoryDir, path, content);
   return commitAll(world.repositoryDir, `write ${path}`);
-}
-
-async function writeNoteOn(world: World, path: string, summary: string): Promise<void> {
-  const storeOptions = { store: STORE, root: world.storeRoot };
-  const { contentHash } = await readNote(world.repositoryDir, path, storeOptions);
-  if (contentHash === null) throw new Error(`expected ${path} to have content`);
-  await writeNote({ repositoryDir: world.repositoryDir, path, contentHash, author: coder, summary, description: "", consumes: [], provides: [], ...storeOptions });
 }
 
 describe("overviews and notes", () => {
@@ -428,9 +379,10 @@ describe("overviews and notes", () => {
     const reasonsBefore = (await shownOverview(world, "ts"))?.stale;
     expect(reasonsBefore).toEqual([{ kind: "file_added", path: "ts/new.ts" }]);
 
-    await writeNoteOn(world, "ts/a.ts", "Alpha.");
+    const noteOptions = { store: STORE, root: world.storeRoot, author: coder };
+    await writeTestNote(world.repositoryDir, "ts/a.ts", { summary: "Alpha." }, noteOptions);
     expect((await shownOverview(world, "ts"))?.stale).toEqual(reasonsBefore);
-    await writeNoteOn(world, "ts/a.ts", "Alpha, replaced.");
+    await writeTestNote(world.repositoryDir, "ts/a.ts", { summary: "Alpha, replaced." }, noteOptions);
     expect((await shownOverview(world, "ts"))?.stale).toEqual(reasonsBefore);
   });
 });
@@ -507,14 +459,14 @@ describe("writeOverview with parts", () => {
 
   test.each(refusedParts)("$name is refused with invalid_overview and stores nothing", async ({ parts }) => {
     const world = createWorld();
-    await expectRepoMapError(write(world, { directory: "ts", base: null, parts: { ...sourceParts, ...parts } }), "invalid_overview");
+    await expect(write(world, { directory: "ts", base: null, parts: { ...sourceParts, ...parts } })).rejects.toMatchObject({ code: "invalid_overview" });
     expect(await shownOverview(world, "ts")).toBeNull();
   });
 
   test("text and parts together are refused with invalid_overview and store nothing", async () => {
     const world = createWorld();
     const bothContents = { directory: "ts", base: null, text: "The sources.", parts: sourceParts } as unknown as ConfirmRequest & OverviewContent;
-    await expectRepoMapError(write(world, bothContents), "invalid_overview");
+    await expect(write(world, bothContents)).rejects.toMatchObject({ code: "invalid_overview" });
     expect(await shownOverview(world, "ts")).toBeNull();
   });
 

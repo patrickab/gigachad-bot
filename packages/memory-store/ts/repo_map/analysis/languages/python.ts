@@ -5,8 +5,10 @@
  * - Absolute imports resolve from the repository root, each directory above the file and their `src` directories
  */
 import { posix } from "node:path";
-import { directoriesAbove, type ImportResolution, type LanguageUnit } from "./unit.ts";
+import { dedentedLines, textWithoutOuterBlankLines } from "./comments.ts";
+import type { ImportResolution, LanguageUnit } from "./unit.ts";
 import type { InterfaceKind } from "../../notes/types.ts";
+import { directoriesAbove } from "../../paths.ts";
 
 const MODULE_FILE_EXTENSION = ".py";
 const PACKAGE_FILE_NAME = "__init__.py";
@@ -84,14 +86,7 @@ function documentation(texts: readonly string[]): string {
   const textStart = docstring.indexOf(quote) + quote.length;
   const textEnd = isClosed ? docstring.length - quote.length : docstring.length;
   const [firstLine = "", ...otherLines] = docstring.slice(textStart, textEnd).split("\n");
-  return [firstLine.trim(), ...dedentedLines(otherLines)].join("\n").replace(/^\n+|\n+$/g, "");
-}
-
-function dedentedLines(lines: readonly string[]): string[] {
-  const trimmedLines = lines.map((line) => line.trimEnd());
-  const indentations = trimmedLines.filter((line) => line !== "").map((line) => line.length - line.trimStart().length);
-  const commonIndentation = Math.min(...indentations);
-  return trimmedLines.map((line) => line.slice(commonIndentation));
+  return textWithoutOuterBlankLines([firstLine.trim(), ...dedentedLines(otherLines)]);
 }
 
 function isExported(name: string, listedNames: ReadonlySet<string>, kind: InterfaceKind): boolean {

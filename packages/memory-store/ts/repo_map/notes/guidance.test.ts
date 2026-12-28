@@ -1,9 +1,9 @@
+/** Tests how a repository's writer instructions are read and added to the writer rules. */
 import { afterEach, expect, test } from "bun:test";
 import { mkdirSync, readdirSync, writeFileSync } from "node:fs";
 import { basename, join } from "node:path";
 import { cleanUpTestWorld, commitAll, createRepository, createTemporaryDirectory, writeRepositoryFile } from "../module-map/test-support.ts";
 import { resolveStore } from "../store.ts";
-import { RepoMapError } from "../types.ts";
 import {
   MAX_WRITER_INSTRUCTIONS_CHARACTERS,
   NOTE_WRITER_GUIDANCE,
@@ -60,8 +60,6 @@ test("instructions of exactly the limit are accepted, one character more is refu
 
   const refused = await createWorld(`${atLimit}x`);
   for (const read of [readWriterInstructions, readWriterGuidance]) {
-    const error = await read(refused.repository, { root: refused.root }).catch((caught: unknown) => caught);
-    expect(error).toBeInstanceOf(RepoMapError);
-    expect((error as RepoMapError).code).toBe("invalid_instructions");
+    await expect(read(refused.repository, { root: refused.root })).rejects.toMatchObject({ code: "invalid_instructions" });
   }
 });

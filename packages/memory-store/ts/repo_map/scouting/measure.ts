@@ -1,5 +1,6 @@
-/** Measures the Repomix token count of each file, and tells whether a path lies in a run's scope. */
+/** Runs Repomix on files of a repository, measures each file's token count and tells whether a path lies in a run's scope. */
 import { join } from "node:path";
+import { compareCodeUnits } from "../paths.ts";
 import type { Measurement, SizedFile } from "./types.ts";
 
 const TREE_HEADER = "Token Count Tree:";
@@ -17,11 +18,6 @@ export const MAX_FILE_TOKENS = 100_000;
 /** Whether `path` is one of `scope` or lies below one; an empty scope holds everything. */
 export function isInScope(path: string, scope: readonly string[]): boolean {
   return scope.length === 0 || scope.some((scopePath) => path === scopePath || path.startsWith(`${scopePath}/`));
-}
-
-function byCodeUnit(left: string, right: string): number {
-  if (left === right) return 0;
-  return left < right ? -1 : 1;
 }
 
 export function parseTokenCountTree(output: string): SizedFile[] {
@@ -67,17 +63,28 @@ export async function measureTokens(
   }
   // Repomix silently leaves out what it does not pack (missing, binary, ignored)
   const measuredPaths = new Set(measured.map((file) => file.path));
-  const sorted = measured.sort((left, right) => byCodeUnit(left.path, right.path));
+  const sorted = measured.sort((left, right) => compareCodeUnits(left.path, right.path));
   const files = sorted.filter((file) => file.tokens <= MAX_FILE_TOKENS);
   const tooLarge = sorted.filter((file) => file.tokens > MAX_FILE_TOKENS);
-  const skipped = candidatePaths.filter((path) => !measuredPaths.has(path)).sort(byCodeUnit);
+  const skipped = candidatePaths.filter((path) => !measuredPaths.has(path)).sort(compareCodeUnits);
   return { files, skipped, tooLarge };
 }
 
 async function runTokenCountTree(repositoryDir: string, paths: readonly string[], workDirectory: string): Promise<string> {
+  const outputPath = join(workDirectory, MEASURE_OUTPUT_FILE);
+  return runRepomix(repositoryDir, paths, ["--no-files", "--token-count-tree"], outputPath, "measuring tokens");
+}
+
+/** Runs Repomix on `paths` of the repository and returns its stdout; `activity` names the run in the error. */
+export async function runRepomix(
+  repositoryDir: string,
+  paths: readonly string[],
+  options: readonly string[],
+  outputPath: string,
+  activity: string,
+): Promise<string> {
   // Without --output, Repomix writes `repomix-output.xml` into the repository
-  const outputFile = join(workDirectory, MEASURE_OUTPUT_FILE);
-  const repomix = Bun.spawn(["repomix", "--stdin", "--no-files", "--token-count-tree", "--output", outputFile], {
+  const repomix = Bun.spawn(["repomix", "--stdin", ...options, "--output", outputPath], {
     cwd: repositoryDir,
     // env: the current process.env, so a PATH changed at run time is the one that finds `repomix`
     env: process.env,
@@ -90,6 +97,6 @@ async function runTokenCountTree(repositoryDir: string, paths: readonly string[]
     new Response(repomix.stderr).text(),
     repomix.exited,
   ]);
-  if (exitCode !== 0) throw new Error(`repomix exited with ${exitCode} while measuring tokens: ${stderr.trim()}`);
+  if (exitCode !== 0) throw new Error(`repomix exited with ${exitCode} while ${activity}: ${stderr.trim()}`);
   return stdout;
 }

@@ -1,4 +1,5 @@
 /** Splits measured files into scout groups near a token target, keeping files of a directory together. */
+import { compareCodeUnits } from "../paths.ts";
 import type { Group, SizedFile } from "./types.ts";
 
 const ROOT_LABEL = "./";
@@ -41,6 +42,17 @@ export function splitIntoGroups(files: readonly SizedFile[], targetTokens: numbe
   return merged.map((parts, position) => toGroup(parts, position + 1));
 }
 
+/** Groups consecutive items up to `targetTokens`; a single larger one is a group of its own. */
+export function groupUpToTarget<Item extends { tokens: number }>(items: readonly Item[], targetTokens: number): Item[][] {
+  const groups: Item[][] = [];
+  for (const item of items) {
+    const openGroup = groups.at(-1);
+    if (openGroup !== undefined && sumTokens(openGroup) + item.tokens <= targetTokens) openGroup.push(item);
+    else groups.push([item]);
+  }
+  return groups;
+}
+
 function buildTree(files: readonly SizedFile[]): Directory {
   const root: Directory = { prefix: "", ownFiles: [], subdirectories: new Map() };
   const seenPaths = new Set<string>();
@@ -80,12 +92,7 @@ function splitIntoParts(directory: Directory, targetTokens: number, band: Band):
 
 function ownFileParts(label: string, files: SizedFile[], targetTokens: number, band: Band): Part[] {
   if (sumTokens(files) <= band.upper) return [makePart(label, files)];
-  const runs: SizedFile[][] = [];
-  for (const file of files) {
-    const openRun = runs.at(-1);
-    if (openRun !== undefined && sumTokens(openRun) + file.tokens <= targetTokens) openRun.push(file);
-    else runs.push([file]);
-  }
+  const runs = groupUpToTarget(files, targetTokens);
   if (runs.length === 1) return [makePart(label, files)];
   return runs.map((run, runIndex) => makePart(`${label} (${runIndex + 1}/${runs.length})`, run));
 }
@@ -190,10 +197,4 @@ function makePart(label: string, files: SizedFile[]): Part {
 
 function sumTokens(items: readonly { tokens: number }[]): number {
   return items.reduce((sum, item) => sum + item.tokens, 0);
-}
-
-function compareCodeUnits(first: string, second: string): number {
-  if (first < second) return -1;
-  if (first > second) return 1;
-  return 0;
 }

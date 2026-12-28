@@ -298,13 +298,6 @@ class CommandEvidence(ContractModel):
     output: str | None = None
 
 
-class FindingSighting(ContractModel):
-    session: str
-    chat: str
-    task: str
-    date: str
-
-
 class FindingDetails(ContractModel):
     exploration: str
     id: str
@@ -316,18 +309,14 @@ class FindingDetails(ContractModel):
     evidence: list[FileEvidence | CommandEvidence]
     gain: Level | None
     complexity: Level | None
-    status_reason: str
     explanation_state: ExplanationState
     explanation: Explanation | None
     proposed_change: str
     expected_gain: str
     added_complexity: str
-    session: str
-    chat: str
     task: str
-    wave: str
     plan: str
-    sightings: list[FindingSighting]
+    sightings: int
     is_outdated: bool
 
 
@@ -348,7 +337,6 @@ class CategoryNumbers(ContractModel):
     fixed: int
     dismissed: int
     not_real: int
-    open: int
 
 
 class FindingsPanel(ContractModel):

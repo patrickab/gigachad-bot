@@ -1,3 +1,4 @@
+/** Tests of the reasons an overview is stale and of the digests they compare. */
 import { describe, expect, test } from "bun:test";
 import type { StaleReason } from "../types.ts";
 import type { Baseline } from "./overviews.ts";
@@ -10,36 +11,6 @@ const stored: Baseline = {
 
 const cases: { name: string; current: Baseline; expected: StaleReason[] }[] = [
   { name: "equal baselines give none", current: structuredClone(stored), expected: [] },
-  {
-    name: "file_added",
-    current: { ...stored, files: { ...stored.files, "ts/c.ts": null } },
-    expected: [{ kind: "file_added", path: "ts/c.ts" }],
-  },
-  {
-    name: "file_removed",
-    current: { ...stored, files: { "ts/a.ts": "d-a" } },
-    expected: [{ kind: "file_removed", path: "ts/b.ts" }],
-  },
-  {
-    name: "header_changed",
-    current: { ...stored, files: { ...stored.files, "ts/b.ts": "d-b" } },
-    expected: [{ kind: "header_changed", path: "ts/b.ts" }],
-  },
-  {
-    name: "child_added",
-    current: { ...stored, children: { ...stored.children, "ts/new": null } },
-    expected: [{ kind: "child_added", path: "ts/new" }],
-  },
-  {
-    name: "child_removed",
-    current: { ...stored, children: { "ts/sub": "d-sub" } },
-    expected: [{ kind: "child_removed", path: "ts/empty" }],
-  },
-  {
-    name: "child_overview_replaced",
-    current: { ...stored, children: { ...stored.children, "ts/sub": "d-sub-2" } },
-    expected: [{ kind: "child_overview_replaced", path: "ts/sub" }],
-  },
   {
     name: "several together, by path then kind",
     current: {

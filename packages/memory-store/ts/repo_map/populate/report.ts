@@ -11,6 +11,7 @@ import {
 } from "../checks/types.ts";
 import type { ExploringPass } from "../explore/types.ts";
 import type { FileState, RenderResult } from "../index.ts";
+import { ROOT_DIRECTORY } from "../paths.ts";
 import {
   costLines,
   effortLines,
@@ -252,7 +253,7 @@ function overviewGroupLines(groups: readonly OverviewGroup[]): string[] {
 
 /** The root "" as ".", every other directory as its path. */
 function directoryLabel(directoryPath: string): string {
-  return directoryPath === "" ? "." : directoryPath;
+  return directoryPath === ROOT_DIRECTORY ? "." : directoryPath;
 }
 
 function tokensText(tokens: number): string {

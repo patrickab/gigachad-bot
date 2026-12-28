@@ -3,7 +3,7 @@
  * fields, the rules every write must keep, and what follows from a finding's state.
  */
 import { EXPLORATION_CATEGORIES, LEVELS, MAX_SOLUTIONS, type CodeFindings, type FindingOutcomes } from "agent-definitions/contracts";
-import { choice, json, line, lines, MemoryStoreError, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
+import { choice, isRecord, json, line, lines, MemoryStoreError, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
 import { checkedEvidence, EVIDENCE_FORMS, IMPACTS, type Evidence } from "./report-tool.ts";
 
 export { EXPLORATION_CATEGORIES, LEVELS, MAX_SOLUTIONS };
@@ -48,72 +48,55 @@ const DATE = /^\d{4}-\d{2}-\d{2}$/;
 const EXPLORATION_FIELDS = {
   goal: text({ required: true, describe: "what the exploration is to find out" }),
   yardstick: text({ required: true, describe: "what a finding is measured against: when it is worth recording" }),
-  repository: line({ required: true, describe: "the repository explored" }),
-  clean_up_requested_on: line({ describe: "when the unfinished clean-up of the repository's findings was requested, set by the store; empty without one" }),
+  repository: line({ required: true }),
+  clean_up_requested_on: line({ describe: "when the unfinished clean-up of the repository's findings was requested; empty without one" }),
 };
 
 const CALLING_SESSION = process.env.MEMORY_STORE_SESSION ?? process.env.PI_SESSION_ID ?? "";
 
-// The generated tool does not list the options of a choice, so each choice's description names them.
 export const PROPOSED_FIELDS = {
   title: line({ required: true, describe: "the problem or opportunity in one plain sentence" }),
   category: line({
     required: true,
-    describe: `for an exploration one of ${EXPLORATION_CATEGORIES.join(", ")}; map error: the repository's map says something the source contradicts`,
+    describe: "for an exploration one of EXPLORATION_CATEGORIES; map error: the repository's map says something the source contradicts",
   }),
-  impact: choice(IMPACTS, { required: true, describe: `one of ${IMPACTS.join(", ")}; a finding of low impact is not recorded` }),
+  impact: choice(IMPACTS, { required: true, describe: "a finding of low impact is not recorded" }),
   area: line({ describe: "the part of the repository it concerns, worded the same for every finding of that part" }),
   problem: text({ required: true, describe: "what happens, when, and for whom, with the code quoted that proves it" }),
-  evidence: json<Evidence[]>({
-    required: true,
-    describe: `a list of one or more places that show it, the clearest first, each ${EVIDENCE_FORMS}; file: relative to the repository's root, line: a whole number from 1`,
-  }),
+  evidence: json<Evidence[]>({ required: true, describe: "the places that show it, the clearest first" }),
   boundary: lines({
-    describe:
-      "only for a finding of category structure about a line to draw between parts: the folders on its sides, at least two, relative to the repository's root; left out for every other finding",
+    describe: "only for category structure, about a line to draw between parts: the folders on its sides, relative to the repository's root",
   }),
 } satisfies Record<keyof FindingProposal, Field>;
 
-/** `gain`, `complexity` and `explanation` hold what an explainer gave; `impact`, `duplicate_of` and reasons can come from it too. */
+/**
+ * What the store sets and no finder can. `gain`, `complexity` and `explanation` hold what an explainer gave; `impact`,
+ * `duplicate_of` and reasons can come from it too.
+ */
 const ADDED_FIELDS = {
-  status: choice(STATUSES, {
-    initial: "proposed",
-    describe: `one of ${STATUSES.join(", ")}; a finding starts as proposed, the others are verdicts`,
-  }),
+  status: choice(STATUSES, { initial: "proposed", describe: "a finding starts as proposed, the others are verdicts" }),
   // Not `reason`: the log's tool keeps that name for the why of any write and never passes it on as a field.
   status_reason: text({ describe: "why the finding has its verdict; every verdict brings its own" }),
-  gain: choice(LEVELS, {
-    nullable: true,
-    describe: `the explainer's assessment of what solving it gains, ${GAIN_SCALE}; required to confirm a finding`,
-  }),
-  complexity: choice(LEVELS, {
-    nullable: true,
-    describe: `the explainer's assessment of the complexity solving it adds, ${COMPLEXITY_SCALE}; required to confirm a finding, high for a small gain is a reason to reject it`,
-  }),
-  duplicate_of: line({ describe: "the id of the finding it repeats, for status duplicate; that finding must not be a duplicate itself" }),
-  resolution: choice(RESOLUTIONS, {
-    nullable: true,
-    describe: `one of ${RESOLUTIONS.join(", ")}; what became of the finding, dropped: dropped on purpose; null while it is open`,
-  }),
+  gain: choice(LEVELS, { nullable: true, describe: "what solving it gains; required to confirm a finding" }),
+  complexity: choice(LEVELS, { nullable: true, describe: "the complexity solving it adds; required to confirm a finding" }),
+  duplicate_of: line({ describe: "the id of the finding it repeats, for status duplicate" }),
+  resolution: choice(RESOLUTIONS, { nullable: true, describe: "what became of the finding, dropped: dropped on purpose; null while it is open" }),
   resolved_commit: line({ describe: "the commit the resolution was checked at; may be empty for dropped" }),
-  resolved_on: line({ describe: "the date of the resolution" }),
-  resolution_reason: line({ describe: "why the finding has its resolution" }),
-  closed_by: choice(CLOSERS, {
-    nullable: true,
-    describe: `one of ${CLOSERS.join(", ")}; who closed the finding, set by the store; null while it is open or when unknown`,
-  }),
-  explanation: json<Explanation>({ nullable: true, describe: "the finding in plain words with its solutions, set by the store; null while it is not explained" }),
-  explain_failures: json<ExplainFailure[]>({ initial: [], describe: "the runs that left it without a usable outcome, set by the store" }),
-  reopened_on: line({ describe: "when it was last reopened, set by the store; empty when never" }),
-  checked_on: line({ describe: "when an explainer last checked it and left it open, set by the store; empty when never" }),
-  session: line({ initial: CALLING_SESSION, describe: "the agent session whose search recorded it, set by the store; empty when unknown" }),
-  chat: line({ describe: "the chat the plan of the reporting agent came from, set by the store; empty for none" }),
-  task: line({ describe: "the factory task it was seen in, set by the store; empty for none" }),
-  wave: line({ describe: "the factory wave it was seen in, set by the store; empty for none" }),
-  plan: line({ describe: "the plan it was seen in, set by the store; empty for none" }),
-  commit: line({ describe: "the HEAD of the checkout it was seen in, set by the store; empty when unknown" }),
-  sightings: json<Sighting[]>({ initial: [], describe: "every time it was reported, the first included, set by the store" }),
-  imported_from: line({ describe: "the id of the record it was imported from, set by the store; empty when not imported" }),
+  resolved_on: line(),
+  resolution_reason: line(),
+  closed_by: choice(CLOSERS, { nullable: true, describe: "null while it is open or when unknown" }),
+  explanation: json<Explanation>({ nullable: true, describe: "null while it is not explained" }),
+  explain_failures: json<ExplainFailure[]>({ initial: [], describe: "the runs that left it without a usable outcome" }),
+  reopened_on: line({ describe: "when it was last reopened; empty when never" }),
+  checked_on: line({ describe: "when an explainer last checked it and left it open; empty when never" }),
+  session: line({ initial: CALLING_SESSION, describe: "the agent session whose search recorded it; empty when unknown" }),
+  chat: line({ describe: "the chat the plan of the reporting agent came from; empty for none" }),
+  task: line({ describe: "the factory task it was seen in; empty for none" }),
+  wave: line({ describe: "the factory wave it was seen in; empty for none" }),
+  plan: line({ describe: "the plan it was seen in; empty for none" }),
+  commit: line({ describe: "the HEAD of the checkout it was seen in; empty when unknown" }),
+  sightings: json<Sighting[]>({ initial: [], describe: "every time it was reported, the first included" }),
+  imported_from: line({ describe: "the id of the record it was imported from; empty when not imported" }),
   proposed_change: text({ describe: "only on older findings: the change the finder proposed" }),
   expected_gain: text({ describe: "only on older findings: what the finder expected it to gain" }),
   added_complexity: text({ describe: "only on older findings: what the finder expected it to cost" }),
@@ -136,57 +119,11 @@ function refuseBlankRequired(fields: Record<string, Field>, values: Record<strin
 }
 
 const isText = (value: unknown): value is string => typeof value === "string";
-const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isDateTime = (value: unknown): boolean => isText(value) && !Number.isNaN(Date.parse(value));
 
-/** `value` when it is an object, else throws `invalid` naming its `place`; so do the other `...At` functions. */
+/** `value` when it is an object, else throws `invalid` naming its `place`. */
 export function objectAt(value: unknown, place: string): Record<string, unknown> {
-  return isObject(value) ? value : refuse(place, `must be an object, got ${JSON.stringify(value)}`);
-}
-
-function textAt(value: unknown, place: string): string {
-  return isText(value) && !isBlank(value) ? value : refuse(place, `must be a text that is not blank, got ${JSON.stringify(value)}`);
-}
-
-function choiceAt<Choice extends string>(value: unknown, place: string, choices: readonly Choice[]): Choice {
-  return choices.find((option) => option === value) ?? refuse(place, `must be one of ${choices.join(", ")}, got ${JSON.stringify(value)}`);
-}
-
-function listAt<Entry>(value: unknown, place: string, entryAt: (entry: unknown, place: string) => Entry): Entry[] {
-  if (!Array.isArray(value)) refuse(place, `must be a list, got ${JSON.stringify(value)}`);
-  return value.map((entry, index) => entryAt(entry, `${place}[${index}]`));
-}
-
-/** The explanation in `value`, without unknown fields. */
-function explanationAt(value: unknown, place: string): Explanation {
-  const { problem, impact, solutions, recommended, recommendation } = objectAt(value, place);
-  const explanation = {
-    problem: textAt(problem, `${place}.problem`),
-    impact: textAt(impact, `${place}.impact`),
-    solutions: listAt(solutions, `${place}.solutions`, solutionAt),
-    recommended: recommended as number,
-    recommendation: textAt(recommendation, `${place}.recommendation`),
-  };
-  const solutionCount = explanation.solutions.length;
-  if (solutionCount < 1 || solutionCount > MAX_SOLUTIONS) refuse(`${place}.solutions`, `must hold one to ${MAX_SOLUTIONS} solutions, got ${solutionCount}`);
-  const isIndex = Number.isInteger(recommended) && explanation.recommended >= 0 && explanation.recommended < solutionCount;
-  if (!isIndex) refuse(`${place}.recommended`, `must be the index of a solution, from 0 to ${solutionCount - 1}, got ${JSON.stringify(recommended)}`);
-  return explanation;
-}
-
-function solutionAt(value: unknown, place: string): Solution {
-  const { title, description, effort } = objectAt(value, place);
-  return {
-    title: textAt(title, `${place}.title`),
-    description: textAt(description, `${place}.description`),
-    effort: choiceAt(effort, `${place}.effort`, LEVELS),
-  };
-}
-
-function refuseWrongFailures(failures: unknown): void {
-  const isFailure = (entry: unknown): boolean => isObject(entry) && isDateTime(entry.date) && isText(entry.reason) && !isBlank(entry.reason);
-  const areFailures = Array.isArray(failures) && failures.every(isFailure);
-  if (!areFailures) refuse("explain_failures", "must be a list of {date, reason}, the date in ISO 8601");
+  return isRecord(value) ? value : refuse(place, `must be an object, got ${JSON.stringify(value)}`);
 }
 
 function refuseWrongDateTime(field: string, value: string): void {
@@ -218,7 +155,7 @@ function refuseWrongEvidence(evidence: unknown, isImported: boolean): void {
 
 function refuseWrongSightings(sightings: unknown): void {
   const isSighting = (entry: unknown): boolean =>
-    isObject(entry) && [entry.session, entry.chat, entry.task].every(isText) && isDateTime(entry.date);
+    isRecord(entry) && [entry.session, entry.chat, entry.task].every(isText) && isDateTime(entry.date);
   const areSightings = Array.isArray(sightings) && sightings.every(isSighting);
   if (!areSightings) refuse("sightings", "must be a list of {session, chat, task, date}, the date in ISO 8601");
 }
@@ -301,10 +238,7 @@ function validateFinding({ id, changes, items }: RecordWrite<typeof FINDING_FIEL
   // Not on every edit: evidence stored in the old format never met these rules and must not block a verdict.
   if (changes.evidence !== undefined) refuseWrongEvidence(changes.evidence, values.imported_from !== "");
   if (changes.sightings !== undefined) refuseWrongSightings(changes.sightings);
-  if (changes.explanation) explanationAt(changes.explanation, "explanation");
-  refuseWrongFailures(values.explain_failures);
-  refuseWrongDateTime("reopened_on", values.reopened_on);
-  refuseWrongDateTime("checked_on", values.checked_on);
+  if (changes.explain_failures?.some(({ reason }) => isBlank(reason))) refuse("explain_failures", "must each say why the run failed");
   if (values.commit !== "" && !COMMIT.test(values.commit)) refuse("commit", `must be 7 to 40 hex digits, got ${JSON.stringify(values.commit)}`);
   const isImportedAlready = values.imported_from !== "" && items.some((item) => item.id !== id && item.imported_from === values.imported_from);
   if (isImportedAlready) refuse("imported_from", `must be unique, but ${values.imported_from} is imported already`);
@@ -341,7 +275,7 @@ export const EXPLORATION_RECORD = record("exploration", {
 });
 
 export const FINDING_RECORD = record("finding", {
-  describe: "One finding of the exploration; list leaves out the resolved ones unless data holds all: true.",
+  describe: "One finding of the exploration",
   fields: FINDING_FIELDS,
   validate: validateFinding,
 });
