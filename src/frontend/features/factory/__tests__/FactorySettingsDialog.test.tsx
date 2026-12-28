@@ -21,18 +21,11 @@ const api = vi.hoisted(() => ({
 vi.mock("@/lib/client/api", () => api)
 
 import { FactorySettingsDialog } from "@/features/factory/FactorySettingsDialog"
+import { RESOLVED_SETTINGS } from "./factoryTask"
 
 const REPO = "/home/me/git/gigachad-bot"
 
-const DEFAULTS: FactoryResolvedSettings = {
-  maxRounds: 2,
-  preview: false,
-  fixMinors: false,
-  outputReportTokens: 0,
-  outputStopTokens: 0,
-  models: { cheap: "mistral/deepseek-v4-1-flash-1017", mini: "anthropic/claude-haiku-5-5", small: "anthropic/claude-sonnet-5-5", big: "anthropic/claude-opus-5-5", huge: "anthropic/claude-fable-5-2" },
-  roles: { coder: ["small", "big"], reviewer: "big", orchestrator: "huge", scout: "small", architect: "small", explainer: "big" },
-}
+const DEFAULTS: FactoryResolvedSettings = { ...RESOLVED_SETTINGS, maxRounds: 2 }
 const SETTINGS: FactoryRepoSettings = {
   stored: { maxRounds: 3, preview: true, models: { big: "own/big-model" }, roles: { scout: "mini" } },
   resolved: { ...DEFAULTS, maxRounds: 3, preview: true, models: { ...DEFAULTS.models, big: "own/big-model" }, roles: { ...DEFAULTS.roles, scout: "mini" } },
