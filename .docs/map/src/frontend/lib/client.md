@@ -126,9 +126,9 @@ The app installs that adapter through `setup.ts` before the first request; using
 | [`loadFileViewerText`](client/api/fileroots.ts.md#interface-loadFileViewerText) | re-export | ×11 | ×18 | from src/frontend/lib/client/api/fileroots.ts | `src/frontend/lib/client/index.ts:11` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | re-export | ×9 | ×49 | from src/frontend/lib/client/state/sessionRows.ts | `src/frontend/lib/client/index.ts:29` |
 | [`SessionRow`](client/state/sessionRows.ts.md#interface-SessionRow) | interface | ×9 | ×49 | One row of a session list: a thread. | `src/frontend/lib/client/state/sessionRows.ts:32-40` |
-| [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×8 | ×14 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:24` |
-| [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×8 | ×14 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
 | [`ThreadSummary`](domain/threads.ts.md#interface-ThreadSummary) | re-export | ×8 | ×14 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
+| [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | re-export | ×7 | ×13 | from src/frontend/lib/client/state/factoryViews.ts | `src/frontend/lib/client/index.ts:24` |
+| [`FACTORY_VIEWS`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS) | constant | ×7 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
 | [`ModelRef`](domain/threads.ts.md#interface-ModelRef) | re-export | ×7 | ×17 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`TakenBackMessage`](domain/threads.ts.md#interface-TakenBackMessage) | re-export | ×7 | ×8 | from src/frontend/lib/domain/threads.ts | `src/frontend/lib/client/index.ts:31` |
 | [`Transcript`](client/state/threadTypes.ts.md#interface-Transcript) | interface | ×7 | ×12 |  | `src/frontend/lib/client/state/threadTypes.ts:17-24` |
@@ -1023,19 +1023,19 @@ export interface SessionRow
 
 One row of a session list: a thread.
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:24` · re-export · ×8 files · ×14 uses
+**`ThreadSummary`** · `src/frontend/lib/client/index.ts:31` · re-export · ×8 files · ×14 uses
+
+Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadSummary)
+
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/index.ts:24` · re-export · ×7 files · ×13 uses
 
 Defined in [`src/frontend/lib/client/state/factoryViews.ts`](client/state/factoryViews.ts.md#interface-FACTORY_VIEWS)
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:43-75` · constant · ×8 files · ×14 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:43-75` · constant · ×7 files · ×13 uses
 
 ```ts
 export const FACTORY_VIEWS
 ```
-
-**`ThreadSummary`** · `src/frontend/lib/client/index.ts:31` · re-export · ×8 files · ×14 uses
-
-Defined in [`src/frontend/lib/domain/threads.ts`](domain/threads.ts.md#interface-ThreadSummary)
 
 **`ModelRef`** · `src/frontend/lib/client/index.ts:31` · re-export · ×7 files · ×17 uses
 

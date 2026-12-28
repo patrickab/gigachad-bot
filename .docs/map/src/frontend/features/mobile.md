@@ -38,7 +38,7 @@ The shared frame in `MobileScreen.tsx` sets up the data layer for the phone as i
 | [`thread/`](mobile/thread.md)                        | One agent session on the phone: its live conversation, the changes of its worktree and the factory work it supervises. |
 | [`workbench/`](mobile/workbench.md)                  | Workbench documents on the phone: a list by project, and a page per document to read, edit its source and ask its agent. |
 | [`MobileComposer.tsx`](mobile/MobileComposer.tsx.md) | The phone's message field with attachments, dictation, Send and Stop, shared by every phone screen that sends messages. |
-| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of the phone's screens: header with back link, title and connection state, scrolling body, bottom navigation. |
+| [`MobileScreen.tsx`](mobile/MobileScreen.tsx.md)     | The frame of the phone's screens: header with back link and title, scrolling body and bottom navigation |
 | [`ModelSheet.tsx`](mobile/ModelSheet.tsx.md)         | The phone's model picker: a button showing the current model that opens a searchable sheet of models. |
 | [`PhoneOffer.tsx`](mobile/PhoneOffer.tsx.md)         | Banner on the desktop start page that offers the phone layout on phone-sized touch screens. |
 | [`composerFiles.ts`](mobile/composerFiles.ts.md)     | Prepares the files of the phone's message box, shrinking large photos before they are sent to an agent. |

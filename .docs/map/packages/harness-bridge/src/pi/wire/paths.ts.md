@@ -1,6 +1,13 @@
 # `packages/harness-bridge/src/pi/wire/paths.ts`
 
-Where a Pi service keeps its state inside its `stateDir`, and where its unix socket lies.
+Where the Pi service keeps its files and where its socket lies.
+
+Provides:
+- The same socket path for every process from the same state dir
+
+Facts:
+- A socket path too long for a unix socket is replaced by one in `/tmp` named by a hash of the state dir; not `os.tmpdir()`, since processes may differ in `TMPDIR`
+- `isInside` compares paths only and follows no symlinks
 
 ## Directory
 

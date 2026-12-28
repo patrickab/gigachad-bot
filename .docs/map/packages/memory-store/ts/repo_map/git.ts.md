@@ -2,20 +2,21 @@
 
 All git access of the repository map: lists files, reads them at a commit and finds what changed.
 
-Keeps every git call in one place, so the rest of the map works with paths and contents and never starts git itself. It serves reads of the working tree, of an earlier commit and of the history.
+Keeps the map's git calls in one place, so the rest of the map works with paths and contents and does not start git itself. It serves reads of the working tree, of an earlier commit and of the history.
 
 Consumes:
 - The `git` program on the PATH, started through Bun
 
 Provides:
-- Tracked files of the index or of a commit, without submodules and without a left-over `.repo-map/` directory
+- Tracked files of the index or of a commit, without submodules
 - File contents at a commit, for many paths in one call
+- The paths that differ between a commit and the working tree, with the untracked files git does not ignore
 - The paths each commit of HEAD's history changed, without merges and in no promised order
 - The name of a repository's store: the directory name of its primary checkout, the same from every linked worktree
 
 Invariants:
 - No helper changes the repository's index, working tree or refs
-- A failing git call throws with the command, directory, exit code and git's own message
+- A git call that exits non-zero throws `GitCommandError` with the command, directory, exit code and git's own message; resolving a store relies on this class to tell a failed git call from a bug
 - The number of git processes does not grow with the number of paths
 
 State:
@@ -24,7 +25,7 @@ State:
 Facts:
 - Symlinks have no content when read at a commit: git stores the link text, which a read from disk never gives
 - Paths containing a newline are skipped when reading at a commit, because they break git's line-based batch protocol
-- The list of tracked files expects the repository's top-level: given a subdirectory, its paths and the `.repo-map/` filter are wrong
+- The index's file list covers the directory it is given, with paths relative to it, while a commit's file list covers the whole tree relative to the repository root
 - The comparison with a commit looks at the working tree, not the index, and reports a rename as its old and its new path
 - The history reports a rename as its old and its new path too, and reading it fails in a repository without a commit
 - Two repositories whose primary checkouts have the same directory name get the same store name

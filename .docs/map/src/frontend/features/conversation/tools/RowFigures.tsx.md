@@ -3,14 +3,14 @@
 Shows the result size and run time at the end of a tool call's row.
 
 Consumes:
-- The run's full result text, from which the token estimate is computed
+- The run's result text, or the full length a shortened result reports, for the token estimate
 - The run's start time or duration
 
 Provides:
 - The same two cells in every kind of tool row, also when empty, so the columns align
 
 Facts:
-- The size is an estimate from the full result text the caller passes, so a shortened result would understate it
+- The size is an estimate from the character count; a shortened result counts its full length, not the text kept
 - Runs under one second show no duration
 
 ## Directory

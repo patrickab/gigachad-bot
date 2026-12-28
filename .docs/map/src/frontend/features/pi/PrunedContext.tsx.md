@@ -6,7 +6,7 @@ Pruning replaces old tool calls by a summary in what the model sees, while the t
 
 Consumes:
 - contextPruned thread items of any harness: the covered call ids, the summary text and, when reported, the freed tokens
-- The summary format of Pi's pi-context-prune extension (tag, range header, refs footer), which is stripped for display
+- The summary as plain text: the harness adapter strips any wrapper
 
 Provides:
 - For each tool call, whether it was pruned, by which summary, and whether that summary is open

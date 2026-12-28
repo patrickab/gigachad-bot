@@ -2,11 +2,18 @@
 
 The backend's client of the agent factory: calls its actions, watches its state and reads a task's code.
 
-The agent factory, which has coding agents build changes in the background, is a package of its own; these modules are how the backend reaches it, used by the factory routes, previews and agent threads. Actions run through its command line tool, while its state files are watched and read directly, and a task's code is read from the repository with git.
+The agent factory, which has coding agents build changes in the background, is a package of its own; these modules are how the backend reaches it, used by the factory routes, previews and agent threads. They also register the repositories the user mounts with it and regularly have it start due work that was missed.
+
+Actions run through its command line tool (`factory_cli.py`), and answers the backend reads field by field are checked against models generated from the factory's own schemas (`generated_models.py`), so that an answer of another shape is refused. Its state files are watched and read directly, so that the interface need not poll, and a task's code is read from the repository with git.
 
 ## Boundaries
 
 - Of the packages of `src/lib`, imports only from `foundation/`; the allowed imports stand in the root's `pyproject.toml`
+- `generated_models.py` is written by `scripts/sync-factory-answers.sh` and never edited by hand
+
+## Where to change
+
+- Read another field of a factory answer: change the schema in the factory's `answer-schemas.ts` and regenerate, then the code that reads it: `src/lib/factory_client/factory_cli.py`, `src/lib/factory_client/generated_models.py`
 
 ## Parent
 

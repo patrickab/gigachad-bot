@@ -1,10 +1,10 @@
 # `genai-host/src/tools`
 
-The tools gigachad gives its agents (browser, terminal, web search, secrets, memory and more) and the server for them.
+The tools gigachad gives its agents (browser, terminal, web search, notes, memory and more) and the server for them.
 
-Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools. The directory also serves the live picture of an agent's browser to the user, who can take over control.
+Agent threads of every harness, and a Pi running in a terminal, get the app's own abilities from here over MCP, the protocol by which agents call external tools; chat completions, which have no agent thread, get a few of them. The directory also serves the live picture of an agent's browser to the user, who can take over control.
 
-At start, `host.ts` launches one tool server with the tool modules listed in `index.ts` and the `intercom`, through which sessions message each other. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins, bound tokens, messages between sessions and the finding categories each thread was shown lie on disk, so after a restart the agents keep their tools, still get their messages and still hear when a process ends. Secrets the user typed in are held in memory and are lost with it.
+At start, `host.ts` launches one tool server with the tool modules listed in `index.ts` and the `intercom`, through which sessions message each other. A thread reaches it with a token bound to its session and role, a terminal Pi with one fixed token, and a chat's call passes through `chatTools.ts`, which lists the tools chats may use and gives more to a login with host access. The tools are written against the dependencies declared in `deps.ts`, which the host fulfils through the engine connection it is given; what a tool asks of the backend it asks itself, naming the route, over the one request function in `backend.ts`. The host also ends browsers and terminal processes: idle browsers after a while, both when their thread is deleted. Both outlive genai-host where it can reach systemd's user manager and are ended at its shutdown elsewhere. Terminal records, browser logins, bound tokens, messages between sessions and the finding categories each thread was shown lie on disk, so after a restart the agents keep their tools, still get their messages and still hear when a process ends. A note being written when genai-host restarts is lost; the next start reads the list of such notes from disk and tells the user and the agent. Secrets the user typed in are held in memory and are lost with it.
 
 For the `intercom`, `intercom.ts` only says who can be messaged; harness-bridge stores and delivers the messages. What a deleted session never received goes back to its sender. When the stored messages cannot be opened, the tool server does not start.
 
@@ -16,15 +16,16 @@ A finding is a problem an agent noticed in a repository while working on somethi
 - An agent asking for a secret gets only a handle or a name, never the value; tool modules reach secrets through the secret store, not through backend requests
 - Processes started for agents get an allow-listed environment, never a copy of genai-host's own
 - In genai-host only the browser sessions module starts agent-browser, the command-line tool that drives Chrome
+- A tool every chat may use must not reach the host's own services or data, so a chat's page fetch reaches public addresses only
 - genai-host imports no agent factory code: the limits on agent browsers are written out here and must match the factory's
 
 ## Where to change
 
 - Add a new agent tool, also one that calls a new backend route: `genai-host/src/tools/index.ts`
+- Offer a tool to chats, or change what a chat without host access gets: `genai-host/src/tools/chatTools.ts`
 - Give tools something new from the engine: `genai-host/src/tools/deps.ts`, `genai-host/src/tools/host.ts`
 - Change how it is decided which secrets a role may use, or when browsers and terminals end: `genai-host/src/tools/host.ts`
 - Let agent-started processes see another environment variable: `genai-host/src/tools/childEnv.ts`
-- Allow or refuse a browser command: `genai-host/src/tools/browser.ts`
 - Change how much CPU an agent's browser may use or how long it stays open: `genai-host/src/tools/browserSessions.ts`, `genai-host/src/tools/childEnv.ts`
 
 ## Parent
