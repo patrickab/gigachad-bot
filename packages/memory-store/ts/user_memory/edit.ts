@@ -375,7 +375,8 @@ async function moveChildren(root: string, move: PendingMove): Promise<void> {
   const fromFile = await topicFile(root, from);
   const fromFolder = topicFolder(root, from);
   const toFolder = topicFolder(root, to);
-  const areChildrenLeftBehind = (await existsOnDisk(fromFolder)) && !(await existsOnDisk(fromFile));
+  // A crash while the topic below is written leaves a log at `from` that holds no topic yet.
+  const areChildrenLeftBehind = (await existsOnDisk(fromFolder)) && !isExistingTopic(await readTopicState(fromFile));
   if (!areChildrenLeftBehind) return;
 
   const canFollow = (await existsOnDisk(await topicFile(root, to))) && !(await existsOnDisk(toFolder));
