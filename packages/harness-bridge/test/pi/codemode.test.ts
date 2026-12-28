@@ -1,41 +1,20 @@
-import { afterAll, beforeAll, expect, test } from "bun:test";
-import { mkdir, mkdtemp, readFile, rm } from "node:fs/promises";
-import { tmpdir } from "node:os";
-import { join } from "node:path";
+// Tests that the calls of a codemode script show live and in the transcript as nested items, and that its usage counts
+// once.
+import { expect, test } from "bun:test";
+import { readFile } from "node:fs/promises";
 
-import type {
-  AgentDefinition,
-  Engine,
-  EngineEvent,
-  HarnessId,
-  ModelId,
-  RunUsage,
-  SessionId,
-  TranscriptItem,
-  TurnId,
-  TurnUsage,
-} from "harness-bridge";
+import type { AgentDefinition, RunUsage, SessionId, TurnUsage } from "harness-bridge";
 
+import { EMPTY_AGENT, itemEventsUntilEnded, summedUsage } from "../../src/conformance/subject";
 import { stopService } from "../../src/pi/client";
-import type { PiUsage } from "../../src/pi/sessionFile";
-import {
-  codemodeToolCall,
-  FAKE_PI_MODEL,
-  fakePiPrompt,
-  reply,
-  type FakePiUsage,
-} from "../support/fakePi";
-import { connectQuietPi } from "../support/quietService";
-import { findSessionFile } from "../support/piSessions";
+import { parseSessionFile } from "../../src/pi/sessionFile";
+import { codemodeToolCall, fakePiPrompt, reply, type FakePiUsage } from "../support/fakePi";
+import { connectQuietPi, usePi } from "../support/quietService";
+import { createFakeSession, findSessionFile, sendText } from "../support/piSessions";
 
-const PI_BARE = "pi-bare" as HarnessId;
-const MODEL = `${FAKE_PI_MODEL.provider}/${FAKE_PI_MODEL.id}` as ModelId;
 const CODEMODE_AGENT: AgentDefinition = {
-  systemPrompt: "",
+  ...EMPTY_AGENT,
   tools: ["read", "write"],
-  mcpServers: [],
-  skills: [],
-  contextFiles: [],
   extras: { extensions: [], codemode: true },
 };
 const TURN_TIMEOUT_MS = 30_000;
@@ -59,26 +38,7 @@ const SCRIPT_TOTAL_USAGE: TurnUsage = {
   costUsd: 0.75,
 };
 
-let root: string;
-let agentDir: string;
-let stateDir: string;
-let workspace: string;
-let engine: Engine;
-
-beforeAll(async () => {
-  root = await mkdtemp(join(tmpdir(), "pi-codemode-"));
-  agentDir = join(root, "agent");
-  stateDir = join(root, "state");
-  workspace = join(root, "workspace");
-  await Promise.all([mkdir(agentDir), mkdir(workspace)]);
-  engine = await connectQuietPi({ agentDir, stateDir });
-});
-
-afterAll(async () => {
-  await engine.close();
-  await stopService(stateDir);
-  await rm(root, { recursive: true, force: true });
-});
+const home = usePi();
 
 test(
   "a script's calls show live as items naming their parent, equal to the transcript after a restart; its usage counts once",
@@ -88,7 +48,7 @@ test(
       usages.push(usage);
       return "continue" as const;
     };
-    const session = await engine.createSession({ agent: CODEMODE_AGENT, harness: PI_BARE, model: MODEL, workspace, hooks: { onUsage } });
+    const session = await createFakeSession(home.engine, { agent: CODEMODE_AGENT, workspace: home.workspace, hooks: { onUsage } });
     const script = codemodeToolCall({
       calls: [
         { kind: "writeFile", path: "notes.txt", content: "hello", usage: WRITE_USAGE },
@@ -99,23 +59,19 @@ test(
       continuesAfterFailure: true,
     });
 
-    const events = engine.events({ session: session.id })[Symbol.asyncIterator]();
-    let streamed: EngineEvent[];
-    let turn: TurnId;
-    try {
-      turn = await engine.send(session.id, { message: [{ type: "text", text: fakePiPrompt(script, reply("done")) }] });
-      streamed = await collectUntilTurnEnded(events);
-    } finally {
-      await events.return?.();
-    }
-    const result = await engine.awaitTurn(turn);
+    const events = home.engine.events({ session })[Symbol.asyncIterator]();
+    const turn = await sendText(home.engine, session, fakePiPrompt(script, reply("done")));
+    const streamed = await itemEventsUntilEnded(events, turn);
+    await events.return?.();
+    const result = await home.engine.awaitTurn(turn);
     await Bun.sleep(NO_FURTHER_CALL_MS);
-    const liveItems = mergedItems(streamed).filter((item) => item.turn === turn);
+    const liveItemsById = new Map(streamed.map((item) => [item.id, item]));
+    const liveItems = [...liveItemsById.values()].filter((item) => item.turn === turn);
 
-    await engine.close();
-    await stopService(stateDir);
-    engine = await connectQuietPi({ agentDir, stateDir });
-    const { items: storedItems } = await engine.transcript(session.id);
+    await home.engine.close();
+    await stopService(home.stateDir);
+    home.engine = await connectQuietPi(home);
+    const { items: storedItems } = await home.engine.transcript(session);
 
     expect(liveItems).toEqual(storedItems.filter((item) => item.turn === turn));
     const toolItems = liveItems.filter((item) => item.type === "tool_call" || item.type === "tool_result");
@@ -124,7 +80,7 @@ test(
     expect(nestedItems.filter((item) => item.type === "tool_call")).toHaveLength(NESTED_CALL_COUNT);
     expect(nestedItems.every((item) => item.parentCallId === scriptCall?.callId)).toBe(true);
 
-    const expectedUsage = sumOf([...(await assistantUsagesOf(session.id)), SCRIPT_TOTAL_USAGE]);
+    const expectedUsage = summedUsage([...(await assistantUsagesOf(session)), SCRIPT_TOTAL_USAGE]);
     // The engine sums in message order, the expectation in another: costs agree to rounding only.
     const usageWithCostCloseTo = { ...expectedUsage, costUsd: expect.closeTo(expectedUsage.costUsd!, COST_DIGITS) };
     expect(result).toEqual({ status: "completed", usage: usageWithCostCloseTo });
@@ -133,43 +89,12 @@ test(
   TURN_TIMEOUT_MS,
 );
 
-async function collectUntilTurnEnded(events: AsyncIterator<EngineEvent>): Promise<EngineEvent[]> {
-  const collected: EngineEvent[] = [];
-  while (true) {
-    const { done, value } = await events.next();
-    if (done) throw new Error(`The events ended before the turn did: ${JSON.stringify(collected)}`);
-    collected.push(value);
-    if (value.type === "turn.ended") return collected;
-  }
-}
-
-function mergedItems(events: readonly EngineEvent[]): TranscriptItem[] {
-  const itemsById = new Map<string, TranscriptItem>();
-  for (const event of events) {
-    if (event.type === "item.added" || event.type === "item.updated") itemsById.set(event.item.id, event.item);
-  }
-  return [...itemsById.values()];
-}
-
 async function assistantUsagesOf(session: SessionId): Promise<TurnUsage[]> {
-  const lines = (await readFile(await findSessionFile(agentDir, session), "utf8")).split("\n").filter((line) => line !== "");
-  const entries = lines.map((line) => JSON.parse(line) as { message?: { role: string; usage: PiUsage } });
-  return entries.flatMap(({ message }) => {
-    if (message?.role !== "assistant") return [];
-    const { input, output, cacheRead, cacheWrite, cost } = message.usage;
+  const { entries } = parseSessionFile(await readFile(await findSessionFile(home.agentDir, session)));
+  return entries.flatMap((entry) => {
+    if (entry.type !== "message" || entry.message.role !== "assistant") return [];
+    const { input, output, cacheRead, cacheWrite, cost } = entry.message.usage;
     const costUsd = cost?.total ?? null;
     return [{ inputTokens: input, outputTokens: output, cacheReadTokens: cacheRead, cacheWriteTokens: cacheWrite, costUsd }];
   });
-}
-
-function sumOf(usages: readonly TurnUsage[]): TurnUsage {
-  const total = (field: (usage: TurnUsage) => number) => usages.reduce((sum, usage) => sum + field(usage), 0);
-  const costs = usages.flatMap((usage) => (usage.costUsd === null ? [] : [usage.costUsd]));
-  return {
-    inputTokens: total((usage) => usage.inputTokens),
-    outputTokens: total((usage) => usage.outputTokens),
-    cacheReadTokens: total((usage) => usage.cacheReadTokens),
-    cacheWriteTokens: total((usage) => usage.cacheWriteTokens),
-    costUsd: costs.length === 0 ? null : costs.reduce((sum, cost) => sum + cost, 0),
-  };
 }
