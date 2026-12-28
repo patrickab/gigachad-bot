@@ -58,7 +58,7 @@ _SLEPT_SECONDS = 60
 # A login found at the first look is dated by its end from here: older than any change, and the longest valid one wins
 _FIRST_LOOK = datetime(2000, 1, 1, tzinfo=UTC)
 _LONGEST_VALIDITY = 10**14  # caps an end that means "never", so the date stays in the past
-_CLAUDE_RETRY_SECONDS = 60
+CLAUDE_RETRY_SECONDS = 60
 """The pause after Anthropic could not name a Claude login."""
 _LOOKED = ""
 """The row of `login_changes` that says this host had its first look."""
@@ -278,6 +278,13 @@ def date_changes(connection: LockedConnection) -> None:
     _look(connection, read_logins())
 
 
+def active_chosen_at(pool: ConnectionPool) -> datetime | None:
+    """When the Claude account Pi uses was chosen, None if never. A renewal or a name found later leaves it as it is."""
+    with unchanging_logins(pool) as connection:
+        active = _look(connection, read_logins()).get(CLAUDE)
+    return None if active is None else active.chosen_at
+
+
 def mark_chosen(connection: LockedConnection, account: str) -> bool:
     """Date the login of *account*, which Pi uses now, as the owner's choice; False when Pi has none any more."""
     with edited_logins() as logins:
@@ -383,7 +390,7 @@ def _name_active(pool: ConnectionPool, held: dict[str, HeldLogin], login: OAuthL
     with suppress(ProfileUnavailable):
         name = account_name(login)
     if name.startswith(UNNAMED):
-        _naming_waits_until = time.monotonic() + _CLAUDE_RETRY_SECONDS
+        _naming_waits_until = time.monotonic() + CLAUDE_RETRY_SECONDS
         return
     with pool.connection() as connection:
         connection.execute(
@@ -423,7 +430,7 @@ def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
         try:
             _store(pool, incoming)
         except ProfileUnavailable as error:
-            _claude_waits_until = time.monotonic() + _CLAUDE_RETRY_SECONDS
+            _claude_waits_until = time.monotonic() + CLAUDE_RETRY_SECONDS
             _note("naming a Claude login", type(error).__name__)
         else:
             _note("naming a Claude login", None)

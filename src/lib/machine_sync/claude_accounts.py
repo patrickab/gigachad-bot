@@ -11,6 +11,7 @@ from collections import Counter
 from contextlib import contextmanager, suppress
 from datetime import UTC, datetime, timedelta
 import logging
+import math
 import time
 from typing import TYPE_CHECKING, Any
 
@@ -23,6 +24,7 @@ from lib.foundation.upstream import UpstreamRequestFailed, UpstreamUnavailable
 from lib.machine_sync import claude_api_keys
 from lib.machine_sync.login_sync import (
     CLAUDE,
+    CLAUDE_RETRY_SECONDS,
     LOOK_SECONDS,
     PARKED_PREFIX,
     UNNAMED,
@@ -31,6 +33,7 @@ from lib.machine_sync.login_sync import (
     ProfileUnavailable,
     RenewalTurn,
     account_name,
+    active_chosen_at,
     date_changes,
     edited_logins,
     mark_chosen,
@@ -164,7 +167,7 @@ def switch(pool: ConnectionPool, name: str) -> None:
 def add_login(pool: ConnectionPool, raw_login: object) -> None:
     """Park a newly signed in login, or have Pi use it when it has none or an older one of the same account.
 
-    While Anthropic does not say whose login it is, it is kept without a name, which `accounts` finds later.
+    While Anthropic does not say whose login it is, it is kept without a name, which `accounts` finds until it expires.
     """
     login = shared_login(raw_login)
     if not isinstance(login, OAuthLogin):
@@ -187,16 +190,30 @@ def add_login(pool: ConnectionPool, raw_login: object) -> None:
                 logins[PARKED_PREFIX + name] = login.model_dump(mode="json")
 
 
+_naming_waits_until: dict[str, float] = {}
+"""On the monotonic clock, by place: until then the account of an unnamed parked login is not asked for again."""
+
+
 def _name_parked(pool: ConnectionPool) -> None:
-    """Move each login parked without a name to its account, where the one that ends last stays."""
+    """Move each login parked without a name to its account, where the one that ends last stays.
+
+    An expired login keeps its place: Anthropic no longer says whose it is.
+    """
     for place, raw_login in read_logins().items():
         login = shared_login(raw_login)
         if not place.startswith(PARKED_PREFIX + UNNAMED) or not isinstance(login, OAuthLogin):
             continue
+        is_expired = login.expires <= time.time() * 1000
+        is_waiting = time.monotonic() < _naming_waits_until.get(place, -math.inf)
+        if is_expired or is_waiting:
+            continue
+        name = UNNAMED
         with suppress(ProfileUnavailable):
             name = account_name(login)
-            if not name.startswith(UNNAMED):
-                _move_to_account(pool, place, login, name)
+        if name.startswith(UNNAMED):
+            _naming_waits_until[place] = time.monotonic() + CLAUDE_RETRY_SECONDS
+        else:
+            _move_to_account(pool, place, login, name)
 
 
 def _move_to_account(pool: ConnectionPool, place: str, login: OAuthLogin, name: str) -> None:
@@ -252,6 +269,7 @@ class LimitWatch:
         self._rests_until: dict[str, datetime] = {}
         self._failed_switches: Counter[str] = Counter()
         self._active: str | None = None
+        self._active_chosen_at: datetime | None = None
         self._owners_choice_until: datetime | None = None
         # The accounts there were when all were found used up, and until when
         self._found: tuple[set[str | None], datetime] | None = None
@@ -301,9 +319,10 @@ class LimitWatch:
         held = accounts(self._pool)
         now = datetime.now(UTC)
         if held.active is not None:
-            if self._active not in (None, held.active):
+            chosen_at = active_chosen_at(self._pool)
+            if self._is_changed_by_owner(held.active, chosen_at):
                 self._owners_choice_until = now + _OWNERS_CHOICE_HOLDS
-            self._active = held.active
+            self._active, self._active_chosen_at = held.active, chosen_at
             if not is_used_up:
                 self._rests_until.pop(held.active, None)
         if not is_used_up or held.active is None:
@@ -311,7 +330,7 @@ class LimitWatch:
         candidates = [name for name in held.others if self._rests_until.get(name, now) <= now]
         if candidates and self._owners_choice_until is not None and now < self._owners_choice_until:
             return None
-        # The first answer may be a cached one about the account used before
+        # The first answer may be up to a minute old
         used_up_until = provider_usage.used_up_until(CLAUDE, refresh=True)
         if used_up_until is None:
             return None
@@ -323,12 +342,19 @@ class LimitWatch:
                 log.warning("Claude account %s cannot replace the used-up %s: %s", name, held.active, error)
                 self._rest_after_failure(name, now)
                 continue
-            self._active = name
+            self._active, self._active_chosen_at = name, active_chosen_at(self._pool)
             self._failed_switches.pop(name, None)
             log.warning("Claude account %s is used up until %s, Pi now uses %s", held.active, used_up_until, name)
             # It may be used up too. Ends, since every account left this way rests
             return self._leave_used_up(is_asked=True)
         return min([used_up_until, *(self._rests_until[name] for name in held.others)])
+
+    def _is_changed_by_owner(self, active: str, chosen_at: datetime | None) -> bool:
+        """Whether someone else changed the account in use since the last look; not when it only got its name."""
+        if self._active is None or self._active == active:
+            return False
+        is_only_named = self._active.startswith(UNNAMED) and self._active_chosen_at == chosen_at
+        return not is_only_named
 
     def _rest_after_failure(self, name: str, now: datetime) -> None:
         """Try *name* again in a minute, then ever later: a lost connection passes, an ended login does not."""

@@ -50,10 +50,21 @@ class _GoodReport:
 # Spans the fetch and the `_last_good` update, so concurrent callers apply answers in fetch order.
 _lock = threading.Lock()
 _last_good: dict[str, _GoodReport] = {}
+_logins_reread: tuple[int, ...] | None = None
+"""The state of `auth.json` since which genai-host has read the quotas anew, so that its cache holds no older login's."""
 
 
 class UsageUnavailable(RuntimeError):
     """The quota could not be read."""
+
+
+def _logins_state() -> tuple[int, ...] | None:
+    """Changes with every write of Pi's `auth.json`; None without the file."""
+    try:
+        stat = (pi_agent_dir() / "auth.json").stat()
+    except OSError:
+        return None
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns
 
 
 def _login_digests() -> dict[str, str]:
@@ -77,6 +88,20 @@ def _error_message(response: httpx.Response) -> str:
 
 
 def _fetch(refresh: bool) -> object:
+    """The quotas of the logins `auth.json` holds now, up to a minute old unless *refresh*."""
+    global _logins_reread
+    logins = _logins_state()
+    while True:
+        answer = _request_usage(refresh or logins != _logins_reread)
+        _logins_reread = logins
+        logins_after = _logins_state()
+        # Else a login changed during the read, and the answer may be about the one before
+        if logins_after == logins:
+            return answer
+        logins = logins_after
+
+
+def _request_usage(refresh: bool) -> object:
     try:
         response = httpx.get(
             f"{genai_host.base_url()}/usage",
@@ -205,11 +230,10 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
     """Usage per provider with a login; *refresh* reads it anew instead of up to a minute old.
 
     While a quota cannot be read, the last good report of the same login stands in for an hour, then the provider is
-    `unavailable`.
+    `unavailable`. A renewed token counts as a new login.
     """
     with _lock:
-        # Read before the quota: a switch during the read then never pairs the old account's quota with the new login.
-        read_logins = _login_digests()
+        logins_before = _login_digests()
         now = time.monotonic()
         try:
             usage = parse_usage(_fetch(refresh), time.time())
@@ -233,7 +257,10 @@ def provider_usage(refresh: bool = False) -> dict[str, Any]:
                     _last_good.pop(provider, None)
                     reports.append(report)
             else:
-                _last_good[provider] = _GoodReport(now, read_logins.get(provider), report)
+                login = current_logins.get(provider)
+                # Changed during the read: whose quota it is stays open
+                if login == logins_before.get(provider):
+                    _last_good[provider] = _GoodReport(now, login, report)
                 reports.append(report)
         # A provider genai-host no longer reports lost its credential: its last report must not outlive it.
         reported = {report["provider"] for report in reports}

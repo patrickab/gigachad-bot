@@ -94,6 +94,7 @@ def setup(postgres_pool: ConnectionPool, tmp_path: Path, monkeypatch: pytest.Mon
     monkeypatch.setattr(login_sync, "_account_names", {})
     monkeypatch.setattr(login_sync, "_claude_waits_until", -math.inf)
     monkeypatch.setattr(login_sync, "_naming_waits_until", -math.inf)
+    monkeypatch.setattr(claude_accounts, "_naming_waits_until", {})
     monkeypatch.setattr(genai_host, "renew_login", made.renew)
     monkeypatch.setattr("backend.identity.get_postgres_pool", lambda: postgres_pool)
     monkeypatch.setattr("backend.routes.models.get_postgres_pool", lambda: postgres_pool)
@@ -280,6 +281,34 @@ def test_a_login_chosen_before_it_has_a_name_gets_one_later(
 
     genai_host_setup.is_online = True
     assert genai_host_setup.get() == {"active": "b", "others": ["a"]}
+
+
+@pytest.mark.parametrize(
+    ("valid", "is_online", "ended", "asked"),
+    [
+        pytest.param(timedelta(minutes=-1), True, set(), 0, id="expired"),
+        pytest.param(timedelta(hours=8), False, set(), 1, id="no answer"),
+        pytest.param(timedelta(hours=8), True, {"b"}, 1, id="refused"),
+    ],
+)
+def test_a_parked_login_that_cannot_be_named_is_not_asked_about_at_every_read(
+    setup: Setup, monkeypatch: pytest.MonkeyPatch, valid: timedelta, is_online: bool, ended: set[str], asked: int
+) -> None:
+    unnamed = f"{login_sync.UNNAMED} 123456"
+    setup.write(anthropic=_login("a"))
+    assert setup.get()["active"] == "a"
+    setup.write(**{"anthropic": _login("a"), f"anthropic@{unnamed}": _login("b", valid)})
+    setup.is_online, setup.ended = is_online, ended
+    questions: list[str] = []
+
+    def counted_profile(url: str, **options) -> httpx.Response:
+        questions.append(url)
+        return setup.profile(url, **options)
+
+    monkeypatch.setattr(login_sync.httpx, "get", counted_profile)
+    for _ in range(3):
+        assert setup.get() == {"active": "a", "others": [unnamed]}
+    assert len(questions) == asked
 
 
 @pytest.mark.parametrize(
@@ -623,6 +652,29 @@ def test_a_used_up_account_the_owner_chose_is_kept_for_a_while(setup: Setup, quo
 
     watch._owners_choice_until = datetime.now(UTC)
     assert _look(watch, quota) == "access-b"
+
+
+@pytest.mark.parametrize("is_chosen_by_owner", [False, True])
+def test_an_account_the_watch_chose_is_left_again_once_it_has_a_name_unless_the_owner_chose(
+    setup: Setup, quota: Quota, postgres_pool: ConnectionPool, is_chosen_by_owner: bool
+) -> None:
+    unnamed = f"{login_sync.UNNAMED} 123456"
+    logins = {"anthropic": _login("a"), f"anthropic@{unnamed}": _login("b", timedelta(hours=-9)), "anthropic@c": _login("c")}
+    setup.write(**logins)
+    now = datetime.now(UTC)
+    watch = claude_accounts.LimitWatch(postgres_pool, _own_turn())
+    watch._rests_until["c"] = now + timedelta(days=1)
+    quota.ends = {"a": now + timedelta(days=3)}
+    setup.ended = {"b+"}  # Anthropic does not say whose login it is yet
+    assert _look(watch, quota) == "access-b+"
+    assert _look(watch, quota) == "access-b+"
+
+    setup.ended = set()
+    if is_chosen_by_owner:
+        assert setup.post("switch", account="a") == 204
+    del watch._rests_until["c"]
+    quota.ends["b+"] = now + timedelta(days=5)
+    assert _look(watch, quota) == ("access-a" if is_chosen_by_owner else "access-c")
 
 
 def test_an_account_whose_limit_was_reset_early_is_used_again(setup: Setup, quota: Quota, postgres_pool: ConnectionPool) -> None:
