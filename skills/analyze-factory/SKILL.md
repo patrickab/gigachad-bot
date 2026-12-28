@@ -1,6 +1,6 @@
 ---
 name: analyze-factory
-description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (`factory insights`, wave tables, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents.
+description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (stored factory records, `factory insights`, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents.
 ---
 
 # Analyzing the agent factory
@@ -9,24 +9,26 @@ The factory records what every agent of a wave cost, read, wrote and waited for.
 
 The user's first rule: quality of the software is not negotiable. Judge by **cost per merged task**, and never propose a saving without the quality figures of [sections/rework.md](sections/rework.md) beside it.
 
-## Get the data once
+## Get the data
 
-`insights` prints about 250 KB as text and 8 MB as JSON: write it to files, print single sections. Models, tokens and turns per agent are only in the wave tables. Fetch both into a fresh folder: files of an earlier analysis would change the result without a word.
+The figures lie on this machine as Parquet, one row per finished wave, task, agent, review and gate run, kept for good (`perf/README.md`, "Factory records"). Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
 
 ```bash
-cd "$(mktemp -d /tmp/factory-analysis.XXXX)" && pwd && mkdir tables
-factory insights --json > insights.json
-factory insights > insights.txt
-# The tables of the last 35 days: about 600 waves, 30 s, 11 MB
-jq -r '.summary.baselineFrom as $f | .measures[] | select(.startedAt != null and .startedAt >= $f) | .wave' insights.json |
-  xargs -P 6 -I{} sh -c 'factory waves.table "{\"wave\":\"{}\"}" --json > tables/{}.json || { rm -f tables/{}.json; echo "failed {}"; }'
-# One row per agent of both periods, which the sections read
-jq -n --slurpfile i insights.json '$i[0] as $d | ($d.measures | map({key: .wave, value: .startedAt}) | from_entries) as $began
-  | [inputs | . as $t | .rows[] | . + {tag: $t.tag, wave: $t.wave, flow: $t.flow, period: (if $began[$t.wave] >= $d.summary.from then "recent" else "before" end)}]' tables/*.json > agents.json
-sed '/^By role:/,$d' insights.txt     # totals and what stands out
+uv run python -m perf.factory_export
+PYTHONPATH=skills/analyze-factory uv run python - <<'EOF'
+from frames import *
+from perf.factory_records import sizes
+print(sizes(), sizes().select(pl.col("bytes", "bytes_per_week").sum()))
+print(waves.group_by("release").agg(pl.len(), newest=pl.col("at").max()).sort("newest"))
+EOF
+factory insights | sed '/^By role:/,$d'     # totals and what stands out
 ```
 
-- Run every command of the sections in that folder. A line `failed <wave>`: fetch that table again before you go on
+- `Skipped the factory figures export`: the installed factory release does not know it. The records then end at `newest_at`
+- `bytes_per_week` is null for a table that reaches back less than 4 weeks: the sum then leaves its growth out
+- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews` and `gates` with the `period` of their wave, and `periodMerged`, the merged tasks of that period
+- The columns are declared in `perf/factory_records.py`, their meaning in `packages/agent-factory/src/answers.ts`
+- `insights` prints about 250 KB as text and 8 MB as JSON: always cut it down in the same command, as the `bash` blocks do
 - **recent** is the waves begun in the last 7 days, **before** the 28 days ahead of them. What stands out compares the two and names the figure that moved, never the cause
 - One wave or plan: `factory insights '{"wave":"<plan>/<specification>"}'`, `factory plans.report '{"plan":"<repo>/<plan>"}'`. Their text is short enough to read whole
 
@@ -47,12 +49,16 @@ sed '/^By role:/,$d' insights.txt     # totals and what stands out
 ## Traps in every section
 
 - **Not in these figures:** running waves, tasks outside waves, the supervisor's own session, explorations started from a chat. Scouts are known to be undercounted: transcripts gave about $1,110 for 3 days in December 2026, the factory $138 for all time. The cause is not settled
-- **Null is unknown, not 0.** Newer figures exist only for newer waves. State how many tasks or waves a figure covers
+- **Null is unknown, not 0.** Newer figures exist only for newer waves, and polars leaves null out of a sum or mean without a word. State how many tasks or waves a figure covers: `pl.col(...).count()` counts the rows that know it
+- **Rows of several factory releases.** `release` is the release that computed a row, null for a checkout; `launchRelease` is the one that ran the wave. A new release computes all waves again that the factory still holds, forgotten ones keep the older definition: when `release` differs between two sides, a figure can differ by definition alone
+- **Gate runs outside waves.** `gates` holds the runs `insights` counts: those of waves with run facts and of plans. `scan(GATES)` also has those of neither and of running waves. `aborted` is a killed run or a broken environment, not a failure
 - **Waves differ in their work.** Compare at least 30 waves a side and say what kind of tasks each side held. Split by model where both sides have it. After a model switch they do not: then model and time cannot be told apart, say so
 - **`master` is not what runs.** Run `factory release.status` inside the repository: it names the running release and since when. Every promotion resets that time, so for an older change take the first wave it launched: `factory insights '{"split":"<commit>"}'` prints it
 - **Costs are computed** from the prices per token the sessions recorded, not from a bill. Tokens of tool arguments and results are estimates (characters / 4)
 
 ## Report
+
+Begin with the space the records take and their growth per week, as `sizes` says, naming the tables whose growth is unknown. Then per finding:
 
 1. The figure before and after, its count and its period
 2. The cause as far as the data shows it, and what is only assumed

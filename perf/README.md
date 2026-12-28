@@ -117,6 +117,32 @@ One folder for all instances of the machine: `$GIGACHAD_PERF_DIR`, else `${XDG_S
 - `uv run python -m perf.compact` turns days that ended at least 10 minutes ago into Parquet. The backend runs it at start and hourly. It takes no options: also `--help` runs it
 - Raw files that arrive for a day whose records are already removed stay in `raw/`, named by every run in the backend's log
 
+## Factory records
+
+What the agent factory did: one row per finished wave, task, agent, review and gate run. They are not performance records:
+
+- They are **kept for good**: no age or size limit, and `perf.compact` never touches them. A wave the factory forgets stays here
+- They lie apart, in `$GIGACHAD_FACTORY_RECORDS_DIR`, else `${XDG_STATE_HOME:-~/.local/state}/gigachad-bot/factory-records`, readable by the user only. `GIGACHAD_PERF_DIR` does not move them
+- `figures/` never holds user text, like the performance records. A table that may hold prompts, code or answers lies in `texts/`
+
+**Export**: `uv run python -m perf.factory_export` (the backend runs it at start and hourly, never in a preview)
+
+- It asks for what ended since 7 days before the newest stored wave; for everything with `--all`, when nothing is stored, or after the factory's release changed
+- It exits 0 with one line when no factory is installed or its release lacks `figures.export`; any other failure exits non-zero and leaves the stored rows whole
+
+**Read** through `perf.factory_records` only; the files are no interface:
+
+```python
+from perf.factory_records import WAVES, scan, sizes
+
+scan(WAVES).collect()  # also TASKS, AGENTS, REVIEWS, GATES
+sizes()  # per table: rows, bytes, oldest and newest row, bytes_per_week
+```
+
+- Every row has `at` (when what it tells of ended), `release` (the factory release that computed it) and `exportedAt`
+- Join on `wave`, or on `task` (a task's id). Null means unknown, never 0
+- `bytes_per_week` is the growth over the last 4 weeks, null for a table that does not reach back that far
+
 ## Reports over time
 
 - `perf/reports/` holds what the scheduled performance rounds measured and changed, `perf/reports/factory/` the same for the agent factory's cost and run time

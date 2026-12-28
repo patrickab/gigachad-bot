@@ -17,7 +17,7 @@ import { sumFigures } from "../agents/session-figures.ts";
 import { readRunFacts, type RunFacts, type TimeWindow } from "../base/run-facts.ts";
 import { FactoryError } from "../base/util.ts";
 import { readPlanState } from "../plan/plan-state.ts";
-import { waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
+import { waveFinal, type EndedFold, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
 import { findWave, listWaves } from "../wave/wave-store.ts";
 import { computeWaveTable } from "../wave/wave-table.ts";
 import { lookWave, type WaveLook } from "../wave/wave-views.ts";
@@ -135,25 +135,30 @@ export async function insights({ wave, split, ...asked }: { wave?: string; split
   }
   const window = machineWindow(asked, at, null);
   const files = await listWaves({ scope: "all" });
-  const kept = files.filter(({ fold }) => fold.kept !== undefined);
+  const kept = files.filter(isKeptWave);
   const waves = await Promise.all(kept.map((file) => insightWaveOf(file)));
   const [landings, facts, failures] = await Promise.all([landingsOf(waves), readRunFacts("all", { samples: window }), plansFailures(waves)]);
   return insightsOf({ scope: "all", waves, landings, split, at, facts, window, failures });
 }
 
+/** Whether the wave counts over all waves: it ended and its record was kept. */
+export function isKeptWave(file: WaveFile): file is WaveFile & { fold: EndedFold } {
+  return file.fold.kept !== undefined;
+}
+
 /** The asked window; by default a wave's start to its end or now, over all waves (`wave` null) the 7 days up to now. */
 function machineWindow(asked: Partial<TimeWindow>, now: string, wave: InsightWave | null): TimeWindow {
-  const to = asked.to === undefined ? (wave?.ended ?? now) : isoTime("to", asked.to);
+  const to = asked.to === undefined ? (wave?.ended ?? now) : isoTime("insights: to", asked.to);
   const defaultFrom = wave?.began ?? new Date(Date.parse(to) - ALL_WAVES_WINDOW_MS).toISOString();
-  const from = asked.from === undefined ? defaultFrom : isoTime("from", asked.from);
+  const from = asked.from === undefined ? defaultFrom : isoTime("insights: from", asked.from);
   if (Date.parse(from) > Date.parse(to)) throw new FactoryError("invalid", `insights: from (${from}) is after to (${to})`);
   return { from, to };
 }
 
 /** `value` in the one format the facts' times have, so both compare as text. */
-function isoTime(name: string, value: string): string {
+export function isoTime(name: string, value: string): string {
   const time = new Date(value);
-  if (Number.isNaN(time.getTime())) throw new FactoryError("invalid", `insights: ${name} must be an ISO time, got "${value}"`);
+  if (Number.isNaN(time.getTime())) throw new FactoryError("invalid", `${name} must be an ISO time, got "${value}"`);
   return time.toISOString();
 }
 
@@ -220,7 +225,8 @@ function wallMs(wave: InsightWave, now: string): number {
   return Date.parse(wave.ended ?? now) - Date.parse(wave.began);
 }
 
-function tasksOf(wave: InsightWave): WaveTasks {
+/** The wave's tasks that left `pending`. */
+export function tasksOf(wave: InsightWave): WaveTasks {
   const started = wave.tasks.filter((task) => task.state !== "pending");
   const tasks = started.map((task) => taskInsight(wave, task));
   const done = started.flatMap((task, index) => (task.state === "done" ? [tasks[index]] : []));
