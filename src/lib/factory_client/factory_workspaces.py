@@ -34,7 +34,7 @@ import re
 import time
 from typing import Any, Literal, Self, get_args
 
-from pydantic import BaseModel, ValidationError
+from pydantic import BaseModel, Field, ValidationError
 
 from lib.factory_client import factory_changes, factory_cli
 from lib.factory_client.factory_cli import FactoryCallError
@@ -159,6 +159,8 @@ class WorkspaceReview(BaseModel):
     findings: list[WorkspaceFinding]
     failure: str | None = None
     has_brief: bool
+    # The git tree a done review judged, None from an older factory. Not in the docstring: the browser gets that, not the field
+    reviewed_tree: str | None = Field(default=None, exclude=True)
 
     @classmethod
     def of(cls, review: WorkspaceReviewRunning | WorkspaceReviewDone) -> Self:
@@ -166,15 +168,16 @@ class WorkspaceReview(BaseModel):
         has_brief = review.brief is not None
         if review.state == "running":
             return cls(state="running", verdict=None, findings=[], has_brief=has_brief)
+        done = {"state": "done", "has_brief": has_brief, "reviewed_tree": review.reviewed_tree}
         if review.failure is not None:
-            return cls(state="done", verdict=None, findings=[], failure=review.failure, has_brief=has_brief)
+            return cls.model_validate(done | {"verdict": None, "findings": [], "failure": review.failure})
         if review.typed_findings is None:
             # The agent writes a brief per review, so it tells them apart where the round's number is unknown.
             review_key = review.brief or ""
             findings = [WorkspaceFinding.of_line(line, position, review_key) for position, line in enumerate(review.findings, 1)]
         else:
             findings = [WorkspaceFinding.model_validate(finding.model_dump()) for finding in review.typed_findings]
-        return cls(state="done", verdict=review.verdict, findings=findings, has_brief=has_brief)
+        return cls.model_validate(done | {"verdict": review.verdict, "findings": findings})
 
 
 def _finding_line_parts(line: str) -> dict[str, str | None]:
