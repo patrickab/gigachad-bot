@@ -15,6 +15,7 @@ Provides:
 - `report.md` with the agent's report and a MEMORY section listing the map entries it wrote
 - `answer.json` with the answer as handed over, where a contract was named
 - A final scout state, also when the run throws
+- A brief that holds whole, with version and stale reasons, each existing overview the scout may write
 
 Invariants:
 - At most `SCOUT_LIMIT` scouts of one caller run at a time; counting and taking a place happen under the caller's queue lock
@@ -71,5 +72,5 @@ export async function scoutBrief(declaration: ScoutDeclaration, root: string): P
 ```
 
 The scout's brief: the parts of the declaration that its role's first message names, filled with the map of the directories it may write (the index of
-directories and their description views at its declaration's commit), concern, numbered questions and the report
+directories and their description views at its declaration's commit, an overview it may write whole), concern, numbered questions and the report
 budget of its length; and the overviews it delivered.

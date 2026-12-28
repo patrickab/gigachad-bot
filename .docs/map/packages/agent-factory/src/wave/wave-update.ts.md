@@ -13,6 +13,7 @@ Provides:
 - A pending task's title, body, order, files list, model and review setting can change, not its role; a started one only its body, and only while its wave is orchestrating or building and the task is not done, cancelled or merging
 - A changed goal sends a started wave back to its orchestrator before it is reviewed
 - A message a coder's host refused because the task is done is told to the supervisor as a note, unless the wave was removed
+- The keys of `factory.yaml` a process of the wave ignores are told to the supervisor as a note, unless the wave's log already holds a note with that text
 - A new text for a pending task replaces the whole text
 - For a task's run: its wave, the reason its merge must not land, the test files the wave's task names now, its key and plan, the ids of the points a minors task was given (empty for other tasks), and the ids of the rejecting findings of the wave's last judged final review (empty unless it rejected), which a coder may answer
 - The retitling of a task
@@ -31,6 +32,7 @@ Facts:
 - A task with a plain request and one with a structured body take different body fields; a field of the other kind is refused
 - A change of the files list alone answers no request text, although the task's markdown lists its files
 - A wave declared with tasks has no orchestrator and cannot get a goal later
+- The look for an earlier note of ignored keys is not under the log lock, so two processes at the same moment may both tell it
 
 ## Directory
 
@@ -62,13 +64,15 @@ Facts:
 - [`packages/agent-factory/src/pi/task-session.ts`](../pi/task-session.ts.md)
 - [`packages/agent-factory/src/plan/plan-approval.ts`](../plan/plan-approval.ts.md)
 - [`packages/agent-factory/src/task/runner.ts`](../task/runner.ts.md)
+- [`packages/agent-factory/src/wave/wave-runner.ts`](wave-runner.ts.md)
 - [`packages/agent-factory/src/wave/wave-task-start.ts`](wave-task-start.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`noteUndelivered`](#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:328-337` |
+| [`noteIgnoredKeys`](#interface-noteIgnoredKeys) | function | ×2 | ×2 | Tells the supervisor `text`, the keys of `factory.yaml` a process of the wave ignores, unless its log holds that note;… | `packages/agent-factory/src/wave/wave-update.ts:325-329` |
+| [`noteUndelivered`](#interface-noteUndelivered) | function | ×2 | ×2 | A message accepted for the wave's task `taskId` that reached its coder's host once it was done: told to the supervisor,… | `packages/agent-factory/src/wave/wave-update.ts:335-344` |
 | [`retitleTask`](#interface-retitleTask) | function | ×2 | ×2 | Sets the title of the task `taskId`: its record and, for a wave's task, the wave's `update` event. | `packages/agent-factory/src/wave/wave-update.ts:68-80` |
 | [`taskRunWave`](#interface-taskRunWave) | function | ×2 | ×3 | The wave of the task `record` (null: none) and why the task's merge must not land now (`mergeRefusal`, null when it… | `packages/agent-factory/src/wave/wave-update.ts:44-65` |
 | [`updateWave`](#interface-updateWave) | function | ×2 | ×2 | `waves.update`: the change checked and appended under the log lock as one `update` event. | `packages/agent-factory/src/wave/wave-update.ts:267-309` |
@@ -78,9 +82,19 @@ Facts:
 | [`TaskUpdated`](#interface-TaskUpdated) | interface | ×0 | ×0 | What `tasks.update` answers: `told` when a coder was sent the change, `request` the task's markdown after a body change. | `packages/agent-factory/src/wave/wave-update.ts:116-122` |
 | [`WaveUpdate`](#interface-WaveUpdate) | interface | ×0 | ×0 | A wave's change: `after` names waves by tag or id, `specifications` replaces the ids it serves. | `packages/agent-factory/src/wave/wave-update.ts:257-264` |
 
+<a id="interface-noteIgnoredKeys"></a>
+
+**`noteIgnoredKeys`** · `packages/agent-factory/src/wave/wave-update.ts:325-329` · function · ×2 files · ×2 uses
+
+```ts
+export async function noteIgnoredKeys(waveId: string, text: string): Promise<void>
+```
+
+Tells the supervisor `text`, the keys of `factory.yaml` a process of the wave ignores, unless its log holds that note; two processes at the same moment may both tell it.
+
 <a id="interface-noteUndelivered"></a>
 
-**`noteUndelivered`** · `packages/agent-factory/src/wave/wave-update.ts:328-337` · function · ×2 files · ×2 uses
+**`noteUndelivered`** · `packages/agent-factory/src/wave/wave-update.ts:335-344` · function · ×2 files · ×2 uses
 
 ```ts
 export async function noteUndelivered(waveId: string, taskId: string, message: string): Promise<void>

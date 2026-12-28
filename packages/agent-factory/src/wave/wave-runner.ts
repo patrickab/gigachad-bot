@@ -29,6 +29,7 @@ import { postAddress } from "../agents/messages.ts";
 import { waveUpstreams, type WaveUpstream } from "./wave-links.ts";
 import { completeRequestedCancels } from "./wave-task-steps.ts";
 import { noteLostUpstreams, pokeLinkedWaves, startQueuedWave } from "./wave-queue.ts";
+import { reportIgnoredKeysTo } from "../base/config.ts";
 import { recordTimeoutsIn } from "../base/run.ts";
 import { errorText, FactoryError, fileStamp, isBusy } from "../base/util.ts";
 import { findingsToRuleOn, pendingRejection, standingFindings } from "./finding-rulings.ts";
@@ -47,6 +48,7 @@ import { closingMinorsTask, recordWavePoints } from "../plan/plan-points.ts";
 import { readPlanState } from "../plan/plan-state.ts";
 import { WAVE_RETRY_STEPS } from "../plan/plan-store.ts";
 import { updateWaveMap } from "./wave-map-update.ts";
+import { noteIgnoredKeys } from "./wave-update.ts";
 import { retryOnGreenTarget } from "./wave-retry.ts";
 import { syncedTips, type SyncedTips } from "./wave-sync.ts";
 import { writePlanReport } from "../stats/plan-report.ts";
@@ -325,6 +327,7 @@ export async function runWave(id: string): Promise<number> {
   }
   // Not awaited: the step goes on, and its own event says what became of it.
   recordTimeoutsIn((timeout) => void appendWaveEvents(id, [{ kind: "timeout", ...timeout }]).catch((error: unknown) => log(id, `recording a timeout: ${errorText(error)}`)));
+  reportIgnoredKeysTo((text) => noteIgnoredKeys(id, text));
   const stop = (signal: NodeJS.Signals) => {
     log(id, `${signal}, stopping`);
     stopRunner();
@@ -350,6 +353,7 @@ export async function runWave(id: string): Promise<number> {
     await releaseReviewSlot().catch((error: unknown) => log(id, `releasing the review folder: ${errorText(error)}`));
     await unlockFile(waveLockPath(id)).catch((error: unknown) => log(id, `removing the lock ${waveLockPath(id)}: ${errorText(error)}`));
     recordTimeoutsIn(() => undefined);
+    reportIgnoredKeysTo(null);
     process.off("SIGTERM", stop);
     process.off("SIGINT", stop);
   }

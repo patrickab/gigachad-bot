@@ -10,7 +10,7 @@ Consumes:
 - The protected paths in factory.yaml, of the target's tip and of the merge the task starts on
 
 Provides:
-- The events that add a conflict task or a reviewer fix task, or nothing once the wave's limit is used up
+- The events that add a conflict task or a reviewer fix task, or nothing once the limit is used up
 - How a conflict task starts: on the wave's branch with the conflicting commit merged in and the markers left
 - The refusal of a conflict task, naming the files, when a conflicting file is protected
 - Why a wave blocks for a conflict task that was cancelled
@@ -25,7 +25,7 @@ Invariants:
 - After a cancelled conflict task of an earlier release the branch must return to the wave's own commits: otherwise a review sees an empty diff
 
 Facts:
-- The cap on conflict tasks counts those of review and merge; a sync's do not count, each comes from a new commit
+- The cap on conflict tasks of review and merge is counted per conflicting commit, so a target that moved starts a new count; a sync's do not count
 - A sync conflict that the wave's own merge does not meet gives no task
 - A wave blocks for a cancelled conflict task once: a block for a conflict logged after that conflict lets the next look go on to the review
 - A protection only the wave itself adds also stops a conflict task, since its coder works by the factory.yaml it starts on
@@ -69,17 +69,17 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ProtectedConflictError`](#interface-ProtectedConflictError) | class | ×4 | ×6 | A conflict no agent may resolve: the conflicting `files` are protected. The message says what to do by hand. | `packages/agent-factory/src/wave/wave-fixes.ts:29-33` |
-| [`conflictTask`](#interface-conflictTask) | function | ×2 | ×3 | The events that make a conflict work of the wave: a `conflict` event (the central branch's tip `head`, the commit… | `packages/agent-factory/src/wave/wave-fixes.ts:69-90` |
-| [`restoreConflictBranch`](#interface-restoreConflictBranch) | function | ×2 | ×2 | For a conflict of an earlier release: the latest conflict's task was cancelled or removed while the wave's central… | `packages/agent-factory/src/wave/wave-fixes.ts:203-217` |
-| [`PlanConflict`](#interface-PlanConflict) | type | ×1 | ×1 | A plan's conflict with its target as a wave is declared with it (`WaveInput.conflict`), and what its first task's coder… | `packages/agent-factory/src/wave/wave-fixes.ts:93` |
-| [`REVIEWER_FIX_CAP`](#interface-REVIEWER_FIX_CAP) | constant | ×1 | ×1 | How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. | `packages/agent-factory/src/wave/wave-fixes.ts:236` |
-| [`cancelledConflictDetail`](#interface-cancelledConflictDetail) | function | ×1 | ×1 | Why a wave that is to be reviewed blocks instead: a conflict's task was cancelled and the central branch lacks its… | `packages/agent-factory/src/wave/wave-fixes.ts:166-172` |
+| [`conflictTask`](#interface-conflictTask) | function | ×2 | ×3 | The events that make a conflict work of the wave: a `conflict` event (the central branch's tip `head`, the commit… | `packages/agent-factory/src/wave/wave-fixes.ts:70-91` |
+| [`restoreConflictBranch`](#interface-restoreConflictBranch) | function | ×2 | ×2 | For a conflict of an earlier release: the latest conflict's task was cancelled or removed while the wave's central… | `packages/agent-factory/src/wave/wave-fixes.ts:204-218` |
+| [`PlanConflict`](#interface-PlanConflict) | type | ×1 | ×1 | A plan's conflict with its target as a wave is declared with it (`WaveInput.conflict`), and what its first task's coder… | `packages/agent-factory/src/wave/wave-fixes.ts:94` |
+| [`REVIEWER_FIX_CAP`](#interface-REVIEWER_FIX_CAP) | constant | ×1 | ×1 | How many `fix:` tasks the factory adds from a wave's fit findings; past it the wave blocks, `rejected`. | `packages/agent-factory/src/wave/wave-fixes.ts:237` |
+| [`cancelledConflictDetail`](#interface-cancelledConflictDetail) | function | ×1 | ×1 | Why a wave that is to be reviewed blocks instead: a conflict's task was cancelled and the central branch lacks its… | `packages/agent-factory/src/wave/wave-fixes.ts:167-173` |
 | [`configConflictText`](#interface-configConflictText) | function | ×1 | ×1 | What a fix task's request says about a `factory.yaml` in conflict: the version its worktree holds (`kept`) and where… | `packages/agent-factory/src/wave/wave-fixes.ts:42-50` |
-| [`conflictStart`](#interface-conflictStart) | function | ×1 | ×1 | How the task of a conflict starts (`LaunchInput`); one of an earlier release moves the central branch first. | `packages/agent-factory/src/wave/wave-fixes.ts:178-182` |
-| [`planConflict`](#interface-planConflict) | function | ×1 | ×1 | The conflict of a plan's central branch, as it is now, with the commit `onto` of its target. | `packages/agent-factory/src/wave/wave-fixes.ts:100-110` |
-| [`reviewerFixEvents`](#interface-reviewerFixEvents) | function | ×1 | ×1 | The events of a fit pass's `fix:` task: a pending task `fix-&lt;n>` titled `fix: ...` (a `tasks` event `by: "reviewer"`);… | `packages/agent-factory/src/wave/wave-fixes.ts:242-252` |
-| [`undoConflictBranch`](#interface-undoConflictBranch) | function | ×1 | ×1 | `restoreConflictBranch` for a wave that rests afterwards: the detail of its block, null when nothing was to undo. | `packages/agent-factory/src/wave/wave-fixes.ts:220-222` |
-| [`markersCommit`](#interface-markersCommit) | function | ×0 | ×0 | The commit a conflict task's branch starts on: the central branch's `head` with the conflicting commit `onto` merged in… | `packages/agent-factory/src/wave/wave-fixes.ts:229-233` |
+| [`conflictStart`](#interface-conflictStart) | function | ×1 | ×1 | How the task of a conflict starts (`LaunchInput`); one of an earlier release moves the central branch first. | `packages/agent-factory/src/wave/wave-fixes.ts:179-183` |
+| [`planConflict`](#interface-planConflict) | function | ×1 | ×1 | The conflict of a plan's central branch, as it is now, with the commit `onto` of its target. | `packages/agent-factory/src/wave/wave-fixes.ts:101-111` |
+| [`reviewerFixEvents`](#interface-reviewerFixEvents) | function | ×1 | ×1 | The events of a fit pass's `fix:` task: a pending task `fix-&lt;n>` titled `fix: ...` (a `tasks` event `by: "reviewer"`);… | `packages/agent-factory/src/wave/wave-fixes.ts:243-253` |
+| [`undoConflictBranch`](#interface-undoConflictBranch) | function | ×1 | ×1 | `restoreConflictBranch` for a wave that rests afterwards: the detail of its block, null when nothing was to undo. | `packages/agent-factory/src/wave/wave-fixes.ts:221-223` |
+| [`markersCommit`](#interface-markersCommit) | function | ×0 | ×0 | The commit a conflict task's branch starts on: the central branch's `head` with the conflicting commit `onto` merged in… | `packages/agent-factory/src/wave/wave-fixes.ts:230-234` |
 
 <a id="interface-ProtectedConflictError"></a>
 
@@ -93,7 +93,7 @@ A conflict no agent may resolve: the conflicting `files` are protected. The mess
 
 <a id="interface-conflictTask"></a>
 
-**`conflictTask`** · `packages/agent-factory/src/wave/wave-fixes.ts:69-90` · function · ×2 files · ×3 uses
+**`conflictTask`** · `packages/agent-factory/src/wave/wave-fixes.ts:70-91` · function · ×2 files · ×3 uses
 
 ```ts
 export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"], files: readonly string[], conflict?: SyncConflict, label = fold.target): Promise<{ key: string; events: NewWaveEvent[] } | null>
@@ -102,7 +102,8 @@ export async function conflictTask(fold: WaveFold, phase: WaveConflict["phase"],
 The events that make a conflict work of the wave: a `conflict` event (the central branch's tip `head`, the commit
 `onto` that did not merge, the conflicting files of their merge, else `files`) and the task `conflict-<n>` that
 resolves it, its request naming the files and the subjects of both sides' commits.
-- Null once the wave had `CONFLICT_TASKS` of its review and merge: the conflict blocks it. Those of syncs do not count
+- Null once the wave's review and merge had `CONFLICT_TASKS` with this same `onto`: the conflict blocks it. Those of
+  syncs do not count
 - Null for a sync's conflict that the wave's own merge does not meet: an earlier release's stack commit holds what a
   predecessor landed, which only that merge knows, or the branch moved since
 - Throws `ProtectedConflictError` when a conflicting file is protected
@@ -117,7 +118,7 @@ label : string
 
 <a id="interface-restoreConflictBranch"></a>
 
-**`restoreConflictBranch`** · `packages/agent-factory/src/wave/wave-fixes.ts:203-217` · function · ×2 files · ×2 uses
+**`restoreConflictBranch`** · `packages/agent-factory/src/wave/wave-fixes.ts:204-218` · function · ×2 files · ×2 uses
 
 ```ts
 export async function restoreConflictBranch(fold: WaveFold, states: TaskStates): Promise<{ isBack: boolean; detail: string } | null>
@@ -130,7 +131,7 @@ branch is back (not while a worktree has it checked out) and the detail that say
 
 <a id="interface-PlanConflict"></a>
 
-**`PlanConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:93` · type · ×1 files · ×1 uses
+**`PlanConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:94` · type · ×1 files · ×1 uses
 
 ```ts
 export type PlanConflict
@@ -140,7 +141,7 @@ A plan's conflict with its target as a wave is declared with it (`WaveInput.conf
 
 <a id="interface-REVIEWER_FIX_CAP"></a>
 
-**`REVIEWER_FIX_CAP`** · `packages/agent-factory/src/wave/wave-fixes.ts:236` · constant · ×1 files · ×1 uses
+**`REVIEWER_FIX_CAP`** · `packages/agent-factory/src/wave/wave-fixes.ts:237` · constant · ×1 files · ×1 uses
 
 ```ts
 export const REVIEWER_FIX_CAP
@@ -150,7 +151,7 @@ How many `fix:` tasks the factory adds from a wave's fit findings; past it the w
 
 <a id="interface-cancelledConflictDetail"></a>
 
-**`cancelledConflictDetail`** · `packages/agent-factory/src/wave/wave-fixes.ts:166-172` · function · ×1 files · ×1 uses
+**`cancelledConflictDetail`** · `packages/agent-factory/src/wave/wave-fixes.ts:167-173` · function · ×1 files · ×1 uses
 
 ```ts
 export async function cancelledConflictDetail(fold: WaveFold, states: TaskStates, events: readonly WaveEvent[]): Promise<string | null>
@@ -171,7 +172,7 @@ What a fix task's request says about a `factory.yaml` in conflict: the version i
 
 <a id="interface-conflictStart"></a>
 
-**`conflictStart`** · `packages/agent-factory/src/wave/wave-fixes.ts:178-182` · function · ×1 files · ×1 uses
+**`conflictStart`** · `packages/agent-factory/src/wave/wave-fixes.ts:179-183` · function · ×1 files · ×1 uses
 
 ```ts
 export async function conflictStart(fold: WaveFold, conflict: WaveConflict): Promise<Pick<LaunchInput, "base" | "baseSha" | "mergesIn">>
@@ -181,7 +182,7 @@ How the task of a conflict starts (`LaunchInput`); one of an earlier release mov
 
 <a id="interface-planConflict"></a>
 
-**`planConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:100-110` · function · ×1 files · ×1 uses
+**`planConflict`** · `packages/agent-factory/src/wave/wave-fixes.ts:101-111` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planConflict({ repo, branch, target }: CentralBranch, { from, commit: onto }: SyncConflict): Promise<PlanConflict | null>
@@ -193,7 +194,7 @@ The conflict of a plan's central branch, as it is now, with the commit `onto` of
 
 <a id="interface-reviewerFixEvents"></a>
 
-**`reviewerFixEvents`** · `packages/agent-factory/src/wave/wave-fixes.ts:242-252` · function · ×1 files · ×1 uses
+**`reviewerFixEvents`** · `packages/agent-factory/src/wave/wave-fixes.ts:243-253` · function · ×1 files · ×1 uses
 
 ```ts
 export function reviewerFixEvents(fold: WaveFold, fix: { title: string; request: string; model?: Tier }): { key: string; events: NewWaveEvent[] } | null
@@ -204,7 +205,7 @@ The events of a fit pass's `fix:` task: a pending task `fix-<n>` titled `fix: ..
 
 <a id="interface-undoConflictBranch"></a>
 
-**`undoConflictBranch`** · `packages/agent-factory/src/wave/wave-fixes.ts:220-222` · function · ×1 files · ×1 uses
+**`undoConflictBranch`** · `packages/agent-factory/src/wave/wave-fixes.ts:221-223` · function · ×1 files · ×1 uses
 
 ```ts
 export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Promise<string | null>
@@ -214,7 +215,7 @@ export async function undoConflictBranch(fold: WaveFold, states: TaskStates): Pr
 
 <a id="interface-markersCommit"></a>
 
-**`markersCommit`** · `packages/agent-factory/src/wave/wave-fixes.ts:229-233` · function · ×0 files · ×0 uses
+**`markersCommit`** · `packages/agent-factory/src/wave/wave-fixes.ts:230-234` · function · ×0 files · ×0 uses
 
 ```ts
 export async function markersCommit(fold: WaveFold, conflict: WaveConflict): Promise<string>

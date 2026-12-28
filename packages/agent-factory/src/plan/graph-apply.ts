@@ -7,6 +7,7 @@
  * - The plan-records lock is not reentrant: what may take it (`linksChanged`, `startApprovedPlan`) runs after it is free
  * - The graph is read once under that lock, before the append: nobody but its holder starts a wave of a goal, approves or
  *   renames a plan. An edit of a goal that comes in between has a seq after the revision, so the batch is stale
+ * - The answer's notes name the contracts a moved goal loses and each plan the batch newly made wait for another one
  * - A record is stale by the log lines written on it after the revision; other records never count
  * - After the write nothing undoes it: a plan that does not start is a note, a graph that does not read an error saying
  *   that the batch stands
@@ -18,7 +19,7 @@ import type { RunnerEnv } from "../task/launch.ts";
 import { batchFaults, goalEdits, type GoalEdit, type GraphChange } from "../wave-graph/goal-batch.ts";
 import { withUnstartedWaves } from "../wave/wave-remove.ts";
 import { requireBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
-import { readGraph, revisionSeqs, type GraphAnswer, type GraphGoal, type GraphPlan } from "./graph.ts";
+import { readGoalContracts, readGraph, revisionSeqs, type ContractName, type GraphAnswer, type GraphGoal, type GraphPlan } from "./graph.ts";
 import { withLinksChanged } from "./link-changes.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 
@@ -38,15 +39,23 @@ export type GraphApplied = {
   goals: GraphGoal[];
   /** The ids of the plans whose goals changed; for a move both plans. */
   plans: string[];
-  /** Sentences on what a change does not do, and on what others changed since the batch's revision. */
+  /** Sentences on what a change does or does not do, and on what others changed since the batch's revision. */
   notes: string[];
 };
 
 type GraphBatch = { revision: string; changes: readonly GraphChange[] };
 type Move = Extract<GraphChange, { op: "move" }>;
 type OpenGoal = { plan: GraphPlan; goal: GraphGoal };
+/** A plan that lands only once its target holds these goals of another plan. */
+type PlanWait = { plan: string; awaitedPlan: string; goalIds: string[] };
 /** What the plans held when the batch got the plan-records lock. */
-type PlansBefore = { graph: GraphAnswer; planRecords: readonly Item[]; openGoals: ReadonlyMap<string, OpenGoal> };
+type PlansBefore = {
+  graph: GraphAnswer;
+  planRecords: readonly Item[];
+  openGoals: ReadonlyMap<string, OpenGoal>;
+  waits: ReadonlyMap<string, PlanWait>;
+  contractsOfMovedGoals: ReadonlyMap<string, ContractName[]>;
+};
 /** `stale`: what changed of the records the batch touches. `edits` counts only without faults. */
 type Judgement = { stale: string[]; faults: string[]; edits: GoalEdit[] };
 type WrittenBatch = { before: PlansBefore; changedIds: string[]; writtenSeqs: ReadonlySet<number> };
@@ -76,7 +85,7 @@ async function requireKnownRevision({ logs }: Brainstorm, revision: string): Pro
 function writeBatch(brainstorm: Brainstorm, batch: GraphBatch, author: GraphAuthor, env: RunnerEnv | undefined): Promise<WrittenBatch> {
   const { specification: specificationLog } = brainstorm.logs;
   return withPlanRecordsLock(brainstorm.repo, async () => {
-    const before = await plansBefore(brainstorm);
+    const before = await plansBefore(brainstorm, batch);
     let areWavesHeld = false;
     const appendEdits = async (removeAll: () => Promise<void>): Promise<WrittenBatch> => {
       areWavesHeld = true;
@@ -106,10 +115,32 @@ function writeBatch(brainstorm: Brainstorm, batch: GraphBatch, author: GraphAuth
   });
 }
 
-async function plansBefore(brainstorm: Brainstorm): Promise<PlansBefore> {
+async function plansBefore(brainstorm: Brainstorm, { changes }: GraphBatch): Promise<PlansBefore> {
   const graph = await readGraph(brainstorm);
   const openGoals = new Map(graph.plans.flatMap((plan) => plan.goals.map((goal) => [goal.id, { plan, goal }] as const)));
-  return { graph, planRecords: await brainstorm.logs.plan.state(), openGoals };
+  return {
+    graph,
+    planRecords: await brainstorm.logs.plan.state(),
+    openGoals,
+    waits: planWaits(graph, await brainstorm.logs.specification.state()),
+    contractsOfMovedGoals: await readGoalContracts(brainstorm, movesOf(changes).map((move) => move.goal)),
+  };
+}
+
+/** Which open plan waits for which other one, keyed by the pair. */
+function planWaits({ plans }: GraphAnswer, specifications: readonly Item[]): Map<string, PlanWait> {
+  const planNameOfGoal = new Map(specifications.map((specification) => [specification.id, String(specification.plan_name)]));
+  const waits = new Map<string, PlanWait>();
+  for (const { name: plan, goals } of plans) {
+    for (const { to } of goals.flatMap((goal) => goal.links)) {
+      const awaitedPlan = planNameOfGoal.get(to);
+      if (awaitedPlan === undefined || awaitedPlan === plan) continue;
+      const key = JSON.stringify([plan, awaitedPlan]);
+      const goalIds = waits.get(key)?.goalIds ?? [];
+      waits.set(key, { plan, awaitedPlan, goalIds: [...new Set([...goalIds, to])] });
+    }
+  }
+  return waits;
 }
 
 /** A goal of a session's batch belongs to that session when it had no owner, as with a single edit. */
@@ -257,12 +288,38 @@ async function appliedAnswer(brainstorm: Brainstorm, batch: GraphBatch, written:
       revision: graph.revision,
       goals: changedIds.flatMap((id) => goals.get(id) ?? []),
       plans: [...new Set([...sourceIds, ...targetIds])],
-      notes: [...notes, ...(await foreignChangeNotes(brainstorm, batch.revision, graph, written.writtenSeqs))],
+      notes: [
+        ...notes,
+        ...(await lostContractNotes(brainstorm, before)),
+        ...(await newWaitNotes(brainstorm, before, graph)),
+        ...(await foreignChangeNotes(brainstorm, batch.revision, graph, written.writtenSeqs)),
+      ],
     };
   } catch (error) {
     const heldNotes = notes.length === 0 ? "" : ` ${notes.join(" ")}`;
     throw new FactoryError("failed", `the batch was written (${changedIds.join(", ")}) and stands, do not send it again; only the graph after it can not be read: ${errorText(error)}.${heldNotes}`);
   }
+}
+
+/** Names, per moved goal, the contracts it no longer has. */
+async function lostContractNotes(brainstorm: Brainstorm, { contractsOfMovedGoals, openGoals }: PlansBefore): Promise<string[]> {
+  const contractsAfter = await readGoalContracts(brainstorm, [...contractsOfMovedGoals.keys()]);
+  const contractKey = ({ store, name }: ContractName) => `${store}/${name}`;
+  return [...contractsOfMovedGoals].flatMap(([goalId, contracts]) => {
+    const keptKeys = new Set(contractsAfter.get(goalId)?.map(contractKey));
+    const lostNames = contracts.filter((contract) => !keptKeys.has(contractKey(contract))).map((contract) => contract.name);
+    if (lostNames.length === 0) return [];
+    const oldPlan = openGoals.get(goalId)!.plan.name;
+    return [`${goalId} no longer has these contracts, which stay in the store of the plan ${oldPlan}: ${lostNames.join(", ")}`];
+  });
+}
+
+/** Names each plan the batch made wait for a plan it did not wait for before. */
+async function newWaitNotes({ logs }: Brainstorm, { waits }: PlansBefore, graph: GraphAnswer): Promise<string[]> {
+  const waitsAfter = planWaits(graph, await logs.specification.state());
+  return [...waitsAfter]
+    .filter(([key]) => !waits.has(key))
+    .map(([, { plan, awaitedPlan, goalIds }]) => `The plan ${plan} now waits as a whole: none of it lands before its target holds ${goalIds.join(", ")} of the plan ${awaitedPlan}`);
 }
 
 /** Names the open goals and plans others changed between the two revisions: the new one covers what the caller has not read. */
