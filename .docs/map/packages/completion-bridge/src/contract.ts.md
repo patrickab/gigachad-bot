@@ -1,22 +1,23 @@
 # `packages/completion-bridge/src/contract.ts`
 
-Defines what every chat-completion adapter must offer: request and answer shapes, operations and the error type.
+Defines what a chat-completion adapter must offer: request and answer shapes, operations and the error type.
 
-It lets genai-host run model calls without knowing the engine behind them. The shapes follow OpenAI's chat-completions JSON as plain values, with LiteLLM's shape for signed Anthropic thinking added.
+It lets genai-host run model calls without depending on the engine behind them. The shapes follow OpenAI's chat-completions JSON as plain values, with fields for Anthropic's signed thinking added.
 
 Provides:
-- The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota and reset redemption)
+- The operations of an adapter (complete, close) and of the full bridge (also model catalogue, model check, provider quota, reset redemption, and going on after a used-up allowance with its cost report)
+- The shape of the Claude accounts and API keys a host supplies to a bridge
 - An error that carries the HTTP status of an upstream failure or of a refused request, and the upstream's JSON body where the adapter has it; any other error counts as an internal failure
 
 Invariants:
-- Imports nothing: no Pi type leaks in, and HTTP, SSE and `[DONE]` stay with the caller
+- Imports nothing: no Pi type leaks in, and HTTP stays with the caller
 - A failure before the first chunk rejects, for streams too; a later one is the stream's last value and iterating never throws
 - Only the abort signal cancels the upstream call: a caller that stops iterating early must abort it
 - Closing ends only what the instance itself started, is idempotent and never throws
 
 Facts:
-- The types are not exhaustive: fields they do not name pass through a forwarding adapter and must not be stripped
 - The thinking levels are the same values as pi-ai's `ModelThinkingLevel`
+- An empty relief means: repeat the call as it was, perhaps on another login by now
 
 ## Directory
 

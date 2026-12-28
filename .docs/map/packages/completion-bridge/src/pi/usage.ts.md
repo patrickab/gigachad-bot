@@ -2,7 +2,7 @@
 
 Reads how much of the Anthropic and Mistral subscription quotas is used and redeems Anthropic's banked resets.
 
-It feeds the quota part of the bridge: it asks each of these two providers the user is logged in to and maps the different answers to common windows with a used percentage and reset time, cached for 60 seconds. It also spends one of Anthropic's banked rate-limit resets on request.
+It feeds the quota part of the bridge, mapping the two providers' different answers to common windows with a used percentage and reset time. Mistral's reading also decides whether a refused Mistral call moves on to the paid API budget.
 
 Consumes:
 - Pi's logins: Anthropic's OAuth subscription and Mistral's API key
@@ -10,14 +10,15 @@ Consumes:
 
 Provides:
 - One report each for Anthropic and Mistral when it has that credential; a login or endpoint that fails gives a report with an error and status instead
+- A reading of Mistral alone for refused calls, at most 5 seconds old
 - The redeemable resets with Anthropic's report, and their redemption, answered with a known result or a `CompletionError`
 - A rejection of a read only when Pi's runtime itself does not start and so no provider can be read
 
 Invariants:
-- Failures are cached like successes, so that an endpoint answering 429 is not hammered; only an explicit refresh bypasses the cache
+- The full reading is cached 60 seconds, failures included, so that an endpoint answering 429 is not hammered; an explicit refresh bypasses it and a redemption drops it
 
 State:
-- The last read and its time, in memory per created reader; concurrent calls share a pending read
+- The last full reading and the last Mistral reading with their times, in memory per created reader; concurrent calls share a pending read
 
 Facts:
 - Requests to Anthropic carry Claude Code's user agent with a fixed version, since resets are offered to Claude Code only

@@ -1,6 +1,18 @@
 # `packages/agent-catalogues/src/marketplaces/download.ts`
 
-Puts what a marketplace offers into a folder of its own below the system's temp folder, ready for the library.
+Puts an offered agent or skill into a temp folder for the library, refusing what is incomplete or unsafe.
+
+Consumes:
+- The offer and a repository copy, or a fetch from the plugin's own repository
+
+Provides:
+- The content folder with its origin and a release that removes it
+
+Invariants:
+- A link that points outside the content refuses the whole
+
+Facts:
+- Git submodules are not fetched: one that holds a skill, or a plugin's agents, commands or skills, refuses the whole, others stay empty
 
 ## Directory
 

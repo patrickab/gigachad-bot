@@ -35,8 +35,8 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](../features/factory/panel/FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](../features/factory/panel/FactorySidebar.tsx.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](../features/factory/panel/usePlanPages.ts.md)
 - [`src/frontend/features/mobile/sessions/OpenAsks.tsx`](../features/mobile/sessions/OpenAsks.tsx.md)
 
 ## Interfaces

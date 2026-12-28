@@ -30,7 +30,7 @@ Connectors are MCP servers that agents can use; Pi packages are extensions for t
 | [`LibraryDetail.tsx`](store/LibraryDetail.tsx.md) | The right side of the store for an agent, a skill or a connector: what it is and brings, and installing, updating and… |
 | [`StoreDetail.tsx`](store/StoreDetail.tsx.md)     | Shared parts of a store tab's `Detail`, so all tabs look alike: the entry's header, the titled parts below it, and what… |
 | [`StoreTabView.tsx`](store/StoreTabView.tsx.md)   | One tab of the store window: a search row, the list of entries and the selected entry's details. |
-| [`StoreWindow.tsx`](store/StoreWindow.tsx.md)     | The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window). |
+| [`StoreWindow.tsx`](store/StoreWindow.tsx.md)     | The store's window: everything that can be browsed and installed, each kind in a tab. |
 | [`defineStoreTab.ts`](store/defineStoreTab.ts.md) | What a tab of the store window has to provide (contract store-window): a catalogue to search and a view of one entry. |
 | [`libraryItems.ts`](store/libraryItems.ts.md)     | The items of the tabs Agents, Skills and Connectors beyond one view: their details, and the installs, updates and… |
 | [`libraryTabs.tsx`](store/libraryTabs.tsx.md)     | The store's tabs Agents, Skills and Connectors, all made from one part over `/api/library` and told apart by data. |

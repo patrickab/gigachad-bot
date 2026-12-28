@@ -108,7 +108,7 @@ The factory (`packages/agent-factory`) runs tasks without you: a coder and the r
 4. Comment on lines of the diff to start another round, or answer its question, retry, cancel or delete it.
 5. Start a preview of the task's code when the repository defines one.
 
-- The factory opens from the sidebar as an overview: plans, waves and tasks as tree or graph. A click opens the plan, wave or agent at the right, analytics and agent docs too.
+- The factory opens from the sidebar as an overview: plans with their trees, which show token figures and the timeline only outside the sidebar. A click opens the plan at the right as tree, graph or document, analytics and agent docs too.
 - Its Decide list holds what needs you: open questions of a plan, plans to approve, decisions agents ask for. "Decided for you" lists what they chose on your behalf, with the option to overrule.
 - Findings open from the sidebar as well: how many of which weight, a map by category and a card each. A click opens one at the right, explained and with the recommended solution first.
 - Deleting a merged task reverts its commit. A revert that conflicts, also with uncommitted changes, or whose target branch is not checked out refuses the delete.

@@ -2,18 +2,19 @@
 
 The Memory window: where the user reads and corrects what the assistant remembers about them, sorted by topic.
 
-The assistant's long-term memory of the user is a tree of topics, each with a one-line description and a list of facts, kept on the host and reached through the backend. This window, opened from the sidebar, lets the user check it and edit, add or delete entries by hand.
+The assistant's long-term memory of the user is a tree of topics, each with a one-line description and a list of facts, kept on the host and reached through the backend. This tool of the left sidebar lets the user check it and edit, add or delete entries by hand. The same adapter can turn another memory-store plugin, whose content reads as topics with facts, into such a tool.
 
-The app mounts `MemoryViewer.tsx`, which loads the window's code only while it is open. `MemoryWindow.tsx` switches between the topic tree and one open topic, and both hand every edit to `useMemoryLibrary.ts`. That hook shows the edit at once, writes edits to the backend one after another, and reads the view again when none is waiting. A failed write, such as a conflict with a change made elsewhere, appears as an error and its edit disappears with that read; deletions can be undone for a while before they are written.
+The app's shell registers the view that `snapMemoryView.tsx` defines, which loads the display code on demand. `MemoryLibrary.tsx` draws the overview of topics and, beside the current tab, one topic as a page; both hand their edits to `useMemoryLibrary.ts`. That hook shows an edit at once, writes edits one after another, and then has every open view read again, as it also does every few seconds while shown because agents write too. A failed write, such as a conflict with a change made elsewhere, appears as an error text; a deletion can be undone for a while before it is written.
 
 ## Boundaries
 
-- The rest of the app opens and closes the window through the provider in `MemoryViewerContext.tsx`, which must be above every user of it
-- In the frontend, only `useMemoryLibrary.ts` reads and writes memory; the views hand their edits to it. Agents change the same memory through their own tools
+- The views here write memory through `useMemoryLibrary.ts`, not with calls of their own
+- A source without an edit call is shown without editing controls
 
 ## Where to change
 
 - Change how edits are saved, undone or reconciled with the stored memory: `src/frontend/features/memory/useMemoryLibrary.ts`
+- Offer another memory-store plugin as a sidebar tool: `src/frontend/features/memory/snapMemoryView.tsx`
 - Change the order of facts or where a new topic shows in the tree until memory is read again: `src/frontend/features/memory/memoryUtils.ts`
 
 ## Parent

@@ -2,14 +2,17 @@
 
 Defines the fake-provider setup an adapter must supply to run the shared adapter test suite.
 
-It is the seam between the suite and each adapter's stub in the package's test folders: the suite scripts what the provider does next and inspects what reached it. It holds types only.
+It is the seam between the suite and an adapter's stub in the package's test folders: the suite scripts what the provider does next and inspects what reached it. It holds types only.
+
+Consumes:
+- The package's `Completer` contract and thinking levels
 
 Provides:
-- The provider steps the suite can script (answer, refuse, break, hang) and the record of each call received
+- The provider steps the suite can script (answer, refuse, break, hang), the record of each call received and a promise of the first one
 
 Invariants:
-- A stub fails the way the real provider does, so that the adapter's own error mapping is tested; OMP's stub departs from it for a refused stream, which it answers with the HTTP status while the real gateway answers 200 first
-- A subject reaches loopback at most: no `omp` binary, model, login or network
+- A stub fails the way the adapter's real provider does, so that the adapter's own error mapping is tested
+- A subject reaches loopback at most
 - The subject's model is an `anthropic/<id>` one that reasons at least up to level `high`, takes images and calls tools
 
 ## Directory

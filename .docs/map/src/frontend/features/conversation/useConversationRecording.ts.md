@@ -1,6 +1,23 @@
 # `src/frontend/features/conversation/useConversationRecording.ts`
 
-What the performance records learn from a conversation in front (`@/lib/perf`): its surface, whether an answer streams,…
+Reports the conversation in front to the performance records, including how long a sent message and its answer take.
+
+Consumes:
+- The view's message counts, streaming and turn state, and whether its app tab is in front
+- The page-wide performance records
+
+Provides:
+- A send watch the view starts as it sends a message and ends when the message is refused or taken back
+
+Invariants:
+- Only the view in the frontmost tab reports
+
+State:
+- What the view showed at the send, in the watch held by the view
+
+Facts:
+- The wait for a send ends unrecorded when its view leaves the front, or when the turn that read the message ends without output
+- A turn ending before the message was read is an earlier one, so a queued follow-up goes on waiting
 
 ## Directory
 

@@ -13,6 +13,7 @@ Provides:
 - Answering of brainstorm questions and structured asks; a plan approval only opens the plan's document, where Approve sits
 - The id of an answered structured ask to the caller, which drops it from the open asks
 - A `data-decision-id` attribute per row, which the panel uses to scroll to an item
+- A control size for the rows' buttons and answer fields, dense by default; the item page asks for press size
 
 Invariants:
 - Which row is expanded is held by the caller, so a card's link can open a row

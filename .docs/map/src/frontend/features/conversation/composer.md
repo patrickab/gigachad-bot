@@ -11,7 +11,7 @@
 | Name                                                           | Description |
 | -------------------------------------------------------------- | --- |
 | [`AttachmentChip.tsx`](composer/AttachmentChip.tsx.md)         | The attachment chips above the message box: the draft's own and those of earlier messages, which can be switched off. |
-| [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box shared by chats and agent threads (chat tab, Pi tab, workbench chats): draft editor, attachments,… |
+| [`ChatInput.tsx`](composer/ChatInput.tsx.md)                   | The message box shared by chats and agent threads: draft, attachments, chips, comments, completions and pickers. |
 | [`CompletionMenu.tsx`](composer/CompletionMenu.tsx.md)         | The menu above a message draft: suggestions while typing, or a choice the draft filters, with its keyboard handling. |
 | [`ComposerControls.tsx`](composer/ComposerControls.tsx.md)     | The composer's "+" menu for attaching, and the panel look its action menus share. |
 | [`DrawingAttach.tsx`](composer/DrawingAttach.tsx.md)           | Lets the user draw something for a message, attached as an image or turned into text by OCR first. |
@@ -20,7 +20,7 @@
 | [`TextChip.tsx`](composer/TextChip.tsx.md)                     | One staged text chip of the message box, with its peek and editor. |
 | [`composerChips.ts`](composer/composerChips.ts.md)             | Composer chips: labeled text staged above a composer's draft and sent with it. Used by `ChatInput`, `PiComposer` and… |
 | [`useComposerDraft.ts`](composer/useComposerDraft.ts.md)       | The composer's unsent text per conversation, persisted in `localStorage` best effort. Used by `ChatInput`. |
-| [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | The composer's draft attachments: uploads in flight, intake of files and references, removal and preview. |
+| [`useDraftAttachments.ts`](composer/useDraftAttachments.ts.md) | Keeps the files a composer sends along: uploads, references and previews, stored with the conversation's draft. |
 
 ## Imports from
 

@@ -6,7 +6,8 @@ import { BookOpen, ChartNoAxesColumn, Factory, Workflow } from "lucide-react"
 import { useIsContentShown } from "@/components/ui/snap-view/content"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { navigateView } from "@/components/ui/snap-view/openViews"
-import { openSidebarTool, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
+import { openSidebarTool, useIsInSidebar, useIsToolShown } from "@/components/ui/snap-view/sidebarTools"
+import type { DocumentTab, DocumentView } from "@/features/factory/panel/brainstormDocument"
 import { itemKey, itemPath, parseItemPath } from "./factoryPaths"
 
 const LazyFactoryOverview = dynamic(() => import("./FactoryOverview").then((m) => ({ default: m.FactoryOverview })), { ssr: false })
@@ -17,8 +18,9 @@ const LazyFactoryDocs = dynamic(() => import("@/features/factory/panel/FactoryDo
 function ItemContent({ id, path }: { id: string; path: string }) {
   const item = parseItemPath(path)
   // The tab is part of the path, so the overview's tree and the page agree on it; another tab keeps the page and what is typed in it
-  return <LazyThreadItemPage key={itemKey(item)} item={item} isShown={useIsContentShown(id)}
-    onSelectTab={(tab) => navigateView(id, { path: itemPath(item, { documentId: item.itemId, tab }) })} onShowDecision={(decisionId) => openSidebarTool(factoryView, decisionId)} />
+  const show = (tab: DocumentTab, view?: DocumentView) => navigateView(id, { path: itemPath(item, { documentId: item.itemId, tab, view }) })
+  return <LazyThreadItemPage key={itemKey(item)} item={item} isShown={useIsContentShown(id)} onSelectTab={(tab) => show(tab)} onSelectView={(view) => show(item.tab, view)}
+    onShowDecision={(decisionId) => openSidebarTool(factoryView, decisionId)} />
 }
 
 /** A plan, idea, wave or task, whose `path` is `itemPath`. */
@@ -52,7 +54,7 @@ export const factoryDocsView = defineSnapView({
 })
 
 function Overview({ id, ...reveal }: { id: string; revealDecisionId: string | null; onRevealed: () => void }) {
-  return <LazyFactoryOverview isShown={useIsToolShown(id)} {...reveal} />
+  return <LazyFactoryOverview isShown={useIsToolShown(id)} isSlim={useIsInSidebar(id)} {...reveal} />
 }
 
 /** `path` is a decision to show, "" for none. */

@@ -8,7 +8,7 @@ Consumes:
 - Contracts kept in the memory store under `run/contract/` (map views, render, repositories, interfaces, narrow reads and batch write), which it names as owners of the shapes or operations it describes
 
 Provides:
-- The current rules for directory overviews (versions, writes, staleness): the section "Directory overviews" owns them itself, not the contract `repo-map-pages` it names as the origin of the shapes
+- The current rules for directory overviews (versions, writes, confirms, staleness): the section "Directory overviews" owns them itself, not the contract `repo-map-pages` it names as the origin of the shapes
 - The rules for the states unexplored, current, stale and check, and for notes that follow a moved file
 - The rules for which version of a note or an overview a checkout reads and confirms, since all worktrees share one store
 - Which read opens which note logs, overview logs and source, and so which read a damaged log fails
@@ -20,7 +20,6 @@ Provides:
 
 Facts:
 - The contract `repo-map-pages` is unmaintained and states older rules for stale bases and staleness; following it gives wrong code or notes
-- It contradicts the type definitions on where-to-change rows: it says they appear in an overview's text, as `pages/page.ts` renders them, while the comments in `types.ts` say they never do
 - Paths written as `ts/git.ts` or `ts/analysis/` mean files below `packages/memory-store/ts/repo_map/`, not below the package's own `ts/`
 - In a test run (`NODE_ENV=test`) the memory store refuses its real root, so examples need `root` or `MEMORY_STORE_ROOT`
 - A test selected by the affected-tests answer is no replacement for a full run: run-time imports and tests that reach code over HTTP, a database or a subprocess are not seen

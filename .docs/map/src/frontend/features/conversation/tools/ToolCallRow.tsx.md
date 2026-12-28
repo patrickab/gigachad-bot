@@ -14,7 +14,7 @@ Provides:
 - Highlighted code in place of the command line and full input, when the caller passes it
 
 Invariants:
-- The row is memoized by a hand-written comparison: a new prop, or a newly shown field of the call, must be compared there
+- The row is memoized by a comparison per prop whose type demands every prop; a newly shown field of the call must still be added to the call's comparison
 - The run, the stages and the nested calls are compared by identity: an update must arrive as a new object, and stable content must keep its object
 
 State:

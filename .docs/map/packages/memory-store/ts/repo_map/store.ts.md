@@ -10,17 +10,20 @@ Consumes:
 
 Provides:
 - The same store for every worktree of a repository
-- The list of known repositories, each with whether its checkout still exists
+- The list of known repositories, each with whether the recorded path still is the primary checkout of a git repository
 - Log reads that report a damaged line as `store_malformed`, naming file and line
+- A failed checkout record (git or the file system refuses) still resolves the store and is answered as `recordFailure`; the command line throws with it for a directory argument, and any other caller that needs the record must check it
+- The one append to a store log: it creates a missing store and reports a damaged log as `store_malformed`
 
 Invariants:
 - Resolving a store creates at most the checkout record and its directory, with the parent directories that are missing
-- A failure to write the checkout record never changes the answer or makes resolving fail; the viewer, `render` and `affected-tests` commands then refuse a repository given as a directory when it is not on the list of known ones
+- Only failed git calls and file-system errors count as a failed checkout record; any other error is thrown
 - Every writer prepares the store before its first append
 - A damaged log is reported, never repaired or rewritten by a read
 
 State:
-- `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path changes or the record cannot be read
+- `.repo-map-checkout.json` in each store directory holds the absolute path of the primary checkout; it is rewritten only when that path differs
+- A record the file system refuses to read is answered as a failure and left as it is, while one that reads but is no valid JSON or lacks the path is written anew
 
 Facts:
 - Preparing takes the lock shared by all stores of the root only while the store is missing, so appends to existing stores do not wait for writers of other repositories
@@ -28,6 +31,7 @@ Facts:
 - The leading dot of the record's name keeps it out of the memory store's own listings
 - A `.repo-map/` directory inside a checkout is never used as a store
 - A repository whose checkout was moved or deleted stays listed, marked as not available
+- The checkout record is no memory-store store marker: a directory holding only the record becomes a store at the first append
 
 ## Directory
 
