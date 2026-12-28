@@ -189,13 +189,7 @@ export async function leaseFolder(folders: FolderPool, input: FolderRequest): Pr
 }
 
 /** Leases a slot of `repo` at `checkout` at once and pins it to `owner`; null when no slot is free or evictable within the cap (never queues, never above the cap). */
-export async function pinSlot(input: {
-  repo: string;
-  checkout: SlotCheckout;
-  dependencies?: SlotDependencies;
-  owner: SlotOwner;
-  saveDeadHolderWork: SaveDeadHolderWork;
-}): Promise<PiSlot | null> {
+export async function pinSlot(input: Pick<FolderRequest, "repo" | "checkout" | "dependencies" | "owner" | "saveDeadHolderWork">): Promise<PiSlot | null> {
   const slots = queueOf(PI_SLOTS);
   const leased = await slots.withLock(() => chooseSlot(PI_SLOTS, slots.size, resolve(input.repo), input, false));
   if (leased === null) return null;
@@ -227,7 +221,7 @@ async function chooseSlot(
   folders: FolderPool,
   cap: number,
   repo: string,
-  { owner, prefer, saveDeadHolderWork: save }: { owner: SlotOwner; prefer?: string; saveDeadHolderWork: SaveDeadHolderWork },
+  { owner, prefer, saveDeadHolderWork: save }: Pick<FolderRequest, "owner" | "prefer" | "saveDeadHolderWork">,
   isChild: boolean,
 ): Promise<Leased | null> {
   const states = await readStates(folders);
@@ -301,7 +295,7 @@ async function returnToDeadHolder(folders: FolderPool, state: SlotState, deadHol
 async function prepareLeased(
   folders: FolderPool,
   { state, deadHolder }: Leased,
-  { checkout, dependencies, owner, saveDeadHolderWork: save }: { checkout: SlotCheckout; dependencies?: SlotDependencies; owner: SlotOwner; saveDeadHolderWork: SaveDeadHolderWork },
+  { checkout, dependencies, owner, saveDeadHolderWork: save }: Pick<FolderRequest, "checkout" | "dependencies" | "owner" | "saveDeadHolderWork">,
 ): Promise<SlotLease> {
   try {
     await saveDeadHolderWork(folders, save, state, deadHolder);
