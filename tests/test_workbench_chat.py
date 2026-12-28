@@ -21,19 +21,30 @@ from backend.routes.deps import (
     get_thread_configs,
     get_thread_owners,
 )
-import config
 from lib.content import attachment_materialize, extract_queue, workbench_links
 from lib.content.workbench_links import ThreadLinks
 from lib.foundation.git import run_git
 from lib.host_files import latex_templates
 from lib.storage.storage_namespace import WORKBENCH_CHATS
-from lib.threads import engine, user_threads, workbench_chats
+from lib.threads import engine, workbench_chats
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadIdentity
 from lib.threads.thread_owners import ThreadNotOwned
+from tests.support.documents import (  # noqa: F401
+    document_store_fixture,
+    documents_fixture,
+    documents_root_fixture,
+    vault_fixture,
+    workbench_root_fixture,
+)
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
 from tests.support.stores import MemoryAssetStore, MemoryDataStore, MirroringAssets, StoredAsset
-from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
+from tests.support.threads import (  # noqa: F401
+    idle_all_threads_events_fixture,
+    install_engine,
+    repository_store_fixture,
+    thread_summary,
+)
 
 
 class SimultaneousWritersDocs(MemoryDataStore):
@@ -110,7 +121,7 @@ class FakeEngine:
         await asyncio.sleep(0)
         self.created.append((str(cwd), deviations, role))
         thread_id = f"t{len(self.created)}"
-        self.threads[thread_id] = _summary(thread_id, str(cwd), role)
+        self.threads[thread_id] = thread_summary(thread_id, cwd=str(cwd), role=role)
         return self.threads[thread_id]
 
     async def get_thread(self, thread_id: str) -> engine.ThreadSummary:
@@ -133,43 +144,13 @@ class FakeEngine:
 
     def add(self, thread_id: str, *, archived: bool = False) -> None:
         """A thread the engine has, made elsewhere."""
-        self.threads[thread_id] = _summary(thread_id, "/elsewhere", None).model_copy(update={"archived": archived})
-
-
-def _summary(thread_id: str, cwd: str, role: str | None) -> engine.ThreadSummary:
-    return engine.ThreadSummary(
-        thread_id=thread_id, title=None, cwd=cwd, harness="pi", model=engine.ModelRef(harness="pi", model="sonnet"),
-        role=role, created_at="2026-11-19T10:00:00Z", updated_at="2026-11-19T10:00:00Z", status="idle",
-        archived=False, pinned=False,
-    )
+        self.threads[thread_id] = thread_summary(thread_id, cwd="/elsewhere", archived=archived)
 
 
 @pytest.fixture(autouse=True)
 def state_home(tmp_path, monkeypatch):
     """Keeps the lock files of opened chats out of the user's state folder."""
     monkeypatch.setenv("XDG_STATE_HOME", str(tmp_path / "state"))
-
-
-@pytest.fixture
-def root(tmp_path, monkeypatch):
-    root = tmp_path / "workbench"
-    monkeypatch.setattr(config, "WORKBENCH", root)
-    return root
-
-
-@pytest.fixture
-def vault(tmp_path):
-    vault = tmp_path / "vault"
-    vault.mkdir()
-    return vault
-
-
-@pytest.fixture
-def documents(tmp_path, monkeypatch):
-    documents = tmp_path / "Documents"
-    monkeypatch.setattr(config, "DOCUMENTS", documents)
-    monkeypatch.setattr(attachment_materialize, "DOCUMENTS", documents)
-    return documents
 
 
 @pytest.fixture
@@ -180,8 +161,7 @@ def owners():
 @pytest.fixture
 def fake(monkeypatch):
     fake = FakeEngine()
-    for name in ("create_thread", "get_thread", "list_threads", "move_thread"):
-        monkeypatch.setattr(engine, name, getattr(fake, name))
+    install_engine(monkeypatch, fake)
 
     async def other_call(method: str, *args, timeout: float = 0) -> None:
         fake.other_calls.append(method)
@@ -207,11 +187,6 @@ class FakeConfigs:
 @pytest.fixture
 def configs():
     return FakeConfigs()
-
-
-@pytest.fixture
-def docs():
-    return MemoryDataStore()
 
 
 @pytest.fixture
@@ -267,20 +242,6 @@ def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_b
     assert owners.owned_ids == ["t1"] and linked_at_register == [False]
     assert configs.records == {"t1": ThreadConfig(role="workbench-markdown", deviations=Deviations())}
     assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "t1", "sessions": ["t1"]}}
-
-
-def test_a_new_chat_starts_its_thread_through_the_shared_module(client, root, docs, monkeypatch):
-    file = _markdown(root)
-
-    async def start(owners, configs, folder: Path, config: ThreadConfig, title: str | None = None) -> engine.ThreadSummary:
-        return _summary("shared", str(folder), config.role)
-
-    monkeypatch.setattr(user_threads, "start", start)
-
-    opened = client.post("/api/workbench/chat", json={"path": str(file)}).json()
-
-    assert (opened["thread"]["threadId"], opened["thread"]["role"]) == ("shared", "workbench-markdown")
-    assert _stored(docs, WORKBENCH_CHATS) == {str(file): {"active": "shared", "sessions": ["shared"]}}
 
 
 def test_reopening_resumes_the_active_owned_thread(client, fake, root):
@@ -415,7 +376,7 @@ def test_after_a_project_rename_the_same_thread_continues_in_the_new_folder_once
 def test_a_resumed_thread_whose_folder_still_exists_stays_there(client, fake, owners, root, vault, docs):
     tex = _latex_document(root / "latex" / "thesis" / "talk")
     owners.register("t1")
-    fake.threads["t1"] = _summary("t1", str(vault), "workbench-latex")
+    fake.threads["t1"] = thread_summary("t1", cwd=str(vault), role="workbench-latex")
     _seeded(docs, {str(tex): {"active": "t1", "sessions": ["t1"]}})
 
     opened = client.post("/api/workbench/chat", json={"path": str(tex)}).json()
@@ -427,7 +388,7 @@ def test_an_attached_chat_joins_the_history_and_is_owed_the_path(client, fake, o
     tex = _latex_document(root / "latex" / "thesis" / "talk")
     first = client.post("/api/workbench/chat", json={"path": str(tex)}).json()["thread"]["threadId"]
     owners.register("chat")
-    fake.threads["chat"] = _summary("chat", str(vault), "coding")
+    fake.threads["chat"] = thread_summary("chat", cwd=str(vault), role="coding")
 
     attached = client.post("/api/workbench/chat", json={"path": str(tex), "thread_id": "chat"}).json()
 

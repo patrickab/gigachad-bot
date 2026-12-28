@@ -18,7 +18,24 @@ from starlette.routing import BaseRoute
 from starlette.types import Receive, Scope, Send
 
 from backend.identity import RequestIdentity
+from backend.routes import documents as documents_route
+from backend.routes.deps import (
+    get_asset_store,
+    get_disk_files,
+    get_document_store,
+    get_file_roots,
+    get_project_store,
+    get_references,
+    get_relocate,
+)
 from backend.routes.upstream import UPSTREAM_ERRORS
+from lib.content.chat_store import ChatStore
+from lib.content.project_store import ProjectStore
+from lib.content.references import References
+from lib.host_files.disk_files import DiskFiles
+from lib.host_files.file_roots import FileRoots
+from tests.support.scope import RecordingScope
+from tests.support.stores import MemoryAssetStore, MemoryDataStore
 
 _analyse_dependency = fastapi_dependencies.get_dependant
 _analysed_dependencies: dict[tuple[Any, ...], Dependant] = {}
@@ -105,3 +122,18 @@ def route_client(*routers: APIRouter, overrides: Mapping[Callable[..., Any], Any
     for dependency, value in (overrides or {}).items():
         app.dependency_overrides[dependency] = _returning(value)
     return TestClient(app)
+
+
+def document_route_client(roots: FileRoots, scope: RecordingScope) -> TestClient:
+    """A client of the document routes over empty memory stores and the mounts of *roots*."""
+    docs, assets = MemoryDataStore(), MemoryAssetStore()
+    overrides = {
+        get_file_roots: roots,
+        get_project_store: ProjectStore(ChatStore(data_store=docs), rename=lambda *_: None),
+        get_document_store: docs,
+        get_asset_store: assets,
+        get_relocate: lambda old, new: None,
+        get_references: References(docs, assets),
+        get_disk_files: DiskFiles(roots, scope),
+    }
+    return route_client(documents_route.router, overrides=overrides)
