@@ -146,4 +146,4 @@ export const SCOUT_REPORT_BUDGETS: Record<ScoutLength, string> = {
 };
 
 /** The scout's closing line, the last part of its first message. */
-export const SCOUT_BRIEF_INSTRUCTION = "The text above is your brief as a scout: follow it and end with the report it describes.";
+export const SCOUT_BRIEF_INSTRUCTION = "The text above is your brief as a scout: follow it and, as the last thing you do, hand over the report it describes with `submit_report`.";

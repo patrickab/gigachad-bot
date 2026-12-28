@@ -544,9 +544,10 @@ describe("role children in reading folders", () => {
     const takeHandoff = () => {
       if (refusalsLeft-- > 0) throw new FactoryError("invalid", "not yet");
     };
-    await withRoleSlot(slotRequest(), (slot) => runRoleChild("reviewer", roleLaunch(slot, { outputSchema: { type: "object" }, takeHandoff })));
+    const values = { FAKE_ORCHESTRATION: "planned" };
+    await withRoleSlot(slotRequest(), (slot) => runRoleChild("orchestrator", roleLaunch(slot, { agentRole: "orchestrator", values, outputSchema: { type: "object", properties: {} }, takeHandoff })));
     const { handOvers } = await readRunFacts({ wave: "w1" });
-    expect(handOvers).toMatchObject([{ role: "reviewer", path: "text", expect: "required", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
+    expect(handOvers).toMatchObject([{ role: "orchestrator", path: "text", expect: "required", outcome: "accepted", ...NOT_COUNTED, refused: 1 }]);
   });
 
   test(

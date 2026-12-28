@@ -4,10 +4,9 @@
  * - The closing's lists hold every entry's text, its `owner_notes` only the owner's (contract owner-notes)
  * - A closing states only the decisions that changed, by key; it is applied to those the wave's own contract holds
  *   (contract closing-changes), so one it does not mention still holds. Every other field is stated whole
- * - `DECISION` and `decisionEntries` serve the architect's answer too (`plan/architecture-result.ts`)
+ * - `decisionEntries` serves the architect's check too (`plan/architecture-result.ts`)
  */
 import { ORCHESTRATION_DONE, type OrchestrationDone } from "agent-definitions/contracts";
-import { obj, str } from "harness-bridge/schema";
 import { checkOf } from "../agents/hand-over.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 import { FactoryError } from "../base/util.ts";
@@ -19,8 +18,6 @@ import { findWave } from "./wave-store.ts";
 export const ORCHESTRATION_DONE_TOOL = ORCHESTRATION_DONE.name;
 /** The closing's audience-marked lists, each with its owner-notes section, in the order `owner_notes` lists them. */
 const OWNER_NOTE_SECTIONS = { owner_changes: "can_do", deviations: "differs", limits: "limits", follow_ups: "open" } as const satisfies Record<string, OwnerNoteSection>;
-
-export const DECISION = obj({ decision: str(), reason: str() });
 
 const refusal = (problem: string) => new FactoryError("invalid", `${ORCHESTRATION_DONE_TOOL}: ${problem}`);
 const isBlank = (value: string) => value.trim() === "";

@@ -12,7 +12,7 @@
  * - Loads next to nothing: every Pi session registers the tool at its start
  */
 import { PlaceError } from "harness-bridge";
-import { arr, bool, map, obj, oneOf, opt, type Properties, type Schema, type Static, type StaticObject, str, unknown } from "harness-bridge/schema";
+import { arr, bool, map, oneOf, opt, type Properties, type Schema, type StaticObject, str, unknown } from "harness-bridge/schema";
 import type { Tier } from "../answers.ts";
 import { agentDefinition } from "./agent-definitions.ts";
 import type { AgentRole } from "./agent-roles.ts";
@@ -31,8 +31,6 @@ export interface SubagentDefinition {
   params: Properties;
   /** Whether the supervisor may pick its tier. */
   mayPickTier: boolean;
-  /** What its report must hold: the output schema of its run. */
-  report: Schema<{ report: string }>;
 }
 
 /** The parameters of every type that say how a call is made: no part of the agent's brief or of its record, and not a factory agent's to give. */
@@ -53,13 +51,11 @@ export const SUBAGENTS = {
       ...CALL_PARAMS,
     },
     mayPickTier: true,
-    report: obj({ report: str({ description: "The report: its sections in order, each name alone on its line" }) }),
   },
   explainer: {
     reportForm: "It writes no map; its task, the whole brief, says the report's form.",
     params: { questions: QUESTIONS, ...CALL_PARAMS },
     mayPickTier: false,
-    report: obj({ report: str({ description: "The whole answer the brief asks for, in its form" }) }),
   },
 } satisfies Partial<Record<AgentRole, SubagentDefinition>>;
 
@@ -74,7 +70,6 @@ type SchemaOfParam<Name extends ParamNames> = { [Type in SubagentType]: ParamsOf
 export type SubagentParams = Partial<StaticObject<{ [Name in ParamNames]: SchemaOfParam<Name> }>>;
 /** What the agent's record keeps of them. */
 export type SubagentTaskParams = Omit<SubagentParams, keyof typeof CALL_PARAMS>;
-export type SubagentReport = Static<SubagentDefinition["report"]>;
 
 const typesThat = (isMeant: (definition: SubagentDefinition) => boolean): string => SUBAGENT_TYPES.filter((type) => isMeant(SUBAGENTS[type])).join(", ");
 

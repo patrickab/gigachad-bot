@@ -37,6 +37,8 @@ import { agentSessions, callerKey, readAgentRecords, type AgentCaller } from "./
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
+import { SUBMIT_REPORT } from "agent-definitions/contracts";
+import { checkOf } from "./hand-over.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
@@ -46,6 +48,10 @@ import { AGENT_VALUE } from "../base/agent-values.ts";
 import { SCOUT_LENGTHS, SUBAGENT_TYPES, SUBAGENTS, SUPERVISOR_SCOUT_TIERS, type SubagentParams, type SubagentTaskParams, type SubagentType } from "./subagents.ts";
 
 export const SCOUT_LIMIT = 4;
+
+export const checkSubmitReport = checkOf(SUBMIT_REPORT, ({ report }) => {
+  if (report.trim() === "") throw new FactoryError("invalid", "report: a blank report says nothing, hand over what you found");
+});
 
 /** `path` as repo-map's DirectoryPath: no leading `./`, no trailing `/`; `.` is the root (""). */
 export function directoryPath(path: string): string {

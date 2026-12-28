@@ -12,7 +12,6 @@ import { listWaves } from "../wave/wave-store.ts";
 import { readPlanState } from "./plan-state.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings } from "../base/settings.ts";
-import { recordArchitecture } from "./architecture-result.ts";
 import { useInProcessAgents } from "../wave/in-process-agents-test-kit.ts";
 import { useInProcessRunners } from "../workspace/runner-test-kit.ts";
 
@@ -53,23 +52,6 @@ async function architect(plan: Plan): Promise<string | null> {
 
 const ends = async (plan: Plan) => (await readArchitectLog(plan.store)).filter((event) => event.kind === "end");
 
-describe("architect_done", () => {
-  test("refuses an incomplete result or an unknown contract and takes a valid one", async () => {
-    const plan = await plannedPlan();
-    const wave = { specification: "specification-1", provides: ["core"], consumes: [] };
-    const invalidCalls = [
-      { decisions: [], specifications: [wave] },
-      { decisions: [{ decision: "d", reason: "" }], specifications: [wave] },
-      { decisions: DONE.decisions, specifications: [{ ...wave, consumes: ["absent"] }] },
-    ];
-    for (const call of invalidCalls) {
-      await expect(recordArchitecture(plan.store, call)).rejects.toThrow("architect_done");
-    }
-    const valid = { decisions: DONE.decisions, specifications: [wave] };
-    expect(await recordArchitecture(plan.store, valid)).toEqual(valid);
-  });
-});
-
 describe("runArchitect", () => {
   test("briefs the architect with the plan and its contracts on its tier's model; a turn without a result fails and keeps the earlier done turn", async () => {
     const plan = await plannedPlan();
@@ -79,7 +61,7 @@ describe("runArchitect", () => {
     const earlier = (await ends(plan)).at(-1);
 
     const error = await architect(plan);
-    expect(error).toContain("the architect's run ended failed");
+    expect(error).toBe("the architect ended without architect_done");
     const turnEnds = await ends(plan);
     expect(turnEnds.at(-1)).toMatchObject({ state: "failed", error });
     expect(turnEnds.at(-2)).toEqual(earlier!);
@@ -105,26 +87,28 @@ describe("runArchitect", () => {
   });
 });
 
-describe("a refused architect result", () => {
-  test("naming an unwritten contract goes back to the thread, whose corrected result is recorded", async () => {
+describe("a refused architect_done", () => {
+  const unwritten = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
+
+  test("for an incomplete decision or an unknown contract is followed by a corrected call, which is recorded", async () => {
     const plan = await plannedPlan();
-    const unwritten = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [unwritten, DONE] });
+    const incomplete = { ...DONE, decisions: [{ decision: "d", reason: "" }] };
+    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [API_CONTRACT], done: [incomplete, unwritten, DONE] });
 
     expect(await architect(plan)).toBeNull();
     expect((await ends(plan)).at(-1)).toMatchObject({ state: "done", ...DONE });
-    const [, correction] = noted<{ prompt: string }>("architecting");
-    expect(correction!.prompt).toContain("absent");
+    const [forIncomplete, forUnwritten] = noted<string>("architect_refused");
+    expect(forIncomplete).toContain("reason");
+    expect(forUnwritten).toContain("has no contract absent");
   });
 
-  test("that stays refused after two corrections fails the turn with the refusal", async () => {
+  test("up to the limit fails the turn with the refusal", async () => {
     const plan = await plannedPlan();
-    const unwritten = { ...DONE, specifications: [{ specification: "specification-1", provides: [], consumes: ["absent"] }] };
-    process.env.FAKE_ARCHITECT = JSON.stringify({ contracts: [], done: [unwritten] });
+    process.env.FAKE_ARCHITECT = JSON.stringify({ done: [unwritten, unwritten, unwritten] });
 
-    expect(await architect(plan)).toContain("absent");
+    expect(await architect(plan)).toContain("has no contract absent");
     expect((await ends(plan)).at(-1)).toMatchObject({ state: "failed" });
-    expect(noted("architecting")).toHaveLength(3);
+    expect(noted("architecting")).toHaveLength(1);
   });
 });
 

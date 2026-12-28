@@ -5,9 +5,8 @@
  * specification the contracts it provides and consumes.
  * - Its run carries its turn's id (`architectRun`), which signs its changes of the graph; the waves are declared after
  *   the done turn, so those links hold from the start
- * - They are the turn's typed handoff (`ARCHITECT_DONE_PARAMS`), checked by `recordArchitecture`
- *   (`architecture-result.ts`); a refused one goes back to the thread
- *   (`RoleLaunch.takeHandoff`) before the turn fails
+ * - It hands them over with the tool `architect_done`, checked by `checkArchitectDone` (`architecture-result.ts`); a turn
+ *   whose hand-over is missing or stays refused fails
  * - Asked by the plan record's `architect: yes` (`architectPending`); `startArchitect` starts its detached runner
  *   (`architect-runner.ts`) as a job of `src/base/job.ts` (`architectJob`, id: the store, the origin a runner argument),
  *   which holds `<architectDir>/lock`; a job is ended when its latest turn has an `end`
@@ -30,7 +29,7 @@ import { isBusy } from "../base/util.ts";
 import { compose } from "../agents/context-launcher.ts";
 import { deliveredUses, goalMap } from "../agents/context-map.ts";
 import { recordMapUse } from "../agents/map-use.ts";
-import type { Json } from "harness-bridge";
+import { ARCHITECT_DONE, type ArchitectDone } from "agent-definitions/contracts";
 import { Log, record } from "memory-store";
 import type { AgentLaunch, SpecificationContracts } from "../answers.ts";
 import { composedPrompt, runRoleChild, withRoleSlot, type ComposedPrompt } from "../agents/role-child.ts";
@@ -38,11 +37,9 @@ import { runCommand } from "../base/run.ts";
 import { factoryHome } from "../base/home.ts";
 import { loadSettings } from "../base/config.ts";
 import { resolveSettings, roleTier } from "../base/settings.ts";
-import { ARCHITECT_DONE_PARAMS, ARCHITECT_DONE_TOOL, recordArchitecture, type ArchitectDoneParams } from "./architecture-result.ts";
+import { checkArchitectDone } from "./architecture-result.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
 
-type Decision = { decision: string; reason: string };
-type ArchitectDone = { decisions: Decision[]; specifications: SpecificationContracts[] };
 export type ArchitectEvent =
   | { at: string; kind: "launch"; id: string; agent: AgentLaunch }
   | { at: string; kind: "turn"; id: string; origin: string | null }
@@ -146,7 +143,7 @@ async function architectBrief(input: ArchitectInput, worktree: string, sessionId
     planContracts: (await contractsSection(input.plan)).join("\n").trim(),
     openGraph: input.openGraph,
     header: `# Architecting the plan ${input.plan}\n\nThe code is in ${worktree} (the plan's central branch, read only).`,
-    instruction: `Set the links of this plan's goals with graph.apply (see "Links between goals") and write the contracts between its specifications with contract_write, then end the turn with ${ARCHITECT_DONE_TOOL}: per specification id the contracts it provides and consumes.`,
+    instruction: `Set the links of this plan's goals with graph.apply (see "Links between goals") and write the contracts between its specifications with contract_write, then, as the last thing you do, call ${ARCHITECT_DONE.name}: your decisions and per specification id the contracts it provides and consumes.`,
   });
   return composedPrompt(context);
 }
@@ -164,25 +161,22 @@ async function architectTurnResult(input: ArchitectInput, turn: string, log: (te
   const agent: AgentLaunch = { tier, model: settings.models[tier], thinking: "medium" };
   const values = { [AGENT_VALUE.architectPlan]: input.plan, [AGENT_VALUE.architectRun]: turn };
   const slotRequest = { repo: input.repo, commit: tip, owner: { kind: "plan" as const, id: input.plan }, child: false, cancelled: () => false };
-  let architecture: ArchitectDone | null = null;
-  const takeHandoff = async (handoff: Json) => {
-    architecture = await recordArchitecture(input.plan, handoff as ArchitectDoneParams);
-  };
   const run = await withRoleSlot(slotRequest, async (slot) => {
     const briefFile = join(dir, "brief.md");
     const sessionId = crypto.randomUUID();
     const brief = await architectBrief(input, slot.dir, sessionId);
     await writeFile(briefFile, brief.text);
     const prompt = `The plan needs your architecture: its brief is in ${briefFile}, read it with the read tool.`;
-    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, outputSchema: ARCHITECT_DONE_PARAMS, takeHandoff };
+    const launch = { slot, dir, sessionId, agentRole: "architect" as const, handle: `architect:${input.plan}`, caller: { kind: "plan" as const, id: input.plan }, agent, rolePrompt: undefined, prompt, promptParts: brief.parts, values, log, cancelled: () => false, handOver: { contract: ARCHITECT_DONE, expect: "required" as const, check: checkArchitectDone } };
     await appendArchitectEvent(input.plan, { kind: "launch", id: turn, agent });
     return await runRoleChild("architect", launch);
   });
   if (run === null) return "the architect got no reading folder";
   if (run.end.kind !== "settled") return `the architect's run ended ${run.end.kind}: ${run.end.error}`;
   if (run.edited.length > 0) return `the architect changed its worktree (${run.edited.join(", ")})`;
-  if (run.refusal !== undefined) return run.refusal;
-  return architecture ?? `the architect ended without ${ARCHITECT_DONE_TOOL}`;
+  if (run.handOver.kind === "refused") return run.handOver.reason;
+  if (run.handOver.kind === "missing") return `the architect ended without ${ARCHITECT_DONE.name}`;
+  return run.handOver.value as ArchitectDone;
 }
 
 /** Runs one architect turn between its `turn` and `end` events; answers why it failed, null when done. */

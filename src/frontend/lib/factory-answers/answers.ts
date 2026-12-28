@@ -661,7 +661,7 @@ export type GraphSpan = { start: string; end: string | null };
 /** A merged task's commit: git's short hash and its subject line. */
 export type GraphCommit = { hash: string; title: string };
 /** An agent node's launch (null while none is recorded), first-request cache share and its `contexts.get` handle. */
-export type GraphAgent = { role: AgentRow["type"]; tier: string | null; model: string | null; thinking: string | null; cacheShare: number | null; handle: string; sessionIds: string[] };
+export type GraphAgent = { role: AgentRow["type"]; tier: Tier | null; model: string | null; thinking: ThinkingLevel | null; cacheShare: number | null; handle: string; sessionIds: string[] };
 /**
  * `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record.
  * `cost` (dollars, unrounded) and `tokens`: an agent's own; a plan's, wave's and task's those of the agents below it; null: unknown.
