@@ -60,7 +60,7 @@ export function PdfFileView({ path, documentKey = path }: { path: string; docume
           className="h-full"
           style={{ width: hostWidth * settledZoom || "100%", transform: `scale(${previewScale})`, transformOrigin: previewOrigin }}
         >
-          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} onPageRendered={() => setDrawnPage(true)} />
+          <LazyPdfViewer url={fileViewerRawUrl(path)} documentKey={documentKey} onPageRenderSettled={() => setDrawnPage(true)} />
         </div>
       </div>
       <ViewControls>

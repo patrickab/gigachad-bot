@@ -1,6 +1,4 @@
-// A notebook (`.ipynb`) in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the Pi chat drawer.
-// - The notebook stays the source of truth: the percent-text buffer is never on disk, `:w` applies it to the notebook
-// - The chat's first prompt names the notebook (`fileLead` of `lib/workbenchLead`)
+// A notebook in the workbench: the notebook view, optionally a Neovim buffer of its percent text, and the chat drawer.
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
@@ -18,7 +16,7 @@ import { WorkbenchChat, useWorkbenchChat, type WorkbenchChatProps } from "./Work
 import { EditorNote, PanePage, WorkbenchFrame } from "./WorkbenchFrame"
 import { useWorkbenchView } from "./WorkbenchSplit"
 
-/** The fence language of lines picked in the notebook's Neovim buffer `path` (`<notebook>.ipynb.py`), named by its extension. */
+/** `path` is the Neovim buffer's, e.g. `<notebook>.ipynb.py`. */
 function quoteLanguage(path: string): string {
   const extension = extOf(path)
   return extension === "py" ? "python" : extension
@@ -27,12 +25,8 @@ function quoteLanguage(path: string): string {
 type NotebookWorkbenchProps = WorkbenchChatProps & { path: string; tabId: string }
 
 /**
- * A notebook (`.ipynb`) shown by the tab `tabId`, with the workbench's Pi chat drawer.
- *
- * - With Neovim on, a buffer holds the notebook as percent text (`<notebook>.ipynb<ext>`, never on disk). The notebook stays the source of truth: `:w` applies the text, every change of the notebook reaches the buffer
- * - `:q` leaves a "Start Neovim" button that opens a fresh buffer of the notebook as it is then
- * - The chat runs where the notebook's kernel runs (the mount root holding it, else its folder, picked by the backend), so relative links resolve there
- * - Visual-mode `<leader>a` quotes the selected lines into the chat draft
+ * The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it.
+ * `:q` leaves a button that opens a fresh buffer.
  */
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps) {
   const neovim = useNeovimSetting()

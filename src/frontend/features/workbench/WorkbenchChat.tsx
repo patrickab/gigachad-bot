@@ -1,5 +1,4 @@
-// A workbench's chat drawer: its thread (`useDocumentChat`, opened only while the drawer is open) and quotes into the composer draft.
-// - The tab's item keeps the shown thread's id through `chatSessionId`, so a reload reopens the same thread
+// A workbench's chat: its thread, quotes into the composer draft, and the chat as drawer or as the tab's main view.
 "use client"
 
 import { useEffect, useEffectEvent, useRef, useState } from "react"
@@ -15,7 +14,6 @@ import { DocumentChat, SessionMenu } from "./DocumentChat"
 import { useFreePanelFront } from "@/features/editor/FilePanel"
 import { openChatOn, useDocumentChat, type DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 
-/** What a workbench's owner hands its chat: the thread the tab's item shows, the drawer, the composer's commands and the chats' model catalog. */
 export interface WorkbenchChatProps {
   /** The thread this tab's item shows, undefined before the first one. */
   chatSessionId: string | undefined
@@ -27,7 +25,6 @@ export interface WorkbenchChatProps {
   modelProps: PiCatalogProps
 }
 
-/** One workbench's chat and the text waiting to go into its composer draft. */
 export interface WorkbenchChatState {
   chat: DocumentChatState
   insertion: PiInsertion | null
@@ -41,10 +38,9 @@ export interface WorkbenchChatState {
   threadId: () => Promise<string>
 }
 
-/** Width of the chat panel (the tab's file panel card, like the PDF chat), the workbench's content shares what is left. */
 const DRAWER_WIDTH_PX = 360
 
-/** The chat linked to `key` (`useDocumentChat`), naming the file to a new thread with `lead(cwd)`, with quotes into its draft. It opens only once the drawer is open, so browsing files starts no thread. */
+/** The chat linked to `key`, a new thread gets `lead(cwd)`. It opens only once the drawer is open, so browsing starts no thread. */
 export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { chatSessionId, onChatSessionChange, drawerOpen, onDrawerOpenChange }: WorkbenchChatProps): WorkbenchChatState {
   const chat = useDocumentChat(key, lead, { sessionId: chatSessionId, onSessionChange: onChatSessionChange }, drawerOpen)
   const [insertion, setInsertion] = useState<PiInsertion | null>(null)
@@ -79,7 +75,6 @@ export function useWorkbenchChat(key: string, lead: (cwd: string) => string, { c
   return { chat, insertion, quote, onInserted: () => setInsertion(null), outgoing: chat.isSwitching ? null : outgoing, submit, threadId }
 }
 
-/** The chat drawer of a workbench in the tab's file panel. Its header holds the thread's model and thinking controls, a chat's dropdown and selector. */
 export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProps }: Pick<WorkbenchChatProps, "drawerOpen" | "onDrawerOpenChange" | "modelProps"> & { state: WorkbenchChatState }) {
   if (!drawerOpen) return null
   return (
@@ -95,7 +90,7 @@ export function WorkbenchChat({ state, drawerOpen, onDrawerOpenChange, modelProp
   )
 }
 
-/** The chat as the tab's main view while its document shows in a window or panel: laid out like an agent thread's tab, with the file's threads in the top bar. */
+/** The chat as the tab's main view while its document shows in a window or panel. */
 export function WorkbenchMainChat({ state, modelProps }: { state: WorkbenchChatState; modelProps: PiCatalogProps }) {
   const { chat, insertion, onInserted, outgoing } = state
   const { opened, error, pending } = chat

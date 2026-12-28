@@ -1,8 +1,6 @@
-// Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by the source lines SyncTeX finds.
-// - SyncTeX knows lines, not words, and answers after the comment was made; one it finds nothing for keeps its page and full quote
-// - The commented source lines are remembered as text and found again in the saved file when sending: edits above move them,
-//   an edited passage counts as changed. The rebuilt PDF is not asked, it may lag behind the file
-// - Pointing at a comment marks its source lines in Neovim, when they lie in the file that is open there
+// Comments and questions on the built PDF of a LaTeX project: they go to the project's chat, named by their source lines.
+// - A comment whose source lines SyncTeX does not find keeps its page and full quote
+// - Pointing at a comment marks its source lines in Neovim when they lie in the open file
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
@@ -16,7 +14,7 @@ import type { WorkbenchComments, WorkbenchPane } from "@/features/workbench/Work
 import type { ReportNotice } from "@/features/workbench/useWorkbenchNotice"
 import { findSynctexSource, loadFileViewerText } from "@/lib/client"
 
-/** The source file and lines behind `range`, null when SyncTeX knows none or its ends lie in two files. */
+/** Null when SyncTeX knows no source or the ends of `range` lie in two files. */
 async function sourceOf(root: string, range: Range) {
   const spots = pdfSpotsOf(range)
   if (spots.length === 0) return null
@@ -25,8 +23,8 @@ async function sourceOf(root: string, range: Range) {
   return { path: first.path, lines: { start: Math.min(first.line, last.line), end: Math.max(first.line, last.line) } }
 }
 
-/** Works out the source lines of every comment again, in the files as they are saved now. */
-async function followSources(recipient: string) {
+/** Finds the commented text again in the saved files, not in the PDF, which may lag behind them. */
+async function relocateSources(recipient: string) {
   const comments = commentsFor(recipient).filter(({ source }) => source !== undefined)
   const paths = [...new Set(comments.map(({ document }) => document.key))]
   // A file that cannot be read shows no lines any more: its comments go out with their full quote
@@ -50,7 +48,7 @@ export function LatexComments({ root, path, showPassage, comments, saveUnsaved, 
 }) {
   const { recipient, submit, renderAsk } = comments
   const [pages, setPages] = useState<HTMLElement | null>(null)
-  const { isSending, send } = useSendComments(recipient, { prepare: async () => { await saveUnsaved(); await followSources(recipient) }, submit, onError: (message) => onNotice("comments", message) })
+  const { isSending, send } = useSendComments(recipient, { prepare: async () => { await saveUnsaved(); await relocateSources(recipient) }, submit, onError: (message) => onNotice("comments", message) })
   const nameSource = (id: string, range: Range) => {
     if (root === null) return
     sourceOf(root, range).then(async (source) => {

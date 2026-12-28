@@ -30,7 +30,7 @@ const EMPTY_DOC = emptyCanvasDoc()
 /** Ink a stylus writes with when no tool of the viewer's own is selected. */
 type HostPen = { color: string; width: number; highlight: boolean }
 
-type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange" | "onPageRendered">
+type ViewerProps = Omit<ComponentProps<typeof PdfViewer>, "url" | "renderPageOverlay" | "onScrollerChange" | "onPageRenderSettled">
 
 type PageOverlay = (page: number, pageWidth: number) => ReactNode
 
@@ -53,7 +53,7 @@ export function AnnotatedPdfViewer({ path, pen, clipToPages = false, ...viewerPr
   return (
     <>
       <PdfViewer key={path} url={fileViewerRawUrl(path)} {...viewerProps} renderPageOverlay={renderPageOverlay} onScrollerChange={setScroller}
-        onPageRendered={() => interactionPainted("open_file", "shown", { key: path })} />
+        onPageRenderSettled={() => interactionPainted("open_file", "shown", { key: path })} />
       {canvasKey && <PdfInk path={path} canvasKey={canvasKey} scroller={scroller} pen={pen} clipToPages={clipToPages} onPageOverlay={publishPageOverlay} />}
     </>
   )

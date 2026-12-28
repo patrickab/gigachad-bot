@@ -14,19 +14,13 @@ const FORWARD_SEARCH = "forward search"
 const INVERSE_SEARCH = "inverse search"
 const SLIDE_GAP = "slide gap"
 
-/** Why a SyncTeX lookup found nothing: `miss` when SyncTeX knows no match (404) or the match lies in a TeX file outside the mounts, e.g. a theme's (403), else the failure's message or `fallback`. */
+/** `miss` for no match: SyncTeX knows none (404) or it lies in a file outside the mounts, e.g. a theme's (403). */
 function synctexNotice(cause: unknown, miss: string, fallback: string): string {
   const missed = cause instanceof ApiError && (cause.status === 404 || cause.status === 403)
   return missed ? miss : errorMessage(cause, fallback)
 }
 
-/**
- * SyncTeX forward search into the PDF the LaTeX `root` built: `reveal(path, line)` points `target` at the PDF spot of 1-based `line` of the source file at `path` and resolves whether it did.
- *
- * - Every found spot gets a new `target.key`, so the same spot is revealed again
- * - Only the latest line is revealed, an answer to an earlier one is dropped
- * - A line that revealed nothing reports why, the next one that did clears it
- */
+/** `reveal(path, line)` points `target` at the PDF spot of that 1-based source line and resolves whether it did. */
 export function useForwardSearch(root: string | null, report: ReportNotice) {
   const [target, setTarget] = useState<PdfReveal | undefined>(undefined)
   const { run } = useLatestRequest()
@@ -47,11 +41,8 @@ export function useForwardSearch(root: string | null, report: ReportNotice) {
 }
 
 /**
- * SyncTeX inverse search over the PDF the LaTeX `root` built: `reveal(page, x, y, word, onSource)` hands the source file, 1-based line and 0-based UTF-8 byte column of that spot to `onSource`.
- *
- * - `x`, `y` are PDF points from the top-left corner of 1-based `page`, `word` the double-clicked word there or the page's word nearest it (empty when none), which picks its own line of a beamer frame, and its clicked character the column
- * - Only the latest spot is revealed, an answer to an earlier one is dropped
- * - A spot that revealed nothing reports why, the next one that did clears it
+ * `reveal` hands `onSource` the source file, 1-based line and 0-based UTF-8 byte column of a spot on the PDF.
+ * `x` and `y` are PDF points from the top-left corner of 1-based `page`.
  */
 export function useInverseSearch(root: string | null, report: ReportNotice) {
   const { run } = useLatestRequest()
@@ -72,12 +63,8 @@ export function useInverseSearch(root: string | null, report: ReportNotice) {
 }
 
 /**
- * The insertion point of a presentation the LaTeX `root` builds: `choose(page, placeCursor)` hands `placeCursor` the line after the slide on 1-based `page`, so "Add slide" inserts the next frame there.
- *
- * - The line is the slide's `\end{frame}`, for a theme's chapter slide its `\section` (and the subsections right below it)
- * - `marked` is the chosen page once the cursor is there, until `clear`, the next `choose` or another root
- * - Only the latest page is chosen, an answer to an earlier one is dropped
- * - A page that took no cursor reports why, the next one that did or `clear` clears it
+ * Where the next slide goes: `choose(page, placeCursor)` hands `placeCursor` the line after the slide on 1-based `page`.
+ * `marked` is that page until `clear`, the next `choose` or another root.
  */
 export function useSlideGap(root: string | null, report: ReportNotice) {
   const [chosen, setChosen] = useState<{ root: string; page: number } | null>(null)

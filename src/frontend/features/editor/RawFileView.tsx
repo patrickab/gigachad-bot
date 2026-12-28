@@ -20,7 +20,7 @@ export function RawFileView({ path, kind, onShown, onLoadFailed }: { path: strin
     cancelInteraction("open_file")
     onLoadFailed?.()
   }
-  if (kind === "pdf") return <div className="min-h-0 flex-1"><LazyPdfViewer key={path} url={url} documentKey={path} onPageRendered={markShown} /></div>
+  if (kind === "pdf") return <div className="min-h-0 flex-1"><LazyPdfViewer key={path} url={url} documentKey={path} onPageRenderSettled={markShown} /></div>
   return (
     <div className="flex min-h-0 flex-1 items-center justify-center overflow-auto p-4" onErrorCapture={markFailed}>
       <FileImage src={url} name={baseName(path)} onLoad={markShown} className="max-h-full max-w-full rounded border border-divider object-contain" />
