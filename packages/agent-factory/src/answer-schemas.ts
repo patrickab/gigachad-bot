@@ -59,6 +59,7 @@ const workspaceReviewDoneSchema = obj({
   ),
   failure: opt(nullable(str(), { description: "Why the review failed, so that nothing was judged; null when it did not, absent in an answer of an older release." })),
   brief: reviewBrief,
+  reviewedTree: opt(str({ description: "The git tree the review judged, open work included; absent for a review an older release recorded." })),
 });
 
 const workspaceFixTaskSchema = obj({ id: str(), title: str() }, { description: "The factory task that repairs the target after a failed full run." });

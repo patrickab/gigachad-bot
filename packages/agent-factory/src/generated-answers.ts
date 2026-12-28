@@ -76,6 +76,8 @@ export type WorkspaceReviewDone = {
   failure?: string | null;
   /** The user's intent as the outside agent wrote it for this review; absent when it gave none. */
   brief?: string;
+  /** The git tree the review judged, open work included; absent for a review an older release recorded. */
+  reviewedTree?: string;
 };
 
 /** The factory task that repairs the target after a failed full run. */

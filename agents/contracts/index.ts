@@ -9,6 +9,7 @@ import { CODER_DONE } from "./coder-done.ts";
 import { COMMIT_MESSAGE } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { FINDING_OUTCOMES } from "./finding-outcomes.ts";
+import { findingTranslation, translatedFinding } from "./finding-translation.ts";
 import { ORCHESTRATION_DONE } from "./orchestration-done.ts";
 import { PAGE_VERDICTS } from "./page-verdicts.ts";
 import { PLANNER_DONE } from "./planner-done.ts";
@@ -24,6 +25,7 @@ export { CODER_DONE, type CoderDone } from "./coder-done.ts";
 export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_MESSAGE, COMMIT_TITLE_MAX_CHARS, type CommitMessage } from "./commit-message.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { CLOSING_OUTCOMES, FINDING_OUTCOMES, LEVELS, MAX_SOLUTIONS, OUTCOMES, type FindingOutcomes } from "./finding-outcomes.ts";
+export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translation.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { ERROR_KINDS, PAGE_VERDICT_CHOICES, PAGE_VERDICTS, type PageVerdicts } from "./page-verdicts.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
@@ -50,7 +52,10 @@ export { SUBMIT_VERDICT, type SubmitVerdict } from "./submit-verdict.ts";
 export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";
 export { MAX_WORKFLOWS, WORKFLOW_LIST, type WorkflowList } from "./workflow-list.ts";
 
-/** All contracts by name; a retired one stays while a thread may still hold it. */
+/**
+ * All contracts by name; a retired one stays while a thread may still hold it. The factory makes a tool of each, so
+ * `FINDING_TRANSLATION`, which only genai-host's cheap model answers, is not among them.
+ */
 export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> } = {
   [ARCHITECT_DONE.name]: ARCHITECT_DONE,
   [CODE_FINDINGS.name]: CODE_FINDINGS,
@@ -75,4 +80,6 @@ export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   Ruling: ruling,
   FindingRuling: findingRuling,
   FindingToSettle: findingToSettle,
+  TranslatedFinding: translatedFinding,
+  FindingTranslation: findingTranslation,
 };

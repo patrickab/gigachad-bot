@@ -5,8 +5,10 @@ The factory CLI and the engine are faked."""
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
 from contextlib import asynccontextmanager
+from datetime import datetime
 import json
 from pathlib import Path
+import re
 import time
 from typing import Any
 from uuid import UUID
@@ -24,6 +26,7 @@ from lib.factory_client.factory_workspaces import WorkspaceFinding, WorkspaceRev
 from lib.foundation.background import BackgroundJobs
 from lib.foundation.git import run_git
 from lib.model_access import genai_host
+from lib.model_access.generated_models import CheapAnswer
 from lib.previews import workspace_preview
 from lib.threads import (
     engine,
@@ -427,18 +430,29 @@ def test_a_review_that_keeps_failing_returns_to_the_user(client, pool, factory, 
     assert ["let them decide" in text for text in fake_engine.texts] == [False, False, True]
 
 
-def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(client, pool, factory, fake_engine, monkeypatch):
-    async def answer(request: str) -> str:
-        short = "Summary: {}\n1.\nProblem: The lock leaks\nImplication: Merges hang"
-        return short.format("One real bug." if FINDINGS[0] in request else "Fine now.")
+def _translated(request: str, summary: str) -> CheapAnswer:
+    """The cheap model's answer that translates only the first finding of *request*."""
+    [first_id, *_] = re.findall(r'<finding id="(.+?)">', request)
+    translation = {"finding": first_id, "problem": "The lock leaks", "implications": ["Merges hang"]}
+    answer = json.dumps({"summary": summary, "translations": [translation]})
+    return CheapAnswer(text=answer, model="cheap-model", usd=0.002)
 
-    monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
+
+def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(client, pool, factory, fake_engine, monkeypatch):
+    requests: list[str] = []
+
+    async def answer(request: str, contract: str) -> CheapAnswer:
+        requests.append(request)
+        return _translated(request, "One real bug." if FINDINGS[0] in request else "Fine now.")
+
+    monkeypatch.setattr(genai_host, "ask_cheap_model", answer)
     too_early = ReviewFix(summary="Nothing", outcomes=[FindingOutcome(finding=1, is_fixed=True, note="Done")])
     with pytest.raises(NoReviewToAnswer):
         asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
     _start_review(pool)
     running = _workspace(client)["review_rounds"]
     factory.finish_review()
+    factory.view_of(f"ws-{THREAD}")["review"]["reviewedTree"] = "tree-1"
     _advance(pool, rounds=2)
     with pytest.raises(NoReviewToAnswer, match="from 1 to 3"):
         asyncio.run(thread_workspaces.report_fixes(pool, THREAD, too_early))
@@ -449,37 +463,55 @@ def test_every_review_stays_with_its_summary_and_what_the_agent_made_of_it(clien
     factory.finish_review("approve", FINDINGS[1:])
     _advance(pool, rounds=2)
 
-    async def shown_once_summarized() -> list[ReviewRound]:
-        for _ in range(200):
-            rounds = await workspace_reviews.shown_rounds(pool, f"ws-{THREAD}", None)
-            if all(shown.summary for shown in rounds):
-                return rounds
-            await asyncio.sleep(0.01)
-        raise AssertionError("No summary was stored")
+    async def shown_twice() -> tuple[list[ReviewRound], list[ReviewRound]]:
+        untranslated = await workspace_reviews.shown_rounds(pool, f"ws-{THREAD}", Path("/repo"), None)
+        await asyncio.gather(*workspace_reviews._translating.values())
+        return untranslated, await workspace_reviews.shown_rounds(pool, f"ws-{THREAD}", Path("/repo"), None)
 
-    first, second = asyncio.run(shown_once_summarized())
+    untranslated, (first, second) = asyncio.run(shown_twice())
+    assert [(shown.summary, shown.is_summarizing) for shown in untranslated] == [(None, True), (None, True)]
+    assert [found.claim for found in untranslated[0].findings] == ["loses the note", "typo", "name"]
     assert [(shown["number"], shown["state"]) for shown in running] == [(1, "running")]
     assert (first.verdict, first.summary, first.fix) == ("changes", "One real bug.", fix)
     shortened = [(found.problem, found.implications) for found in first.findings]
     assert shortened == [("The lock leaks", ["Merges hang"]), (None, []), (None, [])]
     assert (second.verdict, second.summary, len(second.findings), second.fix) == ("approve", "Fine now.", 2, None)
+    rows = workspace_reviews._rows(pool, f"ws-{THREAD}")
+    assert [(row["reviewed_tree"], row["digest"]) for row in rows] == [("tree-1", None), (None, None)]
+    [first_request] = [request for request in requests if FINDINGS[0] in request]
+    stored = rows[0]["translation"]
+    assert stored.pop("seconds") >= 0
+    assert datetime.fromisoformat(stored.pop("at")).tzinfo is not None
+    assert stored == {
+        "answer": _translated(first_request, "One real bug.").text,
+        "request": first_request,
+        "contract": "finding_translation",
+        "model": "cheap-model",
+        "usd": 0.002,
+    }
+
+
+def test_the_browser_does_not_get_the_reviewed_tree(client, pool, factory, fake_engine):
+    _start_review(pool)
+    factory.finish_review(findings=[])
+    factory.view_of(f"ws-{THREAD}")["review"]["reviewedTree"] = "tree-1"
+    assert "tree-1" not in json.dumps(_workspace(client))
 
 
 def test_a_review_from_before_rounds_were_recorded_gets_a_summary_too(pool, monkeypatch):
     requests: list[str] = []
 
-    async def answer(request: str) -> str:
+    async def answer(request: str, contract: str) -> CheapAnswer:
         requests.append(request)
-        return "Summary: One bug.\n1.\nProblem: The lock leaks\nImplication: Merges hang"
+        return _translated(request, "One bug.")
 
-    monkeypatch.setattr(workspace_reviews.genai_host, "ask_cheap_model", answer)
+    monkeypatch.setattr(genai_host, "ask_cheap_model", answer)
     latest = WorkspaceReview(state="done", verdict="changes", findings=[WorkspaceFinding.of_line(FINDINGS[0], 1, "")], has_brief=True)
 
     async def shown_twice() -> list[ReviewRound]:
-        [first] = await workspace_reviews.shown_rounds(pool, "ws-before-rounds", latest)
-        while workspace_reviews._writing:
-            await asyncio.sleep(0.01)
-        return [first, *await workspace_reviews.shown_rounds(pool, "ws-before-rounds", latest)]
+        [first] = await workspace_reviews.shown_rounds(pool, "ws-before-rounds", Path("/repo"), latest)
+        await asyncio.gather(*workspace_reviews._translating.values())
+        return [first, *await workspace_reviews.shown_rounds(pool, "ws-before-rounds", Path("/repo"), latest)]
 
     first, second = asyncio.run(shown_twice())
     assert (first.summary, first.is_summarizing) == (None, True)
