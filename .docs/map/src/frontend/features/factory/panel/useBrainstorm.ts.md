@@ -45,9 +45,9 @@ Facts:
 
 - [`src/frontend/features/factory/panel/BrainstormCards.tsx`](BrainstormCards.tsx.md)
 - [`src/frontend/features/factory/panel/DecideInbox.tsx`](DecideInbox.tsx.md)
-- [`src/frontend/features/factory/panel/FactoryItemPage.tsx`](FactoryItemPage.tsx.md)
 - [`src/frontend/features/factory/panel/FactorySidebar.tsx`](FactorySidebar.tsx.md)
 - [`src/frontend/features/factory/panel/UnloadedPlan.tsx`](UnloadedPlan.tsx.md)
+- [`src/frontend/features/factory/panel/usePlanPages.ts`](usePlanPages.ts.md)
 
 ## Interfaces
 

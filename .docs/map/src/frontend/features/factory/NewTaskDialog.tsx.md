@@ -1,28 +1,27 @@
 # `src/frontend/features/factory/NewTaskDialog.tsx`
 
-Dialog that starts a single factory task from a title, a request, images and an optional model choice
+Dialog that starts a single factory task from a title, a request, images and an optional model
 
 The way a user gives the factory work from the board, outside any wave. After Start the dialog closes and the start appears on the board as a launching card, which also shows a refusal.
 
 Consumes:
 - The repository's resolved settings and the user's factory models list
-- The factory's own pattern for task titles, from the copied answers module
+- The factory's own pattern for task titles, from the published answers module
 - The shared launch list, which carries the start after the dialog is gone
 
 Provides:
-- Only choices that differ from the repository's settings are sent as overrides
+- Only a chosen big model that differs from the repository's settings is sent as an override
 - A typed title of the wrong form is explained under the field
 
 Invariants:
-- Start stays off until the settings are loaded, while the factory models list is empty, and until the trimmed title is a conventional commit subject, because the factory refuses such a start
-- Start stays off while the request is blank
+- Start stays off until the settings are loaded, while the factory models list is empty, until the trimmed title is a conventional commit subject, and while the request is blank
 
 State:
 - The form is emptied on every opening, so a start the factory refuses loses the typed request from the form
 
 Facts:
 - With images the dialog stays open until they are stored on the host; a failed store shows here, a refused start shows only on the board
-- A lone task runs without a reviewer and merges on its gates, so the dialog offers no review or merge choice
+- A lone task always runs in the fast lane, so the dialog offers no review or merge choice
 
 ## Directory
 

@@ -16,12 +16,13 @@ Provides:
 - The status label and offered actions of a workspace
 
 Invariants:
-- A change to the workspace answers the whole new state, and the caller must store it in the shared resource so that every reader sees it at once
+- An action on a workspace answers its whole state, and the caller must set it on `threadWorkspaceResource(threadId)` so that every view sees it at once
 
 Facts:
 - An app tab stays mounted once it was opened, so without the tab check each such thread with a workspace would be polled
 - Outside a tab, as in the phone UI and the sidebar, only page visibility pauses the poll
 - The state hook also reads once on mount, even in a tab that is not in front
+- Archiving or deleting the thread a workspace was opened for releases it, which commits open files to its branch
 
 ## Directory
 

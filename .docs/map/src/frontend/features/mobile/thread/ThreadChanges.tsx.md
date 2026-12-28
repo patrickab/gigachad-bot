@@ -4,15 +4,15 @@ The phone view of an agent thread's worktree: its state, merge and review action
 
 Consumes:
 - The thread's shared workspace state and its branch diff
-- The desktop workspace control's rules (status, offered actions, action requests and labels), imported from its component file
+- The workspace rules shared with the desktop (status, offered actions, action requests and labels) and its merge steps
+- The editor's stored review notes, under `workspace-diff:<threadId>`
 
 Provides:
 - Review and merge actions, a merge asking for confirmation first
-- A diff reread when a turn ends, whose review comments are sent to the thread's agent
+- A diff reread when a turn ends, whose review comments are sent to the thread's agent, as steering while a turn runs
 
 Facts:
 - A landed or released workspace shows only its card, without a diff or preview
-- Importing from the desktop `ThreadWorkspaceControls.tsx` also bundles that component's popover and its animation library into the phone thread page
 
 ## Directory
 

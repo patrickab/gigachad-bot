@@ -14,7 +14,7 @@ Provides:
 - The shared context each group works with: service, sessions, turn control and models
 
 Invariants:
-- The built-in groups here and the declared ones are the same set: a missing one is a type error
+- Every declared group with methods is listed here, or it is a type error; a group without methods is listed only when it does something in the service
 - A group must register exactly the methods it declares; anything else makes the registration throw
 - The catalogue's close is registered after the sessions' and groups' stop callbacks, so it takes in what they still change
 
@@ -25,6 +25,8 @@ Facts:
 - A group may declare no method, only a capability that other operations serve
 - Groups register in list order, one after another; crash recovery runs during its group's registration
 - Turn control is created before any group registers, so at a turn's end it starts the next held message before the groups' listeners hear of the end
+- Trap: `liveProgress` has a module but no method, so leaving it out of the list is no type error
+- A failure to load the models at the start is logged; a service stopped while still loading them may log that line, which is harmless
 
 ## Directory
 

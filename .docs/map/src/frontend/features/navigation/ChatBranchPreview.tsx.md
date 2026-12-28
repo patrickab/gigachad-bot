@@ -13,12 +13,12 @@ Provides:
 - The reason of a failed merge below the branch's row, until the next merge of that branch
 
 Invariants:
-- Merge is offered only while the parent has not advanced past the branch point (parent question count at most branch index + 1)
+- Merge is offered only while the branch's metadata does not say its parent has diverged
 
 Facts:
-- The question counts can lag behind another device, so the backend can still refuse a merge that is offered
-- Children whose metadata is not loaded are left out of the tree
-- A file visited twice becomes an empty leaf, which guards against cyclic metadata
+- The divergence flag comes from the backend's last histories read and can lag behind another device, so a merge that is offered can still be refused
+- Children whose chat id is not in the loaded metadata are left out of the tree
+- A file visited twice becomes a leaf, which guards against cyclic metadata
 - Children without a branch point are grouped under question 0
 
 ## Directory

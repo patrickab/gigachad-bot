@@ -1,6 +1,6 @@
 // A plan card's tree (contract plan-tree-model): the plan row, its specification and minors branches, their tasks and
 // agents, each agent with a timeline bar on the plan's time axis.
-// - One view for every card, switched by a button among the card's actions (`useTreeViewAction`) and kept in localStorage (`useTreeView`): figures shows the
+// - In the sidebar (`SlimTreeContext`) no figures and no bars, elsewhere one view for every card, switched by a button among the card's actions (`useTreeViewAction`) and kept in localStorage (`useTreeView`): figures shows the
 //   figure columns and no bars; timeline hides the figure columns, so bars, now line and crosshair take their width
 // - Computes only offsets on the plan's axis (`tree.summary.span`, to now while the plan runs) and durations to now
 // - Every row shares one three-column grid: text (an agent's tier and role), timeline, figures. Each cell names its
@@ -30,7 +30,7 @@
 //   columns are the shared tree look (components/ui/TreeGuides), also drawn by the agent docs page's map tree
 "use client"
 
-import { createContext, useContext, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
+import { createContext, useContext, useEffect, useRef, useState, type ComponentProps, type CSSProperties, type PointerEvent, type ReactNode } from "react"
 import { useUserSetting } from "@/lib/settings/userSettings"
 import { createPortal } from "react-dom"
 import { surfaceClass } from "@/components/ui/PillPopover"
@@ -43,6 +43,7 @@ import type { GraphCommit } from "agent-factory/answers"
 import type { BrainstormSpecification } from "@/lib/domain/brainstorm"
 import { useNowMs } from "@/hooks/useNowMs"
 import type { RowAction } from "@/components/ui/ListRow"
+import { StatusDot, type StatusTone } from "@/components/ui/StatusDot"
 import { cn } from "@/lib/utils"
 import { useAgentWindow } from "./agentWindow"
 import type { PlanTree as PlanTreeModel, PlanTreeAgent, PlanTreeBranch, PlanTreeSummary, PlanTreeTask, TreeSpan, TreeStatus, TreeTokens } from "./planTree"
@@ -82,10 +83,13 @@ export type TreeView = "figures" | "timeline"
 export function useTreeView(): [TreeView, (view: TreeView) => void] {
   return useUserSetting("plan_tree_view")
 }
-const ViewContext = createContext<TreeView>("figures")
-const figuresPx = (view: TreeView) => (view === "figures" ? FIGURES_PX : 0)
-const gridColumns = (view: TreeView) => `${LABEL_PX}px minmax(${TIMELINE_MIN_PX}px, 1fr) ${figuresPx(view)}px`
-const timelineRightPx = (view: TreeView) => figuresPx(view) + TIMELINE_INSET_PX
+/** Whether the trees below stand in a slim sidebar: they show neither figures nor bars and never scroll sideways. */
+export const SlimTreeContext = createContext(false)
+type ShownView = TreeView | "slim"
+const ViewContext = createContext<ShownView>("figures")
+const figuresPx = (view: ShownView) => (view === "figures" ? FIGURES_PX : 0)
+const gridColumns = (view: ShownView) => view === "slim" ? "minmax(0, 1fr) 0px 0px" : `${LABEL_PX}px minmax(${TIMELINE_MIN_PX}px, 1fr) ${figuresPx(view)}px`
+const timelineRightPx = (view: ShownView) => figuresPx(view) + TIMELINE_INSET_PX
 const MIN_TREE_WIDTH_PX = LABEL_PX + TIMELINE_MIN_PX + FIGURES_PX
 const LABEL_COLUMN = 1
 const TIMELINE_COLUMN = 2
@@ -119,11 +123,11 @@ function formatClock(ms: number): string {
   return new Date(ms).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" })
 }
 
-/** Statuses of work under way, drawn as a turning ring. */
+/** Statuses of work under way, drawn as a turning ring, or as the shared progress dot where the row counts its tasks. */
 type LiveStatus = "running" | "landing"
-const LIVE_MARKS: Record<LiveStatus, { className: string; label: string }> = {
-  running: { className: "border-t-working", label: "Running" },
-  landing: { className: "border-t-warning", label: "In review or merging" },
+const LIVE_MARKS: Record<LiveStatus, { className: string; tone: StatusTone; label: string }> = {
+  running: { className: "border-t-working", tone: "active", label: "Running" },
+  landing: { className: "border-t-warning", tone: "landing", label: "In review or merging" },
 }
 const isLive = (status: TreeStatus): status is LiveStatus => status in LIVE_MARKS
 
@@ -134,13 +138,18 @@ const STATUS_MARKS: Record<Exclude<TreeStatus, LiveStatus>, { glyph: string; cla
   waiting: { glyph: "○", className: "text-ink-faint", label: "Waiting" },
 }
 
-/** A row's status mark, centred on its line: a turning ring while live, else its glyph. */
-function StatusMark({ status, depth, lineHeight }: { status: TreeStatus; depth: number; lineHeight: number }) {
+/** The share of a plan's or branch's tasks that are done, 0 to 1. */
+const doneShareOf = ({ tasksDone, tasksTotal }: PlanTreeSummary) => (tasksTotal === 0 ? 0 : tasksDone / tasksTotal)
+
+/** A row's status mark, centred on its line: live, a turning ring or the progress dot of its `doneShare`, else its glyph. */
+function StatusMark({ status, doneShare, depth, lineHeight }: { status: TreeStatus; doneShare?: number; depth: number; lineHeight: number }) {
   if (isLive(status)) {
-    const { className, label } = LIVE_MARKS[status]
+    const { className, tone, label } = LIVE_MARKS[status]
     return (
       <TreeMark depth={depth} lineHeight={lineHeight} label={label}>
-        <span className={cn("h-2 w-2 animate-spin rounded-full border border-ink-faint motion-reduce:animate-none", className)} />
+        {doneShare === undefined
+          ? <span className={cn("h-2 w-2 animate-spin rounded-full border border-ink-faint motion-reduce:animate-none", className)} />
+          : <StatusDot tone={tone} share={doneShare} />}
       </TreeMark>
     )
   }
@@ -149,8 +158,8 @@ function StatusMark({ status, depth, lineHeight }: { status: TreeStatus; depth: 
 }
 
 /** A row's tree marks (TreeLead) with its status mark. */
-function Lead({ placement, status, lineHeight = LINE_HEIGHT_PX, ...props }: Omit<ComponentProps<typeof TreeLead>, "mark"> & { status: TreeStatus | null }) {
-  const mark = status !== null && <StatusMark status={status} depth={placement.depth} lineHeight={lineHeight} />
+function Lead({ placement, status, doneShare, lineHeight = LINE_HEIGHT_PX, ...props }: Omit<ComponentProps<typeof TreeLead>, "mark"> & { status: TreeStatus | null; doneShare?: number }) {
+  const mark = status !== null && <StatusMark status={status} doneShare={doneShare} depth={placement.depth} lineHeight={lineHeight} />
   return <TreeLead placement={placement} mark={mark} lineHeight={lineHeight} {...props} />
 }
 
@@ -169,7 +178,7 @@ const formatCount = (count: number) => Math.round(count).toLocaleString("en-US")
 /** A row's token values, centred on its line, in the columns the header names; cost sits next to the plan's title. */
 function FigureValues({ tokens, lineHeight = LINE_HEIGHT_PX, gridRow }: { tokens: TreeTokens | null; lineHeight?: number; gridRow?: number }) {
   const view = useContext(ViewContext)
-  if (view === "timeline") return null
+  if (view !== "figures") return null
   const texts = {
     cached: figureText(cachedTokens(tokens), formatTokens),
     uncached: figureText(tokens?.input, formatCount),
@@ -190,8 +199,9 @@ function CardHeader({ title }: { title: ReactNode }) {
 }
 
 /** Switches the view of every plan card, as an action of a card's head. */
-export function useTreeViewAction(): RowAction {
+export function useTreeViewAction(): RowAction | null {
   const [view, setView] = useTreeView()
+  if (useContext(SlimTreeContext)) return null
   return view === "figures"
     ? { icon: ChartGantt, label: "Show timeline", onClick: () => setView("timeline") }
     : { icon: Hash, label: "Show figures", onClick: () => setView("figures") }
@@ -217,19 +227,21 @@ export function TreeViewSwitch() {
 const ROW = cn(TREE_ROW, "grid items-start")
 
 /** One row of the shared grid, as tall as its lines; a button when it has an action. */
-function RowFrame({ onClick, expanded, label, agentHandle, children }: {
+function RowFrame({ onClick, expanded, label, agentHandle, partId, children }: {
   onClick?: () => void
   expanded?: boolean
   /** The button's accessible name, when its text is only figures. */
   label?: string
   /** Marks an agent's row with its handle. */
   agentHandle?: string
+  /** Marks the row of a branch or task with its id. */
+  partId?: string
   children: ReactNode
 }) {
   const style: CSSProperties = { gridTemplateColumns: gridColumns(useContext(ViewContext)) }
-  if (onClick === undefined) return <div data-row="" data-agent={agentHandle} style={style} className={ROW}>{children}</div>
+  if (onClick === undefined) return <div data-row="" data-part={partId} data-agent={agentHandle} style={style} className={ROW}>{children}</div>
   return (
-    <button type="button" data-row="" data-agent={agentHandle} aria-expanded={expanded} aria-label={label} onClick={onClick} style={style} className={ROW}>
+    <button type="button" data-row="" data-part={partId} data-agent={agentHandle} aria-expanded={expanded} aria-label={label} onClick={onClick} style={style} className={ROW}>
       {children}
     </button>
   )
@@ -244,7 +256,7 @@ function TimelineBar({ span, axis, nowMs, height = LINE_HEIGHT_PX, gridRow }: {
   gridRow?: number
 }) {
   const view = useContext(ViewContext)
-  if (view === "figures") return null
+  if (view !== "timeline") return null
   const isRunning = span !== null && span.endedMs === null
   const startPercent = span && axis ? axisPercent(axis, span.startedMs) : null
   const endPercent = span && axis ? axisPercent(axis, span.endedMs ?? nowMs) : null
@@ -327,14 +339,14 @@ function WideText({ placement, children }: { placement: Placement; children: Rea
   )
 }
 
-function TaskRows({ task, placement, axis, nowMs }: { task: PlanTreeTask; placement: Placement; axis: TimeAxis | null; nowMs: number }) {
+function TaskRows({ task, isFocused, placement, axis, nowMs }: { task: PlanTreeTask; isFocused: boolean; placement: Placement; axis: TimeAxis | null; nowMs: number }) {
   return (
     <>
-      <RowFrame>
+      <RowFrame partId={task.id}>
         <Lead placement={placement} status={task.status} hasChildrenShown={task.agents.length > 0} />
         <WideText placement={placement}>
           {task.commit && <span className={cn(MONO, "shrink-0 text-[9px] text-ink-faint")}>{task.commit.hash}</span>}
-          <span className={cn(TREE_LABEL_TEXT, isLive(task.status) ? "text-ink" : "text-ink-muted")}>{task.title}</span>
+          <span className={cn(TREE_LABEL_TEXT, isFocused || isLive(task.status) ? "text-ink" : "text-ink-muted")}>{task.title}</span>
         </WideText>
       </RowFrame>
       {task.agents.map((agent, index) => (
@@ -424,13 +436,14 @@ function SpecTitle({ title, onOpen, className }: { title: string; onOpen?: () =>
   )
 }
 
-function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpecification, axis, nowMs }: {
+function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpecification, focusId, axis, nowMs }: {
   branch: PlanTreeBranch
   planTitle: string
   placement: Placement
   isOpen: boolean
   onToggle: () => void
   onOpenSpecification?: (specification: BrainstormSpecification) => void
+  focusId?: string
   axis: TimeAxis | null
   nowMs: number
 }) {
@@ -440,7 +453,7 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
   const childCount = branch.agents.length + branch.tasks.length + (isMerged ? 1 : 0)
   const isLastChild = (index: number) => index === childCount - 1
   const titleParts = branchTitleParts(branch)
-  const titleClass = titleParts.isMinors ? "font-normal text-ink-faint" : undefined
+  const titleClass = cn(titleParts.isMinors && "font-normal text-ink-faint", branch.id === focusId && "text-ink")
   const chevronIcon = <TreeChevron isOpen={isOpen} />
   // The title is its own button, so the row cannot be one: only the chevron toggles.
   const chevron = isTitleOpenable
@@ -453,8 +466,8 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
     : chevronIcon
   return (
     <>
-      <RowFrame onClick={isTitleOpenable ? undefined : onToggle} expanded={isTitleOpenable ? undefined : isOpen}>
-        <Lead placement={placement} status={branch.status} hasChildrenShown={isOpen && childCount > 0} chevron={chevron}
+      <RowFrame partId={branch.id} onClick={isTitleOpenable ? undefined : onToggle} expanded={isTitleOpenable ? undefined : isOpen}>
+        <Lead placement={placement} status={branch.status} doneShare={doneShareOf(branch.summary)} hasChildrenShown={isOpen && childCount > 0} chevron={chevron}
           lineHeight={TALL_LINE_PX} />
         <span data-cell="text" style={{ height: TALL_LINE_PX, gridColumn: TEXT_COLUMNS, gridRow: 1, paddingLeft: textStartPx(placement.depth + 2) }}
           className="flex min-w-0 items-center gap-1.5 pr-1">
@@ -474,7 +487,7 @@ function BranchRows({ branch, planTitle, placement, isOpen, onToggle, onOpenSpec
             <AgentRow key={agent.handle} agent={agent} placement={childPlacement(placement, isLastChild(index))} axis={axis} nowMs={nowMs} />
           ))}
           {branch.tasks.map((task, index) => (
-            <TaskRows key={task.id} task={task} placement={childPlacement(placement, isLastChild(branch.agents.length + index))} axis={axis} nowMs={nowMs} />
+            <TaskRows key={task.id} task={task} isFocused={task.id === focusId} placement={childPlacement(placement, isLastChild(branch.agents.length + index))} axis={axis} nowMs={nowMs} />
           ))}
           {isMerged && (
             <ClosingRow placement={childPlacement(placement, true)}>
@@ -493,7 +506,7 @@ interface Crosshair { fraction: number; rowTopPx: number }
 /** The now line while the plan runs, and the hover crosshair with its time, over the timeline column of every row. */
 function TimelineOverlay({ axis, isPlanRunning, nowMs, crosshair }: { axis: TimeAxis | null; isPlanRunning: boolean; nowMs: number; crosshair: Crosshair | null }) {
   const view = useContext(ViewContext)
-  if (axis === null || view === "figures") return null
+  if (axis === null || view !== "timeline") return null
   const crosshairMs = crosshair && axis.startMs + crosshair.fraction * (axis.endMs - axis.startMs)
   return (
     <div aria-hidden className="pointer-events-none absolute inset-y-0" style={{ left: TIMELINE_LEFT_PX, right: timelineRightPx(view) }}>
@@ -514,7 +527,7 @@ function TimelineOverlay({ axis, isPlanRunning, nowMs, crosshair }: { axis: Time
 }
 
 /** One plan's tree: the plan row (the card's only title), what waits below it, its agents and branches, then its landing commit. */
-export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanRow, onOpenSpecification }: {
+export function PlanTree({ tree, unloadedPart, planTitle, planHeader, focusId, belowPlanRow, onOpenSpecification }: {
   tree: PlanTreeModel
   /** What the open plan shows in place of the agents and branches `tree` does not hold yet; mounted only while the plan is open. */
   unloadedPart?: ReactNode
@@ -522,6 +535,8 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
   /** Replaces the plan row's status mark and plain title: the caller's title row with its controls (rename,
    * delete), starting with its status dot in a 12 px box (`PLAN_TEXT_PX`). */
   planHeader?: ReactNode
+  /** The plan, or the specification, wave or task of it, the tree opens for and scrolls to. */
+  focusId?: string
   /** Shown under the plan row, outside it: an unstarted plan's approval controls, the card's refusal and the open questions waiting on the owner. */
   belowPlanRow?: ReactNode
   /** Makes a specification branch's title open that specification; minors branches stay inert. */
@@ -533,12 +548,24 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
   const axis = axisOf(tree.summary.span, isPlanRunning, nowMs)
   const [openOverrides, setOpenOverrides] = useState<ReadonlyMap<string, boolean>>(new Map())
   const [crosshair, setCrosshair] = useState<Crosshair | null>(null)
-  const [view] = useTreeView()
+  const [chosenView] = useTreeView()
+  const view = useContext(SlimTreeContext) ? "slim" : chosenView
   // A finished plan shows only its header and plan row until opened; an active plan stays open.
   const [planOpenOverride, setPlanOpenOverride] = useState<boolean | null>(null)
-  const isPlanOpen = planOpenOverride ?? tree.status !== "done"
+  const isPlanOpen = planOpenOverride ?? (focusId !== undefined || tree.status !== "done")
 
-  const isBranchOpen = (branch: PlanTreeBranch) => openOverrides.get(branch.id) ?? branch.status !== "done"
+  const isFocused = (branch: PlanTreeBranch) => branch.id === focusId || branch.tasks.some(({ id }) => id === focusId)
+  const isBranchOpen = (branch: PlanTreeBranch) => openOverrides.get(branch.id) ?? (isFocused(branch) || branch.status !== "done")
+  const box = useRef<HTMLDivElement>(null)
+  const broughtIntoSight = useRef<string | null>(null)
+  // Again with every answer until the row is there: an ended plan's branches load after it opened
+  useEffect(() => {
+    if (focusId === undefined || broughtIntoSight.current === focusId) return
+    const row = box.current?.querySelector(`[data-part="${CSS.escape(focusId)}"]`)
+    if (!row) return
+    broughtIntoSight.current = focusId
+    row.scrollIntoView?.({ block: "nearest" })
+  }, [focusId, tree])
   const toggleBranch = (branch: PlanTreeBranch) => setOpenOverrides((overrides) => new Map(overrides).set(branch.id, !isBranchOpen(branch)))
 
   const trackPointer = (event: PointerEvent<HTMLDivElement>) => {
@@ -559,7 +586,7 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
   const rootChild = (index: number) => childPlacement(ROOT_PLACEMENT, index === childCount - 1)
   const title = planHeader ?? (
     <span className="flex min-w-0 items-center gap-2">
-      <TreeViewSwitch />
+      {view !== "slim" && <TreeViewSwitch />}
       <span className="min-w-0 truncate font-sans text-[15px] font-semibold text-ink-muted">{planTitle}</span>
       <OpenPoints summary={tree.summary} />
       {tree.summary.cost !== null && <span className={cn(MONO, "shrink-0 text-[11px] text-ink-faint")}>{formatCost(tree.summary.cost)}</span>}
@@ -567,13 +594,13 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
   )
   return (
     <ViewContext.Provider value={view}>
-    <div className="overflow-x-auto @container">
-    <div aria-label={planTitle} className="relative" style={{ minWidth: MIN_TREE_WIDTH_PX }} onPointerMove={trackPointer} onPointerLeave={() => setCrosshair(null)}>
+    <div ref={box} className={cn("@container", view !== "slim" && "overflow-x-auto")}>
+    <div aria-label={planTitle} className="relative" style={{ minWidth: view === "slim" ? 0 : MIN_TREE_WIDTH_PX }} onPointerMove={trackPointer} onPointerLeave={() => setCrosshair(null)}>
       <CardHeader title={title} />
       {belowPlanRow !== undefined && <div className={cn("flex flex-col gap-0.5 py-0.5", IN_SIGHT_CLASS)}>{belowPlanRow}</div>}
       <RowFrame onClick={hasChildren ? () => setPlanOpenOverride(!isPlanOpen) : undefined} expanded={hasChildren ? isPlanOpen : undefined}
         label={hasChildren ? `${isPlanOpen ? "Collapse" : "Expand"} ${planTitle}` : undefined}>
-        <Lead placement={ROOT_PLACEMENT} status={tree.status} hasChildrenShown={isPlanOpen && childCount > 0} chevron={planChevron} lineHeight={TALL_LINE_PX} />
+        <Lead placement={ROOT_PLACEMENT} status={tree.status} doneShare={doneShareOf(tree.summary)} hasChildrenShown={isPlanOpen && childCount > 0} chevron={planChevron} lineHeight={TALL_LINE_PX} />
         <span data-cell="text" style={{ height: TALL_LINE_PX, gridColumn: TEXT_COLUMNS, paddingLeft: textStartPx(2) }} className="flex min-w-0 items-center gap-1 pr-3">
           <TaskCount summary={tree.summary} />
           <SpanText summary={tree.summary} nowMs={nowMs} />
@@ -593,6 +620,7 @@ export function PlanTree({ tree, unloadedPart, planTitle, planHeader, belowPlanR
           isOpen={isBranchOpen(branch)}
           onToggle={() => toggleBranch(branch)}
           onOpenSpecification={onOpenSpecification}
+          focusId={focusId}
           axis={axis}
           nowMs={nowMs}
         />

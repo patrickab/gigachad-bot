@@ -9,7 +9,7 @@ Consumes:
 - The running session's own commands, and whether they are still loading
 
 Provides:
-- Completions for `/` and `@`, and the list of known command names
+- Completions for `/`, `$` and `@`, and the list of known command names
 - The note under `/` suggestions that the session's commands are loading
 
 Facts:

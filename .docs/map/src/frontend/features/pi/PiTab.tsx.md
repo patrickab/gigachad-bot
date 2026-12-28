@@ -14,6 +14,7 @@ Provides:
 - The agent tab for a view naming a repository and optionally a thread or old session
 - The harness choice an empty chat uses to start an agent instead of a chat
 - A failed start shows its reason and keeps the draft
+- The start of the `new_session` performance record at the launcher's send, after any setup question; the thread view ends it once it is ready for the first message
 
 Invariants:
 - A streamed text delta must not re-render the top bar or the composer: hooks that read transcript items stay outside the thread tab's own component
@@ -29,10 +30,11 @@ State:
 Facts:
 - The thread view is keyed by thread id, so showing another thread in a tab remounts it and every panel hook
 - The markdown renderer is requested as soon as a thread tab mounts
-- A message sent before the branches were read waits for them; one that would carry the last used model also waits for the defaults
+- A message sent before the branches were read waits for them; one that would carry the last used model also waits for the defaults, and starts no thread if they cannot be read
 - While a picked agent's defaults are unread no model shows
 - A stored harness that is no longer offered falls back to Pi without changing the setting
 - The view-change callback goes through a ref, so the function that opens a thread stays the same
+- A kept Claude `launch_model` starts on Pi's `anthropic/<slug>` (`choiceOnServedHarness`), and the stored setting stays until the user picks
 
 ## Directory
 

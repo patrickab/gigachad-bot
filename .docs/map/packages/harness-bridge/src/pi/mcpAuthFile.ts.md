@@ -1,6 +1,23 @@
 # `packages/harness-bridge/src/pi/mcpAuthFile.ts`
 
-Pi's store of MCP logins, `mcp-auth.json` in the user's agent dir, shared with every Pi of that dir.
+Reads and writes the file of MCP logins that is shared with every Pi of the user's agent dir.
+
+Consumes:
+- Pi's own access to the file (`McpOAuthCredentialStore`, which Pi does not export), followed by hand: same keys, same lock per read and write, same lock per renewal
+
+Provides:
+- Loading, saving and removing one login and its renewal lock
+- An unreadable or damaged file, and a lock held elsewhere, as `EngineError` `unavailable`
+
+Invariants:
+- Whatever replaces or removes a login holds its renewal lock, else a renewal under way writes the old login back
+- A parse error would quote the file, so it never leaves this module
+- The action under the file lock is synchronous: Pi gives up on that lock after 200 ms
+
+Facts:
+- `connectorKinds.ts` relies on the `EngineError`: only one leaves a single connector out, any other error fails the whole call
+- Older Pi versions kept a login by its URL alone; those entries are left, the Pi that first loads them decides whose they are
+- The file is written in place, since it may be a symlink
 
 ## Directory
 

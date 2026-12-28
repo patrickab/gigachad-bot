@@ -10,20 +10,21 @@ Consumes:
 
 Provides:
 - A handler for `/btw <question>` and its images that ignores any other text and rejects when the question did not reach its fork
-- The side-question panel, null while there is none
+- The side-question panel, null while there is no side question and no read error
 
 Invariants:
 - The original thread is never written to
 
 State:
 - Questions and answers live in the forks on the backend, so the panel survives a reload
-- Only in this view, lost on reload: the question just asked and failed actions
+- Only in this view, lost on reload: the question just asked, failed actions and the read error
 
 Facts:
 - An undelivered question is not listed in the panel: the composer takes the message back, and a fork already made is deleted because a resend makes its own
 - Dismissing deletes the fork; cancel interrupts it and keeps it
 - Follow-ups typed in the panel carry no images, and their failure shows in the panel
-- A failed read of the existing side questions is silent; new questions still work
+- A failed read of the existing side questions shows in the panel until dismissed; new questions still work
+- A read that answers late keeps the forks made while it ran
 
 ## Directory
 
