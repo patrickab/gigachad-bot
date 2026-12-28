@@ -17,6 +17,7 @@ import {
   dismissFindings, readFindingDetails, readFindingsPanel, reopenFindings,
   type FindingRef, type PanelSection,
 } from "memory-store/exploration";
+import type { Answer } from "./answer-schemas.ts";
 import { startCleanUp } from "./explainers.ts";
 
 type Options = { root?: string };
@@ -78,7 +79,7 @@ function findingRefs(body: Record<string, unknown>): FindingRef[] {
 const ROUTES: Record<string, Route> = {
   "/explorations/panel": {
     method: "GET",
-    answer: (_request, url, options) => {
+    answer: (_request, url, options): Promise<Answer<"FindingsPanel">> => {
       const panelRequest = {
         directory: requiredParameter(url, "directory"),
         sessions: sessionsOf(url),
@@ -92,7 +93,8 @@ const ROUTES: Record<string, Route> = {
     method: "POST",
     answer: async (request, _url, options) => {
       const body = await readBody(request);
-      return { findings: await readFindingDetails(findingRefs(body), textField(body, "directory"), options) };
+      const findings = await readFindingDetails(findingRefs(body), textField(body, "directory"), options);
+      return { findings } satisfies Answer<"FindingDetailsList">;
     },
   },
   "/explorations/dismiss": {
@@ -100,7 +102,7 @@ const ROUTES: Record<string, Route> = {
     answer: async (request, _url, options) => {
       const body = await readBody(request);
       await dismissFindings(findingRefs(body), textField(body, "reason"), APP_USER, options);
-      return {};
+      return {} satisfies Answer<"Acknowledged">;
     },
   },
   "/explorations/reopen": {
@@ -110,14 +112,14 @@ const ROUTES: Record<string, Route> = {
       for (const [exploration, refsOfLog] of Map.groupBy(refs, (ref) => ref.exploration)) {
         await reopenFindings(exploration, refsOfLog.map((ref) => ref.id), APP_USER, options);
       }
-      return {};
+      return {} satisfies Answer<"Acknowledged">;
     },
   },
   "/explorations/clean-up": {
     method: "POST",
     answer: async (request) => {
       await startCleanUp(textField(await readBody(request), "directory"));
-      return {};
+      return {} satisfies Answer<"Acknowledged">;
     },
   },
 };

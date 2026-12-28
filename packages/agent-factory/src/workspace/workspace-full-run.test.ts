@@ -78,7 +78,7 @@ test(
     expect(task).toMatchObject({ wave: null, origin: null });
     expect(git(repo, "rev-parse", task!.branch)).toBe(landedCommit);
     const start = await taskStart(task!);
-    for (const fact of [landedCommit, "rerun: only-this", failingLogPath(first.fullRun!.proof)]) expect(start).toContain(fact);
+    for (const fact of [landedCommit, "rerun: only-this", failingLogPath(first.fullRun!.proof!)]) expect(start).toContain(fact);
 
     const second = await followLanded(repo);
 

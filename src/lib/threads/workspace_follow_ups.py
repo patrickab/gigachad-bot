@@ -83,7 +83,8 @@ from lib.threads.workspace_follow_up_store import WorktreeRequest
 if TYPE_CHECKING:
     from psycopg_pool import ConnectionPool
 
-    from lib.factory_client.factory_workspaces import RecordedConflict, WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.factory_client.factory_workspaces import WorkspaceConflict, WorkspaceLanding, WorkspaceReview
+    from lib.factory_client.generated_models import RecordedConflict
     from lib.threads.thread_workspaces import TurnPlace
     from lib.threads.workspace_follow_up_store import PendingFollowUp, RestingWorkspace, WakeColumn
 

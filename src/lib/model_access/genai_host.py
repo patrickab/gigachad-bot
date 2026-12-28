@@ -24,7 +24,8 @@
   (contract findings-panel)
 - Provides `open_browser_stream`: genai-host's `/browser/stream` socket of a thread's browser (contract session-browser),
   opened with the full token; the backend relays it and never reaches an agent-browser port
-- Answers are validated against the contract models below, a changed shape fails loudly with the field name
+- Answers are validated against `generated_models`, generated from genai-host's own schemas (contract generated-models);
+  a changed shape fails loudly with the field name
 - Failures are `GenaiHostUnavailable` (503), `GenaiHostBadResponse` (502) or `GenaiHostRejected` (genai-host's own status and body)
 - The disk scan for where a session may start is not genai-host's: it lives in `repository_index`
 """
@@ -35,12 +36,9 @@ import logging
 import os
 from pathlib import Path
 import time
-from typing import Annotated, Literal
 from urllib.parse import quote, urlencode
 
 import httpx
-from pydantic import BaseModel, ConfigDict, Field
-from pydantic.alias_generators import to_camel
 from websockets.asyncio.client import ClientConnection, connect
 from websockets.exceptions import WebSocketException
 
@@ -56,6 +54,30 @@ from lib.foundation.upstream import (
     error_message,
     upstream_url,
     validate_answer,
+)
+from lib.model_access.generated_models import (
+    Acknowledged,
+    CheapAnswer,
+    EditResults,
+    FindingDetailsList,
+    FindingRef,
+    FindingsPanel,
+    Login,
+    LoginMethod,
+    PanelSection,
+    PreviewModels,
+    RunningTerminal,
+    RunningTerminalAnswer,
+    SignInFlow,
+    StoreItemDetail,
+    StoreItemPage,
+    Topic,
+    TopicNode,
+    ZettelkastenDone,
+    ZettelkastenEntry,
+    ZettelkastenImage,
+    ZettelkastenImageData,
+    ZettelkastenNote,
 )
 
 DEFAULT_URL = address("development", "genaiHost").url
@@ -95,75 +117,6 @@ class GenaiHostRejected(UpstreamRequestFailed):
     def __init__(self, status: int, message: str, body: object) -> None:
         super().__init__(status, message)
         self.body = body
-
-
-class ContractModel(BaseModel):
-    """genai-host JSON is camelCase and passes through to the browser as camelCase (the Pi feature speaks Pi's shapes)."""
-
-    model_config = ConfigDict(alias_generator=to_camel, populate_by_name=True, extra="ignore", frozen=True)
-
-
-class MemoryModel(ContractModel):
-    """The user memory's shapes (contract user-memory-plugin), mirrored so the frontend's client is typed.
-
-    Fields the plugin adds later pass through to the browser unchanged.
-    """
-
-    model_config = ConfigDict(extra="allow")
-
-
-class TopicNode(MemoryModel):
-    path: str
-    descriptor: str
-    fact_count: int
-    children: list["TopicNode"]
-
-
-class TopicFact(MemoryModel):
-    id: str
-    text: str
-    at: str
-    by: str
-    why: str
-
-
-class Topic(MemoryModel):
-    path: str
-    descriptor: str
-    facts: list[TopicFact]
-
-
-class EditApplied(MemoryModel):
-    ok: Literal[True]
-    id: str | None = None
-
-
-class EditFailed(MemoryModel):
-    ok: Literal[False]
-    code: str
-    message: str
-
-
-class EditResults(MemoryModel):
-    results: list[EditApplied | EditFailed]
-
-
-class RunningTerminal(ContractModel):
-    """The tmux server (its socket) and session that hold a thread's running processes."""
-
-    socket_path: str
-    session: str
-
-
-class RunningTerminalAnswer(ContractModel):
-    terminal: RunningTerminal | None
-
-
-class PreviewModels(ContractModel):
-    """What a preview's model calls run on, as gateway ids: `model`, and the `picked` ones where they are asked for."""
-
-    model: str
-    picked: list[str]
 
 
 def base_url() -> str:
@@ -294,66 +247,6 @@ async def renew_login(provider: str, min_validity: timedelta) -> None:
     await send_request("POST", "/logins/renew", json=body)
 
 
-LoginMethod = Literal["key", "browser", "device_code"]
-
-
-class LoginMethodChoice(ContractModel):
-    method: LoginMethod
-    label: str
-
-
-class Login(ContractModel):
-    id: str
-    label: str
-    state: Literal["signed_in", "signed_out", "expired"]
-    methods: list[LoginMethodChoice]
-    can_sign_out: bool
-    note: str | None
-
-
-class _Question(ContractModel):
-    id: str
-    message: str
-
-
-class TypedQuestion(_Question):
-    type: Literal["text", "secret", "pasted_address"]
-    placeholder: str | None = None
-
-
-class QuestionOption(ContractModel):
-    id: str
-    label: str
-    description: str | None = None
-
-
-class SelectQuestion(_Question):
-    type: Literal["select"]
-    options: list[QuestionOption]
-
-
-class SignInPage(ContractModel):
-    url: str
-    message: str | None = None
-
-
-class DeviceCode(ContractModel):
-    code: str
-    url: str
-    expires_at: str | None = None
-
-
-class SignInFlow(ContractModel):
-    id: str
-    login: str
-    state: Literal["running", "done", "failed", "cancelled"]
-    question: Annotated[TypedQuestion | SelectQuestion, Field(discriminator="type")] | None
-    page: SignInPage | None
-    device_code: DeviceCode | None
-    progress: str | None
-    error: str | None
-
-
 def _flow_path(flow_id: str) -> str:
     return f"/logins/sign-in/{quote(flow_id, safe='')}"
 
@@ -383,45 +276,6 @@ async def cancel_login_flow(flow_id: str) -> None:
 
 async def sign_out(login: str) -> None:
     await send_request("POST", "/logins/sign-out", json={"login": login})
-
-
-StoreKind = Literal["agent", "skill", "connector"]
-
-
-class StoreItem(ContractModel):
-    kind: StoreKind
-    catalogue: str
-    entry: str
-    name: str
-    description: str
-    source: str
-    group: str | None
-    url: str | None
-    state: Literal["available", "installed", "update_available"]
-    installed_id: str | None
-
-
-class StoreBundleContents(ContractModel):
-    skills: list[str]
-    connectors: list[str]
-
-
-class UnappliedField(ContractModel):
-    field: str
-    text: str
-
-
-class StoreItemDetail(StoreItem):
-    contains: StoreBundleContents
-    unapplied: list[UnappliedField]
-    connection: str | None
-    logins: list[str]
-
-
-class StoreItemPage(ContractModel):
-    items: list[StoreItem]
-    next_cursor: str | None
-    notice: str | None
 
 
 async def library_items(kind: str, source: str | None, query: str | None, cursor: str | None) -> StoreItemPage:
@@ -490,55 +344,14 @@ async def memory_edit(edits: list[object]) -> EditResults:
     return await _request("POST", "/memory/edit", EditResults, json={"edits": edits})
 
 
-Level = Literal["high", "medium", "small"]
-FindingImpact = Literal["critical", "high", "medium"]
-ExplanationState = Literal["none", "waiting", "failed", "explained"]
-PanelSection = Literal["medium", "closedByExplainer"]
-
-
 # genai-host gives the model up after 30 s.
 CHEAP_ANSWER_SECONDS = 35.0
 
 
-class _CheapAnswer(ContractModel):
-    text: str
-
-
 async def ask_cheap_model(request: str) -> str:
     """The answer of the agent factory's cheap model to *request*: for small one-shot chores, no agent."""
-    answer = await _request("POST", "/cheap/answers", _CheapAnswer, json={"request": request}, timeout=CHEAP_ANSWER_SECONDS)
+    answer = await _request("POST", "/cheap/answers", CheapAnswer, json={"request": request}, timeout=CHEAP_ANSWER_SECONDS)
     return answer.text
-
-
-class ZettelkastenEntry(ContractModel):
-    """A note of the zettelkasten as its list shows it.
-
-    - `name` is its file name without `.md`, `folder` "" while it is unsorted
-    - `links` are the names its text links to, existing notes or not; `created` is a date, "" when unknown
-    - `length` counts the characters of its text without the header
-    """
-
-    name: str
-    folder: str
-    title: str
-    summary: str
-    tags: list[str]
-    links: list[str]
-    created: str
-    is_unread: bool
-    updated_at: str
-    length: int
-
-
-class ZettelkastenNote(ZettelkastenEntry):
-    """A note with its text; `source` is the whole file, YAML header included."""
-
-    body: str
-    source: str
-
-
-class ZettelkastenDone(ContractModel):
-    ok: Literal[True]
 
 
 async def zettelkasten_notes(query: str) -> list[ZettelkastenEntry]:
@@ -591,18 +404,6 @@ async def zettelkasten_delete_folder(folder: str) -> ZettelkastenDone:
     return await _request("POST", "/zettelkasten/folders/delete", ZettelkastenDone, json={"folder": folder})
 
 
-class ZettelkastenImage(ContractModel):
-    """An image stored for the notes; `reference` is the Markdown that shows it in any of them."""
-
-    reference: str
-
-
-class ZettelkastenImageData(ContractModel):
-    """A PNG as base64."""
-
-    data: str
-
-
 async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage:
     """Store the PNG *data* (base64) under the file name *name*."""
     return await _request("POST", "/zettelkasten/images", ZettelkastenImage, json={"name": name, "data": data})
@@ -611,124 +412,6 @@ async def zettelkasten_save_image(name: str, data: str) -> ZettelkastenImage:
 async def zettelkasten_image(name: str) -> ZettelkastenImageData:
     """The stored image *name*."""
     return await _request("GET", "/zettelkasten/image", ZettelkastenImageData, params={"name": name})
-
-
-def _is_absent(value: str | None) -> bool:
-    return value is None
-
-
-class FindingRef(ContractModel):
-    """One finding: its id is only unique within its exploration (`<repository>/explorations/<name>`)."""
-
-    exploration: str
-    id: str
-
-
-class Solution(ContractModel):
-    title: str
-    description: str
-    effort: str
-
-
-class Explanation(ContractModel):
-    problem: str
-    impact: str
-    solutions: list[Solution]
-    recommended: int
-    recommendation: str
-
-
-class FindingHead(FindingRef):
-    number: str
-    category: str
-    impact: FindingImpact
-    title: str
-    place: str
-    gain: Level | None
-    complexity: Level | None
-    sightings: int
-    is_outdated: bool
-    explanation_state: ExplanationState
-    explanation: Explanation | None
-    closed_reason: str
-
-
-class FileEvidence(ContractModel):
-    file: str
-    line: int
-
-
-class CommandEvidence(ContractModel):
-    command: str
-    input: str | None = Field(default=None, exclude_if=_is_absent)
-    output: str | None = Field(default=None, exclude_if=_is_absent)
-
-
-class FindingSighting(ContractModel):
-    session: str
-    chat: str
-    task: str
-    date: str
-
-
-class FindingDetails(FindingRef):
-    number: str
-    category: str
-    impact: FindingImpact
-    title: str
-    problem: str
-    evidence: list[FileEvidence | CommandEvidence]
-    gain: Level | None
-    complexity: Level | None
-    status_reason: str
-    explanation_state: ExplanationState
-    explanation: Explanation | None
-    proposed_change: str
-    expected_gain: str
-    added_complexity: str
-    session: str
-    chat: str
-    task: str
-    wave: str
-    plan: str
-    sightings: list[FindingSighting]
-    is_outdated: bool
-
-
-class FindingDetailsList(ContractModel):
-    findings: list[FindingDetails]
-
-
-class FindingSection(ContractModel):
-    """`refs` holds every finding of the section in order; `findings` is None for a collapsed one nobody asked for."""
-
-    refs: list[FindingRef]
-    findings: list[FindingHead] | None
-
-
-class CategoryNumbers(ContractModel):
-    category: str
-    reported: int
-    fixed: int
-    dismissed: int
-    not_real: int
-    open: int
-
-
-class FindingsPanel(ContractModel):
-    scope: Literal["own", "repository"]
-    important: FindingSection
-    medium: FindingSection
-    closed_by_explainer: FindingSection
-    explorations: list[str]
-    exploration: str | None
-    explored: FindingSection
-    categories: list[CategoryNumbers]
-    is_clean_up_running: bool
-
-
-class Acknowledged(ContractModel):
-    """genai-host's `{}` answer to a write."""
 
 
 async def findings_panel(

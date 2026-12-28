@@ -17,7 +17,7 @@ import { useFakePiModels, useInProcessAgents } from "./wave/in-process-agents-te
 
 const PACKAGE_ROOT = join(import.meta.dir, "..");
 const ANSWER_ENTRIES = ["./answers", "./answer-samples", "./detail-text"];
-const CLOSED_SET = ["src/answer-samples.ts", "src/answers.ts", "src/detail-text.ts"];
+const CLOSED_SET = ["src/answer-samples.ts", "src/answers.ts", "src/detail-text.ts", "src/generated-answers.ts"];
 const SHAPES_PATH = join(import.meta.dir, "answer-shapes.json");
 
 const entryFiles = (): string[] => {

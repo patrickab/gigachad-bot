@@ -7,6 +7,7 @@
 - Provides `factory_call`/`factory_actions` to `routes/factory.py` (and through it the preview and decision routes) and
   `lib.threads.decision_asks`:
   the core's result untouched, a refusal `FactoryCallError` with the core's code, no startable CLI `FactoryPluginMissing`
+- Provides `validated`: a result as its model, an answer of another shape `UpstreamContractError`
 - Provides `factory_read`: `factory_call` for `SHARED_READS`, where equal calls at one time share a CLI run, so more tabs and
   devices cost the host no more processes
 - The calling Pi session is never a param: a string `origin` runs that one CLI process with `PI_SESSION_ID=<origin>`
@@ -29,6 +30,8 @@ import os
 import re
 import signal
 from typing import Any, Literal, cast
+
+from pydantic import BaseModel, ValidationError
 
 from lib.foundation import perf
 from lib.foundation.process_owner import user_program_environment
@@ -70,6 +73,14 @@ async def factory_call(action: str, params: dict[str, Any], origin: str | None =
     if not isinstance(answer, dict):
         raise UpstreamContractError(f"`factory {action} - --call` answered a document that is no object")
     return answer.get("result")
+
+
+def validated[Answer: BaseModel](model: type[Answer], answer: object) -> Answer:
+    """The factory's *answer* as *model*."""
+    try:
+        return model.model_validate(answer)
+    except ValidationError as exc:
+        raise UpstreamContractError(f"The factory answered a {model.__name__} of an unknown shape: {exc}") from exc
 
 
 # What every open page reads again on each factory change. They change nothing, so one answer serves equal calls.

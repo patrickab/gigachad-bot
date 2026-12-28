@@ -14,13 +14,16 @@ from backend.routes.deps import get_file_roots, get_thread_imports, get_thread_o
 from backend.routes.pi import router
 from lib.foundation import upstream
 from lib.model_access import genai_host
+from lib.model_access.generated_models import SelectQuestion, Topic, TopicNode, TypedQuestion
 from lib.threads import engine, repository_index
 from tests.support.file_roots import mounted_roots
 from tests.support.routes import request_identity, route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 TOKEN = "secret-token"
-TOPIC = {"path": "work", "descriptor": "Work", "facts": []}
+TOPIC = {"path": "work", "descriptor": "Work", "pinned": False, "facts": []}
+TYPED_QUESTION = {"id": "q1", "message": "The key", "type": "secret", "placeholder": "sk-"}
+SELECT_QUESTION = {"id": "q2", "message": "Which account", "type": "select", "options": [{"id": "a", "label": "Work"}]}
 
 
 @pytest.fixture(autouse=True)
@@ -209,10 +212,56 @@ def test_logins_without_host_access_are_refused(repositories):
 
 
 async def test_a_changed_shape_is_a_bad_response_naming_the_field(monkeypatch):
-    _serve(monkeypatch, {"GET /memory/topic": (200, {"path": "work", "descriptor": "Work"})})
+    without_facts = {name: value for name, value in TOPIC.items() if name != "facts"}
+    _serve(monkeypatch, {"GET /memory/topic": (200, without_facts)})
 
     with pytest.raises(genai_host.GenaiHostBadResponse, match="facts"):
         await genai_host.memory_topic("work")
+
+
+async def test_an_unknown_field_is_ignored(monkeypatch):
+    _serve(monkeypatch, {"GET /memory/topic": (200, {**TOPIC, "color": "red"})})
+
+    assert await genai_host.memory_topic("work") == Topic(path="work", descriptor="Work", pinned=False, facts=[])
+
+
+async def test_a_nested_topic_tree_is_read_at_every_level(monkeypatch):
+    leaf = {"path": "work/app", "descriptor": "App", "factCount": 2, "pinned": True, "children": []}
+    root = {"path": "work", "descriptor": "Work", "factCount": 0, "pinned": False, "children": [leaf]}
+    _serve(monkeypatch, {"GET /memory/tree": (200, [root])})
+
+    read_leaf = TopicNode(path="work/app", descriptor="App", fact_count=2, pinned=True, children=[])
+    read_root = TopicNode(path="work", descriptor="Work", fact_count=0, pinned=False, children=[read_leaf])
+    assert await genai_host.memory_tree(None) == [read_root]
+
+
+def _sign_in_flow(question: dict[str, object]) -> dict[str, object]:
+    absent = dict.fromkeys(("page", "deviceCode", "progress", "error"))
+    return {"id": "f1", "login": "anthropic", "state": "running", "question": question, **absent}
+
+
+@pytest.mark.parametrize(
+    ("question", "model"),
+    [
+        ({**TYPED_QUESTION, "type": "text"}, TypedQuestion),
+        (TYPED_QUESTION, TypedQuestion),
+        ({**TYPED_QUESTION, "type": "pasted_address"}, TypedQuestion),
+        (SELECT_QUESTION, SelectQuestion),
+    ],
+    ids=["text", "secret", "pasted address", "select"],
+)
+async def test_each_kind_of_sign_in_question_is_read_as_its_model(monkeypatch, question, model):
+    _serve(monkeypatch, {"GET /logins/sign-in/f1": (200, _sign_in_flow(question))})
+
+    assert (await genai_host.login_flow("f1")).question == model.model_validate(question)
+
+
+async def test_a_changed_option_of_a_select_question_is_named(monkeypatch):
+    question = {**SELECT_QUESTION, "options": [{"id": "a"}]}
+    _serve(monkeypatch, {"GET /logins/sign-in/f1": (200, _sign_in_flow(question))})
+
+    with pytest.raises(genai_host.GenaiHostBadResponse, match=r"options\.0\.label"):
+        await genai_host.login_flow("f1")
 
 
 async def test_a_refusal_keeps_its_status_and_body(monkeypatch):
