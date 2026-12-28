@@ -1,3 +1,4 @@
+// Shows markdown and Plotly figures in notebooks with the app's own components.
 "use client"
 
 import type { IRenderMime } from "@jupyterlab/rendermime-interfaces"
@@ -11,7 +12,7 @@ import type { PlotFigure } from "@/lib/domain/types"
 const MARKDOWN = "text/markdown"
 const PLOTLY = "application/vnd.plotly.v1+json"
 
-/** A Lumino widget whose body is one of the app's own components, so notebook content reads like every other document. */
+/** A Lumino widget that shows a React node. */
 class AppRenderer extends Widget implements IRenderMime.IRenderer {
   private root: Root | null = null
 
@@ -26,7 +27,7 @@ class AppRenderer extends Widget implements IRenderMime.IRenderer {
   }
 
   dispose(): void {
-    // Unmount after the current render pass, React forbids unmounting a root while it renders.
+    // React forbids unmounting a root while it renders
     const root = this.root
     this.root = null
     if (root) queueMicrotask(() => root.unmount())
@@ -34,29 +35,27 @@ class AppRenderer extends Widget implements IRenderMime.IRenderer {
   }
 }
 
-/**
- * Markdown of a notebook in `notebookDirectory`, whose relative image paths (`images/a.png`) resolve against that folder.
- * Ranks below the library's own markdown renderer (60), so it takes every `text/markdown` cell and output.
- */
+/** The lowest rank wins, the library's own renderers have 60 and more. */
+const BEFORE_LIBRARY_RANK = 10
+
+/** Markdown whose relative image paths resolve against `notebookDirectory`. */
 export function appMarkdownFactory(notebookDirectory: string): IRenderMime.IRendererFactory {
   return {
     safe: true,
     mimeTypes: [MARKDOWN],
-    defaultRank: 10,
+    defaultRank: BEFORE_LIBRARY_RANK,
     createRenderer: () => new AppRenderer("gc-nb-markdown", (data) => (
       <LaTeXMarkdown content={String(data[MARKDOWN] ?? "")} imageDirectory={notebookDirectory} />
     )),
   }
 }
 
-/**
- * Plotly figures. The library's own renderer stays unused: it stores a PNG in the output, which changes the notebook file.
- * Each figure is a copy, since Plotly writes into the one it shows (a trace hidden by its legend).
- */
+// The library's own renderer would store a PNG in the output, which changes the notebook file
 export const appPlotFactory: IRenderMime.IRendererFactory = {
   safe: true,
   mimeTypes: [PLOTLY],
-  defaultRank: 10,
+  defaultRank: BEFORE_LIBRARY_RANK,
+  // A copy: Plotly writes into the figure it shows
   createRenderer: () => new AppRenderer("gc-nb-plot", (data) => (
     <PlotElement figure={structuredClone(data[PLOTLY]) as unknown as PlotFigure} />
   )),

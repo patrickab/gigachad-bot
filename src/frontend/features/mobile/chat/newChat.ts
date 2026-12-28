@@ -1,16 +1,14 @@
-// Beginning a chat on the phone: its history file is saved empty first, so it is listed and reopens whatever happens to the
-// reply. Its first message waits as the chat's draft, which the chat screen sends on the model held here.
+// Begins a chat on the phone: saves it empty, so it is listed and reopens whatever happens to the reply, and leaves the first
+// message as its draft, sent once the chat is opened.
 import { saveChat } from "@/lib/client"
 import { buildHistoryFile } from "@/lib/domain/historyFile"
-import { addToDraft, type DraftMessage } from "../drafts"
+import { addToDraft, updateDraft, type DraftMessage } from "../drafts"
 
 const MAX_TITLE_CHARS = 60
 
-const firstModels = new Map<string, string>()
-
 export const chatDraftKey = (historyFile: string): string => `chat:${historyFile}`
 
-/** The chat's title from its first message: the first line, cut at a word. */
+/** The first line of the chat's first message, cut at a word. */
 export function chatTitleOf(text: string): string {
   const line = text.trim().split("\n", 1)[0].trim()
   if (line.length <= MAX_TITLE_CHARS) return line || "New chat"
@@ -18,7 +16,7 @@ export function chatTitleOf(text: string): string {
   return cut.slice(0, cut.lastIndexOf(" ") > 0 ? cut.lastIndexOf(" ") : MAX_TITLE_CHARS)
 }
 
-/** Save an empty chat titled after `first` and leave `first` to its screen; resolves its history file. */
+/** Resolves the history file of the new chat. */
 export async function beginChat(first: DraftMessage, model: string, projectSlug: string | null): Promise<string> {
   const title = chatTitleOf(first.text)
   // The id's start keeps two chats of the same title apart: a history file is addressed by its name
@@ -27,13 +25,6 @@ export async function beginChat(first: DraftMessage, model: string, projectSlug:
   const historyFile = buildHistoryFile(`${fileTitle} ${chatId.slice(0, 6)}.json`, projectSlug)
   await saveChat(historyFile, projectSlug, [], { chatId, title })
   addToDraft(chatDraftKey(historyFile), first, "front")
-  firstModels.set(historyFile, model)
+  updateDraft(chatDraftKey(historyFile), { model, isSentOnOpen: true })
   return historyFile
-}
-
-/** The model to send the chat's draft on by itself, once: only a chat just begun has one. */
-export function takeFirstModel(historyFile: string): string | undefined {
-  const model = firstModels.get(historyFile)
-  firstModels.delete(historyFile)
-  return model
 }

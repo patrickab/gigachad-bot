@@ -1,8 +1,4 @@
-// The factory work of an agent thread, for the Pi tab, the sidebar's factory overview and its analytics (./factory/) and the phone's thread screen.
-// - The factory's origin is the harness's own session id (`summary.harnessSessionId`), the thread id until the harness started. The
-//   thread id is read as well (a brainstorm opened before the start), and for a thread imported from a Pi session that session's
-//   id (its old waves), taken from the session file's name `<timestamp>_<session id>.jsonl`
-// - Consumes `useSessionWaves` (one read per origin) and the thread's summary
+// The factory work of an agent thread, merged over every id it may be recorded under.
 "use client"
 
 import { useMemo } from "react"
@@ -27,9 +23,9 @@ export interface ThreadWork {
   refresh: SessionFactory["refresh"]
 }
 
+// `<timestamp>_<session id>.jsonl`
 const PI_SESSION_FILE = /_([^/_]+)\.jsonl$/
 
-/** The original Pi session id of a thread imported from a Pi session file, else null. */
 function importedPiSessionId(state: LiveThreadState): string | null {
   const imported = state.summary?.imported
   if (imported?.source !== "pi") return null
@@ -38,14 +34,12 @@ function importedPiSessionId(state: LiveThreadState): string | null {
 
 const selectHarnessSessionId = (state: LiveThreadState): string | null => state.summary?.harnessSessionId ?? null
 
-/** The items of all lists, each id once, earlier lists' first. */
 function mergeById<T extends { id: string }>(...lists: readonly (readonly T[])[]): T[] {
   const byId = new Map<string, T>()
   for (const item of lists.flat()) if (!byId.has(item.id)) byId.set(item.id, item)
   return [...byId.values()]
 }
 
-/** The sum of the factories' known costs, null while none is known. */
 function knownCost(factories: readonly SessionFactory[]): number | null {
   const costs = factories.flatMap((factory) => factory.cost ?? [])
   return costs.length === 0 ? null : costs.reduce((total, cost) => total + cost, 0)
@@ -53,25 +47,24 @@ function knownCost(factories: readonly SessionFactory[]): number | null {
 
 const isGoodRead = (id: string | null, factory: SessionFactory) => id === null || (factory.isRead && factory.error === null)
 
-/** The ids under which thread `threadId`'s work may be recorded; one equal to an earlier one is null. */
+// The harness's session id is the factory's origin. The thread id is read too (a brainstorm opened before the harness started),
+// and an imported thread's Pi session id (its old waves). One equal to an earlier one is null.
 function useOwnIds(threadId: string) {
   const harnessSessionId = useThreadSelector(threadId, selectHarnessSessionId)
   const importedSessionId = useThreadSelector(threadId, importedPiSessionId)
   const origin = harnessSessionId ?? threadId
-  // An id read already is null here: each origin is read once
   const otherThreadId = origin === threadId ? null : threadId
   const otherImportedId = importedSessionId === origin || importedSessionId === threadId ? null : importedSessionId
   const otherOwnIds = useMemo(() => [otherThreadId, otherImportedId].filter((id) => id !== null), [otherThreadId, otherImportedId])
   return { origin, otherThreadId, otherImportedId, otherOwnIds }
 }
 
-/** Every id under which thread `threadId`'s work may be recorded, the harness's own first. */
+/** The harness's own id first. */
 export function useThreadSessionIds(threadId: string): string[] {
   const { origin, otherOwnIds } = useOwnIds(threadId)
   return useMemo(() => [origin, ...otherOwnIds], [origin, otherOwnIds])
 }
 
-/** The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. */
 export function useThreadWork(threadId: string): ThreadWork {
   const { origin, otherThreadId, otherImportedId, otherOwnIds } = useOwnIds(threadId)
   const own = useSessionWaves(origin)

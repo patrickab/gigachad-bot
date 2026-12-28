@@ -1,5 +1,3 @@
-// Held follow-ups against a fake backend: sent as `prompt` one per ended turn in order, never while the thread runs,
-// each repeated with its own key after an attempt without an answer, and `takeBack` hands back the unsent ones, text and images, so none goes out afterwards.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { sendToThread, type OutgoingImage, type TakenBackMessage } from "@/lib/client"
@@ -52,26 +50,23 @@ function runningSummary(threadId: string): ThreadSummary {
   }
 }
 
-/** How `/send` fails: engine still to be replaced, genai-host away, genai-host's answer lost after the message arrived, refused for good. */
+/** `answer lost`: the message arrived, but nothing says so; `refused`: for good. */
 type SendFailure = "outdated" | "unreachable" | "answer lost" | "refused"
 let sendFailure: SendFailure | null = null
 
 /** Holds the answers to `/send` back until it resolves. */
 let sendGate: Promise<void> | null = null
 
-/** The turn each thread's engine runs, as the fake engine knows it. */
 const runningThreads = new Set<string>()
 
-/** The keys of the messages that arrived. */
 const arrivedKeys = new Set<string>()
 
-/** Every body posted to `/send`, also of attempts that failed. */
+/** Every body posted to `/send`, failed attempts included. */
 const attempts: { text: string; images: OutgoingImage[]; message_key?: string }[] = []
 
-/** The messages that arrived, per thread. */
+/** The messages that arrived. */
 const sent: { threadId: string; text: string; mode: string }[] = []
 
-/** The bodies posted to `/command`, per thread. */
 const commands: { threadId: string; name: string; args: string }[] = []
 let isCommandRefused = false
 
@@ -156,7 +151,6 @@ function mountFollowUps(threadId: string) {
   return result
 }
 
-/** A message another view or device sends into the thread. */
 async function sendFromElsewhere(threadId: string, text: string) {
   await sendToThread(threadId, text, [], "prompt")
 }

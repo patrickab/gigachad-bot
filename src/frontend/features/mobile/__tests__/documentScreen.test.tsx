@@ -1,10 +1,9 @@
-// The phone's workbench document while its file changes: Markdown keeps the shown text until the new one is read, and a new
-// PDF build reaches the mounted viewer. The backend's routes, its file watch and the pdf.js viewer are faked.
-import { act, render, screen, waitFor } from "@testing-library/react"
+import { act, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import { useEffect } from "react"
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { announceFileChange } from "@/lib/client"
+import { announceFileChange, type OpenedWorkbenchChat } from "@/lib/client"
 import type { LatexBuild, TexProject } from "@/lib/domain/latex"
+import type { ThreadSummary } from "@/lib/domain/threads"
 import { DocumentScreen } from "../workbench/DocumentScreen"
 
 const api = vi.hoisted(() => ({
@@ -12,6 +11,23 @@ const api = vi.hoisted(() => ({
   buildLatex: vi.fn<(root: string) => Promise<LatexBuild>>(),
   loadTexProject: vi.fn<(path: string) => Promise<TexProject>>(),
   prepareWorkbench: vi.fn(async (path: string) => ({ path })),
+  openWorkbenchChat: vi.fn(),
+  sendToThread: vi.fn<(threadId: string, text: string) => Promise<void>>(),
+  fetchThread: vi.fn(),
+  fetchThreadItems: vi.fn(async () => ({ items: [], earlier: null })),
+  fetchThreadCheckpoints: vi.fn(async () => []),
+  fetchThreadPending: vi.fn(async () => []),
+  fetchThreadContextUsage: vi.fn(async () => null),
+  fetchThreadUiParts: vi.fn(async () => []),
+  fetchThreadToolStatus: vi.fn(async () => []),
+}))
+// The socket's end of a live thread: a subscription reads the thread at once
+vi.mock("@/lib/client/streams/threadSocket", () => ({
+  subscribeThread: (_threadId: string, subscriber: { onReload: () => void }) => {
+    subscriber.onReload()
+    return () => {}
+  },
+  observeThreadSocket: () => () => {},
 }))
 vi.mock("@/lib/client/api", async (importOriginal) => ({ ...await importOriginal<object>(), ...api }))
 vi.mock("@/lib/client/streams/fileWatch", async (importOriginal) => ({ ...await importOriginal<object>(), watchFiles: () => () => {} }))
@@ -77,5 +93,34 @@ describe("DocumentScreen while its document changes", () => {
     await waitFor(() => expect(screen.getByTestId("pdf").textContent).toContain("out-b.pdf"))
     expect(viewerMounted).toHaveBeenCalledTimes(1)
     expect(screen.getByTestId("pdf").dataset.key).toBe(documentKey)
+  })
+})
+
+describe("DocumentScreen's chat", () => {
+  it("sends the lead with the first message only, and owes it again when that send failed", async () => {
+    api.loadFileViewerText.mockResolvedValue("text")
+    const thread = { threadId: "t1", cwd: "/home/me" } as ThreadSummary
+    const chat: OpenedWorkbenchChat = {
+      thread, link: { active: "t1", sessionIds: ["t1"], moved: [] }, kind: "markdown", cwd: "/home/me", pdfText: null, templates: null,
+    }
+    api.openWorkbenchChat.mockResolvedValue(chat)
+    api.fetchThread.mockResolvedValue(thread)
+    api.sendToThread.mockRejectedValueOnce(new Error("Send refused")).mockResolvedValue()
+    render(<DocumentScreen listedPath={NOTES} />)
+    fireEvent.click(await screen.findByRole("button", { name: "Open chat" }))
+    const message = await screen.findByRole("textbox", { name: "Message" })
+    await waitFor(() => expect(message).toBeEnabled())
+    const send = async (text?: string) => {
+      if (text) fireEvent.change(message, { target: { value: text } })
+      await act(async () => fireEvent.click(screen.getByRole("button", { name: "Send" })))
+    }
+
+    await send("Fix it")
+    await screen.findByText("Send refused")
+    await send()
+    await send("And the end")
+
+    const sentTexts = api.sendToThread.mock.calls.map(([, text]) => text)
+    expect(sentTexts).toEqual(["File: notes.md\n\nFix it", "File: notes.md\n\nFix it", "And the end"])
   })
 })

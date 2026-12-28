@@ -5273,6 +5273,8 @@ export interface components {
             children: components["schemas"]["BranchChild"][];
             /** Qa Count */
             qa_count: number | null;
+            /** Has Parent Diverged */
+            has_parent_diverged: boolean;
         };
         /** BranchRequest */
         BranchRequest: {
@@ -6362,7 +6364,7 @@ export interface components {
          * FollowUp
          * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
          *
-         *     - `attempt`: 1 or 2 for a fix
+         *     - `attempt`: which fix this is, from 1 to `max_attempts`; None for a merge
          *     - `waits_for`: the sessions that work in the worktree now, the asking one included; empty before `as_shown`
          */
         FollowUp: {
@@ -6373,6 +6375,11 @@ export interface components {
             kind: "merge" | "fix";
             /** Attempt */
             attempt: number | null;
+            /**
+             * Max Attempts
+             * @default 2
+             */
+            max_attempts: number;
             /** Waits For */
             waits_for: components["schemas"]["WorkingSession"][];
         };
@@ -6984,6 +6991,10 @@ export interface components {
             status: string;
             /** New Path */
             new_path: string;
+            /** New Paths */
+            new_paths: {
+                [key: string]: string;
+            };
         };
         /** NamedTokenCount */
         NamedTokenCount: {
@@ -7772,12 +7783,17 @@ export interface components {
             /** Changed */
             changed?: string[];
         };
-        /** RepositoryOut */
+        /**
+         * RepositoryOut
+         * @description A checkout and the folder that holds its worktrees, which need not exist.
+         */
         RepositoryOut: {
             /** Name */
             name: string;
             /** Path */
             path: string;
+            /** Worktrees Path */
+            worktrees_path: string;
         };
         /**
          * RequestedSchedule

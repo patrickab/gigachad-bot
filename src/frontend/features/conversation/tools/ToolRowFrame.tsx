@@ -1,8 +1,4 @@
-// The frame of one tool call's row, shared by the default row (`ToolCallRow.tsx`) and features' own rows (factory,
-// memory): state indicator, icon, name, preview, the right-hand text, chevron, and the collapsing details. Also the
-// one owner of a run's result text.
-// - The state is on the row as `data-status`, which `tools.css` styles (a running call's name shimmers)
-// - `details` are mounted only while open
+// The frame of every tool call's row, state, header and collapsing details, and the text of a run's result.
 "use client"
 
 import { useId, useState, type MouseEvent, type ReactNode } from "react"
@@ -12,7 +8,7 @@ import type { ToolCategory } from "./format"
 import type { TextContent, ToolRun } from "./types"
 import "./tools.css"
 
-/** The text blocks of a run's result joined, null before it has one; a long one shortened (`WholeOutput` reads the rest). */
+/** The result's text, null before there is one; a long one is shortened. */
 export function runResultText(run: ToolRun | undefined): string | null {
   if (!run?.result) return null
   return run.result.content.filter((block): block is TextContent => block.type === "text").map((block) => block.text).join("\n")
@@ -32,10 +28,9 @@ interface ToolRowFrameProps {
   stages?: ReactNode
   /** The text and figures at the right. */
   trailing: ReactNode
-  /** Controls whether the details show; without it the row is closed at first and holds this itself. */
+  /** Without it the row holds this itself, closed at first. */
   open?: boolean
   onOpenChange?: (open: boolean) => void
-  /** The details. */
   children: ReactNode
 }
 

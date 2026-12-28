@@ -1,9 +1,4 @@
-// The brainstorm of a factory session, loading what hangs under an ended plan, and the owner's edits: add (e.g. the answer
-// field's decision), edit and purge.
-// Consumes `brainstorm.get` through `useFactoryRead` (contract factory-read-client) and the core's `brainstorm.call`
-// (contract brainstorm-graph), provides `useBrainstorm`.
-// - The answer is shared by every view of the repo and outlives them, so the purged ids do too: kept per view, a remounted
-//   panel would show a purged item again from the held answer
+// The brainstorm of a repository as its views show it, and the owner's changes of its records.
 import { useCallback, useMemo } from "react"
 import { useFactoryRead } from "@/hooks/useFactoryRead"
 import { useStore } from "@/hooks/useStore"
@@ -17,44 +12,36 @@ import type { WorkGraph } from "agent-factory/answers"
 import { createStore } from "@/lib/store"
 
 export interface BrainstormData {
-  /** Null until `brainstorm.get` answered, and for a null ref. */
+  /** Null until the first answer, and for a null ref. */
   brainstorm: Brainstorm | null
-  /** Why the last `brainstorm.get`, or the reload of changed parts of ended plans already loaded, failed; null once a read succeeds. */
+  /** Why the last read failed; null once one succeeds. */
   readError: string | null
-  /** No session to change it as, e.g. in a chat not started yet: every add, edit and purge would be refused, so none is offered. */
+  /** No session to change it as, e.g. in a chat not started yet: the factory would refuse every change. */
   isReadOnly: boolean
   /** The repository has no brainstorm yet, which is no error. */
   isMissing: boolean
-  /** `reason`: why, stored on the log line; sent only when not blank. */
+  /** `reason` is stored in the record's log; a blank one is left out. */
   add<R extends EditableRecordKind>(record: R, data: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
-  /** `reason`: as for `add`. */
   edit<R extends BrainstormRecordName>(record: R, item: BrainstormItem<R>, changes: Partial<BrainstormFields[R]>, reason?: string): Promise<void>
-  /** Delete: the item leaves `brainstorm` at once and returns if the call is refused. */
+  /** Deletes the item: it leaves `brainstorm` at once and returns if the call is refused. */
   purge(record: BrainstormRecordName, id: string): Promise<void>
-  /**
-   * Loads what hangs under the ended plan `planId`: then it is in `brainstorm` and `settledPlans` lacks it. Nothing for a plan
-   * that is loaded, being loaded or not ended; rejects with the read's failure, and a later call tries again.
-   */
+  /** Loads what the answer left out of the ended plan `planId`, if anything. Rejects with the read's failure; a later call tries again. */
   loadPlan(planId: string): Promise<void>
 }
 
-/** An item hidden from every answer; its repo tells it apart, as two repos' brainstorms number their items alike. */
+/** Two repositories number their items alike. */
 interface PurgedItem { repo: string; id: string }
 
+// Kept for good and for every view: a held answer, and a plan's part, which is read apart from the answer, may still name the item
 const NO_PURGED_ITEMS: readonly PurgedItem[] = []
 const purgedItems = createStore(NO_PURGED_ITEMS)
 onResourcesReset(() => purgedItems.set(NO_PURGED_ITEMS))
 
 /**
- * The brainstorm of `brainstormRef`; null until the first answer and for a null ref.
+ * The brainstorm of `brainstormRef`, kept current while it shows; hidden, or after a failed read, the last answer stays.
  *
- * - Kept current only while `isShown`, the app tab is in front and the page is visible; else the last answer stays
- * - The factory's own changes show within the declared read's rest, an edit made here at once
- * - A failed read keeps the last answer and sets `readError`
- * - Every add, edit and purge runs as the session `origin`: the core refuses one without it
- * - Every add and edit re-reads after it settles, then rejects with the call's error if it failed
- * - A purged item is hidden before the call and stays hidden from every later answer: a read started before the purge still carries it.
- *   Only a failed purge shows it again; purge settles with the call, its re-read runs behind it
+ * - Changes run as the session `origin`; the factory refuses one without it
+ * - An add or edit settles once the brainstorm was read again, a purge with its call; each rejects as its call did
  */
 export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: string | null, isShown = true): BrainstormData {
   const repo = brainstormRef?.repo ?? null
@@ -68,7 +55,6 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
     return withoutItems(answer, new Set(purgedIds))
   }, [answer, purged, repo])
 
-  /** Sends one `brainstorm.call`, re-reads after it settles, then rejects as the call did. */
   const callRecord = useCallback(async (record: BrainstormRecordName, op: "add" | "edit", params: Record<string, unknown>) => {
     if (repo === null) throw new Error("No brainstorm to change")
     const failure = await callFactory("brainstorm.call", { repo, record, op, ...params }, origin === null ? {} : { origin }).then(
@@ -108,7 +94,7 @@ export function useBrainstorm(brainstormRef: BrainstormRef | null, origin: strin
   }), [brainstorm, readError, isMissing, origin, callRecord, purge, loadPlan])
 }
 
-/** `brainstorm` without the log items of `ids` and without them in `work`; their nodes in `graph` stay, a card or line needs both. */
+/** `brainstorm` without the items `ids`; their nodes in `graph` stay, as nothing shows a node without its item. */
 function withoutItems(brainstorm: Brainstorm, ids: ReadonlySet<string>): Brainstorm {
   if (ids.size === 0) return brainstorm
   const logs = Object.fromEntries(Object.entries(brainstorm.logs).map(
@@ -127,7 +113,6 @@ function withoutPlans(work: WorkGraph, ids: ReadonlySet<string>): WorkGraph {
   return { nodes: keptNodes.map((node) => ({ ...node, after: node.after.filter((link) => !ids.has(link.id)) })) }
 }
 
-/** The `reason` param of a call: only when not blank, trimmed. */
 function reasonParam(reason: string | undefined): { reason?: string } {
   const trimmedReason = reason?.trim()
   return trimmedReason ? { reason: trimmedReason } : {}

@@ -1,8 +1,8 @@
 // The store of a chat's messages: a reply streamed into it, cancelled or failed.
 // @vitest-environment node
 import { beforeEach, describe, expect, it, vi } from "vitest"
-import { createChatStore, type ChatStore } from "@/features/chat/chatStore"
-import type { ChatRequest, Message } from "@/lib/domain/types"
+import { createChatStore, type ChatStore, type ChatStreamCompletion } from "@/features/chat/chatStore"
+import type { ChatRequest } from "@/lib/domain/types"
 import type { SSEEvent, SSEStreamResult } from "@/lib/client"
 
 const { createChatStream } = vi.hoisted(() => ({ createChatStream: vi.fn() }))
@@ -17,11 +17,10 @@ function request(user_msg: string): ChatRequest {
   return { model: "provider/test-model", chat_id: "chat-1", user_msg, img_paths: [] }
 }
 
-/** Append the question and its empty answer, then stream the reply into it, as `handleSend` does. */
-function ask(chat: ChatStore, user_msg: string) {
-  const answer: Message = { role: "assistant", content: "" }
-  chat.update((current) => [...current, { role: "user", content: user_msg }, answer])
-  return chat.send(request(user_msg), answer)
+const ignoreReply = () => {}
+
+function ask(chat: ChatStore, user_msg: string, onReply: (reply: ChatStreamCompletion) => void = ignoreReply) {
+  return chat.appendPair({ role: "user", content: user_msg }).send(request(user_msg), onReply)
 }
 
 function stream(events: SSEEvent[]): SSEStreamResult {
@@ -87,15 +86,17 @@ describe("createChatStore", () => {
     chat.update(() => [])
     release()
 
-    expect(await sent).toBeNull()
+    expect(await sent).toBe(false)
     expect(chat.get().messages).toEqual([])
   })
 
-  it("a send whose placeholder is no longer the last message writes nothing and resolves null", async () => {
+  it("a pair no longer in the chat sends nothing", async () => {
     createChatStream.mockReturnValue(stream([event("token", "Orphan"), event("done", "")]))
     const chat = createChatStore()
+    const pair = chat.appendPair({ role: "user", content: "Question" })
+    chat.reset()
 
-    expect(await chat.send(request("Question"), { role: "assistant", content: "" })).toBeNull()
+    expect(await pair.send(request("Question"), ignoreReply)).toBe(false)
     expect(chat.get().messages).toEqual([])
   })
 
@@ -123,7 +124,7 @@ describe("createChatStore", () => {
 
     expect(chat.get().isStreaming).toBe(false)
     expect(stream.abort).toHaveBeenCalled()
-    expect(await sent).toBeNull()
+    expect(await sent).toBe(false)
   })
 })
 
@@ -148,7 +149,8 @@ describe("a chat store's stream", () => {
       event("done", ""),
     ]))
     const chat = createChatStore()
-    const completion = await ask(chat, "Find cats")
+    const onReply = vi.fn()
+    await ask(chat, "Find cats", onReply)
 
     expect(chat.get().messages).toEqual([
       { role: "user", content: "Find cats" },
@@ -172,7 +174,7 @@ describe("a chat store's stream", () => {
       completion_tokens: 7,
       total_tokens: 18,
     })
-    expect(completion).toEqual({
+    expect(onReply).toHaveBeenCalledExactlyOnceWith({
       messages: chat.get().messages,
       usage: chat.get().usage,
     })
@@ -293,9 +295,9 @@ describe("a chat store's stream", () => {
     }
     createChatStream.mockReturnValueOnce(dead).mockReturnValueOnce(stream([event("token", "Hi"), event("done", "")]))
     const chat = createChatStore()
-    const completion = await ask(chat, "hi")
+    const isCompleted = await ask(chat, "hi")
     expect(createChatStream).toHaveBeenCalledTimes(2)
-    expect(completion).not.toBeNull()
+    expect(isCompleted).toBe(true)
     expect(chat.get().messages[1].content).toBe("Hi")
   })
 
@@ -312,9 +314,8 @@ describe("a chat store's stream", () => {
     const sent = ask(chat, "Plot it")
     await held
     chat.cancel()
-    const completion = await sent
+    expect(await sent).toBe(false)
 
-    expect(completion).toBeNull()
     const calls = chat.get().messages[1].tool_calls
     expect(calls).toHaveLength(1)
     expect(calls?.[0]).toMatchObject({ id: "call-1", status: "error", error: "Cancelled" })

@@ -1,4 +1,4 @@
-// Read-only preview of a chat in the picker: its last turns read from its history file, cached per file version.
+// Read-only preview of a chat in the picker: its last turns, read from its history file.
 "use client"
 
 import { useMemo } from "react"
@@ -9,12 +9,10 @@ import { loadChatHistory, type ChatListing } from "@/lib/client"
 import { pairMessages, type Pair } from "@/lib/domain/pairs"
 import { ChatPairBody, pairLabel } from "./ChatPair"
 
-/** Turns a preview shows: the window fits a few, so only the last ones render. */
 const PREVIEW_TURNS = 6
 
 interface PreviewTurn extends ConversationTurn { pair: Pair }
 
-/** The preview pairs per chat, the read for its file version, kept until the file changes. */
 const previews = new Map<string, { updatedAt: string; pairs: Promise<Pair[]> }>()
 
 function loadPreview({ historyFile, updatedAt }: Pick<ChatListing, "historyFile" | "updatedAt">): Promise<Pair[]> {
@@ -31,7 +29,7 @@ const loadPreviewOfKey = (key: string) => {
   return loadPreview({ historyFile, updatedAt })
 }
 
-/** Read the previews of the first `count` of `chats` (newest first) ahead, while the browser idles. */
+/** Read the previews of the first `count` chats ahead, while the browser idles. */
 export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): () => void {
   const read = () => chats.slice(0, count).forEach((chat) => { void loadPreview(chat).catch(() => {}) })
   if (typeof requestIdleCallback === "undefined") {
@@ -42,7 +40,6 @@ export function prefetchChatPreviews(chats: readonly ChatListing[], count = 8): 
   return () => cancelIdleCallback(handle)
 }
 
-/** A picker preview of a chat that need not be open: its last turns read from its history, shown like its tab, read-only. */
 export function ChatPreview({ chat }: { chat: ChatListing }) {
   const pairs = useLoaded(`${chat.historyFile}\n${chat.updatedAt}`, loadPreviewOfKey).value
   useReportPreview(Boolean(pairs))

@@ -8,7 +8,7 @@
 import { useEffect, useLayoutEffect, useRef, type RefObject } from "react"
 import { keyScopeOf, useKeyScope } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
-import { isTerminalKeyEvent } from "@/lib/utils"
+import { isKeyOwnedByTarget } from "@/lib/utils"
 
 interface EscapeLayer {
   isTabActive: boolean
@@ -25,7 +25,7 @@ const layers: RefObject<EscapeLayer>[] = []
 
 // A terminal owns Escape while it has focus (`:q` or `exit` is the way out of a window holding it). An IME owns it mid-composition.
 function handleEscape(event: KeyboardEvent) {
-  if (event.key !== "Escape" || event.isComposing || isTerminalKeyEvent(event)) return
+  if (event.key !== "Escape" || event.isComposing || isKeyOwnedByTarget(event)) return
   const box = keyScopeOf(event.target)
   const top = layers.findLast(({ current }) => current.isTabActive && (current.scope?.current ?? null) === box && current.covers(event.target as Node))?.current
   if (!top?.onEscape) return

@@ -1,15 +1,6 @@
-// One element card of the architecture diagram: title, kind and description in
-// the shared card frame, all editable in place, with connection handles, resizing
-// and the corner X. An element with children is a frame with a header strip.
-// useCardText holds the text drafts, useCardFit how much room they need. Edits
-// leave as patches through the node's data, with positions relative to the parent node;
-// a text edit is one patch, text and size together, when the focus leaves the card.
-// - Without data.onChange (read-only) the card is only shown: plain text, nothing to focus, no resizing
-// - Zoomed out, the stylesheet shows less of the text (data-detail): the elements stay, so
-//   measuring always finds the whole text. A card whose text is being edited shows it all
-// - Each text input lies over an invisible copy of its text: the copy wraps and gives the
-//   card its layout, so the input needs no height of its own
-// - The text cuts itself, the card must not: the kind list opens past the card's edge
+// One element card of the architecture diagram: title, kind and description, editable in place, with connection handles, resizing
+// and the corner X; an element with children is a frame with a header strip. A text edit is saved as one patch with the card's
+// size when the focus leaves the card.
 "use client"
 
 import { useRef, useState, type CSSProperties, type FocusEvent, type KeyboardEvent } from "react"
@@ -23,55 +14,86 @@ import { DiagramCard } from "@/components/diagram/DiagramCard"
 import { FALLBACK_SIZE } from "@/components/diagram/nestedNodes"
 import { useDiagramDetail, type DiagramDetail } from "@/components/diagram/useDiagramDetail"
 import { NODE_MIN_WIDTH, snapToGrid, type GraphFlowNode } from "./architectureFlow"
-import { useCardFit } from "./useCardFit"
+import { CARD_BORDERS_PX, useCardFit } from "./useCardFit"
 import { useCardText } from "./useCardText"
 import "./ArchitectureNodeCard.css"
 
-/**
- * Heights in px, matching the classes below and the stylesheet: a line of the title, and what a card holds besides its
- * title (border, padding and kind). Zoomed out, the title is larger and stands alone.
- */
-const TITLE_HEIGHTS: Record<DiagramDetail, { lineHeight: number, surroundingsHeight: number }> = {
-  full: { lineHeight: 18, surroundingsHeight: 28 },
-  compact: { lineHeight: 28, surroundingsHeight: 10 },
-  minimal: { lineHeight: 44, surroundingsHeight: 10 },
+/** The title's text and the padding above and below a card's text, in px. */
+const TITLE_SIZES: Record<DiagramDetail, { fontSize: number, lineHeight: number, paddingBlock: number }> = {
+  full: { fontSize: 13, lineHeight: 18, paddingBlock: 6 },
+  compact: { fontSize: 24, lineHeight: 28, paddingBlock: 4 },
+  minimal: { fontSize: 40, lineHeight: 44, paddingBlock: 4 },
+}
+const KIND_LINE_HEIGHT = 14
+
+/** How many whole lines of the title a card of that height shows; zoomed out the title stands alone. */
+function titleLinesIn(cardHeight: number, detail: DiagramDetail): number {
+  const { lineHeight, paddingBlock } = TITLE_SIZES[detail]
+  const kindHeight = detail === "full" ? KIND_LINE_HEIGHT : 0
+  return Math.max(1, Math.floor((cardHeight - CARD_BORDERS_PX - 2 * paddingBlock - kindHeight) / lineHeight))
 }
 
-/**
- * The card size, in px on the screen, that leaves room for each kind of control: its shortest edge for
- * handles and grips. The X takes a corner of the card itself, so it also needs a wider card.
- * A finger's controls are larger (--hit-size in the stylesheet).
- */
-const MOUSE_ROOM = { handlesEdge: 32, gripsEdge: 44, removeWidth: 72 }
-const FINGER_ROOM = { handlesEdge: 44, gripsEdge: 64, removeWidth: 96 }
-const roomForPointer = () => window.matchMedia?.("(pointer: coarse)").matches ? FINGER_ROOM : MOUSE_ROOM
+/** The sizes for the stylesheet, which shows the full text at the `full` ones also zoomed out while it is measured. */
+function textSizeStyle(detail: DiagramDetail): CSSProperties {
+  const { full, [detail]: shown } = TITLE_SIZES
+  return {
+    "--full-title-font-size": `${full.fontSize}px`,
+    "--full-title-line-height": `${full.lineHeight}px`,
+    "--full-padding-block": `${full.paddingBlock}px`,
+    "--kind-line-height": `${KIND_LINE_HEIGHT}px`,
+    "--overview-title-font-size": `${shown.fontSize}px`,
+    "--overview-title-line-height": `${shown.lineHeight}px`,
+    "--overview-padding-block": `${shown.paddingBlock}px`,
+  } as CSSProperties
+}
+
+/** Sizes of a card's controls, and the size a card needs for them, all in px on the screen. */
+interface ControlSizes {
+  /** The square around a control's small dot that takes the pointer, and how far it reaches into the card. */
+  hitSize: number
+  hitInside: number
+  /** How far the corner X reaches past the corner, to leave the title free. */
+  removeOutside: number
+  /** The card's shortest edge from which on it shows handles, and grips. */
+  handlesEdge: number
+  gripsEdge: number
+  /** The card's width from which on it shows the X. */
+  removeWidth: number
+}
+const MOUSE_CONTROLS: ControlSizes = { hitSize: 28, hitInside: 8, removeOutside: 0, handlesEdge: 32, gripsEdge: 44, removeWidth: 72 }
+const FINGER_CONTROLS: ControlSizes = { hitSize: 44, hitInside: 10, removeOutside: 12, handlesEdge: 44, gripsEdge: 64, removeWidth: 96 }
+const controlSizes = () => window.matchMedia?.("(pointer: coarse)").matches ? FINGER_CONTROLS : MOUSE_CONTROLS
 
 const TEXT_INPUT_CLASS = "nodrag nopan nowheel absolute inset-0 h-full w-full resize-none overflow-hidden border-0 bg-transparent p-0 outline-none"
-const KIND_CLASS = "block max-w-full truncate text-[11px] leading-[14px] text-ink-subtle"
+const KIND_CLASS = "block max-w-full truncate text-[11px] leading-(--kind-line-height) text-ink-subtle"
 /** Keeps an empty line as high as a written one. */
 const EMPTY_LINE = "\u200b"
 
-/**
- * Which controls fit around a card at the current zoom, and the scale that keeps them at their size
- * on the screen when zoomed out. Judged by the saved size: a grip must not vanish while it is dragged.
- */
+/** Which controls fit around a card at the current zoom, and the style that keeps them at their size on the screen when zoomed out. */
 function useCardControls({ width, height }: GraphFlowNode["data"], isVisible: boolean) {
+  // The saved size: a grip must not vanish while it is dragged
   const shortEdge = Math.min(width, height)
-  const { handlesEdge, gripsEdge, removeWidth } = roomForPointer()
+  const { hitSize, hitInside, removeOutside, handlesEdge, gripsEdge, removeWidth } = controlSizes()
   const hasRoomForHandles = useStore((state) => shortEdge * state.transform[2] >= handlesEdge)
   const hasRoomForGrips = useStore((state) => shortEdge * state.transform[2] >= gripsEdge)
   const isWideEnoughForRemove = useStore((state) => width * state.transform[2] >= removeWidth)
-  // Only a card showing its controls renders again on every zoom step.
+  // Only a card showing its controls renders again on every zoom step
   const scale = useStore((state) => isVisible ? Math.max(1, 1 / state.transform[2]) : 1)
-  return { hasRoomForHandles, hasRoomForGrips, hasRoomForRemove: hasRoomForGrips && isWideEnoughForRemove, scale }
+  const style = {
+    "--control-scale": scale,
+    "--hit-size": `${hitSize * scale}px`,
+    "--hit-inside": `${hitInside * scale}px`,
+    "--remove-outside": `${removeOutside * scale}px`,
+  } as CSSProperties
+  return { hasRoomForHandles, hasRoomForGrips, hasRoomForRemove: hasRoomForGrips && isWideEnoughForRemove, style }
 }
 
-export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode>) {
+export function ArchitectureNodeCard({ data, selected, width: measuredWidth }: NodeProps<GraphFlowNode>) {
   const [hovered, setHovered] = useState(false)
   const cardRef = useRef<HTMLDivElement>(null)
   const textRef = useRef<HTMLDivElement>(null)
   const cardSize = useElementSize(cardRef, FALLBACK_SIZE)
-  const { titleRef, bulletRefs, editingTitle, setEditingTitle, titleDraft, editTitle, bulletDrafts, editBullet, startBullet, textEditCount, finishText, handleTitleKeyDown, handleBulletKeyDown } = useCardText(data, cardRef)
+  const { titleRef, bulletRefs, editingTitle, setEditingTitle, titleDraft, editTitle, bulletDrafts, editBullet, startBullet, textEditCount, finishText, handleTitleKeyDown, handleBulletKeyDown } = useCardText(data, { cardRef, isMeasured: !!measuredWidth })
   const { minHeight, heightForText, sizeForText, discardGrowth } = useCardFit(data, { textRef, textEditCount, titleDraft, bulletDrafts, cardSize, selected })
   const isFrame = data.compound
   const controlsVisible = hovered || selected
@@ -81,8 +103,7 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
   const isEditable = data.onChange !== undefined
   const detail = editingTitle || isTextFocused ? "full" : zoomDetail
   const isKindEditable = data.kinds.length > 0 && !isDraft(data.id)
-  const { lineHeight, surroundingsHeight } = TITLE_HEIGHTS[detail]
-  const titleLineCount = isFrame ? 1 : Math.max(1, Math.floor((cardSize.height - surroundingsHeight) / lineHeight))
+  const titleLineCount = isFrame ? 1 : titleLinesIn(cardSize.height, detail)
 
   const handleBlur = (event: FocusEvent<HTMLDivElement>) => {
     if (event.currentTarget.contains(event.relatedTarget)) return
@@ -101,14 +122,14 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
   } : {}
 
   const text = (
-    // Paper until the card is activated: a click selects it first, then its text and kind respond.
-    // Focus keeps a just-drawn card's title editable before it is ever selected.
-    <div ref={textRef} data-detail={detail} className={cn(
+    // The first click selects the card, only then its text and kind respond. A just-drawn card is edited before it is selected.
+    <div ref={textRef} data-detail={detail} style={textSizeStyle(detail)} className={cn(
       "architecture-card-text flex w-full min-w-0",
-      isFrame ? "items-baseline gap-2 px-3 py-2" : "h-full flex-col px-3 py-1.5",
+      isFrame ? "items-baseline gap-2 px-3 py-2" : "h-full flex-col px-3 py-(--full-padding-block)",
       !selected && "pointer-events-none group-focus-within/card:pointer-events-auto",
     )}>
-      <div className={cn("relative min-w-6 text-[13px] font-medium leading-[18px] text-ink", !isFrame && "shrink-0")}>
+      <div className={cn("relative min-w-6 text-(length:--full-title-font-size) font-medium leading-(--full-title-line-height) text-ink", !isFrame && "shrink-0")}>
+        {/* Under the input it stays as an invisible copy of the text, which gives the card its layout. */}
         <span {...titleButtonProps}
           className={cn("architecture-card-title rounded-sm", isEditable && "cursor-text focus-visible:outline-2", isFrame ? "whitespace-pre" : "whitespace-pre-wrap break-words", editingTitle && "invisible")}
           style={{ "--title-line-count": titleLineCount } as CSSProperties}
@@ -120,14 +141,12 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
         )}
       </div>
       {isKindEditable
-        // Looks exactly like the label; on an activated card, clicking it opens the list.
         ? <div className={cn("nodrag nopan flex shrink-0", !isFrame && "max-w-full self-start")} onPointerDown={(event) => event.stopPropagation()}>
           <StyledSelect variant="inline" className={cn(KIND_CLASS, "hover:text-ink focus-visible:text-ink focus-visible:underline")} ariaLabel="Kind" value={data.kind} options={data.kinds.map((kind) => ({ value: kind, label: kind }))} onChange={(kind) => data.onChange?.(data.id, { kind })} />
         </div>
-        // A draft has no kind yet, but once saved it needs the line: its size is measured with it.
+        // A draft has no kind yet, but its saved size needs the line
         : <span className={cn(KIND_CLASS, "shrink-0")}>{data.kind || EMPTY_LINE}</span>}
-      {/* A frame's body is where its children sit, so its description stays off the canvas; it remains editable in Text.
-          Clicking below the bullets starts a new one. Focusable, so that click keeps focus inside the card instead of committing it. */}
+      {/* Focusable, so that a click below the bullets, which starts a new one, keeps the focus inside the card. */}
       {!isFrame && (
         <div tabIndex={isEditable ? -1 : undefined} className="flex min-h-0 flex-1 flex-col gap-0.5 overflow-hidden pt-1 text-xs leading-4 text-ink-muted outline-none" onClick={(event) => { if (isEditable && event.target === event.currentTarget) startBullet() }}>
           {bulletDrafts.map((bullet, index) => (
@@ -151,8 +170,8 @@ export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode
   return (
     <DiagramCard ref={cardRef} kind={isFrame ? "frame" : "card"} header={isFrame && text} selected={selected}
       className={cn("architecture-card group/card", isEditable && selected ? "cursor-grab active:cursor-grabbing" : "cursor-pointer")}
-      style={{ "--control-scale": controls.scale } as CSSProperties}
-      // Hidden at rest, but interactive where they fit: a pen or finger (no hover) can still draw from a handle.
+      style={controls.style}
+      // Hidden controls still take the pointer: a pen or finger, which cannot hover, draws from a handle
       data-controls-visible={controlsVisible || undefined}
       data-without-handles={!controls.hasRoomForHandles || undefined}
       onMouseEnter={() => setHovered(true)} onMouseLeave={() => setHovered(false)}

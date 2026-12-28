@@ -1,6 +1,4 @@
-// On-demand versions of the settings' larger views: prompt editor, model settings, store and machines.
-// - Own module, like LazyAnnotatedPdfViewer: these open on demand, a static import would put them in the start page's bundle
-// - The store's list of tabs loads together with its window, for the same reason
+// Loads the settings' larger views on demand, which keeps them out of the start page's bundle.
 "use client"
 
 import { createElement } from "react"

@@ -1,10 +1,9 @@
-// The state of a memory library over the memory-store plugin behind its source (snapMemoryView.tsx):
-// the topic tree, the open topic, and hand edits written as the plugin's `TopicEdit`s in order, removals undoable.
+// The state of a memory library: the topic tree, the open topic, and the user's hand edits to them.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import type { EditResult, Topic, TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
+import type { EditResult, TopicEdit, TopicFact, TopicNode } from "@/lib/domain/memory"
 import { useIsMounted } from "@/hooks/useIsMounted"
 import { usePolling } from "@/hooks/usePolling"
 import { useStore } from "@/hooks/useStore"
@@ -13,46 +12,43 @@ import { errorMessage } from "@/lib/utils"
 import { newestFirst, withTopic } from "@/features/memory/memoryUtils"
 import type { MemoryStoreSource } from "@/features/memory/snapMemoryView"
 
-/** The `why` every hand edit records: the plugin keeps it with the change. */
 export const WINDOW_EDIT_REASON = "Edited by the user in the Memory window"
-/** Who a fact added here is shown as until the topic is read again; the backend records the same actor. */
-const WINDOW_ACTOR = "user"
 
-/** What agents save meanwhile shows without a reload. */
 const REFRESH_MS = 10_000
 
-export type MemoryPage = Pick<Topic, "descriptor" | "facts">
+type ShownFact = Pick<TopicFact, "id" | "text" | "at">
+
+export interface MemoryPage {
+  descriptor: string
+  facts: ShownFact[]
+}
 
 const removeKey = (topic: string, id: string) => `memory-fact:${topic}:${id}`
 
 /** Counts the batches written here, so the overview and an open topic show each other's changes. */
 const changeCount = createStore(0)
 
-/** Why the last write failed, until dismissed. Outlives the page: leaving a topic is what commits an edit in it. */
+// Outlives the page: leaving a topic is what commits an edit in it
 export const writeError = createStore<string | null>(null)
 
 /**
- * The page of `topic`, or the topic tree for null, with hand edits. A component shows one topic for its life.
+ * The page of `topic`, or the topic tree for null, with hand edits. A component keeps one topic for its life.
  *
- * - Read again every few seconds while `isShown`, as agents write too
- * - Edits show at once and are written in order, one batch at a time; once no write is pending every
- *   open library is read again
- * - A removal waits out the undo window, undo brings the fact back; a read meanwhile keeps the fact hidden
- * - A failed edit (e.g. a `conflict` with a change made elsewhere) shows its message in every open library, also once its topic was left
+ * - Edits show at once; a failed one is reported in `error`, also after its topic was left
+ * - A removal is written once the time to undo it is over
  */
 export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null, isShown: boolean) {
   const { schedule, pending } = useUndoDelete()
   const [tree, setTree] = useState<TopicNode[] | null>(null)
   const [storedPage, setPage] = useState<MemoryPage | null>(null)
   const error = useStore(writeError)
-  /** Why it could not be read, until the next good read. */
   const [readError, setReadError] = useState<string | null>(null)
 
   const changes = useStore(changeCount)
   const writes = useRef<Promise<unknown>>(Promise.resolve())
   const pendingWrites = useRef(0)
   const writeCount = useRef(0)
-  // A fact added here is shown under a local id while its add is written; this maps it to the id the plugin gave it.
+  // From the local id an added fact is shown under to the id the plugin gave it
   const [storedIds] = useState(() => new Map<string, string>())
   const localIds = useRef(0)
 
@@ -77,7 +73,7 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
   }, [source, topic, isMounted])
   usePolling(reread, { intervalMs: REFRESH_MS, active: isShown, refreshOnFocus: true, restartKey: changes })
 
-  /** Queue a batch; `edits` is built when the batch runs, so local ids resolve to the ids stored meanwhile. Rejects when an edit fails. */
+  // `edits` is built when the batch runs, so local ids resolve to the ids stored meanwhile
   const write = useCallback((edits: () => TopicEdit[], onResults?: (results: EditResult[]) => void): Promise<void> => {
     pendingWrites.current += 1
     writeCount.current += 1
@@ -109,14 +105,13 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
     const at = new Date().toISOString()
     localIds.current += 1
     const localId = `local-${localIds.current}`
-    const shown: TopicFact = { id: localId, text, at, by: WINDOW_ACTOR, why: WINDOW_EDIT_REASON }
-    patchPage((page) => ({ ...page, facts: [shown, ...page.facts] }))
+    patchPage((page) => ({ ...page, facts: [{ id: localId, text, at }, ...page.facts] }))
     write(() => [{ op: "add", topic, text, why: WINDOW_EDIT_REASON }], ([result]) => {
       if (result?.ok && result.id) storedIds.set(localId, result.id)
     }).catch(reportError)
   }
 
-  /** `seenText` is what the user changed: if somebody else changed the fact since, the edit is refused. */
+  /** Refused if the fact no longer reads `seenText`. */
   const update = (id: string, text: string, seenText: string) => {
     if (!topic) return
     const at = new Date().toISOString()
@@ -138,9 +133,9 @@ export function useMemoryLibrary(source: MemoryStoreSource, topic: string | null
     write(() => [{ op: "describe", topic, descriptor }]).catch(reportError)
   }
 
-  // A read during a removal's undo window (e.g. after another edit) still has the fact; it stays hidden until undone.
+  // A read during a removal's undo window still has the fact
   const shownIds = (id: string) => [id, ...[...storedIds].filter(([, stored]) => stored === id).map(([shown]) => shown)]
-  const isHidden = (fact: TopicFact) => topic !== null && shownIds(fact.id).some((id) => pending(removeKey(topic, id)))
+  const isHidden = (fact: ShownFact) => topic !== null && shownIds(fact.id).some((id) => pending(removeKey(topic, id)))
   const page = storedPage?.facts.some(isHidden)
     ? { ...storedPage, facts: storedPage.facts.filter((fact) => !isHidden(fact)) }
     : storedPage

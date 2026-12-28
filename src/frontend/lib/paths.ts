@@ -1,45 +1,37 @@
-/** Return the last segment of a slash-separated path. */
+// Pure helpers over slash-separated paths, and the paths of this app under the base path it is served at.
+
 export function baseName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? path : path.slice(i + 1)
 }
 
-/** Return everything before the last slash, or "" when there is none. */
+/** "" for a path without a slash. */
 export function dirName(path: string): string {
   const i = path.lastIndexOf("/")
   return i === -1 ? "" : path.slice(0, i)
 }
 
-/** `path` with a home directory shown as `~`. */
 export function shortPath(path: string): string {
   return path.replace(/^\/(?:home|Users)\/[^/]+(?=\/|$)/, "~")
 }
 
-/** `path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. */
+/** E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. */
 export function abbreviatePath(path: string): string {
   const root = path.startsWith("~/") ? "~/" : path.startsWith("/") ? "/" : ""
   const dirs = path.slice(root.length).split("/").filter(Boolean)
   return dirs.length < 3 ? path : `${root}${dirs[0]}/.../${dirs[dirs.length - 1]}`
 }
 
-/**
- * `path` (with its leading slash) of this app under the base path it is served at.
- *
- * - A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
- * - Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
- */
+/** Only a factory preview is served under a base path. */
+export const isPreview = (): boolean => Boolean(process.env.NEXT_PUBLIC_BASE_PATH)
+
+/** For `public/` files and URLs opened by hand, which Next does not prefix with the base path; `path` starts with `/`. */
 export function appPath(path: string): string {
   return `${process.env.NEXT_PUBLIC_BASE_PATH ?? ""}${path}`
 }
 
-/**
- * The `sessionStorage` key of `name` for this app's data.
- *
- * - All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
- *   preview's id in the key one would restore the tabs of another, whose chats it does not have
- * - The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
- *   still restored then
- */
+/** The `sessionStorage` key of `name`, per preview. */
+// Previews share one origin and reuse ports but not databases: without the id one would restore another's tabs
 export function sessionKey(name: string): string {
   const previewId = process.env.NEXT_PUBLIC_PREVIEW_ID
   return previewId ? `${name}@${previewId}` : name
@@ -49,14 +41,13 @@ const IMAGE_EXTENSIONS = new Set(["png", "jpg", "jpeg", "gif", "webp", "bmp", "s
 
 export type FileKind = "image" | "pdf" | "markdown" | "text"
 
-/** Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). */
+/** Lowercase, without the dot; "" for none, also for dotfiles like ".env". */
 export function extOf(path: string): string {
   const name = baseName(path)
   const i = name.lastIndexOf(".")
   return i <= 0 ? "" : name.slice(i + 1).toLowerCase()
 }
 
-/** How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. */
 export function kindOf(path: string): FileKind {
   const ext = extOf(path)
   if (IMAGE_EXTENSIONS.has(ext)) return "image"
@@ -65,35 +56,35 @@ export function kindOf(path: string): FileKind {
   return "text"
 }
 
-/** Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). */
+/** The notebook editor opens absolute paths only: kernels and saves need the host path. */
 export function isNotebookPath(path: string): boolean {
   return path.startsWith("/") && path.endsWith(".ipynb")
 }
 
-/** Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. */
+/** A relative path like `project/notes.md` is a stored key, not a file on disk. */
 export const isDiskPath = (path: string): boolean => path.startsWith("/")
 
-/** Natural, case-insensitive order for paths and file names ("file2" before "file10"). */
+/** Natural, case-insensitive order: "file2" before "file10". */
 export const PATH_COLLATOR = new Intl.Collator("en", { numeric: true, sensitivity: "base" })
 
-/** `path` without trailing slashes, the root `/` stays. */
+/** Drops trailing slashes, the root `/` stays. */
 export function trimSlash(path: string): string {
   return path.length > 1 ? path.replace(/\/+$/, "") : path
 }
 
-/** Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. */
+/** Whether `path` is `root` or below it. */
 export function isInside(path: string, root: string): boolean {
   const [inner, outer] = [trimSlash(path), trimSlash(root)]
   return inner === outer || inner.startsWith(outer === "/" ? "/" : `${outer}/`)
 }
 
-/** `path` relative to the directory `base` when below it, else unchanged. */
+/** Unchanged when `path` is not below `base`. */
 export function relativeIn(base: string, path: string): string {
   const prefix = base.endsWith("/") ? base : `${base}/`
   return path.startsWith(prefix) ? path.slice(prefix.length) : path
 }
 
-/** `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the folder. */
+/** Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. */
 export function relativeTo(folder: string, path: string): string {
   const from = folder.split("/").filter(Boolean)
   const to = path.split("/").filter(Boolean)

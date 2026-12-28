@@ -1,13 +1,5 @@
-// What the plan graph knows of a node, on the page of its card (../FactoryItemPage): everything the card leaves out in full, the owner's open
-// decisions and the links in both directions.
-// - It changes nothing: a plan is approved, withdrawn and parked in its document
-// - Links are only shown: they belong to the goals of a plan, and a plan's own follow from them (contract wave-links)
-// - A linked wave of another plan is named with that plan
-// - A plan waiting for approval gets no decision row: its document answers it, and the row could only open the plan too
-// - A node is named by `nodeLook`, as on its card; one stuck only behind others links to the blocked nodes that hold it up
-// - A figure nobody knows reads "unknown", never 0 and never left out
-// - The agents of a plan that is not loaded are awaited in their place: showing the details of it, or of a wave in it, loads it
-// Works with ./planGraphModel (facts, links, words of a state) and ../AgentLine.
+// Everything the plan graph knows of one node, for the page of its card.
+// It offers the node's open decisions, links to other nodes and its agents; a plan is approved and parked in its document.
 "use client"
 
 import { useState, type ReactElement, type ReactNode } from "react"
@@ -25,38 +17,31 @@ import {
 import { StateDot } from "./StateDot"
 
 export const KIND_LABELS: Record<WorkKind, string> = { plan: "Plan", wave: "Wave", task: "Task" }
-/** What a node's progress counts; a task has none. */
 const PART_LABELS: Record<WorkKind, string> = { plan: "specifications", wave: "tasks", task: "parts" }
 
-/** A longer list starts with this many rows, the rest is shown on demand. */
 const FIRST_ROW_COUNT = 5
 
 const FOCUS_CLASS = "focus-visible:-outline-offset-1"
-/** Gives the buttons of rows made for a denser list the size of a press target. */
-const ROW_TARGETS_CLASS = "[&_button]:min-h-7 pointer-coarse:[&_button]:min-h-11"
-/** The same for the fields that answer a decision, whose text stays centred in its one line. */
-const ANSWER_FIELDS_CLASS = "[&_textarea]:min-h-7 [&_textarea]:py-1.5 pointer-coarse:[&_textarea]:min-h-11 pointer-coarse:[&_textarea]:py-3"
 const READABLE_TEXT_CLASS = "whitespace-pre-wrap break-words"
 
 interface PlanGraphDetailsProps {
   work: WorkGraph
   node: WorkNode
-  /** What is known of each node beside `work`; a node may be missing. */
   factsById: ReadonlyMap<string, NodeFacts>
   nowMs: number
   onSelect: (id: string) => void
   renderDecisions: (items: readonly DecisionItem[]) => ReactNode
   /** False below a title that names the node already. */
   hasTitle?: boolean
-  /** Stands for the agents while the node's plan is not loaded; null once it is. */
+  /** Stands for the agents while the node's plan is not loaded. */
   unloadedPart?: ReactNode
 }
 
-/** The node's details, most pressing first. */
 export function PlanGraphDetails({
   work, node, factsById, nowMs, onSelect, renderDecisions, hasTitle = true, unloadedPart = null,
 }: PlanGraphDetailsProps): ReactElement {
   const facts = factsById.get(node.id)
+  // A plan's approval is answered in its document: a row here could only open that too
   const decisions = (facts?.decisions ?? []).filter(({ kind }) => kind !== "planApproval")
   const blockers = blockersOf(work, node, factsById)
   const issuesBelow = (facts?.issues ?? []).filter((issue) => issue.node.id !== node.id)
@@ -73,9 +58,7 @@ export function PlanGraphDetails({
       </div>
       {decisions.length > 0 && (
         <Section title="Your decisions">
-          <div className={cn(ROW_TARGETS_CLASS, ANSWER_FIELDS_CLASS)}>
-            {renderDecisions(decisions)}
-          </div>
+          {renderDecisions(decisions)}
         </Section>
       )}
       {issuesBelow.length > 0 && (
@@ -110,7 +93,7 @@ function Section({ title, children }: { title: string; children: ReactNode }) {
   )
 }
 
-/** A list whose first rows show at once and the others on demand; the caller puts what matters first. */
+/** Shows the first rows and the others on demand. */
 function ShortList<Item>({ label, items, keyOf, renderItem }: {
   label: string
   items: readonly Item[]
@@ -135,7 +118,7 @@ function ShortList<Item>({ label, items, keyOf, renderItem }: {
   )
 }
 
-/** Leads to another card; its padding hangs outside the text column, so marks line up with the text around them. */
+// The padding hangs outside the text column, so marks line up with the text around them
 function NodeLink({ node, mark, note = null, onSelect }: {
   node: WorkNode
   mark: ReactNode
@@ -167,7 +150,6 @@ function IssueLink({ issue: { node, kind }, onSelect }: { issue: NodeIssue; onSe
   return <NodeLink node={node} mark={<StateDot tone={tone} />} note={joinedNote(label, reason)} onSelect={onSelect} />
 }
 
-/** How far the node is and which of its parts run now; nothing for a node without parts. */
 function Progress({ node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "node" | "factsById" | "onSelect">) {
   const facts = factsById.get(node.id)
   const runningParts = facts?.runningParts ?? []
@@ -238,7 +220,6 @@ function runTime({ state }: WorkNode, facts: NodeFacts | undefined, nowMs: numbe
   return isBeforeStart ? "not started" : UNKNOWN
 }
 
-/** The node's own agents, each opening its window; nothing without a window host. */
 function Agents({ agents }: { agents: readonly WorkAgent[] }) {
   const openAgentWindow = useAgentWindow()
   if (openAgentWindow === null) return null
@@ -248,18 +229,17 @@ function Agents({ agents }: { agents: readonly WorkAgent[] }) {
   ]
   return groups.filter((group) => group.agents.length > 0).map((group) => (
     <Section key={group.title} title={group.title}>
-      <div className={cn("-mx-1.5 [&_button]:items-center", ROW_TARGETS_CLASS)}>
+      <div className="-mx-1.5">
         <ShortList label={group.title} items={group.agents} keyOf={({ handle }) => handle}
           // Without the tokens, which would leave no room for the name; the agent's page has them
           renderItem={({ handle, role, name, tier, cost }) => (
-            <AgentLine role={role} name={name} tier={tier} tokens={null} cost={cost} onOpen={() => openAgentWindow(handle)} />
+            <AgentLine size="press" role={role} name={name} tier={tier} tokens={null} cost={cost} onOpen={() => openAgentWindow(handle)} />
           )} />
       </div>
     </Section>
   ))
 }
 
-/** What the node waits for and what needs it, each a link to its card. */
 function Links({ work, node, factsById, onSelect }: Pick<PlanGraphDetailsProps, "work" | "node" | "factsById" | "onSelect">) {
   const { waitsFor, neededBy } = relationsOf(work, node.id)
   const directions = [{ title: "Waits for", relations: waitsFor }, { title: "Needed by", relations: neededBy }]
@@ -270,7 +250,6 @@ function Links({ work, node, factsById, onSelect }: Pick<PlanGraphDetailsProps, 
   ))
 }
 
-/** One direction of the node's links, the open ones first. */
 function Relations({ label, relations, factsById, onSelect }: {
   label: string
   relations: GraphRelation[]

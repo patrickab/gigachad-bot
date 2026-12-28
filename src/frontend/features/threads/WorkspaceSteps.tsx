@@ -1,8 +1,5 @@
-// A workspace's way into its target as a chain of steps (./mergeSteps), for desktop and phone: one line per step, opened for more.
-// - A review and its fix open together, as each finding and its fix share a number: pointing at or focusing one fades every other
-// - A finding shows the cheap model's problem and implication, before there are any the first lines of its text. A click adds the
-//   reviewer's full text and the place. All of it is Markdown, numbered as list entries
-// - The merge shows the session list's dot, with an arc as long as its gates are done. A failed one waits for the user: its mark is the button that tries again
+// A workspace's way into its target as a list of steps, one line each, opened for more; a failed merge can be tried again.
+// A review and its fix open together, and pointing at a finding or its fix fades all others.
 "use client"
 
 import { Check, ChevronRight, RotateCcw } from "lucide-react"
@@ -20,17 +17,16 @@ import { useSupervisedWork } from "./useSupervisedWork"
 type FixTask = NonNullable<NonNullable<ThreadWorkspace["full_run"]>["fix_task"]>
 type WorkingSession = NonNullable<ThreadWorkspace["follow_up"]>["waits_for"][number]
 
-/** A finding by its review and its number in it. */
+/** The finding pointed at, by its review and its number in it. */
 interface Pointed { round: number; finding: number }
 
 interface WorkspaceStepsProps {
   threadId: string
   workspace: ThreadWorkspace
-  /** Whether the session's agent works, so a fix it has not reported yet shows as under way. */
   isAgentWorking: boolean
   onRetry: () => void
   isRetrying: boolean
-  /** Opens the task that repairs a failed full run; without it the task is plain text. */
+  /** Without it the fix task is plain text. */
   onOpenFixTask?: (taskId: string) => void
 }
 
@@ -44,15 +40,20 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
   const [toggled, setToggled] = useState<ReadonlySet<string>>(new Set())
   const [pointed, setPointed] = useState<Pointed | null>(null)
   const steps = workspaceSteps(workspace, isAgentWorking)
-  const bodyOf = (step: WorkspaceStep) => step.kind === "review" || step.kind === "fix"
-    ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} />
-    : step.kind === "merge" ? mergeBody(workspace, threadId)
-    : step.kind === "full-run" ? fullRunBody(workspace, onOpenFixTask) : null
+  const bodyOf = (step: WorkspaceStep): ReactNode => {
+    switch (step.kind) {
+      case "review": return step.round.findings.length > 0 ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
+      case "fix": return step.round.fix ? <RoundBody step={step} pointed={pointed} onPoint={setPointed} /> : null
+      case "next-review": return null
+      case "merge": return mergeBody(workspace, threadId)
+      case "full-run": return fullRunBody(workspace, onOpenFixTask)
+    }
+  }
   return (
     <ol aria-label="Steps" className="text-xs text-ink-muted">
       {steps.map((step, index) => {
         const group = "round" in step ? `round-${step.round.number}` : step.key
-        const body = hasRoundBody(step) ? bodyOf(step) : null
+        const body = bodyOf(step)
         // What failed is why the user looks: it starts open, everything else closed
         const isOpen = body !== null && (step.state === "failed") !== toggled.has(group)
         const toggle = () => setToggled((current) => {
@@ -85,13 +86,7 @@ export function WorkspaceSteps({ threadId, workspace, isAgentWorking, onRetry, i
   )
 }
 
-/** Whether a review or fix has more to show than its line; other steps tell by their body. */
-function hasRoundBody(step: WorkspaceStep): boolean {
-  if (step.kind === "review") return step.round.findings.length > 0
-  return step.kind !== "fix" || step.round.fix !== null && step.round.fix !== undefined
-}
-
-/** The dot the session list shows for this session while it merges, from the same mark. */
+/** The dot the session list shows for this session while it merges, with the share of its gates done. */
 function MergeDot({ threadId, progress }: { threadId: string; progress: ThreadWorkspace["gate_progress"] }) {
   const { rows } = useSessionRows()
   const row = rows.find(({ key }) => key === threadId)
@@ -131,7 +126,6 @@ interface RoundBodyProps {
   onPoint: (pointed: Pointed | null) => void
 }
 
-/** A review's findings or their fixes: the summary, then the entries by severity. */
 function RoundBody({ step: { kind, round }, pointed, onPoint }: RoundBodyProps) {
   const summary = kind === "review" ? round.summary : round.fix?.summary
   const numbered = round.findings.map((finding, index) => ({ finding, number: index + 1 }))
@@ -200,13 +194,12 @@ function Outcome({ round, number }: { round: ReviewRound; number: number }) {
   return <div tabIndex={0} className="rounded"><Text content={listItem(number, [outcome.is_fixed ? outcome.note : `**Rejected:** ${outcome.note}`])} /></div>
 }
 
-/** Entry `number` of a Markdown list with `blocks` as its paragraphs, empty ones left out. */
+/** Entry `number` of a Markdown list, with the non-empty `blocks` as its paragraphs. */
 function listItem(number: number, blocks: string[]): string {
   const marker = `${number}. `
   return marker + blocks.filter(Boolean).join("\n\n").replace(/\n(?=[^\n])/g, `\n${" ".repeat(marker.length)}`)
 }
 
-/** Markdown at the popover's size; long names and paths wrap, as it is narrow. */
 function Text({ content }: { content: string }) {
   return <div className="break-words [&_code]:!whitespace-normal [&_code]:break-words"><LaTeXMarkdown content={content} compact style={TEXT_STYLE} /></div>
 }

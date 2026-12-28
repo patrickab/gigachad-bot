@@ -23,7 +23,7 @@ from backend.identity import host_access_only
 from backend.routes.deps import Secrets, get_document_store, get_file_roots, get_thread_imports, get_thread_owners, saved_plot
 import config
 from lib.assistant import plot_image
-from lib.foundation import git
+from lib.foundation import git, git_worktree
 from lib.host_files.file_roots import FileRoots
 from lib.host_files.file_walk import walk_files
 from lib.model_access import genai_host
@@ -44,8 +44,11 @@ http_router = APIRouter(dependencies=[host_access_only("pi")])
 
 
 class RepositoryOut(BaseModel):
+    """A checkout and the folder that holds its worktrees, which need not exist."""
+
     name: str
     path: str
+    worktrees_path: str
 
 
 class FileMatch(BaseModel):
@@ -129,7 +132,14 @@ async def get_repositories(
     for thread in threads:
         last_used[thread.cwd] = max(last_used.get(thread.cwd, ""), thread.updated_at)
     repositories.sort(key=lambda repository: last_used.get(repository.path, ""), reverse=True)
-    return [RepositoryOut(name=repository.name, path=repository.path) for repository in repositories]
+    return [
+        RepositoryOut(
+            name=repository.name,
+            path=repository.path,
+            worktrees_path=str(git_worktree.factory_worktrees_folder(Path(repository.path))),
+        )
+        for repository in repositories
+    ]
 
 
 def _allowed_cwd(cwd: str, roots: FileRoots) -> str:

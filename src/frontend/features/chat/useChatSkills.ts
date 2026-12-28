@@ -1,5 +1,4 @@
-// The plain chat's own skills as the composer's `$<name>` suggestions. The backend runs a call when its message is sent
-// (`lib.assistant.chat_skills`); the user's skill library belongs to agent sessions and is not offered here.
+// The plain chat's own skills as the composer's `$<name>` suggestions, not the skill library of agent sessions.
 import { useMemo } from "react"
 import { Sparkles } from "lucide-react"
 import type { CompleteDraft } from "@/features/conversation/composer/CompletionMenu"
@@ -8,7 +7,7 @@ import { fetchChatSkills } from "@/lib/client"
 
 const loadSkills = () => fetchChatSkills()
 
-/** What `$` offers in a chat's composer, and the names it highlights. Nothing until the skills are read, or when that fails. */
+/** Nothing until the skills are read, or when that fails. */
 export function useChatSkills(): { complete: CompleteDraft; commandNames: readonly string[] } {
   const skills = useLoaded("chat-skills", loadSkills).value
   return useMemo(() => {

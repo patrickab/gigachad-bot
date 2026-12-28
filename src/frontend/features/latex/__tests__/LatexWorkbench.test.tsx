@@ -177,6 +177,15 @@ describe("LatexWorkbench", () => {
     expect(screen.getByTestId("workbench")).toBeInTheDocument()
   })
 
+  it("says why the slide templates of the root could not be read", async () => {
+    api.loadTexProject.mockResolvedValue({ folder: FOLDER, root: ROOT, candidates: [] })
+    api.buildLatex.mockResolvedValue(built)
+    api.loadLatexTemplates.mockRejectedValueOnce(new Error("Theme unreadable"))
+    render(workbenchOf(ROOT))
+
+    expect(await screen.findByRole("alert")).toHaveTextContent("Theme unreadable")
+  })
+
   // Keys, focus, filtering mechanics and Escape belong to CommandPicker's tests, these prove AddSlide's wiring
   it("inserts the picked slide's text into Neovim and closes", async () => {
     await openSlideList()

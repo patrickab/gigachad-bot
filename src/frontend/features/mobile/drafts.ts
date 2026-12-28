@@ -1,8 +1,5 @@
-// The phone composers' drafts, one per conversation: what is typed, the files attached and the message on its way.
-// - Lives outside the screens: switching the kind of a new session or leaving a screen keeps text and files, a send that
-//   ends after its screen was left still settles its draft, and one draft is never sent twice at once
-// - The text, that of a message on its way included, is kept on the device: phones drop pages in the background. Files are
-//   kept until the page is dropped
+// The drafts of the phone's composers, one per conversation, which outlive their screens: what is typed, the attached files
+// and the message on its way. Text and model survive a dropped page, files do not.
 "use client"
 
 import { useCallback, useSyncExternalStore } from "react"
@@ -20,9 +17,13 @@ export interface Draft extends DraftMessage {
   outgoing: DraftMessage | null
   /** Why the last message was not sent. */
   error: string | null
+  /** The model picked for the message before its conversation was opened; a sent message uses it up. */
+  model: string | null
+  isSentOnOpen: boolean
 }
 
 const STORAGE_PREFIX = "mobile-draft:"
+const MODEL_STORAGE_PREFIX = "mobile-draft-model:"
 const NOTHING: DraftMessage = { text: "", files: [] }
 
 const drafts = new Map<string, Draft>()
@@ -33,7 +34,14 @@ const joined = (...texts: string[]): string => texts.filter(Boolean).join("\n\n"
 export function readDraft(key: string): Draft {
   const held = drafts.get(key)
   if (held) return held
-  const draft: Draft = { ...NOTHING, text: readStorageOrMemory(STORAGE_PREFIX + key) ?? "", outgoing: null, error: null }
+  const draft: Draft = {
+    ...NOTHING,
+    text: readStorageOrMemory(STORAGE_PREFIX + key) ?? "",
+    outgoing: null,
+    error: null,
+    model: readStorageOrMemory(MODEL_STORAGE_PREFIX + key),
+    isSentOnOpen: false,
+  }
   drafts.set(key, draft)
   return draft
 }
@@ -42,10 +50,10 @@ export function updateDraft(key: string, change: Partial<Draft>) {
   const draft = { ...readDraft(key), ...change }
   drafts.set(key, draft)
   writeStorageOrMemory(STORAGE_PREFIX + key, joined(draft.outgoing?.text ?? "", draft.text) || null)
+  writeStorageOrMemory(MODEL_STORAGE_PREFIX + key, draft.model)
   listeners.get(key)?.forEach((listener) => listener())
 }
 
-/** Join `added` to the draft, in front of it or after it. */
 export function addToDraft(key: string, added: DraftMessage, place: "front" | "end") {
   const { text, files } = readDraft(key)
   updateDraft(key, place === "front"
@@ -71,7 +79,7 @@ export async function submitDraft(key: string, send: (message: DraftMessage) => 
   updateDraft(key, { ...NOTHING, outgoing, error: null })
   try {
     await send(outgoing)
-    updateDraft(key, { outgoing: null })
+    updateDraft(key, { outgoing: null, model: null })
   } catch (reason) {
     // Nothing went out: no view will paint what these wait for
     cancelInteraction("send")
@@ -89,8 +97,8 @@ function subscribe(key: string, listener: () => void) {
     if (held.size > 0) return
     listeners.delete(key)
     const draft = drafts.get(key)
-    // Text alone is read from the device again
-    if (draft && !draft.outgoing && !draft.error && draft.files.length === 0) drafts.delete(key)
+    // Text and model are read from the device again
+    if (draft && !draft.outgoing && !draft.error && !draft.isSentOnOpen && draft.files.length === 0) drafts.delete(key)
   }
 }
 

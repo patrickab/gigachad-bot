@@ -162,8 +162,12 @@ async def test_a_genai_host_that_does_not_answer_is_logged_with_the_call_and_the
 
 
 def test_repositories_are_listed(monkeypatch, repositories):
-    names = [repo["name"] for repo in _client().get("/api/pi/repos").json()]
-    assert names == ["app", "notes", "tool", "code/proj"]
+    listed = _client().get("/api/pi/repos").json()
+    assert [repo["name"] for repo in listed] == ["app", "notes", "tool", "code/proj"]
+    home = repositories.parent
+    assert (listed[0]["worktrees_path"], listed[3]["worktrees_path"]) == (
+        str(home / "git" / "worktrees" / "app"), str(home / "code" / "worktrees" / "proj"),
+    )
 
 
 def test_worktrees_are_not_listed_as_repositories(monkeypatch, repositories):

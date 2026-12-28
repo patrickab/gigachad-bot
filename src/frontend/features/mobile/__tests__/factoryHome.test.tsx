@@ -1,5 +1,3 @@
-// The phone's factory page with the factory calls stubbed: it reads the default task window, and the whole history only
-// once the user asks for more finished tasks than the window holds.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { expect, it, vi } from "vitest"
 import { factoryTask } from "@/features/factory/__tests__/factoryTask"

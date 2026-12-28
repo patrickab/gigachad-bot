@@ -1,3 +1,4 @@
+// Renames, archives and deletes projects of the sidebar.
 "use client"
 
 import { useProject } from "@/contexts/ProjectContext"
@@ -6,12 +7,12 @@ import { useAsyncAction } from "@/hooks/useAsyncAction"
 import type { ProjectListItem } from "@/lib/domain/projects"
 import { useBranchActions } from "./BranchContext"
 
-/** Rename, archive and delete of sidebar projects. `renameProjectTo` rejects with the reason, e.g. a taken name. */
 export function useProjectActions(onProjectRenamed?: (oldSlug: string, newSlug: string) => void) {
   const { deleteProject, setProjectArchived, renameProject } = useProject()
   const { refreshAll } = useBranchActions()
   const { schedule } = useUndoDelete()
   const { run: archive, pending: archivePending, error: archiveError } = useAsyncAction(setProjectArchived, "Could not update project archive")
+  /** Rejects with the reason, e.g. a taken name. */
   const renameProjectTo = async (target: ProjectListItem, name: string) => {
     const slug = await renameProject(target.slug, name)
     if (slug !== target.slug) {

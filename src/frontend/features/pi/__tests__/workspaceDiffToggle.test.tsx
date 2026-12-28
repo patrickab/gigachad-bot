@@ -23,7 +23,7 @@ function Session({ threadId, tabs }: { threadId: string; tabs: string[] }) {
   const shown = { plan: usePanelTabShown("plan"), notes: usePanelTabShown("notes"), diff: usePanelTabShown("workspace-diff") }
   return <>
     {controls}{panel}<FilePanelToggle />
-    {tabs.map((id, order) => <PinnedPanel key={id} id={id} label={id} icon={FileText} order={order}>{id}</PinnedPanel>)}
+    {tabs.map((id, order) => <PinnedPanel key={id} id={id} label={id} icon={FileText} place={(["browser", "preview"] as const)[order]}>{id}</PinnedPanel>)}
     <output>{Object.entries(shown).filter(([, isShown]) => isShown).map(([id]) => id).join() || "none"}</output>
   </>
 }

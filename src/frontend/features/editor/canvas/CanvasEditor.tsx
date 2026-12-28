@@ -1,6 +1,4 @@
-// The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or bound to a collaboration.
-// - Camera state is local; every document edit goes through `onChange`
-// - `CollaborativeCanvasEditor` binds it to a canvas's sync and is the one place that tells when edits are not stored
+// The infinite pan/zoom canvas of ink, frames, attachments and text notes, plain or synced live with the server.
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, type ComponentProps, type RefObject } from "react"
@@ -45,17 +43,13 @@ export interface CanvasEditorProps {
   doc: CanvasDocument
   onChange: (doc: CanvasDocument) => void
   slug?: string
-  // Path of the `.canvas` file being edited — kept out of the "open canvas" picker so a
-  // canvas can't embed itself.
+  /** The `.canvas` file being edited, which cannot be embedded in itself. */
   docPath?: string
-  // Nesting depth, set only by canvas windows on themselves. Past a limit a canvas window
-  // stops opening its file, so a cycle (A embeds B, B embeds A) can't recurse forever.
+  /** How many canvas windows surround this canvas. */
   depth?: number
-  // Effective zoom of the canvas embedding this one (1 at the top level). The
-  // embedded view magnifies with it, so zooming the host scales the nested
-  // content along with its frame instead of revealing more or less of it.
+  /** Zoom of the canvas around this one, which this one's content is magnified by. */
   hostScale?: number
-  // A share link's visitor has no login: nothing on his canvas may open the owner's change feed.
+  /** A share link's visitor has no login: nothing on his canvas may open the owner's change feed. */
   isGuest?: boolean
 }
 
@@ -64,19 +58,18 @@ const INK_LAYER_STYLE = {
   transformOrigin: `${INK_MARGIN}px ${INK_MARGIN}px`,
 }
 
-/** Whether a key press on `target` belongs to the canvas `root`: the innermost canvas around it, or the outermost one when no canvas holds it. */
+/** A key press belongs to the innermost canvas around `target`, outside every canvas to the outermost one. */
 function isKeyTargetOfCanvas(target: EventTarget | null, root: HTMLElement | null, isOutermost: boolean): boolean {
   const innermostCanvas = target instanceof Element ? target.closest("[data-canvas-editor]") : null
   return innermostCanvas ? innermostCanvas === root : isOutermost
 }
 
-/** Whether an image pasted at `target` belongs to the outermost canvas `root` in the key scope `scope`: pasted anywhere inside it, or in its scope outside every canvas. */
+/** For the outermost canvas `root`: an image pasted anywhere inside it, or in its key scope outside every canvas. */
 function isPasteTargetOfCanvas(target: EventTarget | null, root: HTMLElement | null, scope: RefObject<HTMLElement | null> | null): boolean {
   if (keyScopeOf(target) !== (scope?.current ?? null)) return false
   return !(target instanceof Element) || (root?.contains(target) ?? false) || !target.closest("[data-canvas-editor]")
 }
 
-/** Infinite pan/zoom canvas of ink, frames, attachments and text notes. Camera state is local, every document edit goes through `onChange`. */
 export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScale = 1, isGuest = false }: CanvasEditorProps) {
   const rootRef = useRef<HTMLDivElement>(null)
   const containerRef = useRef<HTMLDivElement>(null)
@@ -84,8 +77,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const keyScope = useKeyScope()
   const isOwnKeyTarget = useCallback((target: EventTarget | null) => isKeyTargetOfCanvas(target, rootRef.current, depth === 0), [depth])
   const isPasteTarget = useCallback((target: EventTarget | null) => isPasteTargetOfCanvas(target, rootRef.current, keyScope), [keyScope])
-  // gates the window/document key listeners below to the frontmost tab
-  const active = useTabActive()
+  const isTabActive = useTabActive()
   useEffect(() => {
     // Without a key the mark would count for whatever file is being opened
     if (docPath) interactionPainted("open_file", "shown", { key: docPath })
@@ -97,12 +89,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const selection = useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag })
   const { clear: clearSelection, select } = selection
   const { failure, beginAction, dismiss: dismissFailure } = useCanvasFailures()
-  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, active, isPasteTarget, beginAction })
+  const insert = useCanvasInsert({ liveRef, commit, pointAtCenter, slug, depth, isTabActive, isPasteTarget, beginAction })
   const attachments = useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction })
   const shownName = useDisplayName()
   const captureScreenshot = useCanvasScreenshot({ liveRef, containerRef, screenToCanvas, beginAction })
 
-  // Selections hold stroke ids, but a restore can still resurrect or drop strokes under the highlight — both directions drop it.
+  // A restore can drop or bring back strokes under the highlight
   const undo = useCallback(() => { if (undoHistory()) clearSelection() }, [undoHistory, clearSelection])
   const redo = useCallback(() => { if (redoHistory()) clearSelection() }, [redoHistory, clearSelection])
 
@@ -111,7 +103,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   const rubberBand = useRubberBand(screenToCanvas)
   const { tool, band, cancelBand } = rubberBand
   const { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown } = useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, applyChange, endGesture, penColor, pointAtCenter, isOwnTarget: isOwnKeyTarget })
-  const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ active, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
+  const { spaceDown, pointerIsPen, containerHandlers } = useCanvasPointer({ isTabActive, screenToCanvas, pointerPointRef, rubberBand, clearSelection, startPan, movePan, endPan })
 
   const onBandFinished = useCallback((finished: Band, end: [number, number]) => {
     if (finished.tool === "select") select(finished.points)
@@ -122,8 +114,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     ink, rubberBand, spaceDown, clearSelection, onBandFinished,
   })
 
-  // --- Keyboard: undo/redo, and Escape to cancel a band or drop the stroke selection ---
-  useUndoRedoKeys(undo, redo, active, isOwnKeyTarget)
+  useUndoRedoKeys(undo, redo, isTabActive, isOwnKeyTarget)
 
   useEscapeLayer(() => {
     cancelBand()
@@ -131,7 +122,6 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
     clearInkTool()
   }, tool !== "draw" || selection.selectedIds.size > 0 || !!inkTool)
 
-  // A canvas window's body. Passed down rather than imported by the window, so editor and window stay out of an import cycle.
   const { patchAttachment } = attachments
   const renderNestedCanvas = useCallback((att: NestedCanvasAttachment, name: string, hostScale: number) => (
     <NestedCanvas attachment={att} name={name} slug={slug} depth={depth} hostScale={hostScale} isGuest={isGuest} onChange={(d) => patchAttachment(att.id, { canvas: d })} />
@@ -182,7 +172,6 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
         hostScale={hostScale}
       />
 
-      {/* Canvas area */}
       <div
         ref={containerRef}
         tabIndex={0}
@@ -192,15 +181,11 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
         {...containerHandlers}
         onContextMenu={(e) => e.preventDefault()}
       >
-        {/* The surface of a top-level canvas: fine grain and a soft light, nested canvases lie on their window */}
         {depth === 0 && <div className="canvas-surface absolute inset-0 pointer-events-none" aria-hidden />}
         <CanvasDotGrid camera={liveCamera} active={isPanning || isDrawing} />
 
-        {/* Transformed canvas layer — frames + strokes share this space so strokes
-            always render over frame content and both export identically.
-            - The box around it stays in place while the camera moves the svg, so a press lands on it everywhere
-            - The svg reaches `INK_MARGIN` beyond the view for the camera to move into, and must clip: around gesture
-              listeners the browser keeps an area per unclipped stroke, some thousand of them take seconds per frame */}
+        {/* The box stays in place while the camera moves the svg, so a press lands on it everywhere.
+            The svg must clip: unclipped strokes under gesture listeners make frames take seconds. */}
         <div className="absolute inset-0" style={{ touchAction: "none" }} {...svgHandlers}>
           <svg ref={inkLayerRef} className="absolute overflow-hidden" style={INK_LAYER_STYLE}>
             <g transform={`translate(${INK_MARGIN + offset.x},${INK_MARGIN + offset.y}) scale(${scale})`}>
@@ -215,9 +200,7 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
                   onAspect={(r) => attachments.setAspect(f.id, r)}
                 />
               ))}
-              {/* Committed strokes (selected ones are hidden while a drag preview draws them) */}
               <CanvasStrokeLayer strokes={doc.strokes} hidden={selection.preview && selection.selectedIds} />
-              {/* In-progress stroke: d is set imperatively by the ink surface */}
               <path ref={livePathRef} fill={inkColor(inkStrokeColor)} className={highlighting ? "ink-highlight" : undefined} />
 
               {selection.lasso && selection.bounds && (
@@ -236,14 +219,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           </svg>
         </div>
 
-        {/* Everything placed over the ink, moved by the camera as one layer; only what lies on it takes the pointer */}
         <div ref={windowLayerRef} className="pointer-events-none absolute inset-0 origin-top-left">
           {selection.bounds && (
             <CanvasSelectionActions bounds={selection.bounds} scale={scale} offset={offset} onCopy={selection.copySelected} onDelete={selection.deleteSelected} />
           )}
 
-          {/* Attachments: live, scrollable, positioned HTML over the SVG, never baked into export.
-              Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses. */}
+          {/* Their own scope keeps nested canvases, diagrams and PDFs out of the top bar this canvas uses */}
           <TopBarSlotProvider>
             {doc.attachments.map((att) => (
               <CanvasAttachmentWindow
@@ -269,11 +250,8 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
             ))}
           </TopBarSlotProvider>
 
-          {/* Screenshot selection belongs above live attachments so it remains visible while dragging over a PDF. */}
           {band?.tool === "screenshot" && <CanvasScreenshotBox from={band.points[0]!} to={band.points[band.points.length - 1]!} scale={scale} offset={offset} />}
 
-          {/* Text notes render their Markdown until clicked, then expose the source textarea.
-              They remain rasterized as source text in canvas exports. */}
           {doc.texts.map((t) => (
             <CanvasTextNote
               key={t.id}
@@ -291,7 +269,6 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
           ))}
         </div>
 
-        {/* Only its button takes the pointer, and it steps aside while the pen is down */}
         {failure && !isToldAtItsPlace && (
           <CanvasFailureLine
             failure={failure}
@@ -304,16 +281,12 @@ export function CanvasEditor({ doc, onChange, slug, docPath, depth = 0, hostScal
   )
 }
 
-const MAX_NEST_DEPTH = 2 // canvas windows stop opening files here, so A→B→A can't recurse
+const MAX_NEST_DEPTH = 2
 
-// Stable fallback for a nested canvas saved without contents, a fresh object per
-// render would reset the nested editor's identity on every parent re-render.
+// One object, as a fresh one per render would reset the nested editor
 const EMPTY_NESTED = emptyCanvasDoc()
 
-/**
- * Body of a canvas window on a canvas at `depth`: inline contents edit through `onChange`, a canvas file opens its own collaboration.
- * Past MAX_NEST_DEPTH a window stops opening its file, so a cycle (A embeds B, B embeds A) can't recurse forever.
- */
+/** Body of a canvas window. Canvas files stop opening past `MAX_NEST_DEPTH`, so two that embed each other can't recurse forever. */
 function NestedCanvas({ attachment, name, slug, depth, hostScale, isGuest, onChange }: {
   attachment: NestedCanvasAttachment
   name: string
@@ -344,7 +317,7 @@ type CollaborativeCanvasEditorProps = Omit<CanvasEditorProps, "doc" | "onChange"
   loadStateSize?: ComponentProps<typeof LoadFailure>["size"]
 }
 
-/** A canvas from its collaboration, with a line and Retry while edits are not stored: full screen, a file-backed window or a shared canvas. */
+/** A canvas synced with the server, with a warning and Retry while edits are not stored. */
 export function CollaborativeCanvasEditor({ endpoint, className, loadFailureMessage = "Failed to load this canvas.", loadStateSize = "fill", ...props }: CollaborativeCanvasEditorProps) {
   const { document, replace, status, retry } = useCollaborativeCanvas(endpoint)
   const hasFailedToLoad = !document && status === "error"

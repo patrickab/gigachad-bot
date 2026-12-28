@@ -1,7 +1,4 @@
-// The changed files of a diff as a tree with status, line counts and note counts, and their totals.
-// - Building the tree costs time per changed file, so it is memoized: callers keep `files`, `onSelect` and `notesByPath`
-//   stable across renders, else every arriving patch renders it again
-// - Used by DiffSurface, drawn by the shared FileTree
+// The changed files of a diff as a tree with status, line and comment counts, and their totals.
 import { memo, useEffect, useRef, useState } from "react"
 import { MessageSquare, Search, X } from "lucide-react"
 import { FileTree, type FileTreeItem } from "@/components/ui/file-tree/FileTree"
@@ -19,10 +16,8 @@ const STATUS_BADGE: Record<DiffStatus, string> = { modified: "M", added: "A", de
 
 const STATUS_TONE: Partial<Record<DiffStatus, string>> = { added: "text-diff-added", untracked: "text-diff-added", deleted: "text-diff-removed", conflict: "text-diff-removed" }
 
-/** From this many files on, the tree has a filter. */
 const FILTER_MIN_FILES = 8
 
-/** Counts arrive with the file list, null for files without a text diff. */
 function fileCounts(file: ChangedFile): LineCounts | null {
   return file.added === null || file.removed === null ? null : { added: file.added, removed: file.removed }
 }
@@ -34,7 +29,6 @@ export function LineCountLabel({ counts }: { counts: LineCounts }) {
   </>
 }
 
-/** Nest changed files under their directories, folder ids are `dir:<path>`. */
 function buildTree(files: ChangedFile[], activePath: string | null, select: (path: string) => void, notesByPath: Map<string, ReviewNote[]>): FileTreeItem<string>[] {
   const roots: FileTreeItem<string>[] = []
   for (const file of files) {
@@ -63,7 +57,7 @@ function buildTree(files: ChangedFile[], activePath: string | null, select: (pat
   return compactFolders(roots)
 }
 
-/** Merge chains of folders holding only one folder into a single `a/b/c` row, the row keeps the deepest id. */
+/** Merges chains of single folders into one `a/b/c` row, which keeps the deepest id. */
 function compactFolders(items: FileTreeItem<string>[]): FileTreeItem<string>[] {
   return items.map((item) => {
     let folder = item
@@ -79,14 +73,14 @@ function folderIds(files: ChangedFile[]): string[] {
   return files.flatMap((file) => file.path.split("/").slice(0, -1).map((_, depth, parts) => `dir:${parts.slice(0, depth + 1).join("/")}`))
 }
 
-/** Memoized: renders again only when a prop changes, so arriving patches skip the tree. */
+// Memoized, the tree is costly to build: keep `files`, `onSelect` and `notesByPath` stable, else every arriving patch
+// renders it again
 export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSelect, root, notesByPath, hidesLabel }: {
   files: ChangedFile[]; activePath: string | null; onSelect: (path: string) => void; root: string; notesByPath: Map<string, ReviewNote[]>; hidesLabel?: boolean
 }) {
   const controller = useFileTree({ defaultExpanded: folderIds(files) })
   const [filter, setFilter] = useState("")
   const tree = useRef<HTMLDivElement>(null)
-  // The list follows the reader through the diff
   useEffect(() => {
     tree.current?.querySelector('[aria-current="page"]')?.scrollIntoView?.({ block: "nearest" })
   }, [activePath])
@@ -112,7 +106,6 @@ export const ChangedFiles = memo(function ChangedFiles({ files, activePath, onSe
   </>
 })
 
-/** Pull-request style totals: changed files, added and removed lines, and a bar of their shares. */
 export function ChangeSummary({ files }: { files: ChangedFile[] }) {
   const totals = files.reduce((sum, file) => ({ added: sum.added + (file.added ?? 0), removed: sum.removed + (file.removed ?? 0) }), { added: 0, removed: 0 })
   const lines = totals.added + totals.removed

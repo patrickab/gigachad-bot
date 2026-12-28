@@ -1,9 +1,5 @@
-// Loads one canvas for the phone's read-only viewer and keeps it current while shown.
-// - A key starting with `/` is a disk canvas: read once as text and parsed, no live updates
-// - Any other key is a stored canvas: the snapshot, then the gapless mutation stream after its revision; the stream's
-//   connection state reaches the screen header through the data layer's aggregate state. A stream that asks for a resync
-//   is replaced: snapshot again, then a new stream from its revision
-// - Read-only: never sends mutations, so the desktop's collaboration overlay (pending, in-flight) is not needed here
+// Loads one canvas for the phone's read-only viewer. A stored canvas is kept current while shown; a disk canvas, whose key
+// starts with `/`, is read once.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -21,7 +17,7 @@ export function isDiskCanvas(canvasKey: string): boolean {
   return canvasKey.startsWith("/")
 }
 
-/** Canvas `canvasKey` as stored now, null until loaded; mount it once per key. */
+/** The document is null until loaded; mount once per key. */
 export function useCanvasDocument(canvasKey: string): CanvasLoad {
   const [document, setDocument] = useState<CanvasDocument | null>(null)
   const [error, setError] = useState<string | null>(null)

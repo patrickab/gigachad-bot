@@ -1,6 +1,3 @@
-// Tests of `useSessionWaves`: the waves.list answer it exposes, the early display from `localStorage` and the bounds of
-// that store, one read and one stored entry for several hooks, the brainstorm. The factory API and the
-// change notices are stubbed; each call answers a new object, as a parsed response does.
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, render, waitFor } from "@testing-library/react"
@@ -40,7 +37,6 @@ const LIST: FactoryWaveListParts = { waveRows: [wave], activeAgents: [activeAgen
 /** What the hook shows of `LIST`. */
 const SHOWN = { waves: [wave], activeAgents: [activeAgent], cost: 1.25, brainstorm: null }
 
-/** Renders the hook for session `sessionId`, its latest result in `latest.current`. */
 function renderHook(sessionId = "me"): { current: SessionFactory | null } {
   const latest: { current: SessionFactory | null } = { current: null }
   function Probe() {

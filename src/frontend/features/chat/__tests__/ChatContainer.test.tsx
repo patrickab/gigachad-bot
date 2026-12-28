@@ -120,7 +120,6 @@ describe("ChatContainer column", () => {
     }
   })
 
-  /** Elements scrolled into view while `run` runs. */
   function scrolledDuring(run: () => void): Element[] {
     const scrolled: Element[] = []
     Element.prototype.scrollIntoView = function (this: Element) { scrolled.push(this) }

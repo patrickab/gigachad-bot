@@ -1,4 +1,4 @@
-// The Factory view of a phone thread: the waves its agent started as their supervisor, and the agents at work for it.
+// The Factory view of a phone thread: the waves its agent supervises and the agents at work for it.
 "use client"
 
 import { StatusDot } from "@/components/ui/StatusDot"

@@ -1,8 +1,7 @@
 /* Ported from kahme247/ompweb app/globals.css (MIT, Copyright (c) 2026 agegr).
 
-   Pi tool call rows and the folded "Process details" group, on gigachad tokens (light and dark follow the theme).
-   - Every selector is `pi-` prefixed so nothing collides with app CSS
-   - Monochrome chrome: only status, diff lines, code and terminal output carry hue */
+   Tool call rows and the folded "Process details" group. Selectors are `pi-` prefixed so nothing collides with app CSS.
+   Monochrome chrome: only status, diff lines, code and terminal output carry hue. */
 
 /* `pi-tool-call-standalone`: a command and its output shown outside a tool row, e.g. a finding's evidence */
 .pi-process-details,
@@ -15,7 +14,6 @@
   --pi-fast: 150ms ease-out;
 }
 
-/* Folded "Process details" toggle: quiet when collapsed, chevron flips when expanded */
 .pi-process-details {
   margin-bottom: 4px;
 }
@@ -67,7 +65,6 @@
   margin-top: 3px;
 }
 
-/* Terminal-like operation timeline: one quiet row per tool call */
 .pi-activity-row {
   min-width: 0;
   margin: 0;
@@ -213,7 +210,6 @@
   outline-offset: 2px;
   border-radius: 3px;
 }
-/* A running call: light sweeps across its name. A call that ends in view draws its check. */
 .pi-activity-row[data-status="running"] .pi-activity-row-tool {
   background: linear-gradient(90deg, var(--ink-muted) 35%, var(--ink) 50%, var(--ink-muted) 65%) 0 0 / 250% 100%;
   background-clip: text;
@@ -224,7 +220,6 @@
   stroke-dasharray: 24;
   animation: pi-activity-row-check-draw 280ms ease-out backwards;
 }
-/* A count that changed while in view rolls in from below */
 .pi-count-roll {
   display: inline-block;
   animation: pi-count-roll 180ms ease-out backwards;
@@ -251,7 +246,6 @@
   .pi-activity-row-chevron { transition: none; }
 }
 
-/* Expanded tool call: its input, then its output, the changed or the written file */
 .pi-tool-call-details {
   width: min(calc(100% - 21px), 780px);
   margin: 3px 0 8px 21px;
@@ -286,7 +280,6 @@
   text-overflow: ellipsis;
   white-space: nowrap;
 }
-/* A shell command, whole and wrapped, on the same sheet as its output */
 .pi-shell-command {
   display: flex;
   gap: 8px;
@@ -344,7 +337,6 @@
   white-space: pre-wrap;
   overflow-wrap: anywhere;
 }
-/* A script input (codemode): the code block sits flush in the panel, in place of the `$` bar */
 .pi-tool-call-code {
   max-height: 360px;
   overflow: auto;
@@ -355,7 +347,6 @@
   border-radius: 0;
   box-shadow: none;
 }
-/* The calls a tool made while it ran, one quiet line each, below its output */
 .pi-tool-call-nested {
   padding: 6px 8px;
   border-top: 1px solid var(--divider);
@@ -439,7 +430,7 @@
   background: var(--hover-overlay);
   color: var(--ink);
 }
-/* Colours of terminal output (`terminalText.ts`), the code's own hues for what is no status */
+/* Terminal output takes the code's hues for what is no status */
 .pi-activity-row [data-tone="red"] { color: var(--diff-removed); }
 .pi-activity-row [data-tone="green"] { color: var(--diff-added); }
 .pi-activity-row [data-tone="yellow"] { color: var(--warning); }
@@ -481,7 +472,6 @@
   font-weight: 500;
 }
 
-/* Code with line numbers: a file's text or a file change, tinted by line */
 .pi-code {
   padding: 6px 0;
   font-family: var(--pi-mono);

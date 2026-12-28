@@ -1,4 +1,3 @@
-// The surface's own state (what is open, the ended switch) against new `work` objects, as every re-read of the factory brings one.
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
 import type { DiagramDetail } from "@/components/diagram/useDiagramDetail"

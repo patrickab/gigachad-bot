@@ -1,12 +1,10 @@
-// The thread's open secret requests against a fake backend: read from the route, re-read on frames and cursorless
-// subscribes, answered and declined with the contract's bodies.
 import { act, renderHook } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { dropRestingThreads } from "@/lib/client"
 import type { OpenSecretRequest, ThreadSummary } from "@/lib/domain/threads"
 import { useThreadSecrets } from "../useThreadSecrets"
 
-/** The backend's end of the page's socket: the real `threadSocket` talks to it. */
+/** The backend's end of the page's socket. */
 class FakeSocket {
   static OPEN = 1
   static instances: FakeSocket[] = []
@@ -28,7 +26,6 @@ class FakeSocket {
 
   close() {}
 
-  /** The connection breaks under the client. */
   drop() {
     act(() => this.onclose?.({ reason: "" }))
   }
@@ -57,7 +54,6 @@ function secretRequest(requestId: string): OpenSecretRequest {
   return { requestId, name: `NAME_${requestId}`, purpose: "deploy", createdAt: at }
 }
 
-/** The backend's open requests per thread, the secret reads and the posted answers. */
 let openRequests: OpenSecretRequest[] = []
 let secretReads = 0
 const posted: { path: string; body: unknown }[] = []

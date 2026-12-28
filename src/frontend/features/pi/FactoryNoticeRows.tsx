@@ -1,10 +1,5 @@
-// The factory's notices that woke a thread (`contextInjected` items of its tool server, read by `lib/domain/factoryNotices.ts`).
-// - Closed: one line, however many notices came in a row. Open: each notice with its facts, its reason and its text as Markdown
-// - Several notices open to one line each, so a long question does not bury the others
-// - A notice being read stays open when the next one joins its row: one and several share the outer `Disclosure`
-// - A merged wave's summary is for the user: it stands below the row, open or closed, and never inside it
-// Used by `ThreadTranscript` (neighbouring items as one row, `WaveSummary` in a collapsed turn), the phone's transcript
-// (`FactoryNoticeBody`, `WaveSummaries`) and `FactoryCard` (`WaveSummary`).
+// The row of factory notices that arrived together: one line, opening to each notice's facts, reason and text. A merged wave's
+// summary is for the user: it stands below the row, open or closed.
 "use client"
 
 import { useRef, useState } from "react"
@@ -15,7 +10,7 @@ import { factoryNoticesLabel, hasWaveSummary, type FactoryNotice } from "@/lib/d
 import { cn } from "@/lib/utils"
 import { holdInPlace } from "./PrunedContext"
 
-/** A merged wave's summary, whole; `title` names the wave where no row above does. */
+/** `title` names the wave where no row above does. */
 export function WaveSummary({ title, text }: { title?: string; text: string }) {
   return (
     <div className="min-w-0 pb-2 pl-5">
@@ -25,7 +20,7 @@ export function WaveSummary({ title, text }: { title?: string; text: string }) {
   )
 }
 
-/** The summaries among `notices`, for below their row. */
+/** The merged waves' summaries among `notices`, for below their row. */
 export function WaveSummaries({ notices }: { notices: readonly FactoryNotice[] }) {
   const isSingle = notices.length === 1
   return notices.filter(hasWaveSummary).map((notice, index) => <WaveSummary key={index} title={isSingle ? undefined : notice.title} text={notice.body} />)
@@ -45,7 +40,7 @@ export function FactoryNoticeBody({ notice }: { notice: FactoryNotice }) {
   )
 }
 
-/** The headline of a row: cut to one line while closed, whole while open. */
+/** A row's headline is cut to one line while closed and whole while open. */
 const ROW_CLASS = "group aria-expanded:h-auto aria-expanded:min-h-7"
 
 function Summary({ title, facts, needsAttention }: { title: string; facts: readonly string[]; needsAttention: boolean }) {
@@ -57,7 +52,7 @@ function Summary({ title, facts, needsAttention }: { title: string; facts: reado
   )
 }
 
-/** Only what tells one notice from the next at a glance: progress and cost. */
+/** Progress and cost, what tells notices apart at a glance. */
 const glanceFacts = (notice: FactoryNotice) => notice.facts.filter((fact) => /^\$|^\d+\/\d+ /.test(fact))
 
 function NoticeRow({ notice, defaultOpen }: { notice: FactoryNotice; defaultOpen: boolean }) {

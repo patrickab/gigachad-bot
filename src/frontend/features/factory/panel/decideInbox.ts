@@ -1,32 +1,23 @@
-// The factory overview's Decide inbox model: every item that needs the owner, each once. Pure, no React; DecideInbox.tsx draws it.
-// Consumes the brainstorm overview's cards (./brainstormOverview) and the backend's open structured asks (contract decision-asks-api).
-// - Rule: only structured asks, open brainstorm questions and plans awaiting approval. Coder questions (tasks in `waiting_answer`),
-//   blocked or interrupted tasks and orchestrator asks are the supervisor's, never the owner's inbox
-// - Structured asks: each open ask once; its row shows the question and, as its context, the recommended option's label
-// - Brainstorm questions: the open questions of the cards waiting on the owner (dot `needsYou`); a question several cards hold
-//   (an idea and its plan) is one item naming every holder
-// - Plan approvals: plans with specifications, neither approved nor started nor cancelled nor parked
-// - Order: most blocking kind first (`KIND_ORDER`), then oldest first, so what waited longest is on top
-// - `decisionsByNode` files the same items under the plans, waves and tasks of the factory's `work` graph for the plan graph
+// The model of the Decide inbox: open asks, open brainstorm questions and plans awaiting approval, each once.
+// A task that waits for an answer or is blocked is the supervisor's and never stands here.
 import type { Ask } from "@/lib/domain/decisions"
 import type { WorkGraph } from "agent-factory/answers"
 import type { OverviewCard, PlanCard, QuestionLine } from "./brainstormOverview"
 
 export type DecisionKind = "structuredAsk" | "brainstormQuestion" | "planApproval"
 
-/** Kinds by how much they block, first the most: an asker waits, planning waits, a start waits. */
+/** The most blocking first. */
 const KIND_ORDER: readonly DecisionKind[] = ["structuredAsk", "brainstormQuestion", "planApproval"]
 
 interface DecisionBase {
-  /** Unique over all kinds: `<kind prefix>:<record or task id>`. */
+  /** Unique over all kinds. */
   id: string
-  /** One line: the question's title, the ask's question, the plan's title. */
   title: string
-  /** What it belongs to: idea or plan names; a structured ask's recommended option. */
+  /** The ideas or plans it belongs to; for an ask the recommended option. */
   context: string
-  /** ISO time since it waits. */
+  /** ISO time since when it waits. */
   at: string
-  /** Markdown shown when expanded; "" for none. */
+  /** Markdown, "" for none. */
   text: string
 }
 export type DecisionItem = DecisionBase & (
@@ -39,7 +30,7 @@ export const questionDecisionId = (questionId: string) => `question:${questionId
 const planDecisionId = (planId: string) => `plan:${planId}`
 const askDecisionId = (askId: string) => `ask:${askId}`
 
-/** Every open question of the cards waiting on the owner once, with the titles of the cards holding it, ideas first. */
+/** The open questions of the cards that need the owner; one that several cards hold is one item naming them all, ideas first. */
 function brainstormQuestions(cards: readonly OverviewCard[]): DecisionItem[] {
   const waitingCards = cards.filter((card) => card.dot === "needsYou").toSorted((first, second) =>
     Number(first.kind === "plan") - Number(second.kind === "plan"))
@@ -68,7 +59,6 @@ function planApprovals(cards: readonly OverviewCard[]): DecisionItem[] {
   }))
 }
 
-/** The index of the ask's recommended option; the contract guarantees exactly one. */
 export const recommendedIndex = (ask: Ask): number => ask.options.findIndex((option) => option.recommended)
 
 function askItems(asks: readonly Ask[]): DecisionItem[] {
@@ -85,7 +75,7 @@ export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask
   return items.toSorted((first, second) => kindRank(first) - kindRank(second) || first.at.localeCompare(second.at))
 }
 
-/** The items by the node of `work` each belongs to, in their order; an item without such a node is in the inbox alone. */
+/** The items by the nodes of `work` they belong to; one without such a node is left out. */
 export function decisionsByNode(
   items: readonly DecisionItem[], cards: readonly OverviewCard[], work: WorkGraph,
 ): Map<string, DecisionItem[]> {
@@ -111,7 +101,7 @@ export function decisionsByNode(
   return itemsByNodeId
 }
 
-/** The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] unless at least two follow each other. */
+/** The letters of the options a question lists as `(a) … (b) …`, in order from `a`; [] for fewer than two. */
 export function answerOptions(text: string): string[] {
   const listed = [...text.matchAll(/(?:^|\s)\(([a-h])\)\s/g)].map((match) => match[1])
   const letters: string[] = []
@@ -124,7 +114,7 @@ export function answerOptions(text: string): string[] {
 
 const MS_PER_MINUTE = 60_000
 
-/** How long an item waits: minutes under an hour, hours under a day, days under a week, then weeks. */
+/** How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time. */
 export function ageLabel(at: string, nowMs: number): string {
   const minutes = Math.max(0, Math.floor((nowMs - Date.parse(at)) / MS_PER_MINUTE))
   if (Number.isNaN(minutes)) return ""

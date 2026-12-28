@@ -1,15 +1,6 @@
 /**
- * System notifications for agent thread runs, started once by `AppShell` (port of omp-web's notification rules, MIT,
- * `~/git/ompweb_original/docs/specs/2026-10-06-notifications-design.md`).
- *
- * - Runs are seen as status changes between reads of the user's thread list (`observeSessionThreads`): a thread first seen
- *   raises nothing; running or waiting -> idle is "Finished", -> waiting "Waiting for your answer", -> failed "Run failed".
- *   The list carries no abort flag, so an interrupted run notifies "Finished" like any other
- * - In-page only, no Web Push; `lib/platform` asks for the permission on the first event that would notify, and shows,
- *   replaces and closes the notifications
- * - Nothing for the thread the frontmost tab shows while the page is visible; that thread is marked read instead
- * - Tag `<threadId>:<type>`: a repeat replaces the previous notification, reading the thread closes its notifications
- *   (both in the browser only). Clicking one focuses the window and opens the thread, in its tab or a new one
+ * System notifications when a run of one of the user's agent threads finishes, waits or fails (port of omp-web's notification rules, MIT).
+ * The thread in view raises none and is marked read instead.
  */
 import { markThreadRead, observeSessionThreads, type ThreadStatus, type ThreadSummary } from "@/lib/client"
 import { isTurnInProgress } from "@/lib/domain/threads"
@@ -22,7 +13,6 @@ export interface ThreadRunEvent {
   type: ThreadRunEventType
 }
 
-/** What the notifications need from the tabs. */
 export interface PiNotificationTabs {
   /** The thread the frontmost tab shows, null when it shows none. */
   activeThread: () => string | null
@@ -48,7 +38,7 @@ function closeThreadNotifications(threadId: string) {
   for (const type of EVENT_TYPES) platform.closeNotification(notificationTag(threadId, type))
 }
 
-/** The run events between two reads: `previous` statuses by thread id, `threads` the new read. */
+/** The run events between two reads of the thread list; a thread first seen raises none. */
 export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[] {
   const events: ThreadRunEvent[] = []
   for (const thread of threads) {
@@ -57,13 +47,13 @@ export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, thr
     if (before === undefined || before === status) continue
     if (status === "waiting") events.push({ thread, type: "waiting" })
     else if (status === "failed") events.push({ thread, type: "failed" })
+    // The list carries no abort flag, so an interrupted run counts as finished too
     else if (status === "idle" && isTurnInProgress(before)) events.push({ thread, type: "settled" })
   }
   return events
 }
 
-/** Whether `threadId` is in view: the page is visible and its frontmost tab shows it. */
-function inView(tabs: PiNotificationTabs, threadId: string): boolean {
+function isInView(tabs: PiNotificationTabs, threadId: string): boolean {
   return document.visibilityState === "visible" && tabs.activeThread() === threadId
 }
 
@@ -76,7 +66,7 @@ export function startPiNotifications(tabs: PiNotificationTabs): () => void {
       body: BODIES[type],
       tag: notificationTag(thread.threadId, type),
       onClick: () => tabs.open(thread),
-      isObsolete: () => inView(tabs, thread.threadId),
+      isObsolete: () => isInView(tabs, thread.threadId),
     })
 
   // The thread in view stays read: every read may carry a newer `updatedAt`
@@ -92,11 +82,10 @@ export function startPiNotifications(tabs: PiNotificationTabs): () => void {
     statuses = new Map(threads.map((thread) => [thread.threadId, thread.status]))
     readInView()
     for (const event of events) {
-      if (!inView(tabs, event.thread.threadId)) void show(event)
+      if (!isInView(tabs, event.thread.threadId)) void show(event)
     }
   })
 
-  // Coming back to the page reads the thread in view
   document.addEventListener("visibilitychange", readInView)
 
   return () => {

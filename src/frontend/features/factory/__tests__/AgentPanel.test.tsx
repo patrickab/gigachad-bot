@@ -1,7 +1,6 @@
-// Tests of the factory agent's panel (`AgentPanel`), alone and inside a task's view (`TaskView`), the only place it is mounted.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
-import type { ReactNode } from "react"
+import { useState, type ReactNode } from "react"
 import { installClickHints } from "@gigachad/chat-ui/hints"
 import { composerEditor, draftText, pressKey, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 import type { FactoryTask } from "@/lib/domain/factory"
@@ -14,7 +13,6 @@ const api = vi.hoisted(() => ({
   getFactoryPreview: vi.fn(async () => null),
   fetchLegacySessionItems: vi.fn(async () => ({ items: [], complete: true })),
 }))
-/** The task the mocked task store answers, and how often its list was read again. */
 const store = vi.hoisted(() => ({ task: undefined as FactoryTask | undefined, refreshes: 0 }))
 
 vi.mock("@/lib/client/api", () => api)
@@ -24,7 +22,7 @@ vi.mock("@/features/factory/useFactoryTasks", () => ({
 }))
 vi.mock("@/features/factory/TaskSession", () => ({ TaskSession: () => <div data-testid="task-session" /> }))
 vi.mock("@/features/editor/FilePanel", () => ({
-  useFreePanelFront: () => () => {},
+  useBarePanel: (isOpenFromStart: boolean) => useState(isOpenFromStart),
   FilePanel: ({ label, children }: { label: string; children: ReactNode }) => <section aria-label={label}>{children}</section>,
 }))
 

@@ -1,3 +1,5 @@
+// Shows the videos a user pasted into a Pi session as the frames the model saw, with their times and the file's metadata.
+// Importing this module registers it.
 "use client"
 
 import { registerMessageRenderer } from "./renderers"
@@ -5,13 +7,13 @@ import type { CustomMessage } from "./types"
 
 type Image = { data: string; mimeType: string }
 
-/** One frame the model saw, `seconds` null for the 4x3 grid older sessions stored as one `image`. */
+/** `seconds` is null for the 4x3 grid that older sessions stored as one `image`. */
 interface PreviewedFrame {
   seconds: number | null
   image: Image
 }
 
-/** One video of a `video-preview` message (`~/.pi/agent/extensions/video-paste.ts`, from `~/.os`): its mention path, metadata and frames. */
+/** `path` is the one the prompt mentions. */
 export interface PreviewedVideo {
   path: string
   durationSeconds: number | null
@@ -35,7 +37,7 @@ function previewedVideo(value: unknown): PreviewedVideo | null {
   return isImage(image) ? { ...facts, frames: [{ seconds: null, image }] } : null
 }
 
-/** The videos of `message`'s details, null when they are not a `video-preview`'s. */
+/** Null when `message` does not hold a `video-preview`'s details. */
 export function previewedVideos(message: CustomMessage): PreviewedVideo[] | null {
   const stored = (message.details as { videos?: unknown } | undefined)?.videos
   if (!Array.isArray(stored) || stored.length === 0) return null
@@ -58,7 +60,6 @@ function clockTime(seconds: number): string {
   return `${minutes}:${(seconds - minutes * 60).toFixed(1).padStart(4, "0")}`
 }
 
-/** The frames the model saw, each with its time, the file name and metadata below. */
 export function VideoPreviewCard({ video }: { video: PreviewedVideo }) {
   return (
     <figure className="my-2">

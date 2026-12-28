@@ -1,5 +1,3 @@
-// Tests of the Decide inbox. Its items: only what needs the owner, each once, in blocking-then-age order. Its rows: collapsed by default, expanding to a brainstorm question whose one-click option records the
-// answer, and a structured ask's three layers and three answer paths.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { Ask } from "@/lib/domain/decisions"

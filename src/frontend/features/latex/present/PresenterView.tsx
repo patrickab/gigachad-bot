@@ -1,3 +1,4 @@
+// The presenter's screen: the current and next slide, the speaker notes, the slide count and a timer.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -11,13 +12,12 @@ import type { AudienceWindow } from "./useAudienceWindow"
 
 const AUDIENCE_BUTTON_CLASS = "rounded px-1 font-sans text-ink-muted hover:bg-hover hover:text-ink"
 
-/** The speaker notes of page `pageNumber`, empty while they load or when it has none. */
+/** Empty while the notes load or when the page has none. */
 function usePageNotes(pdf: PdfDocument, pageNumber: number): string {
   const loadNotes = useCallback((page: number) => pdf.getPage(page).then((loaded) => loaded.getAnnotations()).then(slideNotes), [pdf])
   return useLoaded(pageNumber, loadNotes).value ?? ""
 }
 
-/** `m:ss`, or `h:mm:ss` from one hour on. */
 function formatElapsed(totalSeconds: number): string {
   const hours = Math.floor(totalSeconds / 3600)
   const minutes = Math.floor(totalSeconds / 60) % 60
@@ -25,7 +25,7 @@ function formatElapsed(totalSeconds: number): string {
   return hours > 0 ? `${hours}:${String(minutes).padStart(2, "0")}:${seconds}` : `${minutes}:${seconds}`
 }
 
-/** Time since it mounted, remount it to restart from zero. */
+/** Time since mount. */
 function ElapsedTimer() {
   const [seconds, setSeconds] = useState(0)
   useEffect(() => {
@@ -36,7 +36,6 @@ function ElapsedTimer() {
   return <span>{formatElapsed(seconds)}</span>
 }
 
-/** The presenter's screen: the current slide large, the next one, or a muted "End" after the last slide, small above the current slide's notes, the slide count, the time since the last timer reset and, until it is open, a button for the audience window. */
 export function PresenterView({ pdf, aspects, page, timerResets, audience, videoSrc }: { pdf: PdfDocument; aspects: number[]; page: number; timerResets: number; audience: AudienceWindow; videoSrc?: VideoSource }) {
   const notes = usePageNotes(pdf, page)
   const next = page < pdf.numPages ? page + 1 : null

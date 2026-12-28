@@ -1,6 +1,7 @@
 // The two headers that mark every request of the data layer for the performance records (contract browser-records).
 // - Both or none, whatever the page does: another set of headers would cost a cross-origin page a new preflight
 // - Never loads the data layer: `lib/clientSetup.ts` hands `requestHeaders` to it before it is set up
+import { isPreview } from "@/lib/paths"
 import { tracingInteraction } from "./interactions"
 import { isPressRecent } from "./presses"
 import { isRecording } from "./recording"
@@ -11,8 +12,8 @@ export type Cause = "user" | "background"
 
 export const isAgentBrowser = () => navigator.webdriver || navigator.userAgent.includes("HeadlessChrome")
 
-/** A preview (the only app served under a base path) or a browser an agent drives. */
-export const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || isAgentBrowser()
+/** A preview or a browser an agent drives. */
+export const isUnwatched = () => isPreview() || isAgentBrowser()
 
 /** Whether what the page does now counts as caused by the user: a rule of time, no proof. */
 export function currentCause(): Cause {

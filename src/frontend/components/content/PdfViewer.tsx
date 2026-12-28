@@ -67,7 +67,8 @@ const RANGE_LOADING = { ...PDF_OPTIONS, disableStream: true, disableAutoFetch: t
  * - `onScrollerChange` hands out the scrolling element, e.g. for pointer input over the pages
  * - Controls show only while the pointer is near them
  * - `documentKey` names the document apart from its `url`: a new `url` under the same key loads behind the shown pages and swaps in once its pages near the viewport have drawn, keeping zoom and scroll position, while a new key starts over
- * - `onPageRendered` gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in
+ * - `onPageRenderSettled` gets the shown url each time one of its pages finished drawing, or failed to, and when a new url swaps in
+ * - `onLoadFailed` gets a url whose document did not load, its error replaces the shown pages
  * - `pageBox` sets the page width and the space around the pages, e.g. to line them up with a neighboring pane
  * - `onPageDoubleClick` gets the double-clicked page, the spot on it in PDF points from its top-left corner at any zoom, and the word the double-click selected there, else the page's word nearest the spot (empty when none is near), with the clicked character's offset in it and its occurrence on its rendered line
  * - `reveal` scrolls its spot to a third of the scroller's height once the document has laid out and marks it briefly, a new `key` repeats it
@@ -82,7 +83,8 @@ export function PdfViewer({
   renderPageOverlay,
   onScrollerChange,
   documentKey,
-  onPageRendered,
+  onPageRenderSettled,
+  onLoadFailed,
   pageBox,
   onPageDoubleClick,
   reveal,
@@ -95,7 +97,8 @@ export function PdfViewer({
   renderPageOverlay?: (page: number, pageWidth: number, pageCount: number) => ReactNode
   onScrollerChange?: (scroller: HTMLDivElement | null) => void
   documentKey?: string
-  onPageRendered?: (url: string) => void
+  onPageRenderSettled?: (url: string) => void
+  onLoadFailed?: (url: string) => void
   pageBox?: PdfPageBox
   onPageDoubleClick?: (page: number, x: number, y: number, word: PdfWord) => void
   reveal?: PdfReveal
@@ -106,8 +109,8 @@ export function PdfViewer({
   const [shownIdentity, setShownIdentity] = useState(identity)
   const [layout, setLayout] = useState<PdfLayout | null>(null)
   const [incoming, setIncoming] = useState<PdfLayout | null>(null)
-  // Incoming pages that finished drawing
-  const [incomingDrawn, setIncomingDrawn] = useState<ReadonlySet<number>>(() => new Set())
+  // Incoming pages that finished drawing, or failed to
+  const [incomingSettled, setIncomingSettled] = useState<ReadonlySet<number>>(() => new Set())
   // The last failed load's error, only a document that failed shows it
   const [loadError, setLoadError] = useState<Error | null>(null)
   // The last layout that swapped in, its callbacks fire after the commit
@@ -123,7 +126,7 @@ export function PdfViewer({
   if (incomingFor !== incomingUrl) {
     setIncomingFor(incomingUrl)
     setIncoming(null)
-    setIncomingDrawn(new Set())
+    setIncomingSettled(new Set())
   }
   useLayoutEffect(() => {
     incomingLoadRef.current = null
@@ -140,19 +143,19 @@ export function PdfViewer({
   const pageRef = useRef(1)
   const onPageChangeRef = useRef(onPageChange)
   const onScrollerChangeRef = useRef(onScrollerChange)
-  const onPageRenderedRef = useRef(onPageRendered)
+  const onPageRenderSettledRef = useRef(onPageRenderSettled)
   const onPageAspectRef = useRef(onPageAspect)
   const onPageDoubleClickRef = useRef(onPageDoubleClick)
   useLayoutEffect(() => {
     onPageChangeRef.current = onPageChange
     onScrollerChangeRef.current = onScrollerChange
-    onPageRenderedRef.current = onPageRendered
+    onPageRenderSettledRef.current = onPageRenderSettled
     onPageAspectRef.current = onPageAspect
     onPageDoubleClickRef.current = onPageDoubleClick
   })
-  const notifyPageRendered = useCallback(() => onPageRenderedRef.current?.(shownUrl), [shownUrl])
-  const onIncomingPageRendered = useCallback((pageNumber: number) => {
-    setIncomingDrawn((drawn) => (drawn.has(pageNumber) ? drawn : new Set(drawn).add(pageNumber)))
+  const notifyPageRenderSettled = useCallback(() => onPageRenderSettledRef.current?.(shownUrl), [shownUrl])
+  const onIncomingPageRenderSettled = useCallback((pageNumber: number) => {
+    setIncomingSettled((settled) => (settled.has(pageNumber) ? settled : new Set(settled).add(pageNumber)))
   }, [])
   const setScroller = useCallback((scroller: HTMLDivElement | null) => {
     scrollRef.current = scroller
@@ -163,7 +166,7 @@ export function PdfViewer({
   const { nearPages, keepPages, slotsRef, registerSlot, onPlaceholderChange, activePlaceholderTarget, markScrolled } = usePdfPageWindow(scrollRef, ready, pageRef)
 
   // Swap once every incoming page near the viewport has drawn: the incoming layer becomes the shown one in this render
-  if (incoming !== null && incoming.url === incomingUrl && [...nearPages].every((page) => page > incoming.aspects.length || incomingDrawn.has(page))) {
+  if (incoming !== null && incoming.url === incomingUrl && [...nearPages].every((page) => page > incoming.aspects.length || incomingSettled.has(page))) {
     setShownUrl(incoming.url)
     setLayout(incoming)
     setIncoming(null)
@@ -172,7 +175,7 @@ export function PdfViewer({
   useEffect(() => {
     if (!swapped) return
     onPageAspectRef.current?.(swapped.aspects[0])
-    onPageRenderedRef.current?.(swapped.url)
+    onPageRenderSettledRef.current?.(swapped.url)
   }, [swapped])
 
   // measure the parent-controlled dimension — debounced so resizing doesn't re-render every frame
@@ -423,6 +426,7 @@ export function PdfViewer({
                 onLoadSuccess={(pdf) => loadDocument(layerUrl, incomingLayer, pdf)}
                 onLoadError={(error) => {
                   setLoadError(error)
+                  onLoadFailed?.(layerUrl)
                   if (incomingLayer) showFailedLoad(layerUrl)
                 }}
                 error={<PdfLoadFailure url={layerUrl} error={loadError} />}
@@ -449,7 +453,7 @@ export function PdfViewer({
                         onPlaceholderChange={incomingLayer ? ignore : onPlaceholderChange}
                         registerSlot={incomingLayer ? ignore : registerSlot}
                         renderPageOverlay={pageOverlay}
-                        onRendered={incomingLayer ? onIncomingPageRendered : notifyPageRendered}
+                        onRenderSettled={incomingLayer ? onIncomingPageRenderSettled : notifyPageRenderSettled}
                       />
                     ))}
                   </div>

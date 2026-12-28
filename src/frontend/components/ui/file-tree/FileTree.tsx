@@ -1,3 +1,5 @@
+// The shared tree widget for projects, files and sessions: rows to open, select, drag, rename, create and delete.
+// The caller passes the rows and holds which branches are open; a failed action shows its reason in the tree.
 "use client"
 
 import { useEffect, useId, useRef, useState, type ElementType, type KeyboardEvent as ReactKeyboardEvent, type ReactNode, type RefObject } from "react"
@@ -22,6 +24,8 @@ export interface FileTreeCreateChoice {
   label: string
   options: string[]
   initial: string
+  /** Floating only: why options are missing, shown below them. */
+  error?: string
   /** A window opens first instead of an inline select: Tab cycles the options, Enter picks one and moves on to the name. */
   floating?: boolean
   /** Floating only: picking one of these options opens its own choice next, e.g. the template after "LaTeX". */
@@ -78,7 +82,7 @@ export interface FileTreeItem<T = unknown> {
   /** Double-click renames the row in place (`useInlineRename`). */
   rename?: InlineRename
   onDelete?: () => void
-  /** Shown under the row, e.g. an inline confirmation. */
+  /** Shown under the row or, of a section, above its children, e.g. an inline confirmation. */
   detail?: ReactNode
   create?: FileTreeCreateAction
   /** The first shows inline on hover (beside `create` only when it is the row's sole other action), the rest go into the "…" menu. */
@@ -431,6 +435,7 @@ export function FileTree<T>({ items, controller, label, loading, create, headerA
         </span>}
       </div>
       {open && <div role="group" aria-label={`${open.label} contents`} className="motion-expand-in">
+        {open.detail && <div style={{ marginLeft: INDENT_BASE + depth * INDENT_STEP + 20 }}>{open.detail}</div>}
         {renderContents(open, depth - 1, new Set(ancestors).add(parent.id))}
       </div>}
     </div>
@@ -629,6 +634,7 @@ function ChoiceWindow({ choice, initial, onConfirm, onCancel }: {
         {option}
       </div>)}
     </div>
+    <ErrorText className="px-3 py-1.5">{choice.error}</ErrorText>
   </FloatingWindow>
 }
 

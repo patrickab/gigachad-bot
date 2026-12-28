@@ -1,6 +1,5 @@
 // The notes as a graph: a dot per note, larger the longer its text, and a line per link.
-// - Drag a dot to pull its neighbours along, drag and scroll the background to move around, a click opens the note
-// - React draws the resting picture. While something moves, the positions are written straight into the SVG, past React
+// React draws the resting picture; while something moves, positions are written straight into the SVG.
 "use client"
 
 import { useEffect, useMemo, useRef, useState } from "react"
@@ -12,14 +11,12 @@ import type { ZettelkastenEntry } from "@/lib/client"
 import { cn } from "@/lib/utils"
 import { linkPairs } from "./noteLinks"
 
-/** Enough steps for the layout to come to rest. */
-const LAYOUT_STEPS = 300
-/** The least area shown, so that a few notes are not blown up. */
+const STEPS_TO_REST = 300
+// So that a few notes are not blown up
 const MIN_AREA = { width: 760, height: 540 }
 const MARGIN = 80
 const MAX_LABEL_LENGTH = 28
 
-/** Dots grow with the logarithm of the text's length, from a few lines to a very long article. */
 const LENGTHS = { least: 150, most: 15_000 }
 const RADII = { least: 3, most: 14 }
 
@@ -41,10 +38,9 @@ const simulationOf = (dots: Dot[], pairs: readonly Pair[]) =>
     .force("y", forceY(0).strength(0.1))
     .stop()
 
-/** A resting place for every name; the same names and pairs always give the same picture. */
 function layout(names: readonly string[], pairs: readonly Pair[]): Map<string, Point> {
   const dots = names.map((name): Dot => ({ name, x: NaN, y: NaN }))
-  simulationOf(dots, pairs).tick(LAYOUT_STEPS)
+  simulationOf(dots, pairs).tick(STEPS_TO_REST)
   return new Map(dots.map(({ name, x, y }) => [name, { x, y }]))
 }
 
@@ -61,7 +57,7 @@ function viewBoxOf(points: readonly Point[]): string {
 
 const placeOf = ({ x, y }: Point) => `translate(${x} ${y})`
 
-/** Lets the drawn dots and links of `canvas` follow a drag. Returns what ends it. */
+/** Returns what stops the dragging. */
 function followDrags(canvas: SVGGElement, places: ReadonlyMap<string, Point>, pairs: readonly Pair[]): () => void {
   const dots = [...places].map(([name, place]): Dot => ({ name, ...place }))
   const byName = new Map(dots.map((dot) => [dot.name, dot]))
@@ -105,7 +101,7 @@ export function NoteGraph({ notes, onOpen }: { notes: readonly ZettelkastenEntry
   const svg = useRef<SVGSVGElement>(null)
   const canvas = useRef<SVGGElement>(null)
   const [focused, setFocused] = useState<string | null>(null)
-  // The notes are read again every few seconds: only another set of notes or links moves the picture
+  // The notes are read again every few seconds: only another set of notes or links may move the picture
   const shape = JSON.stringify([notes.map(({ name }) => name).sort(), linkPairs(notes).sort()])
   const { pairs, places, viewBox } = useMemo(() => {
     const [names, pairs] = JSON.parse(shape) as [string[], [string, string][]]

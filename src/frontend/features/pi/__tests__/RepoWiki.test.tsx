@@ -1,5 +1,3 @@
-// Tests of the `.docs` wiki view: its page tree (repoWiki) and the composer's repo label (PiTopBar), which opens the wiki in
-// the file panel only for a mounted repository with a `.docs` folder, where a relative link to another page opens that page.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import type { FileTreeNode } from "@/lib/domain/files"

@@ -1,3 +1,4 @@
+// Text that is edited in place on click, saved with Enter or on leaving the field and cancelled with Esc.
 "use client"
 
 import { useCallback, useLayoutEffect, useRef, useState } from "react"
@@ -24,7 +25,7 @@ export function EditableText({ value, label, multiline = false, startEditing = f
   const [seen, setSeen] = useState(value)
   const textareaRef = useRef<HTMLTextAreaElement>(null)
 
-  // Grow with wrapped lines, not only explicit newlines.
+  // `rows` alone would not grow with wrapped lines
   useLayoutEffect(() => {
     const textarea = textareaRef.current
     if (!textarea) return

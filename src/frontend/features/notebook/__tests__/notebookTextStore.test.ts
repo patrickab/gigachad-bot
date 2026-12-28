@@ -4,6 +4,7 @@ import { afterEach, describe, expect, it, vi } from "vitest"
 import type { JsonObject, NotebookCellContent, NotebookContent } from "../notebookSync"
 import { createNotebookTextStore, NOTEBOOK_TEXT_DELAY_MS } from "../notebookTextStore"
 import { FakeNotebook } from "./fakeNotebook"
+import sharedCases from "../../../../../tests/support/notebook_text_cases.json"
 
 const stream = (text: string): JsonObject => ({ output_type: "stream", name: "stdout", text })
 const code = (id: string, source: string, output?: string): NotebookCellContent => ({
@@ -165,5 +166,6 @@ describe("notebook text store", () => {
     }
     expect(extensionOf(".jl")).toBe(".jl")
     for (const invalid of ["", "py", ".c++", ".toolongext", 3]) expect(extensionOf(invalid)).toBe(".py")
+    for (const { extension, isAccepted } of sharedCases.extensions) expect(extensionOf(extension)).toBe(isAccepted ? extension : ".py")
   })
 })

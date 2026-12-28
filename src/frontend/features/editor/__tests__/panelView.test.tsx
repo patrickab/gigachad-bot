@@ -3,7 +3,7 @@ import { StrictMode, useState } from "react"
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { beforeEach, expect, it, vi } from "vitest"
 import { ListChecks } from "lucide-react"
-import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, useFreePanelFront, usePanelTabShown, usePanelView } from "@/features/editor/FilePanel"
+import { FilePanelProvider, FilePanelSlot, FilePanelToggle, PinnedPanel, usePanelTabShown, usePanelView, useRevealPanelTab } from "@/features/editor/FilePanel"
 import { openSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { dockView, floatView, openViews } from "@/components/ui/snap-view/openViews"
 import { SnapContentLayer } from "@/components/ui/snap-view/SnapContent"
@@ -18,7 +18,8 @@ vi.mock("@/contexts/TabContext", async (original) => ({ ...await original<object
 vi.mock("../canvas/LazyCanvas", () => ({ LazyCompanionCanvas: () => <div>drawing</div> }))
 vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 
-const show = () => {}
+/** The places of the resting tabs, in their order. */
+const PLACES = ["browser", "preview"] as const
 
 /** `x` toggles a view that closes, `h` and `o` one each that is only hidden, like a running preview. The one of `h` sorts first, so it shows whenever no tab was picked. */
 function Tab({ tabs, startsRunning = false }: { tabs: string[]; startsRunning?: boolean }) {
@@ -31,10 +32,10 @@ function Tab({ tabs, startsRunning = false }: { tabs: string[]; startsRunning?: 
   usePlainKeys({ x: closing.toggle, h: hiding.toggle, o: other.toggle, n: undefined })
   const shown = { plan: usePanelTabShown("plan"), notes: usePanelTabShown("notes"), closing: closing.isShown, hiding: hiding.isShown, other: other.isShown, canvas: usePanelTabShown(`view:${openViews.get()[0]?.id}`) }
   return <>
-    {tabs.map((id, order) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} order={order}>{id}</PinnedPanel>)}
-    {isOpen && <PinnedPanel id="closing" label="closing" icon={ListChecks} order={8} onClose={closing.close}>closing body</PinnedPanel>}
-    {isStarted && <PinnedPanel id="hiding" label="hiding" icon={ListChecks} order={-1}>hiding body</PinnedPanel>}
-    {isOtherStarted && <PinnedPanel id="other" label="other" icon={ListChecks} order={9}>other body</PinnedPanel>}
+    {tabs.map((id, index) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} place={PLACES[index]}>{id}</PinnedPanel>)}
+    {isOpen && <PinnedPanel id="closing" label="closing" icon={ListChecks} place="view" onClose={closing.close}>closing body</PinnedPanel>}
+    {isStarted && <PinnedPanel id="hiding" label="hiding" icon={ListChecks} place="sideQuestion">hiding body</PinnedPanel>}
+    {isOtherStarted && <PinnedPanel id="other" label="other" icon={ListChecks} place="view">other body</PinnedPanel>}
     <input aria-label="field" />
     <FilePanelToggle />
     <output>{Object.entries(shown).filter(([, isShown]) => isShown).map(([id]) => id).join() || "none"}</output>
@@ -205,13 +206,13 @@ it("hears no key typed into a field, with a modifier, held down or behind a dial
 
 /** Beside the tab `plan` the views `ids`, each revealed as it comes, like a preview the user starts. */
 function Revealed({ ids }: { ids: string[] }) {
-  const freeFront = useFreePanelFront()
+  const revealTab = useRevealPanelTab()
   const shown = { plan: usePanelTabShown("plan"), notes: usePanelTabShown("notes"), first: usePanelTabShown("first"), second: usePanelTabShown("second") }
   return <>
-    {["plan", "notes"].map((id, order) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} order={order}>{id}</PinnedPanel>)}
-    {ids.map((id) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} order={5} revealKey="1">{id}</PinnedPanel>)}
+    {["plan", "notes"].map((id, index) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} place={PLACES[index]}>{id}</PinnedPanel>)}
+    {ids.map((id) => <PinnedPanel key={id} id={id} label={id} icon={ListChecks} place="result" revealKey="1">{id}</PinnedPanel>)}
     <FilePanelToggle />
-    <button onClick={freeFront}>Free</button>
+    <button onClick={() => revealTab("first", "user")}>Start first</button>
     <output>{Object.entries(shown).filter(([, isShown]) => isShown).map(([id]) => id).join() || "none"}</output>
   </>
 }
@@ -231,17 +232,17 @@ it("collapses the panel again when two views over each other end at once", () =>
 it("collapses the panel again in strict mode, which mounts a view twice", () => {
   const { rerender } = render(<StrictMode>{revealed()}</StrictMode>)
   collapse()
-  fireEvent.click(screen.getByRole("button", { name: "Free" }))
+  fireEvent.click(screen.getByRole("button", { name: "Start first" }))
   rerender(<StrictMode>{revealed("first")}</StrictMode>)
   expect(shownTab()).toBe("first")
   rerender(<StrictMode>{revealed()}</StrictMode>)
   expect(shownTab()).toBe("none")
 })
 
-it("forgets what a click freed once the user shuts and opens the panel", () => {
+it("forgets what a tab still to come covers once the user shuts and opens the panel", () => {
   const { rerender } = render(revealed())
   collapse()
-  fireEvent.click(screen.getByRole("button", { name: "Free" }))
+  fireEvent.click(screen.getByRole("button", { name: "Start first" }))
   collapse()
   fireEvent.click(screen.getByRole("button", { name: "Open file panel" }))
   rerender(revealed("first"))

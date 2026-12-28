@@ -1,5 +1,4 @@
-// The phone's thread session `/m/thread?id=<thread id>` (contract mobile-ui): one agent thread in `ThreadScreen`.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's thread session `/m/thread?id=<thread id>` .
 "use client"
 
 import { Suspense } from "react"

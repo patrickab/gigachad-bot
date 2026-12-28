@@ -1,4 +1,4 @@
-// The chat of a file its owner only views (a PDF, a canvas): the file is prepared, then its thread shows in `DocumentChat`.
+// The chat of a file its owner only views, e.g. a PDF or a canvas, without an editor.
 "use client"
 
 import { ErrorText } from "@/components/ui/ErrorText"
@@ -16,23 +16,16 @@ import { useDocumentChat } from "@/hooks/useDocumentChat"
 interface FileChatProps {
   width: number
   onClose: () => void
-  /** The chats' model catalog, for the header's model dropdown. */
   modelProps: PiCatalogProps
   /** Names the file to a new thread in `cwd`, by default its `File:` line. */
   lead?: (cwd: string) => string
   /** Text and files to put into the composer draft, e.g. a canvas screenshot. */
   insertion?: PiInsertion | null
   onInserted?: () => void
-  /** A message the owner sends in the shown thread, e.g. the comments on a PDF. */
+  /** A message to send in the shown thread, e.g. the comments on a PDF. */
   outgoing?: OutgoingText | null
 }
 
-/**
- * The chat of a file its owner only views, a PDF or a canvas: threads, menu and New session like the workbench, no editor.
- *
- * - The backend resolves the file to read on disk (a stored PDF's library copy), nothing moves. A canvas stays stored, its key links its threads
- * - Which thread shows lives only in the file's links, the owner keeps no view state
- */
 export function FileChat({ path, ...props }: FileChatProps & { path: string }) {
   const { value: prepared, error } = useLoaded(path, prepareWorkbench)
   useRefusedOutgoing(props.outgoing ?? null, !prepared && Boolean(error))

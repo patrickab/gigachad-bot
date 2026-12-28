@@ -1,7 +1,5 @@
-// The store: one window for everything that can be browsed and installed, each kind in a tab (contract store-window).
-// - The tabs come from the caller (`storeTabs.ts` in the app); what a tab provides is defined in `defineStoreTab.ts`
-// - A visited tab stays mounted until the window closes: that keeps its text, sort, selection and a running install
-// - Loaded on demand by `LazyStoreWindow`, never statically from the start page
+// The store: one window for everything that can be browsed and installed, each kind in a tab.
+// A visited tab keeps its text, sort, selection and a running install until the window closes.
 "use client"
 
 import { useId, useState } from "react"

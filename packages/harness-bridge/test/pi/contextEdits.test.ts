@@ -89,6 +89,32 @@ test("each of several prune records counts the outputs of its own pruned calls",
   expect(freedTokensOfPruning("a", "missing")).toBeNull();
 });
 
+test("a prune record's tag, range header and refs footer stay out of its summary but count as kept", () => {
+  const header = { turn: "turn" as TurnId, at: new Date(0).toISOString() };
+  const text = "Read both files.\n\n- a.ts: exports `run`";
+  const content = `<context-prune-summary>\n[pruned turns 1-3]\n${text}\n\n---\n**Summarized tool refs**: \`t1\`\nUse context_tree_query.\n</context-prune-summary>`;
+  const callIds = ["a"];
+  const outputLength = 1000;
+  const result: TranscriptItem = { ...header, id: "result-a", type: "tool_result", callId: "a", output: "x".repeat(outputLength), isError: false };
+  const record = {
+    header: { ...header, id: "prune" },
+    customType: "context-prune-summary",
+    content,
+    details: { toolCallRefs: [{ toolCallId: "a" }] },
+  };
+
+  expect(contextEditItems(record, [result], [])).toEqual([
+    {
+      ...record.header,
+      type: "context_pruned",
+      callIds,
+      summary: text,
+      freedTokens: Math.ceil((outputLength - content.length) / 4),
+      freedTokensEstimated: true,
+    },
+  ]);
+});
+
 test("pi-bare declares contextFold and contextPrune", async () => {
   const [piBare] = await engine.harnesses();
   expect(piBare!.capabilities.has("contextFold")).toBe(true);

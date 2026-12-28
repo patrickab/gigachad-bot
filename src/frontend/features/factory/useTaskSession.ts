@@ -1,11 +1,8 @@
-// A factory agent's session as a read-only transcript. Consumes `GET /api/threads/legacy/<id>/items` (`fetchLegacySessionItems`,
-// contract agent-session-read: the agent's messages as ThreadItems), provides `useTaskSession` (the transcript, read again on news
-// of the session, while its owner shows it) and `sessionPlaceholder` for `TaskSession` and the phone's `TaskScreen`.
-// - `useFactoryNotices` says when to read, and never runs two reads at once
+// A factory agent's session as a read-only transcript, kept current while it is shown.
 import { useMemo, useState } from "react"
 import { RUNNING_FALLBACK_MS, useFactoryNotices } from "@/hooks/useFactoryNotices"
 import { fetchLegacySessionItems, type LegacySessionItems } from "@/lib/client"
-import type { Transcript } from "@/features/pi/ThreadTranscript"
+import type { Transcript } from "@/lib/client"
 import { errorMessage } from "@/lib/utils"
 
 /** A session as last read: `transcript` is null until a read worked, `error` is "" unless the last read failed. */
@@ -13,6 +10,8 @@ export interface TaskSessionRead {
   transcript: Transcript | null
   error: string
 }
+
+const UNREAD: TaskSessionRead = { transcript: null, error: "" }
 
 type SessionItem = LegacySessionItems["items"][number]
 
@@ -26,7 +25,7 @@ export function sessionPlaceholder({ transcript, error }: TaskSessionRead): stri
   return transcript.items.every(isLogEntry) ? "No messages in this session so far" : null
 }
 
-/** What a read saw, to tell whether the next one shows anything new. */
+/** What tells one read from the next: a tool result fills its existing call item, a partial last line completes. */
 interface ReadMark {
   count: number
   lastItemId: string | undefined
@@ -45,14 +44,9 @@ function isSameRead(shown: ReadMark | null, seen: ReadMark): boolean {
   return isSameItems && shown.answeredToolCallCount === seen.answeredToolCallCount && shown.isComplete === seen.isComplete
 }
 
-/**
- * Reads of session `sessionId`, each on from the items the one before held; the caller runs one at a time.
- *
- * A read of the same items shows nothing: the session file is append-only and item ids are stable per entry, so the item count and
- * the last item's id say whether an item was added or the branch moved. A tool result fills its existing call item instead of adding
- * one, so the count of answered tool calls is compared too, and `complete` for a partial last line.
- */
-function sessionReader(sessionId: string, show: (transcript: Transcript) => void, report: (error: string) => void): () => Promise<void> {
+/** Each call reads session `sessionId` on and hands `show` what is known of it, the same object when nothing changed. */
+function sessionReader(sessionId: string, show: (session: TaskSessionRead) => void): () => Promise<void> {
+  let session = UNREAD
   let shown: ReadMark | null = null
   let held: SessionItem[] = []
   return async () => {
@@ -60,28 +54,29 @@ function sessionReader(sessionId: string, show: (transcript: Transcript) => void
       const read = await (held.length === 0 ? fetchLegacySessionItems(sessionId) : fetchLegacySessionItems(sessionId, undefined, held))
       held = read.items
       const seen = readMarkOf(read)
-      if (!isSameRead(shown, seen)) show({ items: read.items, streaming: null, status: "idle", dialog: null })
+      if (!isSameRead(shown, seen)) session = { transcript: { items: read.items, streaming: null, status: "idle", dialog: null }, error: "" }
+      else if (session.error !== "") session = { ...session, error: "" }
       shown = seen
-      report("")
     } catch (cause) {
-      report(errorMessage(cause, "Could not load the session"))
+      session = { ...session, error: errorMessage(cause, "Could not load the session") }
     }
+    show(session)
   }
 }
 
 /**
- * The transcript of the session `sessionId`, null until the first read.
+ * The transcript of the session `sessionId`, empty while that is not known yet.
  *
- * - Read only while the owner shows it (`isShown`): at once when shown again, the transcript read last stays held meanwhile
- * - Read again on each news of the session, the last of an ended agent too, and on the slow fallback while `running`
- * - Nothing is read while the page is hidden or the app tab is not in front, and once when either returns
- * - `sessionId` is empty until the task is known, then read at once; once known it is fixed per mount: key the owner by task
- * - A failed read keeps the transcript and sets `error`, the next successful one clears it
+ * - Read only while `isShown`, the page is visible and the app tab is in front: at once when that begins, then on each news of the session
+ * - A new `sessionId` starts without a transcript, a failed read keeps the one held
  */
 export function useTaskSession(sessionId: string, running: boolean, isShown = true): TaskSessionRead {
-  const [transcript, setTranscript] = useState<Transcript | null>(null)
-  const [error, setError] = useState("")
-  const read = useMemo(() => sessionReader(sessionId, setTranscript, setError), [sessionId])
+  const [held, setHeld] = useState({ sessionId, session: UNREAD })
+  if (held.sessionId !== sessionId) setHeld({ sessionId, session: UNREAD })
+  const read = useMemo(() => sessionReader(sessionId, (session) => setHeld((current) => {
+    const isFormerSession = current.sessionId !== sessionId
+    return isFormerSession || current.session === session ? current : { sessionId, session }
+  })), [sessionId])
 
   useFactoryNotices(read, {
     topics: [`session:${sessionId}`],
@@ -89,5 +84,5 @@ export function useTaskSession(sessionId: string, running: boolean, isShown = tr
     fallbackMs: running ? RUNNING_FALLBACK_MS : null,
   })
 
-  return { transcript, error }
+  return held.sessionId === sessionId ? held.session : UNREAD
 }

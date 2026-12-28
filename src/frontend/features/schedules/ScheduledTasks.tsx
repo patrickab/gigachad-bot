@@ -1,6 +1,4 @@
-// The user's scheduled tasks, also those agents made: the overview with a line per task (`ScheduledTasks`), and one task as a page to edit with its last runs (`ScheduledTaskPage`).
-// - The list is read again every few seconds while it is open, so runs are followed as they go
-// - A run's session opens as a tab
+// The user's scheduled tasks, also those agents made: an overview with a line per task, and one task as a page to edit with its last runs.
 "use client"
 
 import { useState } from "react"
@@ -39,12 +37,11 @@ const messageOf = (error: unknown) => (error instanceof Error ? error.message : 
 /** Counts the changes made here, so the overview and an open task show each other's at once. */
 const changeCount = createStore(0)
 
-/** The tasks, read again every few seconds, and what changes them; a refusal is in `error`. */
 function useScheduledTasks(isVisible: boolean) {
   const openItem = useOpenItem()
   const changes = useStore(changeCount)
   const [tasks, setTasks] = useState<ScheduledTask[] | null>(null)
-  /** Why the last change was refused, and why the list could not be read: the next good read clears only the latter. */
+  // Kept apart: a good read clears only why reading failed, not why a change was refused
   const [error, setError] = useState<string | null>(null)
   const [readError, setReadError] = useState<string | null>(null)
   usePolling(async (signal) => {
@@ -58,7 +55,6 @@ function useScheduledTasks(isVisible: boolean) {
     }
   }, { intervalMs: REFRESH_MS, active: isVisible, restartKey: String(changes) })
 
-  /** Run a change and show its effect or its refusal; whether it went through. */
   const change = async (act: () => Promise<unknown>) => {
     setError(null)
     try {
@@ -76,7 +72,6 @@ function useScheduledTasks(isVisible: boolean) {
   return { tasks, error: error ?? readError, change, openThread }
 }
 
-/** Every task as an overview; `onOpen` shows one or the form for `NEW_TASK`, `shownId` is the one on screen beside it. */
 export function ScheduledTasks({ isShown, shownId, onOpen }: { isShown: boolean; shownId: string | null; onOpen: (taskId: string, title: string) => void }) {
   const { tasks, error, change } = useScheduledTasks(isShown)
   const [query, setQuery] = useState("")
@@ -92,11 +87,10 @@ export function ScheduledTasks({ isShown, shownId, onOpen }: { isShown: boolean;
   )
 }
 
-/** Task `taskId` as a page to edit, with its last runs, or an empty one for `NEW_TASK`; `onCreated` hears of the task made from it, unless the page was left by then. */
+/** Task `taskId` as a page to edit, or an empty one for `NEW_TASK`; `onCreated` is not called once the page was left. */
 export function ScheduledTaskPage({ taskId, isShown, onCreated }: { taskId: string; isShown: boolean; onCreated: (task: ScheduledTask) => void }) {
   const { tasks, error, change, openThread } = useScheduledTasks(isShown)
   const now = useNowMs()
-  // The view may show another task by the time a new one is stored
   const isOpen = useIsMounted()
   const task = tasks?.find((candidate) => candidate.id === taskId)
   const notice = <ErrorText className="mt-auto shrink-0 border-t border-divider/50 px-4 py-2">{error}</ErrorText>
@@ -158,7 +152,6 @@ function TaskList({ tasks, query, ...actions }: TaskRowProps & { tasks: Schedule
   )
 }
 
-/** When it runs next, else when it last ran, else that it no longer will. */
 function timeOf(task: ScheduledTask, now: number): string {
   if (task.nextRunAt) return dayAndTime(task.nextRunAt, now)
   if (task.lastRun) return dayAndTime(task.lastRun.startedAt, now)
@@ -186,19 +179,26 @@ function TaskRow({ task, now, shownId, onOpen, onChange }: TaskRowProps & { task
   )
 }
 
-/** The task's last runs, each opening the session it went to. */
 function Runs({ task, isShown, onOpenThread }: { task: ScheduledTask; isShown: boolean; onOpenThread: (threadId: string) => void }) {
   const now = useNowMs()
   const [runs, setRuns] = useState<TaskRun[] | null>(null)
+  const [readError, setReadError] = useState<string | null>(null)
   usePolling(async (signal) => {
-    const read = await fetchTaskRuns(task.id, signal).catch(() => null) // The list's own reading reports an unreachable backend
-    if (read && !signal.aborted) setRuns(read)
+    try {
+      const read = await fetchTaskRuns(task.id, signal)
+      if (signal.aborted) return
+      setRuns(read)
+      setReadError(null)
+    } catch (failure) {
+      if (!signal.aborted) setReadError(messageOf(failure))
+    }
   }, { intervalMs: REFRESH_MS, active: isShown })
-  if (!runs?.length) return null
+  if (!runs?.length && !readError) return null
   return (
     <EditorSection name="Runs">
+      <ErrorText>{readError}</ErrorText>
       <ul className="-mx-2 max-h-52 overflow-y-auto">
-        {runs.map(({ id, status, startedAt, error, threadId }) => <li key={id}>
+        {runs?.map(({ id, status, startedAt, error, threadId }) => <li key={id}>
           <ListRow label={`Open run of ${dayAndTime(startedAt, now)}, ${status}`} hint={error ?? undefined} mark={<StatusDot tone={RUN_TONE[status]} label={status} />}
             title={<>{dayAndTime(startedAt, now)}<span className={cn("ml-3", error ? "text-danger" : "text-ink-subtle")}>{error ?? status}</span></>}
             onOpen={threadId ? () => onOpenThread(threadId) : undefined} />

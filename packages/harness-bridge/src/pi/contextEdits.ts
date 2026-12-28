@@ -4,8 +4,9 @@
 // - The records are custom messages (`custom_message` entries) of `customType` `context-fold` /
 //   `context-prune-summary`; content = the summary, `details` = Pi's record
 // - Prune: one `context_pruned` item (id = the record's id), `callIds` from `details.toolCallRefs[].toolCallId`,
-//   summary = the message content. Its details hold no character counts, so `freedTokens` is estimated from the
-//   outputs of the pruned calls' `tool_result` items before it minus the summary; null when one of those results is
+//   summary = the message content without the extension's wrapper. Its details hold no character counts, so
+//   `freedTokens` is estimated from the outputs of the pruned calls' `tool_result` items before it minus the whole
+//   message content, which the model still gets; null when one of those results is
 //   not among them. A call id with several results counts the latest one; results are searched from the end, as
 //   pruned calls lie shortly before their record
 // - Fold: one `context_folded` item per fold of `details.folds` (an older record is one fold itself); the first takes
@@ -33,6 +34,9 @@ import { isPlainObject } from "../values";
 const FOLD_RECORD_TYPE = "context-fold";
 const PRUNE_RECORD_TYPE = "context-prune-summary";
 const FOLD_ID_INFIX = "#fold-";
+const PRUNE_TAGS = /<\/?context-prune-summary>/g;
+const PRUNE_RANGE_HEADER = /^\s*\[pruned [^\]]*\]\s*\n?/;
+const PRUNE_REFS_FOOTER = /\n-{3,}\n\*\*Summarized tool refs\*\*[\s\S]*$/;
 
 /** A fold or prune record: the custom message's content and details, with the header its items take. */
 export type ContextEditRecord = {
@@ -92,13 +96,13 @@ export function contextEditItems(
   precedingItems: readonly TranscriptItem[],
   earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] | undefined {
-  const summary = contentText(record.content);
-  if (summary === undefined || !isPlainObject(record.details)) return undefined;
+  const content = contentText(record.content);
+  if (content === undefined || !isPlainObject(record.details)) return undefined;
   if (record.customType === PRUNE_RECORD_TYPE) {
     const callIds = prunedCallIdsOf(record.details);
     if (callIds === undefined) return undefined;
-    const freed = prunedFreedTokens(callIds, summary, precedingItems);
-    return [{ ...record.header, type: "context_pruned", callIds, summary, ...freed }];
+    const freed = prunedFreedTokens(callIds, content, precedingItems);
+    return [{ ...record.header, type: "context_pruned", callIds, summary: pruneSummaryText(content), ...freed }];
   }
   return foldItems(record, record.details, precedingItems, earlierFoldRecords);
 }
@@ -181,10 +185,16 @@ function foldFreedTokens(fold: Fold): FreedTokens {
   return estimatedFreedTokens(fold.beforeChars - fold.afterChars);
 }
 
-/** The pruned calls' result outputs minus the summary; unknown when a result is not among the earlier items. */
+/** The summary without pi-context-prune's tag, range header and refs footer. */
+function pruneSummaryText(content: string): string {
+  const untagged = content.replace(PRUNE_TAGS, "").trim();
+  return untagged.replace(PRUNE_RANGE_HEADER, "").replace(PRUNE_REFS_FOOTER, "").trim();
+}
+
+/** The pruned calls' result outputs minus the kept content; unknown when a result is not among the earlier items. */
 function prunedFreedTokens(
   callIds: readonly string[],
-  summary: string,
+  keptContent: string,
   precedingItems: readonly TranscriptItem[],
 ): FreedTokens {
   let prunedCharacters = 0;
@@ -193,7 +203,7 @@ function prunedFreedTokens(
     if (result?.type !== "tool_result") return { freedTokens: null };
     prunedCharacters += result.output.length;
   }
-  return estimatedFreedTokens(prunedCharacters - summary.length);
+  return estimatedFreedTokens(prunedCharacters - keptContent.length);
 }
 
 function estimatedFreedTokens(freedCharacters: number): FreedTokens {

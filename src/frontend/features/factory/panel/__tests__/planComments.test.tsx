@@ -1,4 +1,3 @@
-// Ask and Comment on the text of a plan's document: what the chat beside it is told, per tab, and where it is not offered.
 import { afterEach, beforeEach, describe, expect, it } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ANSWER_SAMPLES } from "agent-factory/answer-samples"
