@@ -74,7 +74,6 @@ const USAGE: Spec<Usage> = {
 const AGENT_LAUNCH: Spec<AgentLaunch> = { fields: { tier: "string", model: "string", thinking: { nullable: "string" } } }
 const UNKNOWN: Spec<Unknown> = { fields: { kind: "string", id: "string", why: "string" } }
 const STRINGS = { array: "string" } as const
-// Absent counts as version 1
 const FINDING_FIELDS = {
   file: "string", line: { nullable: "number" }, text: "string",
   id: { optional: "string" }, claim: { optional: "string" },
