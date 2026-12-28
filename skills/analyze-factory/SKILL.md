@@ -1,6 +1,6 @@
 ---
 name: analyze-factory
-description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (stored factory records, `factory insights`, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents.
+description: How to find where the agent factory wastes tokens, money and time, from the figures it already records (stored factory records, `factory insights`, plan reports, map views). Read it before you analyze, judge or try to lower the cost, context or run time of factory waves, tasks or agents, or judge the quality of reviews or of their translations for the user.
 ---
 
 # Analyzing the agent factory
@@ -19,7 +19,7 @@ These steps hold for a round, an evaluation of the area as a whole such as a wee
 
 ## Get the data
 
-The figures lie on this machine as Parquet, one row per finished wave, task, agent, review and gate run, kept for good (`perf/README.md`, "Factory records"). Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
+The figures lie on this machine as Parquet, one row per finished wave, task, agent, review and gate run, kept for good (`perf/README.md`, "Factory records"). So do the prompts, patches and findings of reviews and the translations of them. Start at the root of a gigachad-bot checkout: bring them up to date, see what space they take, then what stands out.
 
 ```bash
 uv run python -m perf.factory_export
@@ -32,10 +32,20 @@ EOF
 factory insights | sed '/^By role:/,$d'     # totals and what stands out
 ```
 
-- `Skipped the factory figures export`: the installed factory release does not know it. The records then end at `newest_at`
+- A line `Skipped ...` names what this run left as it was, such as an action the installed factory release does not know. Those records then end at their `newest_at`. By hand it always skips `workspace_rounds` and `translations`, unless `GIGACHAD_DATABASE_URL` is set: the backend's hourly export stores them
 - `bytes_per_week` is null for a table that reaches back less than 4 weeks: the sum then leaves its growth out
-- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews` and `gates` with the `period` of their wave, and `periodMerged`, the merged tasks of that period
-- The columns are declared in `perf/factory_records.py`, their meaning in `packages/agent-factory/src/answers.ts`
+- Run each `python` block of the sections the same way: in that heredoc, after `from frames import *`. [frames.py](frames.py) gives `waves`, `tasks`, `agents`, `reviews` and `gates` with the `period` of their wave, and `periodMerged`, the merged tasks of that period. `allReviews` and `findings` are for [sections/reviews.md](sections/reviews.md)
+- The columns are declared in `perf/factory_records.py` and `perf/review_records.py`, their meaning in `packages/agent-factory/src/answers.ts`
+- The records also grow in git, which `sizes` does not see: every state of the code a review judged is kept by a ref. Run this in each repository the factory reviews. It prints the number of kept states, then what git holds for them alone, compressed:
+
+  ```bash
+  git for-each-ref refs/factory/reviewed/ | wc -l
+  comm -23 <(git rev-list --objects --no-object-names --glob='refs/factory/reviewed/*' | sort -u) \
+    <(git rev-list --objects --no-object-names --exclude='refs/factory/reviewed/*' --all | sort -u) |
+    git cat-file --batch-check='%(objectsize:disk)' | awk '{bytes += $1} END {print NR " objects, " bytes + 0 " bytes"}'
+  ```
+
+  `git rev-list --disk-usage` with `--not` is no short cut: it counts what branches hold too, 43 MB instead of 0.26 MB for 300 states
 - `insights` prints about 250 KB as text and 8 MB as JSON: always cut it down in the same command, as the `bash` blocks do
 - **recent** is the waves begun in the last 7 days, **before** the 28 days ahead of them. What stands out compares the two and names the figure that moved, never the cause
 - One wave or plan: `factory insights '{"wave":"<plan>/<specification>"}'`, `factory plans.report '{"plan":"<repo>/<plan>"}'`. Their text is short enough to read whole
@@ -48,6 +58,7 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 | Prompt size, map, cache, context that grows | [sections/context.md](sections/context.md) |
 | Tool calls: count, size, failures | [sections/tools.md](sections/tools.md) |
 | Rounds, rejections, discarded work, quality | [sections/rework.md](sections/rework.md) |
+| Whether reviews find what matters and their translations are right, what is kept to run them again | [sections/reviews.md](sections/reviews.md) |
 | Orchestrators: share, wake-ups, relays | [sections/orchestration.md](sections/orchestration.md) |
 | How specifications are cut: size, chains, parallelism | [sections/planning.md](sections/planning.md) |
 | Where wall time goes, queues, gates | [sections/waiting.md](sections/waiting.md) |
@@ -66,7 +77,12 @@ factory insights | sed '/^By role:/,$d'     # totals and what stands out
 
 ## Report
 
-Begin with the space the records take and their growth per week, as `sizes` says, naming the tables whose growth is unknown. Then per finding:
+Begin with the size and growth of the records:
+
+- The space the tables take and their growth per week, as `sizes` says, naming the tables whose growth is unknown. `review_texts` is nearly all of it: 29 MB for the 961 reviews of the 7 days to 2026-12-28. `bytes_per_week` is a mean over 4 weeks and said 10 MB then, because older reviews are fewer and partly without their prompt
+- The number and bytes of the kept states in git per repository, and their growth since the last report that names them. The first report has no growth to name
+
+Then per finding:
 
 1. The figure before and after, its count and its period
 2. The cause as far as the data shows it, and what is only assumed

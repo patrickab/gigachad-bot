@@ -1,7 +1,9 @@
 """The stored factory records as polars frames for the commands of the skill analyze-factory.
 
-Loads `waves`, `tasks`, `agents`, `reviews` and `gates`, each row with the `tag` and `period` of its wave and with
-`periodMerged`, the merged tasks of that period. `field` names a value inside nested columns.
+- Loads `waves`, `tasks`, `agents`, `reviews` and `gates`, each row with the `tag` and `period` of its wave and with
+  `periodMerged`, the merged tasks of that period
+- Loads `allReviews`, the reviews a reviewer ran for a task, wave or workspace, and `findings`, each with its `outcome`
+- `field` names a value inside nested columns
 """
 
 from datetime import UTC, datetime, timedelta
@@ -9,6 +11,7 @@ from datetime import UTC, datetime, timedelta
 import polars as pl
 
 from perf.factory_records import AGENTS, GATES, REVIEWS, TASKS, WAVES, scan
+from perf.review_records import WORKSPACE_REVIEWS, finding_outcomes
 
 RECENT_FROM = datetime.now(UTC) - timedelta(days=7)
 BEFORE_FROM = RECENT_FROM - timedelta(days=28)
@@ -58,3 +61,37 @@ reviews = scan(REVIEWS).join(_of_wave, on="wave", how="left").collect()
 _covered_waves = waves.filter("isCovered")["wave"].implode()
 _is_of_plan_alone = pl.col("wave").is_null() & pl.col("plan").is_in(waves["plan"].implode())
 gates = scan(GATES).filter(pl.col("wave").is_in(_covered_waves) | _is_of_plan_alone).join(_of_wave, on="wave", how="left").collect()
+
+_kind_of_wave_review = pl.when(pl.col("task").is_null()).then(pl.lit("wave")).otherwise(pl.lit("task"))
+allReviews = (
+    pl.concat(
+        [
+            scan(REVIEWS).with_columns(kind=_kind_of_wave_review),
+            scan(WORKSPACE_REVIEWS).with_columns(kind=pl.lit("workspace")),
+        ],
+        how="diagonal",
+    )
+    # Older approvals carried over without a reviewer lack the scope `unchanged`: only their time shows it.
+    .filter(pl.col("wallMs") > 0)
+    .select("id", "kind", "at", "wave", "workspace", "round", "scope", "session", "verdict", "model", "thinking", "usage", "wallMs")
+    .collect()
+)
+
+_answer = pl.col("answer")
+_is_settled = pl.col("isSettled").fill_null(False)
+_outcome = (
+    pl.when(pl.col("mustFix").not_())
+    .then(pl.lit("overruled"))
+    .when(_answer == "fixed")
+    .then(pl.when(_is_settled).then(pl.lit("fixed")).otherwise(pl.lit("fixed, unconfirmed")))
+    .when(_answer == "rejected")
+    .then(pl.when(_is_settled).then(pl.lit("rejection accepted")).otherwise(pl.lit("rejection not accepted")))
+    .when(_answer == "left_open")
+    .then(pl.lit("left open"))
+)
+findings = (
+    finding_outcomes()
+    .with_columns(outcome=_outcome)
+    .join(allReviews.lazy().select("kind", "model", "thinking", review="id"), on="review", how="left")
+    .collect()
+)
