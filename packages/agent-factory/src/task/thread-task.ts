@@ -29,22 +29,21 @@
  *   Each message taken is logged as `factory-message`, which tells it from the factory's own deliveries (`followUpMessages`)
  * - Messages of agents, supervisors and the owner come from the coder's pool (`coder-inbox.ts`), fetched after the
  *   command, on the task's signal, at a run end's start and once its steps ran, before the runner leaves and every `FETCH_INTERVAL_MS`. The runner's
- *   inbox file holds the factory's own words; a line or argument with a sender line is an older release's and is first
- *   posted into the pool. `/factory messages` does nothing itself: the fetch after it takes the task up, or none does
+ *   inbox file holds the factory's own words. `/factory messages` does nothing itself: the fetch after it takes
+ *   the task up, or none does
  * - A question of the coder pauses the task while the pools hold it open: asked after a step that called the pool tool
  *   and at each run end, before the round's steps. An answer that is there by then goes on in the same round. Pools that
  *   cannot be reached at a run end block the task as a lost engine does
  * - A factory word still waiting then (a contract note, a sync, a notice) goes to the coder in one more run before the
  *   pause: it is kept nowhere else, while a pool message stays unconfirmed and comes with the answer. A text that may
  *   hold both, as sent texts are joined, counts as a factory word
- * - At a run end: what the old tools left in the outbox is posted, then the round's steps and, for a passed round, its
- *   merge run before the hook answers
+ * - At a run end the round's steps and, for a passed round, its merge run before the hook answers
  * - The coder hands over with `coder_done` (`coder-hand-over.ts`): its turn is opened before a message goes out (`nextMessage`),
  *   the accepted call logged at each run end and as a runner starts, a missing one asked for before the round's steps, unless
  *   a message waits that gets the next round. A run that broke off right after the accepted call counts as ended. A thread
  *   started without the tool reports in prose
- * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`), every gated call after the output stop but `coder_done`, and an ask that could not end the turn
- *   (`askTurnRefusal`); it ranges an unranged `read` (`rangedReadDecision`)
+ * - Guards, as on Pi: `beforeTool` refuses a write outside the worktree (`worktreeRefusal`) and every gated call after
+ *   the output stop but `coder_done`; it ranges an unranged `read` (`rangedReadDecision`)
  * - Between steps (`afterStep`), as Pi's `turn_end`: a pausing question ends the turn; else the coder reads a sync of its
  *   worktree and its output limit's report or stop (`boundaryDrafts`). The step after the stop ends the turn,
  *   unless its hand-over was refused and may be corrected, and the round ends blocked with `OUTPUT_LIMIT_REASON`. A run end does the same for the run's last answer, continuing
@@ -81,12 +80,12 @@ import { CODER_DONE, COMMIT_MESSAGE } from "agent-definitions/contracts";
 import { EngineError, type Engine, type RunEnd, type RunEndDecision, type RunHooks, type RunStep, type SessionId, type StepDecision, type ToolCallRequest, type ToolDecision, type TurnId, type TurnResult } from "harness-bridge";
 import type { PoolMessage } from "harness-bridge/message-pools";
 import { TURN_LEFT_WITHOUT_END } from "harness-bridge/pi";
-import { RATE_LIMIT_WAIT_REASON, type AgentLaunch, type NoteData, type State, type TaskRole } from "../answers.ts";
+import { RATE_LIMIT_WAIT_REASON, type AgentLaunch, type State, type TaskRole } from "../answers.ts";
 import type { AgentSession } from "../agents/agent-contexts.ts";
 import { sessionEntries, sessionFile, sessionThread } from "../agents/agent-runs.ts";
 import { rateLimitWait, waitForQuota, timeText } from "../agents/rate-limit-wait.ts";
 import { attachAsCreated, endLeftRun, startThread, takeBackPending, writeThreadRecord } from "../agents/thread-launch.ts";
-import { agentSessionEntries, askThreadFor, bareToolName, modelRequests, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
+import { agentSessionEntries, askThreadFor, bareToolName, SERVER_TOOL_PREFIX, ThreadFollower, transcriptItems } from "../agents/thread-transcript.ts";
 import { isMessageTool, MESSAGE_TOOL_NAME } from "../agents/session-figures.ts";
 import { messageData } from "../agents/messages.ts";
 import { loadThreadRole, rangedReadDecision } from "../agents/thread-agent.ts";
@@ -125,13 +124,12 @@ import {
   type OpsDeps,
   type RecordingDeps,
 } from "./ops.ts";
-import { completeLines, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
+import { completeLines, type FileLine, inboxLineText, readFactoryStates, readInboxOffset, writeInboxOffset } from "./session-inbox.ts";
 import { messageRoundDrafts, type RoundResult } from "./pipeline.ts";
 import { createScratchFolder } from "./prepare-branch.ts";
 import { boundaryDrafts, isOutputStopped, OUTPUT_LIMIT_REASON, outputStopRefusal, type SessionEntry, stepEntry } from "./output-limits.ts";
 import { COMMIT_ASK_TYPE, ENGINE_REASON_PREFIX, isResting, rebuild, type Draft, type Snapshot } from "./state.ts";
 import { isCancelRequested, readTask, signalTaskChanged, taskChangedPath, type TaskRecord } from "./tasks.ts";
-import { askTurnRefusal, hasUndrainedAsk, olderMessage, type OlderMessage } from "./tool-outbox.ts";
 import type { SyncRecords } from "../central-worktree/central.ts";
 import { boundarySync, syncDraft, worktreeRefusal } from "./worktree-sync.ts";
 import { AGENT_VALUE } from "../base/agent-values.ts";
@@ -165,7 +163,6 @@ const FACTORY_COMMAND = "/factory ";
 /** Asks a runner to do what the coder's waiting messages ask for, which it does after every command. */
 export const MESSAGES_COMMAND = "/factory messages";
 const MESSAGE_TOOL = `${SERVER_TOOL_PREFIX}${MESSAGE_TOOL_NAME}`;
-const ASK_TOOL = `${SERVER_TOOL_PREFIX}factory_ask_supervisor`;
 const RUN_DONE: RunEndDecision = { action: "done" };
 const RATE_LIMIT_RERUN_MESSAGE = "Your last run ended on the provider's rate limit. Continue where you left off.";
 const SLOT_GIVEN_UP_NOTICE = "Your worktree's folder was given up meanwhile: your changes are committed on your branch, files git ignores and `.factory-scratch` may be gone, and an app you claimed is released.";
@@ -215,13 +212,11 @@ function taskNewsStamp(taskId: string, inboxPath: string): string {
 }
 
 /**
- * Runs `argument` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
+ * Runs `command` (a `/factory` verb or a message for the coder) on the task's thread until the task rests after it
  * left its rest, giving the coder's messages and the inbox's lines meanwhile; resolves with the runner's exit code.
  */
-export async function runThreadTask(input: ThreadTaskInput, argument: string): Promise<number> {
+export async function runThreadTask(input: ThreadTaskInput, command: string): Promise<number> {
   const { session } = input;
-  let olderArgument: OlderMessage | null = olderMessage(argument);
-  const command = olderArgument === null ? argument : MESSAGES_COMMAND;
   let states = await readFactoryStates(session.dir, session.id);
   const startCount = states.count;
   // A thread that starts now, on a task that ran before, knows nothing of it: its session ran on a Pi of its own, or
@@ -235,22 +230,17 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
   let seenNews: string | undefined;
   let nextCheckAt = 0;
   let nextFetchAt = 0;
-  let nextTakeOverAt = 0;
-  /** Whether the inbox is read without news: its last read left or sent lines, or was held back by `olderArgument`. */
+  /** Whether the inbox is read without news: its last read left or sent lines. */
   let isInboxPending = true;
   const hasLeftRest = (): boolean => !mustLeave || states.count > startCount;
-  /** Whether the pools could be asked; a failure is logged and tried again at the interval. */
-  const fetchMessages = async (): Promise<boolean> => {
+  /** A failure is logged and tried again at the interval. */
+  const fetchMessages = async (): Promise<void> => {
     nextFetchAt = Date.now() + FETCH_INTERVAL_MS;
-    return isDone("fetching the coder's messages", () => task.fetchMessages(commandResult.ok && hasLeftRest()));
-  };
-  /** Posts a message of an older release and gives it to the coder; false: the pools cannot be reached, it is tried again. */
-  const takeOver = async (message: OlderMessage): Promise<boolean> => {
-    if (Date.now() < nextTakeOverAt) return false;
-    const isPosted = await isDone("posting an older release's message", () => task.takeOverMessage(message));
-    if (isPosted) await fetchMessages();
-    else nextTakeOverAt = Date.now() + FETCH_INTERVAL_MS;
-    return isPosted;
+    try {
+      await task.fetchMessages(commandResult.ok && hasLeftRest());
+    } catch (error) {
+      console.error(`runner: fetching the coder's messages: ${errorText(error)}`);
+    }
   };
   while (!input.signal.aborted) {
     await Bun.sleep(NEWS_POLL_MS);
@@ -263,34 +253,29 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
       nextCheckAt = Date.now() + CHECK_INTERVAL_MS;
       states = await readFactoryStates(session.dir, session.id);
     }
-    if (olderArgument !== null && (await takeOver(olderArgument))) olderArgument = null;
     if (hasNews || Date.now() >= nextFetchAt) await fetchMessages();
     const { last } = states;
     // Into an active run while the task runs; at rest a line opens the next run, once this runner's command left rest.
     const isInboxOpen = last !== undefined && (task.isRunActive() ? last.state === "running" : isResting(last.state) && hasLeftRest() && commandResult.ok);
     // Read after the state: a line sent before the task came to rest is seen before the runner ends.
-    const isInboxRead = olderArgument === null && (isCheckDue || isInboxPending);
-    const lines: Awaited<ReturnType<typeof completeLines>> = isInboxRead ? await completeLines(input.inboxPath, inboxOffset) : [];
-    isInboxPending = olderArgument !== null || lines.length > 0;
+    const lines: FileLine[] = isCheckDue || isInboxPending ? await completeLines(input.inboxPath, inboxOffset) : [];
+    isInboxPending = lines.length > 0;
     let unsent = lines.length;
-    for (const { line, start, end } of lines) {
+    for (const { line, end } of lines) {
       const text = inboxLineText(line);
-      const older = text === undefined ? null : olderMessage(text);
-      // Its offset is stored once it is in the pool: posted again under its derived id, it is stored once.
-      if (older !== null && !(await takeOver({ ...older, offset: start }))) break;
-      if (older === null && text !== undefined && !isInboxOpen) break;
+      if (text !== undefined && !isInboxOpen) break;
       // The offset is stored before another line goes out: it is never sent twice, by this runner or the next.
       await writeInboxOffset(input.inboxPath, end);
       inboxOffset = end;
       unsent -= 1;
-      if (older === null && text !== undefined) await task.command(text);
+      if (text !== undefined) await task.command(text);
     }
     // What was sent may have changed the state.
     if (unsent < lines.length || task.isRunActive()) continue;
     // A refused command changed nothing: an unsent line goes with the next runner (`messageTask`).
-    if (!commandResult.ok && olderArgument === null) break;
+    if (!commandResult.ok) break;
     // A line that cannot go out yet keeps the runner; one that comes after its end goes with the next runner.
-    if (unsent > 0 || olderArgument !== null) continue;
+    if (unsent > 0) continue;
     if (last === undefined || !isResting(last.state) || !hasLeftRest()) continue;
     // A message may have come without a signal; without the pools the tool server's next look finds it.
     await fetchMessages();
@@ -301,24 +286,11 @@ export async function runThreadTask(input: ThreadTaskInput, argument: string): P
   return 0;
 }
 
-/** Runs `step`; a failure is logged as one of `what`. */
-async function isDone(what: string, step: () => Promise<void>): Promise<boolean> {
-  try {
-    await step();
-    return true;
-  } catch (error) {
-    console.error(`runner: ${what}: ${errorText(error)}`);
-    return false;
-  }
-}
-
 interface ThreadTask {
   /** A `/factory` verb or a message for the coder, as the factory Pi extension takes them. */
   command(text: string): Promise<OpResult>;
   /** Gives the coder the messages of its pool; `mayTakeUp`: also when that starts a task at rest. */
   fetchMessages(mayTakeUp: boolean): Promise<void>;
-  /** Posts a message of an older release into the coder's pool. */
-  takeOverMessage(message: OlderMessage): Promise<void>;
   /** A run of the thread is active or about to start. */
   isRunActive(): boolean;
   /** Interrupts the active run; for a requested cancel also ends the round's steps or merge at work. */
@@ -439,7 +411,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   };
 
   const hooks: RunHooks = {
-    beforeTool: { alsoTools: ["read", ASK_TOOL, MESSAGE_TOOL], decide: decideToolCall },
+    beforeTool: { alsoTools: ["read", MESSAGE_TOOL], decide: decideToolCall },
     afterStep: async (step) => {
       try {
         return await stepEnded(step);
@@ -489,20 +461,7 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     // A write by bash passes, as on Pi: the round's check of the main checkout catches it.
     const writeRefusal = worktreeRefusal(call.name, call.input, workspace);
     if (writeRefusal !== null) return { allow: false, reason: writeRefusal };
-    if (call.name === ASK_TOOL) {
-      const askRefusal = await askTurnRefusalOf(call);
-      if (askRefusal !== null) return { allow: false, reason: `factory_ask_supervisor: ${askRefusal}` };
-    }
     return rangedReadDecision(call);
-  }
-
-  async function askTurnRefusalOf(call: ToolCallRequest): Promise<string | null> {
-    // As on Pi, a call a tool made counts as the call of the message that runs that tool.
-    const messageCallId = call.parentCallId ?? call.callId;
-    const request = (await modelRequests(engine, call.session)).find(({ callIds }) => callIds.includes(messageCallId));
-    if (request === undefined) throw new Error(`no model request made the call ${messageCallId}`);
-    const hasPendingMessages = outgoing.length > 0 || (await engine.pendingMessages(call.session)).length > 0;
-    return askTurnRefusal(request.callIds.length, hasPendingMessages);
   }
 
   /**
@@ -551,8 +510,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
   async function stepEnded(step: RunStep): Promise<StepDecision> {
     const calledTools = step.calls.map(({ name }) => bareToolName(name));
     handOver.stepEnded(calledTools);
-    // The question ends the turn; the run end records it.
-    if (await hasUndrainedAsk(session)) return stopOnQuestion(step.session);
     const current = taskSession.snapshot;
     if (current?.state !== "running") return { action: "continue" };
     // Past its output stop the coder was to hand over, nothing else.
@@ -837,7 +794,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
    * word waits for the coder. Null: it has no such question, or the task was cancelled or stopped meanwhile.
    */
   async function pauseOnQuestion(ended: SessionId): Promise<RunEndDecision | null> {
-    await inbox.takeOverOutbox(session, recordLeftNote);
     const question = await inbox.pausingQuestion();
     if (question === null) return null;
     // The engine would start a turn with a message still pending.
@@ -853,11 +809,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
     askSupervisor(deps, current, question.text, messageData(question).ask, question.id);
     handOver.closeTurn();
     return RUN_DONE;
-  }
-
-  function recordLeftNote(note: NoteData): void {
-    const isRecorded = taskSession.snapshot?.notes?.some(({ kind, point, text }) => kind === note.kind && point === note.point && text === note.text);
-    if (!isRecorded) record(deps, "factory-note", note);
   }
 
   async function interrupt(): Promise<void> {
@@ -979,7 +930,6 @@ async function openThreadTask(input: ThreadTaskInput, hasRunBefore: boolean): Pr
       await inbox.fetch(() => mayTakeUp && !isRunActive && !isInRunEnd);
       await sentOrWaiting();
     },
-    takeOverMessage: (message) => inbox.takeOverMessage(message),
     isRunActive: () => isRunActive || isInRunEnd,
     stop,
     close: async () => (await follower)?.close(),

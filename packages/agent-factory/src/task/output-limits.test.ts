@@ -20,7 +20,6 @@ describe("dueTelling", () => {
     ["a write resets the report count", [round(1), output(90, "write"), output(60)], null],
     ["an edit resets the report count", [round(1), output(90, "edit"), output(60)], null],
     ["a hashline_edit resets the report count", [round(1), output(90, "hashline_edit"), output(60)], null],
-    ["a report resets the report count", [round(1), output(90, "factory_ask_supervisor"), output(60)], null],
     ["an ask through intercom resets the report count", [round(1), stepEntry([messageCall("ask")], 90), output(60)], null],
     ["so does an ask by the tool's older name", [round(1), stepEntry([{ ...messageCall("ask"), name: "factory_message" }], 90), output(60)], null],
     ["a plain send through intercom resets nothing", [round(1), stepEntry([messageCall("send")], 90), output(60)], "report"],

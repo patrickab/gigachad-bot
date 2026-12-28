@@ -35,7 +35,6 @@ import { git } from "../base/git.ts";
 import { reportIgnoredKeysTo } from "../base/config.ts";
 import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
-import { olderMessage } from "./tool-outbox.ts";
 import { lastFactoryState, readFactoryStates, recordedTask } from "./session-inbox.ts";
 import { waveFinal } from "../wave/wave-record.ts";
 import { pokeWave, readWave, waveSlotDependencies } from "../wave/wave-store.ts";
@@ -147,8 +146,8 @@ export async function runTaskCommand(taskId: string, sessionDir: string, session
   /** The command's run on the task's thread in the slot, until the task rests after it left its rest. */
   async function runInSlot(slot: PiSlot, slotWait: SlotWait, waitWithoutSlot: ThreadTaskInput["waitWithoutSlot"]): Promise<number> {
     const startCount = (await readFactoryStates(sessionDir, sessionId)).count;
-    /** Not a command: a message for the coder, not one with an older release's sender line, which goes through the pool. */
-    const plain = !command.trimStart().startsWith("/") && olderMessage(command) === null;
+    /** Not a command: a message for the coder. */
+    const plain = !command.trimStart().startsWith("/");
     // Before a coder turn this runner starts: a changed contract goes with its message (an answer included).
     const startNotes = plain ? await contractNotes(taskId) : null;
     const message = startNotes === null ? command : `${command}\n\n${startNotes}`;

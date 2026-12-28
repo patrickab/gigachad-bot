@@ -166,7 +166,7 @@ export interface StateData {
 export const RATE_LIMIT_WAIT_REASON = "waiting for the rate limit";
 /** What the coder asked its partner, the wave's orchestrator or its supervisor, with `intercom`. */
 export interface QuestionData {
-  /** The free text, or the structured ask rendered (`renderDecisionAsk`). */
+  /** The question's text; one from before the pools also holds its structured ask, rendered. */
   text: string;
   /** The structured ask; absent for a free-text one. */
   ask?: DecisionAsk;

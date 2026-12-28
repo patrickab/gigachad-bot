@@ -4,7 +4,7 @@
  * - Tokens are the `usage.output` of assistant messages (thinking included); a span counts those after the last entry
  *   that opens it, so a runner restart inside a round loses nothing
  * - Round span: opened by a `factory-round` entry. Report span: also by a file change or a report, which is an `ask` of
- *   `intercom` or the retired `factory_ask_supervisor`; the call's own message is not counted
+ *   `intercom`; the call's own message is not counted
  * - Trap: a `intercom` call without its arguments counts as no report, so `stepEntry` needs them of it
  * - Each telling is a `custom_message` entry of its own type: told once per span, a new span may be told again
  * - The stop told in the current round means: no more tool calls but `coder_done`, the round ends blocked with
@@ -27,8 +27,6 @@ export const outputStopRefusal = (hasHandOverTool: boolean): string =>
   `the round reached its output limit: ${hasHandOverTool ? STOP_REQUEST : STOP_REQUEST_WITHOUT_TOOL}`;
 export const OUTPUT_REPORT_TYPE = "factory-output-report";
 export const OUTPUT_STOP_TYPE = "factory-output-stop";
-
-const RETIRED_REPORT_TOOL = "factory_ask_supervisor";
 
 export const ORCHESTRATOR_NOTICE_TOKENS = 40_000;
 export const ORCHESTRATOR_NOTICE_TYPE = "factory-orchestrator-notice";
@@ -92,7 +90,7 @@ export function dueOrchestratorNotice(entries: Iterable<SessionEntry>): string |
 
 const opensRound = (entry: SessionEntry): boolean => isEntryOf(entry, "factory-round");
 const opensReport = (entry: SessionEntry): boolean =>
-  opensRound(entry) || callsTool(entry, [...FILE_CHANGE_TOOLS, RETIRED_REPORT_TOOL]) || toolCalls(entry).some(isMessageAsk);
+  opensRound(entry) || callsTool(entry, FILE_CHANGE_TOOLS) || toolCalls(entry).some(isMessageAsk);
 
 /** Whether the stop was told in the current round: the agent's tool calls are refused and its round ends blocked. */
 export function isOutputStopped(entries: Iterable<SessionEntry>): boolean {
