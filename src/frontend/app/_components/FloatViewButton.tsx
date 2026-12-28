@@ -1,3 +1,4 @@
+// The buttons that take what a tab shows out into a floating window.
 "use client"
 
 import { useContext, useLayoutEffect, useRef } from "react"
@@ -13,11 +14,9 @@ import { workbenchView } from "@/features/workbench/snapWorkbenchView"
 import { TabStripContext } from "@/features/navigation/tabs"
 
 /**
- * Take what the tab shows, as the view `kind`, out of it into a floating window, by a click or by dragging the button out.
- *
- * - A tab opened for it closes, which shows the tab it was opened over again; views docked in it float too
- * - Any other tab shows its chat again
- * - Unsaved text is stored first, as the window reads the stored one; when that fails, or the tab shows something else by then, nothing moves
+ * Move what the tab shows into a floating window, by a click or by dragging the button out.
+ * - A tab opened for it closes and its docked views float too, any other tab shows its chat again
+ * - Unsaved text is stored first: nothing moves when that fails, or the tab shows something else by then
  */
 export function FloatViewButton({ kind, path, title, className }: { kind: SnapViewKind; path: string; title?: string; className?: string }) {
   const { tab, dropItem } = useTab()
@@ -55,7 +54,7 @@ export function FloatViewButton({ kind, path, title, className }: { kind: SnapVi
   )
 }
 
-/** Take the document of the tab's workbench out into a window, by a click or by dragging the button out; its chat then fills the tab. */
+/** Move the workbench's document into a floating window, by a click or by dragging the button out; the chat then fills the tab. */
 export function FloatWorkbenchButton({ path, projectSlug }: { path: string; projectSlug: string | null }) {
   const { tab } = useTab()
   const float = (rect?: SnapRect) => floatOwnView(workbenchView.kind, tab.id, { path, projectSlug }, rect)

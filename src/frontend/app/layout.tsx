@@ -108,7 +108,7 @@ const NO_TOUCH_CONTEXTMENU_SCRIPT = `
   })()
 `
 
-// crypto.randomUUID exists only in secure contexts (https, localhost). Over plain http the app would crash, so fill it with getRandomValues, which is cryptographically secure everywhere (RFC 4122 v4).
+// crypto.randomUUID exists only in secure contexts (https, localhost): over plain http the app would crash without it
 const RANDOM_UUID_SCRIPT = `
   (function() {
     if (!window.crypto || window.crypto.randomUUID || !window.crypto.getRandomValues) return

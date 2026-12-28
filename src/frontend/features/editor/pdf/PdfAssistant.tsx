@@ -8,7 +8,7 @@ import { AskCard } from "@/components/content/passages/PassageCards"
 import { Passages, type AskProps } from "@/components/content/passages/Passages"
 import { useSendComments } from "@/components/content/passages/useSendComments"
 import { AssistantChat, useAssistantChat, useOneShotStream } from "@/components/content/AssistantChat"
-import { FilePanel } from "@/features/editor/FilePanel"
+import { CHAT_PANEL_WIDTH_PX, FilePanel } from "@/features/editor/FilePanel"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { InTopBar } from "@/components/ui/top-bar/TopBarSlots"
@@ -25,7 +25,6 @@ const EXTRACTION_POLL_MS = 5000
 /** The extracted text's page, the look of the workbench's rendered Markdown page (`PREVIEW_PAGE`, which the editor feature may not import). */
 const TEXT_PAGE = "rounded-2xl bg-page p-6 shadow-[var(--shadow-md)]"
 /** Narrow, so the pages keep the space. */
-const CHAT_PANEL_WIDTH_PX = 320
 
 type PdfMarkdown =
   | { status: "loading" | "extracting" }

@@ -1,7 +1,5 @@
-// Renders the app's one Sidebar for the tab in front, apart from every chat, so streamed tokens never re-render navigation.
-// Consumes the tab context (in the app's chrome: the tab in front), the shared model and prompt stores, settings and stable shell callbacks.
-// Provides `AppSidebar`, memoized here rather than on Sidebar: the chrome re-renders with every tab manager change (another tab's
-// title, a mode label, a peek), the sidebar only when the tab in front does. React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders.
+// The app's one sidebar, for the tab in front.
+// Memoized here, not on Sidebar: React 19.2 keeps stale `useEffectEvent` closures in a memo component that context re-renders.
 // The workbench flag needs the Neovim setting (it carries the platform's `hasFeature` check) and host access.
 "use client"
 
@@ -33,7 +31,7 @@ interface AppSidebarProps {
   reveal: ChatReveal
 }
 
-/** The sidebar of the tab in front, fed only by stable callbacks and stores the chat stream never touches. */
+// Takes only stable callbacks and stores the chat stream never touches, so streamed tokens do not re-render navigation
 export const AppSidebar = memo(function AppSidebar({ onOpenProject, onProjectRenamed, onNewChat, onOpenItem, onEditPrompts, onOpenStore, onOpenMachines, reveal }: AppSidebarProps) {
   const { tab, updateConfig } = useTab()
   const { searchEnabled } = useEnabledTools()

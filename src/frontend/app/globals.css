@@ -1,37 +1,22 @@
-/* The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide rules.
-   Role colours come from `packages/chat-ui/src/palette.css`; components read only the role tokens. */
+/* The app's global stylesheet: theme tokens (dark default, `.light`), the Tailwind token mapping, glass mode and app-wide rules. */
 @import "tailwindcss";
 @import "katex/dist/katex.min.css";
 @import "streamdown/styles.css";
 @import "../packages/chat-ui/src/palette.css";
 @import "../packages/chat-ui/src/scheme.css";
 
-/* Streamdown emits arbitrary-value utilities (e.g. dark:text-[var(--shiki-dark,...)])
-   from its compiled output, so Tailwind must scan its dist to generate them. */
+/* Streamdown's compiled output uses arbitrary-value utilities, which Tailwind generates only if it scans it */
 @source "../node_modules/streamdown/dist";
 
-/* This app is dark-by-default and opts into light via a `.light` class on <html>.
-   Streamdown switches code-block theming through Tailwind's `dark:` variant, so we
-   invert it: `dark:` is active everywhere EXCEPT inside `.light`, matching the
-   app's theme-aware utilities and Streamdown's output. */
+/* Streamdown themes code blocks through `dark:`, so that variant holds everywhere except inside `.light` */
 @custom-variant dark (&:where(:not(.light):not(.light *)));
 
 /* THEME TOKENS
-   Role tokens (--ink, --paper, --surface, ...) are the only colors components use.
-   Derived tokens (--divider, --hover-overlay, ...) are color-mix of role tokens.
-   Dark is the default (:root), `.light` overrides the role tokens.
-   Most roles take their values from `packages/chat-ui/src/palette.css`
-   (`--gc-<mode>-*`), change them there. Shell-only roles are OKLCH with the same warm hue.
-   Tailwind utilities come from @theme below. */
+   Components use only role tokens (--ink, --paper, ...) and tokens mixed from them.
+   Most values come from `packages/chat-ui/src/palette.css` (`--gc-<mode>-*`), change them there. */
 
  :root {
-  /* Stacking layers of the app's overlays, bottom to top. The tab picker sits above floating windows, so a window
-     open in the active tab never covers it, and below dialogs.
-     --z-floating   FloatingWindow; of two, the one opened last is on top
-     --z-picker     the tab picker's dimmed page and preview window (components/ui/CommandPicker.tsx)
-     --z-picker-tab the previewed tab, scaled into the window at full layout size (TabManager)
-     --z-picker-list   the picker's list, portaled out of the top bar
-     --z-dialog     FloatingWindow's dialog and form variants, and its top layer */
+  /* Stacking layers of the app's overlays, bottom to top: the tab picker covers floating windows, dialogs cover it */
   --z-floating: 90;
   --z-picker: 96;
   --z-picker-tab: 98;
@@ -61,7 +46,6 @@
    --git-modified: var(--gc-dark-git-modified);
    --pdf-link:     var(--gc-dark-pdf-link);
 
-   /* --- Backdrop for modal scrims --- */
    --backdrop:    var(--gc-dark-backdrop);
 
    --chart-grid:  var(--gc-dark-chart-grid);
@@ -69,14 +53,11 @@
    --divider:         var(--gc-dark-divider);
    --divider-strong:  var(--gc-dark-divider-strong);
 
-   /* --- Derived: danger tints --- */
    --danger-soft:     color-mix(in oklab, var(--danger) 12%, transparent);
 
-   /* --- Derived: hover overlay (sits on the local surface) --- */
    --hover-overlay:        color-mix(in oklab, var(--ink) 6%,  transparent);
    --hover-overlay-strong: color-mix(in oklab, var(--ink) 10%, transparent);
 
-   /* --- Shadows (dark mode: layered, near-black) --- */
    --shadow-sm:  var(--gc-dark-shadow-sm);
    --shadow-md:  var(--gc-dark-shadow-md);
    --shadow-lg:  0 2px 4px color-mix(in oklab, var(--shadow-color) 35%, transparent),
@@ -89,20 +70,15 @@
    --inner-highlight: var(--gc-dark-inner-highlight);
    --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.09);
 
-   /* --- Cards: floating windows and Q&A turn cards share one fill, between --paper and --surface.
-          Sidebars take --surface with a symmetric shadow, no outline --- */
+   /* Floating windows and Q&A turn cards */
    --card: color-mix(in oklab, var(--surface) 65%, var(--paper));
    /* A turn card's insets, among them the answer */
    --card-inset: color-mix(in oklab, var(--surface-elevated) 45%, var(--surface));
-   /* --- Composer: halfway between a turn's question (--card) and its answer (--card-inset),
-          set off by a hairline and a soft shadow.
-          Opaque in glass mode too: the draft must stay readable over their text --- */
+   /* Opaque in glass mode too: the draft must stay readable over the text behind it */
    --composer: color-mix(in oklab, var(--card), var(--card-inset));
    --composer-line: var(--divider);
-   /* Symmetric (no offset), so a panel's shadow is even on every side; the top bar's pills cast downward */
    --shadow-panel:    0 0 3px color-mix(in oklab, var(--shadow-color) 35%, transparent),
                       0 0 22px color-mix(in oklab, var(--shadow-color) 40%, transparent);
-   /* The top bar's pills; light mode drops it */
    --shadow-topbar:   var(--shadow-md);
    --shadow-composer: 0 0 4px color-mix(in oklab, var(--shadow-color) 24.5%, transparent),
                       0 4px 22px color-mix(in oklab, var(--shadow-color) 31.5%, transparent);
@@ -138,7 +114,6 @@
     --divider:        var(--gc-light-divider);
     --divider-strong: var(--gc-light-divider-strong);
   
-    /* --- Shadows (light mode — layered, softer) --- */
     --shadow-sm:  var(--gc-light-shadow-sm);
     --shadow-md:  var(--gc-light-shadow-md);
     --shadow-lg:  0 2px 4px color-mix(in oklab, var(--shadow-color) 3%, transparent),
@@ -148,7 +123,6 @@
                   0 12px 24px color-mix(in oklab, var(--shadow-color) 2%, transparent),
                   0 24px 48px color-mix(in oklab, var(--shadow-color) 2%, transparent);
 
-    /* Light mode: the small elevation (Q&A cards, sidebars, top bar) casts only a barely visible shadow */
     --shadow-sm:       0 1px 3px color-mix(in oklab, var(--shadow-color) 3%, transparent),
                        0 4px 14px color-mix(in oklab, var(--shadow-color) 2%, transparent);
     --shadow-panel:    var(--shadow-sm);
@@ -158,18 +132,15 @@
                        0 4px 20px color-mix(in oklab, var(--shadow-color) 14%, transparent);
     --shadow-topbar:   var(--shadow-sm);
 
-    /* --- Inner highlight stronger on light mode --- */
     --inner-highlight: var(--gc-light-inner-highlight);
     --inner-highlight-strong: inset 0 1px 0 0 oklch(100% 0 0 / 0.7);
 
   }
 
-/* TAILWIND V4 TOKEN MAPPING
-   `--color-*: initial` wipes the default palette so leftover `text-zinc-400` etc. compile to nothing. */
+/* `--color-*: initial` wipes Tailwind's default palette, so classes like `text-zinc-400` compile to nothing */
 @theme {
   --color-*: initial;
 
-  /* Surfaces */
   --color-paper:            var(--paper);
   --color-surface:          var(--surface);
   --color-surface-elevated: var(--surface-elevated);
@@ -185,61 +156,51 @@
   --background-color-overlay:          var(--glass-overlay);
   --background-color-card:             var(--glass-card);
 
-  /* Text */
   --color-ink:        var(--ink);
   --color-ink-muted:  var(--ink-muted);
   --color-ink-subtle: var(--ink-subtle);
   --color-ink-faint:  var(--ink-faint);
 
-  /* Dividers */
   --color-divider:        var(--divider);
   --color-divider-strong: var(--divider-strong);
 
-  /* Danger (red — destructive only) */
+  /* Destructive actions only */
   --color-danger:      var(--danger);
   --color-danger-soft: var(--danger-soft);
   --color-warning:     var(--warning);
 
-  /* Working (blue: an agent or a command runs) */
+  /* An agent or a command runs */
   --color-working:     var(--working);
 
-  /* Diff changes */
   --color-diff-added: var(--diff-added);
   --color-diff-removed: var(--diff-removed);
   --color-git-modified: var(--git-modified);
 
-  /* Backdrop */
   --color-backdrop: var(--backdrop);
 
-  /* Hover overlays */
   --color-hover:        var(--hover-overlay);
   --color-hover-strong: var(--hover-overlay-strong);
 
-  /* Font families */
   --font-sans: var(--font-sans), var(--font-symbols), Outfit, system-ui, -apple-system, sans-serif;
   --font-mono: var(--font-mono), var(--font-symbols), 'JetBrains Mono', ui-monospace, SFMono-Regular, 'SF Mono', Menlo, Consolas, 'Liberation Mono', monospace;
 
-  /* Radii */
   --radius-sm: 0.25rem;
   --radius-md: 0.375rem;
   --radius-lg: 0.5rem;
   --radius-xl: 0.75rem;
-
-  /* Shadows use mode-specific definitions from :root / .light */
 }
 
-/* Look of a main action (Save, Install, Send): a raised fill with a hairline. Never an ink fill, which is a white button on a dark theme. The caller gives shape and size */
+/* A main action (Save, Install, Send). Never an ink fill: that is a white button on a dark theme */
 @utility button-primary {
   @apply border border-divider bg-surface-elevated text-ink hover:border-divider-strong;
 }
 
-/* Keyboard focus of every control: one quiet ring. A light ring reads as a white border on a dark theme, so a control
-   never gives its ring a color of its own. Fields that show focus by their border take `divider-strong` */
+/* No control gives its focus ring a color of its own: a light ring reads as a white border on a dark theme.
+   Fields that show focus by their border take `divider-strong` */
 @layer base {
   :focus-visible { outline: 1px solid var(--color-ink-faint); }
 }
 
-/* Chip of a raised top bar: its own fill and a soft shadow stand it off canvas and PDF pages */
 @utility chip-raised {
   background-color: var(--glass-chip-raised);
   backdrop-filter: var(--glass-blur-surface);
@@ -247,15 +208,8 @@
 }
 
 /* GLASS
-   Glass mode (`.glass` on <html>, the Glass switch in settings) turns every surface fill into frosted glass:
-   its role color see-through over a blur of what lies behind. Without it the fills are the opaque role colors.
-   - Four levels, darkest first: --overlay, --paper, --surface, --surface-elevated. The darker the level,
-     the denser its tint and the stronger its blur
-   - `bg-overlay`, `bg-paper`, `bg-surface`, `bg-surface-elevated` and `bg-card` (blurs like --surface) take their fill from
-     --background-color-* in @theme, variants (`hover:`, `before:`) and opacity modifiers included
-   - Only the plain classes blur. A variant or pseudo-element that must blur adds `glass-blur-*` itself
-   - A glass surface inside another shows the outer one's blur through its own tint
-   - Text, borders and inline fills keep the opaque role tokens (--paper, `text-paper`, ...) */
+   `.glass` on <html> turns surface fills into frosted glass; text, borders and inline fills keep the opaque role tokens.
+   Only the plain `bg-*` classes blur: a variant or pseudo-element that must blur adds `glass-blur-*` itself */
 :root {
   --glass-overlay:          var(--overlay);
   --glass-paper:            var(--paper);
@@ -281,8 +235,7 @@
   --glass-blur-surface:          blur(16px);
   --glass-blur-surface-elevated: blur(10px);
 
-  /* Q&A turn cards (packages/chat-ui/src/turn.css): the card, and with it the question, is dark glass between
-     --paper and --surface. The answer's inset is a thin, lighter tint on it, so it stays the lighter of the two */
+  /* Q&A turn cards (packages/chat-ui/src/turn.css): the answer's inset stays lighter than the card */
   --gc-turn-fill:       var(--glass-surface-elevated);
   --gc-turn-backdrop:   var(--glass-blur-surface);
   --gc-turn-inset-fill: color-mix(in oklab, var(--surface-elevated) 40%, transparent);
@@ -301,8 +254,7 @@
 }
 
 
-/* A dot for work that runs and merges at once: the pulse of `animate-pulse` (2s), blue and yellow in turns, each
-   colour fading into the other. Without motion it shows both halves. */
+/* A dot for work that runs and merges at once; without motion it shows both colors side by side */
 @keyframes active-landing {
   0%, 25%, 100% { color: var(--color-working); }
   50%, 75% { color: var(--color-warning); }
@@ -328,7 +280,6 @@
   z-index: 1;
 }
 
-/* The previewed tab of the tab picker: see the layers in :root */
 .workspace-tab[data-phase="peek"] {
   z-index: var(--z-picker-tab);
   pointer-events: none;
@@ -389,7 +340,7 @@ p, li {
   text-wrap-style: pretty;
 }
 
-/* A slider whose track shows the colors it picks from: `--track` a gradient, `--thumb` the picked color */
+/* A color slider: `--track` is a gradient, `--thumb` the picked color */
 .color-slider {
   -webkit-appearance: none;
   appearance: none;
@@ -422,7 +373,6 @@ p, li {
   box-shadow: 0 0 0 1px rgb(0 0 0 / 0.35), 0 1px 3px rgb(0 0 0 / 0.35);
 }
 
-/* Reasoning level glyph, TUI style: a circle that fills up with effort, slashed when off, ringed at max. */
 .reasoning-glyph {
   position: relative;
   display: inline-flex;
@@ -496,12 +446,9 @@ body::after {
   background-color: oklch(45% 0.03 85 / 0.25);
 }
 
-/* CUSTOM THEME
-   `lib/theme/customTheme.ts` overrides the palette on <html> and sets `data-custom-theme`, with an accent also `data-accent`.
-   Without them nothing here applies.
-   - The accent shows in links, focus, selected text and the send button (`accent-send`), nowhere else
-   - The code scheme keeps its hues and is held to a lightness that reads on the theme's surfaces. A variable cannot
-     refer to itself, so <html> copies the scheme and <body> sets the limited colors */
+/* CUSTOM THEME, set on <html> by `lib/theme/customTheme.ts`
+   The code scheme keeps its hues at a lightness that reads on the theme's surfaces. A variable cannot refer to itself,
+   so <html> copies the scheme and <body> sets the limited colors */
 :root[data-custom-theme] {
   --code-min: var(--gc-dark-code-limit);
   --code-max: 1;
@@ -571,7 +518,7 @@ body::after {
 }
 :root[data-accent] .accent-send:hover { background-color: color-mix(in oklab, var(--accent) 88%, var(--ink)); }
 
-/* Commented passages (components/content/passages), drawn over the text without elements of their own */
+/* Commented passages (components/content/passages) */
 ::highlight(gc-comment) {
   background-color: color-mix(in oklab, var(--md-link) 24%, transparent);
 }
@@ -608,10 +555,8 @@ code {
   background-color: var(--shiki-dark-bg);
 }
 
-/* ConsoleEditor: the highlighted Shiki <pre> sits under a transparent <textarea>.
-   The <pre> UA default is `white-space: pre` (no wrap), so without this it would
-   not wrap like the textarea and the layers drift apart line by line. Force the
-   <pre> to inherit the wrapper's font/wrapping exactly and drop its own box. */
+/* ConsoleEditor's Shiki <pre> lies under a transparent <textarea> and must wrap exactly like it, against the
+   browser's `white-space: pre` */
 .shiki-wrapper pre.shiki,
 .shiki-wrapper pre.shiki code,
 .shiki-wrapper .shiki span {
@@ -623,13 +568,12 @@ code {
   overflow-wrap: break-word;
 }
 
-/* The line numbers stand left of the <pre>'s box */
+/* The line numbers stand left of the <pre>'s box, which would clip them */
 .shiki-wrapper pre.shiki {
   overflow: visible;
 }
 
-/* One block per line, for its number to stand at. A flex container drops the newlines between the
-   lines, which would each take a row of their own; an empty line keeps its row through min-height. */
+/* One block per line, for its number. A flex container drops the newlines between lines, which would each take a row */
 .shiki-wrapper pre.shiki code {
   display: flex;
   flex-direction: column;
@@ -648,10 +592,7 @@ code {
   color: var(--ink-faint);
 }
 
-/* The editor textarea must wrap at the exact same width as the backdrop, which has
-   no scrollbar. The global `scrollbar-width: thin` would steal width from the
-   textarea and shift its wrap points, drifting the two layers apart. Hide its
-   scrollbar (wheel/keyboard scrolling still works) so both wrap identically. */
+/* A scrollbar would narrow the textarea and shift its wrap points away from the backdrop's */
 .console-textarea {
   scrollbar-width: none;
 }
@@ -671,7 +612,6 @@ code {
   }
 }
 
-/* Thin indeterminate progress bar: a third of the track sliding across it. Still, at the track's start, without motion. */
 @keyframes indeterminate-slide {
   from { transform: translateX(-100%); }
   to { transform: translateX(300%); }
@@ -687,12 +627,8 @@ code {
   }
 }
 
-/* Overlay entrance, mount only. A MenuPopover menu (the element after its trigger) fades and rises
-   4px from the trigger: up for a `bottom-full` menu, down otherwise. `backwards` hands the settled
-   state back to the element, so a menu also animated by framer-motion keeps its own exit.
-   .motion-fade-in: plain fade, e.g. a side panel mounting.
-   .motion-sidebar-in: a view's content taking over the sidebar slides in.
-   .motion-expand-in: an opened branch's contents fade and settle 2px down, collapse stays instant. */
+/* Entrances on mount. `backwards` hands the settled state back to the element, so a menu also animated by
+   framer-motion keeps its own exit */
 @keyframes motion-popover {
   from { opacity: 0; transform: translateY(var(--motion-popover-shift, -4px)) scale(0.98); }
 }
@@ -729,12 +665,11 @@ code {
   }
 }
 
-/* Highlighter ink (PDF pages, canvas and phone canvas) blends into what's under it: multiply darkens light paper,
-   screen lights up dark paper, so text under it stays readable */
+/* Highlighter ink blends with the paper so the text under it stays readable */
 .ink-highlight { opacity: 0.4; mix-blend-mode: multiply; }
 :root:not(.light) .ink-highlight { mix-blend-mode: screen; }
 
-/* Reveal palettes through a narrow softened edge without blurring captured content. */
+/* The theme switch reveals the new palette through a soft-edged circle */
 @property --theme-bloom-radius {
   syntax: "<length>";
   inherits: false;
@@ -772,13 +707,10 @@ code {
 ::highlight(find-in-page) { background-color: color-mix(in oklab, var(--ink) 18%, transparent); color: inherit; }
 ::highlight(find-in-page-current) { background-color: var(--ink); color: var(--paper); }
 
-/* Conversation turn cards off screen skip layout and paint (features/conversation/ConversationColumn.tsx).
-   - The estimate is a collapsed card before its preview loads: the 56px header over LazyPreview's 15vh placeholder,
-     so skipping a never-rendered card changes no scroll height; `auto` keeps a card's last rendered size once seen
-   - Every card remembers its size, the end turn too: when a new turn arrives it is skipped at its real size, not the estimate
-   - The end turn (live or last) is never skipped: following the end always measures it
-   - On the card, not its wrapper: the card already clips (`overflow: hidden`) and draws its own shadow and focus ring,
-     the wrapper's resize edges stay outside the containment, and the cards' margins still collapse */
+/* Turn cards off screen skip layout and paint.
+   - The estimate is a collapsed card before its preview loads (header over LazyPreview's placeholder); the end turn
+     keeps its size too, so it is skipped at its real size once a new turn arrives, and is never skipped before
+   - On the card, not its wrapper, so the wrapper's resize edges stay outside the containment and margins still collapse */
 [data-chat-column] > [data-turn-key] > .gc-turn {
   contain-intrinsic-height: auto calc(56px + 15vh);
 }
@@ -786,7 +718,7 @@ code {
   content-visibility: auto;
 }
 
-/* Plotly fills the active and the pointed-at menu button with a fixed near-white that no layout option changes */
+/* Plotly fills active and pointed-at menu buttons with a fixed near-white that no layout option changes */
 .js-plotly-plot rect[style*="rgb(244, 250, 255)"] {
   fill: var(--chart-grid) !important;
 }

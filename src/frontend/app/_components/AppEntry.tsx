@@ -1,22 +1,16 @@
-// The app as `app/page.tsx` renders it: server-rendered, then hydrated; the desktop app without a server address shows
-// the server-address prompt (`features/settings/ServerAddress.tsx`) instead.
-// - The prerender knows no platform, so it renders the app; the prompt decision happens on the client
-// - Hydrating the app would run its effects, and with them backend requests, before the switch to the prompt: the app
-//   sits in a boundary that suspends while no address is chosen, so its server HTML stays dehydrated until replaced
-// - The answer never changes while a page lives: choosing an address restarts the app (`desktop_settings_set`, `@/lib/platform`)
-// - `next dev` loads `AppEntry.dev.tsx` in this file's place (`next.config.mjs`); it renders this entry in the browser
-//   only
+// The app's entry: the app, or in a desktop app without a server address the prompt for one.
 "use client"
 
 import { Suspense, use, useSyncExternalStore, type ReactNode } from "react"
 import { App } from "./App"
 import { isServerAddressMissing, ServerAddressPrompt } from "@/features/settings/ServerAddress"
 
-/** Choosing an address reloads the app, so the answer never changes while a page lives. */
+// Choosing an address restarts the app, so the answer never changes while a page lives
 const NEVER_CHANGES = () => () => {}
 const NEVER_RESOLVES = new Promise<never>(() => {})
 
-/** Its children, or a suspension that never ends while the desktop app has no server address. */
+// Hydrating the app would run its effects, and so backend requests, before the prompt replaces it: suspending keeps its
+// server HTML dehydrated
 function WhenServerAddressChosen({ children }: { children: ReactNode }) {
   if (isServerAddressMissing()) use(NEVER_RESOLVES)
   return children

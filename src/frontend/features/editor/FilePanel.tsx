@@ -39,6 +39,7 @@ const LazyRootFileView = dynamic(
 
 /** Widest drag, as a share of that width, so the main surface stays usable. */
 const MAX_SHARE = 0.8
+export const CHAT_PANEL_WIDTH_PX = 320
 
 /** Takes a tab's content out of the panel: `onClick` of the header's button, `onPress` starts a drag of the tab. */
 interface TabDetach {
