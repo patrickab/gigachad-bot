@@ -1,10 +1,7 @@
-"""The plugin service: the one process that runs the servers of the project plugins (`lib.host_programs.plugins.PluginHost`).
+"""The plugin service: one process that runs the servers of the project plugins for all backend workers.
 
-- Every backend worker reaches it through `lib.host_programs.plugin_service` over a Unix socket (`GIGACHAD_PLUGINS_SOCKET`). Workers
-  check the browser (host access, trusted origin) or genai-host's token, this service trusts its socket: it lives in a folder only
-  the host user can enter
-- `run-backend.sh` starts it before the workers. The plugins end with it, a backend reload or worker restart keeps them
-- An unknown plugin answers 404, the plugin's own failure 422. `WS /live` stays open while a page is and reports its events
+Plugins end with it and outlive a backend restart. It checks no login: its Unix socket must lie in a folder only the host user
+can enter, and the workers check who calls.
 
 Run: `uvicorn backend.plugin_service:app --app-dir src --uds "$GIGACHAD_PLUGINS_SOCKET"`
 """
@@ -51,7 +48,7 @@ class Call(Target):
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    if reaped := reap_orphans():  # servers a killed service left behind
+    if reaped := reap_orphans():
         log.warning("Stopped %d processes an earlier service left running: %s", len(reaped), reaped)
     yield
     await plugins.host.close()
@@ -70,7 +67,7 @@ async def _plugin(target: Target) -> Plugin:
     return await asyncio.to_thread(plugins.get_plugin, target.slug, target.name)
 
 
-# Results are plain JSON already: `JSONResponse` skips FastAPI's walk through large tables.
+# `JSONResponse`: the results are JSON already, FastAPI would walk through large tables again
 @app.post("/actions")
 async def actions(target: Target) -> JSONResponse:
     with http_errors(*PLUGIN_ERRORS):
@@ -95,7 +92,7 @@ async def live(websocket: WebSocket, slug: str, name: str, directory: Path | Non
 
 
 async def report_page(websocket: WebSocket, host: PluginHost | RemotePluginHost, plugin: Plugin, project: Path | None) -> None:
-    """Report the plugin's events on the accepted *websocket* until its client leaves or *host* is gone."""
+    """Send the plugin's events to the accepted *websocket* until its client leaves or *host* is gone."""
 
     async def report(event: str) -> None:
         await websocket.send_json({"type": event})

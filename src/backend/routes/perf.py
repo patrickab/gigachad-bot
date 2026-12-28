@@ -1,10 +1,6 @@
-"""Stores what the page measured, in the performance records of the machine.
+"""Adds what a page measured to the machine's performance records.
 
-- The last guard that no user text gets into a record: a body with anything outside the areas, patterns and limits below is
-  refused whole, and nothing of it is written
-- Strict: no value is converted, so a string never passes as a number
-- A record's trace is the one it brings, never the one of the sending request
-- Works with `lib.foundation.perf`; `lib/client/api/perf.ts` of the frontend sends the batches
+A batch with any value outside the areas, patterns and limits below is refused whole, so that no user text gets into a record.
 """
 
 from datetime import UTC, datetime, timedelta
@@ -24,9 +20,9 @@ router = APIRouter(
 MAX_RECORDS = 200
 MAX_AGE_MS = 24 * 60 * 60 * 1000
 MAX_DETAIL_KEYS = 16
-# The largest integer a browser counts exactly; a larger one would not fit the records' integer columns.
+# The largest integer a browser counts exactly
 MAX_COUNT = 2**53 - 1
-# `record` leaves an invalid trace out, while None would take the one of the sending request.
+# `record` leaves an invalid trace out; None would take that of the sending request
 NO_TRACE = ""
 
 Area = Literal[

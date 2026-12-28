@@ -127,7 +127,19 @@ class PtyProcess:
         return self._process.poll()
 
     async def wait(self) -> int:
-        return await asyncio.to_thread(self._process.wait)
+        """The exit code, once the process has ended."""
+        exit_code = self._process.poll()
+        if exit_code is not None:
+            return exit_code
+        has_ended = asyncio.Event()
+        process_fd = os.pidfd_open(self._process.pid)
+        self._loop.add_reader(process_fd, has_ended.set)
+        try:
+            await has_ended.wait()
+        finally:
+            self._loop.remove_reader(process_fd)
+            os.close(process_fd)
+        return self._process.wait()
 
     async def close(self) -> None:
         """Hang up the terminal and end the process group, killing it after a grace period."""
@@ -136,10 +148,10 @@ class PtyProcess:
         if self._process.poll() is None:
             self._signal_group(signal.SIGHUP)  # an interactive shell ignores SIGTERM
             try:
-                await asyncio.to_thread(self._process.wait, _SHUTDOWN_SECONDS)
-            except subprocess.TimeoutExpired:
+                await asyncio.wait_for(self.wait(), _SHUTDOWN_SECONDS)
+            except TimeoutError:
                 self._signal_group(signal.SIGKILL)
-                await asyncio.to_thread(self._process.wait)
+                await self.wait()
 
     def _signal_group(self, signal_number: signal.Signals) -> None:
         with contextlib.suppress(ProcessLookupError):

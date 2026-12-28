@@ -1,23 +1,13 @@
-"""Records how the backend performs (requests, socket messages, event loop lag) and starts the records' compaction.
+"""Records how the backend performs: its requests, socket messages and event loop lag.
 
-- `RequestRecordsMiddleware` sees every request and socket, so no route records itself. It must be the outermost middleware:
-  bytes are then the ones after compression, and refusals of the inner ones are recorded too
-- Provides the areas `http.request`, `ws.sent`, `loop.stall` and `sample.loop`, and the trace: a request's
-  `X-Trace-Id`, or a new one, is the current trace while the request runs and stands in its answer. A socket has none,
-  it is not one action
-- A request's `X-Page` header, set by the frontend, adds its cause, device, surface and size class to its record, and
-  records an agent browser's request as instance `agent`. One that is not well-formed is ignored
-- A name is a route template, never a path. An answer nothing routed, such as a UI file or a refusal, is `(no route)`
-- An unhandled exception is recorded as status 500: Starlette answers it outside this middleware, without the trace header
-- Socket bytes are the message's before the WebSocket compression, which the server does below ASGI
-- `compact_forever` runs `perf.compact` as a process of its own. All backends may run it: it locks itself. What it
-  prints, such as broken lines and late files left behind, goes to the backend's log
-- Works with `lib.foundation.perf`; `backend.server` adds the middleware and starts the jobs
+A record names a route's template, never a path, and holds no content. An answer without a route, such as a UI file or a
+refusal, is `(no route)`.
 """
 
 import asyncio
 from asyncio.subprocess import DEVNULL, PIPE
 import contextlib
+import json
 import os
 from pathlib import Path
 import re
@@ -36,7 +26,8 @@ PROCESS_NAME = "backend"
 TRACE_HEADER = "x-trace-id"
 PAGE_HEADER = "x-page"
 NO_ROUTE = "(no route)"
-# `<cause>;<device>;<surface>;<size class, or - for none>`, then `;agent` in an agent's browser
+UNNAMED_MESSAGE = "other"
+# `-` stands for no size class
 _PAGE = re.compile(
     r"(?P<cause>user|background);"
     r"(?P<device>phone|app|desktop);"
@@ -44,8 +35,8 @@ _PAGE = re.compile(
     r"(?P<size>0|1-9|10-99|100-999|1000\+|-)"
     r"(?P<agent>;agent)?"
 )
-# Frames are written with their type first. Only that place is read: a `type` further in belongs to the content.
-_MESSAGE_TYPE = re.compile(r'\{"type": ?"([A-Za-z][A-Za-z0-9_.-]{0,39})"')
+_MESSAGE_TYPE = re.compile(r"[A-Za-z][A-Za-z0-9_.-]{0,39}")
+_LEADING_MESSAGE_TYPE = re.compile(rf'\{{"type": ?"({_MESSAGE_TYPE.pattern})"')
 
 LOOP_TICK_SECONDS = 0.05
 LOOP_STALL_MS = 200
@@ -57,7 +48,10 @@ COMPACT_INTERVAL_SECONDS = 60 * 60
 
 
 class RequestRecordsMiddleware:
-    """Record every HTTP answer, and every message sent over a WebSocket."""
+    """Records every HTTP answer and sent WebSocket message, and gives each request a trace, named in its answer.
+
+    It has to be the outermost middleware, so that it sees compressed bytes and the refusals of the others.
+    """
 
     def __init__(self, app: ASGIApp) -> None:
         self.app = app
@@ -66,8 +60,7 @@ class RequestRecordsMiddleware:
         if scope["type"] not in ("http", "websocket"):
             await self.app(scope, receive, send)
             return
-        # FastAPI leaves the matched route in this dict. Made here, it is shared with the copies of the scope that inner
-        # middlewares pass on, such as `TransferMiddleware` for a gzip request.
+        # FastAPI leaves the matched route in this dict. Made here, inner middlewares share it when they copy the scope
         scope.setdefault("fastapi", {})
         if scope["type"] == "http":
             await self._serve_request(scope, receive, send)
@@ -185,21 +178,32 @@ def _recording_socket_send(scope: Scope, send: Send) -> Send:
 
 
 def _describe_socket_message(message: Message) -> tuple[str, int]:
-    """The message's type and size in bytes, without parsing it."""
+    """The message's type and size in bytes before compression."""
     text = message.get("text")
     if text is None:
         return "binary", len(message.get("bytes") or b"")
     byte_count = len(text) if text.isascii() else len(text.encode())
-    found = _MESSAGE_TYPE.match(text)
-    return found[1] if found else "other", byte_count
+    return _message_type(text), byte_count
+
+
+def _message_type(text: str) -> str:
+    """The `type` of a JSON object, `UNNAMED_MESSAGE` when it has none that is a plain name."""
+    # Most messages lead with their type, which spares parsing them
+    if leading := _LEADING_MESSAGE_TYPE.match(text):
+        return leading[1]
+    try:
+        message = json.loads(text)
+    except (ValueError, RecursionError):  # relayed messages may hold anything
+        return UNNAMED_MESSAGE
+    message_type = message.get("type") if isinstance(message, dict) else None
+    is_plain_name = isinstance(message_type, str) and _MESSAGE_TYPE.fullmatch(message_type) is not None
+    return message_type if is_plain_name else UNNAMED_MESSAGE
 
 
 async def watch_event_loop() -> None:
-    """Record every stall of the event loop from `LOOP_STALL_MS` on and samples of its lag, until cancelled.
+    """Record stalls of the event loop from `LOOP_STALL_MS` on and, regularly, by how much its timers came late.
 
-    - A stall's `ms` is the time between two ticks: up to one tick more than the stall, so that none of this length is
-      missed
-    - A sample every `LOOP_SAMPLE_SECONDS` tells by how much the ticks since the last one came late
+    A stall's recorded time can be up to one tick longer than the stall.
     """
     sample_started = perf_counter()
     lags_ms: list[float] = []
@@ -222,7 +226,7 @@ async def watch_event_loop() -> None:
 
 
 async def compact_forever() -> None:
-    """Compact the days that have ended, now and then regularly."""
+    """Compact the performance records of past days, now and then regularly."""
     await repeat(_compact, COMPACT_INTERVAL_SECONDS, "Compacting the performance records failed")
 
 

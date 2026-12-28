@@ -1,11 +1,4 @@
-# FastAPI app assembly: middleware, routers and lifespan of the backend. Works with config and backend.websocket_origin.
-# Traps: CORS allows CORS_ORIGINS plus the desktop app origin, but credentials and private-network access stay tied to an
-# exact CORS_ORIGINS list (never the `*` default); production refuses `*` at import. ForeignOriginMiddleware refuses HTTP
-# requests of untrusted origins for every route, KnownHostMiddleware requests and WebSockets of unknown host names; both sit
-# inside CORS, which answers preflights first. `start_background_jobs` is the one list of the periodic jobs
-# (lib.foundation.background) and of where each runs. The malloc limits must be set before the worker's threads start.
-# Performance recording starts first and stops last: its start takes its variable out of the environment children inherit.
-# RequestRecordsMiddleware is added last, which makes it the outermost: it records what the others answer.
+"""The backend app: its middleware, routes, background jobs, and what it starts and stops with each worker process."""
 
 import asyncio
 from collections.abc import AsyncIterator, Awaitable, Callable
@@ -96,21 +89,19 @@ if is_cors_unsafe_for_production():
     raise RuntimeError("GIGACHAD_CORS_ORIGINS must list exact browser origins in production, never `*`")
 
 
-# `asyncio.to_thread` runs on the loop's default executor, only `min(32, cpus + 4)` workers (12 on 8 cores).
-# Streaming chats hold one worker per pending token, sandbox runs and Neovim sessions one for their whole
-# lifetime, so a few of those starved short calls (chat save, canvas load, change replay) for seconds.
-# Workers start lazily, and database work stays bounded by the connection pool.
+# A kernel start can hold a thread of `asyncio.to_thread` for minutes, git on a large repository as long as it takes.
+# With the stdlib's `min(32, cpus + 4)` threads a few of them would keep short calls, such as saving a chat, waiting.
 DEFAULT_EXECUTOR_WORKERS = 64
 
 
 def widen_default_executor() -> None:
-    """Give the running loop a default executor that long-lived blocking work cannot exhaust."""
+    """Let the running loop answer short `asyncio.to_thread` calls while long ones run."""
     asyncio.get_running_loop().set_default_executor(
         ThreadPoolExecutor(max_workers=DEFAULT_EXECUTOR_WORKERS, thread_name_prefix="to-thread")
     )
 
 
-# `mallopt` parameters from glibc's malloc.h.
+# `mallopt` parameters of glibc's malloc.h
 M_TRIM_THRESHOLD = -1
 M_ARENA_MAX = -8
 
@@ -119,54 +110,46 @@ MALLOC_TRIM_THRESHOLD_BYTES = 128 * 1024
 
 
 def limit_retained_memory() -> None:
-    """Make glibc return memory freed after large answers instead of keeping it in an arena per thread.
-
-    Set by call, not by `MALLOC_*` variables: those would reach every program the backend starts.
-    """
+    """Make glibc return freed memory to the system. Takes effect for threads started afterwards."""
     if sys.platform != "linux":
         return
+    # By call: `MALLOC_*` variables would reach every program the backend starts
     mallopt = ctypes.CDLL(None).mallopt
     for parameter, value in ((M_ARENA_MAX, MALLOC_ARENAS), (M_TRIM_THRESHOLD, MALLOC_TRIM_THRESHOLD_BYTES)):
         if not mallopt(parameter, value):
             log.warning("glibc refused mallopt(%d, %d)", parameter, value)
 
 
-# How soon a factory release promoted after this start gets the mounts
-MOUNT_REGISTRATION_RETRY_S = 120
+MOUNT_REGISTRATION_RETRY_SECONDS = 120
 
 
-async def _register_mounts(pool: ConnectionPool) -> None:
-    """Once per start: what was mounted while the factory did not answer, or by another host.
-
-    Again until the factory answers with a release that knows the setup form."""
+async def _register_mounts_until_accepted(pool: ConnectionPool) -> None:
+    """Tell the factory of every mounted folder, again until it answers with a release that takes them."""
     while not await mounted_repositories.register(await asyncio.to_thread(all_mounted_folders, pool)):
-        await asyncio.sleep(MOUNT_REGISTRATION_RETRY_S)
+        await asyncio.sleep(MOUNT_REGISTRATION_RETRY_SECONDS)
 
 
 def start_background_jobs() -> BackgroundJobs:
-    """Start the periodic jobs this backend runs, beside what it does for requests."""
+    """Start the background jobs that belong to this environment: production, development or a preview."""
     pool = get_postgres_pool()
     jobs = BackgroundJobs()
     jobs.start("loop-watch", request_records.watch_event_loop())
     jobs.start("factory-session-sweep", factory_sessions.sweep_forever(pool))
-    # In a preview for its own threads only.
     jobs.start("workspace-follow-ups", workspace_follow_ups.carry_on_forever(pool))
-    # A preview starts no task by itself, it only follows the runs asked for by hand.
     jobs.start("task-scheduler", task_scheduler.run_forever(pool, fires_due=not is_preview()))
     if not is_preview():
-        # These end real previews, start plans or threads in the user's real repositories or parse every session file into a
-        # fresh database. The machine is sampled by the backends that start previews.
+        # They act on the user's real previews, plans and repositories, or measure the whole machine
         jobs.start("preview-cleanup", preview_cleanup.clean_up_forever())
         jobs.start("app-slot-upkeep", preview_cleanup.maintain_app_slots_forever())
         jobs.start("spare-threads", spare_threads.keep_forever(pool))
         jobs.start("plan-starts", plan_starts.sweep_forever())
-        jobs.start("mounted-repositories", _register_mounts(pool))
+        jobs.start("mounted-repositories", _register_mounts_until_accepted(pool))
         jobs.start("usage-refresh", usage_report.refresh_forever(pool))
         jobs.start("perf-compaction", request_records.compact_forever())
         jobs.start("machine-samples", machine_samples.sample_forever())
-        if is_production() or is_development():  # only reads from the other hosts
+        if is_production() or is_development():
             jobs.start("usage-sync", usage_sync.pull_forever(pool))
-        if is_production():  # exchanges with the other hosts
+        if is_production():
             jobs.start("settings-sync", settings_sync.sync_forever(pool))
             renewal_turn = login_sync.RenewalTurn()
             jobs.start("login-sync", login_sync.sync_forever(pool, renewal_turn))
@@ -177,15 +160,14 @@ def start_background_jobs() -> BackgroundJobs:
 
 @asynccontextmanager
 async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
-    limit_retained_memory()
+    limit_retained_memory()  # before any thread starts
+    # Before any child starts: this takes the recorder's variable out of the environment they inherit
     start_recording(request_records.PROCESS_NAME)
-    if reaped := reap_orphans():  # children an earlier backend left behind when it died without stopping them
+    if reaped := reap_orphans():
         log.warning("Stopped %d processes an earlier backend left running: %s", len(reaped), reaped)
     widen_default_executor()
-    # Pi's provider `ollama` follows the installed models, so genai-host's gateway serves them (Ollama down: no-op).
     asyncio.get_running_loop().run_in_executor(None, ollama_models.sync_pi_provider)
     upgrade(database_url())
-    # Pi's start folders: requests serve the stored list at once, this rescan of `~` brings it up to date.
     asyncio.get_running_loop().run_in_executor(None, repository_index.sweep_quietly)
     reset_cancel()
     from lib.content import extract_queue
@@ -201,7 +183,7 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     cancel_jobs()
     await jupyter_service.aclose()
     await upstream.close_clients()
-    if stopped := stop_owned():  # what Neovim sessions left running: language servers, programs they ran
+    if stopped := stop_owned():
         log.info("Stopped %d processes the backend's children left running: %s", len(stopped), stopped)
     await extract_queue.stop()
     await get_change_broker().stop()
@@ -209,38 +191,31 @@ async def lifespan(_app: FastAPI) -> AsyncIterator[None]:
     stop_recording()
 
 
+CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS = 7200
+
 widen_socket_compression()
 app = FastAPI(title="gigachad-bot", lifespan=lifespan, exception_handlers=UPSTREAM_ERRORS)
 
-# Inside CORS, so 304s and gzipped bodies still carry the CORS headers.
+# The middleware added last is the outermost. These are inside CORS, which answers preflights itself and puts its headers on
+# their refusals and 304s too
 app.add_middleware(TransferMiddleware)
-# CORS keeps a foreign page from reading an answer, not from sending the request.
-# Inside CORS as well, so preflights are answered there and a refusal carries the headers CORS gives that origin.
 app.add_middleware(ForeignOriginMiddleware)
-# Inside CORS too: a page of a listed origin can read which host was refused.
 app.add_middleware(KnownHostMiddleware)
 app.add_middleware(
     CORSMiddleware,
     allow_origins=[*CORS_ORIGINS, *APP_ORIGINS],
     allow_methods=["*"],
     allow_headers=["*"],
-    # pdf.js only requests the byte ranges it needs when it can read these on a split-origin deployment.
+    # pdf.js loads a file by byte ranges only when it can read these from another origin
     expose_headers=["Accept-Ranges", "Content-Range", request_records.TRACE_HEADER],
-    # Chrome's Private Network Access check blocks a public origin (e.g. the
-    # Vercel frontend) from fetching a server whose resolved address is in a
-    # private range (Tailscale's CGNAT 100.64.0.0/10) unless the preflight
-    # response explicitly grants it. Only grant it when the allow-list is an
-    # exact set of origins. Granting it alongside the wildcard default would
-    # let any public web page reach this unauthenticated backend.
+    # Chrome lets a public page, such as the Vercel frontend, reach a private address only with this grant.
+    # Beside the `*` default it would let any web page reach this backend, which has no login of its own
     allow_private_network="*" not in CORS_ORIGINS,
-    # The frontend switches to credentialed requests to escape a dead pooled connection. Echoing any origin with
-    # credentials would be unsafe, so only exact allow-lists grant them.
+    # The frontend sends credentials to escape a dead pooled connection. Never for the `*` default
     allow_credentials="*" not in CORS_ORIGINS,
-    # A split-origin frontend preflights every distinct URL (custom `X-Device-Id` header):
-    # cache each for Chrome's 2 h cap, not Starlette's 10 min.
-    max_age=7200,
+    max_age=CHROME_LONGEST_PREFLIGHT_CACHE_SECONDS,
 )
-# Outermost: the bytes it counts are compressed, and refusals and preflights are recorded too.
+# Outermost: it counts bytes after compression and records refusals and preflights too
 app.add_middleware(request_records.RequestRecordsMiddleware)
 
 
@@ -256,9 +231,7 @@ def _json_error(status: int) -> Callable[[Request, Exception], Awaitable[JSONRes
     return handle
 
 
-# Architecture routes raise their store's vocabulary; map it to HTTP once here rather than per handler.
-# Starlette resolves a handler along the exception's MRO, so a subclass entry wins over its base (not-found is 404, not 400).
-# A stale revision is a precondition failure, not a server error: the client must reload and retry.
+# The entry of a subclass wins over that of its base class
 for _exception, _status in (
     (ArchitectureNotFound, 404),
     (ArchitectureError, 400),
@@ -307,7 +280,6 @@ for _router in (
     threads.router,
     thread_workspace.router,
     scheduled_tasks.router,
-    # Internal: genai-host's bearer token instead of a Tailnet identity.
     tool_server.router,
     factory.router,
     factory_preview.router,
@@ -315,5 +287,5 @@ for _router in (
 ):
     app.include_router(_router)
 
-# Last: it takes every path no route above has.
+# Last: it takes every path no route above has
 app.mount("/", UiFiles(), name="ui")

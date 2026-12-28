@@ -1,5 +1,3 @@
-"""What `sample.machine` says about the processes of a made-up /proc and factory home, read from the recorder's files."""
-
 from collections.abc import Callable, Iterator
 from dataclasses import dataclass, field
 import fcntl
@@ -47,7 +45,7 @@ class Machine:
         self.sampler = MachineSampler(self.proc, self.block_devices)
 
     def sample(self) -> None:
-        """Read the machine as its processes are now."""
+        """Write the files of the current processes and sample them."""
         for folder in self.proc.iterdir():
             if folder.name.isdecimal() and int(folder.name) not in self.processes:
                 for file in folder.iterdir():
@@ -115,7 +113,7 @@ def machine(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Machine
 
 @pytest.fixture
 def details(tmp_path: Path) -> Callable[[], list[dict]]:
-    """Reads what was recorded; recording ends with it."""
+    """Read what was recorded, which ends the recording."""
     return lambda: written_details(tmp_path / "perf")
 
 

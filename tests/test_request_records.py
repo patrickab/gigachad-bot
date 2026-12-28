@@ -1,8 +1,3 @@
-"""What the backend records about requests and socket messages, read from the recorder's files.
-
-The routes are the test's own, behind the middlewares of the backend; the last test uses the real app for their order.
-"""
-
 import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
 import gzip
@@ -62,8 +57,8 @@ async def get_answer(item_id: str) -> str:
 async def get_events(item_id: str, request: Request) -> Response:
     async def events() -> AsyncIterator[bytes]:
         yield b"data: first\n\n"
-        # Resumed only after the first event was sent.
-        request.app.state.records_at_first_byte = request.app.state.read_records()
+        # Resumed only after the first event was sent
+        request.app.state.records_at_first_byte.extend(request.app.state.read_records())
         yield b"data: second\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
@@ -83,7 +78,7 @@ async def get_answer_stream(item_id: str) -> Response:
 async def item_socket(websocket: WebSocket, item_id: str) -> None:
     await websocket.accept()
     await websocket.send_json({"type": "changed", "path": "/home/alice"})
-    await websocket.send_json({"type": "changed", "path": "ü"})
+    await websocket.send_json({"path": "ü", "type": "changed"})
     await websocket.send_json({"type": "a sentence alice wrote"})
     await websocket.send_json({"content": {"type": "secret"}})
     await websocket.send_text('my note: {"type":"secret"}')
@@ -93,7 +88,7 @@ async def item_socket(websocket: WebSocket, item_id: str) -> None:
 
 @pytest.fixture
 def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ReadRecords]:
-    """Record into a folder of the test; the function stops the recorder, which writes everything, and reads the lines."""
+    """Record into a folder of the test, and stop to read what was recorded."""
     monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
     perf.start_recording("backend", "preview")
 
@@ -106,12 +101,19 @@ def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Re
 
 
 @pytest.fixture
-def client(read_records: ReadRecords) -> TestClient:
+def records_at_first_byte() -> list[perf.PerfRecord]:
+    """What was recorded when an event stream had sent its first event."""
+    return []
+
+
+@pytest.fixture
+def client(read_records: ReadRecords, records_at_first_byte: list[perf.PerfRecord]) -> TestClient:
     app = FastAPI()
     app.include_router(items, prefix="/api/items")
     app.add_middleware(TransferMiddleware)
     app.add_middleware(RequestRecordsMiddleware)
     app.state.read_records = read_records
+    app.state.records_at_first_byte = records_at_first_byte
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -229,10 +231,12 @@ def test_model_time_is_not_in_ms(client: TestClient, read_records: ReadRecords, 
     assert 0 <= request_record(read_records()).get("ms", -1) < MODEL_SECONDS * 1000
 
 
-def test_an_event_stream_is_recorded_at_its_first_byte(client: TestClient, read_records: ReadRecords) -> None:
+def test_an_event_stream_is_recorded_at_its_first_byte(
+    client: TestClient, read_records: ReadRecords, records_at_first_byte: list[perf.PerfRecord]
+) -> None:
     assert "second" in client.get("/api/items/alice/events").text
 
-    entry = request_record(client.app.state.records_at_first_byte)  # ty: ignore[unresolved-attribute]
+    entry = request_record(records_at_first_byte)
     assert (entry["name"], entry.get("detail")) == ("GET /api/items/{item_id}/events", {"status": 200, "stream": True})
     assert "bytes" not in entry
     assert len(read_records()) == 1
