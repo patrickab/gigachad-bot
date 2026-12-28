@@ -97,6 +97,7 @@ Facts:
 - [`packages/agent-factory/src/base/run.ts`](base/run.ts.md)
 - [`packages/agent-factory/src/base/settings.ts`](base/settings.ts.md)
 - [`packages/agent-factory/src/base/util.ts`](base/util.ts.md)
+- [`packages/agent-factory/src/central-worktree/central-test-kit.ts`](central-worktree/central-test-kit.ts.md)
 - [`packages/agent-factory/src/central-worktree/land.ts`](central-worktree/land.ts.md)
 - [`packages/agent-factory/src/central-worktree/proof.ts`](central-worktree/proof.ts.md)
 - [`packages/agent-factory/src/core.ts`](core.ts.md)
@@ -229,10 +230,10 @@ Facts:
 | [`State`](#interface-State) | type | ×24 | ×48 | `waiting_answer`: the coder asked the supervisor (`factory-question`); the next message answers it. `reviewing`: a task… | `packages/agent-factory/src/answers.ts:28` |
 | [`TaskView`](#interface-TaskView) | interface | ×24 | ×76 | A task as every client sees it. `running`: a live runner holds the task, or its launch is under way. | `packages/agent-factory/src/answers.ts:312-388` |
 | [`WaveView`](#interface-WaveView) | interface | ×21 | ×68 | A wave as every client sees it (the contract's shape); the core builds it from the fold and the tasks. | `packages/agent-factory/src/answers.ts:548-605` |
-| [`WaveStage`](#interface-WaveStage) | type | ×20 | ×43 |  | `packages/agent-factory/src/answers.ts:435` |
+| [`WaveStage`](#interface-WaveStage) | type | ×20 | ×42 |  | `packages/agent-factory/src/answers.ts:435` |
 | [`AgentLaunch`](#interface-AgentLaunch) | interface | ×17 | ×29 | One agent launch as recorded: the tier picked, the model id that tier resolved to then, the thinking level passed. | `packages/agent-factory/src/answers.ts:41-47` |
 | [`Usage`](#interface-Usage) | type | ×17 | ×52 | Tokens and cost (dollars) of model calls; `input` is uncached input tokens. | `packages/agent-factory/src/answers.ts:219` |
-| [`PlanState`](#interface-PlanState) | interface | ×16 | ×72 |  | `packages/agent-factory/src/answers.ts:622-642` |
+| [`PlanState`](#interface-PlanState) | interface | ×16 | ×74 |  | `packages/agent-factory/src/answers.ts:622-642` |
 | [`AgentType`](#interface-AgentType) | type | ×15 | ×39 |  | `packages/agent-factory/src/answers.ts:726` |
 | [`AgentCaller`](#interface-AgentCaller) | type | ×12 | ×27 | Who started an agent. `id`: the task's, the wave's, the session's, the plan's store, the workspace's or, for a planner,… | `packages/agent-factory/src/answers.ts:261` |
 | [`TASK_ROLES`](#interface-TASK_ROLES) | constant | ×11 | ×16 | Which system prompt a task's agent starts with; absent: coder. | `packages/agent-factory/src/answers.ts:202` |
@@ -243,7 +244,7 @@ Facts:
 | [`ANSWER_VERSIONS`](#interface-ANSWER_VERSIONS) | constant | ×9 | ×18 | The current version of each published answer; a break of `brainstorm.get` raises `waves.list` too, which nests it. | `packages/agent-factory/src/answers.ts:17` |
 | [`DecisionAsk`](#interface-DecisionAsk) | type | ×9 | ×14 | The structured fields of an ask to the supervisor. `default`: the label of the option taken when nobody answers. | `packages/agent-factory/src/answers.ts:305` |
 | [`MachineUsage`](#interface-MachineUsage) | type | ×8 | ×22 | Every figure is null when it could not be measured. | `packages/agent-factory/src/answers.ts:1013-1020` |
-| [`StoredSettings`](#interface-StoredSettings) | type | ×8 | ×14 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:212` |
+| [`StoredSettings`](#interface-StoredSettings) | type | ×8 | ×15 | Settings as stored or given: every key optional. | `packages/agent-factory/src/answers.ts:212` |
 | [`AgentRow`](#interface-AgentRow) | interface | ×7 | ×32 | One agent of a wave or a plan as one row (contract views-data/agent-row): its run and what the views show of it. | `packages/agent-factory/src/answers.ts:1297-1313` |
 | [`CommandFact`](#interface-CommandFact) | type | ×7 | ×18 | One measured command. | `packages/agent-factory/src/answers.ts:1028-1043` |
 | [`Insights`](#interface-Insights) | interface | ×7 | ×13 | The `insights` answer: every final wave's kept figures (`all`), or one wave's (`wave`). `lanes` only for a wave,… | `packages/agent-factory/src/answers.ts:1244-1289` |
@@ -261,6 +262,7 @@ Facts:
 | [`BRAINSTORM_RECORDS`](#interface-BRAINSTORM_RECORDS) | constant | ×5 | ×11 |  | `packages/agent-factory/src/answers.ts:697` |
 | [`BrainstormRecordName`](#interface-BrainstormRecordName) | type | ×5 | ×17 |  | `packages/agent-factory/src/answers.ts:698` |
 | [`FINAL_SCOUT_STATES`](#interface-FINAL_SCOUT_STATES) | constant | ×5 | ×8 |  | `packages/agent-factory/src/answers.ts:259` |
+| [`GateStep`](#interface-GateStep) | interface | ×5 | ×15 |  | `packages/agent-factory/src/answers.ts:101-113` |
 | [`NoteData`](#interface-NoteData) | interface | ×5 | ×11 | A coder's note (`factory_note`); `task`: the wave task a handover goes to. | `packages/agent-factory/src/answers.ts:192-198` |
 | [`OrchestratorView`](#interface-OrchestratorView) | interface | ×5 | ×5 | A wave's orchestrator as clients see it: a row under its wave's row, and as its detail what it wrote, in order of… | `packages/agent-factory/src/answers.ts:1318-1335` |
 | [`PlanView`](#interface-PlanView) | interface | ×5 | ×18 | A plan's own agents as clients see them: its architect and its scouts (caller kind `plan`), rows above the waves.… | `packages/agent-factory/src/answers.ts:648-655` |
@@ -271,7 +273,6 @@ Facts:
 | [`WorkNode`](generated-answers.ts.md#interface-WorkNode) | re-export | ×5 | ×18 | from packages/agent-factory/src/generated-answers.ts | `packages/agent-factory/src/answers.ts:14` |
 | [`BrainstormDetails`](#interface-BrainstormDetails) | type | ×4 | ×5 | The answer of `brainstorm.details`; an id asked for that is unknown, or no ended plan, is left out. | `packages/agent-factory/src/answers.ts:1360-1364` |
 | [`BrainstormSlimAnswer`](#interface-BrainstormSlimAnswer) | type | ×4 | ×4 | The answer of `brainstorm.get` with `foldEnded`: without what hangs under ended plans (`BrainstormPlanPart`), which… | `packages/agent-factory/src/answers.ts:1356` |
-| [`GateStep`](#interface-GateStep) | interface | ×4 | ×14 |  | `packages/agent-factory/src/answers.ts:101-113` |
 | [`GraphNode`](#interface-GraphNode) | type | ×4 | ×21 | `state`: a wave's stage, a task's state, an agent's status; null for a brainstorm record. `cost` (dollars, unrounded)… | `packages/agent-factory/src/answers.ts:721` |
 | [`MachineSample`](#interface-MachineSample) | type | ×4 | ×9 | The whole machine at one moment. `heavy`: the group of all measured commands; `agents`: everything else the factory… | `packages/agent-factory/src/answers.ts:1045-1055` |
 | [`MergeData`](#interface-MergeData) | interface | ×4 | ×5 |  | `packages/agent-factory/src/answers.ts:80-88` |
@@ -509,7 +510,7 @@ A wave as every client sees it (the contract's shape); the core builds it from t
 
 <a id="interface-WaveStage"></a>
 
-**`WaveStage`** · `packages/agent-factory/src/answers.ts:435` · type · ×20 files · ×43 uses
+**`WaveStage`** · `packages/agent-factory/src/answers.ts:435` · type · ×20 files · ×42 uses
 
 ```ts
 export type WaveStage
@@ -537,7 +538,7 @@ Tokens and cost (dollars) of model calls; `input` is uncached input tokens.
 
 <a id="interface-PlanState"></a>
 
-**`PlanState`** · `packages/agent-factory/src/answers.ts:622-642` · interface · ×16 files · ×72 uses
+**`PlanState`** · `packages/agent-factory/src/answers.ts:622-642` · interface · ×16 files · ×74 uses
 
 ```ts
 export interface PlanState
@@ -640,7 +641,7 @@ Every figure is null when it could not be measured.
 
 <a id="interface-StoredSettings"></a>
 
-**`StoredSettings`** · `packages/agent-factory/src/answers.ts:212` · type · ×8 files · ×14 uses
+**`StoredSettings`** · `packages/agent-factory/src/answers.ts:212` · type · ×8 files · ×15 uses
 
 ```ts
 export type StoredSettings
@@ -804,6 +805,14 @@ export type BrainstormRecordName
 export const FINAL_SCOUT_STATES: readonly ScoutState[]
 ```
 
+<a id="interface-GateStep"></a>
+
+**`GateStep`** · `packages/agent-factory/src/answers.ts:101-113` · interface · ×5 files · ×15 uses
+
+```ts
+export interface GateStep
+```
+
 <a id="interface-NoteData"></a>
 
 **`NoteData`** · `packages/agent-factory/src/answers.ts:192-198` · interface · ×5 files · ×11 uses
@@ -899,14 +908,6 @@ export type BrainstormSlimAnswer
 The answer of `brainstorm.get` with `foldEnded`: without what hangs under ended plans (`BrainstormPlanPart`), which `brainstorm.details` answers.
 - `settledPlans`: every ended plan by its record's id
 - `work` keeps a wave or task of an ended plan that a node outside the plan's part names in `after`, with its wave: the part holds it too
-
-<a id="interface-GateStep"></a>
-
-**`GateStep`** · `packages/agent-factory/src/answers.ts:101-113` · interface · ×4 files · ×14 uses
-
-```ts
-export interface GateStep
-```
 
 <a id="interface-GraphNode"></a>
 

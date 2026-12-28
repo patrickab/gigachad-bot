@@ -9,8 +9,9 @@
  *   from a new commit. Once the wave of a commit ended without resolving it, the same conflict fails the landing
  * - Any other stop (worktree changes that do not apply, red proof or merge gate) declares the plan's fix wave
  *   `<plan name>/fix-<n>` instead of failing (`declareFixWave`, its fix text and markers commit from
- *   `worktreeConflictFix`, `gateFailureFix`); past `PLAN_FIX_WAVES` of these it fails. The wave starts in the current
- *   release (`startInRelease`, contract release-starts), the landing itself runs in the caller's
+ *   `worktreeConflictFix`, `gateFailureFix`); past `PLAN_FIX_WAVES` of these it fails, on a tip a gate failed on without
+ *   proving it again. The wave starts at once without a proof of the commit it repairs (`WaveInput.repairsTarget`). It is
+ *   declared by the running code, not through `startInRelease`: `waves.start` takes no such wave
  * - A fix wave of worktree changes works by the `factory.yaml` of its markers commit, so that file never holds markers: the
  *   synced central tip's version stands there whole and the fix's request says so
  * - A conflict in a file `factory.yaml` protects fails the landing at once, central and its worktree untouched: no task
@@ -42,14 +43,12 @@ import { loadTaskFiles, pathsMatching, type FactoryConfig } from "../base/config
 import { CONFIG_PATH, git, isAncestor, mergedTreeWithConfigOf, mergeTrees } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
 import { isSandboxCall, runCommand, timedOut } from "../base/run.ts";
-import { startInRelease } from "../base/release-call.ts";
-import { currentFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
 import { errorText, FactoryError, fileStamp, outputTail } from "../base/util.ts";
 import type { PlanState } from "../answers.ts";
 import type { RunnerEnv } from "../task/launch.ts";
 import { type FailedGateRun, type MergeResult } from "../task/merge.ts";
-import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type SyncConflict } from "../central-worktree/central.ts";
+import { failingProof, followLanding, landCentral, proofView, proveCentral, redProof, syncCentral, syncMoveError, targetMoved, tipOf, type CentralSync, type ProofView, type SyncConflict } from "../central-worktree/central.ts";
 import { configConflictText, ProtectedConflictError } from "../wave/wave-fixes.ts";
 import { upstreamsHolding, upstreamText } from "../wave-graph/upstreams.ts";
 import { planUpstreams } from "../wave/wave-links.ts";
@@ -63,6 +62,8 @@ import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
 import { landedCommits } from "./sync-facts.ts";
 import { appendOwnerNotes, ownerNotesPath, waveOwnerNotes } from "./owner-notes.ts";
+
+type ProofFailure = NonNullable<ProofView["failing"]>;
 
 /** What a landing covers first: the ids of the waves no earlier landing covered, and their owner entries it appended. */
 export type LandingScope = { waves: string[]; ownerNotes: number };
@@ -134,16 +135,15 @@ function landingMessage(plan: PlanState, landedWaves: readonly WaveFile[]): stri
 /** How many fix waves a plan's landing stops declare, those for conflicts with the target not counted; past it a stop fails the landing. */
 export const PLAN_FIX_WAVES = 3;
 
-/** What the next fix wave of a landing stop starts after (the plan's merged wave that ended last), and the number `n` its files are kept under. */
-type FixSlot = { n: number; after: string };
+/** The next fix wave of a landing stop: the number `n` its files are kept under. */
+type FixSlot = { n: number };
 
-/** The slot of the plan's next landing stop; null past `PLAN_FIX_WAVES` or without a merged wave to start after. */
+/** The slot of the plan's next landing stop; null past `PLAN_FIX_WAVES` or without a merged wave, whose work it would repair. */
 function nextFixSlot(plan: PlanState, waves: WaveFile[]): FixSlot | null {
   const fixWaves = fixWavesOf(plan, waves);
   const isLimitReached = fixWaves.filter(({ fold }) => planConflictOf(fold) === null).length >= PLAN_FIX_WAVES;
-  const lastMerged = lastEndedWave(waves.filter((wave) => wave.fold.stage === "merged"));
-  if (isLimitReached || lastMerged === undefined) return null;
-  return { n: fixWaves.length + 1, after: lastMerged.declaration.id };
+  const hasMergedWave = waves.some(({ fold }) => fold.stage === "merged");
+  return isLimitReached || !hasMergedWave ? null : { n: fixWaves.length + 1 };
 }
 
 /** A landing that did not land and declared no fix wave: recorded, then thrown. */
@@ -217,20 +217,23 @@ async function landPlan(plan: PlanState, caller: LandingCaller): Promise<PlanLan
   }
   const { tip } = sync;
   const red = (await redProof(plan.repo, tip))?.failing;
-  if (red && slot !== null) return declareFixWave(plan, slot, gateFailureFix(plan, tip, red), caller);
+  const isProvenAgain = red?.cause === "environment" && slot === null;
+  if (red && !isProvenAgain) return stopOnRedProof(plan, slot, tip, red, caller);
   // Without an origin: a failing proof is the fix wave's to handle, not a supervisor notice.
-  // proveCentral answers a passed proof of the tip or a running one; a failed one is never reused, so a new proof runs.
   const dependencies = { plan: planNameOf(plan.plan), dependencies: await storeDependencies(plan.plan) };
   const proofId = await proveCentral(plan.repo, plan.branch, tip, null, env ?? process.env, { dependencies, ...landedCommits });
   // Recorded, so the failing re-proof's poke finds this plan end handled (`landFinishedPlan`) and lands nothing again.
-  if (red && proofId !== null) return failLanding(plan, `the last proof of ${plan.branch} at ${tip} failed at ${red.step}: ${red.tail} (full output ${red.log}); proof ${proofId.slice(0, 8)} proves it again, plans.finish lands it once it passes`);
-  if (proofId !== null && (await proofView(proofId)).state === "running") {
+  if (red && proofId !== null) return failLanding(plan, `${redProofText(plan, tip, red)}; proof ${proofId.slice(0, 8)} proves it again, plans.finish lands it once it passes`);
+  const proof = proofId === null ? null : await proofView(proofId);
+  // A proof that ended red since the look above.
+  if (proof?.failing) return stopOnRedProof(plan, slot, tip, proof.failing, caller);
+  if (proof?.state === "running") {
     const failed = (await failingProof(plan.repo, tip))?.failing;
     if (failed) {
-      const proving = `proof ${proofId.slice(0, 8)} proves it again and the plan lands by itself once it passes`;
-      throw new FactoryError("failed", `plans.finish: the last proof of ${plan.branch} at ${tip} failed at ${failed.step}: ${failed.tail} (full output ${failed.log}); ${proving}`);
+      const proving = `proof ${proof.id.slice(0, 8)} proves it again and the plan lands by itself once it passes`;
+      throw new FactoryError("failed", `plans.finish: ${redProofText(plan, tip, failed)}; ${proving}`);
     }
-    return { plan: plan.plan, branch: plan.branch, target, commit: tip, proof: proofId };
+    return { plan: plan.plan, branch: plan.branch, target, commit: tip, proof: proof.id };
   }
 
   await linkDependencies(plan.worktree, dependencies.plan, dependencies.dependencies);
@@ -348,6 +351,17 @@ async function gateFailure(plan: PlanState, slot: FixSlot, failing: FailedGateRu
   return { step: failing.argv.join(" "), tail: outputTail(failing.output), log };
 }
 
+/** Why a landing stops on the central tip `tip` whose last proof is red. */
+function redProofText({ branch }: PlanState, tip: string, { step, tail, log }: ProofFailure): string {
+  return `the last proof of ${branch} at ${tip} failed at ${step}: ${tail} (full output ${log})`;
+}
+
+/** Hands the red proof of the central tip `tip` to a fix wave; without a slot it fails the landing, which proves nothing again. */
+async function stopOnRedProof(plan: PlanState, slot: FixSlot | null, tip: string, red: ProofFailure, caller: LandingCaller): Promise<PlanLanding> {
+  if (slot !== null) return declareFixWave(plan, slot, gateFailureFix(plan, tip, red), caller);
+  return failLanding(plan, `${redProofText(plan, tip, red)}; gates.prove of branch ${plan.branch} in ${plan.repo} proves it again, plans.finish lands it once it passes`);
+}
+
 /** Hands a conflict with the target to its fix wave (`declareConflictWave`); one that gets none fails the landing. */
 async function stopOnConflict(plan: PlanState, conflict: SyncConflict, { env, origin }: LandingCaller): Promise<PlanLanding> {
   const conflictText = syncConflictText(plan, conflict.files);
@@ -372,15 +386,15 @@ async function handToFixWave(plan: PlanState, stop: string, fixWave: FixWave): P
 
 /**
  * Declares the plan's next fix wave for a landing stop: the central branch moves to the fix's markers commit first
- * (guarded `moveBranch`), then `waves.start` with one task `fix` after the plan's last merged wave (no sync, no proof),
+ * (guarded `moveBranch`), then a wave with one task `fix` starts on it at once (no sync, no proof: the tip is known not to hold),
  * reporting to the plan's supervisor (`fixWaveOrigin`). Answers `fixWave`.
  */
 async function declareFixWave(plan: PlanState, slot: FixSlot, fix: LandingFix, caller: LandingCaller): Promise<PlanLanding> {
-  const fixWave = await withNextFixTag(plan, (tag) => startFixWave(plan, tag, slot.after, fix, caller));
+  const fixWave = await withNextFixTag(plan, (tag) => startFixWave(plan, tag, fix, caller));
   return handToFixWave(plan, fix.stop, fixWave);
 }
 
-async function startFixWave(plan: PlanState, tag: string, after: string, fix: LandingFix, { env, origin }: LandingCaller): Promise<FixWave> {
+async function startFixWave(plan: PlanState, tag: string, fix: LandingFix, { env, origin }: LandingCaller): Promise<FixWave> {
   const { repo, branch, target } = plan;
   if (fix.markers !== null) {
     const central = await tipOf(repo, branch);
@@ -394,12 +408,12 @@ async function startFixWave(plan: PlanState, tag: string, after: string, fix: La
     title,
     request: `Fix of a stop of plan ${plan.plan}'s landing on ${target}: approve once it is resolved; reject only for a critical or high finding.`,
     plan: plan.plan,
-    after: [after],
+    repairsTarget: true,
     tasks: [{ key: "fix", title, request: fix.request }],
   };
   const context = { cwd: undefined, env: env ?? process.env, origin: await fixWaveOrigin(plan, origin) };
-  const declared = await startInRelease(await currentFactoryRoot(), "waves.start", params, context, () => declareWave(params, context, WAVE_PLAN_STEPS));
-  return { id: declared.wave.id, tag };
+  const { wave } = await declareWave(params, context, WAVE_PLAN_STEPS);
+  return { id: wave.id, tag };
 }
 
 /** A landing stop's fix: what its task does, the commit the central branch moves to first (none: it stays), its request. */

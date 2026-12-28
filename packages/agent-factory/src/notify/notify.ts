@@ -309,7 +309,7 @@ function attentionCard(view: WaveView, changed: ReadonlySet<string> | undefined,
 function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskIds: ReadonlySet<string>, landedPlans: ReadonlySet<string>, changed: ReadonlySet<string> | undefined): Notice[] {
   const noticesOf = (entry: NoticeWave["events"][number], index: number): Notice[] => {
     if (entry.kind === "note") {
-      const { text, taskId, to, by, card: noteCard, message } = entry as { kind: "note"; text: string; message?: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "retry" | "upstream"; card?: FactoryCard };
+      const { text, taskId, to, by, card: noteCard, message } = entry as { kind: "note"; text: string; message?: string; taskId: string | null; to?: string; by?: "orchestrator" | "plan" | "plan_failed" | "release" | "retry" | "upstream"; card?: FactoryCard };
       const key = noteKey(view.id, index);
       if (by === "plan") {
         // A landing note from before notes carried the plan's card was delivered already.
@@ -342,6 +342,10 @@ function reviewerNotices({ view, events }: NoticeWave, origin: string, openTaskI
       }
       if (by === "upstream") {
         const title = `wave ${view.tag} waits for a wave or goal that does not go on by itself`;
+        return [notice(key, origin, title, () => attentionCard(view, changed, title, text), { withText: true })];
+      }
+      if (by === "release") {
+        const title = `wave ${view.tag} runs on an older release that ignores keys of factory.yaml`;
         return [notice(key, origin, title, () => attentionCard(view, changed, title, text), { withText: true })];
       }
       if (by === "retry") {

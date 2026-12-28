@@ -5,7 +5,7 @@
  * moved on, and the names a wave without goals gives in `after`.
  * - The caller looks the upstreams up once per look and hands them on; nothing here stores one or a reason to wait. What
  *   an upstream holds back and the sentences about it are rules of `wave-graph/`
- * - A queued wave starts on the target's tip, proven unless known green, once no upstream holds its start. The upstreams'
+ * - A queued wave starts on the target's tip, proven unless known green (known red: blocked by `gates` at once), once no upstream holds its start. The upstreams'
  *   work comes in as sources (`waveSources`), which the wave's runner merges before the first task starts (`syncSources`,
  *   `wave-sync.ts`)
  * - The `start` event of a wave that serves goals is appended under the plan-records lock, after a look under it that the
@@ -28,7 +28,7 @@ import { readPlanState } from "../plan/plan-state.ts";
 import { isLost, servesGoals, upstreamsHolding } from "../wave-graph/upstreams.ts";
 import { lostUpstreamText, waveWaitText } from "../wave-graph/waiting.ts";
 import { wavesLinkedTo, waveUpstreams, type WaveUpstream } from "./wave-links.ts";
-import { proveBase } from "./wave-proof-gate.ts";
+import { proveBase, redBaseBlock } from "./wave-proof-gate.ts";
 import { waveCentral, type NewWaveEvent, type WaveFile, type WaveFold } from "./wave-record.ts";
 import { appendWaveEvents, listReadableWaves, listWaves, liveWaveRunners, pokeWave, readWave } from "./wave-store.ts";
 
@@ -81,7 +81,8 @@ export async function startQueuedWave(fold: WaveFold, upstreams: readonly WaveUp
   let startEvents: NewWaveEvent[];
   try {
     const base = await cutCentralBranch(fold);
-    startEvents = [{ kind: "start", base }, await proveBase(fold, base, process.env, isPlanLanding)];
+    const proof = await proveBase(fold, base, process.env, isPlanLanding);
+    startEvents = [{ kind: "start", base }, proof, ...(await redBaseBlock({ ...proof, target: fold.target }))];
   } catch (error) {
     const detail = `its branch ${fold.branch} cannot start on ${fold.target}: ${oneLine(errorText(error))}; waves.retry`;
     await appendWaveEvents(fold.id, (now) => (now.stage === "queued" ? [{ kind: "stage", stage: "blocked", reason: "infra", detail }] : null));

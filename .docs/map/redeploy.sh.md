@@ -54,7 +54,7 @@ Facts:
 - A full deploy does not promote the factory release, also when its packages changed
 - A landed deploy promotes the factory release also while factory work runs, unlike the factory's own promote action
 - When the shared Python environment cannot start uvicorn, production installs its own with `uv sync --frozen`
-- Changed unit files are reported and deploy/install-systemd-service.sh has to be run by hand, except on a host that still has genai-host's unit under its former name, where the run installs the units
+- Changed unit files are only reported: deploy/install-systemd-service.sh has to be run by hand
 - The heavy jobs' environment is the one install of Python packages from the network in a normal deploy: it is not taken from the main checkout
 
 ## Directory
