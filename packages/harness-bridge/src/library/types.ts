@@ -55,7 +55,6 @@ export type Library = AgentSource &
   };
 
 export type AgentFormat = {
-  id: string;
   /** null: `path` is not of this format. Throws `EngineError` `invalid_input` when it is but cannot be used. */
   read(path: string): Promise<{
     /** Its skills and connectors name those below. */

@@ -1,12 +1,13 @@
+// How the wake extension hands a terminal Pi the pool messages of its session and confirms them.
 import { afterEach, beforeEach, expect, test } from "bun:test";
-import { mkdtemp, rm, writeFile } from "node:fs/promises";
-import { tmpdir } from "node:os";
+import { writeFile } from "node:fs/promises";
 import { join } from "node:path";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import type { Engine, SessionId } from "harness-bridge";
 import { openMessagePools, type MessagePools, type PoolOwner } from "harness-bridge/message-pools";
 import { createToolServer, type Tool, type ToolContext, type ToolServer } from "harness-bridge/tools";
 import toolServerWake, { SESSION_ENV } from "../../pi-extensions/tool-server-wake.ts";
+import { firstStreamMessage, setEnvironment, temporaryFolder } from "./support/fixtures.ts";
 
 const TOKEN = "fixed-test-token";
 const OWN_SESSION = "pi-own" as SessionId;
@@ -36,12 +37,12 @@ let directory: string;
 let pools: MessagePools;
 let intercom: Tool;
 let server: ToolServer;
-let savedEnv: Record<string, string | undefined>;
 const realFetch = globalThis.fetch;
 
 beforeEach(async () => {
-  savedEnv = Object.fromEntries(ENV_NAMES.map((name) => [name, process.env[name]]));
-  directory = await mkdtemp(join(tmpdir(), "terminal-wake-"));
+  // The extension and the tests change these themselves: setting each to itself restores it afterwards
+  for (const name of ENV_NAMES) setEnvironment(name, process.env[name]);
+  directory = temporaryFolder();
   pools = await openMessagePools({ owner, engine, statePath: join(directory, "messages.sqlite"), toolName: "intercom" });
   intercom = pools.tool;
   server = await createToolServer({
@@ -57,13 +58,8 @@ beforeEach(async () => {
 
 afterEach(async () => {
   globalThis.fetch = realFetch;
-  for (const name of ENV_NAMES) {
-    if (savedEnv[name] === undefined) delete process.env[name];
-    else process.env[name] = savedEnv[name];
-  }
   await server.close();
   await pools.close();
-  await rm(directory, { recursive: true });
 });
 
 function loadExtension() {
@@ -176,17 +172,11 @@ async function offeredAgain(): Promise<{ id: string; text: string }> {
     headers: { Authorization: `Bearer ${TOKEN}` },
     signal: reader.signal,
   });
-  let received = "";
   try {
-    for await (const chunk of response.body!) {
-      received += new TextDecoder().decode(chunk);
-      const data = /event: message\ndata: (.*)\n\n/.exec(received)?.[1];
-      if (data !== undefined) return JSON.parse(data);
-    }
+    return await firstStreamMessage(response);
   } finally {
     reader.abort();
   }
-  throw new Error("The stream ended without a message");
 }
 
 /** Records the status of each confirmation; the first `failures` of them never reach the server. */

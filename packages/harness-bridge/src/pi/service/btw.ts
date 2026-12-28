@@ -8,12 +8,13 @@ import type { BtwResult, JsonSchema, SessionId, TurnUsage } from "harness-bridge
 
 import { BTW_COMMAND, type BtwAnswer, type BtwCommandInput } from "../piExtension";
 import { outputOf, outputRequestPrompt } from "../structuredOutput";
-import { addUsage } from "../transcriptItems";
+import { addUsage, noUsage } from "../transcriptItems";
 import { BTW_METHODS, OPERATIONS, type BtwInput } from "../wire/operations";
 import type { LiveSession } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 import { piImagesOf } from "./turnControl";
+import { errorText } from "../../values";
 
 const ANSWERS_DIRECTORY = "btw";
 const NO_TOOLS_NOTE = "Answer from what you already know, without calling a tool: this question and its answer are not kept in the conversation.";
@@ -41,7 +42,7 @@ async function ask(sessions: Sessions, answersDirectory: string, input: BtwInput
     await live.request({ type: "prompt", message: `/${BTW_COMMAND} ${JSON.stringify(command)}` });
     return resultOf(JSON.parse(await readFile(answerFile, "utf8")) as BtwAnswer, input.outputSchema);
   } catch (error) {
-    return failed("error", error instanceof Error ? error.message : String(error), null);
+    return failed("error", errorText(error), null);
   } finally {
     await rm(answerFile, { force: true });
   }
@@ -57,7 +58,7 @@ async function currentPiProcessOf(sessions: Sessions, id: SessionId): Promise<Li
 function resultOf(answer: BtwAnswer, schema: JsonSchema | undefined): BtwResult {
   if ("error" in answer) return failed("error", answer.error, null);
   const { content, stopReason, errorMessage, usage: piUsage } = answer.message;
-  const usage: TurnUsage = { inputTokens: 0, outputTokens: 0, cacheReadTokens: 0, cacheWriteTokens: 0, costUsd: null };
+  const usage = noUsage();
   addUsage(usage, piUsage);
 
   const calledTool = content.find((block) => block.type === "toolCall");

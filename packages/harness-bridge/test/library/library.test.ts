@@ -5,29 +5,18 @@ import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
   openLibrary,
-  type AgentFormat,
   type Connector,
-  type GeneralAgent,
   type InstallContent,
   type Library,
   type LibraryOrigin,
 } from "../../src/index";
 
-type Bundle = { agent?: Partial<GeneralAgent>; skills?: string[]; connectors?: Connector[] };
+/** `tools`: as Claude's agent file names them. */
+type Bundle = { name?: string; prompt?: string; tools?: string; skills?: string[]; connectors?: Connector[] };
 
 const PACKAGE_ENTRY = join(import.meta.dir, "../../src/index.ts");
 
-/** A folder with `agent.json`: the agent, the names of its skill folders below `skills/` and its connectors. */
-const bundleFormat: AgentFormat = {
-  id: "test-bundle",
-  async read(path) {
-    const file = join(path, "agent.json");
-    if (!existsSync(file)) return null;
-    const { agent, skills, connectors } = JSON.parse(await readFile(file, "utf8"));
-    const skillFolders = skills.map((name: string) => ({ name, path: join(path, "skills", name) }));
-    return { agent, skills: skillFolders, connectors, unapplied: [{ field: "color", text: "Has no effect." }] };
-  },
-};
+const BUNDLE_DESCRIPTION = "Reviews";
 
 let root: string;
 let directory: string;
@@ -36,7 +25,7 @@ let library: Library;
 beforeEach(async () => {
   root = await mkdtemp(join(tmpdir(), "library-"));
   directory = join(root, "library");
-  library = openLibrary({ directory, formats: [bundleFormat] });
+  library = openLibrary({ directory });
 });
 
 afterEach(() => rm(root, { recursive: true, force: true }));
@@ -45,8 +34,10 @@ function origin(entry: string, version = "1"): LibraryOrigin {
   return { catalogue: "tests", entry, version, label: "tests/repo", url: null };
 }
 
-function connector(name: string, url = "https://mcp.example.com", change: Partial<Connector> = {}): Connector {
-  return { name, label: name, description: "", connection: { type: "http", url }, signIn: { type: "none" }, ...change };
+/** As a bundle's connector is read: on this machine, so without a sign-in, and described by the bundle. */
+function connector(name: string, url = "http://localhost/mcp", change: Partial<Connector> = {}): Connector {
+  const connection = { type: "http" as const, url };
+  return { name, label: name, description: BUNDLE_DESCRIPTION, connection, signIn: { type: "none" }, ...change };
 }
 
 async function skillFolder(name: string, text = "text"): Promise<string> {
@@ -60,14 +51,22 @@ async function writeSkill(path: string, name: string, text: string): Promise<voi
   await writeFile(join(path, "SKILL.md"), `---\nname: ${name}\ndescription: Does ${name}\n---\n${text}\n`);
 }
 
-/** An agent that names everything it brings. */
-async function bundle({ agent, skills = [], connectors = [] }: Bundle): Promise<InstallContent> {
+/** A Claude plugin bundle with one agent file, whose `color` has no effect here. */
+async function bundle(content: Bundle): Promise<InstallContent> {
+  const { name = "Reviewer", prompt = "Review it.", tools, skills = [], connectors = [] } = content;
   const path = await mkdtemp(join(root, "download-"));
-  const namesOf = (named: { name: string }[]) => named.map(({ name }) => ({ name }));
-  const layers = { skills: skills.map((name) => ({ name })), connectors: namesOf(connectors), ...agent?.layers };
-  const written = { name: "Reviewer", description: "Reviews", prompt: "Review it.", ...agent, layers };
-  await Promise.all(skills.map((name) => writeSkill(join(path, "skills", name), name, "bundled")));
-  await writeFile(join(path, "agent.json"), JSON.stringify({ agent: written, skills, connectors }));
+  const manifest = { name, description: BUNDLE_DESCRIPTION };
+  const toolsLine = tools === undefined ? "" : `tools: ${tools}\n`;
+  const servers = connectors.map((brought) => {
+    const { type: _type, ...server } = brought.connection;
+    return [brought.name, server];
+  });
+  await mkdir(join(path, ".claude-plugin"));
+  await mkdir(join(path, "agents"));
+  await writeFile(join(path, ".claude-plugin/plugin.json"), JSON.stringify(manifest));
+  await writeFile(join(path, "agents/reviewer.md"), `---\ncolor: blue\n${toolsLine}---\n${prompt}\n`);
+  await writeFile(join(path, ".mcp.json"), JSON.stringify({ mcpServers: Object.fromEntries(servers) }));
+  await Promise.all(skills.map((skill) => writeSkill(join(path, "skills", skill), skill, "bundled")));
   return { kind: "agent", path };
 }
 
@@ -86,7 +85,7 @@ async function connectorNames(): Promise<string[]> {
 }
 
 describe("a ref to a version", () => {
-  const next = { skills: ["testing"], connectors: [connector("tracker")], agent: { prompt: "New prompt." } };
+  const next = { skills: ["testing"], connectors: [connector("tracker")], prompt: "New prompt." };
 
   test.each([
     ["an update", async (_: string) => library.install(await bundle(next), origin("pr", "2")), ["tracker"]],
@@ -117,10 +116,10 @@ describe("a ref to a version", () => {
 test("an update keeps id, name and agent; the same version again changes nothing", async () => {
   const first = await library.install(await bundle({}), origin("pr"));
   const { ref } = await listedAgent();
-  expect(await library.install(await bundle({ agent: { prompt: "Other" } }), origin("pr"))).toEqual(first);
+  expect(await library.install(await bundle({ prompt: "Other" }), origin("pr"))).toEqual(first);
   expect((await listedAgent()).ref).toEqual(ref);
 
-  const updated = await library.install(await bundle({ agent: { name: "Renamed" } }), origin("pr", "2"));
+  const updated = await library.install(await bundle({ name: "Renamed" }), origin("pr", "2"));
   expect(updated).toEqual({ ...first, origin: origin("pr", "2") });
   expect((await listedAgent()).ref.version).not.toBe(ref.version);
 });
@@ -136,8 +135,7 @@ test("an item removed and installed again is the same agent", async () => {
 describe("a failed install leaves lists and folder as they were", () => {
   test.each<[string, () => Promise<InstallContent> | InstallContent, string]>([
     ["a path no format reads", async () => ({ kind: "agent", path: await skillFolder("x") }), "invalid_input"],
-    ["an agent without prompt", () => bundle({ agent: { prompt: "" } }), "invalid_input"],
-    ["a refused connector in a bundle", () => bundle({ connectors: [connector("a b")] }), "invalid_input"],
+    ["a bundle whose only agent cannot be read", () => bundle({ tools: "[" }), "invalid_input"],
     ["a folder without SKILL.md", async () => ({ kind: "skill", path: await mkdtemp(join(root, "empty-")) }), "invalid_input"],
     ["a missing path", () => ({ kind: "skill", path: join(root, "nowhere") }), "not_found"],
   ])("%s", async (_, contentOf, code) => {
@@ -175,9 +173,9 @@ describe("names", () => {
 
   test("a connector name that differs only in - and _ is taken, also for the agent's tool list", async () => {
     await library.install({ kind: "connector", connector: connector("my-notes") }, origin("notes"));
-    const notes = connector("my_notes", "https://other.example.com");
-    const tools = ["read", "my_notes/search"];
-    await library.install(await bundle({ connectors: [notes], agent: { layers: { tools } } }), origin("pr"));
+    const notes = connector("my_notes", "http://127.0.0.2/mcp");
+    const tools = "Read, mcp__my_notes__search";
+    await library.install(await bundle({ connectors: [notes], tools }), origin("pr"));
 
     expect(await connectorNames()).toEqual(["my-notes", "my_notes-2"]);
     const { layers } = (await listedAgent()).agent;
@@ -199,7 +197,7 @@ describe("names", () => {
 
   test("an updated bundle keeps the names it got, also once the wished one is free", async () => {
     const direct = await library.install({ kind: "connector", connector: connector("notes") }, origin("notes"));
-    const other = connector("notes", "https://other.example.com");
+    const other = connector("notes", "http://127.0.0.2/mcp");
     await library.install(await bundle({ connectors: [other] }), origin("pr"));
     await library.remove(direct.id);
     const updated = await library.install(await bundle({ connectors: [other] }), origin("pr", "2"));
@@ -209,7 +207,7 @@ describe("names", () => {
   test("an updated connector shows its new definition under its old name", async () => {
     await library.install({ kind: "connector", connector: connector("notes") }, origin("notes"));
     await library.install(await bundle({ connectors: [connector("notes")] }), origin("pr"));
-    const moved = connector("notes", "https://moved.example.com");
+    const moved = connector("notes", "http://127.0.0.3/mcp");
     await library.install({ kind: "connector", connector: moved }, origin("notes", "2"));
 
     expect(await library.listConnectors()).toEqual([moved]);
@@ -220,7 +218,7 @@ describe("names", () => {
 
 test("removing a bundle keeps what another item holds", async () => {
   const shared = connector("notion");
-  const own = connector("tracker", "https://tracker.example.com");
+  const own = connector("tracker", "http://127.0.0.2/mcp");
   const item = await library.install(await bundle({ skills: ["checks"], connectors: [shared, own] }), origin("pr"));
   await library.install({ kind: "connector", connector: shared }, origin("notion"));
 
@@ -259,7 +257,7 @@ test("an agent source answers unreadable for a broken index", async () => {
   await library.install(await bundle({}), origin("pr"));
   const { ref, origin: shownOrigin, issues } = await listedAgent();
   expect(shownOrigin).toBe("tests/repo");
-  expect(issues).toEqual([{ kind: "unapplied", field: "color", text: "Has no effect." }]);
+  expect(issues).toMatchObject([{ kind: "unapplied", field: "color" }]);
 
   await writeFile(join(directory, "index.json"), "[]");
   await expect(library.readAgent(ref)).rejects.toMatchObject({ code: "unreadable", path: ref.id });

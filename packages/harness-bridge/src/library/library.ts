@@ -8,6 +8,7 @@ import { agentProblems } from "../agents/layerKinds";
 import type { AgentId, AgentIssue, AgentLayers, GeneralAgent, LayerRef } from "../agents/types";
 import { isSameConnectorName, parseConnector, sameConnection, type Connector } from "../connectors/connector";
 import { EngineError } from "../contract";
+import { unlessMissing } from "../files";
 import { PlaceError } from "../places/types";
 import { isFilledString } from "../values";
 import { parseClaudeFile } from "./claudeAgentFile";
@@ -20,14 +21,14 @@ import {
   type InstalledVersion,
   type LibraryIndex,
 } from "./storage";
-import type { AgentFormat, InstallContent, Library, LibraryItem, LibraryItemKind, LibraryOrigin } from "./types";
+import type { InstallContent, Library, LibraryItem, LibraryItemKind, LibraryOrigin } from "./types";
 
 const SOURCE_ID = "library";
 const DEFAULT_DIRECTORY = join(homedir(), ".local/share/gigachad/library");
 const SKILL_FILE = "SKILL.md";
 
-/** `directory`: by default the machine's library. `formats`: by default Claude's; the first that knows a path reads it. */
-export type LibraryOptions = { directory?: string; formats?: readonly AgentFormat[] };
+/** `directory`: by default the machine's library. */
+export type LibraryOptions = { directory?: string };
 
 /** Checked content, under its names outside the library. */
 type ReadContent = Pick<InstalledVersion, "description" | "agent" | "unapplied"> & {
@@ -38,7 +39,6 @@ type ReadContent = Pick<InstalledVersion, "description" | "agent" | "unapplied">
 
 export function openLibrary(options: LibraryOptions = {}): Library {
   const storage = libraryStorage(resolve(options.directory ?? DEFAULT_DIRECTORY));
-  const formats = options.formats ?? claudeFormats;
 
   return {
     id: SOURCE_ID,
@@ -52,7 +52,7 @@ export function openLibrary(options: LibraryOptions = {}): Library {
       await checkInput(content, origin);
       const index = await storage.readIndex();
       const current = installedAtOrigin(index, content.kind, origin);
-      const item = current ?? itemAfterInstall(index, content.kind, origin, await readContent(content, formats));
+      const item = current ?? itemAfterInstall(index, content.kind, origin, await readContent(content));
       const { id: _, ...previewed } = libraryItem(item);
       return previewed;
     },
@@ -65,7 +65,7 @@ export function openLibrary(options: LibraryOptions = {}): Library {
 
         const ownContent =
           content.kind === "connector" ? content : { ...content, path: await copyContent(content.path) };
-        const item = itemAfterInstall(index, content.kind, origin, await readContent(ownContent, formats));
+        const item = itemAfterInstall(index, content.kind, origin, await readContent(ownContent));
         const otherItems = index.items.filter(({ id }) => id !== item.id);
         return { index: { ...index, items: [...otherItems, item] }, result: libraryItem(item) };
       });
@@ -101,7 +101,7 @@ export function openLibrary(options: LibraryOptions = {}): Library {
     async findSkill(ref) {
       const skills = searchedVersions(await storage.readIndex(), ref).flatMap((version) => version.skills);
       const skill = skills.find((held) => held.name === ref.name && isAskedVersion(held.version, ref));
-      return skill === undefined ? null : { name: skill.name, path: skill.path };
+      return skill === undefined ? null : { path: skill.path };
     },
 
     async listConnectors() {
@@ -328,10 +328,10 @@ async function checkInput(content: InstallContent, origin: LibraryOrigin): Promi
   if (!(await pathExists(content.path))) throw new EngineError("not_found", `${content.path} does not exist`);
 }
 
-async function readContent(content: InstallContent, formats: readonly AgentFormat[]): Promise<ReadContent> {
+async function readContent(content: InstallContent): Promise<ReadContent> {
   switch (content.kind) {
     case "agent":
-      return readAgentContent(content.path, formats);
+      return readAgentContent(content.path);
     case "skill":
       return readSkillContent(content.path);
     case "connector": {
@@ -342,8 +342,8 @@ async function readContent(content: InstallContent, formats: readonly AgentForma
   }
 }
 
-async function readAgentContent(path: string, formats: readonly AgentFormat[]): Promise<ReadContent> {
-  for (const format of formats) {
+async function readAgentContent(path: string): Promise<ReadContent> {
+  for (const format of claudeFormats) {
     const read = await format.read(path);
     if (read === null) continue;
 
@@ -380,11 +380,8 @@ async function readSkillContent(path: string): Promise<ReadContent> {
 
 async function pathExists(path: string): Promise<boolean> {
   try {
-    await stat(path);
-    return true;
+    return (await unlessMissing(stat(path))) !== undefined;
   } catch (error) {
-    const code = (error as NodeJS.ErrnoException).code;
-    if (code === "ENOENT" || code === "ENOTDIR") return false;
     throw new EngineError("unavailable", `${path} cannot be read: ${(error as Error).message}`);
   }
 }

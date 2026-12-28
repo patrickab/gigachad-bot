@@ -87,8 +87,8 @@ function browserConnector(name: string, url: string): Connector {
   return connector(name, { connection: { type: "http", url }, signIn: { type: "browser" } });
 }
 
-function applyRefs(refs: LayerRef[], sources: ConnectorSource[], logins = memoryLogins()) {
-  return connectorKinds({ sources, logins }).layerKind.apply(refs as Json, CONTEXT);
+function applyRefs(refs: LayerRef[], source: ConnectorSource, logins = memoryLogins()) {
+  return connectorKinds({ source, logins }).layerKind.apply(refs as Json, CONTEXT);
 }
 
 test("a named connector becomes a server found on demand, with its sign-in and description", async () => {
@@ -96,7 +96,7 @@ test("a named connector becomes a server found on demand, with its sign-in and d
   const local = connector("local", { connection: { type: "stdio", command: "serve", args: ["-x"] }, signIn: { type: "none" } });
   const logins = memoryLogins({ "https://notion.test/mcp": "signed_in" });
 
-  expect(await applyRefs([{ name: "notion" }, { name: "local" }], [memorySource([notion, local])], logins)).toEqual({
+  expect(await applyRefs([{ name: "notion" }, { name: "local" }], memorySource([notion, local]), logins)).toEqual({
     layer: {
       mcpServers: [
         { name: "notion", url: "https://notion.test/mcp", isOnDemand: true, description: "Reads pages", signIn: { type: "key", header: "Authorization", prefix: "Bearer " } },
@@ -109,9 +109,9 @@ test("a named connector becomes a server found on demand, with its sign-in and d
 
 test("an unknown, a signed out and an expired connector are issues and leave the thread without a server", async () => {
   const expired = connector("ended", { connection: { type: "http", url: "https://ended.test" } });
-  const sources = [memorySource([connector("my_out"), expired])];
+  const source = memorySource([connector("my_out"), expired]);
   const refs = [{ name: "nobody" }, { name: "my-out" }, { name: "ended" }];
-  const { layer, issues } = await applyRefs(refs, sources, memoryLogins({ "https://ended.test": "expired" }));
+  const { layer, issues } = await applyRefs(refs, source, memoryLogins({ "https://ended.test": "expired" }));
 
   expect(layer.mcpServers).toEqual([]);
   expect(issues).toMatchObject([
@@ -132,7 +132,7 @@ test("a login that fails with an EngineError withholds its connector alone and i
   };
   const logged = spyOn(console, "error").mockImplementation(() => {});
   stops.push(() => logged.mockRestore());
-  const { layerKind, loginKind } = connectorKinds({ sources: [memorySource([readable, damaged])], logins });
+  const { layerKind, loginKind } = connectorKinds({ source: memorySource([readable, damaged]), logins });
 
   const { layer, issues } = await layerKind.apply([{ name: "fine" }, { name: "damaged" }], CONTEXT);
 
@@ -147,34 +147,21 @@ test("any other error of a login is thrown", async () => {
   logins.state = async () => {
     throw new TypeError("a programming error");
   };
-  const { layerKind, loginKind } = connectorKinds({ sources: [memorySource([connector("wiki")])], logins });
+  const { layerKind, loginKind } = connectorKinds({ source: memorySource([connector("wiki")]), logins });
 
   await expect(layerKind.apply([{ name: "wiki" }], CONTEXT)).rejects.toBeInstanceOf(TypeError);
   await expect(loginKind.list()).rejects.toBeInstanceOf(TypeError);
-});
-
-test("the first source that has a name wins for the layer and the login", async () => {
-  const first = connector("mail_box", { signIn: { type: "none" }, connection: { type: "http", url: "https://first.test" } });
-  const second = connector("mail-box", { connection: { type: "http", url: "https://second.test" } });
-  const { layerKind, loginKind } = connectorKinds({
-    sources: [memorySource([first]), memorySource([second])],
-    logins: memoryLogins(),
-  });
-
-  const { layer } = await layerKind.apply([{ name: "mail-box" }], CONTEXT);
-  expect(layer.mcpServers).toMatchObject([{ name: "mail_box", url: "https://first.test" }]);
-  expect(await loginKind.list()).toEqual([]);
 });
 
 test("an agent fixed to an older version uses the current login only while the connection is the same", async () => {
   const current = connector("wiki", { connection: { type: "http", url: "https://new.test" } });
   const renamed = { ...current, label: "Old name" };
   const moved = connector("wiki", { connection: { type: "http", url: "https://old.test" } });
-  const sources = [memorySource([current], { v1: moved, v2: renamed })];
+  const source = memorySource([current], { v1: moved, v2: renamed });
   const logins = memoryLogins({ "https://new.test": "signed_in" });
 
-  expect((await applyRefs([{ name: "wiki", version: "v2" }], sources, logins)).issues).toEqual([]);
-  const { layer, issues } = await applyRefs([{ name: "wiki", version: "v1" }], sources, logins);
+  expect((await applyRefs([{ name: "wiki", version: "v2" }], source, logins)).issues).toEqual([]);
+  const { layer, issues } = await applyRefs([{ name: "wiki", version: "v1" }], source, logins);
   expect(layer.mcpServers).toEqual([]);
   expect(issues).toMatchObject([{ kind: "missing", text: expect.stringContaining("earlier version") }]);
 });
@@ -186,7 +173,7 @@ test.each<[string, Json, number]>([
   ["no list", "notion", 1],
   ["an entry without a name", [{ version: "1" }], 1],
 ])("parsing %s", (_title, value, problemCount) => {
-  const { layerKind } = connectorKinds({ sources: [], logins: memoryLogins() });
+  const { layerKind } = connectorKinds({ source: memorySource([]), logins: memoryLogins() });
   const problems: string[] = [];
   layerKind.parse(value, problems);
   expect(problems).toHaveLength(problemCount);
@@ -197,7 +184,7 @@ test("logins are the connectors with a sign-in, by their state", async () => {
   const expired = connector("ended", { connection: { type: "http", url: "https://ended.test" } });
   const free = connector("free", { signIn: { type: "none" } });
   const { loginKind } = connectorKinds({
-    sources: [memorySource([signedIn, expired, connector("out"), free])],
+    source: memorySource([signedIn, expired, connector("out"), free]),
     logins: memoryLogins({ "https://in.test": "signed_in", "https://ended.test": "expired" }),
   });
 
@@ -210,7 +197,7 @@ test("logins are the connectors with a sign-in, by their state", async () => {
 
 test("signing in and out reaches the current connector, and no unknown one", async () => {
   const logins = memoryLogins();
-  const { loginKind } = connectorKinds({ sources: [memorySource([connector("wiki")])], logins });
+  const { loginKind } = connectorKinds({ source: memorySource([connector("wiki")]), logins });
 
   await loginKind.signIn("wiki", "key", NO_INTERACTION);
   await loginKind.signOut("wiki");
@@ -222,7 +209,7 @@ test("signing in and out reaches the current connector, and no unknown one", asy
 test("an open server stored as browser counts as signed in and is asked once for many callers", async () => {
   const server = startServer("open");
   const { layerKind, loginKind } = connectorKinds({
-    sources: [memorySource([browserConnector("open", server.url)])],
+    source: memorySource([browserConnector("open", server.url)]),
     logins: memoryLogins(),
   });
 
@@ -239,7 +226,7 @@ test.each<[ServerKind, number]>([
 ])("a server with %s counts as signed out and is asked %d time(s) within two minutes", async (kind, connects) => {
   const server = startServer(kind);
   const { loginKind } = connectorKinds({
-    sources: [memorySource([browserConnector("closed", server.url)])],
+    source: memorySource([browserConnector("closed", server.url)]),
     logins: memoryLogins(),
   });
 
@@ -254,7 +241,7 @@ test.each<[ServerKind, number]>([
 test("a server that does not answer holds a resolution up for 2 seconds at most", async () => {
   const server = startServer("silent");
   const startedAt = performance.now();
-  const { issues } = await applyRefs([{ name: "slow" }], [memorySource([browserConnector("slow", server.url)])]);
+  const { issues } = await applyRefs([{ name: "slow" }], memorySource([browserConnector("slow", server.url)]));
 
   expect(performance.now() - startedAt).toBeLessThan(3_000);
   expect(issues).toMatchObject([{ kind: "sign_in", login: "connector:slow" }]);

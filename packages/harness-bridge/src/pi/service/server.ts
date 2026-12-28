@@ -22,6 +22,7 @@ import {
 import type { ServiceSettings } from "../wire/serviceLaunch";
 import { EventLog, type LoggedEvent } from "./eventLog";
 import { SessionWriterLocks, type SessionOnDisk, type WriterTarget } from "./writerLock";
+import { errorText } from "../../values";
 
 export type MethodHandler<Input, Output> = (input: Input) => Output | Promise<Output>;
 
@@ -270,8 +271,7 @@ function send(socket: Socket, frame: ServiceFrame): void {
 function asEngineError(error: unknown, method: string): EngineError {
   if (error instanceof EngineError) return error;
   console.error(`The Pi service method ${method} failed:`, error);
-  const message = error instanceof Error ? error.message : String(error);
-  return new EngineError("unavailable", `The Pi service failed in ${method}: ${message}`);
+  return new EngineError("unavailable", `The Pi service failed in ${method}: ${errorText(error)}`);
 }
 
 function closeConnection(socket: Socket): Promise<void> {

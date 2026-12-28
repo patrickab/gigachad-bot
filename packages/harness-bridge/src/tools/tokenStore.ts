@@ -1,8 +1,9 @@
 // The tool server's tokens: issued ones, which resolve once they are bound to a session and survive a restart with a
 // state file, and fixed ones from the consumer's configuration. Each stands for a role and its tools.
 import { randomBytes } from "node:crypto";
-import { readFile, rename, writeFile } from "node:fs/promises";
 import { EngineError, type SessionId } from "../contract";
+import { readFileUnlessMissing, writeFileByRename } from "../files";
+import { isPlainObject, isStringList } from "../values";
 import type { FixedToken } from "./types";
 
 const TOKEN_BYTES = 32;
@@ -102,13 +103,13 @@ export class TokenStore {
 }
 
 async function readState(statePath: string): Promise<StoredToken[]> {
-  let content: string;
+  let content: string | undefined;
   try {
-    content = await readFile(statePath, "utf8");
+    content = await readFileUnlessMissing(statePath);
   } catch (error) {
-    if ((error as NodeJS.ErrnoException).code === "ENOENT") return [];
     throw new EngineError("invalid_input", `Cannot read tool server state ${statePath}: ${(error as Error).message}`);
   }
+  if (content === undefined) return [];
   let parsed: unknown;
   try {
     parsed = JSON.parse(content);
@@ -121,16 +122,12 @@ async function readState(statePath: string): Promise<StoredToken[]> {
   return parsed;
 }
 
-async function writeState(statePath: string, tokens: StoredToken[]): Promise<void> {
-  // A fresh temporary file gets the mode on creation; the rename replaces the state in one step.
-  const temporaryPath = `${statePath}.${randomBytes(4).toString("hex")}.tmp`;
-  await writeFile(temporaryPath, JSON.stringify(tokens, null, 2), { mode: STATE_FILE_MODE });
-  await rename(temporaryPath, statePath);
+function writeState(statePath: string, tokens: StoredToken[]): Promise<void> {
+  return writeFileByRename(statePath, JSON.stringify(tokens, null, 2), { mode: STATE_FILE_MODE });
 }
 
 function isStoredToken(value: unknown): value is StoredToken {
-  if (typeof value !== "object" || value === null) return false;
-  const { token, session, role, tools } = value as Record<string, unknown>;
-  const isToolList = Array.isArray(tools) && tools.every((tool) => typeof tool === "string");
-  return typeof token === "string" && typeof session === "string" && typeof role === "string" && isToolList;
+  if (!isPlainObject(value)) return false;
+  const { token, session, role, tools } = value;
+  return isStringList([token, session, role]) && isStringList(tools);
 }

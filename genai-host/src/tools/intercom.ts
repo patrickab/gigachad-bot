@@ -3,7 +3,7 @@
  * A hidden session, e.g. a factory agent, is no member: it has no tool of this pool, its program's own pools reach it.
  */
 import { join } from "node:path";
-import { EngineError, type Cursor, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
+import { EngineError, type Engine, type SessionId, type SessionSummary } from "harness-bridge";
 import { openMessagePools, type MessagePools, type Pool, type PoolMember, type PoolOwner } from "harness-bridge/message-pools";
 import { isRecord, jsonFileRecord, type JsonFileFormat, type JsonFileRecord } from "../json.ts";
 
@@ -138,13 +138,7 @@ function sharingSimultaneousReads<T>(read: () => Promise<T>): () => Promise<T> {
 }
 
 async function unarchivedSessions(engine: Pick<Engine, "list">): Promise<SessionSummary[]> {
-  const summaries: SessionSummary[] = [];
-  let cursor: Cursor | undefined;
-  do {
-    const page = await engine.list({ archived: false, ...(cursor ? { cursor } : {}) });
-    summaries.push(...page.items);
-    cursor = page.nextCursor ?? undefined;
-  } while (cursor);
+  const { items: summaries } = await engine.list({ archived: false });
   return summaries.filter((summary) => !isHidden(summary));
 }
 

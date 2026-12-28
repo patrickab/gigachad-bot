@@ -7,6 +7,7 @@ import { join } from "node:path";
 import type { SessionId, SessionSummary, TurnId } from "harness-bridge";
 
 import {
+  completeTurn,
   conversationOnlyUnlessFileRestore,
   createSubjectSession,
   rejectionOf,
@@ -37,11 +38,7 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
 
     const newSession = () => createSubjectSession(engine(), subject);
 
-    const runTurn = async (text: string) => {
-      const turn = await engine().send(session.id, { message: [{ type: "text", text }] });
-      expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-      return turn;
-    };
+    const runTurn = (text: string) => completeTurn(engine(), session.id, text);
 
     const workspaceFile = (path: string) => join(session.workspace, path);
 
@@ -79,18 +76,8 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
       expect(existsSync(workspaceFile(ADDED_FILE))).toBe(true);
     });
 
-    test("removing a turn answers the same list, ends the transcript before it and restores its files", async () => {
-      if (!hasCheckpoints() || !hasFileRestore()) return;
-      expect(await engine().removeTurn(session.id, turns[1]!)).toEqual(turns.slice(1));
-
-      expect(new Set(await turnsOfTranscript(engine(), session.id))).toEqual(new Set([turns[0]!]));
-      expect(await readFile(workspaceFile(CHANGED_FILE), "utf8")).toBe(FIRST_CONTENT);
-      expect(existsSync(workspaceFile(ADDED_FILE))).toBe(false);
-      expect(await engine().getSession(session.id)).toMatchObject({ status: "idle" });
-    });
-
-    test("without fileRestore, removing a turn conversation-only answers the same list and keeps its files", async () => {
-      if (!hasCheckpoints() || hasFileRestore()) return;
+    test("removing a turn conversation-only answers the same list and keeps its files", async () => {
+      if (!hasCheckpoints()) return;
       expect(await engine().removeTurn(session.id, turns[1]!, { restoreFiles: false })).toEqual(turns.slice(1));
 
       expect(new Set(await turnsOfTranscript(engine(), session.id))).toEqual(new Set([turns[0]!]));
@@ -101,10 +88,10 @@ export function registerRemoveTurnSuite(subject: ConformanceSubject): void {
 
     test("removing the first turn empties the session", async () => {
       if (!hasCheckpoints()) return;
-      expect(await engine().removeTurn(session.id, turns[0]!, removalOptions())).toEqual([turns[0]!]);
+      expect(await engine().removeTurn(session.id, turns[0]!, { restoreFiles: false })).toEqual([turns[0]!]);
 
       expect(await turnsOfTranscript(engine(), session.id)).toEqual([]);
-      expect(existsSync(workspaceFile(CHANGED_FILE))).toBe(!hasFileRestore());
+      expect(existsSync(workspaceFile(CHANGED_FILE))).toBe(true);
     });
 
     test("an unknown session, an unknown turn or a removed one rejects not_found", async () => {

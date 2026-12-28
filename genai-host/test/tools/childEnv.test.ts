@@ -1,11 +1,10 @@
 // Tests the systemd scopes around tool processes and browsers, and the end of the terminal server.
 import { expect, test } from "bun:test";
 import { execFileSync, spawnSync } from "node:child_process";
-import { mkdtempSync, rmSync } from "node:fs";
-import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { inBrowserScope, inUserScope } from "../../src/tools/childEnv";
 import { endTerminals } from "../../src/tools/process";
+import { temporaryFolder } from "../support/fixtures";
 
 const COMMAND = ["agent-browser", "--version"];
 
@@ -41,14 +40,10 @@ test("a browser command runs as it is without a runtime directory or without sys
 });
 
 test("endTerminals ends the tmux server of its socket; none running is fine", async () => {
-  const directory = mkdtempSync(join(tmpdir(), "end-terminals-"));
+  const directory = temporaryFolder();
   const socket = join(directory, "tmux.sock");
-  try {
-    execFileSync("tmux", ["-S", socket, "new-session", "-d", "sleep 60"]);
-    await endTerminals(socket);
-    expect(spawnSync("tmux", ["-S", socket, "has-session"]).status).not.toBe(0);
-    await endTerminals(socket);
-  } finally {
-    rmSync(directory, { recursive: true, force: true });
-  }
+  execFileSync("tmux", ["-S", socket, "new-session", "-d", "sleep 60"]);
+  await endTerminals(socket);
+  expect(spawnSync("tmux", ["-S", socket, "has-session"]).status).not.toBe(0);
+  await endTerminals(socket);
 });

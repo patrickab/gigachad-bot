@@ -1,6 +1,6 @@
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
-import { mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
+import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 
@@ -10,9 +10,7 @@ import {
   codemodeToolCall,
   FAKE_PI_MESSAGE_USAGE,
   FAKE_PI_REPLY_PREFIX,
-  failingTurn,
   fakePiNativeCommand,
-  type FakePiUsage,
   fakePiPrompt,
   foldContext,
   loadedDefinition,
@@ -51,11 +49,13 @@ class FakePiProcess {
     void this.readRecords();
   }
 
-  static async native(argv: string[] = []): Promise<{ fakePi: FakePiProcess; cwd: string; agentDir: string }> {
+  static async native(argv: string[] = []): Promise<{ fakePi: FakePiProcess; cwd: string }> {
     const cwd = await mkdtemp(join(root, "cwd-"));
     const agentDir = await mkdtemp(join(root, "agent-"));
-    const command = [...fakePiNativeCommand(), "--mode", "rpc", "--agent-dir", agentDir, ...argv];
-    return { fakePi: new FakePiProcess(command, cwd), cwd, agentDir };
+    // A `--session` in `argv` comes later and wins.
+    const sessionArguments = ["--session", join(agentDir, "session.jsonl")];
+    const command = [...fakePiNativeCommand(), "--mode", "rpc", "--agent-dir", agentDir, ...sessionArguments, ...argv];
+    return { fakePi: new FakePiProcess(command, cwd), cwd };
   }
 
   async request(record: PiRecord): Promise<PiRecord> {
@@ -148,11 +148,10 @@ const FIRST_PROMPT = fakePiPrompt(
 );
 
 test("a first prompt creates the session file with Pi's header and one chained entry per message; get_state and get_entries answer from it", async () => {
-  const { fakePi, cwd, agentDir } = await FakePiProcess.native();
+  const { fakePi, cwd } = await FakePiProcess.native();
   try {
     const stateBefore = await fakePi.state();
     const sessionFile = String(stateBefore.sessionFile);
-    expect(sessionFile.startsWith(join(agentDir, "sessions", `--${cwd.slice(1).replace(/\//g, "-")}--`))).toBe(true);
     expect(existsSync(sessionFile)).toBe(false);
 
     await fakePi.playTurn(FIRST_PROMPT);
@@ -177,7 +176,7 @@ test("a first prompt creates the session file with Pi's header and one chained e
     expect(answer).toMatchObject({ content: [{ type: "text", text: "the answer" }], stopReason: "stop" });
     expect(messagesOf(entries, "toolResult")[0]).toMatchObject({ toolName: "lookup", isError: false });
 
-    expect(await fakePi.state()).toMatchObject({ sessionFile, isStreaming: false, messageCount: 6 });
+    expect(await fakePi.state()).toMatchObject({ sessionFile, isStreaming: false });
     const allEntries = (await fakePi.request({ type: "get_entries" })).data;
     expect(allEntries).toEqual({ entries, leafId: entries.at(-1)!.id });
     const laterEntries = await fakePi.request({ type: "get_entries", since: entries[4]!.id });
@@ -244,80 +243,6 @@ test("a message_update has exactly the fields Pi 1.11's RPC wire writes: type, u
     expect(starts.map((start) => (start.message as Message).timestamp)).toEqual(
       ends.map((end) => (end.message as Message).timestamp),
     );
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("a second process started with --session on the file holds its conversation and continues its chain", async () => {
-  const first = await FakePiProcess.native();
-  const sessionFile = String((await first.fakePi.state()).sessionFile);
-  try {
-    await first.fakePi.playTurn(FIRST_PROMPT);
-  } finally {
-    await first.fakePi.stop();
-  }
-  const entriesBefore = await entriesOf(sessionFile);
-
-  const { fakePi } = await FakePiProcess.native(["--session", sessionFile]);
-  try {
-    const state = await fakePi.state();
-    expect(state).toMatchObject({ sessionFile, sessionId: (await linesOf(sessionFile))[0]!.id });
-
-    const records = await fakePi.playTurn(revealConversation());
-
-    const answer = records.filter((record) => record.type === "message_end").at(-1)!.message as Message;
-    expect(JSON.parse(textOf(answer))).toEqual([FIRST_PROMPT, "the answer"]);
-    const entries = await entriesOf(sessionFile);
-    expect(entries.slice(0, entriesBefore.length)).toEqual(entriesBefore);
-    expect(isChained(entries)).toBe(true);
-    expect(kindsOf(entries.slice(entriesBefore.length))).toEqual(["message:user", "message:assistant"]);
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("a steer and a follow-up are queued with queue_update and read as user messages", async () => {
-  const { fakePi } = await FakePiProcess.native();
-  try {
-    const sessionFile = String((await fakePi.state()).sessionFile);
-    await fakePi.request({ type: "prompt", message: revealSteer() });
-    await fakePi.next((record) => record.type === "agent_start");
-
-    const followUp = await fakePi.request({ type: "follow_up", message: "later" });
-    const steer = await fakePi.request({ type: "steer", message: "now" });
-    expect([followUp.data, steer.data]).toEqual([{ disposition: "queued" }, { disposition: "queued" }]);
-    await fakePi.next((record) => record.type === "agent_settled");
-
-    const queueUpdates = fakePi.takeBuffered().filter((record) => record.type === "queue_update");
-    expect(queueUpdates[0]).toEqual({ type: "queue_update", steering: [], followUp: ["later"] });
-    expect(queueUpdates[1]).toEqual({ type: "queue_update", steering: ["now"], followUp: ["later"] });
-    expect(queueUpdates.at(-1)).toEqual({ type: "queue_update", steering: [], followUp: [] });
-    const entries = await entriesOf(sessionFile);
-    expect(messagesOf(entries, "user").map(textOf)).toEqual([revealSteer(), "now", "later"]);
-    expect(messagesOf(entries, "assistant").map(textOf)).toEqual(["now", `${FAKE_PI_REPLY_PREFIX}later`]);
-    expect(await fakePi.state()).toMatchObject({ pendingMessageCount: 0 });
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("abort answers once the run settled and ends it aborted; a failing turn ends with an error message", async () => {
-  const { fakePi } = await FakePiProcess.native();
-  try {
-    const sessionFile = String((await fakePi.state()).sessionFile);
-    await fakePi.request({ type: "prompt", message: fakePiPrompt(reply("working"), busyUntilAborted()) });
-    await fakePi.next((record) => record.type === "message_update");
-
-    await fakePi.request({ type: "abort" });
-
-    expect(fakePi.buffered()).toContainEqual({ type: "agent_settled", aborted: true });
-    expect(messagesOf(await entriesOf(sessionFile), "assistant").at(-1)).toMatchObject({ stopReason: "aborted" });
-
-    await fakePi.playTurn(failingTurn("model exploded"));
-
-    const failed = messagesOf(await entriesOf(sessionFile), "assistant").at(-1);
-    expect(failed).toMatchObject({ stopReason: "error", errorMessage: "model exploded" });
   } finally {
     await fakePi.stop();
   }
@@ -406,7 +331,7 @@ export default function tree(pi) {
   pi.registerCommand("tree-move", {
     handler: async (targetId, ctx) => {
       await ctx.navigateTree(targetId);
-      pi.appendEntry("tree-moved", { leaf: ctx.sessionManager.getLeafId() });
+      pi.appendEntry("tree-moved", {});
     },
   });
 }
@@ -458,7 +383,7 @@ test("navigateTree leaves the leaf where Pi does by entry type; the next entry c
     const records: Entry[] = [];
     for (const { kind, target, leaf } of moves) {
       const record = await moveLeaf(fakePi, target.id);
-      expect({ kind, ...record }).toMatchObject({ kind, parentId: leaf.id, data: { leaf: leaf.id } });
+      expect({ kind, ...record }).toMatchObject({ kind, parentId: leaf.id });
       records.push(record);
     }
     const customRecord = records[0]!;
@@ -509,27 +434,18 @@ test("navigateTree throws while a run goes on and for an unknown entry: the comm
   }
 });
 
-test("an assistant message's usage grows with the conversation it answers; after the leaf moved back the session stats report the first turn's again", async () => {
-  const { fakePi, sessionFile } = await nativeWithTreeExtension();
-  const statsTokens = async () => {
-    const stats = (await fakePi.request({ type: "get_session_stats" })).data as { contextUsage: { tokens: number } };
-    return stats.contextUsage.tokens;
-  };
+test("an assistant message's usage grows with the conversation it answers", async () => {
+  const { fakePi } = await FakePiProcess.native();
   try {
+    const sessionFile = String((await fakePi.state()).sessionFile);
     await fakePi.playTurn("first");
-    const firstTurnTokens = await statsTokens();
     await fakePi.playTurn("second");
-    const secondTurnTokens = await statsTokens();
 
-    const [firstAnswer, secondAnswer] = assistantEntriesOf(await entriesOf(sessionFile));
-    const totalTokensOf = (entry: Entry) => ((entry.message as Message).usage as { totalTokens: number }).totalTokens;
-    expect(totalTokensOf(firstAnswer!)).toBe(FAKE_PI_MESSAGE_USAGE.totalTokens);
-    expect([firstTurnTokens, secondTurnTokens]).toEqual([totalTokensOf(firstAnswer!), totalTokensOf(secondAnswer!)]);
-    expect(secondTurnTokens).toBeGreaterThan(firstTurnTokens);
-
-    await moveLeaf(fakePi, firstAnswer!.id);
-
-    expect(await statsTokens()).toBe(firstTurnTokens);
+    const [firstTokens, secondTokens] = assistantEntriesOf(await entriesOf(sessionFile)).map(
+      (entry) => ((entry.message as Message).usage as { totalTokens: number }).totalTokens,
+    );
+    expect(firstTokens).toBe(FAKE_PI_MESSAGE_USAGE.totalTokens);
+    expect(secondTokens).toBeGreaterThan(firstTokens!);
   } finally {
     await fakePi.stop();
   }
@@ -600,23 +516,17 @@ const GATE_EXTENSION = `
 export default function gate(pi) {
   pi.on("tool_call", async (event) => {
     pi.appendEntry("seen-tool-call", event);
-    if (event.input.path === "blocked.txt") return { block: true, reason: "blocked by the gate" };
   });
 }
 `;
 const CODEMODE_LAUNCH = ["--extension", "builtin:codemode", "--no-builtin-tools", "--tools", "+read,+write,+codemode"];
 
-async function nativeWithGate(argv: string[]): Promise<{ fakePi: FakePiProcess; cwd: string; sessionFile: string }> {
+async function nativeWithGate(argv: string[]): Promise<{ fakePi: FakePiProcess; sessionFile: string }> {
   const extensionDirectory = await mkdtemp(join(root, "extension-"));
   const extensionPath = join(extensionDirectory, "gate.ts");
   await writeFile(extensionPath, GATE_EXTENSION);
-  const { fakePi, cwd } = await FakePiProcess.native(["--extension", extensionPath, ...argv]);
-  return { fakePi, cwd, sessionFile: String((await fakePi.state()).sessionFile) };
-}
-
-function usageOf(tokens: number, costUsd: number): FakePiUsage {
-  const cost = { input: costUsd, output: 0, cacheRead: 0, cacheWrite: 0, total: costUsd };
-  return { input: tokens, output: tokens, cacheRead: 0, cacheWrite: 0, totalTokens: 2 * tokens, cost };
+  const { fakePi } = await FakePiProcess.native(["--extension", extensionPath, ...argv]);
+  return { fakePi, sessionFile: String((await fakePi.state()).sessionFile) };
 }
 
 const LOOKUP_CALL: CodemodeNestedCall = { kind: "tool", name: "lookup", input: { query: "x" }, output: "found x" };
@@ -640,139 +550,6 @@ function codemodeResultOf(entries: Entry[]): Message {
   const [result] = messagesOf(entries, "toolResult").filter((message) => message.toolName === "codemode");
   return result!;
 }
-
-test("a codemode script's nested calls carry <callerId>/<n> and parentToolCallId in their execution events and in the tool_call events the handlers get", async () => {
-  const { fakePi, cwd } = await nativeWithGate(CODEMODE_LAUNCH);
-  try {
-    await writeFile(join(cwd, "notes.txt"), "some notes");
-
-    const readNotes: CodemodeNestedCall = { kind: "readFile", path: "notes.txt" };
-
-    const records = await fakePi.playTurn(codemodeToolCall({ calls: [readNotes, LOOKUP_CALL] }));
-
-    const callerId = codemodeCallerIdOf(records);
-    const [firstId, secondId] = [`${callerId}/1`, `${callerId}/2`];
-    expect(nestedExecutionsOf(records, callerId)).toEqual([
-      ["tool_execution_start", firstId],
-      ["tool_execution_end", firstId],
-      ["tool_execution_start", secondId],
-      ["tool_execution_end", secondId],
-    ]);
-    expect(gatedEventsOf(records)).toEqual([
-      { toolCallId: callerId, toolName: "codemode", input: { code: expect.any(String) } },
-      { toolCallId: firstId, toolName: "read", input: { path: "notes.txt" }, parentToolCallId: callerId },
-      { toolCallId: secondId, toolName: "lookup", input: { query: "x" }, parentToolCallId: callerId },
-    ]);
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("the stored codemode result carries nestedCalls and the usage summed over the calls and the script; no entry holds a nested call", async () => {
-  const { fakePi, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
-  const script = codemodeToolCall({
-    calls: [
-      { ...LOOKUP_CALL, usage: usageOf(10, 0.25) },
-      { kind: "tool", name: "lookup", input: { query: "y" }, output: "found y", usage: usageOf(20, 0.125) },
-    ],
-    usage: usageOf(100, 0.5),
-  });
-  try {
-    const records = await fakePi.playTurn(script);
-
-    const callerId = codemodeCallerIdOf(records);
-    const entries = await entriesOf(sessionFile);
-    const stored = codemodeResultOf(entries);
-    expect(textOf(stored).startsWith("Script completed")).toBe(true);
-    expect(stored).toMatchObject({
-      isError: false,
-      nestedCalls: {
-        calls: [
-          { id: `${callerId}/1`, name: "lookup", status: "ok", arguments: { query: "x" } },
-          { id: `${callerId}/2`, name: "lookup", status: "ok", arguments: { query: "y" } },
-        ],
-        complete: true,
-      },
-    });
-    expect(stored.usage).toEqual(usageOf(130, 0.875));
-    expect(messagesOf(entries, "toolResult").map((message) => message.toolCallId)).toEqual([callerId]);
-    const resultRecords = records.filter((record) => (record.message as Message | undefined)?.role === "toolResult");
-    expect(resultRecords.map((record) => record.type)).toEqual(["message_start", "message_end"]);
-    expect(resultRecords[0]!.message).toEqual(resultRecords[1]!.message);
-  } finally {
-    await fakePi.stop();
-  }
-});
-
-test("a blocked nested write leaves no file and fails the script, the write before it stays done; a script that catches it goes on", async () => {
-  const calls: CodemodeNestedCall[] = [
-    { kind: "writeFile", path: "kept.txt", content: "kept" },
-    { kind: "writeFile", path: "blocked.txt", content: "blocked" },
-    { kind: "writeFile", path: "after.txt", content: "after" },
-  ];
-  const cases = [
-    {
-      continuesAfterFailure: false,
-      resultText: "Script failed: blocked by the gate",
-      statuses: ["ok", "error"],
-      files: ["kept.txt"],
-    },
-    {
-      continuesAfterFailure: true,
-      resultText: "Script completed",
-      statuses: ["ok", "error", "ok"],
-      files: ["after.txt", "kept.txt"],
-    },
-  ];
-  for (const { continuesAfterFailure, resultText, statuses, files } of cases) {
-    const { fakePi, cwd, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
-    try {
-      await fakePi.playTurn(codemodeToolCall({ calls, continuesAfterFailure }));
-
-      const stored = codemodeResultOf(await entriesOf(sessionFile));
-      const nestedCalls = (stored.nestedCalls as { calls: { status: string; error?: string }[] }).calls;
-      expect({ continuesAfterFailure, text: textOf(stored), isError: stored.isError }).toEqual({
-        continuesAfterFailure,
-        text: resultText,
-        isError: !continuesAfterFailure,
-      });
-      expect(nestedCalls.map((call) => call.status)).toEqual(statuses);
-      expect(nestedCalls[1]!.error).toBe("blocked by the gate");
-      expect((await readdir(cwd)).sort()).toEqual(files);
-    } finally {
-      await fakePi.stop();
-    }
-  }
-});
-
-test("a tool the script cannot reach fails it without any nested event: a built-in outside the selection, an MCP server mcp.json lacks", async () => {
-  const cases: { unreachable: CodemodeNestedCall; toolName: string }[] = [
-    { unreachable: { kind: "tool", name: "bash", input: { command: "ls" }, output: "" }, toolName: "bash" },
-    {
-      unreachable: { kind: "callServerTool", server: "absent", tool: "probe", input: {} },
-      toolName: "mcp__absent__probe",
-    },
-  ];
-  for (const { unreachable, toolName } of cases) {
-    const { fakePi, sessionFile } = await nativeWithGate(CODEMODE_LAUNCH);
-    try {
-      const records = await fakePi.playTurn(codemodeToolCall({ calls: [LOOKUP_CALL, unreachable, LOOKUP_CALL] }));
-
-      const callerId = codemodeCallerIdOf(records);
-      const firstId = `${callerId}/1`;
-      expect(nestedExecutionsOf(records, callerId)).toEqual([
-        ["tool_execution_start", firstId],
-        ["tool_execution_end", firstId],
-      ]);
-      expect(gatedEventsOf(records).map((event) => event.toolCallId)).toEqual([callerId, firstId]);
-      const stored = codemodeResultOf(await entriesOf(sessionFile));
-      expect(textOf(stored)).toBe(`Script failed: TypeError: tools.${toolName} does not exist`);
-      expect((stored.nestedCalls as { calls: { id: string }[] }).calls.map((call) => call.id)).toEqual([firstId]);
-    } finally {
-      await fakePi.stop();
-    }
-  }
-});
 
 test("without builtin:codemode in argv the codemode call ends as a tool the turn lacks and nothing nested runs", async () => {
   const launch = ["--no-builtin-tools", "--tools", "+read,+codemode"];

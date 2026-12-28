@@ -15,6 +15,7 @@ import { createToolServer, type Tool } from "harness-bridge/tools";
 
 import {
   assistantTextsOf,
+  completeTurn,
   createSubjectSession,
   EMPTY_AGENT,
   rejectionOf,
@@ -45,7 +46,6 @@ export const INVALID_AGENT_DIR_FILES_EXTRAS: { [key: string]: Json }[] = [
   ...["../x", "/abs", "auth.json", "settings.json"].map((path) => ({ agentDirFiles: { [path]: "" } })),
   { agentDirEntries: ["prompts"], agentDirFiles: { prompts: "" } },
 ];
-export const UNTAKEN_EXTRAS = { conformance: true };
 
 /** A definition whose every part carries a marker the harness must report back. */
 export type MarkedDefinition = {
@@ -89,11 +89,6 @@ export function registerDefinitionSuite(subject: ConformanceSubject): void {
       for (const tool of unnamedTools) {
         await expectUnappliedField({ ...EMPTY_AGENT, tools: [tool] }, "tools");
       }
-    });
-
-    test("extras on a harness that takes none rejects unsupported, field extras", async () => {
-      if (subject.extras !== undefined) return;
-      await expectUnappliedField({ ...EMPTY_AGENT, extras: UNTAKEN_EXTRAS }, "extras");
     });
 
     test("invalid agentDirEntries reject invalid_input and leave no session", async () => {
@@ -193,9 +188,7 @@ export async function runLoadedDefinitionTurn(
   subject: ConformanceSubject,
   session: SessionId,
 ): Promise<LoadedDefinition> {
-  const message = [{ type: "text" as const, text: subject.scenarios.loadedDefinition() }];
-  const turn = await engine.send(session, { message });
-  expect(await engine.awaitTurn(turn)).toMatchObject({ status: "completed" });
+  const turn = await completeTurn(engine, session, subject.scenarios.loadedDefinition());
   const replies = await assistantTextsOf(engine, session, turn);
   expect(replies).toHaveLength(1);
   return JSON.parse(replies[0]!) as LoadedDefinition;

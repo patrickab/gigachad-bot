@@ -14,7 +14,7 @@ import { EngineError, type InjectedContext, type Json, type SessionId } from "ha
 import type { Tool, ToolContext } from "harness-bridge/tools";
 import type { Answer } from "../answer-schemas";
 import { stateDir } from "../auth";
-import { readIfPresent, writeAtomically } from "../json";
+import { errorMessage, readIfPresent, writeAtomically } from "../json";
 import { canUseUserScope, childEnv, inUserScope } from "./childEnv";
 import type { ToolDeps, ToolFactory } from "./deps";
 
@@ -873,10 +873,6 @@ function killProcess(processId: number): void {
 
 function isNoServerAnswer(error: unknown): boolean {
   return NO_SERVER_ANSWER.test((error as { stderr?: string }).stderr ?? "");
-}
-
-function errorMessage(error: unknown): string {
-  return error instanceof Error ? error.message : String(error);
 }
 
 function logFailure(what: string): (error: unknown) => void {

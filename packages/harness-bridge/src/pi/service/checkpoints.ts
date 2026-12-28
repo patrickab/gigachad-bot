@@ -11,13 +11,6 @@ import { isPlainObject } from "../../values";
 import type { Sessions } from "./sessions";
 import type { OperationGroup } from "./sessionMethods";
 
-/** A checkpoint and the conversation up to the end of its turn, root first. */
-export type CheckpointCut = {
-  checkpoint: Checkpoint;
-  /** Root first; its last entry is the last entry of the checkpoint's turn. */
-  conversation: PiEntry[];
-};
-
 type TurnEnd = { checkpoint: Checkpoint; lastEntryIndex: number };
 
 /** How many entries of `branch` a rewind keeps; throws when its target is not on the branch. */
@@ -42,7 +35,7 @@ export default checkpoints;
 
 async function rewind(sessions: Sessions, { id, checkpoint, restoreFiles }: RewindInput): Promise<void> {
   requireConversationOnly(restoreFiles);
-  const keptLengthOf: KeptLengthOf = (branch) => cutOfCheckpoint(id, branch, checkpoint).conversation.length;
+  const keptLengthOf: KeptLengthOf = (branch) => conversationUpTo(id, branch, checkpoint).length;
   await rewindBranch(sessions, id, keptLengthOf);
 }
 
@@ -53,7 +46,7 @@ async function removeTurn(sessions: Sessions, input: RemoveTurnInput): Promise<T
   const { session, key } = decodeTurnId(turn);
   const unknownTurn = new EngineError("not_found", `Session ${id} has no turn ${turn} on its active branch`);
   if (session !== id) throw unknownTurn;
-  requireIdle(sessions, id);
+  sessions.requireIdle(id);
 
   const turns = readConversation(id, await activeBranchOf(sessions, id)).turns();
   const position = turns.findIndex((candidate) => candidate.key === key);
@@ -75,17 +68,12 @@ function requireConversationOnly(restoreFiles: boolean | undefined): void {
   throw new EngineError("unsupported", message, "fileRestore");
 }
 
-function requireIdle(sessions: Sessions, id: SessionId): void {
-  if (sessions.runningTurnOf(id) === undefined) return;
-  throw new EngineError("conflict", `Session ${id} is running a turn`, undefined, undefined, "running");
-}
-
 async function rewindBranch(sessions: Sessions, id: SessionId, keptLengthOf: KeptLengthOf): Promise<void> {
-  requireIdle(sessions, id);
+  sessions.requireIdle(id);
   // Rejects a bad target before a Pi process starts; the file is read again under the writer lock
   keptLengthOf(await activeBranchOf(sessions, id));
   await sessions.writeThroughPi(id, async (live) => {
-    requireIdle(sessions, id);
+    sessions.requireIdle(id);
     const branch = await activeBranchOf(sessions, id);
     const keptLength = keptLengthOf(branch);
     if (keptLength === branch.length) return;
@@ -136,20 +124,20 @@ export function checkpointsOf(session: SessionId, branch: readonly PiEntry[], ru
   return turnEndsOf(session, branch, runningTurnKey).map((turnEnd) => turnEnd.checkpoint);
 }
 
-/** Throws `not_found` unless `checkpoint` ends a turn of this session's `branch`. */
-export function cutOfCheckpoint(
+/** `branch` up to the last entry of the checkpoint's turn; throws `not_found` unless it ends a turn of `branch`. */
+export function conversationUpTo(
   session: SessionId,
   branch: readonly PiEntry[],
   checkpoint: CheckpointId,
   runningTurnKey?: string,
-): CheckpointCut {
+): PiEntry[] {
   const reference = decodeCheckpointId(checkpoint);
   const turnEnd =
     reference.session === session
       ? turnEndsOf(session, branch, runningTurnKey).find((candidate) => candidate.checkpoint.id === checkpoint)
       : undefined;
   if (turnEnd === undefined) throw new EngineError("not_found", `Session ${session} has no checkpoint ${checkpoint}`);
-  return { checkpoint: turnEnd.checkpoint, conversation: branch.slice(0, turnEnd.lastEntryIndex + 1) };
+  return branch.slice(0, turnEnd.lastEntryIndex + 1);
 }
 
 function turnEndsOf(session: SessionId, branch: readonly PiEntry[], runningTurnKey: string | undefined): TurnEnd[] {

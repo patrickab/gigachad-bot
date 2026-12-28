@@ -45,7 +45,7 @@ normal chats -> gateway
 
 ## Gateway
 
-genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bridge` runs the completions behind them: its Pi adapter (`src/pi/`). Entries and how to add an adapter: [its README](../packages/completion-bridge/README.md).
+genai-host owns the routes (`genai-host/src/gateway/`), `packages/completion-bridge` runs the completions behind them: its Pi adapter (`src/pi/`). Entries: [its README](../packages/completion-bridge/README.md).
 
 - **Credentials:** `ModelRuntime.create()` from `@earendil-works/pi-coding-agent`, the same version as the installed Pi (`run-genai-host.sh` installs the SDK of `pi --version` at each start): Pi's registry, `auth.json` locking and token refresh, shared with the Pi engine's threads. `pi-ai` alone has no file-backed store. The same runtime serves `/usage`
 - **Tools:** OpenAI JSON Schema passes through unchanged, no TypeBox. `tool_choice` supports only `auto` and `none`, `required` or a named function degrade to `auto`. `temperature` is dropped while thinking is on

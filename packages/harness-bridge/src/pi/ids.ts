@@ -1,7 +1,7 @@
 // Encodes and decodes the Pi engine's turn, checkpoint, transcript item and image ids.
 // Decoding a string these functions did not make rejects `not_found`.
 import { EngineError, type CheckpointId, type ImageId, type SessionId, type TurnId } from "harness-bridge";
-import { parsedJson } from "../values";
+import { isStringList, parsedJson } from "../values";
 
 export type TurnReference = { session: SessionId; key: string };
 /** `key` names the turn the checkpoint lies after. */
@@ -22,7 +22,7 @@ export function encodeTurnId(session: SessionId, key: string): TurnId {
 
 export function decodeTurnId(turn: TurnId): TurnReference {
   const parts: unknown = parsedJson(turn);
-  const isTurnReference = Array.isArray(parts) && parts.length === 2 && parts.every((part) => typeof part === "string");
+  const isTurnReference = isStringList(parts) && parts.length === 2;
   if (!isTurnReference) throw new EngineError("not_found", `Unknown turn ${turn}`);
   return { session: parts[0] as SessionId, key: parts[1] };
 }

@@ -1,10 +1,11 @@
 // Conformance suite: `setModel` changes a session's model and thinking level. Needs a second model listed for the
-// subject's harness.
+// subject's harness, and thinking levels on both.
 import { describe, expect, test } from "bun:test";
-import type { EngineEvent, Model, ModelId, SessionSummary, ThinkingLevel } from "harness-bridge";
+import type { Model, ModelId, SessionSummary, ThinkingLevel } from "harness-bridge";
 
 import {
   createSubjectSession,
+  readEvents,
   rejectionOf,
   textMessage,
   useEngine,
@@ -40,34 +41,30 @@ export function registerModelSwitchSuite(subject: ConformanceSubject): void {
         const { secondModel } = await harnessModels();
         const session = await newSession();
         const thinking = levelOtherThan(secondModel, session.thinking);
-        const events = engine().events({ session: session.id })[Symbol.asyncIterator]();
+        const events = readEvents(engine().events({ session: session.id }));
         try {
-          const changed = await engine().setModel(session.id, { model: secondModel.id, ...thinkingField(thinking) });
-          const expected = { model: secondModel.id, thinking: thinking ?? null };
+          const expected = { model: secondModel.id, thinking };
+          const changed = await engine().setModel(session.id, expected);
           expect(changed).toMatchObject({ id: session.id, ...expected });
           expect(await engine().getSession(session.id)).toMatchObject(expected);
-          const announced = await nextSessionUpdate(events, (summary) => summary.model === secondModel.id);
-          expect(announced).toMatchObject(expected);
+          const announced = await events.until(
+            (event) => event.type === "session.updated" && event.summary.model === secondModel.id,
+          );
+          expect(announced).toMatchObject({ summary: expected });
         } finally {
-          await events.return?.();
+          await events.close();
         }
       },
       TURN_TIMEOUT_MS,
     );
 
     test(
-      "setModel with a thinking level alone keeps the model, or rejects invalid_input where the model lists no levels",
+      "setModel with a thinking level alone keeps the model",
       async () => {
         if (!isModelSwitchDeclared()) return;
         const { subjectModel } = await harnessModels();
         const session = await newSession();
-        if (subjectModel.thinkingLevels.length === 0) {
-          for (const level of ALL_THINKING_LEVELS) {
-            await expectInvalidInput(engine().setModel(session.id, { thinking: level }));
-          }
-          return;
-        }
-        const thinking = levelOtherThan(subjectModel, session.thinking)!;
+        const thinking = levelOtherThan(subjectModel, session.thinking);
         const changed = await engine().setModel(session.id, { thinking });
         expect(changed).toMatchObject({ model: subject.model, thinking });
       },
@@ -122,28 +119,12 @@ export function registerModelSwitchSuite(subject: ConformanceSubject): void {
   });
 }
 
-/** A level `model` lists other than `current`, `undefined` when it lists none. */
-function levelOtherThan(model: Model, current: ThinkingLevel | null): ThinkingLevel | undefined {
-  return model.thinkingLevels.find((level) => level !== current) ?? model.thinkingLevels[0];
-}
-
-function thinkingField(thinking: ThinkingLevel | undefined): { thinking?: ThinkingLevel } {
-  return thinking === undefined ? {} : { thinking };
+function levelOtherThan(model: Model, current: ThinkingLevel | null): ThinkingLevel {
+  const otherLevel = model.thinkingLevels.find((level) => level !== current);
+  if (otherLevel === undefined) throw new Error(`Model ${model.id} must list a thinking level other than ${current}`);
+  return otherLevel;
 }
 
 async function expectInvalidInput(operation: Promise<unknown>): Promise<void> {
   expect(await rejectionOf(operation)).toMatchObject({ code: "invalid_input" });
-}
-
-/** The summary of the first `session.updated` event that `isWanted` accepts. */
-async function nextSessionUpdate(
-  events: AsyncIterator<EngineEvent>,
-  isWanted: (summary: SessionSummary) => boolean,
-): Promise<SessionSummary> {
-  while (true) {
-    const step = await events.next();
-    if (step.done) throw new Error("The events ended before the session's update arrived");
-    const event = step.value;
-    if (event.type === "session.updated" && isWanted(event.summary)) return event.summary;
-  }
 }

@@ -22,17 +22,15 @@ type SignInAnswer = { signIn: ConnectorSignIn; serviceName?: string };
  * A connector ready to install for the MCP server at `url`.
  *
  * - Rejects with `EngineError` `invalid_input` for a bad address or name, `unavailable` when no MCP server answers or its
- *   sign-in service does not, or with `signal`'s abort
+ *   sign-in service does not
  * - `name` defaults to one made from the address
  */
-export async function connectorAt(input: { url: string; name?: string }, signal?: AbortSignal): Promise<Connector> {
+export async function connectorAt(input: { url: string; name?: string }): Promise<Connector> {
   const draft = draftOf(input);
   const limit = AbortSignal.timeout(LIMIT_MS);
-  const ending = signal === undefined ? limit : AbortSignal.any([limit, signal]);
   try {
-    return await completeByAsking(draft, input.url.trim(), ending);
+    return await completeByAsking(draft, input.url.trim(), limit);
   } catch (cause) {
-    signal?.throwIfAborted();
     if (limit.aborted) throw signInUnavailable(input.url);
     throw cause;
   }

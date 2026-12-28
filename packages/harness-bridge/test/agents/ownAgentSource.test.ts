@@ -85,7 +85,7 @@ test("an unknown name, a path and a version are no agent of the owner", async ()
 });
 
 test("a skill is found by its name, never by a version", async () => {
-  expect(await source.findSkill({ name: "de-slop" })).toEqual({ name: "de-slop", path: join(root, "skills/slop-folder") });
+  expect(await source.findSkill({ name: "de-slop" })).toEqual({ path: join(root, "skills/slop-folder") });
   expect(await source.findSkill({ name: "de-slop", version: "1" })).toBeNull();
   expect(await source.findSkill({ name: "nothing" })).toBeNull();
 });

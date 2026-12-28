@@ -5,13 +5,14 @@ import type { Json } from "../../src/contract";
 
 export type McpHttpEntry = { url: string; headers: Record<string, string> };
 export type McpListedTool = { name: string; description?: string; inputSchema?: Json };
-export type McpToolResult = { text: string; isError: boolean };
+/** `images`: the base64 data of each image, left out without one. */
+export type McpToolResult = { text: string; images?: string[]; isError: boolean };
 
 const PROTOCOL_VERSION = "2025-06-18";
 const CLIENT_INFO = { name: "harness-bridge-fake-harness", version: "0.0.0" };
 
 type JsonRpcResponse = { result?: Json; error?: { code: number; message: string } };
-type ToolCallContent = { type: string; text?: string };
+type ToolCallContent = { type: string; text?: string; data?: string };
 
 export async function initializeMcp(entry: McpHttpEntry): Promise<void> {
   const response = await request(entry, "initialize", {
@@ -38,7 +39,8 @@ export async function callMcpTool(
   if (response.error !== undefined) return { text: response.error.message, isError: true };
   const { content, isError } = response.result as { content: ToolCallContent[]; isError?: boolean };
   const text = content.flatMap((part) => (part.type === "text" && part.text !== undefined ? [part.text] : [])).join("\n");
-  return { text, isError: isError ?? false };
+  const images = content.flatMap((part) => (part.type === "image" && part.data !== undefined ? [part.data] : []));
+  return { text, ...(images.length > 0 && { images }), isError: isError ?? false };
 }
 
 async function request(entry: McpHttpEntry, method: string, params: Json): Promise<JsonRpcResponse> {
