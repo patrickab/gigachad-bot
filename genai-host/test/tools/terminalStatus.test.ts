@@ -1,10 +1,3 @@
-/**
- * The `terminal` tool's status line (contract thread-features-seams, "genai-host -> backend"): key `agent-proc`, text
- * `<n> running` per session, set only when the count changes, cleared (null) when the last process ends, and reported
- * again by a restarted genai-host, which also reports what ended while it was down. Hermetic: a tmux socket and state directory per test, the tmux server killed afterwards.
- * Runs whose process does not matter are recorded on disk (`recordRun`) instead of started.
- * The watcher's own timer is slowed down so each test drives its passes through `poll()`.
- */
 import { afterEach, expect, test } from "bun:test";
 import { spawnSync } from "node:child_process";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
@@ -14,6 +7,7 @@ import { createProcessTools, type ProcessTools, type ProcessToolsOptions } from 
 import { fakeToolDeps, startToolServer, TEST_SESSION, type FakeToolDeps, type TestToolServer } from "../support/toolServer";
 import { recordRun } from "./terminalHarness";
 
+/** So long that each test drives the passes itself. */
 const MANUAL_POLL_INTERVAL_MS = 600_000;
 const WAIT_TIMEOUT_MS = 10_000;
 const WAIT_STEP_MS = 50;

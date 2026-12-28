@@ -2,6 +2,204 @@
 
 # 2026-12-28
 
+## refactor(frontend): shared library and components read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- On the phone, Back in a diagram, PDF or Markdown file leads to the folder or canvas you opened it from, also after a reload.
+- Documents with formulas written as `\[…\]` or `\(…\)` can be edited in place.
+- A file that can no longer be read while it is open says so instead of showing old text, and closing a notebook no longer overwrites a change someone else just made to its file.
+- When the backend cannot be reached, a chat reports the error after about 30 seconds instead of about 90.
+- The context popover of an agent session no longer counts context files twice.
+
+<details><summary>What changed</summary>
+
+- The frontend's shared library, hooks, components and `chat-ui` were cleaned up: shorter comments, clearer names and props. Traps and invariants moved to the repository map.
+- `useRootFileDocument` loads by itself, keeps each path apart and refuses saves while the file cannot be read.
+- Quiet reads are functions of their own (`useQuietResource` and its variants) instead of a null label.
+- Answer models mark fields that are always sent as required. Some generated API types now split into `-Input` and `-Output`; the JSON sent is unchanged.
+- Python and TypeScript check file ranking and model ids against shared JSON cases, and frontend tests can no longer open network connections.
+
+</details>
+
+## refactor(backend): Python code and its tests read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- Moving or saving over a chat whose stored file is damaged no longer replaces it with an empty one. Merging a branch no longer drops a damaged branch below it from the list, except in a rare case. The app refuses, says why and leaves the files alone.
+- Text you save in a LaTeX document is no longer lost when the app changes the same file at that moment, for example when you paste an image or rename a file it names.
+- Revoking or replacing a share link ends a guest's open page at once.
+- Adding a Claude account works even while Anthropic does not say whose it is. After an account switch, the usage display no longer shows the old account's quota.
+- A scheduled task that is slow to start is no longer marked as failed after 15 minutes, and secret requests nobody waits for any more disappear.
+
+<details><summary>What changed</summary>
+
+- Python code and tests have short docstrings. Many shortcuts that comments excused are fixed at the cause; the rest keep a one-line reason.
+- Renaming, moving or deleting a project or document, and preparing one for the workbench, answers 412 when it changed meanwhile. A taken name stays 409.
+- In a preview, every route that changes a thread refuses threads the preview did not create, except five named routes.
+- PDFs opened from projects or mounted folders are parsed one at a time across both backend workers.
+- Deploy reports are named `deploys/<UTC time>-<mode>-<6 random characters>.log`, and `scripts/machine-job.sh` accepts only whole session names.
+
+</details>
+
+## refactor(harness-bridge): the engine and its contract read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- When you stop a turn and a steering message arrives too late, you are now told that the agent did not get it. Before, it could vanish without a word.
+- A steering message for the next turn is no longer lost when an extension rewrote it and you stop the current turn.
+- Stop now also works at the moment a background result starts a turn of its own.
+- On a project's board, the reason why a card could not be moved stays visible when an earlier move succeeds afterwards.
+- A session is no longer listed as ended when its answer was cut off by the token limit and a tool result followed. The list now agrees with the conversation.
+
+<details><summary>What changed</summary>
+
+- The headers and docstrings of `packages/harness-bridge` are cut to what the code does for its caller. Traps and relations between modules moved into the repository map.
+- `openMessagePools` requires `toolName`, and `MessagePools.tool` is a property instead of a function.
+- `Engine.attachHooks` takes `AttachedRunHooks`, without `alsoTools`. `connectService` takes one options object.
+- One rule decides how a turn ended, for both the session list and the transcript. The stored session index has version 9 and is rebuilt once.
+- Errors from run hooks, usage polls, loading the model list and process signals are logged instead of swallowed.
+- Memory store: moving a topic recovers after a crash, and draft files of dead processes are removed from the slot pool.
+
+</details>
+
+## refactor(genai-host): the service reads without explanations
+
+*Brainstorm plan code-cleanup*
+
+- A note search with a runaway expression is stopped after about 2 seconds with a clear message, and the app keeps answering meanwhile
+- Agents now learn that a background process ended, or printed a line they were waiting for, even if gigachad was restarting at that moment
+- Deleting a thread also removes its browser and the browser's stored profile; if that fails, it is tried again every minute, also after a restart
+- Threads keep their plugin tools when the backend is slow to answer at the start of a turn
+
+<details><summary>What changed</summary>
+
+- Comments and docstrings in `genai-host` are cut to what the code does; the traps they held are now in the repository map
+- Agent tools register their own start, thread deletion and shutdown work (`ToolDeps.lifecycle`), and `serveTools` wires the engine bridge in one call
+- New state files: `<name>.notify-offset` beside a terminal run, `<name>.deleted` beside a browser profile
+- A preview is recognised by `FACTORY_SANDBOX_ENV` alone
+- A machine without the folder `frozen-threads` has no old threads; a folder without its index is still an error
+- The limits of agents' browsers are defined once, in `machine-settings/browser-scope`
+- A change under `pi-extensions/` alone now also type-checks `genai-host`
+
+</details>
+
+## refactor(frontend): the features read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- Failed loads now show an error instead of nothing: runs of a scheduled task, worktree lists, LaTeX templates and earlier side questions
+- A failed restart of a notebook kernel keeps the kernel and its variables and shows the error; a new kernel starts only when the old one is gone
+- Unsent messages are safer: drafts, attachments and pasted chips stay in step between browser tabs, and a refused message comes back complete
+- In Neovim, a file stays open with its unsaved edits when only the jump to a line fails
+- On the phone, a project's chats are listed together with the agent sessions of its folder, even when the names differ
+
+<details><summary>What changed</summary>
+
+- Comments and docstrings in `src/frontend/features` and `src/frontend/app` are cut to what a caller needs; most shortcuts they excused are fixed, the rest keep a one-line reason
+- Traps and invariants that stood in docstrings are now in the notes of the repository map
+- New answer fields: `worktrees_path`, `max_attempts`, `new_paths` and `has_parent_diverged`; the frontend also accepts answers without them
+- The Pi adapter now removes the technical wrapper from summaries of pruned context, so the engine service must be replaced for this to show
+- `data-terminal` is now `data-owns-keys`; the page benchmark in `perf/bench` waits for the new name
+
+</details>
+
+## refactor(repo): scripts, desktop app, diagrams and performance tools read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- `perf.follow` tells a real 0 from a day without any measured value, which now shows as a gap. Days summarised before this change still show `0 B` for missing bytes
+- The browser performance report shows `-` instead of 0 where no bytes or blocked time were recorded
+- `src/frontend/next-env.d.ts` no longer shows up as changed after a build, because git now ignores it. If git refuses this update because of that file, run `git checkout -- src/frontend/next-env.d.ts` once
+
+<details><summary>What changed</summary>
+
+- Comments and docstrings of the deploy scripts, performance tools, diagram service, desktop app, Pi extensions and the frontend's contexts and build setup are much shorter, and unclear names were replaced
+- New daily performance summaries hold null instead of 0 in `bytes` and `total_ms` where no record had a value
+- The Python and TypeScript recorders are tested against the same cases in `perf/record-cases.json`
+- The Android release publishes the version code the APK was built with. A missing code stops the publishing
+- The diagram service answers 422 instead of 500 when an edit is not an object
+
+</details>
+
+## fix(backend): stored choices, links and sessions survive two workers, restarts and refusals
+
+*Brainstorm plan code-cleanup*
+
+- Deleting a session that is open in a terminal Pi, or has a side question open there, is now refused before anything changes. The running turn, worktree and side questions stay.
+- A zettelkasten note that was being written when gigachad restarted is finished afterwards, and its link appears in the thread.
+- Your default models survive an update that adds or removes one.
+- Replacing a PDF in the app no longer leaves the old extracted text beside the new file.
+- Running terminal jobs are no longer marked as lost when tmux fails to answer. Opening a file's chat in two tabs at once gives one thread.
+
+<details><summary>What changed</summary>
+
+- Workbench links, workbench chats, plot files and PDF extractions are now guarded across both backend workers
+- The engine has a new method, `requireDeletable`: it says whether a session may be deleted and changes nothing. An older engine service answers `outdated`, and the backend then deletes as before
+- `grants.revoke` with a grant id now also drops a bound grant, as long as the tool server that issued it still runs
+- A malformed workbench links file now raises an error instead of being overwritten
+- Test selection ignores statement-level type-only imports
+
+</details>
+
+## refactor(packages): memory-store, repo map and the small packages read without explanations
+
+*Brainstorm plan code-cleanup*
+
+- Memory: if the app crashes while a topic is being moved, the next change to your memory finishes the move, so its subtopics no longer vanish from view
+- Map viewer: a directory whose overview is plain prose now shows its whole first paragraph as the summary, not just the first line
+- Models: a damaged list of Mistral plan models now hides all Mistral models and logs a warning. Before, every Mistral model was offered
+- Findings panel: real read errors, such as a failing disk, are now shown instead of findings silently going missing
+- Map commands: they now say why a repository could not be recorded, and `repo-map populate` no longer guesses that the factory is outdated
+
+<details><summary>What changed</summary>
+
+- `memory-store/repo-map`: `confirmOverview` is a call of its own, and `writeOverview` needs exactly one of `text` or `parts`
+- `memory-store/repo-map`: writing or confirming a note now lists imports without content and answers `check` for them
+- `memory-store/exploration`: `requestedCleanUp` answers null for names such as `.os`, `outdatedFindings` answers findings instead of ids, and the type `ExplorationStart` is gone
+- `completion-bridge`: chunks with only thinking blocks no longer carry an empty `reasoning_content`
+- `machine-settings` holds the one rule for a scarce machine. `scripts/machine-settings.sh scarce` prints it as true or false
+
+</details>
+
+## fix(factory): no race at a task's start, no skipped test and no push without its checks
+
+*Brainstorm plan code-cleanup*
+
+- When another machine landed work first, your landing is pushed only after its own checks passed on both landings together. If they fail, the push is refused with the reason, and your local branch keeps the landing.
+- A task that is just starting no longer depends on timing: its runner always finds the task's record, and the task shows as starting instead of interrupted.
+- When starting or cancelling a task or wave fails and the clean-up fails too, the error names what is left over, such as a branch or folder.
+- When a landing cannot restore your checkout, the message says where your uncommitted changes are.
+- A changed test setup or test configuration now runs every test suite that loads it.
+
+<details><summary>What changed</summary>
+
+- Checks before a push of merged landings: `gates` and `task_gates` for a lone task, the full `merge_gates` for a plan or wave, its own set for a workspace, none for a workspace landed with gates skipped. `blockingGates` is now `workspaceLandingGates`.
+- While a task is being launched, a file `<id>.launch` beside its record names the launching process.
+- `affected-tests` reads the bun and vitest configurations and has a new optional field `bySetup`. A setup value it cannot read selects all tests, so write setup paths as plain text.
+- `factory-upstream-refused.json` also holds the kind of check, so a merge refused earlier is tested once more. Full checks before a push are recorded as `landing`.
+
+</details>
+
+## fix(app): no input lost and no failure hidden in chats, documents and diagrams
+
+*Brainstorm plan code-cleanup*
+
+- A message held above the composer now arrives exactly once, even if it holds only images or has the same words as another one. If you stop it while it is being sent, it stays listed and does not go out again by itself.
+- Failed text recognition shows its error beside the text, and only recognised text can be confirmed. Attachments that cannot be read give a notice at the composer instead of a made-up answer in the chat.
+- A diagram layout that cannot be read is kept and named in the architecture window. The next edit no longer deletes it.
+- Failed attachments, canvas renames, pasted images, screenshots, drawing uploads and board moves now say why.
+- Copy buttons for text also work over plain http, and every copy button shows when copying failed.
+
+<details><summary>What changed</summary>
+
+- `POST /api/threads/{thread_id}/send` accepts an optional `message_key` (mode `prompt` only). Repeating a key the session already holds answers 204 and changes nothing.
+- The engine has two new operations, `sendOnce` and `sentTurn`. An older running engine service rejects them as `outdated`.
+- The diagram service's model answer has a new field, `unreadableLayouts`, separate from the parse errors.
+- `copyText` now lives in `chat-ui` and returns a promise that rejects when copying fails.
+
+</details>
+
 ## docs(factory): let submit_verdict name the review severities
 
 *Interactive session*

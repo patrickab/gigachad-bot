@@ -1,45 +1,81 @@
-"""Subscription quota usage of Pi's logins, read from genai-host's `/usage`.
-
-- Consumes `GET /usage` and `POST /usage/reset` on genai-host:
-  `{fetchedAt, reports: [{provider, limits?: [{window, label?, usedPercent, resetsAt}], resets?: [{id, kind, count,
-  endsAt}], error?: {message, status}}]}`,
-  which genai-host caches for 60 s (`?refresh=1` bypasses it); a provider without a credential has no report, one whose
-  quota endpoint refuses carries `error` instead of `limits`
-- Provides `provider_usage(refresh)`, the route's shape: per provider the worst limit per window, with the last
-  good report standing in for an hour while the provider's usage endpoint fails (a rate-limited usage API is
-  common), then an `unavailable` report; `redeem_reset` for a banked rate-limit reset; and `forget_report(provider)`
-  for a login whose usage no longer is what was read
-"""
+"""How much of each subscription's quota Pi's logins have used, and the redeeming of banked limit resets."""
 
 from __future__ import annotations
 
+from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+import hashlib
+import json
 import threading
 import time
 from typing import Any
 
 import httpx
 
+from config import pi_agent_dir
 from lib.foundation.upstream import tls_context
 from lib.model_access import genai_host
 
 _REQUEST_TIMEOUT_SECONDS = 30.0
-# Above genai-host's own limits for a redemption (token renewal, profile, 25 s for the claim): giving up first
-# would release the account lock while the reset is still being spent.
+# Above genai-host's own limits: giving up first would release the account lock while the reset is still being spent.
 _REDEEM_TIMEOUT_SECONDS = 90.0
 _STALE_REPORT_SECONDS = 60 * 60
 _USED_UP_PERCENT = 100
 _UNKNOWN_RESET = timedelta(hours=1)
-# Anthropic's windows, then Mistral's budget windows (the Vibe budget's month/week/5h, the API budget's `api`).
 _WINDOW_ORDER = ("5h", "7d", "week", "month", "api")
+
+
+@dataclass(frozen=True)
+class _GoodReport:
+    read_at: float
+    login_digest: str | None
+    report: dict[str, Any]
+
+    def is_usable(self, now: float, login_digest: str | None) -> bool:
+        return self.login_digest == login_digest and now - self.read_at <= _STALE_REPORT_SECONDS
+
+    def aged(self, now: float) -> dict[str, Any]:
+        """The report with every reset countdown reduced by the time since it was read."""
+        elapsed_minutes = round((now - self.read_at) / 60)
+        return {
+            **self.report,
+            "windows": [
+                window if window["resets_in_minutes"] is None
+                else {**window, "resets_in_minutes": max(0, window["resets_in_minutes"] - elapsed_minutes)}
+                for window in self.report["windows"]
+            ],
+        }
+
 
 # Spans the fetch and the `_last_good` update, so concurrent callers apply answers in fetch order.
 _lock = threading.Lock()
-_last_good: dict[str, tuple[float, dict[str, Any]]] = {}
+_last_good: dict[str, _GoodReport] = {}
+_logins_reread: tuple[int, ...] | None = None
+"""The state of `auth.json` since which genai-host has read the quotas anew, so that its cache holds no older login's."""
 
 
 class UsageUnavailable(RuntimeError):
-    """genai-host did not answer, or answered something unreadable, and no provider has a recent report."""
+    """The quota could not be read."""
+
+
+def _logins_state() -> tuple[int, ...] | None:
+    """Changes with every write of Pi's `auth.json`; None without the file."""
+    try:
+        stat = (pi_agent_dir() / "auth.json").stat()
+    except OSError:
+        return None
+    return stat.st_ino, stat.st_size, stat.st_mtime_ns
+
+
+def _login_digests() -> dict[str, str]:
+    """What tells one login of a provider from another, by provider; empty while Pi's `auth.json` is unreadable."""
+    try:
+        logins = json.loads((pi_agent_dir() / "auth.json").read_text(encoding="utf-8-sig"))
+    except (OSError, ValueError):
+        return {}
+    if not isinstance(logins, dict):
+        return {}
+    return {provider: hashlib.sha256(json.dumps(login).encode()).hexdigest() for provider, login in logins.items()}
 
 
 def _error_message(response: httpx.Response) -> str:
@@ -52,7 +88,20 @@ def _error_message(response: httpx.Response) -> str:
 
 
 def _fetch(refresh: bool) -> object:
-    """genai-host's `/usage` body. Raises `UsageUnavailable`."""
+    """The quotas of the logins `auth.json` holds now, up to a minute old unless *refresh*."""
+    global _logins_reread
+    logins = _logins_state()
+    while True:
+        answer = _request_usage(refresh or logins != _logins_reread)
+        _logins_reread = logins
+        logins_after = _logins_state()
+        # Else a login changed during the read, and the answer may be about the one before
+        if logins_after == logins:
+            return answer
+        logins = logins_after
+
+
+def _request_usage(refresh: bool) -> object:
     try:
         response = httpx.get(
             f"{genai_host.base_url()}/usage",
@@ -72,10 +121,9 @@ def _fetch(refresh: bool) -> object:
 
 
 def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
-    """When *provider*'s login can be used again, None while it can.
+    """When *provider*'s login can be used again, None while it can. Limits of a single model do not count.
 
-    Only limits of the whole account count, not those of a single model. Raises `UsageUnavailable`, also when the provider
-    refused to tell its quota.
+    Raises `UsageUnavailable`, also when the provider refused to tell its quota.
     """
     payload = _fetch(refresh)
     reports = payload.get("reports") if isinstance(payload, dict) else None
@@ -96,7 +144,7 @@ def used_up_until(provider: str, refresh: bool = False) -> datetime | None:
 def redeem_reset(grant_id: str, request_id: str) -> str:
     """Spend one banked reset of the Claude login Pi uses; returns Anthropic's result (`reset`, `cooldown`, ...).
 
-    Raises `UsageUnavailable`. A repeated *request_id* redeems once.
+    A repeated *request_id* redeems once.
     """
     try:
         response = httpx.post(
@@ -134,7 +182,7 @@ def _minutes_until(resets_at: object, now: float) -> int | None:
 
 
 def _windows(limits: object, now: float) -> list[dict[str, Any]]:
-    """The worst limit per window (several 7d limits exist, one per model family)."""
+    """The worst limit per window, of which a provider may have several."""
     worst: dict[str, tuple[float, object]] = {}
     for limit in limits if isinstance(limits, list) else []:
         if not isinstance(limit, dict):
@@ -172,58 +220,47 @@ def parse_usage(payload: object, now: float) -> dict[str, Any]:
     return {"generated_at": payload.get("fetchedAt"), "reports": reports}
 
 
-def _aged(report: dict[str, Any], elapsed_minutes: int) -> dict[str, Any]:
-    """*report* with every window's reset countdown reduced by the minutes since it was read."""
-    return {
-        **report,
-        "windows": [
-            window if window["resets_in_minutes"] is None
-            else {**window, "resets_in_minutes": max(0, window["resets_in_minutes"] - elapsed_minutes)}
-            for window in report["windows"]
-        ],
-    }
-
-
 def forget_report(provider: str) -> None:
-    """Drop the last good report of *provider*: it belongs to another account now."""
+    """Stop answering the last good report of *provider*, whose quota has changed since."""
     with _lock:
         _last_good.pop(provider, None)
 
 
 def provider_usage(refresh: bool = False) -> dict[str, Any]:
-    """Usage per provider, the shape the route returns as is.
+    """Usage per provider with a login; *refresh* reads it anew instead of up to a minute old.
 
-    `{"generated_at", "reports": [{"provider", "account", "no_limits", "windows": [window]}]}`,
-    a window being `{"id", "percent", "resets_in_minutes"}`; a provider whose quota could not be read
-    additionally carries `"unavailable": true`, with `no_limits` false and no windows, after its last good report
-    has stood in for an hour.
+    While a quota cannot be read, the last good report of the same login stands in for an hour, then the provider is
+    `unavailable`. A renewed token counts as a new login.
     """
     with _lock:
+        logins_before = _login_digests()
         now = time.monotonic()
         try:
             usage = parse_usage(_fetch(refresh), time.time())
         except UsageUnavailable:
-            fresh = {
-                provider: (read_at, report)
-                for provider, (read_at, report) in _last_good.items()
-                if now - read_at <= _STALE_REPORT_SECONDS
-            }
-            if not fresh:
+            current_logins = _login_digests()
+            reports = [
+                good.aged(now) for provider, good in _last_good.items() if good.is_usable(now, current_logins.get(provider))
+            ]
+            if not reports:
                 raise
-            reports = [_aged(report, round((now - read_at) / 60)) for read_at, report in fresh.values()]
             return {"generated_at": None, "reports": reports}
+        current_logins = _login_digests()
         reports = []
         for report in usage["reports"]:
             provider = report["provider"]
             if report.get("unavailable"):
                 good = _last_good.get(provider)
-                if good and now - good[0] <= _STALE_REPORT_SECONDS:
-                    reports.append(_aged(good[1], round((now - good[0]) / 60)))
+                if good and good.is_usable(now, current_logins.get(provider)):
+                    reports.append(good.aged(now))
                 else:
                     _last_good.pop(provider, None)
                     reports.append(report)
             else:
-                _last_good[provider] = (now, report)
+                login = current_logins.get(provider)
+                # Changed during the read: whose quota it is stays open
+                if login == logins_before.get(provider):
+                    _last_good[provider] = _GoodReport(now, login, report)
                 reports.append(report)
         # A provider genai-host no longer reports lost its credential: its last report must not outlive it.
         reported = {report["provider"] for report in reports}

@@ -35,37 +35,35 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OfferedMessage`](#interface-OfferedMessage) | type | ×1 | ×1 | The data of a `message` event (contract `outside-session-messages`). | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19` |
-| [`SessionDelivery`](#interface-SessionDelivery) | interface | ×1 | ×1 | What the pools offer the tool server. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:26-38` |
-| [`SessionTransport`](#interface-SessionTransport) | interface | ×1 | ×1 | What the tool server offers the pools for reaching sessions. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:9-16` |
-| [`registerSessionDelivery`](#interface-registerSessionDelivery) | function | ×1 | ×1 | Joins `delivery` to `pools`; called where the pools are made. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:43-45` |
-| [`sessionDeliveryOf`](#interface-sessionDeliveryOf) | function | ×1 | ×1 | Throws `EngineError` `invalid_input` for pools `openMessagePools` did not make. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:48-52` |
+| [`OfferedMessage`](#interface-OfferedMessage) | type | ×1 | ×1 | The data of a `message` event. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:16` |
+| [`SessionDelivery`](#interface-SessionDelivery) | interface | ×1 | ×1 | What the pools offer the tool server. An id that starts with `post:` counts as a session without messages. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19-31` |
+| [`SessionTransport`](#interface-SessionTransport) | interface | ×1 | ×1 | What the tool server offers the pools for reaching sessions. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:7-13` |
+| [`registerSessionDelivery`](#interface-registerSessionDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:35-37` |
+| [`sessionDeliveryOf`](#interface-sessionDeliveryOf) | function | ×1 | ×1 | Throws `EngineError` `invalid_input` for pools `openMessagePools` did not make. | `packages/harness-bridge/src/messagePools/sessionDelivery.ts:40-44` |
 
 <a id="interface-OfferedMessage"></a>
 
-**`OfferedMessage`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19` · type · ×1 files · ×1 uses
+**`OfferedMessage`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:16` · type · ×1 files · ×1 uses
 
 ```ts
 export type OfferedMessage
 ```
 
-The data of a `message` event (contract `outside-session-messages`).
+The data of a `message` event.
 
 <a id="interface-SessionDelivery"></a>
 
-**`SessionDelivery`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:26-38` · interface · ×1 files · ×1 uses
+**`SessionDelivery`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:19-31` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionDelivery
 ```
 
-What the pools offer the tool server.
-- A session id that starts with `post:` is no session: its stream is offered nothing and `confirm` answers `unknown`
-- `streamOpened` and `confirm` never throw for a session the pools do not know: nothing is offered, `unknown`
+What the pools offer the tool server. An id that starts with `post:` counts as a session without messages.
 
 <a id="interface-SessionTransport"></a>
 
-**`SessionTransport`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:9-16` · interface · ×1 files · ×1 uses
+**`SessionTransport`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:7-13` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionTransport
@@ -75,17 +73,15 @@ What the tool server offers the pools for reaching sessions.
 
 <a id="interface-registerSessionDelivery"></a>
 
-**`registerSessionDelivery`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:43-45` · function · ×1 files · ×1 uses
+**`registerSessionDelivery`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:35-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerSessionDelivery(pools: MessagePools, delivery: SessionDelivery): void
 ```
 
-Joins `delivery` to `pools`; called where the pools are made.
-
 <a id="interface-sessionDeliveryOf"></a>
 
-**`sessionDeliveryOf`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:48-52` · function · ×1 files · ×1 uses
+**`sessionDeliveryOf`** · `packages/harness-bridge/src/messagePools/sessionDelivery.ts:40-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionDeliveryOf(pools: MessagePools): SessionDelivery

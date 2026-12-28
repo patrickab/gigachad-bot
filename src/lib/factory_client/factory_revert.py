@@ -1,16 +1,4 @@
-"""Drop a merged factory task's code from its repository before the task is deleted.
-
-- Consumes the core's `TaskView.merged` (the commit the task's last merge landed; the view names no earlier one),
-  `TaskView.settings.branch` (its target) and `git` in the repo's main checkout
-- Only for a task without a wave: a wave's merged task is never reverted, its caller refuses to delete it
-- Provides `check_revert(repo, commit, target)` (a dry run, the checkout's files and staged changes untouched) and
-  `revert_merge(repo, commit, target)`: the same check, then `git revert --no-edit <commit>` unless its change is gone
-  already. A failed revert is aborted, leaves the tree as it was and raises `RevertError`
-- The task is gone once the revert runs, so the dry run has to find every reason git would refuse it for
-- A target that is not checked out raises `RevertError`: the revert would land on whatever branch is. So does a commit
-  that is not on the target
-- An operation the owner has open (a revert, merge, ...) refuses the revert and is never aborted
-"""
+"""Takes a merged factory task's code out of its repository by reverting its commit in the main checkout."""
 
 import os
 from pathlib import Path
@@ -18,14 +6,14 @@ import subprocess
 
 
 class RevertError(Exception):
-    """The merge could not be reverted; the task must not be deleted."""
+    """The commit could not be reverted."""
 
 
 def _git(repo: str, *args: str) -> subprocess.CompletedProcess[str]:
     return subprocess.run(["git", "-C", repo, *args], capture_output=True, text=True, check=False)  # noqa: S603, S607
 
 
-# What git keeps in its directory while an operation waits for the user -> how to call it.
+# What git keeps in its directory while an operation waits for the user.
 _OPEN_OPERATIONS = {
     "REVERT_HEAD": "revert",
     "MERGE_HEAD": "merge",
@@ -87,7 +75,6 @@ def _ignored_files_in_the_way(repo: str, reverted_tree: str) -> list[str]:
 
 
 def _refuse_colliding_changes(repo: str, commit: str, reverted_tree: str) -> None:
-    """Refuse uncommitted changes `git revert` would stop at: anything staged, and files the revert writes."""
     if _git(repo, "diff", "--cached", "--quiet").returncode != 0:
         raise _refusal(commit, f"{repo} has staged changes, commit or unstage them first")
     # read-tree compares file times, not contents: without the refresh a file merely touched would count as changed.
@@ -100,8 +87,8 @@ def _refuse_colliding_changes(repo: str, commit: str, reverted_tree: str) -> Non
 
 
 def check_revert(repo: str, commit: str, target: str) -> bool:
-    """Whether reverting *commit* on *target* is pending and applies cleanly, decided without touching the checkout (a
-    changed file reloads the dev server mid-request). `RevertError` when it cannot, False when its change is gone already."""
+    """Whether *commit* is still to be reverted on *target*, without touching the checkout; `RevertError` when it cannot be."""
+    # The caller deletes the task before it reverts, so every reason git would refuse has to be found here.
     _refuse_open_operation(repo, commit)
     _refuse_other_branch(repo, commit, target)
     if _is_reverted(repo, commit):
@@ -113,14 +100,13 @@ def check_revert(repo: str, commit: str, target: str) -> bool:
     return True
 
 
-def revert_merge(repo: str, commit: str, target: str) -> bool:
-    """Revert *commit* in *repo*'s checkout of *target*. False when its change is gone already."""
+def revert_merge(repo: str, commit: str, target: str) -> None:
+    """Revert *commit* in *repo*'s checkout of *target*, unless its change is gone already."""
     if not check_revert(repo, commit, target):
-        return False
+        return
     result = _git(repo, "revert", "--no-edit", commit)
     if result.returncode != 0:
         is_own_revert_open = _git(repo, "rev-parse", "--verify", "--quiet", "REVERT_HEAD").stdout.strip() == commit
         if is_own_revert_open:
             _git(repo, "revert", "--abort")
         raise _refusal(commit, _last_line(result))
-    return True

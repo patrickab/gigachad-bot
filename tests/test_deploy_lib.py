@@ -1,5 +1,3 @@
-"""deploy/lib.sh's process helpers against real processes."""
-
 from pathlib import Path
 import shutil
 import subprocess
@@ -187,10 +185,37 @@ def test_the_zettelkasten_folder_of_the_environment_file_wins_over_the_default(t
 unset ZK_ROOT
 export HOME=/home/someone GIGACHAD_ENV_FILE={env_file}
 source {REPOSITORY / "deploy/lib.sh"}
-(export_zk_root; echo "$ZK_ROOT")
+(export_zettelkasten_root; echo "$ZK_ROOT")
 source {REPOSITORY / "deploy/load-env.sh"}
-export_zk_root
+export_zettelkasten_root
 echo "$ZK_ROOT"
 """
     done = subprocess.run(["bash", "-c", script], text=True, capture_output=True, timeout=30, check=True)
     assert done.stdout.split() == ["/home/someone/zettelkasten", "/mnt/notes"]
+
+
+def test_simultaneous_first_starts_export_the_one_gateway_token_of_the_file(tmp_path: Path):
+    token_file = tmp_path / "state" / "pi-gateway.token"
+    script = f"""
+source {REPOSITORY / "deploy/lib.sh"}
+for start in {{1..20}}; do (export_pi_gateway_environment && echo "$PI_GATEWAY_TOKEN") & done
+wait
+"""
+    exported = bash_output(script, environment_with(tmp_path, PI_GATEWAY_TOKEN_FILE=str(token_file))).split()
+
+    assert exported == [token_file.read_text().strip()] * 20
+    assert len(exported[0]) == 64
+    assert token_file.stat().st_mode & 0o777 == 0o600
+    assert list(token_file.parent.iterdir()) == [token_file]
+
+
+def test_an_empty_gateway_token_file_fails_the_start_and_is_named(tmp_path: Path):
+    token_file = tmp_path / "pi-gateway.token"
+    token_file.touch()
+    script = f"source {REPOSITORY / 'deploy/lib.sh'}; export_pi_gateway_environment"
+    environment = environment_with(tmp_path, PI_GATEWAY_TOKEN_FILE=str(token_file))
+
+    done = subprocess.run(["bash", "-c", script], env=environment, text=True, capture_output=True, timeout=30, check=False)
+
+    assert done.returncode != 0
+    assert str(token_file) in done.stderr

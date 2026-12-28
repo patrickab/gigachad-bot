@@ -1,19 +1,14 @@
-// The one look for a stored file whose bytes cannot be loaded, and media elements that fall back to it.
-// - The browser gives a failed image or video no status, so any load failure reads as missing
-// - A new source starts over: it may load although the previous one failed
+// The notice shown for a stored file that cannot be loaded, and an image and a video that fall back to it.
+// Any load failure reads as missing; a new source starts over.
 "use client"
 
 import { useState, type ComponentProps } from "react"
 import { FileX } from "lucide-react"
 import { cn } from "@/lib/utils"
 
-/**
- * Says that the file `name` is missing, in place of its content.
- *
- * - Sized in em: `fontSize` (px) scales it as a whole, e.g. in canvas units
- * - Phrasing content only, markdown shows it inside a paragraph
- */
+/** Says that the file `name` is missing; `fontSize` (px) scales the whole notice. */
 export function MissingFile({ name, fontSize = 12, className }: { name: string; fontSize?: number; className?: string }) {
+  // Markdown shows it inside a paragraph, where only `span` and other phrasing content is allowed
   return (
     <span
       className={cn("inline-flex max-w-full flex-col items-center justify-center gap-[0.3em] overflow-hidden p-[0.5em] text-center align-middle font-sans leading-tight text-ink-faint", className)}
@@ -26,12 +21,11 @@ export function MissingFile({ name, fontSize = 12, className }: { name: string; 
   )
 }
 
-/** `fontSize` for a frame `width` canvas units wide: it scales with the frame, so it reads at any zoom that shows the frame whole. */
+/** The notice's `fontSize` in a frame `width` canvas units wide, readable at any zoom that shows the frame whole. */
 export function frameFontSize(width: number): number {
   return Math.max(width / 16, 12)
 }
 
-/** Whether loading `source` failed, as reported through `onError`. */
 export function useLoadFailure(source: string | undefined) {
   const [failedSource, setFailedSource] = useState<string>()
   return {
@@ -42,13 +36,11 @@ export function useLoadFailure(source: string | undefined) {
 
 interface FileMediaProps {
   src: string | undefined
-  /** The file's name, shown when it is missing. */
   name: string
-  /** Layout of the missing state, `className` applies to the loaded media only. */
+  /** Styles the notice; `className` applies to the loaded media only. */
   missingClassName?: string
 }
 
-/** An `<img>` that shows `MissingFile` once its source fails to load. */
 export function FileImage({ src, name, missingClassName, alt = name, ...props }: FileMediaProps & Omit<ComponentProps<"img">, "src" | "onError">) {
   const { hasFailed, onError } = useLoadFailure(src)
   if (hasFailed) return <MissingFile name={name} className={missingClassName} />
@@ -56,7 +48,6 @@ export function FileImage({ src, name, missingClassName, alt = name, ...props }:
   return <img {...props} src={src} alt={alt} onError={onError} />
 }
 
-/** A `<video>` that shows `MissingFile` once its source fails to load. */
 export function FileVideo({ src, name, missingClassName, ...props }: FileMediaProps & Omit<ComponentProps<"video">, "src" | "onError">) {
   const { hasFailed, onError } = useLoadFailure(src)
   if (hasFailed) return <MissingFile name={name} className={missingClassName} />

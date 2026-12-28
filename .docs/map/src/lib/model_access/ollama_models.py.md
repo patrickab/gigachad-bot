@@ -1,6 +1,6 @@
 # `src/lib/model_access/ollama_models.py`
 
-Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
+Makes the installed Ollama chat models known to Pi, whose provider `ollama` then serves them to chats.
 
 ## Directory
 
@@ -21,13 +21,13 @@ Installed Ollama chat models, served to chats through Pi as the custom provider 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PROVIDER_ID`](#interface-PROVIDER_ID) | constant | ×0 | ×0 |  | `src/lib/model_access/ollama_models.py:24` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/ollama_models.py:22` |
-| [`sync_pi_provider`](#interface-sync_pi_provider) | function | ×0 | ×0 | Merge the installed chat models into Pi's provider `ollama` and return their tags, none when Ollama is not running. | `src/lib/model_access/ollama_models.py:84-110` |
+| [`PROVIDER_ID`](#interface-PROVIDER_ID) | constant | ×0 | ×0 |  | `src/lib/model_access/ollama_models.py:16` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/ollama_models.py:14` |
+| [`sync_pi_provider`](#interface-sync_pi_provider) | function | ×0 | ×0 | Bring Pi's provider `ollama` level with the installed chat models and return their tags, none when Ollama is not… | `src/lib/model_access/ollama_models.py:74-99` |
 
 <a id="interface-PROVIDER_ID"></a>
 
-**`PROVIDER_ID`** · `src/lib/model_access/ollama_models.py:24` · constant · ×0 files · ×0 uses
+**`PROVIDER_ID`** · `src/lib/model_access/ollama_models.py:16` · constant · ×0 files · ×0 uses
 
 ```python
 PROVIDER_ID
@@ -35,7 +35,7 @@ PROVIDER_ID
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/model_access/ollama_models.py:22` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/model_access/ollama_models.py:14` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -43,10 +43,10 @@ log
 
 <a id="interface-sync_pi_provider"></a>
 
-**`sync_pi_provider`** · `src/lib/model_access/ollama_models.py:84-110` · function · ×0 files · ×0 uses
+**`sync_pi_provider`** · `src/lib/model_access/ollama_models.py:74-99` · function · ×0 files · ×0 uses
 
 ```python
 def sync_pi_provider() -> list[str]
 ```
 
-Merge the installed chat models into Pi's provider `ollama` and return their tags, none when Ollama is not running.
+Bring Pi's provider `ollama` level with the installed chat models and return their tags, none when Ollama is not running.

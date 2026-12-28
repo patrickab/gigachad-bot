@@ -25,12 +25,12 @@ Invariants:
 - The same reducer tracks a task live and rebuilds it, so both must see every entry in order
 - `SNAPSHOT_VERSION` must be raised with every change of the snapshot or the cached session summary, else old cached summaries are read as current
 - Approval needs a review of status `ok` without a rejecting (blocker or major) finding, whatever the reviewer claims
-- Conflict and map rounds are never charged against the round budget; each kind is counted in a row for a limit of its own
+- Conflict and map rounds are never charged against the round budget; conflict rounds are counted in a row for a limit of their own, and a map round is flagged once for the whole task
 - The open question, its structured ask and its pool id are cleared together by the next state other than `waiting_answer`
 
 Facts:
+- Recorded review findings are read on folding, so those of releases without finding ids come out in today's form
 - The blocked cause hangs on the wording of the reasons other modules store: a reworded or new reason reads `other` until its prefix is listed here
-- A conflict round between two map rounds of one run does not reset the map count, else the two uncharged kinds could alternate without end; one that opens a run on a resting task does
 - `reviewing` counts as resting although the factory acts next, so watchers must check the factory-turn flag too
 - A merge intent is written before the irreversible merge step and cleared by the next state or merge entry; it is how a resumed session tells whether the merge landed
 - Gate time is moved from the state it ran in to its own `gates` bucket
@@ -38,7 +38,7 @@ Facts:
 - A `factory-hand-over` entry leaves the snapshot unchanged: its readers take it from the log's entries
 - A question or message entry without a pool id is from before the message pools: a waiting task then has a question but no question id, and a `factory-message` entry leaves the snapshot as it is
 - `followUpMessages` must get a thread task's own log, not its merged transcript: there the factory's deliveries are user messages too
-- Gate and other feedback is kept short because thread coders pay per token, each shortened text naming where the full detail is; review feedback cuts each rejecting finding to its first line, `tasks.get` has them whole
+- Gate and other feedback is kept short because thread coders pay per token, each shortened text naming where the full detail is; review feedback is the exception and holds each rejecting finding whole
 - `isFactoryPrompt` recognises the plain retry prompt by its exact text and the one after a failed merge by its opening words, so rewording those turns old ones into user messages
 
 ## Directory
@@ -111,7 +111,7 @@ Facts:
 | [`Snapshot`](#interface-Snapshot) | interface | ×9 | ×33 | What the extension knows about its task: rebuilt from the session's entries, updated with every entry it writes. | `packages/agent-factory/src/task/state.ts:90-143` |
 | [`rebuild`](#interface-rebuild) | function | ×9 | ×12 | The task of a session branch, or undefined when the branch holds no `factory-task` entry. Unknown `factory-*` entries… | `packages/agent-factory/src/task/state.ts:268-276` |
 | [`isResting`](#interface-isResting) | constant | ×6 | ×13 |  | `packages/agent-factory/src/task/state.ts:27` |
-| [`Task`](#interface-Task) | interface | ×5 | ×9 |  | `packages/agent-factory/src/task/state.ts:52-55` |
+| [`Task`](#interface-Task) | interface | ×5 | ×10 |  | `packages/agent-factory/src/task/state.ts:52-55` |
 | [`MergeIntentData`](#interface-MergeIntentData) | interface | ×4 | ×6 | Written right before the step of a merge that cannot be undone, so a session that dies during it can tell on resume… | `packages/agent-factory/src/task/state.ts:65-68` |
 | [`Spent`](#interface-Spent) | type | ×4 | ×5 | Wall time by key of the closed spans (ms); `since`: when the open span began. Computed while folding, never stored. A… | `packages/agent-factory/src/task/state.ts:74` |
 | [`COMMIT_ASK_TYPE`](#interface-COMMIT_ASK_TYPE) | constant | ×3 | ×3 | The `custom_message` that asks the coder for the commit message once the last round passed. | `packages/agent-factory/src/task/state.ts:147` |
@@ -197,7 +197,7 @@ export const isResting
 
 <a id="interface-Task"></a>
 
-**`Task`** · `packages/agent-factory/src/task/state.ts:52-55` · interface · ×5 files · ×9 uses
+**`Task`** · `packages/agent-factory/src/task/state.ts:52-55` · interface · ×5 files · ×10 uses
 
 ```ts
 export interface Task extends StartPayload, TaskData

@@ -11,6 +11,7 @@ Consumes:
 Provides:
 - Skill names and descriptions, sorted by name; an empty list when the library folder is missing
 - One skill's text without its frontmatter and the folder its relative paths refer to
+- A skill's text has `\n` line ends, also when its file has `\r\n`
 
 Invariants:
 - Everything is read from disk at each call, so an edit counts at once
@@ -28,6 +29,8 @@ Facts:
 ## Imports
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
+- [`packages/harness-bridge/src/places/frontmatter.ts`](../places/frontmatter.ts.md)
+- [`packages/harness-bridge/src/places/ownerFolders.ts`](../places/ownerFolders.ts.md)
 
 ## Imported by
 
@@ -38,39 +41,39 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`readSkill`](#interface-readSkill) | function | ×1 | ×1 | The skill called `name`; `EngineError` `not_found` when the library has none. Its `directory` is its folder under… | `packages/harness-bridge/src/skills/skills.ts:36-45` |
-| [`Skill`](#interface-Skill) | type | ×0 | ×0 | `path` is the library's file; `directory` is what relative paths in `content` refer to; `content` is the skill's text… | `packages/harness-bridge/src/skills/skills.ts:24` |
-| [`SkillSummary`](#interface-SkillSummary) | type | ×0 | ×0 |  | `packages/harness-bridge/src/skills/skills.ts:21` |
-| [`listSkills`](#interface-listSkills) | function | ×0 | ×0 | The library's skills by name; empty when the library folder does not exist. | `packages/harness-bridge/src/skills/skills.ts:27-30` |
+| [`readSkill`](#interface-readSkill) | function | ×1 | ×1 | The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.… | `packages/harness-bridge/src/skills/skills.ts:26-35` |
+| [`Skill`](#interface-Skill) | type | ×0 | ×0 | `path`: the skill's file; `directory`: where relative paths in `content` start; `content`: the text below the… | `packages/harness-bridge/src/skills/skills.ts:14` |
+| [`SkillSummary`](#interface-SkillSummary) | type | ×0 | ×0 |  | `packages/harness-bridge/src/skills/skills.ts:11` |
+| [`listSkills`](#interface-listSkills) | function | ×0 | ×0 | The library's skills by name; empty when the library folder does not exist. | `packages/harness-bridge/src/skills/skills.ts:17-20` |
 
 <a id="interface-readSkill"></a>
 
-**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:36-45` · function · ×1 files · ×1 uses
+**`readSkill`** · `packages/harness-bridge/src/skills/skills.ts:26-35` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readSkill(
   name: string,
-  library = DEFAULT_LIBRARY,
-  deployed = library === DEFAULT_LIBRARY ? DEPLOYED_LIBRARY : library,
+  library = OWNER_SKILLS_FOLDER,
+  deployed = library === OWNER_SKILLS_FOLDER ? OWNER_DEPLOYED_SKILLS_FOLDER : library,
 ): Promise<Skill>
 ```
 
-The skill called `name`; `EngineError` `not_found` when the library has none.
-Its `directory` is its folder under `deployed`, or the library's own while it is not deployed.
+The skill called `name`: that of its frontmatter, else its folder's. Rejects `not_found` when the library has none.
+`directory` is its folder below `deployed`, or the library's own while it is not deployed.
 
 <a id="interface-Skill"></a>
 
-**`Skill`** · `packages/harness-bridge/src/skills/skills.ts:24` · type · ×0 files · ×0 uses
+**`Skill`** · `packages/harness-bridge/src/skills/skills.ts:14` · type · ×0 files · ×0 uses
 
 ```ts
 export type Skill
 ```
 
-`path` is the library's file; `directory` is what relative paths in `content` refer to; `content` is the skill's text without its frontmatter.
+`path`: the skill's file; `directory`: where relative paths in `content` start; `content`: the text below the frontmatter.
 
 <a id="interface-SkillSummary"></a>
 
-**`SkillSummary`** · `packages/harness-bridge/src/skills/skills.ts:21` · type · ×0 files · ×0 uses
+**`SkillSummary`** · `packages/harness-bridge/src/skills/skills.ts:11` · type · ×0 files · ×0 uses
 
 ```ts
 export type SkillSummary
@@ -78,10 +81,10 @@ export type SkillSummary
 
 <a id="interface-listSkills"></a>
 
-**`listSkills`** · `packages/harness-bridge/src/skills/skills.ts:27-30` · function · ×0 files · ×0 uses
+**`listSkills`** · `packages/harness-bridge/src/skills/skills.ts:17-20` · function · ×0 files · ×0 uses
 
 ```ts
-export async function listSkills(library = DEFAULT_LIBRARY): Promise<SkillSummary[]>
+export async function listSkills(library = OWNER_SKILLS_FOLDER): Promise<SkillSummary[]>
 ```
 
 The library's skills by name; empty when the library folder does not exist.

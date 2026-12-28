@@ -1,3 +1,4 @@
+// Loads while a condition holds and drops late answers.
 "use client"
 
 import { useEffect, useEffectEvent } from "react"
@@ -6,7 +7,7 @@ import { useEffect, useEffectEvent } from "react"
  * Run `load` each time `active` turns true (or `load` changes while active) and hand its result to `onValue`, or its failure to `onError`.
  *
  * - A result arriving after `active` turned false, `load` changed or the component unmounted is dropped
- * - Pass a stable `load` (a module function or a `useCallback` over its inputs); `onValue` and `onError` may be inline
+ * - `load` must be stable; `onValue` and `onError` may be inline
  * - Without `onError` a failure is ignored
  */
 export function useLoadWhile<T>(active: boolean, load: () => Promise<T>, onValue: (value: T) => void, onError?: (cause: unknown) => void): void {

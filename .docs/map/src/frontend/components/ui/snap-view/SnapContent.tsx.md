@@ -44,17 +44,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SnapSlot`](#interface-SnapSlot) | function | ×4 | ×5 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:53-70` |
-| [`SnapControls`](#interface-SnapControls) | function | ×2 | ×2 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:131-143` |
-| [`InSnapBar`](#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:146-149` |
-| [`OpenItemProvider`](#interface-OpenItemProvider) | constant | ×1 | ×2 | Gives the views that fill a tab what `SnapContentLayer` gives the others. | `src/frontend/components/ui/snap-view/SnapContent.tsx:155` |
-| [`OwnSnapContent`](#interface-OwnSnapContent) | function | ×1 | ×2 | Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it… | `src/frontend/components/ui/snap-view/SnapContent.tsx:103-125` |
-| [`SnapContentLayer`](#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view. Rendered once, inside the providers the views need. | `src/frontend/components/ui/snap-view/SnapContent.tsx:163-172` |
-| [`useOpenItem`](#interface-useOpenItem) | function | ×1 | ×1 | Shows an item in the tabs, for a view's content, which lies outside of them. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-160` |
+| [`SnapSlot`](#interface-SnapSlot) | function | ×4 | ×5 | Where the content of view `id` shows. Of several, the one `isFront` or else the one mounted last holds it; when that… | `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` |
+| [`SnapControls`](#interface-SnapControls) | function | ×2 | ×2 | Where a frame's bar shows the controls of view `id`. | `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` |
+| [`InSnapBar`](#interface-InSnapBar) | function | ×1 | ×2 | Renders `children` into the bar of the frame view `id` lies in, nothing while it has none. | `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` |
+| [`OpenItemProvider`](#interface-OpenItemProvider) | constant | ×1 | ×2 | Lets `useOpenItem` work in views that fill a tab. | `src/frontend/components/ui/snap-view/SnapContent.tsx:150` |
+| [`OwnSnapContent`](#interface-OwnSnapContent) | function | ×1 | ×2 | Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it… | `src/frontend/components/ui/snap-view/SnapContent.tsx:99-121` |
+| [`SnapContentLayer`](#interface-SnapContentLayer) | function | ×1 | ×1 | The content of every open view. Render it once, inside the providers the views need. | `src/frontend/components/ui/snap-view/SnapContent.tsx:158-167` |
+| [`useOpenItem`](#interface-useOpenItem) | function | ×1 | ×1 | Shows an item in the tabs, for the content of a view. | `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` |
 
 <a id="interface-SnapSlot"></a>
 
-**`SnapSlot`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:53-70` · function · ×4 files · ×5 uses
+**`SnapSlot`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:51-68` · function · ×4 files · ×5 uses
 
 ```tsx
 export function SnapSlot({ id, isFront = false, className }: { id: string; isFront?: boolean; className?: string })
@@ -64,7 +64,7 @@ Where the content of view `id` shows. Of several, the one `isFront` or else the 
 
 <a id="interface-SnapControls"></a>
 
-**`SnapControls`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:131-143` · function · ×2 files · ×2 uses
+**`SnapControls`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:126-138` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SnapControls({ id }: { id: string })
@@ -74,7 +74,7 @@ Where a frame's bar shows the controls of view `id`.
 
 <a id="interface-InSnapBar"></a>
 
-**`InSnapBar`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:146-149` · function · ×1 files · ×2 uses
+**`InSnapBar`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:141-144` · function · ×1 files · ×2 uses
 
 ```tsx
 export function InSnapBar({ id, children }: { id: string; children: ReactNode })
@@ -84,43 +84,41 @@ Renders `children` into the bar of the frame view `id` lies in, nothing while it
 
 <a id="interface-OpenItemProvider"></a>
 
-**`OpenItemProvider`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:155` · constant · ×1 files · ×2 uses
+**`OpenItemProvider`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:150` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const OpenItemProvider
 ```
 
-Gives the views that fill a tab what `SnapContentLayer` gives the others.
+Lets `useOpenItem` work in views that fill a tab.
 
 <a id="interface-OwnSnapContent"></a>
 
-**`OwnSnapContent`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:103-125` · function · ×1 files · ×2 uses
+**`OwnSnapContent`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:99-121` · function · ×1 files · ×2 uses
 
 ```tsx
 export function OwnSnapContent({ id, isInFrame, children }: { id: string; isInFrame: boolean; children: ReactNode })
 ```
 
 Content of the view `id` that the calling tab renders itself, so it keeps the tab's contexts and state wherever it shows.
-
-- The tab renders a `SnapSlot` for it too, which shows it while no frame does
-- `isInFrame` tells whether one does: only then it is a box with its own keys
+The tab also renders a `SnapSlot` for the time no frame shows it; `isInFrame` tells whether one does.
 
 <a id="interface-SnapContentLayer"></a>
 
-**`SnapContentLayer`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:163-172` · function · ×1 files · ×1 uses
+**`SnapContentLayer`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:158-167` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SnapContentLayer({ onOpenItem = openNothing }: { onOpenItem?: (item: WorkspaceItem) => void })
 ```
 
-The content of every open view. Rendered once, inside the providers the views need.
+The content of every open view. Render it once, inside the providers the views need.
 
 <a id="interface-useOpenItem"></a>
 
-**`useOpenItem`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:158-160` · function · ×1 files · ×1 uses
+**`useOpenItem`** · `src/frontend/components/ui/snap-view/SnapContent.tsx:153-155` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useOpenItem(): (item: WorkspaceItem) => void
 ```
 
-Shows an item in the tabs, for a view's content, which lies outside of them.
+Shows an item in the tabs, for the content of a view.

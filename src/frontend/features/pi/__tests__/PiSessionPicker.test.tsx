@@ -1,4 +1,3 @@
-// Component tests of `PiSessionPicker` against a faked backend API (`@/lib/client/api`); no socket ever opens.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { TabContext, type Tab } from "@/contexts/TabContext"
@@ -79,7 +78,6 @@ const tabShowing = (threadId: string): Tab => ({ ...TAB, workspaceItem: { kind: 
 
 const threadItemOf = (threadId: string, cwd = "/git/proj") => ({ kind: "pi", path: cwd.split("/").at(-1), projectSlug: null, pi: { threadId, repo: cwd } })
 
-/** Delete arms the highlighted row, `a` archives it. */
 async function archiveHighlighted() {
   fireEvent.keyDown(searchBox(), { key: "Delete" })
   await act(async () => { fireEvent.keyDown(searchBox(), { key: "a" }) })
@@ -91,7 +89,6 @@ async function restoreFromArchive(name: RegExp) {
   await act(async () => { fireEvent.click(screen.getByRole("option", { name })) })
 }
 
-/** Open the picker when picking a session closed it. */
 async function openPicker() {
   if (screen.queryByRole("dialog", { name: "Agents" })) return
   await act(async () => { fireEvent.keyDown(window, { key: "a", altKey: true }) })
@@ -128,7 +125,7 @@ afterEach(() => {
 
 describe("PiSessionPicker", () => {
   it("opens on Alt+A with every session newest first, its age, project and worktree, marks them, and opens a picked one", async () => {
-    pi.repositories = [{ name: "proj", path: "/git/proj" }]
+    pi.repositories = [{ name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" }]
     pi.threads = [
       thread("old", 3 * HOUR),
       thread("busy", 2 * HOUR, { status: "running" }),
@@ -209,7 +206,7 @@ describe("PiSessionPicker", () => {
   })
 
   it("searches the transcripts while typing and shows the matched text of each hit beside title matches", async () => {
-    pi.repositories = [{ name: "proj", path: "/git/proj" }]
+    pi.repositories = [{ name: "proj", path: "/git/proj", worktrees_path: "/git/worktrees/proj" }]
     pi.threads = [thread("refactor tabs", HOUR), thread("unrelated", 2 * HOUR)]
     pi.search.mockResolvedValue([
       { threadId: "refactor tabs", hits: [{ itemId: "e1", ordinal: 0, snippet: "about refactor" }] },

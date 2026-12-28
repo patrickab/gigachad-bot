@@ -1,5 +1,4 @@
-// Model catalog, model settings and prompt routes.
-// - Paths, parameters, bodies and answers are typed by the backend's schema through `apiClient`
+// Calls to the model catalogue, the model settings and the system prompts.
 import { apiClient, dataOf } from "../http/request"
 import type { ModelDefaults, ModelProvider, ModelsResponse, PiCatalog, PromptMeta, ReasoningLevels } from "@/lib/domain/types"
 

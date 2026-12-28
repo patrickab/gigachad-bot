@@ -36,12 +36,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RUNNING_FALLBACK_MS`](#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:13` |
-| [`useFactoryNotices`](#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:31-72` |
+| [`RUNNING_FALLBACK_MS`](#interface-RUNNING_FALLBACK_MS) | constant | ×4 | ×4 | The slow repeat of views of running work: a killed runner writes nothing, so no notice tells that its work stopped. | `src/frontend/hooks/useFactoryNotices.ts:10` |
+| [`useFactoryNotices`](#interface-useFactoryNotices) | function | ×3 | ×3 | Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each… | `src/frontend/hooks/useFactoryNotices.ts:28-69` |
 
 <a id="interface-RUNNING_FALLBACK_MS"></a>
 
-**`RUNNING_FALLBACK_MS`** · `src/frontend/hooks/useFactoryNotices.ts:13` · constant · ×4 files · ×4 uses
+**`RUNNING_FALLBACK_MS`** · `src/frontend/hooks/useFactoryNotices.ts:10` · constant · ×4 files · ×4 uses
 
 ```ts
 export const RUNNING_FALLBACK_MS
@@ -51,7 +51,7 @@ The slow repeat of views of running work: a killed runner writes nothing, so no 
 
 <a id="interface-useFactoryNotices"></a>
 
-**`useFactoryNotices`** · `src/frontend/hooks/useFactoryNotices.ts:31-72` · function · ×3 files · ×3 uses
+**`useFactoryNotices`** · `src/frontend/hooks/useFactoryNotices.ts:28-69` · function · ×3 files · ×3 uses
 
 ```ts
 export function useFactoryNotices(
@@ -61,8 +61,8 @@ export function useFactoryNotices(
 ```
 
 Run `read` once when the reader becomes visible (page visible, app tab or view in front, `isShown`), then after each notice of
-its topics, never twice at the same time.
+its topics or reopened connection, never twice at the same time.
 
-- `read` must return its promise: the next run waits for it
-- Other topics cause one run, an equal list in a new array or another `fallbackMs` none
-- The latest `read` is always called, so it may be an inline closure
+- `read` must return its promise, which the next run waits for, and handle its own failure
+- Changed topics cause one run
+- `read` may be an inline closure: the latest one is called

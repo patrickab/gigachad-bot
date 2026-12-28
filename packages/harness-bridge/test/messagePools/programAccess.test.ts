@@ -1,5 +1,4 @@
-// What the owner's program does in its own pools (`post`, `openQuestions`, `pendingPosts`, `textOf`), on pools that no
-// tool server serves.
+// What the owner's program does in its own pools, which no tool server serves.
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { randomUUID } from "node:crypto";
@@ -45,7 +44,7 @@ const owner: PoolOwner = {
   },
 };
 
-const openPools = () => openMessagePools({ owner, engine: new FakeEngine([]), statePath });
+const openPools = () => openMessagePools({ owner, engine: new FakeEngine([]), statePath, toolName: "crew_messages" });
 
 beforeEach(async () => {
   directory = await mkdtemp(join(tmpdir(), "pool-program-"));
@@ -76,7 +75,6 @@ function answerTo(asked: PoolMessage, id?: MessageId): NewPoolMessage {
   return { kind: "answer", id, question: asked.id, pool: "crew", from: LEAD, to: BUILDER, text: "this" };
 }
 
-/** Bounded by the time limit of the test. */
 async function pendingOnceAny(post: PostAddress): Promise<PoolMessage[]> {
   while (!(await pools.pendingPosts()).includes(post)) await Bun.sleep(1);
   return pools.pending(post);
@@ -168,24 +166,20 @@ test("a question to an ended recipient comes back and is closed", async () => {
   expect(reactions.map(({ id }) => id)).toEqual([asked.id, returned!.id]);
 });
 
-test("textOf names the pools' tool and needs it to be made", async () => {
+test("textOf names the pools' tool", async () => {
   const asked = await pools.post(question());
-  await expect(pools.textOf(asked)).rejects.toMatchObject({ code: "invalid_input" });
-
-  const tool = pools.tool({ name: "crew_messages" });
 
   const { text, summary } = await pools.textOf(asked);
   expect(text).toContain(`crew_messages({action: "reply", messageId: "${asked.id}"`);
   expect(summary).not.toContain("\n");
-  expect(tool).toMatchObject(poolToolListing("crew_messages"));
+  expect(pools.tool).toMatchObject(poolToolListing("crew_messages"));
 });
 
 test("the tool called directly answers what the program posted", async () => {
-  const tool = pools.tool({ name: "crew_messages" });
   const asked = await pools.post({ ...question({ to: BUILDER }), from: LEAD });
 
   const context = { session: HELPER, signal: new AbortController().signal } as ToolContext;
-  const result = await tool.call({ action: "reply", messageId: asked.id, message: "this" }, context);
+  const result = await pools.tool.call({ action: "reply", messageId: asked.id, message: "this" }, context);
 
   expect(result.isError).toBeUndefined();
   expect(await pools.pending(LEAD)).toMatchObject([{ kind: "answer", question: asked.id }]);

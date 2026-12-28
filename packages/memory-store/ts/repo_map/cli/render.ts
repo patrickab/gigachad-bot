@@ -1,16 +1,6 @@
 /**
- * `repo-map render <name or path> [--out <dir>]`: writes the map of one repository as markdown (renderMap of the
- *   contract repo-map-render) and prints every written and every removed file.
- *
- * - The argument selects the repository by the viewer's rule (ts/cli/repository.ts): a known name renders its recorded
- *   checkout with that store, a directory renders the repository it lies in
- * - --out is resolved against the current directory; without it the repository's `.docs`
- * - stdout is written once the render is done, one line per file: `written <path>` or `removed <path>`, relative to
- *   the output directory
- * - stderr gets `<n> files parsed with errors:` when the render's parseErrorFileCount is not 0, then one line
- *   `  <path>` per file (the render's sorted parseErrorFiles); stdout never does
- * - Usage errors exit 2 and render nothing; a failure rejects and ts/cli.ts reports it (exit 1)
- * - Loaded only by ts/cli.ts through dynamic import(); loads no viewer module
+ * `repo-map render`: writes one repository's map as markdown into `--out`, else its `.docs`, and prints every written
+ * and removed file. Files parsed with errors are listed on stderr; a usage error exits 2.
  */
 import { resolve } from "node:path";
 import { renderMap } from "../render/render.ts";
@@ -26,7 +16,7 @@ interface RenderCommandOptions {
   outDir: string | null;
 }
 
-/** The options `args` give, or null for a usage error. */
+/** Null for a usage error. */
 function parseArguments(args: readonly string[]): RenderCommandOptions | null {
   const positionals: string[] = [];
   let outDir: string | null = null;

@@ -2,7 +2,7 @@
 
 Builds the answer to "show me this plan": where it stands, its waves, tasks and what each specification cost.
 
-A plan is a set of waves that lands on the target branch together. This computes its current state from the waves' own logs, and shares the wording of the stage and the specification rules with the plan report and the brainstorm answer so they agree.
+A plan is a set of waves that lands on the target branch together. This computes its current state from the waves' own logs, and shares the stage fields and the specification rules with the plan report and the brainstorm answer so they agree.
 
 Consumes:
 - The plan's recorded state and its brainstorm specifications
@@ -10,11 +10,11 @@ Consumes:
 - The waves' folded logs and a fresh look at each wave, final ones too; a wave's kept run record, once it has one, is used for its cost instead of the look's runs
 - The registered repositories, whose brainstorms are searched for a plan without a store
 - The goals around a wave as `plan/graph.ts` reads them, and the wave's direct upstreams as `wave/wave-links.ts` names them
+- The one-line wording of a plan's stage from the published detail-text module
 
 Provides:
 - The answer of `plans.get`
 - The plan as one markdown document, for `plans.get` with `full` and the architect's brief
-- One wording of a plan's stage (open, landed, landing failed) for the answer, the report and the run's report file
 - One wording of a plan's standing for the cards of `plans.get` and `waves.list`
 - A `not_found` error, also for `plans.report`: what an approved plan that has not started waits for, else the expected plan store form
 - The index of the waves around one wave for its orchestrator's brief: a line per goal or wave with its state and contract names, grouped by relation; null for a store of no plan or without a brainstorm
@@ -67,19 +67,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`planAnswer`](#interface-planAnswer) | function | ×2 | ×2 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:89-108` |
-| [`planMarkdown`](#interface-planMarkdown) | function | ×2 | ×2 | The plan as one markdown document: per specification what was asked, then where it stands. | `packages/agent-factory/src/views/plan-answer.ts:119-130` |
+| [`planAnswer`](#interface-planAnswer) | function | ×2 | ×2 | The plan's standing, its specifications with their state and every wave of the plan with its tasks, computed from the… | `packages/agent-factory/src/views/plan-answer.ts:82-101` |
+| [`planMarkdown`](#interface-planMarkdown) | function | ×2 | ×2 | The plan as one markdown document: per specification what was asked, then where it stands. | `packages/agent-factory/src/views/plan-answer.ts:112-123` |
 | [`planStageFields`](#interface-planStageFields) | function | ×2 | ×2 |  | `packages/agent-factory/src/views/plan-answer.ts:59-61` |
-| [`planStageText`](#interface-planStageText) | function | ×2 | ×3 | The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`. | `packages/agent-factory/src/views/plan-answer.ts:64-68` |
-| [`servedSpecifications`](#interface-servedSpecifications) | function | ×2 | ×2 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:71-74` |
-| [`specificationState`](#interface-specificationState) | function | ×2 | ×2 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:77-80` |
+| [`servedSpecifications`](#interface-servedSpecifications) | function | ×2 | ×2 | The ids of `served` that are specifications of the plan: an id removed from the brainstorm since serves none. | `packages/agent-factory/src/views/plan-answer.ts:64-67` |
+| [`specificationState`](#interface-specificationState) | function | ×2 | ×2 | A wave counts whole in every specification it serves, so their costs need not add up to the plan's total. | `packages/agent-factory/src/views/plan-answer.ts:70-73` |
 | [`standingText`](#interface-standingText) | function | ×2 | ×2 | A plan's state and its reason in one line, alike in the cards of `plans.get` and `waves.list`. | `packages/agent-factory/src/views/plan-answer.ts:23-25` |
 | [`planWaves`](#interface-planWaves) | function | ×1 | ×1 | The plan of the store `store` and its waves, oldest first; `not_found` when the store is no plan, saying what an… | `packages/agent-factory/src/views/plan-answer.ts:47-57` |
-| [`surroundingsText`](#interface-surroundingsText) | function | ×1 | ×1 | The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;… | `packages/agent-factory/src/views/plan-answer.ts:159-189` |
+| [`surroundingsText`](#interface-surroundingsText) | function | ×1 | ×1 | The waves of the plan of `fold` and those linked to it through the chain, a line each, grouped by their relation to it;… | `packages/agent-factory/src/views/plan-answer.ts:152-182` |
 
 <a id="interface-planAnswer"></a>
 
-**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:89-108` · function · ×2 files · ×2 uses
+**`planAnswer`** · `packages/agent-factory/src/views/plan-answer.ts:82-101` · function · ×2 files · ×2 uses
 
 ```ts
 export async function planAnswer(store: string): Promise<PlanAnswer>
@@ -89,7 +88,7 @@ The plan's standing, its specifications with their state and every wave of the p
 
 <a id="interface-planMarkdown"></a>
 
-**`planMarkdown`** · `packages/agent-factory/src/views/plan-answer.ts:119-130` · function · ×2 files · ×2 uses
+**`planMarkdown`** · `packages/agent-factory/src/views/plan-answer.ts:112-123` · function · ×2 files · ×2 uses
 
 ```ts
 export function planMarkdown(state: PlanAnswer): string
@@ -105,19 +104,9 @@ The plan as one markdown document: per specification what was asked, then where 
 export function planStageFields({ stage, landed, landingFailure, minorsWaves }: PlanState): PlanStageFields
 ```
 
-<a id="interface-planStageText"></a>
-
-**`planStageText`** · `packages/agent-factory/src/views/plan-answer.ts:64-68` · function · ×2 files · ×3 uses
-
-```ts
-export function planStageText({ stage, landed, landingFailure }: PlanStageFields): string
-```
-
-The plan's stage in one line, alike in `plans.get`, `plans.report` and `run/report.md`.
-
 <a id="interface-servedSpecifications"></a>
 
-**`servedSpecifications`** · `packages/agent-factory/src/views/plan-answer.ts:71-74` · function · ×2 files · ×2 uses
+**`servedSpecifications`** · `packages/agent-factory/src/views/plan-answer.ts:64-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function servedSpecifications(served: string[] | undefined, specifications: readonly { id: string }[]): string[]
@@ -127,7 +116,7 @@ The ids of `served` that are specifications of the plan: an id removed from the 
 
 <a id="interface-specificationState"></a>
 
-**`specificationState`** · `packages/agent-factory/src/views/plan-answer.ts:77-80` · function · ×2 files · ×2 uses
+**`specificationState`** · `packages/agent-factory/src/views/plan-answer.ts:70-73` · function · ×2 files · ×2 uses
 
 ```ts
 export function specificationState(specification: PlanSpecification, waves: readonly { tag: string; cost: number | null; specifications: string[] }[]): SpecificationState
@@ -157,7 +146,7 @@ The plan of the store `store` and its waves, oldest first; `not_found` when the 
 
 <a id="interface-surroundingsText"></a>
 
-**`surroundingsText`** · `packages/agent-factory/src/views/plan-answer.ts:159-189` · function · ×1 files · ×1 uses
+**`surroundingsText`** · `packages/agent-factory/src/views/plan-answer.ts:152-182` · function · ×1 files · ×1 uses
 
 ```ts
 export async function surroundingsText(fold: WaveFold & { plan: string }): Promise<string | null>

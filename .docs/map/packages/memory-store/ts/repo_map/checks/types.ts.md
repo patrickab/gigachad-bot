@@ -38,26 +38,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CheckOutcome`](#interface-CheckOutcome) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/checks/types.ts:104-111` |
-| [`CheckPlan`](#interface-CheckPlan) | interface | ×3 | ×7 | What a check would do, for a dry run. | `packages/memory-store/ts/repo_map/checks/types.ts:129-134` |
-| [`ERROR_KINDS`](#interface-ERROR_KINDS) | constant | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:30` |
-| [`PageKind`](#interface-PageKind) | type | ×3 | ×15 |  | `packages/memory-store/ts/repo_map/checks/types.ts:12` |
-| [`SourceLine`](#interface-SourceLine) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:24-28` |
-| [`WrongDocumentation`](#interface-WrongDocumentation) | interface | ×3 | ×8 | A wrong docstring, comment or README line a scout met; listed, never changed. | `packages/memory-store/ts/repo_map/checks/types.ts:44-50` |
-| [`CheckGroupOutcome`](#interface-CheckGroupOutcome) | interface | ×2 | ×9 | What one job, or one collected scout of an earlier run, settled. | `packages/memory-store/ts/repo_map/checks/types.ts:90-102` |
-| [`CheckPassOptions`](#interface-CheckPassOptions) | interface | ×2 | ×7 |  | `packages/memory-store/ts/repo_map/checks/types.ts:113-126` |
-| [`Correction`](#interface-Correction) | interface | ×2 | ×3 | One wrong claim of a page and what replaced it. | `packages/memory-store/ts/repo_map/checks/types.ts:34-41` |
-| [`PageState`](#interface-PageState) | interface | ×2 | ×13 | A page as it stood at one moment: its text and the source it describes. | `packages/memory-store/ts/repo_map/checks/types.ts:15-22` |
-| [`PageVerdict`](#interface-PageVerdict) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/checks/types.ts:67-74` |
-| [`StartedCheck`](#interface-StartedCheck) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/checks/types.ts:52-58` |
-| [`UncheckedPage`](#interface-UncheckedPage) | interface | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/checks/types.ts:83-87` |
-| [`Verdicts`](#interface-Verdicts) | interface | ×2 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:76-81` |
-| [`ErrorKind`](#interface-ErrorKind) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:31` |
-| [`SettledCheck`](#interface-SettledCheck) | interface | ×1 | ×5 |  | `packages/memory-store/ts/repo_map/checks/types.ts:60-65` |
+| [`CheckOutcome`](#interface-CheckOutcome) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/checks/types.ts:99-106` |
+| [`CheckPlan`](#interface-CheckPlan) | interface | ×3 | ×7 | What a check would do. | `packages/memory-store/ts/repo_map/checks/types.ts:124-129` |
+| [`ERROR_KINDS`](#interface-ERROR_KINDS) | constant | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:26` |
+| [`PageKind`](#interface-PageKind) | type | ×3 | ×15 |  | `packages/memory-store/ts/repo_map/checks/types.ts:8` |
+| [`SourceLine`](#interface-SourceLine) | interface | ×3 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:20-24` |
+| [`WrongDocumentation`](#interface-WrongDocumentation) | interface | ×3 | ×8 | A wrong docstring, comment or README line a scout met; listed, never changed. | `packages/memory-store/ts/repo_map/checks/types.ts:40-46` |
+| [`CheckGroupOutcome`](#interface-CheckGroupOutcome) | interface | ×2 | ×9 | The result of one job, or of one collected scout of an earlier run. | `packages/memory-store/ts/repo_map/checks/types.ts:85-97` |
+| [`CheckPassOptions`](#interface-CheckPassOptions) | interface | ×2 | ×7 |  | `packages/memory-store/ts/repo_map/checks/types.ts:108-121` |
+| [`Correction`](#interface-Correction) | interface | ×2 | ×3 | One wrong claim of a page and what replaced it. | `packages/memory-store/ts/repo_map/checks/types.ts:30-37` |
+| [`PageState`](#interface-PageState) | interface | ×2 | ×13 | A page's text and the source it describes, as of one moment. | `packages/memory-store/ts/repo_map/checks/types.ts:11-18` |
+| [`PageVerdict`](#interface-PageVerdict) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/checks/types.ts:63-69` |
+| [`StartedCheck`](#interface-StartedCheck) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/checks/types.ts:48-54` |
+| [`UncheckedPage`](#interface-UncheckedPage) | interface | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/checks/types.ts:78-82` |
+| [`Verdicts`](#interface-Verdicts) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:71-76` |
+| [`ErrorKind`](#interface-ErrorKind) | type | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:27` |
+| [`SettledCheck`](#interface-SettledCheck) | interface | ×1 | ×5 |  | `packages/memory-store/ts/repo_map/checks/types.ts:56-61` |
 
 <a id="interface-CheckOutcome"></a>
 
-**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:104-111` · interface · ×3 files · ×5 uses
+**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:99-106` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface CheckOutcome
@@ -65,17 +65,17 @@ export interface CheckOutcome
 
 <a id="interface-CheckPlan"></a>
 
-**`CheckPlan`** · `packages/memory-store/ts/repo_map/checks/types.ts:129-134` · interface · ×3 files · ×7 uses
+**`CheckPlan`** · `packages/memory-store/ts/repo_map/checks/types.ts:124-129` · interface · ×3 files · ×7 uses
 
 ```ts
 export interface CheckPlan
 ```
 
-What a check would do, for a dry run.
+What a check would do.
 
 <a id="interface-ERROR_KINDS"></a>
 
-**`ERROR_KINDS`** · `packages/memory-store/ts/repo_map/checks/types.ts:30` · constant · ×3 files · ×3 uses
+**`ERROR_KINDS`** · `packages/memory-store/ts/repo_map/checks/types.ts:26` · constant · ×3 files · ×3 uses
 
 ```ts
 export const ERROR_KINDS
@@ -83,7 +83,7 @@ export const ERROR_KINDS
 
 <a id="interface-PageKind"></a>
 
-**`PageKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:12` · type · ×3 files · ×15 uses
+**`PageKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:8` · type · ×3 files · ×15 uses
 
 ```ts
 export type PageKind
@@ -91,7 +91,7 @@ export type PageKind
 
 <a id="interface-SourceLine"></a>
 
-**`SourceLine`** · `packages/memory-store/ts/repo_map/checks/types.ts:24-28` · interface · ×3 files · ×3 uses
+**`SourceLine`** · `packages/memory-store/ts/repo_map/checks/types.ts:20-24` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface SourceLine
@@ -99,7 +99,7 @@ export interface SourceLine
 
 <a id="interface-WrongDocumentation"></a>
 
-**`WrongDocumentation`** · `packages/memory-store/ts/repo_map/checks/types.ts:44-50` · interface · ×3 files · ×8 uses
+**`WrongDocumentation`** · `packages/memory-store/ts/repo_map/checks/types.ts:40-46` · interface · ×3 files · ×8 uses
 
 ```ts
 export interface WrongDocumentation
@@ -109,17 +109,17 @@ A wrong docstring, comment or README line a scout met; listed, never changed.
 
 <a id="interface-CheckGroupOutcome"></a>
 
-**`CheckGroupOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:90-102` · interface · ×2 files · ×9 uses
+**`CheckGroupOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:85-97` · interface · ×2 files · ×9 uses
 
 ```ts
 export interface CheckGroupOutcome
 ```
 
-What one job, or one collected scout of an earlier run, settled.
+The result of one job, or of one collected scout of an earlier run.
 
 <a id="interface-CheckPassOptions"></a>
 
-**`CheckPassOptions`** · `packages/memory-store/ts/repo_map/checks/types.ts:113-126` · interface · ×2 files · ×7 uses
+**`CheckPassOptions`** · `packages/memory-store/ts/repo_map/checks/types.ts:108-121` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface CheckPassOptions
@@ -127,7 +127,7 @@ export interface CheckPassOptions
 
 <a id="interface-Correction"></a>
 
-**`Correction`** · `packages/memory-store/ts/repo_map/checks/types.ts:34-41` · interface · ×2 files · ×3 uses
+**`Correction`** · `packages/memory-store/ts/repo_map/checks/types.ts:30-37` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface Correction
@@ -137,17 +137,17 @@ One wrong claim of a page and what replaced it.
 
 <a id="interface-PageState"></a>
 
-**`PageState`** · `packages/memory-store/ts/repo_map/checks/types.ts:15-22` · interface · ×2 files · ×13 uses
+**`PageState`** · `packages/memory-store/ts/repo_map/checks/types.ts:11-18` · interface · ×2 files · ×13 uses
 
 ```ts
 export interface PageState
 ```
 
-A page as it stood at one moment: its text and the source it describes.
+A page's text and the source it describes, as of one moment.
 
 <a id="interface-PageVerdict"></a>
 
-**`PageVerdict`** · `packages/memory-store/ts/repo_map/checks/types.ts:67-74` · interface · ×2 files · ×4 uses
+**`PageVerdict`** · `packages/memory-store/ts/repo_map/checks/types.ts:63-69` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface PageVerdict
@@ -155,7 +155,7 @@ export interface PageVerdict
 
 <a id="interface-StartedCheck"></a>
 
-**`StartedCheck`** · `packages/memory-store/ts/repo_map/checks/types.ts:52-58` · interface · ×2 files · ×4 uses
+**`StartedCheck`** · `packages/memory-store/ts/repo_map/checks/types.ts:48-54` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface StartedCheck
@@ -163,7 +163,7 @@ export interface StartedCheck
 
 <a id="interface-UncheckedPage"></a>
 
-**`UncheckedPage`** · `packages/memory-store/ts/repo_map/checks/types.ts:83-87` · interface · ×2 files · ×6 uses
+**`UncheckedPage`** · `packages/memory-store/ts/repo_map/checks/types.ts:78-82` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface UncheckedPage
@@ -171,7 +171,7 @@ export interface UncheckedPage
 
 <a id="interface-Verdicts"></a>
 
-**`Verdicts`** · `packages/memory-store/ts/repo_map/checks/types.ts:76-81` · interface · ×2 files · ×3 uses
+**`Verdicts`** · `packages/memory-store/ts/repo_map/checks/types.ts:71-76` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Verdicts
@@ -179,7 +179,7 @@ export interface Verdicts
 
 <a id="interface-ErrorKind"></a>
 
-**`ErrorKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:31` · type · ×1 files · ×1 uses
+**`ErrorKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:27` · type · ×1 files · ×1 uses
 
 ```ts
 export type ErrorKind
@@ -187,7 +187,7 @@ export type ErrorKind
 
 <a id="interface-SettledCheck"></a>
 
-**`SettledCheck`** · `packages/memory-store/ts/repo_map/checks/types.ts:60-65` · interface · ×1 files · ×5 uses
+**`SettledCheck`** · `packages/memory-store/ts/repo_map/checks/types.ts:56-61` · interface · ×1 files · ×5 uses
 
 ```ts
 export interface SettledCheck

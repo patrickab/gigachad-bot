@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/pi/service/modelRequests.ts`
 
-Operation group of `modelRequests` (capability `modelRequests`): a page of the requests of the session's conversation…
+Pages through the model requests of a session's current conversation, also of turns that ran before this service.
 
 ## Directory
 
@@ -20,8 +20,8 @@ Operation group of `modelRequests` (capability `modelRequests`): a page of the r
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelRequests.ts:19` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/modelRequests.ts:16` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/modelRequests.ts:19` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/modelRequests.ts:16` · unknown · ×1 files · ×1 uses

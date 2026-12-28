@@ -34,7 +34,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RowFigures`](#interface-RowFigures) | function | ×3 | ×3 | Both cells stand in every row, also empty, so the figures of all rows align. | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
+| [`RowFigures`](#interface-RowFigures) | function | ×3 | ×3 | Both cells stand in every row, also empty, so the figures of all rows align | `src/frontend/features/conversation/tools/RowFigures.tsx:13-26` |
 
 <a id="interface-RowFigures"></a>
 
@@ -44,4 +44,4 @@ Facts:
 export function RowFigures({ run }: { run: ToolRun | undefined })
 ```
 
-Both cells stand in every row, also empty, so the figures of all rows align.
+Both cells stand in every row, also empty, so the figures of all rows align

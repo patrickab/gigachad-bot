@@ -9,11 +9,12 @@ from starlette.websockets import WebSocketDisconnect
 from backend import websocket_origin
 from backend.routes.canvases import router
 from backend.routes.deps import get_user_scope
-from backend.sync import ChangeBroker
+from backend.sync import CHANNEL, ChangeBroker
 from backend.websocket_origin import POLICY_VIOLATION, KnownHostMiddleware
 from lib.content.canvas_store import CanvasMutation, CanvasMutationStore
 from lib.storage.changes import UserScope
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
+from tests.support.listeners import wait_until_listening
 from tests.support.routes import route_client
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
@@ -86,7 +87,7 @@ def test_a_subscription_below_the_kept_log_is_told_to_resync(postgres_pool):
 
 
 def test_subscriptions_get_every_batch_once_and_a_refused_canvas_leaves_the_others_running(
-    postgres_pool, database_url, monkeypatch
+    postgres_pool, monkeypatch
 ):
     alice = UserScope(postgres_pool, create_user(postgres_pool, "alice@example.test"))
     bob = UserScope(postgres_pool, create_user(postgres_pool, "bob@example.test"))
@@ -99,8 +100,9 @@ def test_subscriptions_get_every_batch_once_and_a_refused_canvas_leaves_the_othe
     monkeypatch.setattr("backend.routes.canvases.get_change_broker", lambda: broker)
     client = route_client(router, overrides={get_user_scope: alice})
     with client:
-        client.portal.call(broker.start, database_url)
+        client.portal.call(broker.start, postgres_pool)
         try:
+            client.portal.call(wait_until_listening, postgres_pool, CHANNEL)
             with client.websocket_connect("/api/canvases/ws", headers={"origin": "http://localhost:2999"}) as socket:
                 socket.send_json(_subscribe(1, "notes/board.canvas", 1))
                 assert socket.receive_json() == {"type": "subscribed", "id": 1}

@@ -60,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:55-62` |
+| [`decouplingPass`](#interface-decouplingPass) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:44-51` |
 
 <a id="interface-decouplingPass"></a>
 
-**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:55-62` · constant · ×1 files · ×1 uses
+**`decouplingPass`** · `packages/memory-store/ts/repo_map/explore/decoupling-pass.ts:44-51` · constant · ×1 files · ×1 uses
 
 ```ts
 export const decouplingPass: ExploringPass<DecouplingPlan, DecouplingOutcome>

@@ -5,7 +5,7 @@ import { beforeEach, expect, it, vi } from "vitest"
 import type { RoutableNode } from "@/components/diagram/nestedNodes"
 import { useConnectionRoutes, type DiagramConnection } from "@/components/diagram/useConnectionRoutes"
 import type { Point, RouteCard, RouteInput, Routes } from "@/lib/domain/edgeRouting"
-import type { RoutingRequest } from "@/lib/domain/edgeRoutingWorker"
+import type { RoutingRequest } from "@/lib/domain/libavoidRouting"
 
 interface PendingRouting { input: RouteInput, answer: (routes?: Routes) => Promise<void> }
 

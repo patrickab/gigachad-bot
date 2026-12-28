@@ -1,16 +1,10 @@
-// Conformance suite: `checkpoints`, `rewind` and `fork` on sessions whose turns write files to the workspace.
-// One session runs three file-writing turns; its tests run in order, as the rewind test changes it last. Fork runs on a
-// session of its own, since a fork may share its source's workspace. Rewind and fork are checked in the transcript
-// too, by the turns its items belong to. Each test returns early when the subject's harness does not declare its capability:
-// the capability suite covers that side. The file restore is asserted only with `fileRestore`; a harness declaring
-// `checkpoints` without it is checked to reject a file-restoring rewind and to rewind with `restoreFiles: false`.
+// Conformance suite of `checkpoints`, `rewind` and `fork`, in the workspace's files and the transcript.
 import { beforeAll, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { readFile } from "node:fs/promises";
 import { join } from "node:path";
 
 import {
-  type AgentDefinition,
   type Capability,
   type CheckpointId,
   type Engine,
@@ -21,6 +15,7 @@ import {
 
 import {
   conversationOnlyUnlessFileRestore,
+  createSubjectSession,
   rejectionOf,
   turnsOfTranscript,
   useEngine,
@@ -29,7 +24,6 @@ import {
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const UNKNOWN_CHECKPOINT = "unknown-checkpoint" as CheckpointId;
 const UNKNOWN_SESSION = "unknown-session" as SessionId;
 
@@ -47,13 +41,7 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
     let session: SessionSummary;
     let turns: TurnId[];
 
-    const newSession = async () =>
-      engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+    const newSession = () => createSubjectSession(engine(), subject);
 
     const runTurn = async (sessionId: SessionId, text: string) => {
       const turn = await engine().send(sessionId, { message: [{ type: "text", text }] });
@@ -70,6 +58,7 @@ export function registerCheckpointSuite(subject: ConformanceSubject): void {
       ];
     }, TURN_TIMEOUT_MS);
 
+    // The tests share `session` and run in order: the rewind changes it, so it comes after the reads.
     test("file-writing turns yield one checkpoint each, oldest first", async () => {
       if (!hasCapability("checkpoints")) return;
       const checkpoints = await engine().checkpoints(session.id);

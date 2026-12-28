@@ -1,6 +1,6 @@
 # `src/frontend/features/conversation/answerPassage.ts`
 
-The selected passage of an answer in a conversation, for `Passages`.
+The selected passage of an answer in a conversation.
 
 ## Directory
 
@@ -20,7 +20,7 @@ The selected passage of an answer in a conversation, for `Passages`.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`REPLY`](#interface-REPLY) | constant | ×2 | ×2 | Every answer of a conversation is one document: the agent wrote them and finds the quote. | `src/frontend/features/conversation/answerPassage.ts:7` |
+| [`REPLY`](#interface-REPLY) | constant | ×2 | ×2 | Every answer is one document: the agent wrote them and finds the quote itself | `src/frontend/features/conversation/answerPassage.ts:7` |
 | [`readAnswerPassage`](#interface-readAnswerPassage) | function | ×2 | ×2 | `range`, the current selection, when it lies in one answer. | `src/frontend/features/conversation/answerPassage.ts:10-14` |
 
 <a id="interface-REPLY"></a>
@@ -31,7 +31,7 @@ The selected passage of an answer in a conversation, for `Passages`.
 export const REPLY
 ```
 
-Every answer of a conversation is one document: the agent wrote them and finds the quote.
+Every answer is one document: the agent wrote them and finds the quote itself
 
 <a id="interface-readAnswerPassage"></a>
 

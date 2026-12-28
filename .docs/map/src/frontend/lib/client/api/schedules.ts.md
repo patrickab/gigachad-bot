@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/api/schedules.ts`
 
-The user's scheduled tasks (`/api/scheduled-tasks`); typed by the backend's schema through `apiClient`.
+Calls to the user's scheduled tasks, which run an agent at set times.
 
 ## Directory
 

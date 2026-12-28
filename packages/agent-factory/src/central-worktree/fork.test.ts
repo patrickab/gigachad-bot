@@ -9,6 +9,7 @@ import { acquireSlot } from "../pool/pi-slots.ts";
 import { expectError, git } from "../base/base-test-kit.ts";
 import { makeRepo, setMachine, useCoreFixture } from "../task/core-test-kit.ts";
 import { saveDeadTaskWork } from "../task/prepare-branch.ts";
+import { FactoryError } from "../base/util.ts";
 import { branchExists, commitOnCentral, expectNothingLeft, FORK_BRANCH, forkOf, isCheckedOut, makeCentral } from "./central-test-kit.ts";
 import type { CentralBranch } from "./central.ts";
 import { cleanUpCentral, forkCentral, removeLeftover } from "./fork.ts";
@@ -43,6 +44,20 @@ describe("forkCentral", () => {
     const { worktree } = await forkCentral(goneOnWith);
 
     expect(git(worktree!, "rev-parse", "HEAD")).toBe(own);
+  });
+
+  test("a failed record step whose undo cannot delete the branch keeps the record's error and names the branch", async () => {
+    const repo = makeRepo();
+    const elsewhere = `${repo}-elsewhere`;
+
+    const forked = forkCentral(forkOf("chat", repo), async () => {
+      // git deletes no branch that a worktree has checked out.
+      git(repo, "worktree", "add", "--force", elsewhere, FORK_BRANCH);
+      throw new FactoryError("busy", "the disk is full");
+    });
+
+    await expect(forked).rejects.toMatchObject({ code: "busy", message: expect.stringMatching(new RegExp(`^the disk is full.*left over: .*${FORK_BRANCH}`)) });
+    expect(branchExists(repo)).toBe(true);
   });
 });
 

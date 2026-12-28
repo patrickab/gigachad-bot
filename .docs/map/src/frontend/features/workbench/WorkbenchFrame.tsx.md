@@ -41,72 +41,61 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`EditorNote`](#interface-EditorNote) | function | ×2 | ×8 | A quiet centered note in Neovim's page ("Loading…", load errors, "Neovim is not enabled."). | `src/frontend/features/workbench/WorkbenchFrame.tsx:117-119` |
-| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the… | `src/frontend/features/workbench/WorkbenchFrame.tsx:27-103` |
-| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page of the split: `layout.width` wide and `layout.height` tall below the top bar, centered in its pane. Neovim's and… | `src/frontend/features/workbench/WorkbenchFrame.tsx:106-114` |
-| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×1 | ×2 | A notice in the top bar's status, e.g. why something beside the editor did not work. | `src/frontend/features/workbench/WorkbenchFrame.tsx:122-124` |
+| [`EditorNote`](#interface-EditorNote) | function | ×2 | ×8 | A quiet centered note in Neovim's page. | `src/frontend/features/workbench/WorkbenchFrame.tsx:105-107` |
+| [`WorkbenchFrame`](#interface-WorkbenchFrame) | function | ×2 | ×2 | Neovim's page and the rendered pane side by side or alone, the chat drawer on the right. A hidden pane stays mounted. A… | `src/frontend/features/workbench/WorkbenchFrame.tsx:17-91` |
+| [`PanePage`](#interface-PanePage) | function | ×1 | ×2 | A page of the split, sized by `layout` and centered in its pane. | `src/frontend/features/workbench/WorkbenchFrame.tsx:94-102` |
+| [`WorkbenchNotice`](#interface-WorkbenchNotice) | function | ×1 | ×2 |  | `src/frontend/features/workbench/WorkbenchFrame.tsx:109-111` |
 
 <a id="interface-EditorNote"></a>
 
-**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:117-119` · function · ×2 files · ×8 uses
+**`EditorNote`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:105-107` · function · ×2 files · ×8 uses
 
 ```tsx
 export function EditorNote({ children }: { children: ReactNode })
 ```
 
-A quiet centered note in Neovim's page ("Loading…", load errors, "Neovim is not enabled.").
+A quiet centered note in Neovim's page.
 
 <a id="interface-WorkbenchFrame"></a>
 
-**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:27-103` · function · ×2 files · ×2 uses
+**`WorkbenchFrame`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:17-91` · function · ×2 files · ×2 uses
 
 ```tsx
 export function WorkbenchFrame({ view: workbenchView, onViewChange, editor, renderPane, chat, status, center, raised = false, snap }: {
-  /** The chosen view, `render` whatever it is without an editor. */
+  /** Ignored without an editor, which shows `render`. */
   view: WorkbenchView
   onViewChange: (view: WorkbenchView) => void
   /** Neovim's page content. Null: no editor pane, no view switch, the pane takes the width. */
   editor: ReactNode | null
-  /** The rendered pane, laid out against Neovim's page inside a box of the page's height (`top` and `bottom` are 0). */
+  /** Draws inside a box of Neovim's page height, so `top` and `bottom` are 0. */
   renderPane: (layout: PaneLayout) => ReactNode
-  /** The chat drawer, `<WorkbenchChat .../>`. */
   chat: ReactNode
-  /** After the view switch in the `workbenchStatus` top-bar slot. */
   status?: ReactNode
-  /** Controls in the `center` top-bar slot. */
   center?: ReactNode
-  /** Lift the status and center pills off the bar (`chip-raised`), like the notebook's controls. */
+  /** Lift the top-bar pills off the bar. */
   raised?: boolean
-  /** Where the document shows; without it the document stays in the tab. */
+  /** Without it the document cannot leave the tab. */
   snap?: WorkbenchSnap
 })
 ```
 
-The workbench layout: Neovim's page and the rendered pane share the width, top and bottom edge, the chat drawer on the right.
-
-- A single pane's page can be resized by dragging its edges (`PageResizeHandles`), split view keeps both at the default width
-- A hidden pane stays mounted, so Neovim keeps its session and the pane its state
-- The rendered pane scrolls inside its box, below the top bar, so both panes keep the same height. The box clips to the page's width with the pages' rounded corners, so a page cut at the box's edge keeps them
-- The view switch and `status` render into the top bar's `workbenchStatus` slot, `center` into its `center` slot, lifted off the bar with `raised`
-- The owner holds the view (`useWorkbenchView`), so it can bring a hidden pane back itself
-- With `snap` the document can leave the tab for a window or panel (`isFramed`): one pane without margins, the switch in the frame's bar, `status` and `center` in a row below it. The tab then shows `chat` alone
+Neovim's page and the rendered pane side by side or alone, the chat drawer on the right. A hidden pane stays mounted.
+A document that left the tab (`snap.isFramed`) shows one pane in its frame, the tab then shows `chat` alone.
 
 <a id="interface-PanePage"></a>
 
-**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:106-114` · function · ×1 files · ×2 uses
+**`PanePage`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:94-102` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PanePage({ layout, children }: { layout: PaneLayout; children: ReactNode })
 ```
 
-A page of the split: `layout.width` wide and `layout.height` tall below the top bar, centered in its pane. Neovim's and the notebook's, so both sides line up.
+A page of the split, sized by `layout` and centered in its pane.
 
 <a id="interface-WorkbenchNotice"></a>
 
-**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:122-124` · function · ×1 files · ×2 uses
+**`WorkbenchNotice`** · `src/frontend/features/workbench/WorkbenchFrame.tsx:109-111` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WorkbenchNotice({ children }: { children: ReactNode })
 ```
-
-A notice in the top bar's status, e.g. why something beside the editor did not work.

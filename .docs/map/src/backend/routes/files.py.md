@@ -40,14 +40,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload, then its library PDF copy, extraction and annotations unless still used. | `src/backend/routes/files.py:52-66` |
-| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:41-48` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:18` |
-| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:25-37` |
+| [`delete_single_file`](#interface-delete_single_file) | function | ×0 | ×0 | Delete an upload, and its library PDF, extraction and annotations unless something else uses them. | `src/backend/routes/files.py:49-63` |
+| [`parse_attachments`](#interface-parse_attachments) | function | ×0 | ×0 |  | `src/backend/routes/files.py:38-45` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/files.py:15` |
+| [`upload_file`](#interface-upload_file) | function | ×0 | ×0 |  | `src/backend/routes/files.py:22-34` |
 
 <a id="interface-delete_single_file"></a>
 
-**`delete_single_file`** · `src/backend/routes/files.py:52-66` · function · ×0 files · ×0 uses
+**`delete_single_file`** · `src/backend/routes/files.py:49-63` · function · ×0 files · ×0 uses
 
 ```python
 def delete_single_file(
@@ -59,11 +59,11 @@ def delete_single_file(
 ) -> dict[str, str]
 ```
 
-Delete an upload, then its library PDF copy, extraction and annotations unless still used.
+Delete an upload, and its library PDF, extraction and annotations unless something else uses them.
 
 <a id="interface-parse_attachments"></a>
 
-**`parse_attachments`** · `src/backend/routes/files.py:41-48` · function · ×0 files · ×0 uses
+**`parse_attachments`** · `src/backend/routes/files.py:38-45` · function · ×0 files · ×0 uses
 
 ```python
 async def parse_attachments(
@@ -76,7 +76,7 @@ async def parse_attachments(
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/files.py:18` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/files.py:15` · constant · ×0 files · ×0 uses
 
 ```python
 router
@@ -84,7 +84,7 @@ router
 
 <a id="interface-upload_file"></a>
 
-**`upload_file`** · `src/backend/routes/files.py:25-37` · function · ×0 files · ×0 uses
+**`upload_file`** · `src/backend/routes/files.py:22-34` · function · ×0 files · ×0 uses
 
 ```python
 def upload_file(

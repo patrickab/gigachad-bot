@@ -34,93 +34,93 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`chartHeightFor`](#interface-chartHeightFor) | function | ×1 | ×1 | Per-row height: 0.6 aspect ratio clamped to 300-560px | `src/frontend/components/content/plotTheme.ts:50-52` |
-| [`readPlotTheme`](#interface-readPlotTheme) | function | ×1 | ×3 | The app theme from the document's CSS variables. | `src/frontend/components/content/plotTheme.ts:307-319` |
-| [`reportFigure`](#interface-reportFigure) | function | ×1 | ×1 | The figure in the colors it was written in, showing what the user sees of it. Plotly writes every change of the user… | `src/frontend/components/content/plotTheme.ts:425-433` |
-| [`subplotRowsFor`](#interface-subplotRowsFor) | function | ×1 | ×1 | Row count from `layout.grid.rows`, else the number of distinct vertical domains of y axes and 3D scenes, so stacked… | `src/frontend/components/content/plotTheme.ts:35-47` |
-| [`themedPlotLayout`](#interface-themedPlotLayout) | function | ×1 | ×1 | A layout, its colors already adapted, over themed defaults. Sizing, transparent backgrounds, axis and control colors… | `src/frontend/components/content/plotTheme.ts:328-371` |
-| [`withAppColors`](#interface-withAppColors) | function | ×1 | ×1 | A figure made for white paper in the colors of the app's theme. Color scales and color bars stay as written, for their… | `src/frontend/components/content/plotTheme.ts:274-289` |
-| [`withoutModelSizing`](#interface-withoutModelSizing) | function | ×1 | ×1 | The model's layout without its sizing: sizing comes from the measured host, never from the model. | `src/frontend/components/content/plotTheme.ts:55-57` |
-| [`DrawnFigure`](#interface-DrawnFigure) | interface | ×0 | ×0 | The figure as Plotly holds it now, with everything the user changed in it. | `src/frontend/components/content/plotTheme.ts:379` |
-| [`PlotTheme`](#interface-PlotTheme) | interface | ×0 | ×0 | App colors a plot is themed with, read from the CSS variables. | `src/frontend/components/content/plotTheme.ts:4-17` |
-| [`WrittenFigure`](#interface-WrittenFigure) | interface | ×0 | ×0 | What a script wrote of a figure. | `src/frontend/components/content/plotTheme.ts:268` |
+| [`PlotTheme`](#interface-PlotTheme) | interface | ×1 | ×1 |  | `src/frontend/components/content/plotTheme.ts:5-18` |
+| [`chartHeightFor`](#interface-chartHeightFor) | function | ×1 | ×1 |  | `src/frontend/components/content/plotTheme.ts:46-48` |
+| [`readPlotTheme`](#interface-readPlotTheme) | function | ×1 | ×1 |  | `src/frontend/components/content/plotTheme.ts:294-306` |
+| [`reportFigure`](#interface-reportFigure) | function | ×1 | ×1 | The figure on white in the colors it was written in, with every change the user made to the drawn one, such as zoom or… | `src/frontend/components/content/plotTheme.ts:409-417` |
+| [`subplotRowsFor`](#interface-subplotRowsFor) | function | ×1 | ×1 | How many rows of subplots a layout stacks. | `src/frontend/components/content/plotTheme.ts:32-44` |
+| [`themedPlotLayout`](#interface-themedPlotLayout) | function | ×1 | ×1 | A layout with adapted colors over the theme's defaults. It cannot override size, backgrounds, text, axis and control… | `src/frontend/components/content/plotTheme.ts:314-357` |
+| [`withAppColors`](#interface-withAppColors) | function | ×1 | ×1 | A figure made for white paper in the app's colors. Color scales stay as written, for they encode data, and so does what… | `src/frontend/components/content/plotTheme.ts:262-277` |
+| [`withoutModelSizing`](#interface-withoutModelSizing) | function | ×1 | ×1 |  | `src/frontend/components/content/plotTheme.ts:50-52` |
+| [`DrawnFigure`](#interface-DrawnFigure) | interface | ×0 | ×0 | The figure as Plotly holds it now, with everything the user changed in it. | `src/frontend/components/content/plotTheme.ts:364` |
+| [`WrittenFigure`](#interface-WrittenFigure) | interface | ×0 | ×0 | What a script wrote of a figure. | `src/frontend/components/content/plotTheme.ts:259` |
+
+<a id="interface-PlotTheme"></a>
+
+**`PlotTheme`** · `src/frontend/components/content/plotTheme.ts:5-18` · interface · ×1 files · ×1 uses
+
+```ts
+export interface PlotTheme
+```
 
 <a id="interface-chartHeightFor"></a>
 
-**`chartHeightFor`** · `src/frontend/components/content/plotTheme.ts:50-52` · function · ×1 files · ×1 uses
+**`chartHeightFor`** · `src/frontend/components/content/plotTheme.ts:46-48` · function · ×1 files · ×1 uses
 
 ```ts
 export function chartHeightFor(width: number, rows: number)
 ```
 
-Per-row height: 0.6 aspect ratio clamped to 300-560px
-
 <a id="interface-readPlotTheme"></a>
 
-**`readPlotTheme`** · `src/frontend/components/content/plotTheme.ts:307-319` · function · ×1 files · ×3 uses
+**`readPlotTheme`** · `src/frontend/components/content/plotTheme.ts:294-306` · function · ×1 files · ×1 uses
 
 ```ts
 export function readPlotTheme(isLight: boolean): PlotTheme
 ```
 
-The app theme from the document's CSS variables.
-
 <a id="interface-reportFigure"></a>
 
-**`reportFigure`** · `src/frontend/components/content/plotTheme.ts:425-433` · function · ×1 files · ×1 uses
+**`reportFigure`** · `src/frontend/components/content/plotTheme.ts:409-417` · function · ×1 files · ×1 uses
 
 ```ts
 export function reportFigure(figure: WrittenFigure, drawn: DrawnFigure, theme: PlotTheme, size: { width: number; height: number })
 ```
 
-The figure in the colors it was written in, showing what the user sees of it.
-Plotly writes every change of the user into its own copy (zoom, camera, legend, buttons, sliders, frames), so the export takes over
-all that differs from what it was given to draw, instead of a list of known changes.
+The figure on white in the colors it was written in, with every change the user made to the drawn one, such as zoom or camera.
+`theme` and `size` are those it was drawn with.
 
 <a id="interface-subplotRowsFor"></a>
 
-**`subplotRowsFor`** · `src/frontend/components/content/plotTheme.ts:35-47` · function · ×1 files · ×1 uses
+**`subplotRowsFor`** · `src/frontend/components/content/plotTheme.ts:32-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function subplotRowsFor(layout: PlotLayout | undefined)
 ```
 
-Row count from `layout.grid.rows`, else the number of distinct vertical domains of y axes and 3D scenes, so stacked subplots get proportional height.
+How many rows of subplots a layout stacks.
 
 <a id="interface-themedPlotLayout"></a>
 
-**`themedPlotLayout`** · `src/frontend/components/content/plotTheme.ts:328-371` · function · ×1 files · ×1 uses
+**`themedPlotLayout`** · `src/frontend/components/content/plotTheme.ts:314-357` · function · ×1 files · ×1 uses
 
 ```ts
 export function themedPlotLayout(modelLayout: PlotLayout, theme: PlotTheme, size: { width: number; height: number } | null): PlotLayout
 ```
 
-A layout, its colors already adapted, over themed defaults. Sizing, transparent backgrounds, axis and control colors are always themed.
+A layout with adapted colors over the theme's defaults. It cannot override size, backgrounds, text, axis and control colors.
 
 <a id="interface-withAppColors"></a>
 
-**`withAppColors`** · `src/frontend/components/content/plotTheme.ts:274-289` · function · ×1 files · ×1 uses
+**`withAppColors`** · `src/frontend/components/content/plotTheme.ts:262-277` · function · ×1 files · ×1 uses
 
 ```ts
 export function withAppColors({ data, layout, frames }: WrittenFigure, theme: PlotTheme): WrittenFigure
 ```
 
-A figure made for white paper in the colors of the app's theme.
-Color scales and color bars stay as written, for their colors encode data, and so does all that is drawn or written on them.
+A figure made for white paper in the app's colors. Color scales stay as written, for they encode data, and so does what stands on them.
 
 <a id="interface-withoutModelSizing"></a>
 
-**`withoutModelSizing`** · `src/frontend/components/content/plotTheme.ts:55-57` · function · ×1 files · ×1 uses
+**`withoutModelSizing`** · `src/frontend/components/content/plotTheme.ts:50-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function withoutModelSizing(layout: PlotLayout | undefined): PlotLayout
 ```
 
-The model's layout without its sizing: sizing comes from the measured host, never from the model.
-
 <a id="interface-DrawnFigure"></a>
 
-**`DrawnFigure`** · `src/frontend/components/content/plotTheme.ts:379` · interface · ×0 files · ×0 uses
+**`DrawnFigure`** · `src/frontend/components/content/plotTheme.ts:364` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DrawnFigure
@@ -128,19 +128,9 @@ export interface DrawnFigure
 
 The figure as Plotly holds it now, with everything the user changed in it.
 
-<a id="interface-PlotTheme"></a>
-
-**`PlotTheme`** · `src/frontend/components/content/plotTheme.ts:4-17` · interface · ×0 files · ×0 uses
-
-```ts
-export interface PlotTheme
-```
-
-App colors a plot is themed with, read from the CSS variables.
-
 <a id="interface-WrittenFigure"></a>
 
-**`WrittenFigure`** · `src/frontend/components/content/plotTheme.ts:268` · interface · ×0 files · ×0 uses
+**`WrittenFigure`** · `src/frontend/components/content/plotTheme.ts:259` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface WrittenFigure

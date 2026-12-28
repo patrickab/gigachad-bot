@@ -1,5 +1,3 @@
-"""Usage dashboard data: session files parsed into `usage_records`, summed per day, reported from the daily sums."""
-
 from __future__ import annotations
 
 import json

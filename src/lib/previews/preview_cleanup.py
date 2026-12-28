@@ -1,26 +1,10 @@
-"""Previews nobody uses end by themselves: a background sweep stops the idle live ones (`workspace_preview.stop_idle`)
-and drops those of ended workspaces, of tasks that no longer exist and the overaged ones of tasks and reviews.
+"""Background upkeep of the previews: ends the idle ones and drops those of workspaces, tasks and reviews that are over.
 
-- Live candidates are the full UUIDs among the `live-<id>` state keys that have a state directory or a
-  database (`database_keys`); test suites use other ids on the same server
-- Task candidates are the state directories named by a full UUID, review candidates the `review-<wave id>` ones
-- A task or review preview is overaged `PREVIEW_MAX_AGE_SECONDS` after its start, whether or not anyone looks at it:
-  a task's was left without Stop, a review's by a killed runner. Only a start writes directly into a state directory,
-  so its modification time is the start's, also when no state was written yet
-- Candidates are collected before the factory is asked: a workspace or task made in between is never taken for an ended one
-- Only the factory's workspaces (`lib.factory_client.factory_workspaces`) and `tasks.list` say what exists. A sweep whose
-  listing or answer fails raises before any drop, also of an overaged preview. So does one workspace of an unknown shape
-- `lib.previews.preview_runtime.stop_preview` ends a preview that has a state; what no state names (a database, a directory
-  without a readable `state.json`) is removed after it, under the same lock
-- The app slots of `lib.previews.app_slots` get their upkeep here too, more often: `APP_SLOTS_SECONDS`
-- Provides the background jobs `clean_up_forever()`, now and every `SWEEP_SECONDS`, and `maintain_app_slots_forever()`, in
-  every backend worker; two sweeps at once are harmless, as a workspace never reopens and drops take turns under the lock
+A sweep that cannot learn from the factory what still exists drops nothing. The app slots get their upkeep here too.
 """
 
 import asyncio
-import contextlib
 import logging
-import shutil
 import time
 from uuid import UUID
 
@@ -31,11 +15,10 @@ from lib.previews import app_slots
 from lib.previews.preview_runtime import (
     REVIEW_KEY_PREFIX,
     database_keys,
-    database_name,
-    drop_database,
     preview_directory,
     preview_lock,
     read_state_if_readable,
+    remove_remains,
     state_root,
     stop_preview,
 )
@@ -45,12 +28,13 @@ log = logging.getLogger(__name__)
 
 SWEEP_SECONDS = 600
 APP_SLOTS_SECONDS = 60
-# Far beyond a look at a task's preview, and beyond a review that waits out its rate limits: the factory sets it no limit.
+# Far beyond a look at a task's preview, and beyond a review that waits out its rate limits.
 PREVIEW_MAX_AGE_SECONDS = 12 * 60 * 60
 
 
 async def sweep() -> int:
     """Drop the previews nothing needs any more; the number dropped. One that fails is left for the next sweep."""
+    # Collected before the factory is asked: what is made in between is never taken for ended.
     workspace_ids = await asyncio.to_thread(_previewed_workspace_ids)
     task_ids = await asyncio.to_thread(_previewed_task_ids)
     review_keys = await asyncio.to_thread(_previewed_review_keys)
@@ -79,24 +63,21 @@ async def sweep() -> int:
 
 
 def _previewed_workspace_ids() -> set[str]:
-    """The workspaces that have a live preview's state directory or database."""
+    # Only full UUIDs: test suites use other ids on the same server.
     database_ids = {key.removeprefix(KEY_PREFIX) for key in database_keys(KEY_PREFIX)}
     return _directory_ids(KEY_PREFIX) | {workspace_id for workspace_id in database_ids if _is_full_uuid(workspace_id)}
 
 
 def _previewed_task_ids() -> set[str]:
-    """The tasks that have a preview's state directory, which is made before the database and removed after it."""
     return _directory_ids(prefix="")
 
 
 def _previewed_review_keys() -> set[str]:
-    """The state keys of the review previews that have a state directory."""
     return {f"{REVIEW_KEY_PREFIX}{wave_id}" for wave_id in _directory_ids(REVIEW_KEY_PREFIX)}
 
 
 def _is_overaged(key: str) -> bool:
-    """Whether the preview under state key *key* started more than `PREVIEW_MAX_AGE_SECONDS` ago."""
-    try:
+    try:  # only a start writes directly into the directory, so this is its time, also before a state was written
         started_at = preview_directory(key).stat().st_mtime
     except FileNotFoundError:  # stopped since it was listed
         return False
@@ -112,7 +93,7 @@ def _directory_ids(prefix: str) -> set[str]:
 
 
 def _is_full_uuid(text: str) -> bool:
-    """Whether *text* is a UUID as the factory writes it; `UUID` alone also reads it without dashes or in braces."""
+    """Whether *text* is a UUID as the factory writes it, with dashes and no braces."""
     try:
         return str(UUID(text)) == text
     except ValueError:
@@ -120,19 +101,15 @@ def _is_full_uuid(text: str) -> bool:
 
 
 def _drop_preview(key: str) -> None:
-    """Stop the preview under state key *key*, then remove its database and directory where no state named them."""
-    with contextlib.suppress(ValueError):  # an undecodable or unparsable state names no process to end: removed below
-        stop_preview(key)
+    """Stop the preview under state key *key* and remove also a database or directory that has no state."""
+    stop_preview(key)
     with preview_lock(key):
-        was_started_again = read_state_if_readable(key) is not None
-        if was_started_again:  # by a start that waited for the lock: only its state knows the processes to end
-            return
-        drop_database(database_name(key))
-        shutil.rmtree(preview_directory(key), ignore_errors=True)
+        was_started_again = read_state_if_readable(key) is not None  # by a start that waited for the lock
+        if not was_started_again:
+            remove_remains(key)
 
 
 async def _stop_idle_and_sweep() -> None:
-    """Stop the idle live previews, then sweep, also when stopping them failed."""
     try:
         if count := await asyncio.to_thread(stop_idle):
             log.info("Stopped %d idle live previews", count)

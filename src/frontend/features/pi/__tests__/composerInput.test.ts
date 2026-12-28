@@ -1,29 +1,21 @@
 // @vitest-environment node
-// Tests of how the Pi composer reads its draft: commands, shell runs and completions.
 import { describe, expect, it } from "vitest"
-import { commandNames, composerAction, draftOf, fileCompletions, piCompletions, withSkills } from "../composerInput"
+import { commandNames, composerAction, fileCompletions, piCompletions, withSkills } from "../composerInput"
 
 describe("composerAction", () => {
   it.each([
-    ["runs !cmd in the shell, in context", "!ls -la", [], { kind: "bash", command: "ls -la", excludeFromContext: false }],
-    ["keeps !!cmd output out of the model's context", "!! git status", [], { kind: "bash", command: "git status", excludeFromContext: true }],
-    ["never appends chips to a ! command", "!make test\n\nchip text", ["chip text"], { kind: "bash", command: "make test", excludeFromContext: false }],
-    ["does not read a chip starting with ! as a command", "!rm -rf", ["!rm -rf"], { kind: "prompt", text: "!rm -rf" }],
-    ["sends a bare ! as a prompt", "!", [], { kind: "prompt", text: "!" }],
-    ["compacts with /compact", "/compact", [], { kind: "compact" }],
-    ["steers /compact by the rest", "/compact keep the test plan", [], { kind: "compact", instructions: "keep the test plan" }],
-    ["leaves other slash commands to Pi", "/compactor", [], { kind: "prompt", text: "/compactor" }],
-    ["sends text with its chips as a prompt", "fix it\n\nchip", ["chip"], { kind: "prompt", text: "fix it\n\nchip" }],
-  ])("%s", (_name, draft, chips, action) => {
-    expect(composerAction(draft, chips)).toEqual(action)
-  })
-})
-
-describe("draftOf", () => {
-  it("strips the chips ChatInput appended", () => {
-    expect(draftOf("draft\n\none\n\ntwo", ["one", "two"])).toBe("draft")
-    expect(draftOf("one", ["one"])).toBe("")
-    expect(draftOf("draft", [])).toBe("draft")
+    ["runs !cmd in the shell, in context", "!ls -la", "!ls -la", { kind: "bash", command: "ls -la", excludeFromContext: false }],
+    ["keeps !!cmd output out of the model's context", "!! git status", "!! git status", { kind: "bash", command: "git status", excludeFromContext: true }],
+    ["never appends chips to a ! command", "!make test", "!make test\n\nchip text", { kind: "bash", command: "make test", excludeFromContext: false }],
+    ["does not read a chip starting with ! as a command", "", "!rm -rf", { kind: "prompt", text: "!rm -rf" }],
+    ["does not run a chip after a bare !", "!", "!\n\nrm -rf", { kind: "prompt", text: "!\n\nrm -rf" }],
+    ["sends a bare ! as a prompt", "!", "!", { kind: "prompt", text: "!" }],
+    ["compacts with /compact", "/compact", "/compact", { kind: "compact" }],
+    ["steers /compact by the rest", "/compact keep the test plan", "/compact keep the test plan", { kind: "compact", instructions: "keep the test plan" }],
+    ["leaves other slash commands to Pi", "/compactor", "/compactor", { kind: "prompt", text: "/compactor" }],
+    ["sends text with its chips as a prompt", "fix it", "fix it\n\nchip", { kind: "prompt", text: "fix it\n\nchip" }],
+  ])("%s", (_name, typed, message, action) => {
+    expect(composerAction(typed, message)).toEqual(action)
   })
 })
 

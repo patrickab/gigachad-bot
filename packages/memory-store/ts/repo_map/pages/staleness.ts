@@ -1,10 +1,4 @@
-/**
- * The single staleness rule of overviews: the baseline of a page and the reasons between two baselines. Pure, no I/O.
- *
- * - Consumes the shapes of ts/types.ts and `Baseline` of ts/pages/overviews.ts
- * - Provides `pageBaseline` to ts/pages/page.ts and `staleReasons` to it and to the version choice of ts/pages/overviews.ts
- * - Staleness is by content only: no commit is stored or compared, so history rewrites of the same content change nothing
- */
+/** Decides when a directory's overview is stale: by the content of the directory alone, never by commits. */
 import { createHash } from "node:crypto";
 import type { DirectoryPath, PageFile, StaleReason } from "../types.ts";
 import type { Baseline } from "./overviews.ts";
@@ -21,13 +15,12 @@ interface PartKinds {
 const FILE_KINDS: PartKinds = { added: "file_added", removed: "file_removed", changed: "header_changed" };
 const CHILD_KINDS: PartKinds = { added: "child_added", removed: "child_removed", changed: "child_overview_replaced" };
 
-/** The digest of a header or an overview text; null stays null. */
 function digest(text: string | null): string | null {
   if (text === null) return null;
   return createHash("sha256").update(text).digest("hex");
 }
 
-/** The baseline of a page: its own files with their headers, its children with the texts of the overviews chosen for the same tree. */
+/** The baseline of a directory: its own files, and its child directories with the texts of the overviews they show in the same tree. */
 export function pageBaseline(files: readonly PageFile[], childOverviewTexts: ReadonlyMap<DirectoryPath, string | null>): Baseline {
   const fileDigests = Object.fromEntries(files.map((file) => [file.path, digest(file.header)]));
   const childDigests = Object.fromEntries([...childOverviewTexts].map(([path, text]) => [path, digest(text)]));
@@ -56,7 +49,7 @@ function byPathThenKind(first: StaleReason, second: StaleReason): number {
   return first.kind < second.kind ? -1 : 1;
 }
 
-/** Why an overview written against `stored` is stale for a page whose baseline is `current`; empty = current. */
+/** Why an overview written against `stored` is stale for a directory that now is `current`, by path, then kind; empty = not stale. */
 export function staleReasons(stored: Baseline, current: Baseline): StaleReason[] {
   const reasons = [
     ...partDifferences(stored.files, current.files, FILE_KINDS),

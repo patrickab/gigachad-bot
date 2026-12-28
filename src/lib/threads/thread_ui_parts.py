@@ -1,23 +1,10 @@
-"""UI-only parts of agent threads: long tool output for people (contract gigachad-tool-server), never model context.
+"""Output of an agent thread that people see beside its transcript: tool output, plots, widgets and `!` runs.
 
-- genai-host posts each part (`backend.routes.tool_server`); the browser reads a thread's parts (`backend.routes.threads`)
-- Stored as the tool produced them, secrets already masked; never transcript items of the engine
-  - Except NUL characters, which jsonb refuses: each is stored as U+FFFD
-- The only reader and writer of `thread_ui_parts`; rows go with their thread (`agent_threads`, `lib.threads.thread_owners`)
-  - Its column `tool_call_id` is unused, kept so that a rollback still works
-- Production runs several backend workers: every added or restored part is a Postgres NOTIFY on `CHANNEL` (payload: the thread
-  id), which `changes()` listens to; `backend.thread_feed` relays it to sockets as `ui_parts_changed`
-- A part whose content object holds `contextPending: true` (`lib.threads.thread_shell`'s `!` runs) waits for the thread's
-  next send: `take_pending_context` clears the mark in one UPDATE, so of several workers only one gets each part
-- A plot (`PLOT_TOOL`) is a part `{title, script, figure}`; `parts()` leaves the figure out, since a thread reads all its
-  parts at once and on every change, and `figure()` answers it
-- A widget (`WIDGET_TOOL`) is one part per version, content `{widget, title, html}`; the newest one counts
-- A script error of a shown widget (`WIDGET_ERROR_TOOL`) waits for the next send as well; each is kept once per version
+The agent sees only the parts marked `contextPending`, `!` runs and script errors of widgets: they go with the next message.
 """
 
 from __future__ import annotations
 
-from contextlib import aclosing, asynccontextmanager
 from dataclasses import dataclass
 from datetime import UTC, datetime
 from typing import TYPE_CHECKING
@@ -27,10 +14,12 @@ import psycopg
 from psycopg.types.json import Jsonb
 from pydantic import JsonValue
 
+from lib.storage.postgres_pool import listen
 from lib.threads.thread_owners import ThreadNotOwned
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator
+    from contextlib import AbstractAsyncContextManager
 
     from psycopg_pool import ConnectionPool
 
@@ -48,8 +37,6 @@ _NUL_REPLACEMENT = "\ufffd"
 
 @dataclass(frozen=True)
 class UiPart:
-    """One tool call's output for people."""
-
     call_id: str
     tool: str
     at: datetime
@@ -57,7 +44,7 @@ class UiPart:
 
 
 def _without_nul(content: JsonValue) -> JsonValue:
-    """The content with every NUL character replaced, in keys too."""
+    # PostgreSQL's jsonb refuses NUL characters, in keys too.
     match content:
         case str():
             return content.replace(_NUL, _NUL_REPLACEMENT)
@@ -70,13 +57,13 @@ def _without_nul(content: JsonValue) -> JsonValue:
 
 
 class ThreadUiParts:
-    """The UI-only parts of every thread; callers check thread ownership themselves (`lib.threads.thread_owners`)."""
+    """The parts of every thread; whether the user owns the thread is for the caller to check."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
 
     def add(self, thread_id: str, part: UiPart) -> None:
-        """Store the part for the thread; `ThreadNotOwned` when the thread is no registered agent thread."""
+        """Store the part; `ThreadNotOwned` when no user owns the thread."""
         try:
             with self._pool.connection() as connection, connection.transaction():
                 connection.execute(
@@ -98,7 +85,7 @@ class ThreadUiParts:
         return [UiPart(*row) for row in rows]
 
     def figure(self, thread_id: str, call_id: str) -> JsonValue:
-        """The Plotly figure of a plot the thread's agent showed, None when it has no such plot."""
+        """The Plotly figure of a plot, None when the thread has no such plot."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 "SELECT content->'figure' FROM thread_ui_parts WHERE thread_id = %s AND call_id = %s AND tool = %s",
@@ -107,7 +94,7 @@ class ThreadUiParts:
         return row[0] if row else None
 
     def widget(self, thread_id: str, widget_id: str) -> UiPart | None:
-        """The newest version of a widget the thread's agent showed, None when it has none."""
+        """The newest version of a widget the thread's agent showed."""
         with self._pool.connection() as connection:
             row = connection.execute(
                 "SELECT call_id, tool, at, content FROM thread_ui_parts"
@@ -116,19 +103,22 @@ class ThreadUiParts:
             ).fetchone()
         return UiPart(*row) if row else None
 
-    def add_widget_error(self, thread_id: str, widget_id: str, message: str) -> bool:
-        """Keep a script error of the widget's newest version for the next send; False when known, over the limit or no widget."""
+    def add_widget_error(self, thread_id: str, widget_id: str, message: str) -> None:
+        """Keep a script error of the widget's newest version for the next message to the agent.
+
+        A repeated error, one over the limit per version and one of an unknown widget are dropped.
+        """
         version = self.widget(thread_id, widget_id)
         if version is None or not isinstance(version.content, dict):
-            return False
-        text = message[:MAX_WIDGET_ERROR_LENGTH].replace(_NUL, _NUL_REPLACEMENT)  # as stored, to find it in `known`
+            return
+        text = message[:MAX_WIDGET_ERROR_LENGTH].replace(_NUL, _NUL_REPLACEMENT)  # as stored, to find it among the known
         with self._pool.connection() as connection:
             known = connection.execute(
                 "SELECT content->>'message' FROM thread_ui_parts WHERE thread_id = %s AND tool = %s AND content @> %s",
                 (thread_id, WIDGET_ERROR_TOOL, Jsonb({"version": version.call_id})),
             ).fetchall()
         if len(known) >= MAX_ERRORS_PER_WIDGET_VERSION or (text,) in known:
-            return False
+            return
         content: JsonValue = {
             "widget": widget_id,
             "title": version.content["title"],
@@ -137,10 +127,9 @@ class ThreadUiParts:
             PENDING_CONTEXT_KEY: True,
         }
         self.add(thread_id, UiPart(str(uuid4()), WIDGET_ERROR_TOOL, datetime.now(UTC), content))
-        return True
 
     def take_pending_context(self, thread_id: str) -> list[UiPart]:
-        """Clear the thread's pending-context marks and answer those parts, oldest first; each part is taken once."""
+        """The parts that go with the next message to the agent, oldest first; each is handed out once."""
         with self._pool.connection() as connection, connection.transaction():
             rows = connection.execute(
                 "UPDATE thread_ui_parts SET content = jsonb_set(content, %s, 'false')"
@@ -152,7 +141,7 @@ class ThreadUiParts:
         return [UiPart(call_id, tool, at, content) for at, _, call_id, tool, content in oldest_first]
 
     def told_context(self, thread_id: str) -> list[UiPart]:
-        """The parts that went to the agent with a send, newest first."""
+        """The parts that went to the agent with a message, newest first."""
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "SELECT call_id, tool, at, content FROM thread_ui_parts"
@@ -163,7 +152,7 @@ class ThreadUiParts:
         return [UiPart(*row) for row in rows]
 
     def restore_pending_context(self, thread_id: str, call_ids: list[str]) -> None:
-        """Mark taken parts pending again, for a send that failed or was taken back."""
+        """Have taken parts go with the next message after all."""
         with self._pool.connection() as connection, connection.transaction():
             connection.execute(
                 "UPDATE thread_ui_parts SET content = jsonb_set(content, %s, 'true')"
@@ -172,11 +161,6 @@ class ThreadUiParts:
             )
             connection.execute("SELECT pg_notify(%s, %s)", (CHANNEL, thread_id))
 
-    @asynccontextmanager
-    async def changes(self) -> AsyncIterator[AsyncIterator[str]]:
-        """Listen on one dedicated connection; yields the ids of threads that got a part, on any worker."""
-        async with await psycopg.AsyncConnection.connect(self._pool.conninfo, autocommit=True) as connection:
-            await connection.execute(f"LISTEN {CHANNEL}")
-            # Closed before the connection: a suspended `notifies()` holds the connection's lock (see `lib.threads.thread_secrets`).
-            async with aclosing(connection.notifies()) as notifications:
-                yield (notification.payload async for notification in notifications)
+    def changes(self) -> AbstractAsyncContextManager[AsyncIterator[str]]:
+        """The ids of threads whose parts change from now on, on any backend worker."""
+        return listen(self._pool, CHANNEL)

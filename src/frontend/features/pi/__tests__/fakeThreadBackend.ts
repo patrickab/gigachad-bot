@@ -1,9 +1,5 @@
-// A fake of the backend's agent-thread routes and the page's thread socket, for views that hold live threads (Pi tab tests).
-// Install it with `vi.stubGlobal` through `installFakeThreadBackend`; every test resets it with `resetFakeThreadBackend`.
-// - `POST /remove-turn` drops the items of the turn and every later one (by first appearance in `items`), unless a dry run
-// - `GET /context-breakdown` answers 409 for a thread without `contextBreakdown`, as for a harness that lacks it
-// - `GET /threads/defaults` answers `THREAD_DEFAULTS`; a thread posted without a model starts on it, as the backend's resolver would
-// - `PI_HARNESS`, `PI_MODEL_PROPS` and `PI_TAB` are what a mounted `PiTab` needs from the app around it
+// A fake of the backend's agent-thread routes and the page's thread socket, for tests of views that hold live threads.
+// Install it with `installFakeThreadBackend` and reset it in every test with `resetFakeThreadBackend`.
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
 import { dropRestingThreads } from "@/lib/client"
@@ -160,6 +156,7 @@ function threadRoute(thread: FakeThread, rest: string, method: string, body: unk
     case "/items": return json({ items: thread.items })
     case "/checkpoints": return json([])
     case "/ui-parts": return json({ parts: [] })
+    case "/side-questions": return json([])
     case "/commands": return json([])
     case "/secrets": return json({ requests: [] })
     case "/usage": return thread.usage ? json(thread.usage) : json({ detail: "no usage" }, 404)

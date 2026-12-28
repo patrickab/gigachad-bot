@@ -1,16 +1,12 @@
-// Makes a connector from an address alone (contract `connectors`): asks the server there who it is and how it signs in.
-// - A 401 alone says little. A browser sign-in is one whose OAuth metadata can be read; what is left is a key, unless the
-//   refusal is that of a web page
-// - The MCP SDK is imported at the first call, as in `serverSignIn.ts`, so that the main entry stays light
-// - The server's own words reach people and agents: they are kept to one short line
-// Works with `serverSignIn.ts` (the first question to the server) and `connector.ts` (the check of the result).
+// Makes a connector from an MCP server's address alone, by asking the server who it is and how it signs in.
 import type { AuthorizationServerMetadata, OAuthProtectedResourceMetadata } from "@modelcontextprotocol/sdk/shared/auth.js";
 import { EngineError } from "../contract";
 import { parseConnector, type Connector, type ConnectorSignIn } from "./connector";
-import { askServer, noServerAt } from "./serverSignIn";
+import { askServer, noServerAt, QUESTION_LIMIT_MS } from "./serverSignIn";
 
-/** Leaves time for the sign-in questions after the server's own answer, which `askServer` limits to 10 s. */
-const LIMIT_MS = 15_000;
+const SIGN_IN_METADATA_LIMIT_MS = 5_000;
+const LIMIT_MS = QUESTION_LIMIT_MS + SIGN_IN_METADATA_LIMIT_MS;
+// The server's own words reach people and agents, so they are cut to these lengths.
 const LONGEST_LABEL = 60;
 const LONGEST_DESCRIPTION = 300;
 /** Parts of a host name that say nothing about the service. */
@@ -34,7 +30,7 @@ export async function connectorAt(input: { url: string; name?: string }, signal?
   const limit = AbortSignal.timeout(LIMIT_MS);
   const ending = signal === undefined ? limit : AbortSignal.any([limit, signal]);
   try {
-    return await completed(draft, input.url.trim(), ending);
+    return await completeByAsking(draft, input.url.trim(), ending);
   } catch (cause) {
     signal?.throwIfAborted();
     if (limit.aborted) throw signInUnavailable(input.url);
@@ -42,7 +38,6 @@ export async function connectorAt(input: { url: string; name?: string }, signal?
   }
 }
 
-/** What the address alone tells; checked before anything goes over the network. */
 function draftOf(input: { url: string; name?: string }): Connector {
   const url = input.url.trim();
   const words = URL.canParse(url) ? serviceWords(new URL(url).hostname) : ["unknown"];
@@ -68,7 +63,7 @@ function serviceWords(hostname: string): string[] {
   return serviceParts.length > 0 ? serviceParts : parts;
 }
 
-async function completed(draft: Connector, url: string, signal: AbortSignal): Promise<Connector> {
+async function completeByAsking(draft: Connector, url: string, signal: AbortSignal): Promise<Connector> {
   const { introduction, refusal } = await askServer({ url }, signal);
   const { signIn, serviceName }: SignInAnswer =
     refusal === null ? { signIn: { type: "none" } } : await signInAfter(refusal, url, signal);
@@ -114,7 +109,6 @@ function browserSignIn(service: AuthorizationServerMetadata): ConnectorSignIn {
   return canRegister || takesClientDocument ? { type: "browser" } : { type: "browser", ownClient: {} };
 }
 
-/** undefined: the server has none that can be read. */
 async function resourceMetadata(
   url: string,
   metadataUrl: URL | undefined,
@@ -125,13 +119,12 @@ async function resourceMetadata(
   return readOrNone(reading, signal);
 }
 
-/** undefined: there is no authorization server, or its metadata cannot be read. */
 async function authorizationMetadata(serviceUrl: string, signal: AbortSignal): Promise<AuthorizationServerMetadata | undefined> {
   const { discoverAuthorizationServerMetadata } = await import("@modelcontextprotocol/sdk/client/auth.js");
   return readOrNone(discoverAuthorizationServerMetadata(serviceUrl, { fetchFn: fetchUntil(signal) }), signal);
 }
 
-/** Many servers answer the metadata addresses with a page or an error of their own: that means none, an abort does not. */
+// Many servers answer the metadata addresses with a page or an error of their own: that means none.
 async function readOrNone<Metadata>(reading: Promise<Metadata>, signal: AbortSignal): Promise<Metadata | undefined> {
   try {
     return await reading;

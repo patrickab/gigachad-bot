@@ -33,6 +33,7 @@ Facts:
 - [`src/frontend/contexts/SettingsContext.tsx`](../../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
+- [`src/frontend/features/editor/diff/review.ts`](review.ts.md)
 - [`src/frontend/features/editor/diff/useDiffNeovim.ts`](useDiffNeovim.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
 - [`src/frontend/features/editor/diff/useRootDiff.ts`](useRootDiff.ts.md)
@@ -46,14 +47,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | Show working-tree changes with optional line notes and batched review delivery. `root` is fixed per mount: key the… | `src/frontend/features/editor/diff/DiffViewer.tsx:27-73` |
+| [`DiffViewer`](#interface-DiffViewer) | function | ×0 | ×0 | The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by… | `src/frontend/features/editor/diff/DiffViewer.tsx:25-71` |
 
 <a id="interface-DiffViewer"></a>
 
-**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:27-73` · function · ×0 files · ×0 uses
+**`DiffViewer`** · `src/frontend/features/editor/diff/DiffViewer.tsx:25-71` · function · ×0 files · ×0 uses
 
 ```tsx
 export function DiffViewer({ root, review }: { root: string; review?: ReviewTarget })
 ```
 
-Show working-tree changes with optional line notes and batched review delivery. `root` is fixed per mount: key the viewer by it.
+The review goes to `review`, or without it to the clipboard. `root` must stay the same for one mount: key the viewer by it.

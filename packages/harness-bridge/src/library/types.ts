@@ -1,13 +1,10 @@
-// Public types of contract `agent-library`: what the owner installed (agents, skills, connectors), the operations on it
-// and the outside agent formats it reads.
-// Holds shapes only; exported whole from the package entry. Nothing here names a harness.
-// Works with `agents/types.ts` and `connectors/connector.ts`: a library is a source of agents and of connectors.
+// Public types of the library: what the owner installed, the operations on it and the outside agent formats it reads.
 import type { AgentSource, GeneralAgent } from "../agents/types";
 import type { Connector, ConnectorSource } from "../connectors/connector";
 
 export type LibraryItemKind = "agent" | "skill" | "connector";
 
-/** Where an item came from. `catalogue` and `entry` together are its identity over versions. */
+/** `catalogue` and `entry` together identify an item over its versions. */
 export type LibraryOrigin = {
   /** Stable id of the source, e.g. `anthropic-plugins`; `address` for a connector added by its address. */
   catalogue: string;
@@ -21,7 +18,7 @@ export type LibraryOrigin = {
   url: string | null;
 };
 
-/** `path`: absolute; of an agent file or a bundle folder, or of a folder holding SKILL.md. */
+/** `path`: absolute; an agent file, a bundle folder or a folder holding SKILL.md. */
 export type InstallContent =
   | { kind: "agent"; path: string }
   | { kind: "skill"; path: string }
@@ -40,7 +37,7 @@ export type LibraryItem = {
   contains: { skills: string[]; connectors: string[] };
   /** Fields of the outside format without effect here, each with a sentence to show. */
   unapplied: { field: string; text: string }[];
-  /** Set for a connector that needs a login: its LoginId (contract `sign-in`). */
+  /** Set for a connector that needs a login: its `LoginId`. */
   login: string | null;
   /** Set for an agent: its AgentId. */
   agent: string | null;
@@ -57,7 +54,6 @@ export type Library = AgentSource &
     remove(id: string): Promise<void>;
   };
 
-/** One outside format of an agent. */
 export type AgentFormat = {
   id: string;
   /** null: `path` is not of this format. Throws `EngineError` `invalid_input` when it is but cannot be used. */

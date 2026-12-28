@@ -1,8 +1,5 @@
-// The agent and skill catalogues read from marketplace repositories on GitHub, cached below `cacheDirectory`.
-// - A further repository is one more line in `MARKETPLACES`; its agents and skills share one copy and one reading
-// - `load` works on the copy that was current when it started
-// Used by `index.ts`; `mcpRegistry.ts` shares its `unlessAborted`. Works with `marketplaces/repositoryCache.ts` (the local copy), `marketplaces/marketplace.ts` (what
-// it offers) and `marketplaces/download.ts` (delivering one entry).
+// The agent and skill catalogues read from marketplace repositories on GitHub. `load` delivers the content as the
+// repository was when the call started.
 import { join } from "node:path";
 import { EngineError } from "harness-bridge";
 import { download } from "./marketplaces/download";

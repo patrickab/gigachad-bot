@@ -45,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×4 |  | `packages/harness-bridge/src/tools/tokenStore.ts:17` |
-| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:22-107` |
-| [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:16` |
-| [`StoredToken`](#interface-StoredToken) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:20` |
+| [`ResolvedToken`](#interface-ResolvedToken) | type | ×2 | ×4 |  | `packages/harness-bridge/src/tools/tokenStore.ts:12` |
+| [`TokenStore`](#interface-TokenStore) | class | ×1 | ×1 |  | `packages/harness-bridge/src/tools/tokenStore.ts:17-102` |
+| [`Grant`](#interface-Grant) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:11` |
+| [`StoredToken`](#interface-StoredToken) | type | ×0 | ×0 |  | `packages/harness-bridge/src/tools/tokenStore.ts:15` |
 
 <a id="interface-ResolvedToken"></a>
 
-**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:17` · type · ×2 files · ×4 uses
+**`ResolvedToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:12` · type · ×2 files · ×4 uses
 
 ```ts
 export type ResolvedToken
@@ -60,7 +60,7 @@ export type ResolvedToken
 
 <a id="interface-TokenStore"></a>
 
-**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:22-107` · class · ×1 files · ×1 uses
+**`TokenStore`** · `packages/harness-bridge/src/tools/tokenStore.ts:17-102` · class · ×1 files · ×1 uses
 
 ```ts
 export class TokenStore
@@ -68,7 +68,7 @@ export class TokenStore
 
 <a id="interface-Grant"></a>
 
-**`Grant`** · `packages/harness-bridge/src/tools/tokenStore.ts:16` · type · ×0 files · ×0 uses
+**`Grant`** · `packages/harness-bridge/src/tools/tokenStore.ts:11` · type · ×0 files · ×0 uses
 
 ```ts
 export type Grant
@@ -76,7 +76,7 @@ export type Grant
 
 <a id="interface-StoredToken"></a>
 
-**`StoredToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:20` · type · ×0 files · ×0 uses
+**`StoredToken`** · `packages/harness-bridge/src/tools/tokenStore.ts:15` · type · ×0 files · ×0 uses
 
 ```ts
 export type StoredToken

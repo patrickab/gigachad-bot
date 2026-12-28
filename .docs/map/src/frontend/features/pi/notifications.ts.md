@@ -46,15 +46,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`startPiNotifications`](#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:71-107` |
-| [`PiNotificationTabs`](#interface-PiNotificationTabs) | interface | ×0 | ×0 | What the notifications need from the tabs. | `src/frontend/features/pi/notifications.ts:26-33` |
-| [`ThreadRunEvent`](#interface-ThreadRunEvent) | interface | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:20-23` |
-| [`ThreadRunEventType`](#interface-ThreadRunEventType) | type | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:18` |
-| [`threadRunEvents`](#interface-threadRunEvents) | function | ×0 | ×0 | The run events between two reads: `previous` statuses by thread id, `threads` the new read. | `src/frontend/features/pi/notifications.ts:52-63` |
+| [`startPiNotifications`](#interface-startPiNotifications) | function | ×1 | ×1 | Notify about the runs of the user's threads; returns the stop. | `src/frontend/features/pi/notifications.ts:61-96` |
+| [`PiNotificationTabs`](#interface-PiNotificationTabs) | interface | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:16-23` |
+| [`ThreadRunEvent`](#interface-ThreadRunEvent) | interface | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:11-14` |
+| [`ThreadRunEventType`](#interface-ThreadRunEventType) | type | ×0 | ×0 |  | `src/frontend/features/pi/notifications.ts:9` |
+| [`threadRunEvents`](#interface-threadRunEvents) | function | ×0 | ×0 | The run events between two reads of the thread list; a thread first seen raises none. | `src/frontend/features/pi/notifications.ts:42-54` |
 
 <a id="interface-startPiNotifications"></a>
 
-**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:71-107` · function · ×1 files · ×1 uses
+**`startPiNotifications`** · `src/frontend/features/pi/notifications.ts:61-96` · function · ×1 files · ×1 uses
 
 ```ts
 export function startPiNotifications(tabs: PiNotificationTabs): () => void
@@ -64,17 +64,15 @@ Notify about the runs of the user's threads; returns the stop.
 
 <a id="interface-PiNotificationTabs"></a>
 
-**`PiNotificationTabs`** · `src/frontend/features/pi/notifications.ts:26-33` · interface · ×0 files · ×0 uses
+**`PiNotificationTabs`** · `src/frontend/features/pi/notifications.ts:16-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface PiNotificationTabs
 ```
 
-What the notifications need from the tabs.
-
 <a id="interface-ThreadRunEvent"></a>
 
-**`ThreadRunEvent`** · `src/frontend/features/pi/notifications.ts:20-23` · interface · ×0 files · ×0 uses
+**`ThreadRunEvent`** · `src/frontend/features/pi/notifications.ts:11-14` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface ThreadRunEvent
@@ -82,7 +80,7 @@ export interface ThreadRunEvent
 
 <a id="interface-ThreadRunEventType"></a>
 
-**`ThreadRunEventType`** · `src/frontend/features/pi/notifications.ts:18` · type · ×0 files · ×0 uses
+**`ThreadRunEventType`** · `src/frontend/features/pi/notifications.ts:9` · type · ×0 files · ×0 uses
 
 ```ts
 export type ThreadRunEventType
@@ -90,10 +88,10 @@ export type ThreadRunEventType
 
 <a id="interface-threadRunEvents"></a>
 
-**`threadRunEvents`** · `src/frontend/features/pi/notifications.ts:52-63` · function · ×0 files · ×0 uses
+**`threadRunEvents`** · `src/frontend/features/pi/notifications.ts:42-54` · function · ×0 files · ×0 uses
 
 ```ts
 export function threadRunEvents(previous: ReadonlyMap<string, ThreadStatus>, threads: readonly ThreadSummary[]): ThreadRunEvent[]
 ```
 
-The run events between two reads: `previous` statuses by thread id, `threads` the new read.
+The run events between two reads of the thread list; a thread first seen raises none.

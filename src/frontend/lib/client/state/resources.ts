@@ -1,10 +1,5 @@
-// The user-global backend values every tab shows: models, agents, prompts, provider usage, reasoning levels per model, whether any
-// file root is mounted, and the sidebar's lists (the projects, loose notes, each project's documents, all documents, the file mount
-// tree, each mount's worktrees, the LaTeX template sets), each project's architecture workspace, and the chat histories with their branch metadata.
-// Consumes the backend client and the change feed with its file events. Provides one module-level `Resource` per value, so
-// a change made in one tab reaches every tab, the re-reads that this device's changes to documents and mounts call, the
-// forgetting of a deleted project's list, `revalidateOnActivation` and `revalidateMounts` for what changes without an event, and
-// `watchDocumentLists`, the one subscription that keeps the lists current through change events and file events.
+// The backend values every tab shows, such as models, projects, documents, file mounts and chat histories, one shared
+// resource each, and the functions that read them again after a change.
 
 import { createResource, HUNG_REQUEST_MS, refresh, resourceFamily, revalidateStale, type Resource } from "./resource"
 import {
@@ -22,7 +17,7 @@ import type { ProjectDocument } from "@/lib/domain/projects"
 import type { ProviderUsageReport } from "@/lib/domain/types"
 import { isInside } from "@/lib/paths"
 
-// Reads call the client at load time, never at import, so tests mocking only part of the client can still import this module.
+// Each read calls the client only when it loads: tests that mock part of the client must still be able to import this module
 
 /** For values read again without a known change: an answer equal as JSON keeps the held value, so nothing renders. */
 export const KEEP_EQUAL = { same: (current: unknown, next: unknown) => JSON.stringify(current) === JSON.stringify(next) }
@@ -36,9 +31,8 @@ export const previewModelsResource = createResource((signal) => fetchPreviewMode
 const CONFIG_RETRY_MS = 2_000
 
 /**
- * Load the config for a page without a `SettingsProvider` (the phone's), again until it is read. Each attempt is bounded:
- * one that hangs on a dead connection is aborted and the next takes a fresh one. A refused login
- * (401, 403) is not repeated. Returns the stop.
+ * Load the config for a page without a `SettingsProvider`, again until it is read; a refused login (401, 403) is not
+ * repeated. Returns the stop.
  */
 export function loadBackendConfigAtStart(): () => void {
   const stopped = new AbortController()
@@ -51,6 +45,7 @@ export function loadBackendConfigAtStart(): () => void {
     stopped.signal.addEventListener("abort", stopAttempt, { once: true })
     const bound = setTimeout(() => {
       attempt.abort()
+      // The next attempt must not wait on the same dead connection
       leaveConnectionPool(pool)
     }, HUNG_REQUEST_MS)
     try {
@@ -78,7 +73,7 @@ export const modelsResource = createResource((signal) => fetchModels(signal))
 /** Models the Pi gateway serves, with each one's context window and thinking ladder. */
 export const piCatalogResource = createResource(() => fetchPiCatalog())
 
-/** The agents a new thread can start with; a picker reads it on every mount, as the owner's files are edited outside the app. */
+/** The agents a new thread can start with, whose files the owner edits outside the app. */
 export const agentsResource = createResource((signal) => fetchAgents(signal), KEEP_EQUAL)
 
 /** Resolved system prompt per prompt slug. */
@@ -124,7 +119,6 @@ export async function refreshProviderUsage(): Promise<void> {
 /** The hosts of the network; each read asks them again whether they answer. */
 export const hostsResource = createResource((signal) => fetchHosts(signal))
 
-/** The projects, kept current by `watchDocumentLists`. */
 export const projectsResource = createResource((signal) => listProjects(signal), KEEP_EQUAL)
 
 /** Canvases and notes outside any project. */
@@ -200,14 +194,11 @@ export async function refreshRootTree(): Promise<void> {
 }
 
 /**
- * Read again what changes without a change event, once a tab comes to the front. Tabs calling it in one task share one request per value.
- *
- * - Every project list holding a folder entry, whose disk tree it embeds, or architecture sources, which a file mount keeps on disk
- * - Every project's architecture, whose `.c4` files an agent or a git checkout can change on disk; one no longer shown is forgotten
- * - The plugins of every project
- * - Every value whose latest re-read failed
+ * Read again what can change without a change event, for a tab that comes to the front: project lists and architectures
+ * that show files on disk, plugins, and every value whose latest re-read failed.
  */
 export function revalidateOnActivation(): void {
+  // A folder entry embeds its disk tree, and a file mount keeps architecture sources on disk
   const diskBacked = projectDocumentsResource.members().filter((list) => list.get()?.some((doc) => doc.children || isArchitecturePath(doc.path)))
   for (const resource of [...diskBacked, ...architectureResource.members()]) resource.invalidate()
   pluginsResource.invalidate()
@@ -220,7 +211,7 @@ export function revalidateCheckout(mount: string, checkout: string): void {
   worktreesResource(worktreesKey(mount, checkout === mount ? undefined : checkout)).invalidate()
 }
 
-/** Read every loaded mount tree and every mount's loaded worktrees again, which change without a change event. */
+/** Read every loaded mount tree and every mount's loaded worktrees again. */
 export function revalidateMounts(): void {
   for (const resource of [...rootTreeResource.members(), ...worktreesResource.members()]) resource.invalidate()
 }
@@ -249,27 +240,13 @@ function withoutRemoved(documents: ProjectDocument[], path: string): ProjectDocu
   return kept.length === documents.length ? documents : kept
 }
 
-/**
- * Keep the document lists and the mount tree current for every tab with one subscription. Returns the unsubscribe.
- *
- * - A chat created, moved or deleted on any device reads the chat histories again, not the save of a listed one
- * - A mount added or removed, on any device or by listing Pi sessions (which mounts their repositories), reads the mounts again, and the projects, whose folder can be a mount
- * - A change to the project catalog, on any device, reads the projects again
- * - A change to a project's file list, on any device, reads that project's documents and all documents again
- * - A deleted project lists nothing, all documents read again
- * - A note created or moved on any device reads the notes again
- * - An architecture source created or moved on any device reads its project's list again, a deleted one leaves it
- * - A change to a project's architecture on another device reads its workspace again (this device's writes set their answer), or forgets it while no window shows it
- * - A file deleted here or elsewhere leaves every list at once, a list reads again when the file lay in one of its folder entries
- * - A file created inside a folder entry or a mount, or a mounted file renamed, reads the lists that show it again
- * - New chat histories read the projects again, whose entries show the chats' labels; not the first histories read, which the projects' own startup read already reflects
- */
+/** Keep the projects, the document lists, the file mounts and the chat histories current with changes made on any device, this one included. Returns the stop. */
 export function watchDocumentLists(): () => void {
   let seenHistories = historiesResource.get()
   const stops = [
-    // This device's own changes too, so no list depends on the code that changed it to read it again.
     subscribeToChanges((event) => {
       if (event.resource_kind === "vault_root") {
+        // Also after a listing of Pi sessions, which mounts their repositories. A project's folder can be a mount
         revalidateMounts()
         fileRootsEnabledResource.invalidate()
         projectsResource.invalidate()
@@ -281,6 +258,7 @@ export function watchDocumentLists(): () => void {
       const chat = chatPath(key)
       // Every answer autosaves its chat, which changes nothing the histories list.
       if (chat && !(event.operation === "write" && isListedChat(chat))) historiesResource.invalidate()
+      // This device's own writes set their answer
       if (key.startsWith("graph/") && event.device_id !== getDeviceId()) architectureResource(key.split("/")[1]).invalidate()
       const [, project, catalog] = PROJECT_KEY.exec(key) ?? []
       if (project && event.operation === "delete") {
@@ -322,6 +300,7 @@ export function watchDocumentLists(): () => void {
       if (from.startsWith("/")) for (const tree of rootTreeResource.members()) tree.invalidate()
     }),
     historiesResource.subscribe(() => {
+      // The projects' entries show the chats' labels, which their own startup read already took from the first histories
       const first = seenHistories === undefined
       seenHistories = historiesResource.get()
       if (!first) projectsResource.invalidate()

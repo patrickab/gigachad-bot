@@ -1,29 +1,7 @@
 """Pi's logins, the same on every host of the network: the newest login of a provider wins.
 
-- Consumes Pi's `auth.json`, the table `login_changes`, the hosts of `lib.machine_sync.machines` and genai-host's login renewal;
-  provides `newer_than` for `POST /api/machines/logins`, the background job `sync_forever`,
-  `signing_out` for `POST /api/logins/sign-out`, and the reading and writing of
-  `auth.json` for `lib.machine_sync.claude_accounts`, whose parked logins are shared but never renewed
-- Claude logins travel and are merged as one unit (`_merged_claude`): the latest switch decides which account is active, and
-  of one account the login that ends last wins, wherever each host keeps it. So a host that was away loses nothing it renewed
-- For that the account of the active login is recorded while Anthropic still accepts the login: an ended one has no name
-- A switch made by another instance on the same `auth.json` (development, a preview) is recognized by its trace: a parked
-  login is gone and the active one changed between two looks
-- Hosts only ask, none sends by itself: a host names what it holds by digest, and only a newer login travels, in the answer.
-  Workhorses are never asked and never answer. No login is stored in the database or logged
-- Providers may replace the refresh token when a login is renewed, so two hosts renewing the same login could log each other
-  out. One host renews early (`_RENEW_BEFORE`), the first address of those that answer; the others take its result over long
-  before Pi would renew by itself (5 minutes before the end). A host that does not answer counts as off only after
-  `_SILENT_LOOKS`: right after waking up, a host may hold a login the others replaced long ago
-- A login removed from `auth.json` is removed everywhere. When all are gone at once the file was lost, not logged out of:
-  the other hosts' logins come back, and one logged in here afterwards is new. An unreadable file (Pi writes it in place) is
-  looked at again later
-- So a sign-out through gigachad is recorded as it happens (`signing_out`): it also holds for the last login. One of
-  the Claude login Pi uses counts as a switch and names its account, so a host that still has that login drops it
-  instead of parking it
-- Keys that run a command or read a variable (`!`, `$`) belong to one machine and are left alone
-- Limit, from three hosts on: when the first address keeps such a key of its own, nobody renews that provider early and each
-  other host renews through its own Pi
+Reads and edits Pi's `auth.json`, exchanges its logins with the other hosts and has one host renew them before they end.
+A login removed here is removed everywhere, but a lost `auth.json` is filled again from the other hosts.
 """
 
 from __future__ import annotations
@@ -39,7 +17,7 @@ import logging
 import math
 from pathlib import Path
 import time
-from typing import TYPE_CHECKING, Annotated, Any, Literal
+from typing import TYPE_CHECKING, Annotated, Any, Literal, NewType, cast
 
 import httpx
 from pydantic import AwareDatetime, BaseModel, ConfigDict, Field, TypeAdapter, ValidationError
@@ -55,15 +33,18 @@ if TYPE_CHECKING:
     from psycopg import Connection
     from psycopg_pool import ConnectionPool
 
+    LockedConnection = NewType("LockedConnection", Connection)
+    """A connection that holds other looks and exchanges off until its transaction ends."""
+
 log = logging.getLogger(__name__)
 
 PROVIDERS = ("anthropic", "mistral", "openrouter")
 """The logins the user chose to share."""
 CLAUDE = "anthropic"
 PARKED_PREFIX = f"{CLAUDE}@"
-"""Before the name of a Claude account Pi does not use now (`lib.machine_sync.claude_accounts`)."""
+"""Before the name of a Claude account Pi does not use now, whose login is kept for a switch."""
 UNNAMED = "Unnamed sign-in"
-"""Starts the name of a Claude login Anthropic does not accept as it is, so it cannot say whose it is."""
+"""Starts the name of a Claude login while nobody can say whose it is."""
 _PROFILE_URL = "https://api.anthropic.com/api/oauth/profile"
 
 LOOK_SECONDS = 5
@@ -74,10 +55,10 @@ _RENEW_RETRY_SECONDS = 300
 _SILENT_LOOKS = 12
 _SLEPT_SECONDS = 60
 """A longer pause between two looks means the machine slept."""
-# Older than any change; a login found at the first look is dated by its end from here, so the longest valid one wins
+# A login found at the first look is dated by its end from here: older than any change, and the longest valid one wins
 _FIRST_LOOK = datetime(2000, 1, 1, tzinfo=UTC)
 _LONGEST_VALIDITY = 10**14  # caps an end that means "never", so the date stays in the past
-_CLAUDE_RETRY_SECONDS = 60
+CLAUDE_RETRY_SECONDS = 60
 """The pause after Anthropic could not name a Claude login."""
 _LOOKED = ""
 """The row of `login_changes` that says this host had its first look."""
@@ -143,17 +124,28 @@ _account_names: dict[str, str] = {}
 """The name behind each Claude access token seen, by digest."""
 
 
+def _access_digest(login: OAuthLogin) -> str:
+    return hashlib.sha256(login.access.encode()).hexdigest()
+
+
+def unnamed_account(login: OAuthLogin) -> str:
+    """A name for the unknown account of *login* that no other login has."""
+    return f"{UNNAMED} {_access_digest(login)[:6]}"
+
+
 def account_name(login: OAuthLogin) -> str:
-    """Whose Claude login this is: the email, with the organization where that is not the personal one."""
-    digest = hashlib.sha256(login.access.encode()).hexdigest()
+    """Whose Claude login this is: the email, with the organization where that is not the personal one.
+
+    `unnamed_account` when Anthropic refuses the login, `ProfileUnavailable` when it does not answer.
+    """
+    digest = _access_digest(login)
     if digest in _account_names:
         return _account_names[digest]
     headers = {"Authorization": f"Bearer {login.access}", "anthropic-beta": "oauth-2025-04-20"}
     try:
         response = httpx.get(_PROFILE_URL, headers=headers, timeout=_TIMEOUT_SECONDS, verify=tls_context())
         if response.status_code in (401, 403):
-            # Ended, or only expired: a name of its own, so it never replaces another one
-            return f"{UNNAMED} {digest[:6]}"
+            return unnamed_account(login)
         response.raise_for_status()
         profile = response.json()
         email, organization = profile["account"]["email"], profile["organization"]["name"]
@@ -169,7 +161,7 @@ def _auth_file() -> Path:
 
 
 def read_logins() -> dict[str, Any]:
-    """Every login in `auth.json`; empty without the file."""
+    """Every login in `auth.json`; empty without the file. Raises `LoginsUnreadable`."""
     try:
         logins = json.loads(_auth_file().read_text(encoding="utf-8-sig"))
     except FileNotFoundError:
@@ -236,11 +228,11 @@ def edited_logins() -> Iterator[dict[str, Any]]:
 
 
 @contextmanager
-def unchanging_logins(pool: ConnectionPool) -> Iterator[Connection]:
+def unchanging_logins(pool: ConnectionPool) -> Iterator[LockedConnection]:
     """Neither ask nor answer the other hosts during the block, so they get only what it ends with."""
     with pool.connection() as connection, connection.transaction():
-        _lock_changes(connection)
-        yield connection
+        connection.execute("SELECT pg_advisory_xact_lock(hashtextextended('login_changes', 0))")
+        yield cast("LockedConnection", connection)
 
 
 @contextmanager
@@ -281,22 +273,27 @@ def recorded_account(connection: Connection, login: OAuthLogin) -> str:
     return row[0] if row is not None else account_name(login)
 
 
-def date_changes(connection: Connection) -> None:
-    """Date what this host changed right away, within `unchanging_logins`."""
+def date_changes(connection: LockedConnection) -> None:
+    """Date what this host changed now instead of at the next look."""
     _look(connection, read_logins())
 
 
-def mark_chosen(connection: Connection, account: str) -> bool:
-    """Date the login of *account*, which Pi uses now, as the owner's choice; False when Pi has none any more.
+def active_chosen_at(pool: ConnectionPool) -> datetime | None:
+    """When the Claude account Pi uses was chosen, None if never. A renewal or a name found later leaves it as it is."""
+    with unchanging_logins(pool) as connection:
+        active = _look(connection, read_logins()).get(CLAUDE)
+    return None if active is None else active.chosen_at
 
-    Within `unchanging_logins`.
-    """
+
+def mark_chosen(connection: LockedConnection, account: str) -> bool:
+    """Date the login of *account*, which Pi uses now, as the owner's choice; False when Pi has none any more."""
     with edited_logins() as logins:
         login = _look(connection, logins).get(CLAUDE)
     if login is None or login.digest is None:
         return False
     chosen_at = _after(login.chosen_at, datetime.now(UTC))
-    _remember(connection, CLAUDE, login.model_copy(update={"chosen_at": chosen_at, "account": account}))
+    known_account = None if account.startswith(UNNAMED) else account
+    _remember(connection, CLAUDE, login.model_copy(update={"chosen_at": chosen_at, "account": known_account}))
     return True
 
 
@@ -313,11 +310,7 @@ def _is_claude(name: str) -> bool:
     return name == CLAUDE or name.startswith(PARKED_PREFIX)
 
 
-def _lock_changes(connection: Connection) -> None:
-    connection.execute("SELECT pg_advisory_xact_lock(hashtextextended('login_changes', 0))")
-
-
-def _remember(connection: Connection, provider: str, held: HeldLogin) -> None:
+def _remember(connection: LockedConnection, provider: str, held: HeldLogin) -> None:
     connection.execute(
         "INSERT INTO login_changes (provider, digest, changed_at, chosen_at, account) VALUES (%s, %s, %s, %s, %s)"
         " ON CONFLICT (provider) DO UPDATE SET digest = EXCLUDED.digest, changed_at = EXCLUDED.changed_at,"
@@ -326,7 +319,7 @@ def _remember(connection: Connection, provider: str, held: HeldLogin) -> None:
     )
 
 
-def _look(connection: Connection, logins: dict[str, Any]) -> dict[str, HeldLogin]:
+def _look(connection: LockedConnection, logins: dict[str, Any]) -> dict[str, HeldLogin]:
     """What this host holds of each shared provider, after dating what changed since the last look."""
     shared = {name: login for name, raw in logins.items() if _is_shared(name) and (login := shared_login(raw)) is not None}
     recorded = {
@@ -376,8 +369,7 @@ def _look(connection: Connection, logins: dict[str, Any]) -> dict[str, HeldLogin
 
 def holdings(pool: ConnectionPool) -> dict[str, HeldLogin]:
     """What this host tells the others it holds, by digest."""
-    with pool.connection() as connection, connection.transaction():
-        _lock_changes(connection)
+    with unchanging_logins(pool) as connection:
         logins = read_logins()
         held = _look(connection, logins)
     _name_active(pool, held, shared_login(logins.get(CLAUDE)))
@@ -398,7 +390,7 @@ def _name_active(pool: ConnectionPool, held: dict[str, HeldLogin], login: OAuthL
     with suppress(ProfileUnavailable):
         name = account_name(login)
     if name.startswith(UNNAMED):
-        _naming_waits_until = time.monotonic() + _CLAUDE_RETRY_SECONDS
+        _naming_waits_until = time.monotonic() + CLAUDE_RETRY_SECONDS
         return
     with pool.connection() as connection:
         connection.execute(
@@ -409,8 +401,7 @@ def _name_active(pool: ConnectionPool, held: dict[str, HeldLogin], login: OAuthL
 
 def newer_than(pool: ConnectionPool, theirs: dict[str, HeldLogin]) -> dict[str, NewerLogin]:
     """The logins this host has newer than the asking one, and all of Claude's when one of them differs."""
-    with pool.connection() as connection, connection.transaction():
-        _lock_changes(connection)
+    with unchanging_logins(pool) as connection:
         logins = read_logins()
         held = _look(connection, logins)
     wanted = {name: own for name, own in held.items() if name not in theirs or not theirs[name].keeps_own}
@@ -429,7 +420,7 @@ def newer_than(pool: ConnectionPool, theirs: dict[str, HeldLogin]) -> dict[str, 
 
 
 _claude_waits_until = -math.inf
-"""On the monotonic clock: until then no Claude login is taken over (`_CLAUDE_RETRY_SECONDS`)."""
+"""On the monotonic clock: until then no Claude login is taken over."""
 
 
 def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
@@ -439,7 +430,7 @@ def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
         try:
             _store(pool, incoming)
         except ProfileUnavailable as error:
-            _claude_waits_until = time.monotonic() + _CLAUDE_RETRY_SECONDS
+            _claude_waits_until = time.monotonic() + CLAUDE_RETRY_SECONDS
             _note("naming a Claude login", type(error).__name__)
         else:
             _note("naming a Claude login", None)
@@ -449,8 +440,7 @@ def take_over(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
 
 
 def _store(pool: ConnectionPool, incoming: dict[str, NewerLogin]) -> None:
-    with pool.connection() as connection, connection.transaction():
-        _lock_changes(connection)
+    with unchanging_logins(pool) as connection:
         with edited_logins() as logins:
             held = _look(connection, logins)
             ours = {
@@ -483,7 +473,7 @@ def _state(new: NewerLogin) -> HeldLogin:
 
 
 def _merged_claude(ours: dict[str, NewerLogin], theirs: dict[str, NewerLogin]) -> dict[str, NewerLogin]:
-    """What two hosts hold of Claude together, the same whichever of them merges. A place one does not name is unknown to it.
+    """What two hosts hold of Claude together, the same whichever of them merges.
 
     - The active account is the one chosen last; of each account the login that ends last is kept
     - A removal counts against logins parked before it, and against an active one chosen before it
@@ -567,7 +557,7 @@ def _ending_soon() -> list[str]:
 
 
 _last_failures: dict[str, str] = {}
-"""The kind of error of each host or provider whose last attempt failed."""
+"""The kind of error by host or provider whose last attempt failed."""
 
 
 def _note(subject: str, failure: str | None) -> None:
@@ -617,7 +607,7 @@ async def _renew(pool: ConnectionPool) -> bool:
 
 
 class RenewalTurn:
-    """Whether this host is the one of the network that may renew logins now; `sync_forever` keeps it current."""
+    """Whether this host is the one of the network that may renew logins now."""
 
     def __init__(self) -> None:
         self._confirmed_at = -math.inf
@@ -631,8 +621,6 @@ class RenewalTurn:
 
 
 class _Sync:
-    """The looks of one job, with what each remembers for the next."""
-
     def __init__(self, client: httpx.AsyncClient, pool: ConnectionPool, turn: RenewalTurn) -> None:
         self._client = client
         self._pool = pool
@@ -647,7 +635,7 @@ class _Sync:
         self._looked_at = time.time()  # unlike the monotonic clock it goes on while the machine sleeps
 
     async def look_quietly(self) -> None:
-        """Look; only the kind of a failure is logged, as `_note` does."""
+        """Look, and log only the kind of a failure."""
         try:
             await self._look()
         except LoginsUnreadable:
@@ -681,7 +669,9 @@ class _Sync:
         self._silent_looks = Counter(
             {address: self._silent_looks[address] + 1 for address in others if address not in answering}
         )
+        # A host that just woke up may hold a login the others replaced long ago
         is_level = not has_slept and all(looks >= _SILENT_LOOKS for looks in self._silent_looks.values())
+        # Two hosts renewing one login could end it. Nobody does so early where the first keeps a key of its own (`keeps_own`)
         is_first = own_address <= min(answering, default=own_address)
         self._turn.note(is_level and is_first)
         if is_level and is_first and time.monotonic() >= self._renew_at:
@@ -690,6 +680,6 @@ class _Sync:
 
 
 async def sync_forever(pool: ConnectionPool, turn: RenewalTurn) -> None:
-    """Keep the logins in step with the other hosts, and *turn* current. Production only: they are its peers."""
+    """Keep the logins in step with the other hosts, and *turn* current. Production only: the other hosts are its peers."""
     async with httpx.AsyncClient(timeout=_TIMEOUT_SECONDS) as client:
         await background.repeat(_Sync(client, pool, turn).look_quietly, LOOK_SECONDS, "The logins could not be synced")

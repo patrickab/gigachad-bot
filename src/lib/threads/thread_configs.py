@@ -1,15 +1,7 @@
-"""Each agent thread's configuration record (contract thread-config): its role name, its deviations and its agent.
+"""Each agent thread's configuration record: its role, its agent and where it deviates from the defaults of its place.
 
-- The only writer of `thread_configs`; a record goes with its thread's ownership row (`lib.threads.thread_owners`), so a
-  thread is registered before its record is created
-- genai-host resolves a thread from the record (places + role file + deviations) before every turn; the backend never
-  resolves itself, it asks genai-host (`lib.threads.engine.resolve`)
-- Deviations hold only the keys a thread sets: `{}` follows the resolver's defaults; unknown keys are refused
-- Deviations' JSON (stored, sent to genai-host, answered by the routes) is harness-bridge's camelCase: `context_files` is
-  `contextFiles`; Python code builds them by field name
-- The agent (contract thread-agents) is chosen on top of the role and fixed at the thread's start: no write changes it later
-- Written at every thread creation and copied to forks and side questions (`lib.threads.user_threads`), updated by the model
-  route; read by genai-host through `backend.routes.tool_server`
+What a record leaves out follows those defaults, which genai-host resolves anew before every turn. The role and the agent
+stay as the thread was started with them.
 """
 
 from __future__ import annotations
@@ -50,7 +42,7 @@ class Deviations(BaseModel):
     model: str | None = None
     thinking: str | None = None
     hide: HiddenItems | None = None
-    # Absolute paths of context files added to the places' ones.
+    # Absolute paths, added to the context files of the places.
     context_files: list[str] | None = Field(default=None, alias="contextFiles")
 
     @classmethod
@@ -68,7 +60,7 @@ class Deviations(BaseModel):
 
 
 class AgentRef(BaseModel):
-    """harness-bridge's `AgentRef`; `version` None: read live, or, to start with, whatever is current."""
+    """An agent in one version; None stands for whatever version is current."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -80,7 +72,7 @@ class AgentRef(BaseModel):
         return {"id": self.id, "version": self.version}
 
 
-class ThreadAgent(AgentRef):
+class ThreadAgent(AgentRef, json_schema_serialization_defaults_required=True):
     """The agent of a thread; `name` as it was at the thread's start."""
 
     name: str
@@ -102,7 +94,7 @@ class ThreadConfig(ThreadIdentity):
 
 
 class ThreadConfigs:
-    """The configuration record of every thread; callers check thread ownership themselves."""
+    """The configuration record of every thread; callers check ownership."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
@@ -118,7 +110,7 @@ class ThreadConfigs:
         return ThreadConfig(role=role, deviations=Deviations.model_validate(deviations), agent=agent)
 
     def identities_of(self, thread_ids: Iterable[str]) -> dict[str, ThreadIdentity]:
-        """The role and agent of each of the threads that has a record."""
+        """The role and agent of each thread that has a record."""
         with self._pool.connection() as connection:
             rows = connection.execute(
                 "SELECT thread_id, role, agent FROM thread_configs WHERE thread_id = ANY(%s)", (list(thread_ids),)
@@ -126,10 +118,7 @@ class ThreadConfigs:
         return {thread_id: ThreadIdentity(role=role, agent=agent) for thread_id, role, agent in rows}
 
     def create(self, thread_id: str, config: ThreadConfig) -> bool:
-        """Store the thread's record unless it has one, never overwriting; whether it was stored.
-
-        Raises `ThreadNotOwned` when the thread is no registered agent thread.
-        """
+        """Store the thread's record unless it has one; whether it was stored. `ThreadNotOwned` for an unregistered thread."""
         agent = None if config.agent is None else Jsonb(config.agent.model_dump())
         try:
             with self._pool.connection() as connection:
@@ -143,7 +132,7 @@ class ThreadConfigs:
         return cursor.rowcount == 1
 
     def replace_context_file(self, thread_id: str, directory: str, context_file: str | None) -> None:
-        """Put *context_file*, if any, in place of the record's context files under *directory*; without a record nothing happens."""
+        """Put *context_file*, if any, in place of the record's context files under *directory*; without a record do nothing."""
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute(
                 "SELECT deviations FROM thread_configs WHERE thread_id = %s FOR UPDATE", (thread_id,)
@@ -159,7 +148,7 @@ class ThreadConfigs:
             )
 
     def set_model(self, thread_id: str, model: ModelRef) -> None:
-        """Pin the record's model and thinking to *model*, its harness unchanged; a thread without record keeps none."""
+        """Pin the record's model and thinking, not its harness; without a record do nothing."""
         with self._pool.connection() as connection, connection.transaction():
             row = connection.execute(
                 "SELECT deviations FROM thread_configs WHERE thread_id = %s FOR UPDATE", (thread_id,)

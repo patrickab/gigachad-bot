@@ -1,6 +1,6 @@
 # `packages/agent-catalogues/src/types.ts`
 
-Public types of agent-catalogues: what a source of the store offers (`CatalogueEntry`), the content it delivers for…
+The public types of agent-catalogues: a source of the store, what it offers and the content it delivers. The two kinds…
 
 ## Directory
 
@@ -19,15 +19,15 @@ Public types of agent-catalogues: what a source of the store offers (`CatalogueE
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×3 | ×11 |  | `packages/agent-catalogues/src/types.ts:6-18` |
-| [`LoadedContent`](#interface-LoadedContent) | type | ×2 | ×2 | Content ready for the library's `preview` and `install`. The caller calls `release` once done with it, which deletes… | `packages/agent-catalogues/src/types.ts:21` |
-| [`WholeCatalogue`](#interface-WholeCatalogue) | type | ×2 | ×3 | Hand-picked or maintained sources, small enough to be read as a whole. | `packages/agent-catalogues/src/types.ts:38` |
-| [`Catalogue`](#interface-Catalogue) | type | ×1 | ×1 |  | `packages/agent-catalogues/src/types.ts:49` |
-| [`SearchedCatalogue`](#interface-SearchedCatalogue) | type | ×1 | ×1 | Too large to be read as a whole; only its own search reaches it. `cursor` is opaque. | `packages/agent-catalogues/src/types.ts:41-47` |
+| [`CatalogueEntry`](#interface-CatalogueEntry) | type | ×3 | ×11 |  | `packages/agent-catalogues/src/types.ts:5-16` |
+| [`LoadedContent`](#interface-LoadedContent) | type | ×2 | ×2 | Content for the library's `preview` and `install`. The caller calls `release` when done, which deletes the download. | `packages/agent-catalogues/src/types.ts:19` |
+| [`WholeCatalogue`](#interface-WholeCatalogue) | type | ×2 | ×3 | A source small enough to be read as a whole. | `packages/agent-catalogues/src/types.ts:36` |
+| [`Catalogue`](#interface-Catalogue) | type | ×1 | ×1 |  | `packages/agent-catalogues/src/types.ts:47` |
+| [`SearchedCatalogue`](#interface-SearchedCatalogue) | type | ×1 | ×1 | A source that only its own search reaches. `cursor` is opaque. | `packages/agent-catalogues/src/types.ts:39-45` |
 
 <a id="interface-CatalogueEntry"></a>
 
-**`CatalogueEntry`** · `packages/agent-catalogues/src/types.ts:6-18` · type · ×3 files · ×11 uses
+**`CatalogueEntry`** · `packages/agent-catalogues/src/types.ts:5-16` · type · ×3 files · ×11 uses
 
 ```ts
 export type CatalogueEntry
@@ -35,27 +35,27 @@ export type CatalogueEntry
 
 <a id="interface-LoadedContent"></a>
 
-**`LoadedContent`** · `packages/agent-catalogues/src/types.ts:21` · type · ×2 files · ×2 uses
+**`LoadedContent`** · `packages/agent-catalogues/src/types.ts:19` · type · ×2 files · ×2 uses
 
 ```ts
 export type LoadedContent
 ```
 
-Content ready for the library's `preview` and `install`. The caller calls `release` once done with it, which deletes the download.
+Content for the library's `preview` and `install`. The caller calls `release` when done, which deletes the download.
 
 <a id="interface-WholeCatalogue"></a>
 
-**`WholeCatalogue`** · `packages/agent-catalogues/src/types.ts:38` · type · ×2 files · ×3 uses
+**`WholeCatalogue`** · `packages/agent-catalogues/src/types.ts:36` · type · ×2 files · ×3 uses
 
 ```ts
 export type WholeCatalogue
 ```
 
-Hand-picked or maintained sources, small enough to be read as a whole.
+A source small enough to be read as a whole.
 
 <a id="interface-Catalogue"></a>
 
-**`Catalogue`** · `packages/agent-catalogues/src/types.ts:49` · type · ×1 files · ×1 uses
+**`Catalogue`** · `packages/agent-catalogues/src/types.ts:47` · type · ×1 files · ×1 uses
 
 ```ts
 export type Catalogue
@@ -63,10 +63,10 @@ export type Catalogue
 
 <a id="interface-SearchedCatalogue"></a>
 
-**`SearchedCatalogue`** · `packages/agent-catalogues/src/types.ts:41-47` · type · ×1 files · ×1 uses
+**`SearchedCatalogue`** · `packages/agent-catalogues/src/types.ts:39-45` · type · ×1 files · ×1 uses
 
 ```ts
 export type SearchedCatalogue
 ```
 
-Too large to be read as a whole; only its own search reaches it. `cursor` is opaque.
+A source that only its own search reaches. `cursor` is opaque.

@@ -1,7 +1,5 @@
 // The sidebar's content: projects, notes, documents, file roots and their actions, the inbox, usage and settings.
-// - Everything only the open sidebar needs is read here: `Sidebar` mounts it on the first opening and turns its effects off
-//   (React's `Activity`) once the panel is shut, so an effect here runs again with every opening
-// - Works with the data hooks beside it (useCodeMounts, useWorkspaceDocuments, …) and workspaceTree, which builds the rows
+// Its effects end when the panel is shut and run again with every opening.
 "use client"
 
 import { useMemo } from "react"
@@ -17,10 +15,10 @@ import { fileItem, itemOf, tabSurface, useTab, type WorkspaceItem } from "@/cont
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
 import { SessionInbox } from "@/features/pi/SessionInbox"
 import {
-  createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree,
+  createTexProjectFile, pluginsResource, refreshDocumentLists, refreshRootTree, renameDocument,
 } from "@/lib/client"
 import { usePolling } from "@/hooks/usePolling"
-import { useResource } from "@/hooks/useResource"
+import { useQuietResource } from "@/hooks/useResource"
 import { SidePanelScroll } from "@/components/ui/SidePanel"
 import { ArchiveSelector } from "./ArchiveSelector"
 import { useBranches } from "./BranchContext"
@@ -28,7 +26,6 @@ import { ChatBranchPreview } from "./ChatBranchPreview"
 import { ProviderUsage } from "./ProviderUsage"
 import { useCodeMounts } from "./useCodeMounts"
 import { useDeleteChat } from "./useDeleteChat"
-import { useFileRename } from "./useFileRename"
 import { useProjectActions } from "./useProjectActions"
 import { useWorkspaceDocuments } from "./useWorkspaceDocuments"
 import { directoryEntries, owningProject, projectItems, workspaceItems } from "./workspaceTree"
@@ -39,13 +36,16 @@ const PLUGIN_POLL_MS = 10_000
 /** `name` as a LaTeX project file name: `.tex` appended unless it names its own extension. */
 const texFileName = (name: string) => (/\.[^./]+$/.test(name) ? name : `${name}.tex`)
 
+const renameFile = async (scope: string, path: string, name: string) => {
+  await renameDocument(scope, path, name)
+}
+
 export interface SidebarBodyProps {
   onProjectSelect?: (slug: string) => void
   onProjectRenamed?: (oldSlug: string, newSlug: string) => void
   onNewChat?: (slug: string | null) => void
   /** Whether files of the workbench's kinds (`.tex .bib .sty .cls`, `.md`) open in it. */
   workbench?: boolean
-  /** Show a file, canvas, diff, architecture, Pi session or the factory board, in the current tab unless `inNewTab`. */
   onItemOpen?: (item: WorkspaceItem, inNewTab?: boolean) => void
   renderSettings?: () => React.ReactNode
   /** The question of the tab's chat that was revealed last, marked in its branch rows. */
@@ -68,7 +68,7 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
     ...projects.map((project) => `project:${project.slug}:chats`),
   ], [projects])
   const stored = useFileTree({ storageKey: DEVICE_SETTINGS.workspaceTree.key, defaultExpanded })
-  // Folders on disk (ids are absolute paths): collapsing one collapses its contents
+  // Rows of folders on disk have their absolute path as id
   const paths = usePathTree(DEVICE_SETTINGS.diskFolders.key)
   const pick = (id: string) => id.startsWith("/") ? paths : stored
   const controller = {
@@ -85,16 +85,13 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const { renameOf } = useInlineRename()
   const documents = useWorkspaceDocuments({ ...props, projects, moveHistory: branches.moveHistory })
   const code = useCodeMounts({ ...props, expandedFolders: paths.expanded })
-  const plugins = useResource(null, pluginsResource, code.hostAccess) ?? NO_PLUGINS
-  // Agents write plugins as folders on disk, which no change event reports
+  const plugins = useQuietResource(pluginsResource, code.hostAccess) ?? NO_PLUGINS
+  // No change event reports the plugin folders that agents write
   usePolling(() => pluginsResource.invalidate(), { intervalMs: PLUGIN_POLL_MS, active: code.hostAccess })
-  // Opening a stored file in the workbench moves it to disk, so the row may hold the key it had before
-  const fileRename = useFileRename(({ path, name, scope }) => {
-    const shown = documents.documents[scope] ?? []
-    return shown.some((doc) => doc.path === path) ? path : shown.find((doc) => doc.name === name)?.path ?? path
-  })
   const selectFile = (path: string) => props.onItemOpen?.(fileItem(path, owningProject(path, documents.documents, projects), Boolean(props.workbench)))
   const folderRows = {
+    renameOf,
+    renameFile,
     onFileSelect: selectFile,
     isExpanded: controller.isExpanded,
     gitOf: code.gitOf,
@@ -113,9 +110,9 @@ export function SidebarBody({ onAddFileMount, ...props }: SidebarBodyProps & { o
   const activeQaIndex = props.activeQaIndex ?? null
   const items = projectItems({
     plugins,
-    ...props, ...front, ...branches, activeFile, activeQaIndex, ...documents, ...projectActions, ...fileRename, ...folderRows, renameOf, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
+    ...props, ...front, ...branches, activeFile, activeQaIndex, ...documents, ...projectActions, ...folderRows, projects, pending, deleteChat, activeProjectSlug: tab.projectSlug,
   })
-  const codeContext = { ...props, ...front, ...code, ...fileRename, ...folderRows, renameOf, projects, pending }
+  const codeContext = { ...props, ...front, ...code, ...folderRows, projects, pending }
   const archiveEntries = [
     ...projects.filter((project) => !pending(`project:${project.slug}`)).map((project) => ({ key: `project:${project.slug}`, name: project.name, archived: Boolean(project.archived) })),
     ...directoryEntries(codeContext).map((entry) => ({ ...entry, key: `directory:${entry.key}` })),

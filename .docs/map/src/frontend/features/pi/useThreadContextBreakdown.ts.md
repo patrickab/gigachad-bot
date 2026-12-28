@@ -34,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadContextBreakdown`](#interface-useThreadContextBreakdown) | function | ×1 | ×1 | Hold `threadId` live while mounted and answer its context breakdown; null until read, or for a harness without… | `src/frontend/features/pi/useThreadContextBreakdown.ts:14-35` |
+| [`useThreadContextBreakdown`](#interface-useThreadContextBreakdown) | function | ×1 | ×1 | Null until read, after a failed read, and for a harness without `contextUsage`; the last read stays while the next runs. | `src/frontend/features/pi/useThreadContextBreakdown.ts:10-31` |
 
 <a id="interface-useThreadContextBreakdown"></a>
 
-**`useThreadContextBreakdown`** · `src/frontend/features/pi/useThreadContextBreakdown.ts:14-35` · function · ×1 files · ×1 uses
+**`useThreadContextBreakdown`** · `src/frontend/features/pi/useThreadContextBreakdown.ts:10-31` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadContextBreakdown(threadId: string): ContextBreakdown | null
 ```
 
-Hold `threadId` live while mounted and answer its context breakdown; null until read, or for a harness without `contextUsage`.
+Null until read, after a failed read, and for a harness without `contextUsage`; the last read stays while the next runs.

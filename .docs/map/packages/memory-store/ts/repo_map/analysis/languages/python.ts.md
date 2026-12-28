@@ -8,9 +8,6 @@ Consumes:
 Provides:
 - Candidate files for a Python import, without reading any project configuration
 
-Invariants:
-- VERSION must be bumped with any change to the queries or functions, else the parse cache keeps serving old results
-
 Facts:
 - Top-level functions, classes, assignments to a single plain name, from-import names and `import m as a` aliases are offered to other files, since Python can import any of them; private and imported names are marked as not exported unless `__all__` lists them. Tuple assignments and plain `import m` are not listed
 - Definitions inside a top-level `if` or `try` are not seen; imports are found at any depth
@@ -36,11 +33,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pythonUnit`](#interface-pythonUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/python.ts:131-141` |
+| [`pythonUnit`](#interface-pythonUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/python.ts:130-139` |
 
 <a id="interface-pythonUnit"></a>
 
-**`pythonUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/python.ts:131-141` · constant · ×1 files · ×1 uses
+**`pythonUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/python.ts:130-139` · constant · ×1 files · ×1 uses
 
 ```ts
 export const pythonUnit: LanguageUnit

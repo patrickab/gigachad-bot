@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/top-bar/TopBarFit.tsx`
 
-What a conversation's top bar tells its controls about the room it has: `TopBar` measures it, the surface provides it,…
+How a top bar and the page below it share the room: which controls collapse, where the page starts and how it is…
 
 ## Directory
 
@@ -23,21 +23,21 @@ What a conversation's top bar tells its controls about the room it has: `TopBar`
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTopBarFit`](#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` |
-| [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×2 | ×2 | The barrier mode of the top bar: a surface below it starts here, as `top-*`, `pt-*` and in px: the bar's bottom (3.5 +… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:47` |
-| [`NO_TOP_BAR_FIT`](#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` |
-| [`TopBarExtra`](#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:32-40` |
-| [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×6 | How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`): | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
-| [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a provider, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` |
-| [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS… | `src/frontend/components/ui/top-bar/TopBarFit.tsx:61-64` |
-| [`BARRIER_PAD`](#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:48` |
-| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` |
-| [`PAGE_CLASS`](#interface-PAGE_CLASS) | constant | ×1 | ×1 | The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` |
-| [`PAGE_GUTTER`](#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` |
+| [`useTopBarFit`](#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19-21` |
+| [`BARRIER_TOP`](#interface-BARRIER_TOP) | constant | ×2 | ×2 | Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` |
+| [`NO_TOP_BAR_FIT`](#interface-NO_TOP_BAR_FIT) | constant | ×2 | ×5 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` |
+| [`TopBarExtra`](#interface-TopBarExtra) | function | ×2 | ×6 | Part of a control that collapses when the bar is short of room. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` |
+| [`TopBarFit`](#interface-TopBarFit) | interface | ×2 | ×6 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
+| [`TopBarFitContext`](#interface-TopBarFitContext) | constant | ×2 | ×3 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
+| [`roundedPageClip`](#interface-roundedPageClip) | function | ×2 | ×2 | `clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` |
+| [`BARRIER_PAD`](#interface-BARRIER_PAD) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` |
+| [`BARRIER_TOP_PX`](#interface-BARRIER_TOP_PX) | constant | ×1 | ×2 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` |
+| [`PAGE_CLASS`](#interface-PAGE_CLASS) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` |
+| [`PAGE_GUTTER`](#interface-PAGE_GUTTER) | constant | ×1 | ×1 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` |
 
 <a id="interface-useTopBarFit"></a>
 
-**`useTopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-26` · function · ×4 files · ×4 uses
+**`useTopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:19-21` · function · ×4 files · ×4 uses
 
 ```tsx
 export function useTopBarFit(): TopBarFit | null
@@ -45,19 +45,17 @@ export function useTopBarFit(): TopBarFit | null
 
 <a id="interface-BARRIER_TOP"></a>
 
-**`BARRIER_TOP`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:47` · constant · ×2 files · ×2 uses
+**`BARRIER_TOP`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:35` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const BARRIER_TOP
 ```
 
-The barrier mode of the top bar: a surface below it starts here, as `top-*`, `pt-*` and in px: the bar's bottom (3.5 + 2.5 rem/4)
-plus the 14 px gap the bar keeps above itself. Pages keep `PAGE_GUTTER` (the sidebar's 20 px) to the sides and the bottom.
-The classes stay literals, Tailwind cannot read computed ones.
+Where a page below the bar starts, as `top-*`, `pt-*` and in px. Literals, since Tailwind cannot read computed classes.
 
 <a id="interface-NO_TOP_BAR_FIT"></a>
 
-**`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:19` · constant · ×2 files · ×5 uses
+**`NO_TOP_BAR_FIT`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:14` · constant · ×2 files · ×5 uses
 
 ```tsx
 export const NO_TOP_BAR_FIT: TopBarFit
@@ -65,53 +63,50 @@ export const NO_TOP_BAR_FIT: TopBarFit
 
 <a id="interface-TopBarExtra"></a>
 
-**`TopBarExtra`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:32-40` · function · ×2 files · ×6 uses
+**`TopBarExtra`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:24-32` · function · ×2 files · ×6 uses
 
 ```tsx
 export function TopBarExtra({ collapsed, children }: { collapsed: boolean; children: ReactNode })
 ```
 
-Part of a control that collapses when the bar is short of room (`collapsed`). `TopBar` reads its natural and its current width,
-so it knows what collapsing would gain without having to expand it first.
+Part of a control that collapses when the bar is short of room.
 
 <a id="interface-TopBarFit"></a>
 
-**`TopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` · interface · ×2 files · ×6 uses
+**`TopBarFit`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` · interface · ×2 files · ×6 uses
 
 ```tsx
 export interface TopBarFit
 ```
 
-How a conversation bar fits against the chat column it floats over, measured by `TopBar` (`adaptive`):
-- `left` / `right`: the full model name / context readout would cover the column, so they collapse (the model's icon, the share `15%`)
-- `card`: even collapsed they would cover it, so the bar becomes a composer-style card above the content and shows everything in full
+What of a bar would cover the chat column under it.
+
+- `left`, `right`: that side in full, so it collapses
+- `card`: a side even collapsed, so the bar shows everything in full and the page starts below it
 
 <a id="interface-TopBarFitContext"></a>
 
-**`TopBarFitContext`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:22` · constant · ×2 files · ×3 uses
+**`TopBarFitContext`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const TopBarFitContext
 ```
 
-The surrounding bar's fit; null outside a provider, where controls stay expanded.
+The surrounding bar's fit; null outside a bar, where controls stay expanded.
 
 <a id="interface-roundedPageClip"></a>
 
-**`roundedPageClip`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:61-64` · function · ×2 files · ×2 uses
+**`roundedPageClip`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:43-46` · function · ×2 files · ×2 uses
 
 ```tsx
 export function roundedPageClip(width: string, { roundBottom = true, radius = "var(--radius-2xl)" }: { roundBottom?: boolean; radius?: string } = {}): string
 ```
 
-`clip-path` of a box that pages or cards scroll through beneath the floating top bar: cut to a centered `width` (CSS length)
-with rounded corners, so what scrolls past the box's top edge vanishes behind a rounded edge. Shared by the workbench's rendered
-pane and the conversation column, so both look the same; `roundBottom` false keeps the bottom corners square, `radius` matches
-the corners to what scrolls through (the conversation's cards).
+`clip-path` that cuts a box to a centered `width` (CSS length) with rounded corners.
 
 <a id="interface-BARRIER_PAD"></a>
 
-**`BARRIER_PAD`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:48` · constant · ×1 files · ×2 uses
+**`BARRIER_PAD`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:36` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const BARRIER_PAD
@@ -119,7 +114,7 @@ export const BARRIER_PAD
 
 <a id="interface-BARRIER_TOP_PX"></a>
 
-**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:49` · constant · ×1 files · ×2 uses
+**`BARRIER_TOP_PX`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:37` · constant · ×1 files · ×2 uses
 
 ```tsx
 export const BARRIER_TOP_PX
@@ -127,17 +122,15 @@ export const BARRIER_TOP_PX
 
 <a id="interface-PAGE_CLASS"></a>
 
-**`PAGE_CLASS`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:53` · constant · ×1 files · ×1 uses
+**`PAGE_CLASS`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:40` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PAGE_CLASS
 ```
 
-The look of a page (Neovim, the rendered file) on a barrier surface: rounded, raised, clipping what scrolls inside it.
-
 <a id="interface-PAGE_GUTTER"></a>
 
-**`PAGE_GUTTER`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:50` · constant · ×1 files · ×1 uses
+**`PAGE_GUTTER`** · `src/frontend/components/ui/top-bar/TopBarFit.tsx:38` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const PAGE_GUTTER

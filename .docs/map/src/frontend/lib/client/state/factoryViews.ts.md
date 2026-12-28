@@ -38,13 +38,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×7 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:43-75` |
-| [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:25-32` |
-| [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:20` |
+| [`FACTORY_VIEWS`](#interface-FACTORY_VIEWS) | constant | ×7 | ×13 |  | `src/frontend/lib/client/state/factoryViews.ts:40-70` |
+| [`FactoryViewRead`](#interface-FactoryViewRead) | interface | ×2 | ×2 | One read a view declares in `FACTORY_VIEWS`. | `src/frontend/lib/client/state/factoryViews.ts:22-29` |
+| [`SESSION_WAVE_PARTS`](#interface-SESSION_WAVE_PARTS) | constant | ×1 | ×1 | The parts of `waves.list` a session's readers show. | `src/frontend/lib/client/state/factoryViews.ts:17` |
 
 <a id="interface-FACTORY_VIEWS"></a>
 
-**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:43-75` · constant · ×7 files · ×13 uses
+**`FACTORY_VIEWS`** · `src/frontend/lib/client/state/factoryViews.ts:40-70` · constant · ×7 files · ×13 uses
 
 ```ts
 export const FACTORY_VIEWS
@@ -52,7 +52,7 @@ export const FACTORY_VIEWS
 
 <a id="interface-FactoryViewRead"></a>
 
-**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:25-32` · interface · ×2 files · ×2 uses
+**`FactoryViewRead`** · `src/frontend/lib/client/state/factoryViews.ts:22-29` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface FactoryViewRead<A extends FactoryReadAction = FactoryReadAction>
@@ -62,7 +62,7 @@ One read a view declares in `FACTORY_VIEWS`.
 
 <a id="interface-SESSION_WAVE_PARTS"></a>
 
-**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:20` · constant · ×1 files · ×1 uses
+**`SESSION_WAVE_PARTS`** · `src/frontend/lib/client/state/factoryViews.ts:17` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SESSION_WAVE_PARTS

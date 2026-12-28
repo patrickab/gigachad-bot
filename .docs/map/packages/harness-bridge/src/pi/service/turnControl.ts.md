@@ -32,8 +32,8 @@ State:
 
 Facts:
 - Pi may take a steer only after its turn was interrupted, when an extension's input handler is slow: the queue is then emptied again, or the run it started is aborted
-- A later turn's steer dropped by that second emptying is held again only when Pi lists its text as dropped: one Pi has read or still prepares would reach the agent twice
-- A dropped steer whose text an extension rewrote or Pi expanded is not recognised in that list and is lost
+- A later turn's steer dropped by that second emptying is recognised by its text or by more than one text being dropped, and held again; one Pi has read or still prepares is not, or it would reach the agent twice. Comparing texts alone is the trap, since Pi may hold a rewritten one
+- A steer Pi queued only after the stop is dropped with a notice that the agent did not get the message
 - Held steers go to Pi merged into one prompt; a slash command, a skill block or a message with an output schema goes alone
 - Steers a turn left unread start the next turn, before any follow-up, unless an interrupt or the exit of the Pi process dropped them
 - A steer sent to an idle session starts a turn; a plain send during a running turn is refused, not queued
@@ -42,7 +42,7 @@ Facts:
 - A steer Pi rejects raises an error notice in the session
 - Held messages whose turn cannot start are not held again or retried: the turn ends failed and one error notice per message names its text and the reason
 - A notice of a turn that could not start can name a turn the session file does not hold
-- A send carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice, except a plain send repeated while its turn still runs, which is refused
+- The `send` handled here, in all three ways, carries no key of the caller's, so repeating one after a lost answer gives the agent the message twice, except a plain send repeated while its turn still runs, which is refused; the keyed send that can be repeated is `sendOnce` in `sendOnce.ts`, which starts its turn without this module and never steers or queues
 - A turn still starting is cancelled before Pi sees it, so the file never names it
 - Held messages count as busy, a check the service consults before a newer client may replace it; a message is held only behind a recorded running turn, so the running-turn check already covers it
 - An output schema travels inside the prompt text; the pending list shows the text without it
@@ -71,6 +71,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/dialogs.ts`](dialogs.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](injectedContext.ts.md)
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](lifecycle.ts.md)
+- [`packages/harness-bridge/src/pi/service/sendOnce.ts`](sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
 
@@ -78,39 +79,37 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TurnControl`](#interface-TurnControl) | class | ×4 | ×5 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:120-440` |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:107` |
-| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` is the engine's extension asking for the held steers, not a dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:443-445` |
-| [`piImagesOf`](#interface-piImagesOf) | function | ×1 | ×1 | Pi takes images as base64. | `packages/harness-bridge/src/pi/service/turnControl.ts:116-118` |
+| [`TurnControl`](#interface-TurnControl) | class | ×4 | ×5 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:69-394` |
+| [`piImagesOf`](#interface-piImagesOf) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:65-67` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/turnControl.ts:58` |
+| [`isSteerOpening`](#interface-isSteerOpening) | function | ×1 | ×1 | Whether `event` asks for the held steers, and is no dialog for the user. | `packages/harness-bridge/src/pi/service/turnControl.ts:397-399` |
 
 <a id="interface-TurnControl"></a>
 
-**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:120-440` · class · ×4 files · ×5 uses
+**`TurnControl`** · `packages/harness-bridge/src/pi/service/turnControl.ts:69-394` · class · ×4 files · ×5 uses
 
 ```ts
 export class TurnControl
 ```
 
-<a id="interface-default"></a>
-
-**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:107` · unknown · ×1 files · ×1 uses
-
-<a id="interface-isSteerOpening"></a>
-
-**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:443-445` · function · ×1 files · ×1 uses
-
-```ts
-export function isSteerOpening(event: PiRecord): boolean
-```
-
-Whether `event` is the engine's extension asking for the held steers, not a dialog for the user.
-
 <a id="interface-piImagesOf"></a>
 
-**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:116-118` · function · ×1 files · ×1 uses
+**`piImagesOf`** · `packages/harness-bridge/src/pi/service/turnControl.ts:65-67` · function · ×2 files · ×2 uses
 
 ```ts
 export function piImagesOf(images: WireImage[]): PiImageBlock[]
 ```
 
-Pi takes images as base64.
+<a id="interface-default"></a>
+
+**`default`** · `packages/harness-bridge/src/pi/service/turnControl.ts:58` · unknown · ×1 files · ×1 uses
+
+<a id="interface-isSteerOpening"></a>
+
+**`isSteerOpening`** · `packages/harness-bridge/src/pi/service/turnControl.ts:397-399` · function · ×1 files · ×1 uses
+
+```ts
+export function isSteerOpening(event: PiRecord): boolean
+```
+
+Whether `event` asks for the held steers, and is no dialog for the user.

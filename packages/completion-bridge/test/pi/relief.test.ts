@@ -1,4 +1,3 @@
-// A call refused for its limit goes on: in the bridge's own completions and in an agent's Pi through the extension.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { type AssistantMessage, createModels, type FauxProviderHandle, fauxAssistantMessage, fauxProvider, isRetryableAssistantError } from "@earendil-works/pi-ai";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";

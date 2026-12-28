@@ -1,10 +1,5 @@
-// The top bar's context readout as a trigger, opening what a thread's context is made of (the parts of ./contextUsage).
-// - Shows the window as a bar, then the prompt and conversation parts; the system prompt's skills, context files and tools unfold
-//   below their rows. Tools unfold by origin (built-in, then one group per MCP server) once the breakdown lists an MCP server
-// - Hovering a row or a bar segment singles it out in both
-// - A count the harness estimated reads `~` (and "about" to a screen reader); a part or row the breakdown lacks is not shown
-// - Tools the harness has not measured yet read "not measured" instead of an estimate from their names
-// - Nothing here knows the harness: what shows depends only on the fields the breakdown carries
+// The popover that shows what a thread's context is made of, opened from the context readout.
+// It knows no harness: what shows depends on the fields of the breakdown alone.
 "use client"
 
 import { ChevronRight } from "lucide-react"
@@ -16,7 +11,7 @@ import {
   type ContextBarSegment, type ContextBreakdown, type ContextDetail, type ContextPart, type ContextPartId,
 } from "./contextUsage"
 
-/** Muted, separable hues: cool for the prompt, warm for the conversation. `other` stays ink. A custom theme limits their lightness. */
+// Cool hues for the prompt, warm for the conversation; a custom theme limits their lightness
 const HUE: Partial<Record<ContextPartId, number>> = {
   system: 250, contextFiles: 285, tools: 200,
   conversation: 115, user: 150, assistant: 115, thinking: 80, toolCalls: 50, toolResults: 25,
@@ -37,12 +32,10 @@ function segmentStyle(id: Exclude<Highlight, null>): CSSProperties {
   return { backgroundColor: partColor(id) }
 }
 
-/** `~1.2k` for an estimated count, `1.2k` for a measured one. */
 function formatTokens({ tokens, estimated }: { tokens: number; estimated: boolean }): string {
   return `${estimated ? "~" : ""}${formatCount(tokens)}`
 }
 
-/** A row of segments as one rounded bar; hovering a segment singles it out. */
 function SegmentBar({ segments, height, highlight, onHighlight }: {
   segments: ContextBarSegment[]
   height: string
@@ -64,10 +57,7 @@ function SegmentBar({ segments, height, highlight, onHighlight }: {
   )
 }
 
-/**
- * The window (used by part, free, buffer, the auto-compact mark), then the used part alone at full width: in a large window
- * the used share is a sliver, the second bar keeps its makeup readable.
- */
+/** The window, then the used part alone at full width: in a large window the used share is too thin to read. */
 function Bars({ breakdown, highlight, onHighlight }: { breakdown: ContextBreakdown; highlight: Highlight; onHighlight: (id: Highlight) => void }) {
   const full = contextBar(breakdown)
   const makeup = contextBar({ ...breakdown, windowTokens: null })
@@ -90,7 +80,6 @@ function Bars({ breakdown, highlight, onHighlight }: { breakdown: ContextBreakdo
   )
 }
 
-/** One part: swatch, label, its tokens and share; a meter of the share behind it. Unfolds its rows, or its tool groups. */
 function PartRow({ part, total, highlight, onHighlight }: {
   part: ContextPart
   total: number
@@ -144,7 +133,6 @@ function PartRow({ part, total, highlight, onHighlight }: {
   )
 }
 
-/** One row of a part: its name (a skill, a file's path, a tool) and tokens. */
 function DetailLine({ detail, unmeasured }: { detail: ContextDetail; unmeasured?: boolean }) {
   return (
     <li className="flex h-5 items-center gap-2 text-[11px]">
@@ -188,7 +176,6 @@ function WindowRow({ id, label, tokens, windowTokens, highlight, onHighlight }: 
   )
 }
 
-/** The panel's content: header, window bar, the prompt and conversation parts, free space and buffer. */
 export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdown }) {
   const [highlight, setHighlight] = useState<Highlight>(null)
   const { usedTokens, windowTokens } = breakdown
@@ -227,7 +214,7 @@ export function ContextBreakdownView({ breakdown }: { breakdown: ContextBreakdow
   )
 }
 
-/** The harness's own session id, what its CLI resumes by; a click selects it whole for copying. */
+/** The harness's own session id, what its CLI resumes by. */
 function SessionIdLine({ id }: { id: string }) {
   return (
     <div className="flex items-baseline gap-2 border-t border-divider px-4.5 py-2 text-[11px]">
@@ -237,7 +224,6 @@ function SessionIdLine({ id }: { id: string }) {
   )
 }
 
-/** `triggerContent` (the readout) as a button opening the breakdown below it, lined up with its right edge. */
 export function ContextUsagePopover({ breakdown, harnessSessionId, triggerContent, triggerLabel, triggerClassName }: {
   breakdown: ContextBreakdown
   harnessSessionId?: string | null

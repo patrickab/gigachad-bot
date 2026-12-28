@@ -1,6 +1,3 @@
-// Tests of the factory overview's groups (FactorySidebar): Planning, Building and Landed with their card counts, their start states
-// (Building open, Planning open when it has cards, Landed closed), the owner's toggles surviving a remount, and
-// the fast-lane cards of the captured tasks.list in them.
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import type { BrainstormRecordName, GraphNode, GraphStatus } from "agent-factory/answers"
@@ -12,7 +9,7 @@ const api = vi.hoisted(() => {
   class ApiError extends Error {
     constructor(message: string, readonly status: number, readonly code?: string) { super(message) }
   }
-  return { callFactory: vi.fn(), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
+  return { callFactory: vi.fn(), listDecided: vi.fn(async () => []), loadFileViewerText: vi.fn(), writeRootFile: vi.fn(), ApiError }
 })
 
 vi.mock("@/lib/client/api", () => api)
@@ -25,7 +22,8 @@ vi.mock("@/contexts/SettingsContext", () => ({ useNeovimSetting: () => ({ availa
 
 import { CAPTURED_TASKS_LIST } from "@/lib/domain/__tests__/tasksListCaptured"
 import { AgentWindowContext } from "../agentWindow"
-import { FactoryBrainstorm, FactorySidebar } from "../FactorySidebar"
+import { FactorySidebar } from "../FactorySidebar"
+import { BrainstormWithPage } from "./brainstormWithPage"
 
 const REF: BrainstormRef = { repo: "/git/repo", store: "repo/brainstorm" }
 
@@ -167,7 +165,7 @@ describe("fast-lane cards in the overview", () => {
   const NOW = new Date("2026-12-16T12:00:00.000Z")
   const renderBrainstorm = (openAgentWindow = vi.fn()) => render(
     <AgentWindowContext.Provider value={openAgentWindow}>
-      <FactoryBrainstorm brainstormRef={REF} origin={null} scrollerRef={{ current: null }} onOpenItem={vi.fn()} />
+      <BrainstormWithPage brainstormRef={REF} origin={null} />
     </AgentWindowContext.Provider>,
   )
   const answerWith = (tasks: unknown[]) => api.callFactory.mockImplementation(async (action: string) => {

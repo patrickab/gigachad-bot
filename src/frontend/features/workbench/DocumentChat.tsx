@@ -1,7 +1,4 @@
-// The chat panel of a workbench file or viewed file: the docked `ThreadView` of the file's thread below a header holding the model
-// controls (`PiPanelBar`), the menu of the file's threads and New session. Data comes from `useDocumentChat`.
-// - Thread ids are what the menu lists, selects and archives (`POST /api/threads/{id}/archive`)
-// - A new thread starts on the shown thread's model (`header.summary.model`), on the role's defaults before it is read
+// The chat panel of a workbench or viewed file: the file's thread below the model controls and the menu of its threads.
 "use client"
 
 import { useState } from "react"
@@ -24,21 +21,16 @@ import type { DocumentChat as DocumentChatState } from "@/hooks/useDocumentChat"
 const CENTERED_NOTE = "flex flex-1 items-center justify-center text-xs text-ink-faint"
 const ICON_BUTTON = "rounded-md p-1 text-ink-subtle transition-colors hover:bg-surface-elevated hover:text-ink"
 
-/** A thread's title in the menu, without the lead that named the file. */
 function titleOf(thread: ThreadSummary): string {
   return withoutFileLead(thread.title ?? "").trim() || "New session"
 }
 
-/**
- * The file's threads and a button starting a new one, for the chat panel's header.
- *
- * - The list loads each time the menu opens (a new thread announces no list change): the file's linked threads, newest first
- * - The trash button archives a thread, archiving the shown one starts a new thread
- */
+/** The menu of the file's threads and a New session button. Archiving the shown thread starts a new one. */
 export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: () => void }) {
   const [threads, setThreads] = useState<ThreadSummary[] | null>(null)
   const [error, setError] = useState<string | null>(null)
   const activeId = chat.opened?.thread.threadId ?? null
+  // Loaded on every opening: a new thread announces no list change
   const load = () => {
     fetchWorkbenchChats(chat.path).then(
       (listed) => {
@@ -117,15 +109,7 @@ export function SessionMenu({ chat, onNew }: { chat: DocumentChatState; onNew: (
   </>
 }
 
-/**
- * One file's chat (`useDocumentChat`) in the tab's file panel: the docked `ThreadView` below a compact header.
- *
- * - The header (`PiPanelBar` in the panel's top row) shows the thread's live dot, harness, thinking, model (the chats' dropdown over `modelProps`)
- *   and context readout, then the file's threads and New session
- * - A new thread starts on the shown thread's model and thinking level
- * - `insertion` (a quote, a canvas screenshot) goes into the composer once the thread is ready
- * - A PDF whose text is still extracted shows that instead of the thread until it is ready (`pending`); one whose extraction failed says so above the thread
- */
+/** One file's chat in the tab's file panel. A new thread starts on the shown thread's model. */
 export function DocumentChat({ chat, width, onClose, modelProps, insertion, onInserted, outgoing }: {
   chat: DocumentChatState
   width: number

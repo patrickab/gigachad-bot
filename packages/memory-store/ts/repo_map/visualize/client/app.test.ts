@@ -1,4 +1,3 @@
-/** Tests of the app store's pure transition: which events a fragment change produces, and what a graph reload keeps. */
 import { expect, test } from "bun:test";
 import type { FragmentTarget } from "../client-lib.ts";
 import { type ExplorerEvent, type ExplorerState, type SelectionSource, transition } from "./app.ts";

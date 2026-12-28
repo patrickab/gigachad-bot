@@ -1,19 +1,6 @@
-"""One-time migration, removable: hides the sessions named in the factory's old record `<factory home>/agent-threads`.
+"""Migration of the factory's old record of its agents' sessions: hides each of them in the engine, then removes the record.
 
-- Contract factory-agent-visibility. Earlier factory releases listed their agents' sessions and named each in the
-  record, one id per line; now the factory creates them hidden in the engine
-- `migrate` runs at the start of every sweep round (`lib.threads.factory_sessions`), sets each recorded session hidden in
-  the engine and answers the recorded ids, which the sweep never adopts, whatever the engine says of them
-- What the engine cannot hide yet is tried again in a later round. A process sets each id once
-- The record is removed once every id is done and it was not written to for `QUIET_SECONDS`: backends of an earlier
-  release adopt every factory agent as soon as it is missing, and factories of an earlier release still append to it. A
-  record that appears again is handled the same way
-- Safe in several workers and instances at once. Writes nothing to the database
-- A preview changes neither the engine nor the record: its engine may be its own, where every id is unknown
-- Removable once both hosts, the main machine and rechenknecht420-1, ran it: on each the record is gone and stays gone.
-  With it go its call in `factory_sessions.sweep`, `tests/test_factory_agents_migration.py`, the record's cases in
-  `tests/test_engine_choice.py`, its entry in `pyproject.toml` and `agent-threads` in `_UNFOLLOWED_HOME_ENTRIES` of
-  `src/lib/factory_client/factory_changes.py`
+Can go once the record `<factory home>/agent-threads` is gone for good on every host.
 """
 
 from __future__ import annotations
@@ -33,16 +20,19 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 AGENT_THREADS_FILE = "agent-threads"
+# Factories of an earlier release still append to the record.
 QUIET_SECONDS = 24 * 60 * 60
 
 # The recorded sessions this process set hidden, or found gone.
 _done_ids: set[str] = set()
-# Why the last round could not finish, once warned about; None while nothing is in the way.
 _warned_problem: str | None = None
 
 
 async def migrate() -> set[str] | None:
-    """Hide the recorded sessions in the engine; their ids, None while the record cannot be read."""
+    """Hide the recorded sessions in the engine, as far as it can now; their ids, None while the record cannot be read.
+
+    A preview changes nothing, neither in the engine nor in the record.
+    """
     try:
         recorded_ids = await asyncio.to_thread(_recorded_ids)
     except OSError as exc:
@@ -62,7 +52,6 @@ def _record_path() -> Path:
 
 
 def _recorded_ids() -> set[str]:
-    """The ids in the record; empty when there is none, `OSError` when it exists but cannot be read."""
     try:
         return set(_record_path().read_text().split())
     except FileNotFoundError:
@@ -70,10 +59,7 @@ def _recorded_ids() -> set[str]:
 
 
 async def _hide(session_ids: set[str]) -> str | None:
-    """Set the sessions hidden in the engine; why some are left for a later round, None when all are done.
-
-    An unavailable engine ends the round, so a dead one costs one timeout instead of one per session.
-    """
+    """Hide the sessions in the engine; why some are left for a later round, None when all are done."""
     problem = None
     for session_id in session_ids:
         try:
@@ -81,6 +67,7 @@ async def _hide(session_ids: set[str]) -> str | None:
         except engine.ThreadNotFound:
             log.debug("Factory agent session %s is gone", session_id)
         except engine.EngineUnavailable as exc:
+            # The rest would each wait for their own timeout.
             return f"{type(exc).__name__}: {exc}"
         except (engine.EngineRejected, engine.EngineBadResponse) as exc:
             problem = f"{type(exc).__name__}: {exc}"
@@ -90,7 +77,7 @@ async def _hide(session_ids: set[str]) -> str | None:
 
 
 def _remove_quiet_record() -> None:
-    """Remove the record unless it was written to lately, which includes any line added since it was read."""
+    """Remove the record unless it was written to lately, so also when a line was added since it was read."""
     record = _record_path()
     try:
         quiet_seconds = time.time() - record.stat().st_mtime

@@ -1,4 +1,3 @@
-// Pan and zoom arithmetic of an unbounded canvas.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { reframeCamera, screenToWorld, zoomCamera, type InfiniteViewportCamera, type ViewportSize } from "@/lib/domain/viewport"
@@ -32,7 +31,6 @@ describe("InfiniteViewport", () => {
     expect(view.scale).toBeCloseTo(1.2)
     expect(after.x).toBeCloseTo(before.x)
     expect(after.y).toBeCloseTo(before.y)
-    // Same world span across the frame: the view is unchanged, only magnified.
     expect(next.width / view.scale).toBeCloseTo(viewport.width / scale)
   })
 })

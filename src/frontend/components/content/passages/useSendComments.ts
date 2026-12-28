@@ -1,4 +1,4 @@
-// Sending every waiting comment of a recipient as one message: they leave the bar only once the message went out.
+// Sends every waiting comment of a recipient as one message; they wait on until the agent has it.
 "use client"
 
 import { useState } from "react"

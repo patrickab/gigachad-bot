@@ -1,9 +1,6 @@
+// Geometry of the ink selection: which strokes a lasso picks, and how lasso and strokes scale with it.
 import { inkPoint, pointInPolygon, pointsBounds, type StrokeData } from "@/lib/drawing"
 
-// The lasso keeps its freehand shape — that outline is what you drag to move, and it
-// deforms along with the ink when scaled. A single handle at the shape's bottom-right
-// resizes diagonally, anchored at the top-left. Stroke `width` is never touched by a
-// scale — squeezing a drawing must not thin the pen that drew it.
 export interface SelBox { x: number; y: number; w: number; h: number }
 export type Poly = [number, number][]
 
@@ -16,13 +13,11 @@ export function polyBounds(poly: Poly): SelBox | null {
   return bounds && { x: bounds.minX, y: bounds.minY, w: bounds.maxX - bounds.minX, h: bounds.maxY - bounds.minY }
 }
 
-// The bottom-right handle: top-left stays put, both axes scale independently. Clamped to
-// SELECTION_MIN so the shape can't collapse (zero width ⇒ infinite scale factor) or flip.
+// The minimum keeps the box from collapsing, which would scale by infinity, or flipping
 export function resizeBox(b: SelBox, dx: number, dy: number): SelBox {
   return { x: b.x, y: b.y, w: Math.max(SELECTION_MIN, b.w + dx), h: Math.max(SELECTION_MIN, b.h + dy) }
 }
 
-// Map a point from one box into another. Pure scale+translate — `width` is not a factor.
 function remap(p: number[], from: SelBox, to: SelBox): number[] {
   return [
     to.x + (p[0]! - from.x) * (to.w / from.w),
@@ -35,8 +30,7 @@ export function scalePoly(poly: Poly, from: SelBox, to: SelBox): Poly {
   return poly.map((p) => { const [x, y] = remap(p, from, to); return [x!, y!] as [number, number] })
 }
 
-// Rewrite a stroke's geometry from one selection box into another. `width` is carried
-// over deliberately untouched: squeezing a drawing must not thin the pen that drew it.
+// The stroke's width stays: squeezing a drawing must not thin the pen that drew it
 export function scaleStroke(stroke: StrokeData, points: number[][], from: SelBox, to: SelBox): StrokeData {
   return { ...stroke, points: points.map((p) => { const [x, y, pressure] = remap(p, from, to); return inkPoint(x!, y!, pressure!) }) }
 }

@@ -1,13 +1,11 @@
-/* Q&A turn cards (`Turn.tsx`), the one definition gigachad-bot's chat renders.
+/* Question and answer cards (`Turn.tsx`). The host defines the role tokens they take: --paper, --surface, --surface-elevated,
+   --card-inset, --ink, --ink-muted, --ink-subtle, --ink-faint, --divider-strong, --danger, --shadow-sm.
+   It may make the cards glass with --gc-turn-fill, --gc-turn-inset-fill and --gc-turn-backdrop (a `backdrop-filter`). */
 
-   Reads the host's role tokens: --paper, --surface, --surface-elevated, --card-inset, --ink, --ink-muted,
-   --ink-subtle, --ink-faint, --divider-strong, --danger, --shadow-sm. A host with other token names maps them on `.gc-turn`.
-   A host may make the cards glass: --gc-turn-fill and --gc-turn-inset-fill replace the card's and its insets'
-   fills, --gc-turn-backdrop is the card's `backdrop-filter`. */
-
-/* On the root, so a host clipping the cards' scroller rounds its edge like the cards' corners */
+/* On the root, so a host can clip the cards' scroller at their edges, rounded like their corners */
 :root {
   --gc-turn-radius: 32px;
+  --gc-turn-side-margin: 12px;
 }
 
 .gc-turn {
@@ -18,7 +16,7 @@
   --gc-turn-inset-radius: calc(var(--gc-turn-radius) - var(--gc-turn-gap));
   --gc-turn-inset-margin: calc(var(--gc-turn-gap) - 1px); /* the card's border is part of the gap */
   position: relative;
-  margin: 12px;
+  margin: 12px var(--gc-turn-side-margin);
   border: 1px solid transparent;
   border-radius: var(--gc-turn-radius);
   overflow: clip; /* not hidden: the outline inside sticks to the pane */
@@ -31,7 +29,7 @@
   transition: box-shadow 150ms;
 }
 .gc-turn[data-expanded="true"] {
-  margin: 16px 12px;
+  margin: 16px var(--gc-turn-side-margin);
 }
 .gc-turn[data-focused] {
   box-shadow: 0 0 0 1px color-mix(in oklab, var(--ink-muted) 50%, transparent), var(--shadow-sm);
@@ -46,7 +44,6 @@
   color: var(--ink-muted);
 }
 
-/* Collapsed: header, then tool rows and the answer preview */
 .gc-turn-header {
   display: flex;
   align-items: center;
@@ -114,8 +111,7 @@
 .gc-turn-tool > svg {
   flex: none;
 }
-/* The preview fades out at both edges instead of cutting a line. The padding is as tall as the fade,
-   so the start and the end of the answer are never dimmed. The scrollbar shows only while the preview is in use. */
+/* The padding is as tall as the fade at both edges, so the start and the end of the answer are never dimmed */
 .gc-turn-preview-scroll {
   --gc-turn-preview-fade: 20px;
   max-height: 30vh;
@@ -129,7 +125,6 @@
   scrollbar-color: var(--divider-strong) transparent;
 }
 
-/* Expanded: question region, then inset surfaces for tools and the answer, --gc-turn-gap from the card's edge */
 .gc-turn-surface {
   margin: 0 var(--gc-turn-inset-margin) var(--gc-turn-inset-margin);
   border: 1px solid transparent;
@@ -218,7 +213,8 @@
   transition: opacity 150ms;
 }
 .gc-turn:hover .gc-turn-actions,
-.gc-turn-actions:focus-within {
+.gc-turn-actions:focus-within,
+.gc-turn-actions:has([data-tone="failed"]) {
   opacity: 1;
 }
 @media (hover: none) {
@@ -262,6 +258,7 @@
   background: var(--surface-elevated);
   color: var(--ink);
 }
+.gc-turn-action[data-tone="failed"],
 .gc-turn-action[data-tone="danger"]:hover {
   color: var(--danger);
 }

@@ -1,7 +1,5 @@
-// One tab of the store window: search row, list of entries and the selected entry's `Detail`.
-// - Holds the tab's text, filter, sort and selection, so the window keeps it mounted while another tab shows
-// - No `ink-faint` text: it is unreadable on the window's glass in the light theme
-// - The list is one stop in the Tab order: arrows, Home and End move the selection, ArrowDown in the search field enters it
+// One tab of the store window: search row, list of entries and the selected entry's detail.
+// The list is one stop in the Tab order: arrows, Home and End move the selection, ArrowDown in the search field enters it.
 "use client"
 
 import { useCallback, useEffect, useMemo, useRef, useState, type KeyboardEvent, type Ref } from "react"
@@ -15,6 +13,7 @@ import type { StoreEntry, StoreTab } from "./defineStoreTab"
 import { compactNumber } from "./StoreDetail"
 import { useCatalogue } from "./useCatalogue"
 
+// No `ink-faint` text here: it is unreadable on the window's glass in the light theme
 const SEARCH_DELAY_MS = 250
 const SKELETON_ROW_COUNT = 8
 const FILTER_CLASS = "w-52 shrink-0"
@@ -22,7 +21,6 @@ const SORT_CLASS = "w-40 shrink-0"
 const LIST_NOTE_CLASS = "shrink-0 break-words border-b border-divider/50 px-4 py-2 text-[11px] text-ink-muted"
 const QUIET_BUTTON_CLASS = "rounded-md px-2 py-1.5 text-xs text-ink-muted transition-colors hover:bg-hover hover:text-ink disabled:pointer-events-none disabled:opacity-60"
 
-/** `autoFocus` puts the focus into the search field as the tab first shows. */
 export function StoreTabView({ tab, autoFocus }: { tab: StoreTab; autoFocus: boolean }) {
   const { sorts, filters, Detail, Action } = tab
   const [input, setInput] = useState({ text: "", filter: filters?.[0]?.value })

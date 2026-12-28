@@ -61,14 +61,12 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`IconButton`](#interface-IconButton) | function | ×40 | ×77 | Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state. | `src/frontend/components/ui/IconButton.tsx:20-31` |
+| [`IconButton`](#interface-IconButton) | function | ×40 | ×77 |  | `src/frontend/components/ui/IconButton.tsx:19-30` |
 
 <a id="interface-IconButton"></a>
 
-**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:20-31` · function · ×40 files · ×77 uses
+**`IconButton`** · `src/frontend/components/ui/IconButton.tsx:19-30` · function · ×40 files · ×77 uses
 
 ```tsx
 export function IconButton({ icon: Icon, label, onClick, onPointerDown, disabled, danger, className }: IconButtonProps)
 ```
-
-Small square icon button: quiet ink, a hover fill, a keyboard focus ring and a dimmed disabled state.

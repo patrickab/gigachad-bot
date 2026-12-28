@@ -40,12 +40,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`rehypeSafeAddresses`](#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:77-79` |
-| [`rehypeSafeLinks`](#interface-rehypeSafeLinks) | function | ×1 | ×1 | Rehype plugin: `rehypeSafeAddresses` for links alone, where the host resolves the images. | `src/frontend/components/content/markdown/addresses.ts:82-84` |
+| [`rehypeSafeAddresses`](#interface-rehypeSafeAddresses) | function | ×1 | ×1 | Rehype plugin: opens safe links in a new tab and shows links and images with any other address as blocked. | `src/frontend/components/content/markdown/addresses.ts:72-74` |
+| [`rehypeSafeLinks`](#interface-rehypeSafeLinks) | function | ×1 | ×1 | Rehype plugin: `rehypeSafeAddresses` for links alone, where the host resolves the images. | `src/frontend/components/content/markdown/addresses.ts:77-79` |
 
 <a id="interface-rehypeSafeAddresses"></a>
 
-**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:77-79` · function · ×1 files · ×1 uses
+**`rehypeSafeAddresses`** · `src/frontend/components/content/markdown/addresses.ts:72-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function rehypeSafeAddresses()
@@ -55,7 +55,7 @@ Rehype plugin: opens safe links in a new tab and shows links and images with any
 
 <a id="interface-rehypeSafeLinks"></a>
 
-**`rehypeSafeLinks`** · `src/frontend/components/content/markdown/addresses.ts:82-84` · function · ×1 files · ×1 uses
+**`rehypeSafeLinks`** · `src/frontend/components/content/markdown/addresses.ts:77-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function rehypeSafeLinks()

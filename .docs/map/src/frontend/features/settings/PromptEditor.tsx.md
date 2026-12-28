@@ -45,14 +45,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 | Floating window to edit, reorder, create and delete prompt files, with `{{block}}` insertion. | `src/frontend/features/settings/PromptEditor.tsx:41-258` |
+| [`PromptEditor`](#interface-PromptEditor) | function | ×0 | ×0 |  | `src/frontend/features/settings/PromptEditor.tsx:30-233` |
 
 <a id="interface-PromptEditor"></a>
 
-**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:41-258` · function · ×0 files · ×0 uses
+**`PromptEditor`** · `src/frontend/features/settings/PromptEditor.tsx:30-233` · function · ×0 files · ×0 uses
 
 ```tsx
 export function PromptEditor({ open, onClose }: PromptEditorProps)
 ```
-
-Floating window to edit, reorder, create and delete prompt files, with `{{block}}` insertion.

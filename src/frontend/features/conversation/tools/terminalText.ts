@@ -1,10 +1,4 @@
-/**
- * Coloured terminal text of a tool's output, as data: the lines and, per line, its spans.
- *
- * - An output with ANSI colours keeps exactly those; any other output is coloured by meaning (errors, passes, warnings,
- *   paths, numbers, the lines of a `git diff`)
- * - Colours by meaning are found per line on demand (`meaningSpans`), so a long output costs only its shown lines
- */
+/** A tool's output as coloured lines: by its ANSI colours when it has any, else by meaning (errors, passes, paths, diffs). */
 export type TerminalTone = "red" | "green" | "yellow" | "blue" | "magenta" | "cyan" | "number" | "dim"
 
 export interface TerminalSpan {
@@ -18,12 +12,12 @@ export interface TerminalSpan {
   underline?: boolean
 }
 
-/** A line whose spans the output's ANSI colours set, or plain text still to be coloured by meaning. */
+/** Spans set by ANSI colours, or plain text still to be coloured by meaning. */
 export type TerminalLine = string | TerminalSpan[]
 
 const ESC = "\u001b"
 const BEL = "\u0007"
-/** OSC (titles, links) and every CSI sequence that is no colour: cursor moves, clears. */
+// OSC (titles, links) and every CSI sequence that is no colour: cursor moves, clears
 const OTHER_ESCAPES = new RegExp(`${ESC}\\][^${BEL}${ESC}]*(?:${BEL}|${ESC}\\\\)|${ESC}\\[[0-9;?]*[@-ln-~]|${ESC}[()][A-Z0-9]`, "g")
 const COLOR_ESCAPE = new RegExp(`${ESC}\\[([0-9;]*)m`, "g")
 
@@ -49,7 +43,7 @@ export function terminalLines(text: string): TerminalLine[] {
   })
 }
 
-/** `style` after one `ESC[…m` sequence; background colours are left out. */
+/** `style` after one `ESC[…m` sequence, without background colours. */
 function styleAfter(style: Omit<TerminalSpan, "text">, codes: string): Omit<TerminalSpan, "text"> {
   let next = { ...style }
   const values = codes.split(";").map(Number)
@@ -85,12 +79,12 @@ function indexedColor(value: number): Pick<TerminalSpan, "tone" | "color"> {
   return { tone: undefined, color: `rgb(${[Math.floor(cube / 36), Math.floor(cube / 6) % 6, cube % 6].map((level) => CUBE_LEVELS[level]).join(" ")})` }
 }
 
-/** Longer lines (minified code, data) stay plain: their colours say nothing and cost time. */
+// Longer lines (minified code, data) stay plain: their colours say nothing and cost time
 const MAX_COLORED_LINE_CHARS = 2_000
 
 const SEGMENT = String.raw`[\w@.+\-]+`
 const POSITION = String.raw`(?::\d+){0,2}`
-/** Named groups are tones; the first alternative that matches at a place wins. */
+// Named groups are tones; the first alternative that matches at a place wins
 const MEANINGS = new RegExp([
   String.raw`(?<dim>\b0 (?:errors?|failed|failures?|warnings?)\b)`,
   String.raw`(?<blue>https?:\/\/[^\s"'<>)\]]+`
@@ -102,12 +96,10 @@ const MEANINGS = new RegExp([
   String.raw`(?<number>(?<![\w.#\-])\d+(?:[.,]\d+)*(?:%|ms|s|[kKMG]i?B)?(?![\w\-]))`,
 ].join("|"), "g")
 
-/** Whether an output is a unified diff, whose added and removed lines are coloured whole. */
 export function isDiffOutput(text: string): boolean {
   return /^(?:diff --git |@@ -\d+(?:,\d+)? \+\d+)/m.test(text)
 }
 
-/** `line` coloured by what its parts mean. */
 export function meaningSpans(line: string, isDiff = false): TerminalSpan[] {
   if (line.length > MAX_COLORED_LINE_CHARS) return [{ text: line }]
   if (isDiff) {

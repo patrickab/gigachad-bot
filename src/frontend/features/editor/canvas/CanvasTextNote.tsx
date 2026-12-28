@@ -1,5 +1,4 @@
-// A text note on the desktop canvas: rendered Markdown, a source textarea while edited, with move and resize handles.
-// - Positioned HTML over the canvas SVG, so it takes the canvas's zoom and pan as props
+// A text note on the canvas: rendered Markdown, a source textarea while edited, with move and resize handles.
 "use client"
 
 import { useMemo, useRef, useState } from "react"
@@ -14,7 +13,6 @@ import { isModKey } from "@/lib/utils"
 
 interface CanvasTextNoteProps {
   note: CanvasText
-  /** Effective canvas zoom and pan: the note is positioned HTML over the SVG. */
   scale: number
   offset: Point
   editing: boolean
@@ -30,7 +28,7 @@ const DRAG_BAND_PX = 6
 
 type NoteSourceEditorProps = Pick<CanvasTextNoteProps, "scale" | "autoFocus" | "onEdit" | "onFocusNote" | "onBlurNote"> & { note: CanvasText }
 
-/** The note's source textarea: Enter or Escape blurs it, and while focused it owns Escape so an enclosing overlay stays open. */
+/** Enter or Escape leaves it; an enclosing overlay stays open. */
 function NoteSourceEditor({ note: t, scale, autoFocus, onEdit, onFocusNote, onBlurNote }: NoteSourceEditorProps) {
   const textareaRef = useRef<HTMLTextAreaElement>(null)
   const [focused, setFocused] = useState(false)
@@ -61,7 +59,6 @@ function NoteSourceEditor({ note: t, scale, autoFocus, onEdit, onFocusNote, onBl
   )
 }
 
-/** A text note: Markdown while unfocused, a source textarea once clicked. Rasterized as source text in canvas exports. */
 export function CanvasTextNote({ note: t, scale, offset, editing, autoFocus, onStartEditing, onEdit, onFocusNote, onBlurNote, onDragStart }: CanvasTextNoteProps) {
   const markdownStyle = useMemo(() => ({ fontSize: t.size * scale, color: inkColor(t.color) }), [t.size, scale, t.color])
   return (
@@ -80,13 +77,11 @@ export function CanvasTextNote({ note: t, scale, offset, editing, autoFocus, onS
           <LaTeXMarkdown content={t.text} style={markdownStyle} />
         </div>
       )}
-      {/* top drag-band (move) — thin sliver above the textarea, dim until hover */}
       <div
         className="absolute inset-x-0 top-0 opacity-0 group-hover/text:opacity-60 hover:!opacity-100 transition-opacity bg-[var(--ink-faint)] rounded-t"
         style={{ height: DRAG_BAND_PX, cursor: "grab" }}
         onPointerDown={(e) => { e.stopPropagation(); onDragStart("move", e) }}
       />
-      {/* resize handle (bottom-right) — broadens/elongates the box */}
       <CanvasResizeHandle className="w-3 h-3 opacity-0 group-hover/text:opacity-100 transition-opacity" onDragStart={onDragStart} />
     </div>
   )

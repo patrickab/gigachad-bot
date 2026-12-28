@@ -28,13 +28,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PathTreeNode`](#interface-PathTreeNode) | interface | ×1 | ×3 |  | `src/frontend/lib/pathTree.ts:9-16` |
-| [`buildPathTree`](#interface-buildPathTree) | function | ×1 | ×1 | `paths` are file paths split on "/". Each file lands in its parent directory node. Returns the collapsed root. | `src/frontend/lib/pathTree.ts:39-59` |
-| [`relativeName`](#interface-relativeName) | function | ×1 | ×2 | Display label of *childPath* relative to its parent directory *parentPath*. | `src/frontend/lib/pathTree.ts:62-67` |
+| [`PathTreeNode`](#interface-PathTreeNode) | interface | ×1 | ×3 |  | `src/frontend/lib/pathTree.ts:5-10` |
+| [`buildPathTree`](#interface-buildPathTree) | function | ×1 | ×1 |  | `src/frontend/lib/pathTree.ts:30-50` |
+| [`relativeName`](#interface-relativeName) | function | ×1 | ×2 | Label of `childPath` within `parentPath`, its base name when it does not lie below it. | `src/frontend/lib/pathTree.ts:53-58` |
 
 <a id="interface-PathTreeNode"></a>
 
-**`PathTreeNode`** · `src/frontend/lib/pathTree.ts:9-16` · interface · ×1 files · ×3 uses
+**`PathTreeNode`** · `src/frontend/lib/pathTree.ts:5-10` · interface · ×1 files · ×3 uses
 
 ```ts
 export interface PathTreeNode
@@ -42,20 +42,18 @@ export interface PathTreeNode
 
 <a id="interface-buildPathTree"></a>
 
-**`buildPathTree`** · `src/frontend/lib/pathTree.ts:39-59` · function · ×1 files · ×1 uses
+**`buildPathTree`** · `src/frontend/lib/pathTree.ts:30-50` · function · ×1 files · ×1 uses
 
 ```ts
 export function buildPathTree(paths: string[]): PathTreeNode
 ```
 
-`paths` are file paths split on "/". Each file lands in its parent directory node. Returns the collapsed root.
-
 <a id="interface-relativeName"></a>
 
-**`relativeName`** · `src/frontend/lib/pathTree.ts:62-67` · function · ×1 files · ×2 uses
+**`relativeName`** · `src/frontend/lib/pathTree.ts:53-58` · function · ×1 files · ×2 uses
 
 ```ts
 export function relativeName(parentPath: string, childPath: string): string
 ```
 
-Display label of *childPath* relative to its parent directory *parentPath*.
+Label of `childPath` within `parentPath`, its base name when it does not lie below it.

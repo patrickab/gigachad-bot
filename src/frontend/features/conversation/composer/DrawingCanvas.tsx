@@ -1,14 +1,15 @@
-// Full-screen drawing pad of the composer: pen and eraser strokes, confirmed as an uploaded image attachment.
+// The composer's drawing pad: pen and eraser strokes, confirmed as an uploaded image. A failed confirm says why and keeps the strokes.
 "use client"
 
 import { useCallback, useRef, useState } from "react"
 import { Check, Undo2, Trash2, Pencil } from "lucide-react"
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useTabActive } from "@/contexts/TabContext"
-import { cn, isModKey } from "@/lib/utils"
+import { cn, errorMessage, isModKey } from "@/lib/utils"
 import { type StrokeData, STROKE_OPTIONS as BASE_STROKE_OPTIONS, penPressure, strokeOutlinePath } from "@/lib/drawing"
 import { renderStrokesToJpeg } from "@/lib/canvasExport"
 import { uploadFile as apiUploadFile } from "@/lib/client"
+import { ErrorText } from "@/components/ui/ErrorText"
 import { FloatingWindow } from "@/components/ui/FloatingWindow"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
@@ -18,14 +19,12 @@ import type { Attachment } from "@/lib/domain/types"
 
 const THIN_WIDTH = 3
 const THICK_WIDTH = 8
-/** Erase radius in px around the pointer. */
-const ERASE_RADIUS = 15
+const ERASE_RADIUS_PX = 15
+const PEN_ERASER_BUTTON = 5
 
-// Live pen input carries no real pressure, so simulate it here. The shared base
-// in lib/drawing renders already-captured strokes and leaves it off.
+// Live pen input carries no real pressure
 const STROKE_OPTIONS = { ...BASE_STROKE_OPTIONS, simulatePressure: true } as const
 
-/** What the pointer is doing on the canvas: drawing a stroke with its points so far, or erasing (pen eraser tip). */
 type PointerState = { kind: "draw"; points: number[][] } | { kind: "erase" }
 
 /** `strokes` without those that pass within `radius` of (`x`, `y`). */
@@ -39,7 +38,8 @@ function eraseNear(strokes: StrokeData[], x: number, y: number, radius: number):
 
 interface DrawingCanvasProps {
   chatId: string
-  onConfirm: (attachment: Attachment) => void
+  /** Takes the uploaded drawing. A rejection is shown in the dialog. */
+  onConfirm: (attachment: Attachment) => void | Promise<void>
   onClose: () => void
   slug?: string | null
 }
@@ -49,6 +49,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const [pointer, setPointer] = useState<PointerState | null>(null)
   const [strokeWidth, setStrokeWidth] = useState<"thin" | "thick">("thin")
   const [isExporting, setIsExporting] = useState(false)
+  const [error, setError] = useState<string | null>(null)
   // Both re-read the palette tokens below
   useThemeName()
   usePaletteKey()
@@ -87,10 +88,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
 
   const handlePointerDown = useCallback(
     (e: React.PointerEvent<SVGSVGElement>) => {
-      // Ignore touch (palm/hand), only pen and mouse draw
+      // The hand resting on the screen while the pen draws
       if (e.pointerType === "touch") return
-      // Button 5 is the pen eraser tip
-      if (e.button === 5) {
+      if (e.button === PEN_ERASER_BUTTON) {
         setPointer({ kind: "erase" })
         return
       }
@@ -105,7 +105,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
     (e: React.PointerEvent<SVGSVGElement>) => {
       if (e.pointerType === "touch" || !pointer || !svgRef.current) return
       const pos = getPointerPos(e)
-      if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS))
+      if (pointer.kind === "erase") setStrokes((prev) => eraseNear(prev, pos[0]!, pos[1]!, ERASE_RADIUS_PX))
       else setPointer((current) => current?.kind === "draw" ? { kind: "draw", points: [...current.points, pos] } : current)
     },
     [pointer, getPointerPos],
@@ -130,6 +130,7 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
   const handleConfirm = useCallback(async () => {
     if (strokes.length === 0) return
     setIsExporting(true)
+    setError(null)
     try {
       const svg = svgRef.current
       if (!svg) return
@@ -140,9 +141,9 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
       const timestamp = Date.now()
       const file = new File([blob], `drawing-${timestamp}.jpg`, { type: "image/jpeg" })
       const att = await apiUploadFile(chatId, file, slug)
-      onConfirm(att)
-    } catch {
-      // No error UI. The dialog stays open with strokes intact so the user can retry.
+      await onConfirm(att)
+    } catch (cause) {
+      setError(`Could not save the drawing: ${errorMessage(cause, "unknown reason")}`)
     } finally {
       setIsExporting(false)
     }
@@ -215,6 +216,8 @@ export function DrawingCanvas({ chatId, onConfirm, onClose, slug = null }: Drawi
             <path d={currentStrokeOutline} fill={color} />
           )}
         </svg>
+        {/* Over the drawing: beside it, it would shrink the area the export takes */}
+        <ErrorText className="pointer-events-none absolute inset-x-0 bottom-0 break-words bg-surface px-4 py-2">{error}</ErrorText>
       </div>
     </FloatingWindow>
   )

@@ -1,27 +1,34 @@
 # `src/frontend/lib/copyText.ts`
 
-Copies text to the clipboard, also on pages served over plain http
+Gives the app's screens the shared way to copy text to the clipboard, which also works over plain http.
 
-Browsers offer the clipboard API only on https or localhost, and the app is also reached over plain http. The terminals, the sign-in dialog and the store's detail view copy through it.
+The implementation lives in the chat-ui package, which must not import the app; this file passes it on under the app's own path.
 
 Consumes:
-- The browser's clipboard API in a secure context, else `document.execCommand("copy")` on a hidden textarea
+- The clipboard copy of the chat-ui package (`packages/chat-ui/src/copyText.ts`)
 
 Provides:
-- A copy that works without the clipboard API and returns no result, so a caller cannot tell whether it succeeded
+- A copy that rejects when the text could not be copied, so each caller decides what to show
 
 Facts:
-- The header comment names only the terminals as users
-- Copy buttons of the chat-ui package use their own hook (`packages/chat-ui/src/useCopyFeedback.ts`), which has no fallback for plain http
+- The terminals ignore the rejection, as they have no button to show a failure on
 
 ## Directory
 
 - [`src/frontend/lib/`](../lib.md)
 
+## Imports
+
+- [`src/frontend/packages/chat-ui/src/copyText.ts`](../packages/chat-ui/src/copyText.ts.md)
+
 ## Imported by
 
+- [`src/frontend/components/content/markdown/MarkdownRenderer.tsx`](../components/content/markdown/MarkdownRenderer.tsx.md)
+- [`src/frontend/components/diagram/PictureFrame.tsx`](../components/diagram/PictureFrame.tsx.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../features/editor/NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/ShellTerminal.tsx`](../features/editor/ShellTerminal.tsx.md)
+- [`src/frontend/features/editor/diff/useReviewSession.ts`](../features/editor/diff/useReviewSession.ts.md)
+- [`src/frontend/features/sharing/ShareButton.tsx`](../features/sharing/ShareButton.tsx.md)
 - [`src/frontend/features/sign-in/SignInDialog.tsx`](../features/sign-in/SignInDialog.tsx.md)
 - [`src/frontend/features/store/StoreDetail.tsx`](../features/store/StoreDetail.tsx.md)
 
@@ -29,14 +36,10 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`copyText`](#interface-copyText) | function | ×4 | ×4 | Put `text` on the clipboard. | `src/frontend/lib/copyText.ts:5-11` |
+| [`copyText`](../packages/chat-ui/src/copyText.ts.md#interface-copyText) | re-export | ×8 | ×9 | from src/frontend/packages/chat-ui/src/copyText.ts | `src/frontend/lib/copyText.ts:2` |
 
 <a id="interface-copyText"></a>
 
-**`copyText`** · `src/frontend/lib/copyText.ts:5-11` · function · ×4 files · ×4 uses
+**`copyText`** · `src/frontend/lib/copyText.ts:2` · re-export · ×8 files · ×9 uses
 
-```ts
-export function copyText(text: string)
-```
-
-Put `text` on the clipboard.
+Defined in [`src/frontend/packages/chat-ui/src/copyText.ts`](../packages/chat-ui/src/copyText.ts.md#interface-copyText)

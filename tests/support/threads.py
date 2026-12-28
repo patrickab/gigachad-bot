@@ -1,9 +1,7 @@
-"""Stubs that give tests of the backend and the thread modules a silent or faked engine and an in-memory store (package threads).
+"""A silent or faked engine and an in-memory repository store for tests that reach the agent threads.
 
-- `FakeEngine` answers genai-host's engine route in a test that hands `handle` to genai-host's transport
-- Both fixtures apply to every test of a module that imports them
-- A test module imports both when it reaches `lib.threads.engine` or `lib.threads.repository_index`, also through the backend
-  or a helper: without them its genai-host requests are refused (`tests/__init__.py`) and it needs the database
+A test module that reaches `lib.threads.engine` or `lib.threads.repository_index`, also through the backend or a helper,
+imports both fixtures, which then apply to all its tests: without them its requests are refused and it needs the database.
 """
 
 import asyncio
@@ -36,7 +34,13 @@ SESSION = {
 
 
 class FakeEngine:
-    """Answers `POST /engine/call` per method: a value is the `result`, a `(status, body)` tuple a refusal. Calls are kept."""
+    """Answers `POST /engine/call` per method, once `handle` is genai-host's transport, and keeps the calls.
+
+    answers : dict[str, object]
+        tuple -> a refusal, `(status, body)`
+        function -> called with the arguments for the answer
+        any other value -> the `result`
+    """
 
     def __init__(self, answers: dict[str, object]) -> None:
         self.answers = answers
@@ -59,8 +63,6 @@ class FakeEngine:
 
 
 class MemoryRepositoryStore:
-    """`repository_index.RepositoryStore` in a list."""
-
     def __init__(self) -> None:
         self.repositories: list[Repository] = []
 
@@ -78,7 +80,6 @@ class MemoryRepositoryStore:
 
 @pytest.fixture(name="repository_store", autouse=True)
 def repository_store_fixture() -> Iterator[MemoryRepositoryStore]:
-    """Pi's start folders in memory, so route tests never need the database for them."""
     store = MemoryRepositoryStore()
     repository_index.use(store)
     yield store
@@ -87,7 +88,7 @@ def repository_store_fixture() -> Iterator[MemoryRepositoryStore]:
 
 @pytest.fixture(name="idle_all_threads_events", autouse=True)
 def idle_all_threads_events_fixture(monkeypatch: pytest.MonkeyPatch) -> None:
-    """An all-threads engine stream that stays silent, so no thread socket's summary watch reaches genai-host."""
+    """An all-threads engine stream that stays silent."""
 
     async def silent_events() -> AsyncIterator[engine.Event]:
         await asyncio.Event().wait()

@@ -16,7 +16,6 @@ const TYPESCRIPT_COUNTERPARTS: Record<string, string[]> = {
   ".cjs": [".cts"],
 };
 const CONFIG_FILE_NAMES = ["tsconfig.json", "jsconfig.json"];
-const VERSION = 4;
 
 type Dialect = "typescript" | "javascript";
 
@@ -261,7 +260,7 @@ const documentation = commentDocumentation(["//"]);
 
 function scriptUnit(id: string, grammar: string, codeFence: string, extensions: readonly string[]): LanguageUnit {
   const dialect: Dialect = grammar === "javascript" ? "javascript" : "typescript";
-  const unit = { id, extensions, grammar, codeFence, version: VERSION, queries: queriesOf(dialect), documentation, resolution };
+  const unit = { id, extensions, grammar, codeFence, queries: queriesOf(dialect), documentation, resolution };
   return dialect === "typescript" ? { ...unit, parseableText } : unit;
 }
 

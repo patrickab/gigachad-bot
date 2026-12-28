@@ -1,17 +1,9 @@
-// Conformance suite: extension dialogs. A dialog the harness asks arrives as `dialog.requested`, is listed by
-// `pendingDialogs` until it ends, reaches the harness when answered (also from another connection) or cancelled, and
-// ends with exactly one `dialog.ended`, also when its turn is interrupted; both events arrive in the session scope and
-// in scope `{ all: true }`, and replay exactly on a resume of either.
-// Wrong answers reject: an unknown or ended request `not_found`, an answer not fitting the kind `invalid_input`.
-// Runs only when the subject's harness declares `dialogs`; the dialogs are played by the subject's `askDialog`
-// scenario, whose turn completes with the answer as the harness received it. Never asserts `timeoutMs`: an engine may
-// carry the harness's timeout or not. Uses the `Engine` contract only.
+// Conformance suite of extension dialogs: a question of the harness stays pending until answered or cancelled and ends
+// exactly once. `timeoutMs` is not asserted, since an engine may carry the harness's timeout or not.
 import { describe, expect, test } from "bun:test";
 import type {
-  AgentDefinition,
   DialogAnswer,
   DialogRequest,
-  Engine,
   EngineEvent,
   SessionId,
   SessionSummary,
@@ -19,8 +11,11 @@ import type {
 } from "harness-bridge";
 
 import {
+  assistantTextsOf,
+  createSubjectSession,
   readEvents,
   rejectionOf,
+  requiredScenario,
   useEngine,
   useHarnessCapabilities,
   type ConformanceScenarios,
@@ -29,7 +24,6 @@ import {
 } from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const CANCELLED_ANSWER_TEXT = "cancelled";
 const UNKNOWN_REQUEST_ID = "unknown-dialog-request";
 
@@ -42,7 +36,6 @@ const CONFIRM: AskedDialog = { kind: "confirm", title: "Delete the draft?", mess
 const INPUT: AskedDialog = { kind: "input", title: "Your name", multiline: false };
 const MULTILINE_INPUT: AskedDialog = { kind: "input", title: "Release notes", multiline: true, prefill: "draft notes" };
 
-/** Each kind answered: the request as it must arrive, the answer, and the text the harness then received. */
 const ANSWERED_CASES: { dialog: AskedDialog; request: Partial<DialogRequest>; answer: DialogAnswer; received: string }[] = [
   {
     dialog: SELECT,
@@ -70,7 +63,6 @@ const ANSWERED_CASES: { dialog: AskedDialog; request: Partial<DialogRequest>; an
   },
 ];
 
-/** Answers that do not fit the dialog's kind. */
 const UNFITTING_ANSWERS: { dialog: AskedDialog; answer: DialogAnswer }[] = [
   { dialog: SELECT, answer: { value: "purple" } },
   { dialog: SELECT, answer: { confirmed: true } },
@@ -99,15 +91,9 @@ export function registerDialogSuite(subject: ConformanceSubject): void {
 
     /** A fresh session asked `dialog`, with its events read from before the turn and the request as it arrived. */
     const openDialog = async (dialog: AskedDialog) => {
-      const created = await engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
-      const session = created.id;
+      const session = (await createSubjectSession(engine(), subject)).id;
       const events = readEvents(engine().events({ session }));
-      const text = askDialogScenario(subject)(dialog);
+      const text = requiredScenario(subject, "askDialog")(dialog);
       const turn = await engine().send(session, { message: [{ type: "text", text }] });
       const requested = await events.until((event) => event.type === "dialog.requested");
       const { request } = requested as Extract<EngineEvent, { type: "dialog.requested" }>;
@@ -126,7 +112,7 @@ export function registerDialogSuite(subject: ConformanceSubject): void {
 
             await answeringEngine().answerDialog(request.requestId, answer);
             expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-            expect(await assistantTextOf(engine(), session, turn)).toBe(received);
+            expect((await assistantTextsOf(engine(), session, turn)).join("")).toBe(received);
             await events.until(isTurnEnd(turn));
             expect(events.seen.filter((event) => event.type === "dialog.requested")).toHaveLength(1);
             const ended = events.seen.filter(isEndOf(request.requestId));
@@ -148,7 +134,7 @@ export function registerDialogSuite(subject: ConformanceSubject): void {
         try {
           await engine().answerDialog(request.requestId, { cancelled: true });
           expect(await engine().awaitTurn(turn)).toMatchObject({ status: "completed" });
-          expect(await assistantTextOf(engine(), session, turn)).toBe(CANCELLED_ANSWER_TEXT);
+          expect((await assistantTextsOf(engine(), session, turn)).join("")).toBe(CANCELLED_ANSWER_TEXT);
           await events.until(isTurnEnd(turn));
           const ended = events.seen.filter(isEndOf(request.requestId));
           expect(ended.map((event) => event.outcome)).toEqual(["cancelled"]);
@@ -292,15 +278,3 @@ function untilIdleAgain(allEvents: EventReader, session: SessionId): Promise<Eng
   );
 }
 
-/** The subject's dialog scenario; a harness that declares `dialogs` must provide it. */
-function askDialogScenario(subject: ConformanceSubject): NonNullable<ConformanceScenarios["askDialog"]> {
-  if (subject.scenarios.askDialog === undefined) {
-    throw new Error(`${subject.name}: the harness declares dialogs, so scenarios.askDialog is required`);
-  }
-  return subject.scenarios.askDialog;
-}
-
-async function assistantTextOf(engine: Engine, session: SessionId, turn: TurnId): Promise<string> {
-  const { items } = await engine.transcript(session);
-  return items.flatMap((item) => (item.turn === turn && item.type === "assistant" ? [item.text] : [])).join("");
-}

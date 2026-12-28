@@ -38,11 +38,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`secretTools`](#interface-secretTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/secrets.ts:11` |
+| [`secretTools`](#interface-secretTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/secrets.ts:8` |
 
 <a id="interface-secretTools"></a>
 
-**`secretTools`** · `genai-host/src/tools/secrets.ts:11` · constant · ×1 files · ×1 uses
+**`secretTools`** · `genai-host/src/tools/secrets.ts:8` · constant · ×1 files · ×1 uses
 
 ```ts
 export const secretTools: ToolFactory

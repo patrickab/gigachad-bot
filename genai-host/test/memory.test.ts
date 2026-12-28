@@ -1,7 +1,4 @@
-/**
- * The Memory window's genai-host routes (`memory/routes.ts`) on a temp root: answers are the plugin's own, edits are
- * recorded as actor `user`, and a `UserMemoryError` answers `{code, message}` with the contract's status.
- */
+/** The `/memory` routes of the Memory window on a temp memory-store root. */
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -20,7 +17,7 @@ let previousRoot: string | undefined;
 
 beforeAll(async () => {
   root = await mkdtemp(join(tmpdir(), "genai-host-memory-"));
-  // The routes pass no root, as in production: the library's default follows MEMORY_STORE_ROOT.
+  // The routes pass no root: the library's default follows MEMORY_STORE_ROOT
   previousRoot = process.env.MEMORY_STORE_ROOT;
   process.env.MEMORY_STORE_ROOT = root;
   const engine = createEngineBridge({ connect: async () => Promise.reject(new EngineError("unavailable", "no engine")) });

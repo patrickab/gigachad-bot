@@ -158,21 +158,16 @@ it("returns the focus to the diagram when the panel closes under it", () => {
   expect(document.activeElement).toBe(screen.getByLabelText("Diagram"))
 })
 
-it("gives the focus to what `focusAfterClose` names instead of the item focused last, and to that one while it names nothing", () => {
-  const viewNaming = (isOpen: boolean, label: string) => (
-    <DiagramDetails label="Card details" onClose={onClose} details={isOpen ? <button type="button">Follow link</button> : null}
-      focusAfterClose={(diagram) => diagram.querySelector<HTMLElement>(`[aria-label="${label}"]`)}>
-      <button type="button" aria-label="First card" /><button type="button" aria-label="Linked card" />
+it("gives the focus back to the item focused last in the diagram when the panel closes", () => {
+  const viewWithCards = (isOpen: boolean) => (
+    <DiagramDetails label="Card details" onClose={onClose} details={isOpen ? <button type="button">Follow link</button> : null}>
+      <button type="button">First card</button><button type="button">Second card</button>
     </DiagramDetails>
   )
-  const focusedAfterClosing = (label: string) => {
-    const { rerender, unmount } = render(viewNaming(true, label))
-    screen.getByRole("button", { name: "First card" }).focus()
-    screen.getByRole("button", { name: "Follow link" }).focus()
-    rerender(viewNaming(false, label))
-    const focusedLabel = document.activeElement?.getAttribute("aria-label")
-    unmount()
-    return focusedLabel
-  }
-  expect(["Linked card", "Gone card"].map(focusedAfterClosing)).toEqual(["Linked card", "First card"])
+  const { rerender } = render(viewWithCards(true))
+  screen.getByRole("button", { name: "First card" }).focus()
+  screen.getByRole("button", { name: "Second card" }).focus()
+  screen.getByRole("button", { name: "Follow link" }).focus()
+  rerender(viewWithCards(false))
+  expect(document.activeElement).toBe(screen.getByRole("button", { name: "Second card" }))
 })

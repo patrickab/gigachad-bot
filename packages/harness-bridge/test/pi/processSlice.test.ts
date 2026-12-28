@@ -1,6 +1,3 @@
-// A session whose definition names a slice (`PiExtras.slice`): its Pi process and what that starts lie in it, are
-// counted, and end with the service. The service is started from a transient user unit of this test's own, as only one
-// under the user manager starts scopes, and Pi is the fake behind a shell that first detaches a child per session.
 import { afterAll, describe, expect, test } from "bun:test";
 import { existsSync, readFileSync, writeFileSync } from "node:fs";
 import { mkdir, mkdtemp, rm } from "node:fs/promises";
@@ -17,7 +14,7 @@ const QUIET_SERVICE_MODULE = join(import.meta.dir, "../support/quietService.ts")
 const RUNTIME_DIRECTORY = `/run/user/${process.getuid?.()}`;
 const WAIT_LIMIT_MS = 10_000;
 const POLL_MS = 20;
-/** This run's own. Dashed, so that systemd nests it in a second slice. */
+// Dashed, so that systemd nests it in a second slice.
 const PARENT_SLICE_NAME = `harness_bridge_test_${crypto.randomUUID().slice(0, 8)}`;
 const SLICE = `${PARENT_SLICE_NAME}-pi.slice`;
 const DETACHED_PID_FILE = "detached-pid";
@@ -66,7 +63,7 @@ describe.skipIf(!hasUserManager)(`the slice of a session's Pi process${skipReaso
   });
 });
 
-/** Starts the service inside a unit that ends its whole group, so its scopes end with it. */
+// The unit ends its whole group, so its scopes end with it.
 async function startServiceInUnit(): Promise<void> {
   const starter = join(root, "starter.ts");
   const ready = join(root, "ready");
@@ -105,7 +102,6 @@ function unitControlGroup(): string {
   return run(["systemctl", "--user", "show", "--property=ControlGroup", "--value", unit]).output.trim();
 }
 
-/** The slice the control group of `pid` lies in, directly or as its scope. */
 function sliceOf(pid: number): string {
   const group = readFileSync(`/proc/${pid}/cgroup`, "utf8").trim().replace(/^0::/, "");
   return basename(dirname(group));
@@ -117,7 +113,6 @@ function run(command: string[]): { success: boolean; output: string; error: stri
   return { success, output: stdout.toString(), error: stderr.toString() };
 }
 
-/** Whether `pid` still runs; a zombie does not. */
 function isAlive(pid: number): boolean {
   try {
     return !/\) Z /.test(readFileSync(`/proc/${pid}/stat`, "utf8"));

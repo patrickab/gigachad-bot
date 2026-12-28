@@ -15,7 +15,7 @@ Invariants:
 - A known name wins over a directory of the same name; `./<dir>` selects the directory
 
 Facts:
-- Giving a directory records its repository in the store as a side effect; it is an error when the store has no record afterwards, while a failed update of an older record goes unnoticed
+- Giving a directory records its repository in the store as a side effect; a record that cannot be written fails the command with the cause
 - A known name selects the recorded checkout, not the worktree the caller stands in: pass a path to address a worktree
 - A known repository whose checkout is gone fails, naming its last path
 
@@ -40,25 +40,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolveRepositoryArgument`](#interface-resolveRepositoryArgument) | function | ×4 | ×4 | The repository `repositoryArgument` names: a known name first, then the repository of an existing directory. | `packages/memory-store/ts/repo_map/cli/repository.ts:28-40` |
-| [`SelectedRepository`](#interface-SelectedRepository) | interface | ×0 | ×0 | The repository an argument selects: its store and its checkout's top level. | `packages/memory-store/ts/repo_map/cli/repository.ts:17-21` |
+| [`resolveRepositoryArgument`](#interface-resolveRepositoryArgument) | function | ×4 | ×4 |  | `packages/memory-store/ts/repo_map/cli/repository.ts:20-32` |
+| [`SelectedRepository`](#interface-SelectedRepository) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/cli/repository.ts:10-14` |
 
 <a id="interface-resolveRepositoryArgument"></a>
 
-**`resolveRepositoryArgument`** · `packages/memory-store/ts/repo_map/cli/repository.ts:28-40` · function · ×4 files · ×4 uses
+**`resolveRepositoryArgument`** · `packages/memory-store/ts/repo_map/cli/repository.ts:20-32` · function · ×4 files · ×4 uses
 
 ```ts
 export async function resolveRepositoryArgument(repositoryArgument: string): Promise<SelectedRepository>
 ```
 
-The repository `repositoryArgument` names: a known name first, then the repository of an existing directory.
-
 <a id="interface-SelectedRepository"></a>
 
-**`SelectedRepository`** · `packages/memory-store/ts/repo_map/cli/repository.ts:17-21` · interface · ×0 files · ×0 uses
+**`SelectedRepository`** · `packages/memory-store/ts/repo_map/cli/repository.ts:10-14` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface SelectedRepository
 ```
-
-The repository an argument selects: its store and its checkout's top level.

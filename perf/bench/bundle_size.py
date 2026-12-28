@@ -43,7 +43,7 @@ def main() -> None:
     build = arguments.checkout / BUILD_FOLDER
     if not (build / "index.html").is_file():
         parser.error(f"{build} holds no build: run `npm --prefix src/frontend run build` in its checkout")
-    is_old = (build / "index.html").stat().st_mtime < commit_time(arguments.checkout)
+    is_old = (build / "index.html").stat().st_mtime < commit_timestamp_seconds(arguments.checkout)
     if is_old and not arguments.allow_old:
         parser.error(f"{build} is older than its checkout's commit: build again, or pass --allow-old to only print it")
     if not is_old:
@@ -77,8 +77,7 @@ def script_sources(page: Path) -> set[str]:
     return parser.sources
 
 
-def commit_time(checkout: Path) -> int:
-    """When the checkout's commit was made, in seconds since 1970."""
+def commit_timestamp_seconds(checkout: Path) -> int:
     command = ["git", "-C", str(checkout), "show", "--no-patch", "--format=%ct", "HEAD"]
     return int(subprocess.run(command, check=True, capture_output=True, text=True).stdout)
 

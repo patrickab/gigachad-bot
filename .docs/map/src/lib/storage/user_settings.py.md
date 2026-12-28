@@ -1,6 +1,6 @@
 # `src/lib/storage/user_settings.py`
 
-Per-user settings: what follows a user to every device, kept in the `users.settings` jsonb column.
+The settings that follow a user to every device. Only what the user changed is stored, the frontend knows the defaults.
 
 ## Directory
 
@@ -16,17 +16,17 @@ Per-user settings: what follows a user to every device, kept in the `users.setti
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:75-93` |
-| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 | One user's settings. | `src/lib/storage/user_settings.py:109-129` |
-| [`CustomTheme`](#interface-CustomTheme) | class | ×0 | ×0 | The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`). | `src/lib/storage/user_settings.py:63-72` |
-| [`DarkLevels`](#interface-DarkLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:53-55` |
-| [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/storage/user_settings.py:32-36` |
-| [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/storage/user_settings.py:24-29` |
-| [`LightLevels`](#interface-LightLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:58-60` |
+| [`UserSettings`](#interface-UserSettings) | class | ×2 | ×8 | Every per-user setting; None means unset, the frontend's default applies. | `src/lib/storage/user_settings.py:67-84` |
+| [`UserSettingsStore`](#interface-UserSettingsStore) | class | ×2 | ×4 |  | `src/lib/storage/user_settings.py:101-119` |
+| [`CustomTheme`](#interface-CustomTheme) | class | ×0 | ×0 | The user's own colors, from which the frontend derives all others. | `src/lib/storage/user_settings.py:55-64` |
+| [`DarkLevels`](#interface-DarkLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:45-47` |
+| [`EnabledTools`](#interface-EnabledTools) | class | ×0 | ×0 | The chat tools enabled for new chats, and every tool known when they were saved, so a newly added default tool starts… | `src/lib/storage/user_settings.py:24-28` |
+| [`LaunchModel`](#interface-LaunchModel) | class | ×0 | ×0 | The harness and model a new thread starts on, when it is not Pi. | `src/lib/storage/user_settings.py:16-21` |
+| [`LightLevels`](#interface-LightLevels) | class | ×0 | ×0 |  | `src/lib/storage/user_settings.py:50-52` |
 
 <a id="interface-UserSettings"></a>
 
-**`UserSettings`** · `src/lib/storage/user_settings.py:75-93` · class · ×2 files · ×8 uses
+**`UserSettings`** · `src/lib/storage/user_settings.py:67-84` · class · ×2 files · ×8 uses
 
 ```python
 class UserSettings(BaseModel)
@@ -36,27 +36,25 @@ Every per-user setting; None means unset, the frontend's default applies.
 
 <a id="interface-UserSettingsStore"></a>
 
-**`UserSettingsStore`** · `src/lib/storage/user_settings.py:109-129` · class · ×2 files · ×4 uses
+**`UserSettingsStore`** · `src/lib/storage/user_settings.py:101-119` · class · ×2 files · ×4 uses
 
 ```python
 class UserSettingsStore
 ```
 
-One user's settings.
-
 <a id="interface-CustomTheme"></a>
 
-**`CustomTheme`** · `src/lib/storage/user_settings.py:63-72` · class · ×0 files · ×0 uses
+**`CustomTheme`** · `src/lib/storage/user_settings.py:55-64` · class · ×0 files · ×0 uses
 
 ```python
 class CustomTheme(BaseModel)
 ```
 
-The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`).
+The user's own colors, from which the frontend derives all others.
 
 <a id="interface-DarkLevels"></a>
 
-**`DarkLevels`** · `src/lib/storage/user_settings.py:53-55` · class · ×0 files · ×0 uses
+**`DarkLevels`** · `src/lib/storage/user_settings.py:45-47` · class · ×0 files · ×0 uses
 
 ```python
 class DarkLevels(_SurfaceLevels)
@@ -64,7 +62,7 @@ class DarkLevels(_SurfaceLevels)
 
 <a id="interface-EnabledTools"></a>
 
-**`EnabledTools`** · `src/lib/storage/user_settings.py:32-36` · class · ×0 files · ×0 uses
+**`EnabledTools`** · `src/lib/storage/user_settings.py:24-28` · class · ×0 files · ×0 uses
 
 ```python
 class EnabledTools(BaseModel)
@@ -74,7 +72,7 @@ The chat tools enabled for new chats, and every tool known when they were saved,
 
 <a id="interface-LaunchModel"></a>
 
-**`LaunchModel`** · `src/lib/storage/user_settings.py:24-29` · class · ×0 files · ×0 uses
+**`LaunchModel`** · `src/lib/storage/user_settings.py:16-21` · class · ×0 files · ×0 uses
 
 ```python
 class LaunchModel(BaseModel)
@@ -84,7 +82,7 @@ The harness and model a new thread starts on, when it is not Pi.
 
 <a id="interface-LightLevels"></a>
 
-**`LightLevels`** · `src/lib/storage/user_settings.py:58-60` · class · ×0 files · ×0 uses
+**`LightLevels`** · `src/lib/storage/user_settings.py:50-52` · class · ×0 files · ×0 uses
 
 ```python
 class LightLevels(_SurfaceLevels)

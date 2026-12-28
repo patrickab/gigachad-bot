@@ -8,28 +8,28 @@ Follow one figure over time and name the commits where it jumped: `uv run python
 
 ## Imports
 
-- [`perf/report.py`](report.py.md)
+- [`perf/report_parts.py`](report_parts.py.md)
 - [`perf/store.py`](store.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEFAULT_DAYS`](#interface-DEFAULT_DAYS) | constant | ×0 | ×0 |  | `perf/follow.py:33` |
-| [`FORMATS`](#interface-FORMATS) | constant | ×0 | ×0 |  | `perf/follow.py:40-48` |
-| [`JUMP_FACTOR`](#interface-JUMP_FACTOR) | constant | ×0 | ×0 |  | `perf/follow.py:35` |
-| [`MAX_COMMITS_NAMED`](#interface-MAX_COMMITS_NAMED) | constant | ×0 | ×0 |  | `perf/follow.py:36` |
-| [`MAX_DAYS_SHOWN_SINGLY`](#interface-MAX_DAYS_SHOWN_SINGLY) | constant | ×0 | ×0 |  | `perf/follow.py:34` |
-| [`PERCENTILES`](#interface-PERCENTILES) | constant | ×0 | ×0 |  | `perf/follow.py:38` |
-| [`Period`](#interface-Period) | class | ×0 | ×0 | The figure on one day or in one week, which `summaries` make up. | `perf/follow.py:52-62` |
-| [`SUMS`](#interface-SUMS) | constant | ×0 | ×0 |  | `perf/follow.py:39` |
-| [`Step`](#interface-Step) | class | ×0 | ×0 | A period beside the one before it. `jump_commits`: None without a jump, empty when no new commit explains it. | `perf/follow.py:66-71` |
-| [`follow_figure`](#interface-follow_figure) | function | ×0 | ×0 | Reduce the summaries of one area and name to the figure per day or week that has any, and find its jumps. | `perf/follow.py:89-103` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/follow.py:74-86` |
+| [`DEFAULT_DAYS`](#interface-DEFAULT_DAYS) | constant | ×0 | ×0 |  | `perf/follow.py:28` |
+| [`FORMATS`](#interface-FORMATS) | constant | ×0 | ×0 |  | `perf/follow.py:35-43` |
+| [`JUMP_FACTOR`](#interface-JUMP_FACTOR) | constant | ×0 | ×0 |  | `perf/follow.py:30` |
+| [`MAX_COMMITS_NAMED`](#interface-MAX_COMMITS_NAMED) | constant | ×0 | ×0 |  | `perf/follow.py:31` |
+| [`MAX_DAYS_SHOWN_SINGLY`](#interface-MAX_DAYS_SHOWN_SINGLY) | constant | ×0 | ×0 |  | `perf/follow.py:29` |
+| [`PERCENTILES`](#interface-PERCENTILES) | constant | ×0 | ×0 |  | `perf/follow.py:33` |
+| [`Period`](#interface-Period) | class | ×0 | ×0 | The figure on one day or in one week, which `summaries` make up. | `perf/follow.py:47-57` |
+| [`SUMS`](#interface-SUMS) | constant | ×0 | ×0 |  | `perf/follow.py:34` |
+| [`Step`](#interface-Step) | class | ×0 | ×0 | A period beside the one before it. `jump_commits`: None without a jump, empty when no new commit explains it. | `perf/follow.py:61-66` |
+| [`follow_figure`](#interface-follow_figure) | function | ×0 | ×0 | Reduce the summaries of one area and name to the figure per day or week that has any, and find its jumps. | `perf/follow.py:84-98` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/follow.py:69-81` |
 
 <a id="interface-DEFAULT_DAYS"></a>
 
-**`DEFAULT_DAYS`** · `perf/follow.py:33` · constant · ×0 files · ×0 uses
+**`DEFAULT_DAYS`** · `perf/follow.py:28` · constant · ×0 files · ×0 uses
 
 ```python
 DEFAULT_DAYS
@@ -37,7 +37,7 @@ DEFAULT_DAYS
 
 <a id="interface-FORMATS"></a>
 
-**`FORMATS`** · `perf/follow.py:40-48` · constant · ×0 files · ×0 uses
+**`FORMATS`** · `perf/follow.py:35-43` · constant · ×0 files · ×0 uses
 
 ```python
 FORMATS: dict[str, Callable[[float | None], str]]
@@ -45,7 +45,7 @@ FORMATS: dict[str, Callable[[float | None], str]]
 
 <a id="interface-JUMP_FACTOR"></a>
 
-**`JUMP_FACTOR`** · `perf/follow.py:35` · constant · ×0 files · ×0 uses
+**`JUMP_FACTOR`** · `perf/follow.py:30` · constant · ×0 files · ×0 uses
 
 ```python
 JUMP_FACTOR
@@ -53,7 +53,7 @@ JUMP_FACTOR
 
 <a id="interface-MAX_COMMITS_NAMED"></a>
 
-**`MAX_COMMITS_NAMED`** · `perf/follow.py:36` · constant · ×0 files · ×0 uses
+**`MAX_COMMITS_NAMED`** · `perf/follow.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_COMMITS_NAMED
@@ -61,7 +61,7 @@ MAX_COMMITS_NAMED
 
 <a id="interface-MAX_DAYS_SHOWN_SINGLY"></a>
 
-**`MAX_DAYS_SHOWN_SINGLY`** · `perf/follow.py:34` · constant · ×0 files · ×0 uses
+**`MAX_DAYS_SHOWN_SINGLY`** · `perf/follow.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_DAYS_SHOWN_SINGLY
@@ -69,7 +69,7 @@ MAX_DAYS_SHOWN_SINGLY
 
 <a id="interface-PERCENTILES"></a>
 
-**`PERCENTILES`** · `perf/follow.py:38` · constant · ×0 files · ×0 uses
+**`PERCENTILES`** · `perf/follow.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 PERCENTILES
@@ -77,7 +77,7 @@ PERCENTILES
 
 <a id="interface-Period"></a>
 
-**`Period`** · `perf/follow.py:52-62` · class · ×0 files · ×0 uses
+**`Period`** · `perf/follow.py:47-57` · class · ×0 files · ×0 uses
 
 ```python
 class Period
@@ -89,7 +89,7 @@ The figure on one day or in one week, which `summaries` make up.
 
 <a id="interface-SUMS"></a>
 
-**`SUMS`** · `perf/follow.py:39` · constant · ×0 files · ×0 uses
+**`SUMS`** · `perf/follow.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 SUMS
@@ -97,7 +97,7 @@ SUMS
 
 <a id="interface-Step"></a>
 
-**`Step`** · `perf/follow.py:66-71` · class · ×0 files · ×0 uses
+**`Step`** · `perf/follow.py:61-66` · class · ×0 files · ×0 uses
 
 ```python
 class Step
@@ -107,7 +107,7 @@ A period beside the one before it. `jump_commits`: None without a jump, empty wh
 
 <a id="interface-follow_figure"></a>
 
-**`follow_figure`** · `perf/follow.py:89-103` · function · ×0 files · ×0 uses
+**`follow_figure`** · `perf/follow.py:84-98` · function · ×0 files · ×0 uses
 
 ```python
 def follow_figure(summaries: pl.DataFrame, figure: str, *, by_week: bool, end: date) -> list[Step]
@@ -117,7 +117,7 @@ Reduce the summaries of one area and name to the figure per day or week that has
 
 <a id="interface-main"></a>
 
-**`main`** · `perf/follow.py:74-86` · function · ×0 files · ×0 uses
+**`main`** · `perf/follow.py:69-81` · function · ×0 files · ×0 uses
 
 ```python
 def main(arguments: Sequence[str] | None = None) -> None

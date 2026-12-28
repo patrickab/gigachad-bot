@@ -1,14 +1,11 @@
-"""Extract JSON from chatty LLM responses."""
+"""Reads the JSON object out of a language model's answer."""
 
 import json
 from typing import Any
 
 
 def extract_json_from_llm(text: str) -> dict[str, Any]:
-    """Strip fences, then parse the first JSON object, ignoring any prose around it.
-
-    Raises ValueError (or its subclass `json.JSONDecodeError`) when no object parses.
-    """
+    """The first JSON object in *text*, without the prose or code fence around it. ValueError when none parses."""
     stripped = text.strip()
     if stripped.startswith("```"):
         lines = stripped.splitlines()

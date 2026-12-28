@@ -1,4 +1,4 @@
-// Engine items and events mapped onto ThreadItems as contract thread-view states.
+// Engine items and events mapped onto ThreadItems.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import type { EngineEvent, Json, TranscriptItem, UiPart } from "@/lib/domain/threads"

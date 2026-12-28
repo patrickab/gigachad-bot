@@ -1,6 +1,6 @@
-// The message store: what survives, what a second holder gets, and how messages leave their inbox.
 import { Database } from "bun:sqlite";
 import { afterEach, beforeEach, expect, test } from "bun:test";
+import { randomUUID } from "node:crypto";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
@@ -12,6 +12,7 @@ import {
   QuestionClosedError,
   UnknownMessageError,
 } from "../../src/messagePools/store";
+import type { MessageId } from "../../src/messagePools/types";
 
 const STORE_MODULE = join(import.meta.dir, "../../src/messagePools/store.ts");
 const ASKER = "asker" as SessionId;
@@ -59,7 +60,7 @@ async function startHolder(text: string): Promise<{ process: Bun.Subprocess; id:
   const script = `
     const { openMessageStore } = await import(${JSON.stringify(STORE_MODULE)});
     const store = await openMessageStore(${JSON.stringify(statePath)});
-    console.log(store.append(${JSON.stringify(message(text))}).id);
+    console.log(store.append(${JSON.stringify(message(text))}).message.id);
     setInterval(() => {}, 1000);
   `;
   const holder = Bun.spawn([process.execPath, "-e", script], { stdout: "pipe", stderr: "inherit" });
@@ -113,9 +114,23 @@ test.each([
   expect(await readFile(statePath)).toEqual(before);
 });
 
+test("a message with an id the store holds, an answer included, changes nothing and is answered as not new", async () => {
+  const store = await open();
+  const { message: asked } = store.append(question);
+  const answer = { ...answerTo(asked.id), id: randomUUID() as string as MessageId };
+  const first = store.append(answer);
+  expect(first).toMatchObject({ isNew: true, message: answer });
+
+  expect(store.append(answer)).toEqual({ message: first.message, isNew: false });
+  expect(store.append({ ...message("other"), id: answer.id })).toEqual({ message: first.message, isNew: false });
+
+  expect(store.undelivered(ASKER)).toEqual([first.message]);
+  expect(store.undelivered(WORKER)).toEqual([asked]);
+});
+
 test("an answer closes its question once", async () => {
   const store = await open();
-  const asked = store.append(question);
+  const { message: asked } = store.append(question);
   store.markDelivered(WORKER, [asked.id]);
   expect(store.openQuestions(WORKER)).toEqual([asked as never]);
 
@@ -128,8 +143,8 @@ test("an answer closes its question once", async () => {
 
 test("markDelivered with a foreign id records nothing", async () => {
   const store = await open();
-  const own = store.append(message("own"));
-  const foreign = store.append(message("foreign", ASKER));
+  const { message: own } = store.append(message("own"));
+  const { message: foreign } = store.append(message("foreign", ASKER));
 
   expect(() => store.markDelivered(WORKER, [own.id, foreign.id])).toThrow(UnknownMessageError);
 
@@ -138,7 +153,7 @@ test("markDelivered with a foreign id records nothing", async () => {
 
 test("a message goes back once", async () => {
   const store = await open();
-  const asked = store.append(question);
+  const { message: asked } = store.append(question);
 
   const returned = store.returnToSender(asked.id, null);
 
@@ -152,9 +167,9 @@ test("a message goes back once", async () => {
 
 test("prune keeps undelivered and unreacted messages", async () => {
   const store = await open();
-  const undelivered = store.append(message("undelivered"));
-  const unreacted = store.append(message("unreacted", ASKER));
-  const settled = store.append(message("settled", ASKER));
+  const { message: undelivered } = store.append(message("undelivered"));
+  const { message: unreacted } = store.append(message("unreacted", ASKER));
+  const { message: settled } = store.append(message("settled", ASKER));
   store.markReacted(undelivered.id);
   store.markReacted(settled.id);
   store.markDelivered(ASKER, [unreacted.id, settled.id]);

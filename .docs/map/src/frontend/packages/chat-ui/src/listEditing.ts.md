@@ -31,11 +31,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`handleListKey`](#interface-handleListKey) | function | ×4 | ×3 | Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
+| [`handleListKey`](#interface-handleListKey) | function | ×4 | ×3 | Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key. | `src/frontend/packages/chat-ui/src/listEditing.ts:109-119` |
 | [`TextEdit`](#interface-TextEdit) | interface | ×2 | ×1 | Replaces `from`-`to` with `insert`, the caret goes to `caret`. | `src/frontend/packages/chat-ui/src/listEditing.ts:8` |
 | [`itemEnd`](#interface-itemEnd) | function | ×2 | ×1 | The end of the `index`-th list item's first line in `text`, or the end of `text`. | `src/frontend/packages/chat-ui/src/listEditing.ts:21-31` |
 | [`listEnter`](#interface-listEnter) | function | ×2 | ×1 | What Enter does with the caret at the end of a list item, null outside of one. | `src/frontend/packages/chat-ui/src/listEditing.ts:64-71` |
-| [`listTab`](#interface-listTab) | function | ×2 | ×2 | What Tab (`outdent`: Shift+Tab) does in a list item, null outside of one. An item that can't move answers an edit… | `src/frontend/packages/chat-ui/src/listEditing.ts:74-89` |
+| [`listTab`](#interface-listTab) | function | ×2 | ×2 | What Tab does in a list item, null outside of one. An item that can't move answers an edit without change. | `src/frontend/packages/chat-ui/src/listEditing.ts:74-89` |
 
 <a id="interface-handleListKey"></a>
 
@@ -45,7 +45,7 @@ Facts:
 export function handleListKey(event: KeyboardEvent<HTMLTextAreaElement>): boolean
 ```
 
-Handles Enter, Tab and Shift+Tab of a markdown textarea inside a list. True: the key was taken.
+Applies Enter, Tab and Shift+Tab inside a list of a markdown textarea. Answers whether it took the key.
 
 <a id="interface-TextEdit"></a>
 
@@ -82,7 +82,7 @@ What Enter does with the caret at the end of a list item, null outside of one.
 **`listTab`** · `src/frontend/packages/chat-ui/src/listEditing.ts:74-89` · function · ×2 files · ×2 uses
 
 ```ts
-export function listTab(text: string, cursor: number, outdent: boolean): TextEdit | null
+export function listTab(text: string, cursor: number, isShiftHeld: boolean): TextEdit | null
 ```
 
-What Tab (`outdent`: Shift+Tab) does in a list item, null outside of one. An item that can't move answers an edit without change.
+What Tab does in a list item, null outside of one. An item that can't move answers an edit without change.

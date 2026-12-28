@@ -1,21 +1,6 @@
-"""The machines whose compute this gigachad may use, and the choice of one for a task.
+"""The machines whose compute this gigachad may use, their state, and the reservation of a place on one for a job.
 
-- The list is `~/.config/gigachad/machines.json` (`GIGACHAD_MACHINES_FILE` overrides); missing, it holds this machine alone
-- `known_machines` adds the user's other Linux machines on the tailnet, without a task until the user allows one: no probe
-  or job reaches a machine nobody allowed. Host names repeat, so a machine is told apart by its `id`, never by its name
-- A host is one the composer can switch to when gigachad answers and serves its UI at its tailnet address (`host_choices`)
-- `python -m lib.machine_sync.machines hosts` prints the other hosts' addresses, for `redeploy.sh`, which tells them of a deploy
-- Role `host`: runs gigachad itself, may take tests (`ci`). Role `workhorse`: compute only, reached over SSH, without root
-- Nothing is installed on a machine: every probe and reservation is a bash script over the user's own `ssh`, so keys, jump
-  hosts and aliases come from `~/.ssh/config`. It needs Linux with `tmux` or `screen`, and `flock`, for GPUs `nvidia-smi`
-- A reservation is a `tmux` session on the machine, without `tmux` a `screen` session. Its name says what it holds
-  (`gigachad-gpu-c2-g0-1a2b3c4d`: two cores and GPU 0). The machine is thus the one place that knows them, whichever
-  gigachad asked
-- On this machine it runs in a systemd scope of its own, so a restart of the backend leaves the job running, and gets none of
-  the backend's settings and secrets (`_local_environment`)
-- It ends by itself: its shell exits after `IDLE_SECONDS` at the prompt, never while a job runs in the foreground
-- `request_runner` prefers machines like T3 Code's load balancer: weight x free cores x free memory share, for a GPU
-  weight x free GPU memory x idle share
+Machines are reached over the user's own `ssh`. They need Linux with `flock` and `tmux` or `screen`, nothing of gigachad.
 """
 
 from __future__ import annotations
@@ -44,7 +29,7 @@ _WEIGHTS: dict[Preference, int] = {"prefer": 100, "normal": 50, "less": 25, "man
 _CONNECT_SECONDS = 5
 _SCRIPT_SECONDS = 15
 _LOST_RACE = 75
-# What a job on this machine may inherit from the backend, beside `PATH`: its other variables hold database access and keys.
+# The backend's other variables hold database access and keys, which no job on this machine may inherit.
 _INHERITED = (
     "HOME", "USER", "LOGNAME", "SHELL", "LANG", "TZ", "TMPDIR", "SSH_AUTH_SOCK", "XDG_RUNTIME_DIR", "DBUS_SESSION_BUS_ADDRESS",
 )
@@ -54,25 +39,10 @@ _BUSY_GPU_SHARE = 0.95
 _SSH = ("ssh", "-o", "BatchMode=yes", "-o", f"ConnectTimeout={_CONNECT_SECONDS}", "-o", "ControlMaster=no")
 _SESSION = re.compile(r"\.gigachad-(?:ci|cpu|gpu)-c(\d+)-g(\d+|x)-[0-9a-f]{8}\b")
 
-# `scripts/machine-job.sh` finds the sessions the same way. The tmux server is gigachad's own: the user's sessions and
-# configuration stay out of it. Without `TMUX_TMPDIR`, which an agent's shell may set, everyone finds the same server.
-_SESSIONS = r"""
-export LC_ALL=C
-own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
-# Sessions with variables of their own need tmux 3.2
-has_tmux() {
-  command -v tmux >/dev/null && tmux -V | awk '{
-    sub(/^[^0-9]*/, "", $2); split($2, v, ".")
-    exit !($2 == "" || v[1] + 0 > 3 || (v[1] + 0 == 3 && v[2] + 0 >= 2))
-  }'
-}
-sessions() {
-  if command -v tmux >/dev/null; then own_tmux ls -F '.#{session_name}' 2>/dev/null; fi
-  if command -v screen >/dev/null; then screen -ls | grep -F .gigachad-; fi
-}
-"""
+_SESSION_FUNCTIONS = (Path(__file__).resolve().parents[3] / "scripts" / "machine-sessions.sh").read_text()
 
-_PROBE = _SESSIONS + r"""
+_PROBE = _SESSION_FUNCTIONS + r"""
+export LC_ALL=C
 echo "cores $(nproc)"
 echo "load $(cut -d' ' -f1 /proc/loadavg)"
 awk '/^MemTotal:/ {print "memory_total", $2} /^MemAvailable:/ {print "memory_free", $2}' /proc/meminfo
@@ -86,7 +56,8 @@ exit 0
 
 # The lock's descriptor is closed for the session, which would otherwise hold the lock as long as it lives.
 # Its variables are set per session: the tmux server keeps those it was started with for every later one.
-_RESERVE = _SESSIONS + r"""
+_RESERVE = _SESSION_FUNCTIONS + r"""
+export LC_ALL=C
 exec 9>"/tmp/gigachad-reserve-$(id -u).lock" && flock -w 5 9 || exit 1
 held=$(sessions | grep -oE '\.gigachad-(ci|cpu|gpu)-c[0-9]+-g([0-9]+|x)-')
 cores=$(printf '%s\n' "$held" | sed -nE 's/.*-c([0-9]+)-.*/\1/p' | awk '{sum += $1} END {print sum + 0}')
@@ -102,12 +73,12 @@ else
   env "$@" screen -dmS "$NAME" bash -l 9>&-
 fi
 sleep 0.3
-sessions | grep -qF ".$NAME" || { echo "the session did not start" >&2; exit 1; }
+is_reserved "$NAME" || { echo "the session did not start" >&2; exit 1; }
 """
 
 
 class MachinesFileInvalid(Exception):
-    """The machines file does not parse."""
+    pass
 
 
 class NoRunner(Exception):
@@ -119,10 +90,11 @@ class MachineUnreachable(Exception):
 
 
 class Machine(BaseModel):
-    """One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on."""
+    """A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs."""
 
     name: Annotated[str, Field(pattern=r"^\w[\w .-]{0,62}$")]
     ssh: Annotated[str, Field(pattern=r"^\w[\w.@-]*$")] | None = None
+    """What follows `ssh` on the command line, None for the machine gigachad runs on."""
     address: str | None = None
     """Its name on the tailnet, None off it."""
     role: Literal["host", "workhorse"]
@@ -131,6 +103,7 @@ class Machine(BaseModel):
 
     @property
     def id(self) -> str:
+        """Tells machines apart, since several may share a name."""
         return self.address or self.ssh or self.name
 
     @model_validator(mode="after")
@@ -152,7 +125,7 @@ class Gpu(BaseModel):
 
 
 class MachineStatus(BaseModel):
-    """What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial."""
+    """What a machine reported just now; with a `problem` it takes no work and the rest is unknown or partial."""
 
     id: str
     problem: str | None = None
@@ -168,10 +141,7 @@ class MachineStatus(BaseModel):
 
 
 class RunnerRequest(BaseModel):
-    """What a task needs.
-
-    `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
-    """
+    """What a job needs. `machine` is an id or an unambiguous name, and the only way to one with preference `manual`."""
 
     task: Task
     cores: int = Field(default=1, ge=1)
@@ -225,7 +195,7 @@ def save_machines(machines: list[Machine]) -> None:
 
 
 async def known_machines() -> list[Machine]:
-    """The saved machines with their tailnet addresses, then the user's other Linux machines on the tailnet.
+    """The saved machines, then the user's other Linux machines on the tailnet, which have no task until the user allows one.
 
     A saved machine that left the tailnet is dropped, unless the tailnet cannot be read.
     """
@@ -258,7 +228,7 @@ async def host_choices() -> list[HostChoice]:
 
 
 async def machine_statuses(machines: list[Machine]) -> list[MachineStatus]:
-    """Ask every machine that has a task at once; one that does not answer has a `problem`."""
+    """The state of every machine that has a task; one that does not answer has a `problem`."""
     return await asyncio.gather(*(_status(machine) for machine in machines if machine.tasks))
 
 
@@ -358,7 +328,7 @@ async def host_names() -> dict[str, str]:
 
 
 async def tailnet_login() -> str | None:
-    """The login this machine belongs to on the tailnet, as Serve names it to the other hosts; None without a tailnet."""
+    """The user this machine belongs to on the tailnet, None without one."""
     output = await _tailnet_status()
     if output is None or _parse_tailnet(output) is None:
         return None
@@ -367,7 +337,7 @@ async def tailnet_login() -> str | None:
 
 
 async def _tailnet() -> tuple[str, dict[str, str]] | None:
-    """This machine's tailnet address, and the name by address of the user's other Linux machines; None without a tailnet."""
+    """This machine's address, and the name by address of the user's other Linux machines; None without a tailnet."""
     output = await _tailnet_status()
     return None if output is None else _parse_tailnet(output)
 
@@ -479,7 +449,7 @@ async def _run(
 ) -> tuple[int, str]:
     """Run *script* in bash on *machine*: its exit status and output. Raises `MachineUnreachable`.
 
-    With *outlives_backend* what it leaves running on this machine is no part of the backend's unit, whose restart ends that.
+    With *outlives_backend* what it leaves running on this machine survives a restart of the backend.
     """
     environment = None
     if machine.ssh is None:

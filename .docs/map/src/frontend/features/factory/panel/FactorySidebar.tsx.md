@@ -55,13 +55,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory of `repo` for the session `origin`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:118-155` |
-| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The read error, the Decide inbox and the brainstorm's groups of cards. `scrollerRef` is the scrolling element around it. | `src/frontend/features/factory/panel/FactorySidebar.tsx:233-377` |
-| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed… | `src/frontend/features/factory/panel/FactorySidebar.tsx:105-112` |
+| [`FactorySidebar`](#interface-FactorySidebar) | function | ×1 | ×2 | The factory overview of the brainstorm's repository, read only while `isShown`. | `src/frontend/features/factory/panel/FactorySidebar.tsx:104-142` |
+| [`FactoryBrainstorm`](#interface-FactoryBrainstorm) | function | ×0 | ×0 | The Decide inbox, then the brainstorm's groups of cards. | `src/frontend/features/factory/panel/FactorySidebar.tsx:216-360` |
+| [`listedCards`](#interface-listedCards) | function | ×0 | ×0 | Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last. | `src/frontend/features/factory/panel/FactorySidebar.tsx:91-98` |
 
 <a id="interface-FactorySidebar"></a>
 
-**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:118-155` · function · ×1 files · ×2 uses
+**`FactorySidebar`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:104-142` · function · ×1 files · ×2 uses
 
 ```tsx
 export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnIds = NO_IDS, isShown, error = null, planHere, pages, ...items }: {
@@ -82,27 +82,26 @@ export function FactorySidebar({ brainstormRef, hasBrainstorm, origin, otherOwnI
 } & Pick<FactoryBrainstormProps, "onOpenItem" | "selectedId" | "revealDecisionId" | "onRevealed">)
 ```
 
-The factory of `repo` for the session `origin`.
+The factory overview of the brainstorm's repository, read only while `isShown`.
 
 <a id="interface-FactoryBrainstorm"></a>
 
-**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:233-377` · function · ×0 files · ×0 uses
+**`FactoryBrainstorm`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:216-360` · function · ×0 files · ×0 uses
 
 ```tsx
 export function FactoryBrainstorm({
-  brainstormRef, origin, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, isShown = true,
+  repo, brainstorm, scrollerRef, onOpenItem, selectedId = null, revealDecisionId = null, onRevealed, shownOwnerIds = null, isShown = true,
 }: FactoryBrainstormProps)
 ```
 
-The read error, the Decide inbox and the brainstorm's groups of cards.
-`scrollerRef` is the scrolling element around it.
+The Decide inbox, then the brainstorm's groups of cards.
 
 <a id="interface-listedCards"></a>
 
-**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:105-112` · function · ×0 files · ×0 uses
+**`listedCards`** · `src/frontend/features/factory/panel/FactorySidebar.tsx:91-98` · function · ×0 files · ×0 uses
 
 ```tsx
 export function listedCards({ section, fastLaneCards }: ListedSection): ListedCard[]
 ```
 
-A section's cards: brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last.
+Brainstorm cards, then fast-lane cards; Landed mixes both by landing time, newest first, untimed last.

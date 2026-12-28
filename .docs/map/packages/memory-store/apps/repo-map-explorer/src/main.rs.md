@@ -27,6 +27,8 @@ Facts:
 - The Rust build fails without `dist/shell.js`, so the page must be bundled first
 - The reachability check only opens a TCP connection; it does not tell whether a repo-map server answers
 - Size and position are not saved while the window is maximised or minimised; a Wayland compositor may ignore the position
+- The mouse back/forward buttons need no code: WebKitGTK steps through history as their default action, which the explorer page prevents when it steps itself, so one press is one step
+- `page-zoom` is stored and answered unchecked; `page/zoom.ts` decides which levels are valid
 
 ## Directory
 

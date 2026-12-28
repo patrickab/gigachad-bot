@@ -1,3 +1,4 @@
+// The app's one screen: draws edge to edge and keeps the page above the keyboard.
 package dev.gigachadbot.app
 
 import android.graphics.Color
@@ -19,10 +20,8 @@ class MainActivity : TauriActivity() {
     keepPageAboveKeyboard(findViewById(android.R.id.content))
   }
 
-  /**
-   * Ends the page where the keyboard starts: an edge-to-edge window no longer shrinks for it, and the composer sits at the
-   * bottom. The page then gets no bottom insets, so newer webviews do not make room for the keyboard a second time.
-   */
+  // An edge-to-edge window no longer shrinks for the keyboard. The page gets no bottom insets then, so newer webviews
+  // do not make room for it a second time
   private fun keepPageAboveKeyboard(content: View) {
     ViewCompat.setOnApplyWindowInsetsListener(content) { view, insets ->
       val keyboard = insets.getInsets(Type.ime()).bottom

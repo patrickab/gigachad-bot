@@ -1,4 +1,3 @@
-// The sidebar's rows: a very large workspace builds expanded folders only, and a PDF's extraction has no row of its own.
 // @vitest-environment node
 import { describe, expect, it, vi } from "vitest"
 import type { FileTreeItem } from "@/components/ui/file-tree/FileTree"
@@ -22,7 +21,7 @@ function fixture() {
   const projects = Array.from({ length: 30 }, (_, project) => ({ slug: `p${project}`, name: `P${project}`, folder: null, tabs: [] }))
   const meta: Record<string, BranchMeta> = {}
   for (const { slug } of projects) {
-    for (let chat = 0; chat < 2000; chat++) meta[`${slug}/c${chat}.json`] = { chat_id: null, parent_id: null, branch_message_idx: null, children: [], qa_count: 1 }
+    for (let chat = 0; chat < 2000; chat++) meta[`${slug}/c${chat}.json`] = { chat_id: null, parent_id: null, branch_message_idx: null, children: [], qa_count: 1, has_parent_diverged: false }
   }
   let visited = 0
   const branchMeta = new Proxy(meta, { get: (target, key: string) => { visited++; return target[key] } })

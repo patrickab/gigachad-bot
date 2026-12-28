@@ -31,7 +31,6 @@ Facts:
 - [`src/frontend/hooks/useRequiredContext.ts`](../hooks/useRequiredContext.ts.md)
 - [`src/frontend/hooks/useResource.ts`](../hooks/useResource.ts.md)
 - [`src/frontend/lib/client/index.ts`](../lib/client/index.ts.md)
-- [`src/frontend/lib/platform/index.ts`](../lib/platform/index.ts.md)
 - [`src/frontend/lib/settings/userSettings.ts`](../lib/settings/userSettings.ts.md)
 
 ## Imported by
@@ -70,38 +69,38 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useHostAccess`](#interface-useHostAccess) | function | ×14 | ×13 | Whether this login has host access, false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:67-69` |
-| [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Neovim editor setting, unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:62-64` |
-| [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:13-22` |
-| [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | Selected model starts blank and is seeded from the user's most recently used model (`last_model`) by… | `src/frontend/contexts/SettingsContext.tsx:26-34` |
-| [`useAnimatedBackground`](#interface-useAnimatedBackground) | function | ×2 | ×2 | The user's animated background setting, null until a value is known (first visit of a browser, before the load answers). | `src/frontend/contexts/SettingsContext.tsx:72-75` |
-| [`useSettings`](#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:57-59` |
-| [`NeovimSetting`](#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:36-42` |
-| [`SettingsProvider`](#interface-SettingsProvider) | function | ×1 | ×2 | Owns the defaults new tabs inherit, derived from the shared backend config. | `src/frontend/contexts/SettingsContext.tsx:78-100` |
+| [`useHostAccess`](#interface-useHostAccess) | function | ×14 | ×13 | Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:61-63` |
+| [`useNeovimSetting`](#interface-useNeovimSetting) | function | ×9 | ×9 | Unavailable outside a `SettingsProvider`. | `src/frontend/contexts/SettingsContext.tsx:56-58` |
+| [`TabConfig`](#interface-TabConfig) | interface | ×5 | ×8 |  | `src/frontend/contexts/SettingsContext.tsx:10-19` |
+| [`DEFAULT_TAB_CONFIG`](#interface-DEFAULT_TAB_CONFIG) | constant | ×2 | ×3 | The blank model is filled with the user's last used one: never name a model here | `src/frontend/contexts/SettingsContext.tsx:22-30` |
+| [`useAnimatedBackground`](#interface-useAnimatedBackground) | function | ×2 | ×2 | Null while the setting is not yet known. | `src/frontend/contexts/SettingsContext.tsx:66-69` |
+| [`useSettings`](#interface-useSettings) | function | ×2 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:51-53` |
+| [`NeovimSetting`](#interface-NeovimSetting) | interface | ×1 | ×1 |  | `src/frontend/contexts/SettingsContext.tsx:32-37` |
+| [`SettingsProvider`](#interface-SettingsProvider) | function | ×1 | ×2 |  | `src/frontend/contexts/SettingsContext.tsx:71-93` |
 
 <a id="interface-useHostAccess"></a>
 
-**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:67-69` · function · ×14 files · ×13 uses
+**`useHostAccess`** · `src/frontend/contexts/SettingsContext.tsx:61-63` · function · ×14 files · ×13 uses
 
 ```tsx
 export function useHostAccess(): boolean
 ```
 
-Whether this login has host access, false outside a `SettingsProvider`.
+Whether this login may use host-only features such as the factory; false outside a `SettingsProvider`.
 
 <a id="interface-useNeovimSetting"></a>
 
-**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:62-64` · function · ×9 files · ×9 uses
+**`useNeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:56-58` · function · ×9 files · ×9 uses
 
 ```tsx
 export function useNeovimSetting(): NeovimSetting
 ```
 
-Neovim editor setting, unavailable outside a `SettingsProvider`.
+Unavailable outside a `SettingsProvider`.
 
 <a id="interface-TabConfig"></a>
 
-**`TabConfig`** · `src/frontend/contexts/SettingsContext.tsx:13-22` · interface · ×5 files · ×8 uses
+**`TabConfig`** · `src/frontend/contexts/SettingsContext.tsx:10-19` · interface · ×5 files · ×8 uses
 
 ```tsx
 export interface TabConfig
@@ -109,28 +108,27 @@ export interface TabConfig
 
 <a id="interface-DEFAULT_TAB_CONFIG"></a>
 
-**`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:26-34` · constant · ×2 files · ×3 uses
+**`DEFAULT_TAB_CONFIG`** · `src/frontend/contexts/SettingsContext.tsx:22-30` · constant · ×2 files · ×3 uses
 
 ```tsx
 export const DEFAULT_TAB_CONFIG: TabConfig
 ```
 
-Selected model starts blank and is seeded from the user's most recently used model (`last_model`)
-by `SettingsProvider`. Never hardcode a model name here.
+The blank model is filled with the user's last used one: never name a model here
 
 <a id="interface-useAnimatedBackground"></a>
 
-**`useAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:72-75` · function · ×2 files · ×2 uses
+**`useAnimatedBackground`** · `src/frontend/contexts/SettingsContext.tsx:66-69` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useAnimatedBackground(): boolean | null
 ```
 
-The user's animated background setting, null until a value is known (first visit of a browser, before the load answers).
+Null while the setting is not yet known.
 
 <a id="interface-useSettings"></a>
 
-**`useSettings`** · `src/frontend/contexts/SettingsContext.tsx:57-59` · function · ×2 files · ×2 uses
+**`useSettings`** · `src/frontend/contexts/SettingsContext.tsx:51-53` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useSettings(): SettingsValue
@@ -138,7 +136,7 @@ export function useSettings(): SettingsValue
 
 <a id="interface-NeovimSetting"></a>
 
-**`NeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:36-42` · interface · ×1 files · ×1 uses
+**`NeovimSetting`** · `src/frontend/contexts/SettingsContext.tsx:32-37` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface NeovimSetting
@@ -146,10 +144,8 @@ export interface NeovimSetting
 
 <a id="interface-SettingsProvider"></a>
 
-**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:78-100` · function · ×1 files · ×2 uses
+**`SettingsProvider`** · `src/frontend/contexts/SettingsContext.tsx:71-93` · function · ×1 files · ×2 uses
 
 ```tsx
 export function SettingsProvider({ children }: { children: ReactNode })
 ```
-
-Owns the defaults new tabs inherit, derived from the shared backend config.

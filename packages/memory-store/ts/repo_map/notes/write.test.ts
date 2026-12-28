@@ -1,6 +1,5 @@
-/** Tests of ./write.ts on temporary git repositories: which note writes and confirms are stored and which are refused. */
 import { afterEach, describe, expect, test } from "bun:test";
-import { readdirSync, readFileSync, writeFileSync } from "node:fs";
+import { readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { join } from "node:path";
 import { MAX_LINE_CHARS } from "../module-map/module-lines.ts";
 import { cleanUpTestWorld, commitAll, createCommittedRepository, createTemporaryDirectory, git, writeRepositoryFile } from "../module-map/test-support.ts";
@@ -21,7 +20,6 @@ interface TestWorld {
   root: string;
 }
 
-/** A repository holding `files`, committed, with its own empty memory-store root. */
 function createWorld(files: Record<string, string>): TestWorld {
   return { repositoryDir: createCommittedRepository(files).repositoryDir, root: createTemporaryDirectory() };
 }
@@ -55,7 +53,6 @@ async function storeHoldsMoreThanRecord(world: TestWorld): Promise<boolean> {
   return readdirSync(store.directory).some((name) => name !== ".repo-map-checkout.json" && name !== CACHE_DIRECTORY);
 }
 
-/** The `data` of each line of the note log of `path`, oldest first. */
 async function storedVersionData(world: TestWorld, path: string): Promise<Record<string, unknown>[]> {
   const store = await resolveStore(world.repositoryDir, { root: world.root });
   const logText = readFileSync(join(store.directory, "notes", `${path}.jsonl`), "utf8");
@@ -116,6 +113,18 @@ describe("writeNote", () => {
     const [stored] = await readNoteVersions(world.repositoryDir, "a.ts", { root: world.root });
     expect(stored).toMatchObject({ summary: "A.", description: "Does A.", consumes: ["b.ts"], provides: [], invariants: [], state: [], facts: [] });
     expect(entry.note).toEqual(stored!);
+  });
+
+  test("answers what the next read shows, also with an import missing on disk", async () => {
+    const world = createWorld(WORLD_FILES);
+    rmSync(join(world.repositoryDir, "b.ts"));
+
+    const written = await writeNote(await noteWrite(world, "a.ts"));
+    expect(written.imports).toEqual(["b.ts"]);
+    expect(await noteStates(world.repositoryDir, ["a.ts"], { root: world.root })).toEqual([written]);
+
+    const confirmed = await confirmNotes({ ...world, paths: ["a.ts"], author: CONFIRMER });
+    expect(await noteStates(world.repositoryDir, ["a.ts"], { root: world.root })).toEqual(confirmed);
   });
 
   test("a second write keeps the first readable with its own author and time", async () => {

@@ -1,5 +1,4 @@
-// What the user has in front: surface, size class, device and whether an answer streams (contract browser-records).
-// - Views report it from effects through `showSurface` and `setStreaming`; every record and request mark reads it
+// What the user has in front, as views report it: surface, size class, device and whether an answer streams.
 import { appPath } from "@/lib/paths"
 import { platform } from "@/lib/platform"
 import { isRecording } from "./recording"
@@ -17,7 +16,7 @@ const PANELS: ReadonlySet<Surface> = new Set(["plans", "diff"])
 const shownSurfaces: ShownSurface[] = []
 let isAnswerStreaming = false
 
-/** Note `surface` as shown, with the `count` of what it lists; call from an effect of the view, returns the release. */
+/** Note `surface` as shown, with the `count` of what it lists. Returns the release. */
 export function showSurface(surface: Surface, count?: number): () => void {
   if (!isRecording()) return () => {}
   const shown = { surface, count }
@@ -28,7 +27,6 @@ export function showSurface(surface: Surface, count?: number): () => void {
   }
 }
 
-/** Note whether an answer streams in the view in front. */
 export function setStreaming(isStreaming: boolean): void {
   if (isRecording()) isAnswerStreaming = isStreaming
 }
@@ -51,7 +49,6 @@ function currentDevice(): Device {
   return platform.kind === "desktop" ? "app" : "desktop"
 }
 
-/** The surface in front, its size class where it is known, and the device. */
 export function viewDetail(): { surface: Surface; device: Device; size?: SizeClass } {
   const front = shownSurfaces.findLast(({ surface }) => PANELS.has(surface)) ?? shownSurfaces.at(-1)
   return {

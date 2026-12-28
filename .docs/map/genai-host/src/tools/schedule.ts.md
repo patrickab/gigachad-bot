@@ -32,12 +32,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`scheduleTools`](#interface-scheduleTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/schedule.ts:47-129` |
-| [`ScheduledTask`](#interface-ScheduledTask) | type | ×0 | ×0 | A scheduled task as the backend answers it, as far as the tools read it. | `genai-host/src/tools/schedule.ts:21-31` |
+| [`scheduleTools`](#interface-scheduleTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/schedule.ts:41-123` |
+| [`ScheduledTask`](#interface-ScheduledTask) | type | ×0 | ×0 |  | `genai-host/src/tools/schedule.ts:16-26` |
 
 <a id="interface-scheduleTools"></a>
 
-**`scheduleTools`** · `genai-host/src/tools/schedule.ts:47-129` · constant · ×1 files · ×1 uses
+**`scheduleTools`** · `genai-host/src/tools/schedule.ts:41-123` · constant · ×1 files · ×1 uses
 
 ```ts
 export const scheduleTools: ToolFactory
@@ -45,10 +45,8 @@ export const scheduleTools: ToolFactory
 
 <a id="interface-ScheduledTask"></a>
 
-**`ScheduledTask`** · `genai-host/src/tools/schedule.ts:21-31` · type · ×0 files · ×0 uses
+**`ScheduledTask`** · `genai-host/src/tools/schedule.ts:16-26` · type · ×0 files · ×0 uses
 
 ```ts
 export type ScheduledTask
 ```
-
-A scheduled task as the backend answers it, as far as the tools read it.

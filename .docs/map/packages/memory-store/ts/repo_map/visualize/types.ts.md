@@ -50,20 +50,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×22 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:43-54` |
-| [`MapNode`](#interface-MapNode) | type | ×6 | ×15 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:34` |
-| [`NodePage`](#interface-NodePage) | type | ×3 | ×11 | The page of one node: its map view at detail "full" (`full` and `interfaces` present), exactly as ts/views builds it. | `packages/memory-store/ts/repo_map/visualize/types.ts:57` |
-| [`ViewerAssets`](#interface-ViewerAssets) | interface | ×3 | ×5 | Everything the server serves and the static copy holds, besides the document; plain text, read once. | `packages/memory-store/ts/repo_map/visualize/types.ts:89-99` |
-| [`DirectoryNode`](#interface-DirectoryNode) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:30-32` |
-| [`FileNode`](#interface-FileNode) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:24-28` |
-| [`MapEdge`](#interface-MapEdge) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:36-41` |
-| [`SearchEntry`](#interface-SearchEntry) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:59-66` |
-| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:68-72` |
-| [`StaticDocument`](#interface-StaticDocument) | interface | ×2 | ×5 | What a static copy holds in place of the server's answers. | `packages/memory-store/ts/repo_map/visualize/types.ts:75-86` |
+| [`MapGraph`](#interface-MapGraph) | interface | ×9 | ×22 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` |
+| [`MapNode`](#interface-MapNode) | type | ×6 | ×15 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:24` |
+| [`NodePage`](#interface-NodePage) | type | ×3 | ×11 | A node's map view at detail "full": `full` and `interfaces` are present. | `packages/memory-store/ts/repo_map/visualize/types.ts:46` |
+| [`ViewerAssets`](#interface-ViewerAssets) | interface | ×3 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:75-83` |
+| [`DirectoryNode`](#interface-DirectoryNode) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:20-22` |
+| [`FileNode`](#interface-FileNode) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` |
+| [`MapEdge`](#interface-MapEdge) | interface | ×2 | ×5 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` |
+| [`SearchEntry`](#interface-SearchEntry) | interface | ×2 | ×4 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:48-54` |
+| [`SearchIndex`](#interface-SearchIndex) | interface | ×2 | ×6 |  | `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` |
+| [`StaticDocument`](#interface-StaticDocument) | interface | ×2 | ×5 | What a static copy holds in place of the server's answers. | `packages/memory-store/ts/repo_map/visualize/types.ts:63-73` |
 
 <a id="interface-MapGraph"></a>
 
-**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:43-54` · interface · ×9 files · ×22 uses
+**`MapGraph`** · `packages/memory-store/ts/repo_map/visualize/types.ts:33-43` · interface · ×9 files · ×22 uses
 
 ```ts
 export interface MapGraph
@@ -71,7 +71,7 @@ export interface MapGraph
 
 <a id="interface-MapNode"></a>
 
-**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:34` · type · ×6 files · ×15 uses
+**`MapNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:24` · type · ×6 files · ×15 uses
 
 ```ts
 export type MapNode
@@ -79,27 +79,25 @@ export type MapNode
 
 <a id="interface-NodePage"></a>
 
-**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:57` · type · ×3 files · ×11 uses
+**`NodePage`** · `packages/memory-store/ts/repo_map/visualize/types.ts:46` · type · ×3 files · ×11 uses
 
 ```ts
 export type NodePage
 ```
 
-The page of one node: its map view at detail "full" (`full` and `interfaces` present), exactly as ts/views builds it.
+A node's map view at detail "full": `full` and `interfaces` are present.
 
 <a id="interface-ViewerAssets"></a>
 
-**`ViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/types.ts:89-99` · interface · ×3 files · ×5 uses
+**`ViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/types.ts:75-83` · interface · ×3 files · ×5 uses
 
 ```ts
 export interface ViewerAssets
 ```
 
-Everything the server serves and the static copy holds, besides the document; plain text, read once.
-
 <a id="interface-DirectoryNode"></a>
 
-**`DirectoryNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:30-32` · interface · ×2 files · ×2 uses
+**`DirectoryNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:20-22` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface DirectoryNode extends NodeBase
@@ -107,7 +105,7 @@ export interface DirectoryNode extends NodeBase
 
 <a id="interface-FileNode"></a>
 
-**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:24-28` · interface · ×2 files · ×4 uses
+**`FileNode`** · `packages/memory-store/ts/repo_map/visualize/types.ts:14-18` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface FileNode extends NodeBase
@@ -115,7 +113,7 @@ export interface FileNode extends NodeBase
 
 <a id="interface-MapEdge"></a>
 
-**`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:36-41` · interface · ×2 files · ×5 uses
+**`MapEdge`** · `packages/memory-store/ts/repo_map/visualize/types.ts:26-31` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface MapEdge
@@ -123,7 +121,7 @@ export interface MapEdge
 
 <a id="interface-SearchEntry"></a>
 
-**`SearchEntry`** · `packages/memory-store/ts/repo_map/visualize/types.ts:59-66` · interface · ×2 files · ×4 uses
+**`SearchEntry`** · `packages/memory-store/ts/repo_map/visualize/types.ts:48-54` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface SearchEntry
@@ -131,7 +129,7 @@ export interface SearchEntry
 
 <a id="interface-SearchIndex"></a>
 
-**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:68-72` · interface · ×2 files · ×6 uses
+**`SearchIndex`** · `packages/memory-store/ts/repo_map/visualize/types.ts:56-60` · interface · ×2 files · ×6 uses
 
 ```ts
 export interface SearchIndex
@@ -139,7 +137,7 @@ export interface SearchIndex
 
 <a id="interface-StaticDocument"></a>
 
-**`StaticDocument`** · `packages/memory-store/ts/repo_map/visualize/types.ts:75-86` · interface · ×2 files · ×5 uses
+**`StaticDocument`** · `packages/memory-store/ts/repo_map/visualize/types.ts:63-73` · interface · ×2 files · ×5 uses
 
 ```ts
 export interface StaticDocument

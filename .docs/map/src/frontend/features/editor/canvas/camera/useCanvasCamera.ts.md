@@ -49,12 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`INK_MARGIN`](#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:19` |
-| [`useCanvasCamera`](#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the effective on-screen scale: the canvas's own zoom times its host's. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:40-190` |
+| [`INK_MARGIN`](#interface-INK_MARGIN) | constant | ×1 | ×8 | How far the ink is drawn beyond each edge of the view, in screen px at the last layout. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` |
+| [`useCanvasCamera`](#interface-useCanvasCamera) | function | ×1 | ×1 | Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included. | `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` |
 
 <a id="interface-INK_MARGIN"></a>
 
-**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:19` · constant · ×1 files · ×8 uses
+**`INK_MARGIN`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:20` · constant · ×1 files · ×8 uses
 
 ```ts
 export const INK_MARGIN
@@ -64,17 +64,13 @@ How far the ink is drawn beyond each edge of the view, in screen px at the last 
 
 <a id="interface-useCanvasCamera"></a>
 
-**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:40-190` · function · ×1 files · ×1 uses
+**`useCanvasCamera`** · `src/frontend/features/editor/canvas/camera/useCanvasCamera.ts:37-180` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasCamera(containerRef: RefObject<HTMLDivElement | null>, { viewport, hostScale, depth }: CanvasCameraOptions)
 ```
 
-Pan/zoom state of one canvas. `scale` is the effective on-screen scale: the canvas's own zoom
-times its host's.
+Pan/zoom state of one canvas. `scale` is the on-screen scale, the host's zoom included.
 
-- While the camera moves nothing renders: the layers of `inkLayerRef` and `windowLayerRef` are moved and stretched as
-  finished pictures. `scale` and `offset` are what they were last laid out for, and follow once the camera has settled
-- `scaleRef`, `offsetRef` and `liveCamera` always hold the camera as shown: read those in a gesture
-- A press first settles the camera, since a nested canvas measures itself on screen
-- Wheel, pinch, glide and coasting are those of `useCameraGestures`
+- While the camera moves nothing renders: `scale` and `offset` follow once it has settled
+- In a gesture read `scaleRef`, `offsetRef` or `liveCamera`, which hold the camera as shown

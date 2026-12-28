@@ -1,11 +1,6 @@
-// Full-screen editor of a file-root canvas: loads through the file viewer and autosaves to the same file.
-// - A file that is no readable canvas is refused with a message and never written, an empty one is a new canvas
-// - A failed save is told above the canvas until one succeeds; the next edit, Ctrl+S and closing save again
-// - A save refused because the file changed elsewhere stops autosave and the save on closing: only Ctrl+S or
-//   Ctrl+Enter, taken while the tab is in front, replace the file
-// - A drawing whose save failed or was refused is kept on the device with the text it was made from until a save
-//   succeeds: opening the canvas again restores it, so it is stored or refused like any other edit. A save forgets
-//   only the copy its own window kept or restored, never one another window of the canvas kept since
+// Full-screen editor of a canvas file, autosaved to that file. A file that is no readable canvas is never written.
+// - After a save refused because the file changed elsewhere, only Ctrl+S or Ctrl+Enter replace the file
+// - A drawing that could not be saved is kept in the browser and restored when the canvas is opened again
 "use client"
 
 import { useCallback, useEffect, useRef, useState } from "react"
@@ -42,28 +37,25 @@ interface FileCanvasEditorProps {
   onModeLabel?: (label: string) => void
 }
 
-/** Full-screen overlay for a file-root canvas: loads through the file viewer, autosaves to the same file. */
 export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanvasEditorProps) {
-  // The text of the kept copy this window wrote or restored
+  // The kept copy this window wrote or restored: a save forgets no copy another window kept since
   const ownKeptText = useRef<string | null>(null)
   const keepDrawing = useCallback((base: string, text: string) => {
     storeUnsavedEdit("file-canvas", path, { base, text })
     ownKeptText.current = text
   }, [path])
-  const write = useCallback(async (content: string, base?: string) => {
+  const write = useCallback(async (content: string, base: string) => {
     try {
       return await writeRootFile(path, content, base)
     } catch (error) {
       // Kept here, not in the editor's state: the save may fail after the editor closed
-      keepDrawing(base ?? "", content)
+      keepDrawing(base, content)
       throw error
     }
   }, [path, keepDrawing])
-  // A confirmed-missing document legitimately starts blank.
   const { value: canvasDoc, loadError, reload, setValue, restoreEdit, persist, saved } = useRootFileDocument({
     path, codec: CANVAS_CODEC, write, blankWhenMissing: true,
   })
-  useEffect(() => { reload() }, [reload])
   useEffect(() => {
     if (loadError) cancelInteraction("open_file")
   }, [loadError])
@@ -72,7 +64,7 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
 
   const [saveError, setSaveError] = useState("")
   const isRefused = useRef(false)
-  /** Add what was drawn since a refusal to the kept copy, which stays based on the text from before it. */
+  /** The kept copy stays based on the text from before the refusal. */
   const keepRefused = (doc: CanvasDocument) => {
     const base = readUnsavedEdit("file-canvas", path)?.base ?? ""
     keepDrawing(base, CANVAS_CODEC.serialize(doc))
@@ -90,7 +82,6 @@ export function FileCanvasEditor({ path, slug, onClose, onModeLabel }: FileCanva
       setSaveError(errorMessage(cause, "unknown error") + hint)
     })
   }
-  // Autosave once the canvas has been quiet for a second; a requested save also writes unchanged text.
   const flush = useDebouncedSave(canvasDoc, save, AUTOSAVE_DELAY_MS)
   const isTabActive = useTabActive()
   const isOwnKeyTarget = useIsOwnKeyTarget()

@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/ThreadPlot.tsx`
 
-A plot the thread's agent showed (tool `show_plot`): drawn in the transcript under its name.
+A plot the thread's agent showed (tool `show_plot`), drawn in the transcript under its name.
 
 ## Directory
 
@@ -21,11 +21,11 @@ A plot the thread's agent showed (tool `show_plot`): drawn in the transcript und
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadPlot`](#interface-ThreadPlot) | function | ×2 | ×2 |  | `src/frontend/features/pi/ThreadPlot.tsx:18-28` |
+| [`ThreadPlot`](#interface-ThreadPlot) | function | ×2 | ×2 |  | `src/frontend/features/pi/ThreadPlot.tsx:17-27` |
 
 <a id="interface-ThreadPlot"></a>
 
-**`ThreadPlot`** · `src/frontend/features/pi/ThreadPlot.tsx:18-28` · function · ×2 files · ×2 uses
+**`ThreadPlot`** · `src/frontend/features/pi/ThreadPlot.tsx:17-27` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ThreadPlot({ threadId, callId, title }: { threadId: string; callId: string; title: string })

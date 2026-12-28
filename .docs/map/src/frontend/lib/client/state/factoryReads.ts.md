@@ -39,6 +39,7 @@ Facts:
 - Each read observes the notices separately, because the stream waits per observer and a slow read would hold back the others
 - Of a listed task only its row's fields are checked, which are all its type names
 - The held answers of an action come newest read first, so an entry held by several lists is taken from the freshest
+- Each read starts a factory process on the host, so a read that bypasses `refresh` or the notices is not paced
 
 ## Directory
 
@@ -65,17 +66,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`factoryRead`](#interface-factoryRead) | function | ×6 | ×6 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:206-213` |
-| [`FactoryReadAction`](#interface-FactoryReadAction) | type | ×2 | ×4 |  | `src/frontend/lib/client/state/factoryReads.ts:26` |
-| [`subscribeFactoryReads`](#interface-subscribeFactoryReads) | function | ×2 | ×3 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:227-230` |
-| [`FactoryReadAnswers`](#interface-FactoryReadAnswers) | type | ×1 | ×1 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:24` |
-| [`heldFactoryAnswers`](#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:221-224` |
-| [`refreshShownFactoryReads`](#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:216-218` |
-| [`FactoryRead`](#interface-FactoryRead) | interface | ×0 | ×0 | One shared read: its value, its failure and who shows it. | `src/frontend/lib/client/state/factoryReads.ts:29-46` |
+| [`factoryRead`](#interface-factoryRead) | function | ×6 | ×6 | The shared read of a view's declaration: equal action and params give the same one. | `src/frontend/lib/client/state/factoryReads.ts:196-203` |
+| [`FactoryReadAction`](#interface-FactoryReadAction) | type | ×2 | ×4 |  | `src/frontend/lib/client/state/factoryReads.ts:16` |
+| [`subscribeFactoryReads`](#interface-subscribeFactoryReads) | function | ×2 | ×3 | Run `listener` when the value or failure of any factory read changed. | `src/frontend/lib/client/state/factoryReads.ts:217-220` |
+| [`FactoryReadAnswers`](#interface-FactoryReadAnswers) | type | ×1 | ×2 | The factory reads views share, by action, with the answer each gives. | `src/frontend/lib/client/state/factoryReads.ts:14` |
+| [`heldFactoryAnswers`](#interface-heldFactoryAnswers) | function | ×1 | ×1 | The held answers of `action`, whatever their params, the last read first: an entry in several is the newest there. | `src/frontend/lib/client/state/factoryReads.ts:211-214` |
+| [`refreshShownFactoryReads`](#interface-refreshShownFactoryReads) | function | ×1 | ×1 | Read `action` again for every view showing it, without the rest after a notice: for a change the user just made. | `src/frontend/lib/client/state/factoryReads.ts:206-208` |
+| [`FactoryRead`](#interface-FactoryRead) | interface | ×0 | ×0 | One shared read of a factory list. | `src/frontend/lib/client/state/factoryReads.ts:19-36` |
 
 <a id="interface-factoryRead"></a>
 
-**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:206-213` · function · ×6 files · ×6 uses
+**`factoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:196-203` · function · ×6 files · ×6 uses
 
 ```ts
 export function factoryRead<A extends FactoryReadAction>({ action, params, topics }: FactoryViewRead<A>): FactoryRead<FactoryReadAnswers[A]>
@@ -85,7 +86,7 @@ The shared read of a view's declaration: equal action and params give the same o
 
 <a id="interface-FactoryReadAction"></a>
 
-**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:26` · type · ×2 files · ×4 uses
+**`FactoryReadAction`** · `src/frontend/lib/client/state/factoryReads.ts:16` · type · ×2 files · ×4 uses
 
 ```ts
 export type FactoryReadAction
@@ -93,7 +94,7 @@ export type FactoryReadAction
 
 <a id="interface-subscribeFactoryReads"></a>
 
-**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:227-230` · function · ×2 files · ×3 uses
+**`subscribeFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:217-220` · function · ×2 files · ×3 uses
 
 ```ts
 export function subscribeFactoryReads(listener: () => void): () => void
@@ -103,7 +104,7 @@ Run `listener` when the value or failure of any factory read changed.
 
 <a id="interface-FactoryReadAnswers"></a>
 
-**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:24` · type · ×1 files · ×1 uses
+**`FactoryReadAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:14` · type · ×1 files · ×2 uses
 
 ```ts
 export type FactoryReadAnswers
@@ -113,7 +114,7 @@ The factory reads views share, by action, with the answer each gives.
 
 <a id="interface-heldFactoryAnswers"></a>
 
-**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:221-224` · function · ×1 files · ×1 uses
+**`heldFactoryAnswers`** · `src/frontend/lib/client/state/factoryReads.ts:211-214` · function · ×1 files · ×1 uses
 
 ```ts
 export function heldFactoryAnswers<A extends FactoryReadAction>(action: A): FactoryReadAnswers[A][]
@@ -123,7 +124,7 @@ The held answers of `action`, whatever their params, the last read first: an ent
 
 <a id="interface-refreshShownFactoryReads"></a>
 
-**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:216-218` · function · ×1 files · ×1 uses
+**`refreshShownFactoryReads`** · `src/frontend/lib/client/state/factoryReads.ts:206-208` · function · ×1 files · ×1 uses
 
 ```ts
 export function refreshShownFactoryReads(action: FactoryReadAction): void
@@ -133,10 +134,10 @@ Read `action` again for every view showing it, without the rest after a notice: 
 
 <a id="interface-FactoryRead"></a>
 
-**`FactoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:29-46` · interface · ×0 files · ×0 uses
+**`FactoryRead`** · `src/frontend/lib/client/state/factoryReads.ts:19-36` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FactoryRead<T>
 ```
 
-One shared read: its value, its failure and who shows it.
+One shared read of a factory list.

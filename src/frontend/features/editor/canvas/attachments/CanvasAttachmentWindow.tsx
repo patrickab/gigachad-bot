@@ -1,5 +1,4 @@
-// An attachment window on the canvas: a card with title bar and resize grip around a PDF, document, diagram or nested canvas.
-// - Positioned HTML over the canvas SVG; moves and resizes run through the canvas drag, the window only shows itself lifted
+// An attachment window on the canvas: a card with title bar and resize grip around a PDF, document, diagram or canvas.
 "use client"
 
 import { memo, useState, type ReactNode } from "react"
@@ -8,52 +7,51 @@ import { attachmentName, attachmentTraits } from "@/lib/domain/canvasAttachments
 import { CANVAS_ASPECT, type AttachmentPatch, type CanvasAttachment, type NestedCanvasAttachment } from "@/lib/domain/canvasDocument"
 import type { Point } from "@/lib/domain/edgeRouting"
 import { cn } from "@/lib/utils"
+import { PAGE_SIDE_GAP, RENDER_WIDTH } from "@/components/content/pdf/pdfLayout"
 import { LazyArchitectureWindow } from "@/features/editor/architecture/LazyArchitectureWindow"
 import { CanvasResizeHandle } from "@/features/editor/canvas/CanvasResizeHandle"
 import type { DragPress } from "@/features/editor/canvas/selection/useCanvasDrag"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
+import { CanvasFailureLine, type CanvasFailure } from "../canvasFailures"
 import { CanvasDocumentAttachment } from "./CanvasDocumentAttachment"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 import { useEventListener } from "@/hooks/useEventListener"
 
-const PDF_LAYOUT_CAP = 916 // PdfViewer caps rendering at 900px + its 8px side gaps — wider layout gains no resolution
-const PLOT_MIN_LAYOUT_WIDTH = 960 // plots lay out at least this wide and scale down, so legends/titles never collide
+// A wider PDF viewer renders its pages no larger
+const PDF_MAX_LAYOUT_WIDTH = RENDER_WIDTH + 2 * PAGE_SIDE_GAP
+// Narrower plots are scaled down, so that legends and titles never collide
+const PLOT_MIN_LAYOUT_WIDTH = 960
 const TITLE_BAR_PX = 31
 
 interface CanvasAttachmentWindowProps {
   attachment: CanvasAttachment
   /** Display name the canvas's project gives the attachment's file, if any. */
   shownName?: string
-  /** Effective canvas zoom and pan: the window is positioned HTML over the SVG. */
   scale: number
   offset: Point
-  /** Height / width of a PDF page, until measured a fallback. */
+  /** Height / width. */
   pdfAspect: number
-  /** Blown up over the whole surface; fullscreen only restyles this wrapper so the editor inside keeps its state. */
+  /** Fills the whole canvas; what is inside keeps its state. */
   full: boolean
-  /** Screenshot selection drags over the window, so it must not swallow the pointer. */
+  /** Lets the pointer through, for a screenshot drag over the window. */
   inert: boolean
   onDragStart: (mode: "move" | "resize", press: DragPress) => void
   onToggleFullscreen: () => void
   onRemove: () => void
   onPatch: (id: string, patch: AttachmentPatch) => void
   onRetitle: (title: string) => void
+  failure: CanvasFailure | null
+  onDismissFailure: () => void
   onPdfAspect: (id: string, aspect: number) => void
-  /** The canvas pen or highlighter, a stylus on a PDF window writes on the PDF with it. */
+  /** What a stylus writes with on a PDF. */
   pdfPen: { color: string; width: number; highlight: boolean }
-  /** Body of a canvas window, zoomed with the host. A prop, not an import, so editor and window stay out of an import cycle. */
+  /** A prop, not an import, so editor and window stay out of an import cycle. */
   renderNestedCanvas: (attachment: NestedCanvasAttachment, name: string, hostScale: number) => ReactNode
 }
 
-/**
- * A live, scrollable window over the canvas for a PDF, document, architecture diagram or nested canvas. Never baked into export.
- *
- * - A borderless card lying on the canvas. Its title, buttons and resize grip show on hover or focus (always on touch screens)
- * - Picked up by its title bar or grip it lifts: a deeper shadow until the release
- */
 export function CanvasAttachmentWindow({
   attachment: att, shownName, scale, offset, pdfAspect, full, inert,
-  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, onPdfAspect, pdfPen, renderNestedCanvas,
+  onDragStart, onToggleFullscreen, onRemove, onPatch, onRetitle, failure, onDismissFailure, onPdfAspect, pdfPen, renderNestedCanvas,
 }: CanvasAttachmentWindowProps) {
   const [editingTitle, setEditingTitle] = useState(false)
   useEscapeLayer(() => setEditingTitle(false), editingTitle)
@@ -70,14 +68,13 @@ export function CanvasAttachmentWindow({
   const fixedSize = attachmentTraits[att.kind].fixedHeight
   const aspect = pdf ? pdfAspect : CANVAS_ASPECT
   const name = attachmentName(att, shownName)
-  // PDFs rasterize at a capped layout size. Interactive viewport frames
-  // use their actual screen size so pointer coordinates stay exact.
+  // Only PDFs are scaled: the others lay out at screen size so that pointer coordinates stay exact
   const screenX = att.x * scale + offset.x
   const screenY = att.y * scale + offset.y
   const contentHeight = att.height ?? att.width * CANVAS_ASPECT
   const screenW = att.width * scale
   const screenH = contentHeight * scale
-  const layoutW = pdf ? Math.min(att.width * scale, PDF_LAYOUT_CAP) : screenW
+  const layoutW = pdf ? Math.min(att.width * scale, PDF_MAX_LAYOUT_WIDTH) : screenW
 
   const commitTitle = (title: string) => {
     setEditingTitle(false)
@@ -141,10 +138,10 @@ export function CanvasAttachmentWindow({
           <X className="h-3 w-3" />
         </button>
       </div>
-      {/* Body height: fixed-size windows subtract the title bar, PDFs follow their measured aspect. */}
+      {failure && <CanvasFailureLine failure={failure} onDismiss={onDismissFailure} className="shrink-0" />}
       <div
         data-canvas-attachment
-        className={cn(full && "flex-1 min-h-0")}
+        className={cn("min-h-0", full && "flex-1")}
         style={{ height: full ? undefined : fixedSize ? screenH - TITLE_BAR_PX : layoutW * aspect }}
         onPointerDown={(e) => e.stopPropagation()}
       >
@@ -157,7 +154,7 @@ export function CanvasAttachmentWindow({
 
 type AttachmentBodyProps = Pick<CanvasAttachmentWindowProps, "attachment" | "full" | "scale" | "pdfPen" | "onPatch" | "onPdfAspect" | "renderNestedCanvas"> & { name: string }
 
-/** One body per kind; each sees its own fields. Memoized without the pan offset, so panning moves only the window around it. */
+/** Memoized without the pan offset, so panning moves only the window around it. */
 const AttachmentBody = memo(function AttachmentBody({ attachment: att, name, full, scale, pdfPen, onPatch, onPdfAspect, renderNestedCanvas }: AttachmentBodyProps) {
   const patch = (p: AttachmentPatch) => onPatch(att.id, p)
   switch (att.kind) {

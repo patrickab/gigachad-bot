@@ -1,5 +1,3 @@
-// What a recording genai-host records of engine calls and hands its children (contract perf-records). The script runs in a
-// process of its own: recording starts once per process.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { chmodSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -17,7 +15,7 @@ afterEach(() => {
   rmSync(folder, { recursive: true });
 });
 
-/** Runs `script` in a process started as instance `preview` and answers what it printed. */
+// A process per script: recording starts once per process.
 function runScript(script: string, environment: Record<string, string> = {}): string {
   return execFileSync(process.execPath, ["-e", script], {
     cwd: import.meta.dirname,

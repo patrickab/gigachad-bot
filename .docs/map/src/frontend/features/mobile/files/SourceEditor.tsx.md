@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SourceEditor`](#interface-SourceEditor) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:29-121` |
+| [`SourceEditor`](#interface-SourceEditor) | function | ×2 | ×2 |  | `src/frontend/features/mobile/files/SourceEditor.tsx:24-114` |
 
 <a id="interface-SourceEditor"></a>
 
-**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:29-121` · function · ×2 files · ×2 uses
+**`SourceEditor`** · `src/frontend/features/mobile/files/SourceEditor.tsx:24-114` · function · ×2 files · ×2 uses
 
 ```tsx
 export function SourceEditor({ path }: { path: string })

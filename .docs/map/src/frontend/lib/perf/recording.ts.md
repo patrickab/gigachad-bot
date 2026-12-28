@@ -1,6 +1,6 @@
 # `src/frontend/lib/perf/recording.ts`
 
-Whether this page load records at all: on only for the app's page and the phone's frame, see `startPageRecording`.
+Whether this page load records performance at all; off until turned on.
 
 ## Directory
 

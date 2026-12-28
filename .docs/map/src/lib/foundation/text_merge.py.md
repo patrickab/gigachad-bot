@@ -34,16 +34,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TextMergeError`](#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:23-24` |
-| [`TextMergeConflict`](#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:27-28` |
-| [`text_over`](#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:31-42` |
-| [`is_same_text`](#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines, a missing final newline does not count. | `src/lib/foundation/text_merge.py:45-47` |
-| [`merge_theirs`](#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*. | `src/lib/foundation/text_merge.py:50-56` |
-| [`merge_separate`](#interface-merge_separate) | function | ×0 | ×0 | Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other. | `src/lib/foundation/text_merge.py:59-68` |
+| [`TextMergeError`](#interface-TextMergeError) | class | ×4 | ×5 | `git` is missing or `git merge-file` failed. | `src/lib/foundation/text_merge.py:18-19` |
+| [`TextMergeConflict`](#interface-TextMergeConflict) | class | ×3 | ×3 | Both sides changed the same lines, or a file that is never merged. | `src/lib/foundation/text_merge.py:22-23` |
+| [`text_over`](#interface-text_over) | function | ×3 | ×3 | The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*. | `src/lib/foundation/text_merge.py:26-36` |
+| [`is_same_text`](#interface-is_same_text) | function | ×1 | ×3 | Whether both texts have the same lines. A missing final newline does not count. | `src/lib/foundation/text_merge.py:39-41` |
+| [`merge_theirs`](#interface-merge_theirs) | function | ×1 | ×4 | Merge *ours* and *theirs* edits of *base*. Where both changed a line or inserted at one place, *ours* is dropped. | `src/lib/foundation/text_merge.py:44-50` |
+| [`merge_separate`](#interface-merge_separate) | function | ×0 | ×0 | Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they change the same or neighbouring lines. | `src/lib/foundation/text_merge.py:53-62` |
 
 <a id="interface-TextMergeError"></a>
 
-**`TextMergeError`** · `src/lib/foundation/text_merge.py:23-24` · class · ×4 files · ×5 uses
+**`TextMergeError`** · `src/lib/foundation/text_merge.py:18-19` · class · ×4 files · ×5 uses
 
 ```python
 class TextMergeError(RuntimeError)
@@ -53,7 +53,7 @@ class TextMergeError(RuntimeError)
 
 <a id="interface-TextMergeConflict"></a>
 
-**`TextMergeConflict`** · `src/lib/foundation/text_merge.py:27-28` · class · ×3 files · ×3 uses
+**`TextMergeConflict`** · `src/lib/foundation/text_merge.py:22-23` · class · ×3 files · ×3 uses
 
 ```python
 class TextMergeConflict(Exception)
@@ -63,7 +63,7 @@ Both sides changed the same lines, or a file that is never merged.
 
 <a id="interface-text_over"></a>
 
-**`text_over`** · `src/lib/foundation/text_merge.py:31-42` · function · ×3 files · ×3 uses
+**`text_over`** · `src/lib/foundation/text_merge.py:26-36` · function · ×3 files · ×3 uses
 
 ```python
 def text_over(name: str, content: str, base: str | None, stored: str | None) -> str
@@ -71,40 +71,39 @@ def text_over(name: str, content: str, base: str | None, stored: str | None) -> 
 
 The text to store when *content*, made from *base*, is written to the file *name* that holds *stored*.
 
-- No *base* or nothing *stored*: *content*
-- Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content*
-- A file that is never merged raises TextMergeConflict on any such change
+Changes *stored* got since *base* are merged in, TextMergeConflict when they touch those of *content* or when the file
+is a canvas or notebook, which is never merged. Without *base* or *stored* it is *content*.
 
 <a id="interface-is_same_text"></a>
 
-**`is_same_text`** · `src/lib/foundation/text_merge.py:45-47` · function · ×1 files · ×3 uses
+**`is_same_text`** · `src/lib/foundation/text_merge.py:39-41` · function · ×1 files · ×3 uses
 
 ```python
 def is_same_text(one: str, other: str) -> bool
 ```
 
-Whether both texts have the same lines, a missing final newline does not count.
+Whether both texts have the same lines. A missing final newline does not count.
 
 <a id="interface-merge_theirs"></a>
 
-**`merge_theirs`** · `src/lib/foundation/text_merge.py:50-56` · function · ×1 files · ×4 uses
+**`merge_theirs`** · `src/lib/foundation/text_merge.py:44-50` · function · ×1 files · ×4 uses
 
 ```python
 def merge_theirs(base: str, ours: str, theirs: str) -> str
 ```
 
-Merge *ours* and *theirs* edits of *base*, a line both changed or a place both inserted at takes *theirs*.
+Merge *ours* and *theirs* edits of *base*. Where both changed a line or inserted at one place, *ours* is dropped.
 
-Non-empty texts get a final newline first, so a last line that only gained or lost one is not an edit.
+A final newline gained or lost is no edit: a non-empty result ends with one.
 
 <a id="interface-merge_separate"></a>
 
-**`merge_separate`** · `src/lib/foundation/text_merge.py:59-68` · function · ×0 files · ×0 uses
+**`merge_separate`** · `src/lib/foundation/text_merge.py:53-62` · function · ×0 files · ×0 uses
 
 ```python
 def merge_separate(base: str, ours: str, theirs: str) -> str
 ```
 
-Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they touch each other.
+Merge *ours* and *theirs* edits of *base*, TextMergeConflict when they change the same or neighbouring lines.
 
-The final newline is no part of the lines compared: it is there or missing as in *ours* if that changed it, else as in *theirs*.
+The final newline is no part of that: it is there or missing as in *ours* if that changed it, else as in *theirs*.

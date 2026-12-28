@@ -175,7 +175,7 @@ Facts:
 | [`createWave`](#interface-createWave) | function | ×5 | ×10 | Makes a new wave's home with its log holding its declaration and its index entry, then links it from `wavesDir()`.… | `packages/agent-factory/src/wave/wave-store.ts:251-262` |
 | [`stopWaveRunners`](#interface-stopWaveRunners) | function | ×5 | ×5 | Ends the wave's runners (SIGTERM: the runner cancels its commands and lets the lock go). | `packages/agent-factory/src/wave/wave-store.ts:145-147` |
 | [`waveDir`](#interface-waveDir) | function | ×5 | ×5 | The wave's entry in `wavesDir()`: a link to its home. | `packages/agent-factory/src/wave/wave-store.ts:62-64` |
-| [`waveLockPath`](../base/home.ts.md#interface-waveLockPath) | re-export | ×5 | ×7 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
+| [`waveLockPath`](../base/home.ts.md#interface-waveLockPath) | re-export | ×5 | ×8 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
 | [`UnreadableWave`](#interface-UnreadableWave) | class | ×4 | ×7 | A wave whose log this release cannot fold. | `packages/agent-factory/src/wave/wave-store.ts:168-175` |
 | [`storeDependencies`](#interface-storeDependencies) | function | ×4 | ×4 | The plan store's dependencies: those of its most recently declared wave that has any; [] when none has. | `packages/agent-factory/src/wave/wave-store.ts:421-425` |
 | [`waveSlotDependencies`](#interface-waveSlotDependencies) | function | ×4 | ×4 | The `.deps` links of a wave's pi-slots: its declaration's dependencies as shared checkouts of its plan; undefined… | `packages/agent-factory/src/wave/wave-store.ts:415-418` |
@@ -343,7 +343,7 @@ The wave's entry in `wavesDir()`: a link to its home.
 
 <a id="interface-waveLockPath"></a>
 
-**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:52` · re-export · ×5 files · ×7 uses
+**`waveLockPath`** · `packages/agent-factory/src/wave/wave-store.ts:52` · re-export · ×5 files · ×8 uses
 
 Defined in [`packages/agent-factory/src/base/home.ts`](../base/home.ts.md#interface-waveLockPath)
 

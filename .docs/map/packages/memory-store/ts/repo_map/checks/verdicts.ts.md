@@ -35,14 +35,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`parseVerdicts`](#interface-parseVerdicts) | function | ×1 | ×1 | Throws an Error saying what is wrong with the block. | `packages/memory-store/ts/repo_map/checks/verdicts.ts:19-26` |
+| [`parseVerdicts`](#interface-parseVerdicts) | function | ×1 | ×1 | Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "". | `packages/memory-store/ts/repo_map/checks/verdicts.ts:10-17` |
 
 <a id="interface-parseVerdicts"></a>
 
-**`parseVerdicts`** · `packages/memory-store/ts/repo_map/checks/verdicts.ts:19-26` · function · ×1 files · ×1 uses
+**`parseVerdicts`** · `packages/memory-store/ts/repo_map/checks/verdicts.ts:10-17` · function · ×1 files · ×1 uses
 
 ```ts
 export function parseVerdicts(report: string): Verdicts
 ```
 
-Throws an Error saying what is wrong with the block.
+Throws an Error naming the block's first fault; the root overview, "." in the block, is answered as "".

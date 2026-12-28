@@ -27,7 +27,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyProjectDashboard`](#interface-LazyProjectDashboard) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: the dashboard opens on demand, a static import would put it in the start… | `src/frontend/features/projects/LazyProjectDashboard.ts:6-9` |
+| [`LazyProjectDashboard`](#interface-LazyProjectDashboard) | constant | ×1 | ×1 |  | `src/frontend/features/projects/LazyProjectDashboard.ts:6-9` |
 
 <a id="interface-LazyProjectDashboard"></a>
 
@@ -36,5 +36,3 @@ Facts:
 ```ts
 export const LazyProjectDashboard
 ```
-
-Own module, like LazyAnnotatedPdfViewer: the dashboard opens on demand, a static import would put it in the start page's bundle.

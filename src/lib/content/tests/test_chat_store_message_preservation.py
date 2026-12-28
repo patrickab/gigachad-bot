@@ -12,18 +12,12 @@ def chat_store(data_store) -> ChatStore:
 
 @pytest.mark.parametrize("messages_field", [{"messages": []}, {}], ids=["empty messages", "no messages field"])
 def test_save_without_messages_does_not_erase_existing_messages(chat_store: ChatStore, messages_field: dict[str, list]) -> None:
-    """Regression test: a save payload missing/empty `messages` (e.g. from a stale
-    client-side closure racing a history load) must not wipe stored conversation
-    content, matching the fallback-to-existing behavior every other field already has.
-    """
     store = chat_store
     real_messages = [{"role": "user", "content": "Hello"}, {"role": "assistant", "content": "Hi there"}]
     store.save("chat.json", {"messages": real_messages, "chat_id": "chat-1", "usage": {"total_tokens": 44800}})
 
     assert store.load("chat.json")["messages"] == real_messages
 
-    # A save arriving without messages and without usage (usage falls back to existing,
-    # as observed in the bug report: tokens survive, messages vanish) must preserve messages.
     store.save("chat.json", {**messages_field, "chat_id": "chat-1"})
 
     loaded = store.load("chat.json")
@@ -68,7 +62,8 @@ def questions(chat: dict) -> list[str]:
 def test_a_merge_keeps_the_messages_of_both_sides_once(
     chat_store: ChatStore, parent_after: list[str], child_after: list[str], merged: list[str], grandchild_pair: int
 ) -> None:
-    """The parent and its child, branched at pair 1, hold the named pairs when they merge. The grandchild is branched at pair "c"."""
+    """The child is branched at pair 1, the grandchild at pair "c"."""
+
     def save(filename: str, texts: list[str]) -> None:
         chat_store.save(filename, {"messages": [message for text in texts for message in pair(text)]})
 
@@ -114,7 +109,6 @@ def test_histories_keep_underscore_chats_that_the_other_listings_leave_out(chat_
 
 
 def test_pre_tool_search_and_research_fields_round_trip(chat_store: ChatStore) -> None:
-    """Chats saved before web search and research became tool calls keep their fields although no renderer reads them."""
     source = {"title": "T", "url": "https://example.com", "content": "c"}
     answer = {
         "role": "assistant",

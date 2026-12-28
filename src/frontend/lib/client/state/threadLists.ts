@@ -1,7 +1,4 @@
-// The harness catalog as a shared resource, which React binds in `features/threads/threadLists.ts`, and starting and forking threads.
-// - `createThread` and `forkListedThread` seed the new thread's live summary (`liveThread.ts`), so its first view shows its model
-//   before its subscription read it
-// - The session lists live in `sessionRows.ts` and show a new thread once its `threads_changed` frame arrives
+// The harnesses a thread can run on, and starting and forking threads. A new thread's summary shows before its first read.
 import { fetchHarnesses, forkThread, postThread, type NewThread } from "../api"
 import { seedThreadSummary } from "./liveThread"
 import { createResource } from "./resource"

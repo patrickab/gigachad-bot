@@ -49,24 +49,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails.… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:100-136` |
-| [`enqueueMermaidRender`](#interface-enqueueMermaidRender) | function | ×1 | ×1 | `code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:63-90` |
-| [`naturalSize`](#interface-naturalSize) | function | ×1 | ×1 | The size mermaid laid the diagram out for, from the drawing's `viewBox`. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:93-97` |
-| [`useDrawDelayMs`](#interface-useDrawDelayMs) | function | ×1 | ×1 | How long `code` must rest before it is drawn: not at all for the code the component mounted with. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:21-24` |
+| [`MermaidDiagram`](#interface-MermaidDiagram) | function | ×2 | ×1 | A mermaid fence as a diagram, its source as a code block while it grows or when it cannot be drawn. Needs `code.css`. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:90-125` |
+| [`enqueueMermaidRender`](#interface-enqueueMermaidRender) | function | ×1 | ×1 | `code` as an SVG in the colors of `colorOf`; `id` must be fresh. Rejects when mermaid cannot draw it. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-80` |
+| [`naturalSize`](#interface-naturalSize) | function | ×1 | ×1 | The size in px that mermaid laid the diagram out for. | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:83-87` |
+| [`useDrawDelayMs`](#interface-useDrawDelayMs) | function | ×1 | ×1 | How long `code` rests before it is drawn: not at all for the code the component mounted with, a streamed fence grows… | `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:13-16` |
 
 <a id="interface-MermaidDiagram"></a>
 
-**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:100-136` · function · ×2 files · ×1 uses
+**`MermaidDiagram`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:90-125` · function · ×2 files · ×1 uses
 
 ```tsx
-export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame })
+export function MermaidDiagram({ code, theme, paletteKey, Frame }: { code: string; /** The page's: the colors come from `<html>`. */ theme: ColorScheme; /** Changes when the role colors did within one theme: redraws. */ paletteKey?: string; Frame: DiagramFrame })
 ```
 
-A mermaid fence rendered to SVG in the host's color scheme, the source as a code block while it grows or when it fails. Styled by `code.css`.
+A mermaid fence as a diagram, its source as a code block while it grows or when it cannot be drawn. Needs `code.css`.
 
 <a id="interface-enqueueMermaidRender"></a>
 
-**`enqueueMermaidRender`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:63-90` · function · ×1 files · ×1 uses
+**`enqueueMermaidRender`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:55-80` · function · ×1 files · ×1 uses
 
 ```tsx
 export function enqueueMermaidRender(id: string, code: string, theme: ColorScheme, signal: AbortSignal, colorOf: RoleColor = roleColor): Promise<string>
@@ -76,20 +76,20 @@ export function enqueueMermaidRender(id: string, code: string, theme: ColorSchem
 
 <a id="interface-naturalSize"></a>
 
-**`naturalSize`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:93-97` · function · ×1 files · ×1 uses
+**`naturalSize`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:83-87` · function · ×1 files · ×1 uses
 
 ```tsx
 export function naturalSize(svg: string): { width: number; height: number }
 ```
 
-The size mermaid laid the diagram out for, from the drawing's `viewBox`.
+The size in px that mermaid laid the diagram out for.
 
 <a id="interface-useDrawDelayMs"></a>
 
-**`useDrawDelayMs`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:21-24` · function · ×1 files · ×1 uses
+**`useDrawDelayMs`** · `src/frontend/packages/chat-ui/src/MermaidDiagram.tsx:13-16` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDrawDelayMs(code: string): number
 ```
 
-How long `code` must rest before it is drawn: not at all for the code the component mounted with.
+How long `code` rests before it is drawn: not at all for the code the component mounted with, a streamed fence grows every frame.

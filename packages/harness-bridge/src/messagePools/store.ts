@@ -1,9 +1,5 @@
-// The message store of the message pools: one SQLite file with one inbox per address, in the order stored.
-// - Every write is one transaction and durable when its call returns, a power loss included
-// - The file stays locked while the store is open (exclusive locking mode), so one store per file exists across all
-//   processes; the operating system frees the lock when its holder dies
-// - A file that cannot be read as a store of this format is refused and left as it is
-// Consumes: the types of `types.ts`. The tool and the delivery of this folder build on it.
+// The message store of the message pools: one SQLite file with one inbox per address, in the order stored. Every write
+// is durable when its call returns, and only one store per file can be open across all processes.
 import type { Database } from "bun:sqlite";
 import { randomUUID } from "node:crypto";
 import { mkdir } from "node:fs/promises";
@@ -13,7 +9,7 @@ import type { Address, DistributiveOmit, MessageId, PoolMessage } from "./types"
 
 const STORE_FORMAT = 1;
 
-// `sequence`: the order of `append`. `outcome`: how the message left its inbox, null while undelivered.
+// `outcome` is null while the message is undelivered.
 const SCHEMA = `
   CREATE TABLE messages (
     sequence INTEGER PRIMARY KEY,
@@ -29,7 +25,7 @@ const SCHEMA = `
   PRAGMA user_version = ${STORE_FORMAT};
 `;
 
-/** `PoolMessage` without `at`, kept as a union over `kind`; without an `id` the store gives one. */
+/** Without an `id` the store gives one. */
 export type MessageDraft = DistributiveOmit<PoolMessage, "id" | "at"> & { id?: MessageId };
 export type Question = Extract<PoolMessage, { kind: "question" }>;
 
@@ -53,8 +49,11 @@ export class StoredMessageError extends EngineError {
 }
 
 export interface MessageStore {
-  /** Stores a new message at the end of its recipient's inbox; its `id` must be new to the store. An `answer` closes its question in the same step; throws `QuestionClosedError` when that is not open. */
-  append(draft: MessageDraft): PoolMessage;
+  /**
+   * Stores a message at the end of its recipient's inbox. An `id` the store holds changes nothing and answers the stored
+   * message. A new `answer` closes its question in the same step; throws `QuestionClosedError` when that is not open.
+   */
+  append(draft: MessageDraft): { message: PoolMessage; isNew: boolean };
   /** Any stored message, delivered or not. */
   find(id: string): PoolMessage | undefined;
   /** Oldest first, across all pools. */
@@ -62,29 +61,32 @@ export interface MessageStore {
   addressesWithUndelivered(): Address[];
   /** Questions to `address` that have no answer and did not go back, oldest first; delivered or not. */
   openQuestions(address: Address): Question[];
-  /** Records them as delivered; one that already is stays so. Throws `UnknownMessageError` and records nothing when one is not of `address` or went back. */
+  /** Idempotent. Throws `UnknownMessageError` and records nothing when one is not of `address` or went back. */
   markDelivered(address: Address, ids: readonly string[]): void;
-  /** In one step: the undelivered message `id` leaves its inbox and a `returned` one is stored for its sender. `undefined` when it is no longer undelivered. */
+  /** Replaces the undelivered message `id` by a `returned` one for its sender; `undefined` when it is no longer undelivered. */
   returnToSender(id: string, inCharge: Address | null): PoolMessage | undefined;
   /** The undelivered message `id` leaves its inbox without going anywhere. */
   drop(id: string): void;
-  /** Messages whose reaction (`onStored`) has not resolved yet, in the order stored. */
+  /** Messages whose `onStored` call has not resolved yet, in the order stored. */
   withoutReaction(): PoolMessage[];
   markReacted(id: string): void;
-  /** Deletes messages that were delivered, went back or were dropped before `before` and whose reaction resolved. */
+  /** Deletes messages that left their inbox before `before` and whose `onStored` call resolved. */
   prune(before: Date): void;
   /** Idempotent. */
   close(): void;
 }
 
-/** Rejects when the file cannot be read, has a newer format, or another open store holds it. Creates the directory. */
+/**
+ * Creates the file and its directory when missing. Rejects when another open store holds the file or it is no intact
+ * store of this format, and leaves it as it is.
+ */
 export async function openMessageStore(statePath: string): Promise<MessageStore> {
   await mkdir(dirname(statePath), { recursive: true });
   return messageStore(await openLockedDatabase(statePath));
 }
 
 async function openLockedDatabase(statePath: string): Promise<Database> {
-  // Loaded here, as the package entry must stay loadable by programs that do not run on Bun.
+  // Imported here: programs that do not run on Bun load the package entry too.
   const { Database } = await import("bun:sqlite");
   let database: Database | undefined;
   try {
@@ -101,7 +103,6 @@ async function openLockedDatabase(statePath: string): Promise<Database> {
   }
 }
 
-/** Creates the tables in an empty file; throws for a file that is no intact store of this format. */
 function prepareSchema(database: Database): void {
   const { user_version: format } = database.query("PRAGMA user_version").get() as { user_version: number };
   const isEmptyFile = format === 0 && database.query("SELECT 1 FROM sqlite_schema").get() === null;
@@ -149,8 +150,8 @@ function messageStore(database: Database): MessageStore {
     if (changes === 0) throw new QuestionClosedError(question);
   }
 
-  /** Whether the message was still undelivered and now left its inbox as `outcome`. */
-  function isTakenFromInbox(id: string, outcome: "returned" | "dropped"): boolean {
+  /** Answers whether the message was still undelivered. */
+  function takeFromInbox(id: string, outcome: "returned" | "dropped"): boolean {
     const { changes } = database.run(
       "UPDATE messages SET outcome = ?, settled_at = ?, is_open_question = 0 WHERE id = ? AND outcome IS NULL",
       [outcome, new Date().toISOString(), id],
@@ -159,8 +160,10 @@ function messageStore(database: Database): MessageStore {
   }
 
   const append = database.transaction((draft: MessageDraft) => {
+    const stored = draft.id === undefined ? undefined : find(draft.id);
+    if (stored !== undefined) return { message: stored, isNew: false };
     if (draft.kind === "answer") closeQuestion(draft.question);
-    return insert(draft);
+    return { message: insert(draft), isNew: true };
   });
 
   const markDelivered = database.transaction((address: Address, ids: readonly string[]) => {
@@ -176,7 +179,7 @@ function messageStore(database: Database): MessageStore {
   });
 
   const returnToSender = database.transaction((id: string, inCharge: Address | null) => {
-    if (!isTakenFromInbox(id, "returned")) return undefined;
+    if (!takeFromInbox(id, "returned")) return undefined;
     const original = find(id)!;
     return insert({
       kind: "returned",
@@ -204,7 +207,7 @@ function messageStore(database: Database): MessageStore {
     markDelivered,
     returnToSender,
     drop(id) {
-      isTakenFromInbox(id, "dropped");
+      takeFromInbox(id, "dropped");
     },
     withoutReaction: () => messagesWhere("NOT has_reaction"),
     markReacted(id) {

@@ -34,18 +34,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTexProject`](#interface-useTexProject) | function | ×1 | ×1 | The LaTeX project of the file at `path`: its folder, its root and, without a root, the files that could be one. | `src/frontend/features/latex/useTexProject.ts:17-42` |
+| [`useTexProject`](#interface-useTexProject) | function | ×1 | ×1 | The project stays while another `path` or `reload()` reads again, so a buffer switch never blanks the workbench.… | `src/frontend/features/latex/useTexProject.ts:14-39` |
 
 <a id="interface-useTexProject"></a>
 
-**`useTexProject`** · `src/frontend/features/latex/useTexProject.ts:17-42` · function · ×1 files · ×1 uses
+**`useTexProject`** · `src/frontend/features/latex/useTexProject.ts:14-39` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTexProject(path: string)
 ```
 
-The LaTeX project of the file at `path`: its folder, its root and, without a root, the files that could be one.
-
-- Another `path` or `reload()` asks the backend again, the project it had stays until the answer comes, so a buffer switch never blanks the workbench
-- `error` says why the latest read failed, the owner shows it only while there is no project yet
-- `choose(root)` writes the root into the file at `path` and takes the project the backend answers, a failure throws
+The project stays while another `path` or `reload()` reads again, so a buffer switch never blanks the workbench.
+`choose(root)` writes the root into the file at `path` and throws when that fails.

@@ -30,13 +30,13 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LazyAgentPage`](#interface-LazyAgentPage) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:14-17` |
-| [`LazyChangelogView`](#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:19-22` |
-| [`LazyFactorySurface`](#interface-LazyFactorySurface) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's… | `src/frontend/features/factory/LazyFactory.ts:9-12` |
+| [`LazyAgentPage`](#interface-LazyAgentPage) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:11-14` |
+| [`LazyChangelogView`](#interface-LazyChangelogView) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:16-19` |
+| [`LazyFactorySurface`](#interface-LazyFactorySurface) | constant | ×1 | ×1 |  | `src/frontend/features/factory/LazyFactory.ts:6-9` |
 
 <a id="interface-LazyAgentPage"></a>
 
-**`LazyAgentPage`** · `src/frontend/features/factory/LazyFactory.ts:14-17` · constant · ×1 files · ×1 uses
+**`LazyAgentPage`** · `src/frontend/features/factory/LazyFactory.ts:11-14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyAgentPage
@@ -44,7 +44,7 @@ export const LazyAgentPage
 
 <a id="interface-LazyChangelogView"></a>
 
-**`LazyChangelogView`** · `src/frontend/features/factory/LazyFactory.ts:19-22` · constant · ×1 files · ×1 uses
+**`LazyChangelogView`** · `src/frontend/features/factory/LazyFactory.ts:16-19` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyChangelogView
@@ -52,10 +52,8 @@ export const LazyChangelogView
 
 <a id="interface-LazyFactorySurface"></a>
 
-**`LazyFactorySurface`** · `src/frontend/features/factory/LazyFactory.ts:9-12` · constant · ×1 files · ×1 uses
+**`LazyFactorySurface`** · `src/frontend/features/factory/LazyFactory.ts:6-9` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyFactorySurface
 ```
-
-Own module, like LazyAnnotatedPdfViewer: a static import would put the board, task view and dialogs in the start page's bundle.

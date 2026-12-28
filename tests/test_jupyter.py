@@ -1,11 +1,3 @@
-"""Jupyter notebooks on the host: kernelspecs, kernels per notebook, the proxy to the private Jupyter Server and the document hooks.
-
-- Most tests share one real Jupyter Server (about two seconds to start), venvs are wrappers around the test interpreter
-- A real `ipykernel` costs about 0.4 s: tests that need any one kernel share `shared_kernel`, tests that only follow which
-  kernel a notebook has, or that it ends, start `IDLE_KERNEL`, a process that runs no code
-- The Jupyter service of the module is a second real server: the tests of it as a process share it, the one that kills it too
-"""
-
 import contextlib
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -61,7 +53,7 @@ from tests.support.threads import idle_all_threads_events_fixture, repository_st
 
 ORIGIN = "http://localhost:2999"
 SERVER = "/api/jupyter/server"
-# The kernelspec of a process that waits for the interrupt Jupyter ends a kernel with. Kernels start with SIGINT ignored.
+# For tests that run no code: starts much faster than an `ipykernel`. It ends by SIGINT, which kernels start with ignored
 IDLE_KERNEL = "idle"
 OTHER_IDLE_KERNEL = "other-idle"
 IDLE_KERNEL_CODE = "import signal; signal.signal(signal.SIGINT, signal.SIG_DFL); signal.pause()"
@@ -75,14 +67,14 @@ def executable(path: Path, script: str) -> Path:
 
 
 def install_ipykernel(venv: Path) -> None:
-    """Where `ipykernel` lives in a venv: the file the host looks for, nothing of it is run."""
+    """Only the file by which the host recognises `ipykernel`."""
     package = venv / "lib" / "python3.13" / "site-packages" / "ipykernel"
     package.mkdir(parents=True, exist_ok=True)
     (package / "__init__.py").touch()
 
 
 def fake_venv(folder: Path, *, ipykernel: bool = True) -> Path:
-    """`folder/.venv` whose python is the test interpreter, with or without `ipykernel` installed."""
+    """`folder/.venv` whose returned python runs the test interpreter."""
     python = folder / ".venv" / "bin" / "python"
     executable(python, f'exec {sys.executable} "$@"')
     if ipykernel:
@@ -98,7 +90,6 @@ def notebook(path: Path, kernelspec: str | None = None) -> Path:
 
 
 def kernel_processes(kernel_id: str) -> list[int]:
-    """The pids running the kernel *kernel_id*, found by its connection file on their command line."""
     connection_file = f"kernel-{kernel_id}.json".encode()
     pids = []
     for entry in Path("/proc").iterdir():
@@ -114,7 +105,6 @@ def parent_process(pid: int) -> int:
 
 
 def kernel_directory(kernel_id: str) -> str:
-    """The working directory of the kernel's process."""
     [pid] = kernel_processes(kernel_id)
     return os.readlink(f"/proc/{pid}/cwd")
 
@@ -124,8 +114,7 @@ def names(specs: jupyter.KernelSpecList) -> list[str]:
 
 
 def client_for(host: JupyterHost, *mounts: Path, host_access: bool = True):
-    """A client whose requests come from the app's own page (`ORIGIN`), `sent_from` changes that. *mounts* are its
-    mounted file roots."""
+    """A client on the app's own page, with *mounts* as its mounted file roots."""
     overrides = {
         get_request_identity: request_identity(host_access),
         get_file_roots: mounted_roots(*mounts, host_access=host_access),
@@ -138,7 +127,7 @@ def client_for(host: JupyterHost, *mounts: Path, host_access: bool = True):
 
 @contextmanager
 def sent_from(client, origin: str | None):
-    """Run requests of *client* as sent by a page of *origin*, or by something that sends no `Origin`."""
+    """Has *client* send *origin* as its `Origin`, None sends none."""
     previous = client.headers.get("origin")
     if origin is None:
         client.headers.pop("origin", None)
@@ -277,26 +266,23 @@ class World:
     client: object
 
 
+def write_idle_kernelspecs(jupyter_path: Path) -> None:
+    for name, display_name in ((IDLE_KERNEL, "Idle"), (OTHER_IDLE_KERNEL, "Other idle")):
+        folder = jupyter_path / "kernels" / name
+        folder.mkdir(parents=True)
+        argv = [sys.executable, "-S", "-c", IDLE_KERNEL_CODE, "{connection_file}"]
+        (folder / "kernel.json").write_text(json.dumps({"argv": argv, "display_name": display_name, "language": "python"}))
+
+
 @pytest.fixture(scope="module")
 def world(tmp_path_factory):
-    """One real Jupyter Server for the module, the idle kernels as further discovered kernelspecs, `proj/.venv` as a venv."""
+    """The one real Jupyter Server most tests share, as each start is slow, and a project with a `.venv`."""
     base = tmp_path_factory.mktemp("jupyter").resolve()
     home = base / "home"
     project = home / "proj"
     project.mkdir(parents=True)
     fake_venv(project)
-    for name, display_name in ((IDLE_KERNEL, "Idle"), (OTHER_IDLE_KERNEL, "Other idle")):
-        extra = base / "extra" / "kernels" / name
-        extra.mkdir(parents=True)
-        (extra / "kernel.json").write_text(
-            json.dumps(
-                {
-                    "argv": [sys.executable, "-S", "-c", IDLE_KERNEL_CODE, "{connection_file}"],
-                    "display_name": display_name,
-                    "language": "python",
-                }
-            )
-        )
+    write_idle_kernelspecs(base / "extra")
     with pytest.MonkeyPatch.context() as patch:
         patch.setenv("HOME", str(home))
         patch.setenv("GIGACHAD_JUPYTER_HOME", str(base / "jupyter"))
@@ -322,13 +308,13 @@ def shared_notebook(world):
 
 @pytest.fixture
 def shared_kernel(world, shared_notebook):
-    """The one real kernel of the tests that need any running kernel and leave it running, from the notebook's default, the venv."""
+    """A real kernel of the notebook's default, the venv. Leave it running for the other tests."""
     listed = world.client.get("/api/jupyter/kernelspecs", params={"path": str(shared_notebook)}).json()
     return start(world, shared_notebook, listed["default"])
 
 
 def execute(client, kernel_id, code):
-    """Run *code* in the kernel over the WebSocket proxy and return what it printed or evaluated to."""
+    """What *code* printed or evaluated to in the kernel, run over the WebSocket proxy."""
     message_id = uuid4().hex
     request = {
         "header": {"msg_id": message_id, "username": "t", "session": "s", "msg_type": "execute_request", "version": "5.3"},
@@ -632,7 +618,7 @@ def test_a_session_binds_the_kernels_of_notebooks_and_nothing_else(world):
 
     created = world.client.post(f"{SERVER}/api/sessions", json=body)
     session_url = f"{SERVER}/api/sessions/{created.json()['id']}"
-    # The library names the session by id in the body as well as in the URL.
+    # The browser's library names the session in the body as well
     renamed = world.client.patch(session_url, json={"path": ".datalayer/renamed.ipynb", "id": created.json()["id"]})
     by_name = world.client.patch(session_url, json={"kernel": {"name": "python3"}})
     absolute = world.client.patch(session_url, json={"path": "/etc/passwd"})
@@ -778,16 +764,18 @@ def test_deleting_a_document_folder_shuts_down_the_kernels_of_its_notebooks(worl
 
 
 @requires_proc
-def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world):
-    """The last test of `world`: a later one would pay for another server."""
-    host = world.host
-    kernel = start(world, notebook(world.project / "stopped.ipynb"), IDLE_KERNEL)
-    kernels = kernel_processes(kernel["kernel_id"])
-    process = host._server.process
-    scratch = Path(host._server.scratch.name)
-    assert scratch.is_dir()
-
-    host.stop()
+def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(tmp_path, home, monkeypatch):
+    write_idle_kernelspecs(tmp_path / "extra")
+    monkeypatch.setenv("JUPYTER_PATH", str(tmp_path / "extra"))
+    host = JupyterHost(tmp_path / "jupyter")
+    try:
+        kernel = host.start_kernel(str(notebook(home / "a.ipynb")), IDLE_KERNEL, str(home))
+        kernels = kernel_processes(kernel.kernel_id)
+        process = host._server.process
+        scratch = Path(host._server.scratch.name)
+        assert scratch.is_dir()
+    finally:
+        host.stop()
 
     assert process.poll() is not None
     assert kernels
@@ -797,7 +785,7 @@ def test_stopping_the_host_ends_the_server_its_kernels_and_its_files(world):
 
 
 class JupyterServiceProcess:
-    """The Jupyter service as its own process on a Unix socket, for notebooks below `home`."""
+    """The Jupyter service in a process of its own, for notebooks below `home`."""
 
     def __init__(self, base: Path, socket: Path) -> None:
         self.home = base / "home"
@@ -811,7 +799,7 @@ class JupyterServiceProcess:
         if self.process is not None and self.process.poll() is None:
             return
         self._socket.unlink(missing_ok=True)
-        self.process = subprocess.Popen(  # noqa: S603
+        self.process = subprocess.Popen(
             [sys.executable, "-m", "uvicorn", "backend.jupyter_service:app", "--app-dir", str(SRC), "--uds", str(self._socket),
              "--no-access-log"],
             env={**os.environ, "HOME": str(self.home), "GIGACHAD_JUPYTER_HOME": str(self._jupyter_home)},
@@ -823,7 +811,6 @@ class JupyterServiceProcess:
                 time.sleep(0.1)
 
     def stop(self) -> None:
-        """Stop the service and its kernels."""
         if self.process is not None:
             self.process.terminate()
             self.process.wait(30)
@@ -843,13 +830,11 @@ def service_process(tmp_path_factory):
 
 @pytest.fixture
 def service(service_process):
-    """The running Jupyter service, which the backend's workers reach."""
     service_process.ensure_running()
     return service_process
 
 
 def test_backend_workers_share_the_kernels_of_the_jupyter_service(service, monkeypatch):
-    """Two workers (each its own `RemoteJupyterHost`): a kernel one starts, the other binds a session to, runs code in and renames."""
     monkeypatch.setattr(websocket_origin, "CORS_ORIGINS", ["*"])
     home = service.home
     nb = notebook(home / "nb" / "a.ipynb")

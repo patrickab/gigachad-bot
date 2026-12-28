@@ -1,7 +1,3 @@
-/**
- * Tests of the `memory-store/user-memory` entry: the consumer check of contract user-memory-plugin, type-checked
- * through the package's own `exports` outside the repository's tsconfig, and one round trip through the entry.
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rm, symlink, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -11,7 +7,7 @@ import { callUserMemoryTool, editTopics, readTopic, topicTree, userMemoryPromptB
 const REPOSITORY = join(import.meta.dir, "..", "..");
 const TYPE_CHECK_TIMEOUT_MS = 60_000;
 
-/** The consumer file of the contract's Check, verbatim. */
+/** A consumer's use of everything the entry publishes. */
 const CONSUMER = `import {
   USER_MEMORY_RULES, USER_MEMORY_TOOLS, UserMemoryError, callUserMemoryTool, editTopics, readTopic, topicTree, userMemoryPromptBlock,
   type EditResult, type Topic, type TopicEdit, type TopicFact, type TopicNode, type UserMemoryErrorCode, type UserMemoryOptions, type UserMemoryToolName,

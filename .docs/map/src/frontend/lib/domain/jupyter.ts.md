@@ -26,13 +26,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`KernelSpecs`](#interface-KernelSpecs) | type | ×3 | ×6 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:11` |
-| [`KernelSpecInfo`](#interface-KernelSpecInfo) | type | ×2 | ×2 | One kernel environment the backend offers for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel… | `src/frontend/lib/domain/jupyter.ts:8` |
-| [`RunningKernel`](#interface-RunningKernel) | type | ×1 | ×1 | The kernel the backend runs for one notebook path. | `src/frontend/lib/domain/jupyter.ts:14` |
+| [`KernelSpecs`](#interface-KernelSpecs) | type | ×3 | ×6 | `default`: the spec a notebook opens with when it names none. | `src/frontend/lib/domain/jupyter.ts:10` |
+| [`KernelSpecInfo`](#interface-KernelSpecInfo) | type | ×2 | ×2 | A kernel environment offered for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel first. | `src/frontend/lib/domain/jupyter.ts:7` |
+| [`RunningKernel`](#interface-RunningKernel) | type | ×1 | ×1 | The kernel running for one notebook path. | `src/frontend/lib/domain/jupyter.ts:13` |
 
 <a id="interface-KernelSpecs"></a>
 
-**`KernelSpecs`** · `src/frontend/lib/domain/jupyter.ts:11` · type · ×3 files · ×6 uses
+**`KernelSpecs`** · `src/frontend/lib/domain/jupyter.ts:10` · type · ×3 files · ×6 uses
 
 ```ts
 export type KernelSpecs
@@ -42,20 +42,20 @@ export type KernelSpecs
 
 <a id="interface-KernelSpecInfo"></a>
 
-**`KernelSpecInfo`** · `src/frontend/lib/domain/jupyter.ts:8` · type · ×2 files · ×2 uses
+**`KernelSpecInfo`** · `src/frontend/lib/domain/jupyter.ts:7` · type · ×2 files · ×2 uses
 
 ```ts
 export type KernelSpecInfo
 ```
 
-One kernel environment the backend offers for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel first.
+A kernel environment offered for a notebook; `needs_ipykernel`: starting a kernel in it installs ipykernel first.
 
 <a id="interface-RunningKernel"></a>
 
-**`RunningKernel`** · `src/frontend/lib/domain/jupyter.ts:14` · type · ×1 files · ×1 uses
+**`RunningKernel`** · `src/frontend/lib/domain/jupyter.ts:13` · type · ×1 files · ×1 uses
 
 ```ts
 export type RunningKernel
 ```
 
-The kernel the backend runs for one notebook path.
+The kernel running for one notebook path.

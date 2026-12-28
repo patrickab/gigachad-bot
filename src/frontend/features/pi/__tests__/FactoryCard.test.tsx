@@ -1,4 +1,3 @@
-// Tests of the factory's cards: reading a card from a message's details, its body and points, its conventional title, and the card drawn.
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { FactoryCard } from "../FactoryCard"

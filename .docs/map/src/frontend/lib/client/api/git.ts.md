@@ -33,18 +33,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fetchRootDiffFiles`](#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:35-39` |
+| [`fetchRootDiffFiles`](#interface-fetchRootDiffFiles) | function | ×2 | ×2 | Files of the git working tree at a mounted root that differ from HEAD. | `src/frontend/lib/client/api/git.ts:35-37` |
 | [`createWorktree`](#interface-createWorktree) | function | ×1 | ×1 | Pull `base`, then branch worktree `name` off it, returns the new worktree's path. | `src/frontend/lib/client/api/git.ts:12-14` |
 | [`deleteWorktreeBranch`](#interface-deleteWorktreeBranch) | function | ×1 | ×1 | Throws ApiError 409 when the branch is not fully merged and `force` is off. | `src/frontend/lib/client/api/git.ts:29-32` |
-| [`fetchRootDiffContent`](#interface-fetchRootDiffContent) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/git.ts:46-48` |
-| [`fetchRootFileDiff`](#interface-fetchRootFileDiff) | function | ×1 | ×1 | Unified patch of one changed file, `supported` is false for binary or oversized files. | `src/frontend/lib/client/api/git.ts:42-44` |
+| [`fetchRootDiffContent`](#interface-fetchRootDiffContent) | function | ×1 | ×1 |  | `src/frontend/lib/client/api/git.ts:44-46` |
+| [`fetchRootFileDiff`](#interface-fetchRootFileDiff) | function | ×1 | ×1 | Unified patch of one changed file, `supported` is false for binary or oversized files. | `src/frontend/lib/client/api/git.ts:40-42` |
 | [`fetchWorktrees`](#interface-fetchWorktrees) | function | ×1 | ×1 | The clone's worktrees, with counts for those the sidebar shows; `checkout` names the selected one. | `src/frontend/lib/client/api/git.ts:7-9` |
 | [`openDefaultWorktree`](#interface-openDefaultWorktree) | function | ×1 | ×1 | Open the inferred default branch without pulling or switching the main checkout. | `src/frontend/lib/client/api/git.ts:17-19` |
 | [`removeWorktree`](#interface-removeWorktree) | function | ×1 | ×2 | Throws ApiError 409 when the worktree holds uncommitted changes and `force` is off. | `src/frontend/lib/client/api/git.ts:24-26` |
 
 <a id="interface-fetchRootDiffFiles"></a>
 
-**`fetchRootDiffFiles`** · `src/frontend/lib/client/api/git.ts:35-39` · function · ×2 files · ×2 uses
+**`fetchRootDiffFiles`** · `src/frontend/lib/client/api/git.ts:35-37` · function · ×2 files · ×2 uses
 
 ```ts
 export async function fetchRootDiffFiles(root: string, counts = true): Promise<RootDiffFiles>
@@ -74,7 +74,7 @@ Throws ApiError 409 when the branch is not fully merged and `force` is off.
 
 <a id="interface-fetchRootDiffContent"></a>
 
-**`fetchRootDiffContent`** · `src/frontend/lib/client/api/git.ts:46-48` · function · ×1 files · ×1 uses
+**`fetchRootDiffContent`** · `src/frontend/lib/client/api/git.ts:44-46` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchRootDiffContent(root: string, path: string): Promise<{ base_content: string; content: string }>
@@ -82,7 +82,7 @@ export async function fetchRootDiffContent(root: string, path: string): Promise<
 
 <a id="interface-fetchRootFileDiff"></a>
 
-**`fetchRootFileDiff`** · `src/frontend/lib/client/api/git.ts:42-44` · function · ×1 files · ×1 uses
+**`fetchRootFileDiff`** · `src/frontend/lib/client/api/git.ts:40-42` · function · ×1 files · ×1 uses
 
 ```ts
 export async function fetchRootFileDiff(root: string, path: string): Promise<components["schemas"]["FileDiffResponse"]>

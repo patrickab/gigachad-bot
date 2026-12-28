@@ -1,40 +1,18 @@
-// Context folds and prunes of a Pi session (capabilities `contextFold`, `contextPrune`): pi-context-prune's fold and
-// prune records as `context_folded` and `context_pruned` transcript items. Pure: `transcriptItems.ts` calls it per
-// record.
-// - The records are custom messages (`custom_message` entries) of `customType` `context-fold` /
-//   `context-prune-summary`; content = the summary, `details` = Pi's record
-// - Prune: one `context_pruned` item (id = the record's id), `callIds` from `details.toolCallRefs[].toolCallId`,
-//   summary = the message content. Its details hold no character counts, so `freedTokens` is estimated from the
-//   outputs of the pruned calls' `tool_result` items before it minus the summary; null when one of those results is
-//   not among them. A call id with several results counts the latest one; results are searched from the end, as
-//   pruned calls lie shortly before their record
-// - Fold: one `context_folded` item per fold of `details.folds` (an older record is one fold itself); the first takes
-//   the record's id, the n-th (n > 0) `<id>#fold-<n>`. Pi names a fold's range by turn numbers (its user messages
-//   on the branch, 1-based) and the times its first and last user messages were received. Resolution counts the
-//   user items before the record: `from` is the id of the user item opening `fromTurn`, `to` the id of the item
-//   before the user item after `toTurn`, else the record's id. A fold time must fall at or after its counted user
-//   item and before the next user item; a fold without times is matched by counting alone
-// - Any fold that does not resolve, or malformed range details, leave the whole record unmapped (`undefined`),
-//   never a wrong range
-// - A fold's detail (title, ledger, freed tokens from `beforeChars` / `afterChars`, children) is optional: a
-//   malformed detail field is dropped on its own and never unmaps the record
-//   - Ledger: entry texts without those superseded by any fold of the same record or of an earlier fold record
-//   - Children: Pi fold ids looked up among the earlier folds of the record and of the earlier fold records, nested
-//     with their own detail; one whose own item did not resolve (or is unknown) is left out. The covering record's
-//     superseded entries are left out of the children's ledgers too
-//   - Earlier items are never changed: each item is mapped once from the records before it
-// - Freed tokens counted from characters are `ceil(characters / 4)` and marked `freedTokensEstimated`
-// Works with `transcriptItems.ts`, which gathers the earlier items and fold records.
+// Maps the fold and prune records that pi-context-prune adds to a Pi session to `context_folded` and `context_pruned`
+// transcript items.
 import type { ContextFold, Json, TranscriptItem, TurnId } from "harness-bridge";
 
-import { CHARACTERS_PER_TOKEN } from "../contextBreakdown";
+import { CHARACTERS_PER_TOKEN } from "./contextBreakdown";
 import { isPlainObject } from "../values";
 
 const FOLD_RECORD_TYPE = "context-fold";
 const PRUNE_RECORD_TYPE = "context-prune-summary";
 const FOLD_ID_INFIX = "#fold-";
+const PRUNE_TAGS = /<\/?context-prune-summary>/g;
+const PRUNE_RANGE_HEADER = /^\s*\[pruned [^\]]*\]\s*\n?/;
+const PRUNE_REFS_FOOTER = /\n-{3,}\n\*\*Summarized tool refs\*\*[\s\S]*$/;
 
-/** A fold or prune record: the custom message's content and details, with the header its items take. */
+/** A fold or prune record; its items take `header`. */
 export type ContextEditRecord = {
   header: { id: string; turn: TurnId; at: string };
   customType: string;
@@ -42,14 +20,14 @@ export type ContextEditRecord = {
   details: Json | undefined;
 };
 
-/** One fold of a fold record: Pi's turn numbers and, where recorded, the times (ms) of their user messages. */
-export type FoldSpan = { fromTurn: number; toTurn: number; fromTs?: number; toTs?: number };
+/** The turns a fold covers, counted from 1 by user messages, and the times (ms) those messages were received. */
+type FoldSpan = { fromTurn: number; toTurn: number; fromTs?: number; toTs?: number };
 
 type LedgerEntry = { id: string; text: string };
 type FoldRange = { from: string; to: string };
 type FreedTokens = { freedTokens: number | null; freedTokensEstimated?: true };
 
-/** A fold as Pi records it; every field after `summary` is optional detail, `[]` where absent. */
+/** A fold as Pi records it; a detail after `summary` that is malformed counts as absent. */
 type Fold = FoldSpan & {
   summary: string;
   piId?: string;
@@ -61,10 +39,9 @@ type Fold = FoldSpan & {
   afterChars?: number;
 };
 
-/** A fold of the session up to the one being mapped, with the item id it maps to. */
 type KnownFold = { fold: Fold; itemId: string };
 
-/** What a fold's detail is read against: the session's folds in order, their resolved ranges, superseded entries. */
+/** The session's folds so far, oldest first; `rangesByItemId` holds only those that resolved. */
 type FoldLineage = {
   folds: readonly KnownFold[];
   rangesByItemId: ReadonlyMap<string, FoldRange>;
@@ -77,28 +54,26 @@ export function isContextEditRecord(customType: string): boolean {
   return isFoldRecord(customType) || customType === PRUNE_RECORD_TYPE;
 }
 
-/** Whether the record is a fold record, which later fold records read (`earlierFoldRecords`). */
 export function isFoldRecord(customType: string): boolean {
   return customType === FOLD_RECORD_TYPE;
 }
 
 /**
- * The record's `context_folded` / `context_pruned` items; `undefined` when it does not resolve.
- * `precedingItems`: the session's transcript items before the record, oldest first.
- * `earlierFoldRecords`: the session's fold records before it, oldest first.
+ * The record's `context_folded` or `context_pruned` items, given what the session holds before it, oldest first;
+ * `undefined` for a malformed record and for one with a fold whose turns are not found.
  */
 export function contextEditItems(
   record: ContextEditRecord,
   precedingItems: readonly TranscriptItem[],
   earlierFoldRecords: readonly ContextEditRecord[],
 ): TranscriptItem[] | undefined {
-  const summary = contentText(record.content);
-  if (summary === undefined || !isPlainObject(record.details)) return undefined;
+  const content = contentText(record.content);
+  if (content === undefined || !isPlainObject(record.details)) return undefined;
   if (record.customType === PRUNE_RECORD_TYPE) {
     const callIds = prunedCallIdsOf(record.details);
     if (callIds === undefined) return undefined;
-    const freed = prunedFreedTokens(callIds, summary, precedingItems);
-    return [{ ...record.header, type: "context_pruned", callIds, summary, ...freed }];
+    const freed = prunedFreedTokens(callIds, content, precedingItems);
+    return [{ ...record.header, type: "context_pruned", callIds, summary: pruneSummaryText(content), ...freed }];
   }
   return foldItems(record, record.details, precedingItems, earlierFoldRecords);
 }
@@ -124,7 +99,6 @@ function foldItems(
   });
 }
 
-/** The session's folds up to and including the record's own, read from the earlier records and the earlier items. */
 function foldLineage(
   ownFolds: readonly KnownFold[],
   ownRanges: readonly FoldRange[],
@@ -148,7 +122,6 @@ function foldLineage(
   return { folds, rangesByItemId, supersededEntryIds };
 }
 
-/** The fold at `position` of the lineage, with its children among the folds before it. */
 function contextFoldOf(fold: Fold, range: FoldRange, position: number, lineage: FoldLineage): ContextFold {
   const ledger = fold.ledger
     ?.filter((entry) => !lineage.supersededEntryIds.has(entry.id))
@@ -181,10 +154,15 @@ function foldFreedTokens(fold: Fold): FreedTokens {
   return estimatedFreedTokens(fold.beforeChars - fold.afterChars);
 }
 
-/** The pruned calls' result outputs minus the summary; unknown when a result is not among the earlier items. */
+/** The summary without pi-context-prune's tag, range header and refs footer. */
+function pruneSummaryText(content: string): string {
+  const untagged = content.replace(PRUNE_TAGS, "").trim();
+  return untagged.replace(PRUNE_RANGE_HEADER, "").replace(PRUNE_REFS_FOOTER, "").trim();
+}
+
 function prunedFreedTokens(
   callIds: readonly string[],
-  summary: string,
+  keptContent: string,
   precedingItems: readonly TranscriptItem[],
 ): FreedTokens {
   let prunedCharacters = 0;
@@ -193,7 +171,7 @@ function prunedFreedTokens(
     if (result?.type !== "tool_result") return { freedTokens: null };
     prunedCharacters += result.output.length;
   }
-  return estimatedFreedTokens(prunedCharacters - summary.length);
+  return estimatedFreedTokens(prunedCharacters - keptContent.length);
 }
 
 function estimatedFreedTokens(freedCharacters: number): FreedTokens {
@@ -205,10 +183,7 @@ function foldItemId(recordId: string, index: number): string {
   return index === 0 ? recordId : `${recordId}${FOLD_ID_INFIX}${index}`;
 }
 
-/**
- * The transcript item ids a fold spans, counted by user items; `undefined` when the turns are not among them or a
- * fold time does not fall into its counted turn.
- */
+/** The transcript items a fold spans; `undefined` when its turns are not found or its times lie outside them. */
 function resolveFoldRange(
   fold: FoldSpan,
   precedingItems: readonly TranscriptItem[],
@@ -239,7 +214,7 @@ function resolveFoldRange(
   return { from, to };
 }
 
-/** The folds of a record's details: `{ folds: [...] }`, or one fold as the details themselves (older records). */
+/** The folds of a record; an older record is one fold itself. `undefined` when one is malformed. */
 function foldsOf(details: JsonRecord): Fold[] | undefined {
   const candidates = Array.isArray(details.folds) ? details.folds : [details];
   const folds = candidates.flatMap((candidate) => {
@@ -276,7 +251,6 @@ function foldOf(candidate: Json): Fold | undefined {
   };
 }
 
-/** The well-formed entries of a ledger; `undefined` when there is no ledger list. */
 function ledgerOf(value: Json | undefined): LedgerEntry[] | undefined {
   if (!Array.isArray(value)) return undefined;
   return value.flatMap((entry) =>
@@ -295,7 +269,6 @@ function prunedCallIdsOf(details: JsonRecord): string[] | undefined {
   return callIds.length === refs.length ? callIds : undefined;
 }
 
-/** A custom message's content: a string or a list of text parts. */
 function contentText(content: Json | undefined): string | undefined {
   if (typeof content === "string") return content;
   if (!Array.isArray(content)) return undefined;
@@ -311,7 +284,6 @@ function numberOf(value: Json | undefined): number | undefined {
   return typeof value === "number" && Number.isFinite(value) ? value : undefined;
 }
 
-/** The strings of a list; `[]` when it is no list. */
 function stringsOf(value: Json | undefined): string[] {
   if (!Array.isArray(value)) return [];
   return value.flatMap((entry) => (typeof entry === "string" ? [entry] : []));

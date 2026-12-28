@@ -1,16 +1,6 @@
-"""Transactional authority for collaborative ``.canvas`` mutation batches.
+"""Stores canvases that several pages edit at once: applies their mutations and keeps the log others catch up from.
 
-The materialized snapshot stays in ``documents``; ``canvas_mutations`` is the
-ordered, idempotent log of accepted batches. The document row lock serializes
-writers, and every accepted batch writes a ``changes`` row so the existing
-change broker wakes canvas streams, which then replay the durable log.
-
-A batch also removes its canvas's log rows older than `LOG_RETENTION`, never those of the newest revision or those
-logged before the retention existed (`is_prunable`). The log can therefore have gaps: `replay` answers None instead of
-a partial history. A mutation ID whose row was removed counts as new when it is sent again.
-
-A rename (`lib.content.project_rename`) rewrites snapshots itself and logs what it changed
-through `log_rewrite`, so open canvases receive the new paths.
+The log reaches back `LOG_RETENTION`. A mutation sent again after that counts as new.
 """
 
 from __future__ import annotations
@@ -44,22 +34,26 @@ _COLLECTIONS: dict[Entity, str] = {
 }
 # Pre-frame canvases stored their frames and attachments in these fields.
 _LEGACY_COLLECTIONS = ("pages", "imageEmbeds", "pdfEmbeds")
+# What canvases saved before these sizes were stored get, in px.
+_A4_PAGE_WIDTH = 794
+_DEFAULT_TEXT_WIDTH = 240
+_DEFAULT_TEXT_HEIGHT = 80
 
 
 class CanvasError(RuntimeError):
-    """Base error for the canvas mutation module."""
+    pass
 
 
 class CanvasNotFound(CanvasError):
-    """The authenticated user does not own the requested canvas snapshot."""
+    """The user has no canvas under this key."""
 
 
 class InvalidCanvasSnapshot(CanvasError):
-    """A stored canvas cannot be safely materialized as a mutation target."""
+    """The stored content is not a canvas this version can read."""
 
 
 class InvalidCanvasMutation(CanvasError):
-    """A mutation would violate the canvas's ID-keyed entity invariant."""
+    """A mutation whose id and value do not fit its kind."""
 
 
 @dataclass(frozen=True)
@@ -97,7 +91,7 @@ class CanvasBatch:
 
 
 def normalize_canvas_key(canvas_key: str) -> str:
-    """Return a logical canvas key, rejecting paths outside document storage."""
+    """The canonical form of *canvas_key*; raises `CanvasNotFound` for a key that cannot name a canvas."""
     try:
         key = validate_key(canvas_key)
     except InvalidStorageKey as exc:
@@ -120,8 +114,7 @@ def _entities(value: object, name: str) -> list[dict[str, Any]]:
 
 
 def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, Any]]:
-    # Deterministic IDs make every read of an un-migrated canvas agree with the
-    # IDs its first accepted batch persists.
+    # Deterministic, so that every read of an old canvas names an entity as its first write will store it.
     used: set[str] = set()
     for index, item in enumerate(values):
         entity_id = item.get("id")
@@ -133,9 +126,9 @@ def _with_ids(entity: Entity, values: list[dict[str, Any]]) -> list[dict[str, An
 
 
 def canonical_snapshot(content: bytes) -> dict[str, Any]:
-    """Parse stored canvas bytes into the ID-keyed v1 shape; fail closed on anything else.
+    """The canvas in *content*, older shapes upgraded and every entity with an id; blank content is an empty canvas.
 
-    Top-level fields this version does not know stay, so a write never loses what a newer version stored.
+    Unknown top-level fields stay, so a write does not lose what a newer version stored.
     """
     if not content.strip():
         return {"version": 1, "frames": [], "strokes": [], "attachments": [], "texts": []}
@@ -145,18 +138,16 @@ def canonical_snapshot(content: bytes) -> dict[str, Any]:
         raise InvalidCanvasSnapshot("Canvas snapshot is not valid JSON") from exc
     if not isinstance(document, dict) or document.get("version") != 1:
         raise InvalidCanvasSnapshot("Canvas snapshot has an unsupported shape")
-    # Legacy collections are upgraded on read. 794 is the A4 page width in px.
     frames = _entities(document["frames"], "frames") if "frames" in document else [
-        *({**page, "kind": "page", "width": 794} for page in _entities(document.get("pages"), "pages")),
+        *({**page, "kind": "page", "width": _A4_PAGE_WIDTH} for page in _entities(document.get("pages"), "pages")),
         *({**image, "kind": "image"} for image in _entities(document.get("imageEmbeds"), "imageEmbeds")),
     ]
     attachments = _entities(document["attachments"], "attachments") if "attachments" in document else [
         {**pdf, "kind": "pdf"} for pdf in _entities(document.get("pdfEmbeds"), "pdfEmbeds")
     ]
-    # Text boxes saved before sizing existed get the default box size.
     texts = [
-        {**text, "width": 240 if text.get("width") is None else text["width"],
-         "height": 80 if text.get("height") is None else text["height"]}
+        {**text, "width": _DEFAULT_TEXT_WIDTH if text.get("width") is None else text["width"],
+         "height": _DEFAULT_TEXT_HEIGHT if text.get("height") is None else text["height"]}
         for text in _entities(document.get("texts"), "texts")
     ]
     for field in _LEGACY_COLLECTIONS:
@@ -206,7 +197,7 @@ _REVISION_SQL = "SELECT COALESCE(MAX(revision), 0) FROM canvas_mutations WHERE u
 
 
 def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
-    """The revision the next batch gets; the caller holds the lock on the canvas's document row."""
+    """The revision the next batch gets, reserved only while the caller holds the lock on the canvas's document row."""
     row = connection.execute(_REVISION_SQL, (user_id, key)).fetchone()
     assert row is not None, "an aggregate query answers one row"
     return row[0] + 1
@@ -215,10 +206,7 @@ def _next_revision(connection: Connection, user_id: UUID, key: str) -> int:
 def _log_mutations(
     connection: Connection, user_id: UUID, key: str, revision: int, mutations: list[CanvasMutation],
 ) -> list[CanvasMutation]:
-    """Append *mutations* to the log and return those whose ID was not logged yet, in order.
-
-    An ID repeated within *mutations* is logged once, at its first position.
-    """
+    """Append *mutations* to the log and return those it did not hold yet, in order and without repeated ids."""
     inserted = connection.execute(
         """
         INSERT INTO canvas_mutations
@@ -251,10 +239,11 @@ def _prune_log(connection: Connection, user_id: UUID, key: str, newest_revision:
 
 
 def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: bytes, after: bytes) -> None:
-    """Log the entities a rewrite of the stored snapshot from *before* to *after* changed as one new revision.
+    """Log the entities that differ between the stored contents *before* and *after* as one revision, if any do.
 
-    - The rewrite keeps every entity's place and canonical ID; the caller holds the document row's lock and records the change
-    - A snapshot no client can open (`InvalidCanvasSnapshot`) gets no revision, nor does a rewrite that changed no entity
+    - Both hold the same entities in the same order
+    - The caller holds the lock on the document row and records the change
+    - Content that is no readable canvas is skipped
     """
     try:
         old, new = canonical_snapshot(before), canonical_snapshot(after)
@@ -272,16 +261,16 @@ def log_rewrite(connection: Connection, user_id: UUID, canvas_key: str, before: 
 
 
 class CanvasMutationStore:
-    """Serialize one user's canvas mutations and materialize them atomically."""
+    """One user's canvases."""
 
     def __init__(self, scope: UserScope) -> None:
         self._scope = scope
 
     def snapshot(self, canvas_key: str) -> tuple[dict[str, Any], int]:
-        """Return the canonical materialized snapshot and the revision that produced it."""
+        """The canvas and its revision."""
         key = normalize_canvas_key(canvas_key)
         with self._scope.connection() as connection:
-            # One statement reads content and revision from the same MVCC snapshot, as raw bytes rather than hex text.
+            # One statement, so that content and revision belong together.
             row = connection.execute(
                 f"SELECT content, ({_REVISION_SQL}) FROM documents WHERE user_id = %s AND key = %s AND NOT is_dir",
                 (self._scope.user_id, key, self._scope.user_id, key),
@@ -292,7 +281,7 @@ class CanvasMutationStore:
         return canonical_snapshot(bytes(row[0])), row[1]
 
     def replay(self, canvas_key: str, since_revision: int) -> list[CanvasBatch] | None:
-        """Return one ordered batch per revision after ``since_revision``, None if the log no longer holds them all."""
+        """One batch per revision after *since_revision*, None if the log no longer holds them all."""
         key = normalize_canvas_key(canvas_key)
         with self._scope.connection() as connection:
             if connection.execute(
@@ -317,10 +306,9 @@ class CanvasMutationStore:
         return batches if is_history_complete else None
 
     def apply(self, canvas_key: str, mutations: list[CanvasMutation]) -> int:
-        """Accept unseen mutations as one new revision and return the revision that holds them.
+        """Apply the mutations not seen before as one new revision and return the revision that holds them.
 
-        Retried mutation IDs are acknowledged with the revision they were first
-        accepted at, so a client can wait for the stream to reach that revision.
+        When all were seen before, that is the revision they were first applied at.
         """
         key = normalize_canvas_key(canvas_key)
         requested = [_canonical_mutation(mutation) for mutation in mutations]
@@ -336,7 +324,6 @@ class CanvasMutationStore:
             document = canonical_snapshot(bytes(row[0]))
             revision = _next_revision(connection, user_id, key)
             accepted = _log_mutations(connection, user_id, key, revision, requested)
-            # Every mutation was a retry: report the revision they landed at (or the current one if none are logged).
             if not accepted:
                 return connection.execute(
                     f"SELECT COALESCE(MAX(revision), ({_REVISION_SQL})) FROM canvas_mutations "
@@ -345,8 +332,7 @@ class CanvasMutationStore:
                 ).fetchone()[0]
             _apply_mutations(document, accepted)
             _prune_log(connection, user_id, key, revision)
-            # The references stored beside the snapshot let delete cleanup find what canvases use without reading them.
-            # Recorded `hosts` (host files an annotation canvas was opened with) are not derived from content, so they stay.
+            # `hosts` does not follow from the content, unlike the rest of `meta`, so it is carried over.
             version = connection.execute(
                 """
                 UPDATE documents SET content = %s, version = version + 1, updated_at = now(),
@@ -362,7 +348,7 @@ class CanvasMutationStore:
 
 
 def _packed_points(points: object) -> list[int] | None:
-    """*points* as one flat list of steps from point to point, None when that would not give back exactly the same numbers."""
+    """*points* as one flat list of steps from point to point, None when that would lose precision."""
     if not isinstance(points, list):
         return None
     steps: list[int] = []
@@ -380,10 +366,10 @@ def _packed_points(points: object) -> list[int] | None:
 
 
 def with_packed_points(document: dict[str, Any]) -> dict[str, Any]:
-    """A copy of the canonical *document* for the wire whose strokes hold `packedPoints` in place of `points`.
+    """A smaller copy of *document* whose strokes hold `packedPoints` in place of `points`.
 
-    - x and y count in hundredths and pressure in thousandths, the precision ink is stored in, as steps from the point before
-    - A stroke with finer points, drawn before ink was rounded, keeps `points`: nothing is lost on the way
+    - `packedPoints` is flat: x and y in hundredths, pressure in thousandths, each as the step from the point before
+    - A stroke with finer points than that keeps `points`
     """
     strokes = []
     for stroke in document["strokes"]:

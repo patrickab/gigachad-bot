@@ -1,7 +1,6 @@
-"""Helpers and fixtures some tests share, one module per package or part of the backend they need.
+"""Helpers and fixtures that several test modules share.
 
-- A test imports only the modules it uses, so a change runs only the tests it can affect
-- A fixture's function is named `<fixture>_fixture`: importing it registers the fixture without shadowing the parameter
-  name. A test also imports the fixtures it requests indirectly
+- A fixture's function is named `<fixture>_fixture`, so that importing it does not shadow the parameter
+- A test imports every fixture it requests, also indirectly, and no module it does not use: a change runs all tests that import it
 - A test that reaches the thread modules or a backend route imports the stubs of `threads`, which apply unasked
 """

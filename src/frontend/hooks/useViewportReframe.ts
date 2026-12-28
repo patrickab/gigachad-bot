@@ -1,3 +1,4 @@
+// Keeps the centre of a pannable, zoomable view in place while its frame resizes, and magnifies the view with the canvas around it.
 "use client"
 
 import { useEffect, useEffectEvent, useLayoutEffect, useRef, type RefObject } from "react"
@@ -9,20 +10,15 @@ type Camera = { offset: Point; scale: number }
 interface ReframeOptions {
   /** Effective zoom of the host embedding this viewport (1 at the top level). */
   hostScale: number
-  /** Whether the camera can be read and written; the frame size is recorded from the moment it turns true. */
+  /** Whether the camera can be read and written. */
   ready: boolean
   /** Current camera, null while there is none to carry over. */
   read: () => Camera | null
-  /** Apply the reframed camera; `size` is the frame size it was computed for. */
+  /** `size` is the frame size the camera was computed for. */
   write: (offset: Point, scale: number, size: ViewportSize) => void
 }
 
-/**
- * Keep the world point at the center of a top-left pinned viewport centered while its frame resizes, and magnify it with the host's zoom.
- *
- * - Both re-project from the frame size the current camera was set for, which this hook records
- * - Host zoom runs in a layout effect, before the `ResizeObserver` sees the frame its host already resized, so the resize is not applied twice
- */
+/** Rewrites the camera on a resize of the frame in `ref` and on a change of `hostScale`. */
 export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostScale, ready, read, write }: ReframeOptions): void {
   const sizeRef = useRef<ViewportSize>({ width: 0, height: 0 })
   const hostScaleRef = useRef(hostScale)
@@ -51,6 +47,7 @@ export function useViewportReframe(ref: RefObject<HTMLElement | null>, { hostSca
     return () => observer.disconnect()
   }, [ref, ready])
 
+  // Before the `ResizeObserver` sees the frame the host resized with its zoom, else the resize applies twice
   useLayoutEffect(() => {
     const factor = hostScale / hostScaleRef.current
     hostScaleRef.current = hostScale

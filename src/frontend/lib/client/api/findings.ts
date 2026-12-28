@@ -1,6 +1,4 @@
-// The findings of a repository's explorations through the backend relay `/api/pi/findings*` (contract findings-panel):
-// the Findings panel's reads and writes, typed by the backend's schema. `repo` is a folder of the repository.
-// A refusal of genai-host rejects with ApiError carrying its message and code.
+// Calls to the findings routes: read, dismiss and reopen what agents found in a repository. `repo` is a folder of that repository.
 import type { components } from "../generated/openapi"
 import { apiClient, relayedDataOf } from "../http/request"
 

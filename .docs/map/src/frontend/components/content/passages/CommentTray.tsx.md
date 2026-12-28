@@ -25,7 +25,7 @@ The bar of the comments waiting for one recipient: how many, the list on a press
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`CommentTray`](#interface-CommentTray) | function | ×4 | ×4 |  | `src/frontend/components/content/passages/CommentTray.tsx:15-53` |
-| [`REVEAL_COMMENT`](#interface-REVEAL_COMMENT) | constant | ×1 | ×1 | Asks the surface that shows a comment to bring it into view (`Passages`). | `src/frontend/components/content/passages/CommentTray.tsx:11` |
+| [`REVEAL_COMMENT`](#interface-REVEAL_COMMENT) | constant | ×1 | ×1 | Window event that asks the surface showing a comment to bring it into view, the comment's id as its detail. | `src/frontend/components/content/passages/CommentTray.tsx:11` |
 
 <a id="interface-CommentTray"></a>
 
@@ -49,4 +49,4 @@ export function CommentTray({ recipient, onSend, isSending = false, className }:
 export const REVEAL_COMMENT
 ```
 
-Asks the surface that shows a comment to bring it into view (`Passages`).
+Window event that asks the surface showing a comment to bring it into view, the comment's id as its detail.

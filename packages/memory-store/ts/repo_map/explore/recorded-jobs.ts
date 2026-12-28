@@ -1,23 +1,11 @@
 /**
- * Runs exploring scouts whose jobs survive an abort: each is recorded before it is waited for and settled once its
- * report was accepted or refused, so a later run of the same exploration collects what an aborted one left open.
- *
- * - Knows nothing of workflows or findings beyond the job shapes: a pass supplies the request, the job and what a report is worth
- * - Consumes the scout engine (../scouting/scout-rounds.ts), which gives missed paths one retry, and ./records.ts
- * - Provides `runRecordedJobs`, `collectOpenJobs` and `pathsOfJob` to the workflow, decoupling and explain passes
- * - Invariants:
- *   - A report is accepted before its scout is settled: an abort in between repeats the acceptance and loses nothing
- *   - A storage fault while a report is accepted ends the run and leaves its scout open, so a later run collects the
- *     report; only an unusable report counts as the scout's failure
- *   - A scout that may still run stays open; the caller gives its paths (`stillRunning`) no other scout in this run
- *   - A scout is settled only in the exploration it was recorded for, also when the factory joined a start of another
- *     exploration to it: its results still belong to the first one
+ * Runs exploring scouts whose jobs survive an abort: a later run of the same exploration collects what an aborted one
+ * left open. A refused report is the scout's failure; an error while storing ends the run and leaves the scout open.
  */
-import { MemoryStoreError } from "../../plugin-kit.ts";
 import { awaitScout, mapWithConcurrency, MAX_CONCURRENT_SCOUTS, runScoutJobs, type ScoutJob, type ScoutPass } from "../scouting/scout-rounds.ts";
 import type { ScoutRun } from "../scouting/types.ts";
 import { isScoutRecorded, readScoutLog, recordStartedScout, settleScout } from "./records.ts";
-import type { AcceptedReport, ExplorationJob, RecordedOutcome, RecordedPass } from "./types.ts";
+import type { AcceptedReport, ExplorationJob, RecordedOutcome, RecordedPass, ReportVerdict } from "./types.ts";
 
 /** The one path of a workflow-list job. */
 export const WORKFLOW_LIST_LABEL = "workflow list";
@@ -30,7 +18,7 @@ interface JudgedRun {
   scoutRun: ScoutRun;
 }
 
-/** The keys under which the scout engine and the outcomes name what a job works on. */
+/** The names under which outcomes list what a job works on. */
 export function pathsOfJob(job: ExplorationJob): string[] {
   switch (job.kind) {
     case "workflow-list":
@@ -54,7 +42,7 @@ export async function runRecordedJobs(pass: RecordedPass, jobs: readonly ScoutJo
     factoryCommand,
     prepare: (paths, deliveryDirectory) => pass.prepare(paths, deliveryDirectory, missedAfter(judgedRuns, paths)),
     started: async (scoutId, paths) => {
-      // The factory can answer a start with a scout it already runs on the same concern
+      // The factory can answer a start with a scout it already runs on the same task
       if (await isScoutRecorded(store, scoutId)) return;
       await recordStartedScout(store, { scoutId, exploration, job: pass.jobOf(paths) });
     },
@@ -81,38 +69,43 @@ export async function collectOpenJobs(pass: RecordedPass, kinds: readonly Explor
   return outcomeOf([...paths], judgedRuns, judgedRuns.map(({ scoutRun }) => scoutRun));
 }
 
+/** Refuses a report that `read` throws on, with its message; else `accept` stores what was read. */
+export async function acceptIfReadable<Content>(
+  read: () => Content,
+  accept: (content: Content) => Promise<AcceptedReport>,
+): Promise<ReportVerdict> {
+  let content: Content;
+  try {
+    content = read();
+  } catch (error) {
+    return { kind: "refused", reason: (error as Error).message };
+  }
+  return accept(content);
+}
+
 /** Has the pass accept the scout's report and settles the scout, unless it may still run. */
 async function judgeRun(pass: RecordedPass, job: ExplorationJob, paths: readonly string[], scoutRun: ScoutRun): Promise<JudgedRun> {
   const allMissed = (reason: string): JudgedRun => ({ paths, missed: new Map(paths.map((path) => [path, reason])), scoutRun });
   if (scoutRun.mayStillRun) return allMissed(scoutRun.failure ?? "its scout may still run");
 
-  const accepted = await acceptedReportOf(pass, job, scoutRun);
-  const isRefused = typeof accepted === "string";
+  // Stored before the scout is settled: an abort in between repeats the acceptance and loses nothing
+  const verdict = await verdictOn(pass, job, scoutRun);
   const { scoutId } = scoutRun;
   if (scoutId !== null && (await isOpenHere(pass, scoutId))) {
-    await settleScout(pass.store, { scoutId, failure: isRefused ? accepted : null, workflows: isRefused ? [] : accepted.workflows });
+    const settlement =
+      verdict.kind === "accepted" ? { failure: null, workflows: verdict.workflows } : { failure: verdict.reason, workflows: [] };
+    await settleScout(pass.store, { scoutId, ...settlement });
   }
-  return isRefused ? allMissed(accepted) : { paths, missed: accepted.missed, scoutRun };
+  return verdict.kind === "accepted" ? { paths, missed: verdict.missed, scoutRun } : allMissed(verdict.reason);
 }
 
-/** What the pass took from the report, or as text why it was unusable; throws when it could not be stored. */
-async function acceptedReportOf(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report, answer }: ScoutRun): Promise<AcceptedReport | string> {
-  if (failure !== null) return failure;
-  if (scoutId === null || report === null) return "its scout gave no report";
-  try {
-    return await pass.accept(job, { report, answer }, scoutId);
-  } catch (error) {
-    if (isStorageFault(error)) throw error;
-    return (error as Error).message;
-  }
+async function verdictOn(pass: RecordedPass, job: ExplorationJob, { scoutId, failure, report, answer }: ScoutRun): Promise<ReportVerdict> {
+  if (failure !== null) return { kind: "refused", reason: failure };
+  if (scoutId === null || report === null) return { kind: "refused", reason: "its scout gave no report" };
+  return pass.accept(job, { report, answer }, scoutId);
 }
 
-/** Whether the store or the system failed, which says nothing about the report. */
-function isStorageFault(error: unknown): boolean {
-  const isSystemError = error instanceof Error && "syscall" in error;
-  return error instanceof MemoryStoreError || isSystemError;
-}
-
+// Another exploration's scout stays open there, also when the factory joined a start of this one to it
 async function isOpenHere({ store, exploration }: RecordedPass, scoutId: string): Promise<boolean> {
   const { open } = await readScoutLog(store, exploration);
   return open.some((started) => started.scoutId === scoutId);

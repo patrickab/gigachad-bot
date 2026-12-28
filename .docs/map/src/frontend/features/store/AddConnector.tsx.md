@@ -22,11 +22,11 @@ The Connectors tab's control beside the search field: installs an MCP server by 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddConnector`](#interface-AddConnector) | function | ×1 | ×1 |  | `src/frontend/features/store/AddConnector.tsx:15-64` |
+| [`AddConnector`](#interface-AddConnector) | function | ×1 | ×1 |  | `src/frontend/features/store/AddConnector.tsx:14-64` |
 
 <a id="interface-AddConnector"></a>
 
-**`AddConnector`** · `src/frontend/features/store/AddConnector.tsx:15-64` · function · ×1 files · ×1 uses
+**`AddConnector`** · `src/frontend/features/store/AddConnector.tsx:14-64` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AddConnector({ onChanged }: { onChanged: () => void })

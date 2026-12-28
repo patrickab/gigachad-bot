@@ -31,6 +31,7 @@ Facts:
 - A bound thread that answers 404 falls back to the file's active thread
 - PDF extraction is polled every 5 seconds, also while the page is hidden
 - A lead for a moved file is also confirmed to the backend, so other devices do not repeat it
+- Old Pi session ids bound to a file are carried over to thread ids by the backend
 
 ## Directory
 
@@ -55,40 +56,35 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDocumentChat`](#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:87-171` |
-| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×3 | What `DocumentChat` and the chat's owner share about one file's chat thread. | `src/frontend/hooks/useDocumentChat.ts:37-56` |
-| [`openChatOn`](#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:27-34` |
-| [`DocumentChatBinding`](#interface-DocumentChatBinding) | interface | ×0 | ×0 | The thread a tab's item shows, for owners that keep it (a workbench or notebook item), and how the item learns another… | `src/frontend/hooks/useDocumentChat.ts:21-24` |
+| [`useDocumentChat`](#interface-useDocumentChat) | function | ×3 | ×3 | The chat of `path`: the thread `binding` names, else the file's active one, else a new one. | `src/frontend/hooks/useDocumentChat.ts:77-161` |
+| [`DocumentChat`](#interface-DocumentChat) | interface | ×2 | ×3 |  | `src/frontend/hooks/useDocumentChat.ts:30-49` |
+| [`openChatOn`](#interface-openChatOn) | function | ×1 | ×1 | Open the chat of `path` on `threadId`. One the user or the engine no longer has falls back to the file's active thread. | `src/frontend/hooks/useDocumentChat.ts:21-28` |
+| [`DocumentChatBinding`](#interface-DocumentChatBinding) | interface | ×0 | ×0 | The thread id a tab's item keeps, and how the item learns another one. | `src/frontend/hooks/useDocumentChat.ts:15-18` |
 
 <a id="interface-useDocumentChat"></a>
 
-**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:87-171` · function · ×3 files · ×3 uses
+**`useDocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:77-161` · function · ×3 files · ×3 uses
 
 ```ts
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat
 ```
 
-The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one.
+The chat of `path`: the thread `binding` names, else the file's active one, else a new one.
 
-- The backend links every thread to `path`, so every device reopens the same thread and lists the same ones
-- `lead(cwd)`, given the folder the thread runs in (an attached one runs where it began), names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
-  A PDF's lead also names its extracted text (`Text: <path>`, G3), a LaTeX chat's the template sets (`Templates: <path>`); while a PDF's text is extracted the chat is `pending` and polls until it is ready
-- A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
-- Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
+- `lead(cwd)`, given the folder the thread runs in, names the file to a thread without a user message, and once more after the file moved
+- Nothing opens (no thread starts) while `enabled` is false; a thread already open stays
 
 <a id="interface-DocumentChat"></a>
 
-**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:37-56` · interface · ×2 files · ×3 uses
+**`DocumentChat`** · `src/frontend/hooks/useDocumentChat.ts:30-49` · interface · ×2 files · ×3 uses
 
 ```ts
 export interface DocumentChat
 ```
 
-What `DocumentChat` and the chat's owner share about one file's chat thread.
-
 <a id="interface-openChatOn"></a>
 
-**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:27-34` · function · ×1 files · ×1 uses
+**`openChatOn`** · `src/frontend/hooks/useDocumentChat.ts:21-28` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openChatOn(path: string, threadId: string | undefined): Promise<OpenedWorkbenchChat>
@@ -98,10 +94,10 @@ Open the chat of `path` on `threadId`. One the user or the engine no longer has 
 
 <a id="interface-DocumentChatBinding"></a>
 
-**`DocumentChatBinding`** · `src/frontend/hooks/useDocumentChat.ts:21-24` · interface · ×0 files · ×0 uses
+**`DocumentChatBinding`** · `src/frontend/hooks/useDocumentChat.ts:15-18` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DocumentChatBinding
 ```
 
-The thread a tab's item shows, for owners that keep it (a workbench or notebook item), and how the item learns another one.
+The thread id a tab's item keeps, and how the item learns another one.

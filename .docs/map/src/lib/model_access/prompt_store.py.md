@@ -1,6 +1,6 @@
 # `src/lib/model_access/prompt_store.py`
 
-Prompt store backed by the database-native ``prompt`` namespace.
+The user's stored chat prompts: Markdown with YAML frontmatter, in which `{{name}}` includes a shared block.
 
 ## Directory
 
@@ -21,25 +21,23 @@ Prompt store backed by the database-native ``prompt`` namespace.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PromptStore`](#interface-PromptStore) | class | ×2 | ×3 | Reads, resolves, and manages stored prompt definitions. The library is read on first use. | `src/lib/model_access/prompt_store.py:77-183` |
-| [`PromptNameConflict`](#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/model_access/prompt_store.py:73-74` |
-| [`seed_prompts`](#interface-seed_prompts) | function | ×1 | ×1 | Initialize editable prompts once from the shipped defaults. | `src/lib/model_access/prompt_store.py:54-70` |
-| [`ORDER_KEY`](#interface-ORDER_KEY) | constant | ×0 | ×0 |  | `src/lib/model_access/prompt_store.py:37` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/prompt_store.py:33` |
+| [`PromptStore`](#interface-PromptStore) | class | ×2 | ×3 |  | `src/lib/model_access/prompt_store.py:69-174` |
+| [`PromptNameConflict`](#interface-PromptNameConflict) | class | ×1 | ×1 | Another prompt already has the slug of the new one. | `src/lib/model_access/prompt_store.py:65-66` |
+| [`seed_prompts`](#interface-seed_prompts) | function | ×1 | ×1 | Store the shipped prompts unless there is a collection already, even an emptied one. | `src/lib/model_access/prompt_store.py:50-62` |
+| [`ORDER_KEY`](#interface-ORDER_KEY) | constant | ×0 | ×0 |  | `src/lib/model_access/prompt_store.py:33` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/model_access/prompt_store.py:29` |
 
 <a id="interface-PromptStore"></a>
 
-**`PromptStore`** · `src/lib/model_access/prompt_store.py:77-183` · class · ×2 files · ×3 uses
+**`PromptStore`** · `src/lib/model_access/prompt_store.py:69-174` · class · ×2 files · ×3 uses
 
 ```python
 class PromptStore
 ```
 
-Reads, resolves, and manages stored prompt definitions. The library is read on first use.
-
 <a id="interface-PromptNameConflict"></a>
 
-**`PromptNameConflict`** · `src/lib/model_access/prompt_store.py:73-74` · class · ×1 files · ×1 uses
+**`PromptNameConflict`** · `src/lib/model_access/prompt_store.py:65-66` · class · ×1 files · ×1 uses
 
 ```python
 class PromptNameConflict(Exception)
@@ -49,21 +47,17 @@ Another prompt already has the slug of the new one.
 
 <a id="interface-seed_prompts"></a>
 
-**`seed_prompts`** · `src/lib/model_access/prompt_store.py:54-70` · function · ×1 files · ×1 uses
+**`seed_prompts`** · `src/lib/model_access/prompt_store.py:50-62` · function · ×1 files · ×1 uses
 
 ```python
 def seed_prompts(store: DataStore) -> None
 ```
 
-Initialize editable prompts once from the shipped defaults.
-
-An existing collection is authoritative, including deleted prompts. Defaults
-remain source assets; all subsequent editor writes go to persistent storage.
-The files appear at once: `lib.machine_sync.settings_sync` takes one missing from the collection for a deleted one.
+Store the shipped prompts unless there is a collection already, even an emptied one.
 
 <a id="interface-ORDER_KEY"></a>
 
-**`ORDER_KEY`** · `src/lib/model_access/prompt_store.py:37` · constant · ×0 files · ×0 uses
+**`ORDER_KEY`** · `src/lib/model_access/prompt_store.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 ORDER_KEY
@@ -71,7 +65,7 @@ ORDER_KEY
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/model_access/prompt_store.py:33` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/model_access/prompt_store.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 log

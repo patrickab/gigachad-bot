@@ -42,6 +42,7 @@ Facts:
 
 - [`src/frontend/features/editor/NeovimEditor.tsx`](NeovimEditor.tsx.md)
 - [`src/frontend/features/editor/neovimProtocol.ts`](neovimProtocol.ts.md)
+- [`src/frontend/features/editor/terminalSlot.ts`](terminalSlot.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../../hooks/useFollowFiles.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -57,35 +58,27 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers. | `src/frontend/features/editor/useWorkbenchEditor.ts:81-275` |
-| [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:35-63` |
+| [`useWorkbenchEditor`](#interface-useWorkbenchEditor) | function | ×2 | ×2 | Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their… | `src/frontend/features/editor/useWorkbenchEditor.ts:75-255` |
+| [`WorkbenchEditor`](#interface-WorkbenchEditor) | interface | ×1 | ×2 |  | `src/frontend/features/editor/useWorkbenchEditor.ts:36-65` |
 
 <a id="interface-useWorkbenchEditor"></a>
 
-**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:81-275` · function · ×2 files · ×2 uses
+**`useWorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:75-255` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkbenchEditor({ path, enabled, onPathChange, onSaved, onClose, onSelection, onForwardSearch, onNotice }: WorkbenchEditorOptions): WorkbenchEditor
 ```
 
-One Neovim session over the files of a workbench: the shown file and every other file shown since, as hidden buffers.
+Edit the file at `path` in Neovim. Files shown before stay open as hidden buffers of the same session, with their unsaved edits.
 
-- The session starts with the first `path` and learns later ones through `open_file`, loading each from disk once
-- While the session is stopped no newly shown file is read or opened, a restart does it
-- `reveal` of a file that is not shown keeps its line and column until the owner's `path` reaches that file and Neovim took it
-- A `:bnext` in Neovim reports the new buffer to `onPathChange`, the owner's `path` follows
-- Saves go to the path Neovim names, over the base it names, one write at a time. The stored text, which may hold a merged change, becomes the synced one
-- A file this device renames (`onFileMove`) or any device does (a change event with `moved_to`) is renamed in Neovim, unsaved edits stay
-- A restart keeps the first file and the shown one, the other buffers are gone
-- `:q` starts a fresh session behind `onClose`: a workbench whose window closed stays mounted and shows again when its file is opened
-- Every change of an open file from outside Neovim (the agent, a terminal, another device) is read and, when it differs from its synced text, becomes that text and is pushed into Neovim, the backend merges it into unsaved edits
-- Without a running session the change still becomes the synced text, which the rendered pane shows and a restart opens
-- A file closed or renamed while it was read is not pushed
-- A failed read is left to the file's next change
+- The session lives until this unmounts, whether or not the editor is on screen. `:q`, a restart and unmounting discard unsaved edits
+- `:w` writes the file, merged with what others wrote since. A refused write leaves the edits unsaved in Neovim
+- A change of an open file on disk is merged into its unsaved edits, which stay unsaved. Where both changed a line, the disk wins
+- A renamed file keeps its buffer and unsaved edits
 
 <a id="interface-WorkbenchEditor"></a>
 
-**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:35-63` · interface · ×1 files · ×2 uses
+**`WorkbenchEditor`** · `src/frontend/features/editor/useWorkbenchEditor.ts:36-65` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WorkbenchEditor

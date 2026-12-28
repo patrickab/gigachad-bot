@@ -11,7 +11,7 @@ import { createServer } from "node:net";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { ExtensionAPI } from "@earendil-works/pi-coding-agent";
-import { INJECTED_CONTEXT_TYPE } from "../../../harness-bridge/src/pi/transcriptItems.ts";
+import { INJECTED_CONTEXT_TYPE } from "../../../harness-bridge/src/pi/piExtension.ts";
 import type { InjectedContext, SessionId, SessionSummary, TurnId } from "harness-bridge";
 import { assignAgentValues, caseDigits, caseSerial, caseTests, restoreEnv, until } from "../base/base-test-kit.ts";
 import { runnerHolding, TASK_ENTRY } from "../task/core-test-kit.ts";

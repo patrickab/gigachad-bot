@@ -348,7 +348,7 @@ export async function runWave(id: string): Promise<number> {
   } finally {
     await settleJobs();
     await releaseReviewSlot().catch((error: unknown) => log(id, `releasing the review folder: ${errorText(error)}`));
-    await unlockFile(waveLockPath(id)).catch(() => undefined);
+    await unlockFile(waveLockPath(id)).catch((error: unknown) => log(id, `removing the lock ${waveLockPath(id)}: ${errorText(error)}`));
     recordTimeoutsIn(() => undefined);
     process.off("SIGTERM", stop);
     process.off("SIGINT", stop);

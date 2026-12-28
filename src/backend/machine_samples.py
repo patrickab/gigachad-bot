@@ -1,14 +1,7 @@
-"""Records about every 10 s what the whole machine was doing, so that a slow record can be explained by its moment.
+"""Records regularly what the whole machine was doing, so that a slow moment can be explained by it.
 
-- Provides the area `sample.machine` (contract moment-records): load, pressure, memory, disk, the processes by kind, the
-  busiest other programs and the Pi agents. Works with `lib.foundation.perf`; `backend.server` starts `sample_forever`
-- One backend process per machine samples: the holder of a lock file, which the kernel frees when that process ends
-- Reads `/proc`, `/sys/block` and the factory's records about its sessions. A command line, path or argument is only
-  matched, never recorded; a figure that cannot be read is left out
-- A parent's counters take in those of a child it waited for, including what was counted while the child lived. `_charge`
-  takes that part out again. Processes are read oldest first, so a parent is read before its child: a child that ends
-  during the pass is then missing before its parent's counters hold it, and is taken out one sample later
-- What a process is gets decided once per program it executes: its command line is not read again
+One process per machine records, the others stand by. Command lines, paths and arguments never get into a record, and a figure
+that cannot be read is left out.
 """
 
 import asyncio
@@ -52,22 +45,22 @@ Kind = Literal[
     "outside",
 ]
 
-# Whatever runs below these belongs to them, also what another kind names.
+# All that runs below these belongs to them, also what names another kind
 _KINDS_OF_WHOLE_TREES: tuple[Kind, ...] = ("gates", "docker")
 _INTERPRETER = re.compile(r"bash|sh|bun|node|python[\d.]*")
 _BACKEND_APP = re.compile(r"(src\.)?backend\.(server|jupyter_service|plugin_service|preview_gate):app")
 _FACTORY_SOURCES = ("packages/agent-factory/", "/factory/releases/current/")
-# By the end of the script's path. The servers of a warm app copy have no launcher above them, so they stand here too.
+# By the end of the script's path. The servers of a warm app copy have no launcher above them, so they stand here too
 _KIND_OF_SCRIPT: dict[str, Kind] = {
     "run-backend.sh": "backend",
     "run-preview-gate.sh": "backend",
     "src/c4/server.ts": "backend",
     "run-genai-host.sh": "genai_host",
     "genai-host/src/server.ts": "genai_host",
-    "src/engine/piService.ts": "pi_service",  # starts and keeps the service below
+    "src/engine/piService.ts": "pi_service",
     "harness-bridge/src/pi/service/main.ts": "pi_service",
     "run-frontend.sh": "frontend",
-    "genai-host/src/tools/process.ts": "agent_tools",  # an agent's `terminal` tool, below the tmux server
+    "genai-host/src/tools/process.ts": "agent_tools",  # an agent's terminal, which runs below the tmux server
     "factory/gates.sh": "gates",
     "bin/factory": "factory_cli",  # the installed link to cli.ts
     "agent-browser.js": "browser",
@@ -77,10 +70,10 @@ _SESSION_ID = re.compile(r"([0-9a-f]{8}(?:-[0-9a-f]{4}){3}-[0-9a-f]{12})(?:\.jso
 
 
 class _Transferred(NamedTuple):
-    """Bytes a process and the children it waited for have moved: from and to the disk, and by read calls."""
+    """Bytes moved by a process and the children it waited for."""
 
-    read: int
-    written: int
+    read_from_disk: int
+    written_to_disk: int
     read_by_calls: int
 
 
@@ -104,7 +97,8 @@ class _Process(NamedTuple):
 
     @property
     def image(self) -> tuple[int, int | str]:
-        """Changes with a reused pid and when the process executes another program. Another user's has no address."""
+        """Changes with a reused pid and when the process executes another program."""
+        # Another user's process shows no address
         return self.started_ticks, self.arguments_address or self.program
 
     def is_same_process(self, other: "_Process | None") -> bool:
@@ -112,7 +106,7 @@ class _Process(NamedTuple):
 
 
 class _Role(NamedTuple):
-    """What a process is: its kind, and for a Pi agent the session its command line names."""
+    """What a process is while it runs one program."""
 
     image: tuple[int, int | str]
     kind: Kind
@@ -172,7 +166,7 @@ class MachineSampler:
         self._thread_roles: dict[str, str] = {}
 
     def sample(self) -> None:
-        """Record the interval since the last call; the first call has none and only reads."""
+        """Record the interval since the last call; the first call only reads."""
         if not is_recording() or not self._holds_lock():
             return
         previous = self._previous
@@ -237,7 +231,7 @@ class MachineSampler:
         return entries
 
     def _session_role(self, session_id: str) -> str | None:
-        """The role the factory's records give a session. A thread's never changes, so its large record is read once."""
+        """The role the factory's records give a session."""
         if known_role := self._thread_roles.get(session_id):
             return known_role
         home = factory_home()
@@ -252,8 +246,8 @@ class MachineSampler:
 
 
 def _read_processes(proc: Path, known: Mapping[int, _Process]) -> dict[int, _Process]:
-    """All processes, those known from the last reading first and by age: see the module's docstring."""
-
+    # Parents before children: a child that ends meanwhile is then missing before its parent's counters hold it, and
+    # `_charge` takes it out one sample later
     def age_order(pid: int) -> tuple[float, int]:
         return (known[pid].started_ticks if pid in known else math.inf), pid
 
@@ -269,7 +263,7 @@ def _read_process(proc: Path, pid: int) -> _Process | None:
         stat = _read(f"{folder}/stat")
     except (FileNotFoundError, ProcessLookupError):
         return None
-    # The name stands in parentheses and may hold any character. A field's number in proc(5) is its index here plus 3.
+    # The name in parentheses may hold any character. A field's number in proc(5) is its index here plus 3
     name_start, name_end = stat.index(b"("), stat.rindex(b")")
     fields = stat[name_end + 2 :].split()
     is_kernel_thread = bool(int(fields[6]) & KERNEL_THREAD_FLAG)
@@ -302,11 +296,9 @@ def _read(path: str) -> bytes:
 
 
 def _charge(previous: _Reading, processes: Mapping[int, _Process]) -> tuple[dict[int, _Usage], list[_Process]]:
-    """What each process used since *previous*, and the ended processes that no parent's counters hold yet.
-
-    An ended process is taken out of its parent, which waited for it, or, when that ended too, of its closest living
-    ancestor whose counters can hold it. One that none can hold yet is tried once more at the next reading.
-    """
+    """What each process used itself since *previous*, and the ended processes not yet taken out of another one's usage."""
+    # A parent's counters take in those of a child it waited for, also what was counted while the child lived: that part is
+    # taken out again. An ended process that no ancestor's counters can hold yet is tried once more at the next reading
     usages: dict[int, _Usage] = {}
     for pid, process in processes.items():
         before = previous.processes.get(pid)
@@ -331,10 +323,7 @@ def _charge(previous: _Reading, processes: Mapping[int, _Process]) -> tuple[dict
 def _living_ancestors(
     process: _Process, processes: Mapping[int, _Process], ended: Mapping[int, _Process]
 ) -> Iterable[_Process]:
-    """The ancestors of an ended process that can have waited for it, closest first.
-
-    While its parent runs, only that one can.
-    """
+    """The ancestors of an ended process that can have waited for it, closest first: only the parent while that runs."""
     child = process
     while True:
         living = processes.get(child.parent_pid)
@@ -359,12 +348,14 @@ def _transferred_since(process: _Process, before: _Process | None) -> _Transferr
 
 def _difference(later: _Transferred, earlier: _Transferred) -> _Transferred:
     return _Transferred(
-        later.read - earlier.read, later.written - earlier.written, later.read_by_calls - earlier.read_by_calls
+        later.read_from_disk - earlier.read_from_disk,
+        later.written_to_disk - earlier.written_to_disk,
+        later.read_by_calls - earlier.read_by_calls,
     )
 
 
 def _assign_roles(proc: Path, processes: Mapping[int, _Process], known: Mapping[int, _Role]) -> dict[int, _Role]:
-    """Every process's role: the known one while it runs the same program, so also after its parent ended."""
+    """Every process's role. A process keeps it while it runs the same program, also after its parent ended."""
     roles: dict[int, _Role] = {}
 
     def role_of(process: _Process) -> _Role:
@@ -410,7 +401,7 @@ def _read_arguments(proc: Path, pid: int) -> list[str]:
 
 
 def _named_kind(program: str, arguments: list[str]) -> Kind | None:
-    """The kind a process has by its own command, None when that says nothing."""
+    """The kind a process has by its own command, None when that names none."""
     executable = arguments[0] if arguments else program
     name = Path(executable).name
     is_sandboxed_agent = name == "bwrap" and "pi" in arguments
@@ -462,7 +453,6 @@ def _session_id(arguments: list[str]) -> str | None:
 def _describe_kinds(
     processes: Mapping[int, _Process], usages: Mapping[int, _Usage], roles: Mapping[int, _Role]
 ) -> list[DetailValue]:
-    """One entry per kind that has a process."""
     pids_by_kind: defaultdict[Kind, list[int]] = defaultdict(list)
     for pid in processes:
         pids_by_kind[roles[pid].kind].append(pid)
@@ -471,8 +461,8 @@ def _describe_kinds(
         entry: dict[str, DetailValue] = {"kind": kind, **_sum_up(pids, processes, usages)}
         transferred = [moved for pid in pids if (moved := usages[pid].transferred) is not None]
         if transferred:
-            entry["read_bytes"] = sum(moved.read for moved in transferred)
-            entry["write_bytes"] = sum(moved.written for moved in transferred)
+            entry["read_bytes"] = sum(moved.read_from_disk for moved in transferred)
+            entry["write_bytes"] = sum(moved.written_to_disk for moved in transferred)
             entry["read_call_bytes"] = sum(moved.read_by_calls for moved in transferred)
         entries.append(entry)
     return entries
@@ -484,7 +474,7 @@ def _describe_busiest_outside(
     pids_by_program: defaultdict[str, list[int]] = defaultdict(list)
     for pid, process in processes.items():
         if roles[pid].kind == "outside":
-            # A kernel worker's name goes on with its number and current work: `kworker/3:1-events`.
+            # A kernel worker's name goes on with its number and work: `kworker/3:1-events`
             program = process.program.partition("/")[0] if process.is_kernel_thread else process.program
             pids_by_program[program].append(pid)
 
@@ -508,7 +498,7 @@ def _milliseconds(ticks: int) -> int:
 
 
 def _read_delivering_sessions(home: Path) -> dict[tuple[int, int], str]:
-    """The sessions whose own process, given as pid and start, delivers their factory notices. Old records stay behind."""
+    """The sessions that receive factory notices, by pid and start of their process; ended ones may be among them."""
     sessions: dict[tuple[int, int], str] = {}
     for path in (home / "engine-sessions").glob("*.json"):
         delivery = _read_json_object(path)
@@ -528,7 +518,7 @@ def _read_json_object(path: Path) -> dict[str, object]:
 
 
 def _read_levels(proc: Path) -> dict[str, DetailValue]:
-    """The figures that are a state, not a sum over the interval."""
+    """The figures that hold for the moment, not for an interval."""
     levels: dict[str, DetailValue] = {}
     if cores := sum(re.fullmatch(r"cpu\d+", name) is not None for name in _read_table(proc / "stat")):
         levels["cores"] = cores
@@ -545,7 +535,7 @@ def _read_levels(proc: Path) -> dict[str, DetailValue]:
 
 
 def _read_counters(proc: Path, block_devices: Path) -> dict[str, float]:
-    """The machine's running counters by the figure they make. A share's is the time stalled in ms."""
+    """The machine's running counters, named after the figures made of them; a `_share` counts stalled milliseconds."""
     counters: dict[str, float] = {}
     if processor_ticks := _read_table(proc / "stat").get("cpu"):
         user, nice, system, _idle, _waiting_for_disk, interrupt, soft_interrupt, stolen = map(int, processor_ticks[:8])
@@ -557,7 +547,7 @@ def _read_counters(proc: Path, block_devices: Path) -> dict[str, float]:
     if "pswpin" in pages and "pswpout" in pages:
         counters["swap_in_bytes"] = int(pages["pswpin"][0]) * PAGE_BYTES
         counters["swap_out_bytes"] = int(pages["pswpout"][0]) * PAGE_BYTES
-    # Only a physical disk has a `device`: partitions, encrypted volumes and compressed swap would count bytes again.
+    # Only a physical disk has a `device`: partitions and encrypted volumes would count its bytes again
     disks = [fields for fields in _read_lines(proc / "diskstats") if (block_devices / fields[2] / "device").exists()]
     if disks:
         counters["disk_read_bytes"] = sum(int(fields[5]) for fields in disks) * SECTOR_BYTES

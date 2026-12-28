@@ -44,23 +44,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNodeClipboard`](#interface-useNodeClipboard) | function | ×1 | ×1 | Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown, for presses in the… | `src/frontend/features/editor/architecture/useNodeClipboard.ts:13-61` |
+| [`useNodeClipboard`](#interface-useNodeClipboard) | function | ×1 | ×1 | Ctrl+C, Ctrl+V and Ctrl+D on the selected nodes, while `enabled` and the tab is shown, for presses in the surface's own… | `src/frontend/features/editor/architecture/useNodeClipboard.ts:12-55` |
 
 <a id="interface-useNodeClipboard"></a>
 
-**`useNodeClipboard`** · `src/frontend/features/editor/architecture/useNodeClipboard.ts:13-61` · function · ×1 files · ×1 uses
+**`useNodeClipboard`** · `src/frontend/features/editor/architecture/useNodeClipboard.ts:12-55` · function · ×1 files · ×1 uses
 
 ```ts
 export function useNodeClipboard({ graphRef, nodes, emit, selectCopies, topLevelDrawing, enabled }: {
   graphRef: RefObject<DiagramGraph>
-  /** The flow nodes, whose `selected` flags name the selection. */
   nodes: readonly GraphFlowNode[]
   emit: (patch: Partial<DiagramGraph>) => void
-  /** Selects these nodes, and nothing else, once the emitted graph is drawn. */
+  /** Must select these nodes, and nothing else, once the emitted graph is drawn. */
   selectCopies: (ids: ReadonlySet<string>) => void
   topLevelDrawing: boolean
   enabled: boolean
 })
 ```
 
-Ctrl+C, Ctrl+V and Ctrl+D on the surface's selected nodes, while `enabled` and the tab is shown, for presses in the surface's own `KeyScope`.
+Ctrl+C, Ctrl+V and Ctrl+D on the selected nodes, while `enabled` and the tab is shown, for presses in the surface's own `KeyScope`.

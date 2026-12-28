@@ -1,5 +1,3 @@
-"""UI-only parts of agent threads: posted by genai-host, read by the owner, gone with the thread, announced to sockets."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from uuid import UUID
@@ -149,6 +147,7 @@ def test_parts_are_gone_with_the_thread(pool, alice, monkeypatch):
     async def deleted(thread_id: str) -> None:
         return None
 
+    monkeypatch.setattr(engine, "require_deletable", deleted)
     monkeypatch.setattr(engine, "delete_thread", deleted)
     _post_part("mine", OLDER_PART)
     client = _client(alice)

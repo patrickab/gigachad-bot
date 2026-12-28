@@ -35,7 +35,7 @@ import { lockHeld } from "../base/lock.ts";
 import { choice, json, line, lines, Log, record, StaleEdit, text, type Item } from "memory-store";
 import type { Json } from "harness-bridge";
 import { compile, obj, str, type Properties } from "harness-bridge/schema";
-import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
+import { type AgentLaunch, FINAL_SCOUT_STATES, type ScoutState, type ScoutView as PublishedScoutView, THINKING_LEVELS, type Tier, TIERS, type Usage, type WaveOverrides } from "../answers.ts";
 import { agentSessions, callerKey, readAgentRecords, type AgentCaller } from "./agent-runs.ts";
 import { agentSessionEntries } from "./thread-transcript.ts";
 import { runCommand } from "../base/run.ts";
@@ -124,24 +124,10 @@ export interface ScoutDeclaration {
 /** A scout to be stored: a parameter not given is left out. */
 export type NewScout = Omit<ScoutDeclaration, "params" | "answerContract"> & { params: SubagentTaskParams; answerContract?: string | null };
 
-/** A scout as clients see it, its parameters beside its other fields. `running`: its runner lives. `interrupted`: not final, its runner gone. */
-export interface ScoutView extends Omit<ScoutDeclaration, "cwd" | "params" | "answerContract">, ScoutParams {
-  state: ScoutState;
-  error: string | null;
-  running: boolean;
-  interrupted: boolean;
-  usage: Usage | null;
-  runningSince: string | null;
-  endedAt: string | null;
-  /** The report, null before the scout is done. */
-  report: string | null;
-  reportPath: string | null;
+/** A scout as this package answers it: clients of `answers.ts` read all but `answer`. */
+export interface ScoutView extends PublishedScoutView {
   /** The value of the contract its starter named, as the scout gave it; null before it is done and when none was asked for. */
   answer: Json | null;
-  /** The directories whose overview it wrote so far, in order, each once. */
-  written: string[];
-  /** Its `contexts.get` handle. */
-  contextHandle: string;
 }
 
 export function scoutsDir(): string {

@@ -1,14 +1,11 @@
-// Workbench preparation, chat and image routes (`backend/routes/workbench.py`, contract workbench-chat).
-// - A workbench chat is an agent thread of role `workbench-<kind>`; the link's ids are thread ids, its wire keys keep their session names
-// - Opening a chat reads no transcript: whether the lead is owed comes from the live thread (`hooks/useDocumentChat`)
-// - Typed by the backend's schema through `apiClient`; the image's multipart form comes from a body serializer over a placeholder body
+// Calls of the workbench, where a document is edited beside its agent chat: prepare and create documents, store pictures, open chats.
 import type { components } from "../generated/openapi"
 import { apiClient, dataOf, fileForm } from "../http/request"
 import type { StoredImage } from "@/lib/domain/latex"
 import type { ModelRef, ThreadSummary } from "@/lib/domain/threads"
 
-/** What `prepareWorkbench` resolves: the file's absolute disk path. The response's `kind` is not read, the client derives it from the path. */
 export interface PreparedWorkbench {
+  /** The file's absolute path on disk. */
   path: string
 }
 
@@ -29,7 +26,7 @@ export async function createWorkbenchDocument(slug: string, name: string, templa
 
 /** Store a pasted PNG in the image folder next to the workbench file at absolute *path*, resolving to it, its placeholder path and the line to insert. */
 export function storeWorkbenchImage(path: string, image: Blob): Promise<StoredImage> {
-  // The schema types the multipart body as its fields: the serializer sends the form instead, which openapi-fetch sends with its boundary
+  // The schema types the file part as a string: the serializer sends the form in place of the body
   const bodySerializer = () => fileForm(image, "image.png")
   return dataOf(apiClient.POST("/api/workbench/image", { params: { query: { path } }, body: { file: "" }, bodySerializer }))
 }
@@ -39,7 +36,7 @@ export function storeWorkbenchPlot(path: string, plot: string): Promise<StoredIm
   return dataOf(apiClient.POST("/api/workbench/plot", { body: { path, plot } }))
 }
 
-/** Store a diagram's drawing (`drawDiagramForPrint`) as PDF next to the LaTeX file at *path*, its file named after *name*. */
+/** Store a diagram's drawing as PDF next to the LaTeX file at *path*, its file named after *name*. */
 export function storeWorkbenchDiagram(path: string, name: string, drawing: { svg: string; width: number; height: number }): Promise<StoredImage> {
   return dataOf(apiClient.POST("/api/workbench/diagram", { body: { path, name, ...drawing } }))
 }
@@ -48,9 +45,8 @@ export function storeWorkbenchDiagram(path: string, name: string, drawing: { svg
 export type WorkbenchChatKind = "latex" | "markdown" | "pdf" | "canvas" | "notebook"
 
 /**
- * The threads of one file's chat (`workbench/chats.json`, G4): `active` is null before the first one, `sessionIds` lists every one, first linked first.
- *
- * - `moved` are threads the file moved away from (a rename): each is told the new path once, then `markWorkbenchChatInformed`
+ * The threads of one file's chat, first linked first; `active` is null before the first one.
+ * `moved` are those not told yet that the file was renamed: tell them the new path, then call `markWorkbenchChatInformed`.
  */
 export interface WorkbenchChatLink {
   active: string | null
@@ -58,7 +54,7 @@ export interface WorkbenchChatLink {
   moved: string[]
 }
 
-/** A PDF chat's extracted text: `ready` at an absolute path its first message names (`Text: <path>`, G3), `pending` while it is extracted, or `failed` when it could not be. */
+/** A PDF chat's extracted text: `ready` at an absolute path, `pending` while it is extracted, or `failed` when it could not be. */
 export type WorkbenchPdfText = { state: "ready"; path: string } | { state: "pending" } | { state: "failed" }
 
 /** An opened workbench chat: its thread, the file's link, its kind, folder, for a PDF its text and for LaTeX the absolute folder of the template sets. */
@@ -88,16 +84,14 @@ export async function openWorkbenchChat({ path, threadId, new: fresh = false, mo
   const opened = await dataOf(apiClient.POST("/api/workbench/chat", { body }))
   const pdf = opened.pdf_text
   const pdfText: WorkbenchPdfText | null = !pdf ? null : pdf.state === "ready" && pdf.path ? { state: "ready", path: pdf.path } : { state: pdf.state === "failed" ? "failed" : "pending" }
-  // The domain's thread summary is narrower than the schema's (`lib/domain/threads.ts` names why)
-  const thread = opened.thread as ThreadSummary
   const templates = opened.templates ?? null
-  return { thread, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText, templates }
+  return { thread: opened.thread, link: toChatLink(opened.link), kind: opened.kind, cwd: opened.cwd, pdfText, templates }
 }
 
 /** The file's chat link and its linked unarchived threads the user owns and the engine still has, in link order. */
 export async function fetchWorkbenchChats(path: string): Promise<{ link: WorkbenchChatLink; threads: ThreadSummary[] }> {
   const listed = await dataOf(apiClient.GET("/api/workbench/chats", { params: { query: { path } } }))
-  return { link: toChatLink(listed.link), threads: listed.threads as ThreadSummary[] }
+  return { link: toChatLink(listed.link), threads: listed.threads }
 }
 
 /** Thread *threadId* was told where the file at *path* is now, so it leaves the link's `moved`. Resolves to the link. */

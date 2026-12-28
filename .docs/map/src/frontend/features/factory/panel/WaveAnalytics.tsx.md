@@ -45,6 +45,7 @@ Facts:
 - [`src/frontend/features/factory/panel/InsightSwimlanes.tsx`](InsightSwimlanes.tsx.md)
 - [`src/frontend/features/factory/panel/agentWindow.ts`](agentWindow.ts.md)
 - [`src/frontend/features/factory/panel/waveAnalytics.ts`](waveAnalytics.ts.md)
+- [`src/frontend/hooks/useLoaded.ts`](../../../hooks/useLoaded.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/factory.ts`](../../../lib/domain/factory.ts.md)
 - [`src/frontend/lib/domain/factoryAnswers.ts`](../../../lib/domain/factoryAnswers.ts.md)
@@ -59,11 +60,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:89-119` |
+| [`WaveAnalytics`](#interface-WaveAnalytics) | function | ×1 | ×2 |  | `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` |
 
 <a id="interface-WaveAnalytics"></a>
 
-**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:89-119` · function · ×1 files · ×2 uses
+**`WaveAnalytics`** · `src/frontend/features/factory/panel/WaveAnalytics.tsx:60-90` · function · ×1 files · ×2 uses
 
 ```tsx
 export function WaveAnalytics({ waves }: { waves: Wave[] }): ReactNode

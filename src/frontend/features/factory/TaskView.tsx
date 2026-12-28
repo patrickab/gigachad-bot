@@ -1,11 +1,4 @@
 // One factory task's screen: header with its state, panes (session, brief, handoff, changes, preview) and the agent panel.
-// - Commands (retry, cancel) are exactly those of the core's `FactoryTask.actions`; nothing is derived from the state
-// - Title, state and commands come from the task's row at once, its branch, session and last message with its detail (`useOpenedTask`)
-// - The handoff and the brief's final message are the detail's `lastMessage`, never a timeline entry: the coder's last entry may
-//   be the commit message it was asked for
-// - The shown state comes from `states.ts`: an unknown stored state shows as "Unknown state"
-// - The session is read only while its pane is shown (`useTaskSession`)
-// - `taskReview` reads the diff and sends its review comments as one message, only while the core accepts `tasks.message`
 "use client"
 
 import { useEffect, useState } from "react"
@@ -23,7 +16,7 @@ import { cancelInteraction, startInteraction } from "@/lib/perf"
 import type { SelectedPassage } from "@/components/content/passages/Passages"
 import type { FactoryTaskAction, FactoryTaskCommand, FactoryTaskDetail } from "@/lib/domain/factory"
 import { cn } from "@/lib/utils"
-import { useFreePanelFront } from "@/features/editor/FilePanel"
+import { useBarePanel } from "@/features/editor/FilePanel"
 import { ThreadAsk } from "@/features/pi/ThreadAsk"
 import { AgentPanel } from "./AgentPanel"
 import { PreviewPane } from "./PreviewPane"
@@ -48,7 +41,6 @@ const PANES: readonly { value: TaskPane; label: string }[] = [
   { value: "preview", label: "Preview" },
 ]
 
-/** The commands the header offers: those of the task `actions` the core accepts now. */
 function taskCommands(actions: readonly FactoryTaskAction[]): Record<FactoryTaskCommand, boolean> {
   return { retry: actions.includes("tasks.retry"), cancel: actions.includes("tasks.cancel") }
 }
@@ -61,16 +53,7 @@ function inTask(passage: SelectedPassage, { title, branch, merged, state }: Fact
 
 const commandFailure = (command: FactoryTaskCommand) => `Could not ${command} the task`
 
-/**
- * One task: its diff as the surface (or its preview, or its brief with what was said to and by its coder, `taskBrief`), its timeline and a message box to its coder in the tab's file panel.
- *
- * - The task comes from its repo's task list (`useFactoryTasks` keeps it current) and its detail, undefined until either has it
- * - The timeline is read on at each news of the task's session; the diff follows its
- *   growth while the Changes or Handoff pane is shown or review comments are pending
- * - The session is read only while the Session pane is shown
- * - A command or message answers the task as the core has it then, the list is read again after it
- * - Review comments on the diff go out as one message with "Send review", the round it opens arrives the same way
- */
+/** The task `taskId` of the repo at path `repo`. Key it by the task: its panes, timeline and open question are one task's. */
 export function TaskView({ repo, taskId, onBack }: {
   repo: string
   taskId: string
@@ -102,8 +85,7 @@ export function TaskView({ repo, taskId, onBack }: {
     cancelInteraction("open_diff")
     onBack()
   }
-  const [panelOpen, setPanelOpen] = useState(true)
-  const freePanelFront = useFreePanelFront()
+  const [panelOpen, setPanelOpen] = useBarePanel(true)
   const [confirmingCancel, setConfirmingCancel] = useState(false)
   const { run, pending, error: commandError } = useAsyncAction(async (command: FactoryTaskCommand) => {
     try {
@@ -153,7 +135,7 @@ export function TaskView({ repo, taskId, onBack }: {
             onChange={showPane}
             tabs={{ label: "Task view", idPrefix: "task-tab", panelId: "task-pane" }}
           />
-          {!panelOpen && <PanelToggleButton open={false} onClick={() => { freePanelFront(); setPanelOpen(true) }} openLabel="Open agent" closeLabel="Close agent" />}
+          {!panelOpen && <PanelToggleButton open={false} onClick={() => setPanelOpen(true)} openLabel="Open agent" closeLabel="Close agent" />}
         </div>
         <ErrorText className="px-3 py-1">{commandError || review.sendError || tasksError || diff.error || detailError}</ErrorText>
         <div id="task-pane" role="tabpanel" aria-labelledby={`task-tab-${pane}`} className="min-h-0 flex-1">

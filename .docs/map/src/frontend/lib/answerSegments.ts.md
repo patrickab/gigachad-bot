@@ -22,6 +22,7 @@ Facts:
 - An answer without reasoning is not trimmed, because its leading spaces are markdown
 - A block without its end counts as unfinished reasoning, also in an answer that no longer streams
 - Reasoning does not count towards the length of a collapsed card
+- The backend writes one `<thought>` block per model round
 
 ## Directory
 
@@ -44,15 +45,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`answerText`](#interface-answerText) | function | ×5 | ×7 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:77-79` |
-| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×3 | ×4 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:82-87` |
-| [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. | `src/frontend/lib/answerSegments.ts:28-57` |
-| [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:60-74` |
-| [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:12-17` |
+| [`answerText`](#interface-answerText) | function | ×5 | ×7 | The answer without its reasoning. While it streams, the beginning of a tag at its end is left out too. | `src/frontend/lib/answerSegments.ts:75-77` |
+| [`appendAnswerLine`](#interface-appendAnswerLine) | function | ×2 | ×2 | `content` followed by `line` as answer text: reasoning that was cut off ends first, else the line would count as… | `src/frontend/lib/answerSegments.ts:80-85` |
+| [`splitAnswer`](#interface-splitAnswer) | function | ×2 | ×2 | The answer's segments, none empty; reasoning blocks with nothing between them are one. A segment's index stays the same… | `src/frontend/lib/answerSegments.ts:26-55` |
+| [`segmentsHead`](#interface-segmentsHead) | function | ×1 | ×1 | The first segments, up to a collapsed card's share of answer text; reasoning does not count. | `src/frontend/lib/answerSegments.ts:58-72` |
+| [`AnswerSegment`](#interface-AnswerSegment) | interface | ×0 | ×0 |  | `src/frontend/lib/answerSegments.ts:7-12` |
 
 <a id="interface-answerText"></a>
 
-**`answerText`** · `src/frontend/lib/answerSegments.ts:77-79` · function · ×5 files · ×7 uses
+**`answerText`** · `src/frontend/lib/answerSegments.ts:75-77` · function · ×5 files · ×7 uses
 
 ```ts
 export function answerText(content: string, isStreaming = false): string
@@ -62,7 +63,7 @@ The answer without its reasoning. While it streams, the beginning of a tag at it
 
 <a id="interface-appendAnswerLine"></a>
 
-**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:82-87` · function · ×3 files · ×4 uses
+**`appendAnswerLine`** · `src/frontend/lib/answerSegments.ts:80-85` · function · ×2 files · ×2 uses
 
 ```ts
 export function appendAnswerLine(content: string, line: string): string
@@ -72,17 +73,18 @@ export function appendAnswerLine(content: string, line: string): string
 
 <a id="interface-splitAnswer"></a>
 
-**`splitAnswer`** · `src/frontend/lib/answerSegments.ts:28-57` · function · ×2 files · ×2 uses
+**`splitAnswer`** · `src/frontend/lib/answerSegments.ts:26-55` · function · ×2 files · ×2 uses
 
 ```ts
 export function splitAnswer(content: string, isStreaming = false): AnswerSegment[]
 ```
 
-The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment.
+The answer's segments, none empty; reasoning blocks with nothing between them are one.
+A segment's index stays the same while the answer streams.
 
 <a id="interface-segmentsHead"></a>
 
-**`segmentsHead`** · `src/frontend/lib/answerSegments.ts:60-74` · function · ×1 files · ×1 uses
+**`segmentsHead`** · `src/frontend/lib/answerSegments.ts:58-72` · function · ×1 files · ×1 uses
 
 ```ts
 export function segmentsHead(segments: readonly AnswerSegment[]): AnswerSegment[]
@@ -92,7 +94,7 @@ The first segments, up to a collapsed card's share of answer text; reasoning doe
 
 <a id="interface-AnswerSegment"></a>
 
-**`AnswerSegment`** · `src/frontend/lib/answerSegments.ts:12-17` · interface · ×0 files · ×0 uses
+**`AnswerSegment`** · `src/frontend/lib/answerSegments.ts:7-12` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface AnswerSegment

@@ -7,6 +7,7 @@
  * - How a kind lands is read from its rules (`landsAs`, `landingGates`, `rendersMap`, `publishesOn`); what only the kind
  *   knows (its commit message, its changelog entries, whom it records the gates for) comes with the call
  * - A conflict, a failing gate and a refused move are answered as values, the target unmoved
+ * - `gateOptions` decides the gates of a central branch's landing, for the merge and for the push after it
  * - A published landing brings in what other hosts landed on the target (`refreshTarget`), so its gates see that too
  * - A kind records its landing between the two steps: the dependents may only hear of a commit that is recorded as landed
  */
@@ -17,7 +18,7 @@ import { runCommand, type Exec } from "../base/run.ts";
 import type { RunnerEnv } from "../base/spawn.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import type { CommitMessage } from "../task/commitmsg.ts";
-import { blockingGates, type GateRecord, type GateTree } from "../task/gates.ts";
+import { workspaceLandingGates, type GateRecord, type GateTree } from "../task/gates.ts";
 import { pushLanded, startLandHook, type PushOutcome } from "../task/land-hook.ts";
 import type { ChangelogEntry, MergeLanding } from "../task/landing-commit.ts";
 import { mergeTask, type GateRequirement, type MergeOutcome, type MergeResult, type WhatLands } from "../task/merge.ts";
@@ -111,14 +112,14 @@ function commitOptions({ branch, rules }: CentralBranch, { message, merge }: Cen
   }
 }
 
-function gateOptions({ branch, rules }: CentralBranch, { config, provenCommit, skipsGates = false }: CentralLanding): GateRequirement {
+function gateOptions({ branch, rules }: CentralBranch, { config, provenCommit, skipsGates = false }: Pick<CentralLanding, "config" | "provenCommit" | "skipsGates">): GateRequirement {
   if (rules.landingGates === "merge-gates") {
     if (skipsGates) throw new Error(`${branch} never lands without its merge gates: no later run would prove the commit`);
     return { kind: "full-suite", provenCommit };
   }
   if (skipsGates) return { kind: "none" };
   // No earlier run of these gates counts.
-  return { kind: "change", list: blockingGates(config), ownTests: false, roundGates: [] };
+  return { kind: "change", list: workspaceLandingGates(config), ownTests: false, roundGates: [] };
 }
 
 /** Whom the landing belongs to, for `hooks.after_land` and the notice of its end. */
@@ -133,6 +134,9 @@ export interface LandingFollowUp {
   skipsGates?: boolean;
 }
 
+/** `LandingFollowUp` with the gates the landing had to pass: a merge with another host's landing passes them before it is pushed. */
+export type PublicationInput = Omit<LandingFollowUp, "skipsGates"> & { gates: GateRequirement };
+
 export interface Publication {
   /** What the push did; null when nothing was to be pushed. */
   push: PushOutcome | null;
@@ -144,8 +148,8 @@ export interface Publication {
  * Pushes `commit`, landed on `target`, tells the target's dependents when the push brought another host's landing in,
  * and starts `hooks.after_land`. A hook that does not start is answered, not thrown: the push happened.
  */
-export async function publishLanding(repo: string, target: string, commit: string, { config, env, plan = null, origin = null, skipsGates = false }: LandingFollowUp): Promise<Publication> {
-  const push = await pushLanded(repo, target, commit, config, skipsGates ? [] : undefined);
+export async function publishLanding(repo: string, target: string, commit: string, { config, env, gates, plan = null, origin = null }: PublicationInput): Promise<Publication> {
+  const push = await pushLanded(repo, target, commit, config, gates);
   if (push?.isTargetMoved) await targetMoved(repo, target, env);
   try {
     await startLandHook({ repo, branch: target, commit, plan, origin, commands: config.hooks.after_land, pushError: push?.error ?? null }, env);
@@ -164,7 +168,7 @@ export async function followLanding(central: CentralBranch, commit: string, foll
   const { env } = followUp;
   if (rules.landingGates === "merge-gates") await targetMoved(repo, target, env);
   if (!(await isPublished(central))) return null;
-  const { push, hookError } = await publishLanding(repo, target, commit, followUp);
+  const { push, hookError } = await publishLanding(repo, target, commit, { ...followUp, gates: gateOptions(central, followUp) });
   if (hookError !== null) {
     throw new FactoryError("failed", `${branch} landed on ${target} at ${commit} (${push?.line ?? "push: false"}), but hooks.after_land did not start: ${hookError}`);
   }

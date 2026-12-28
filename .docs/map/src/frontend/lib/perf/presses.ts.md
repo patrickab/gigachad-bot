@@ -18,7 +18,7 @@ The user's key presses, clicks and touches: when the last one happened and which
 | --- | --- | --- | --- | --- | --- |
 | [`handledPressAt`](#interface-handledPressAt) | function | ×1 | ×1 | When the press being handled happened, undefined outside the handling of one. | `src/frontend/lib/perf/presses.ts:26-28` |
 | [`isPressRecent`](#interface-isPressRecent) | function | ×1 | ×1 |  | `src/frontend/lib/perf/presses.ts:30-32` |
-| [`listenForPresses`](#interface-listenForPresses) | function | ×1 | ×1 |  | `src/frontend/lib/perf/presses.ts:11-13` |
+| [`listenForPresses`](#interface-listenForPresses) | function | ×1 | ×1 |  | `src/frontend/lib/perf/presses.ts:9-12` |
 
 <a id="interface-handledPressAt"></a>
 
@@ -40,7 +40,7 @@ export function isPressRecent(): boolean
 
 <a id="interface-listenForPresses"></a>
 
-**`listenForPresses`** · `src/frontend/lib/perf/presses.ts:11-13` · function · ×1 files · ×1 uses
+**`listenForPresses`** · `src/frontend/lib/perf/presses.ts:9-12` · function · ×1 files · ×1 uses
 
 ```ts
 export function listenForPresses(): void

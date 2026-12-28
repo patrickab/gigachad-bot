@@ -27,11 +27,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasResizeHandle`](#interface-CanvasResizeHandle) | function | ×2 | ×2 | Bottom-right corner grip of an HTML canvas element; dragging it resizes. | `src/frontend/features/editor/canvas/CanvasResizeHandle.tsx:8-22` |
+| [`CanvasResizeHandle`](#interface-CanvasResizeHandle) | function | ×2 | ×2 |  | `src/frontend/features/editor/canvas/CanvasResizeHandle.tsx:7-21` |
 
 <a id="interface-CanvasResizeHandle"></a>
 
-**`CanvasResizeHandle`** · `src/frontend/features/editor/canvas/CanvasResizeHandle.tsx:8-22` · function · ×2 files · ×2 uses
+**`CanvasResizeHandle`** · `src/frontend/features/editor/canvas/CanvasResizeHandle.tsx:7-21` · function · ×2 files · ×2 uses
 
 ```tsx
 export function CanvasResizeHandle({ onDragStart, className }: {
@@ -39,5 +39,3 @@ export function CanvasResizeHandle({ onDragStart, className }: {
   className?: string
 })
 ```
-
-Bottom-right corner grip of an HTML canvas element; dragging it resizes.

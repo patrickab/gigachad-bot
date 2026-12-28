@@ -1,4 +1,4 @@
-// The phone UI's entry `/m`: a client redirect to the sessions channel (a static export has no server redirect).
+// The phone UI's entry `/m`: redirects to the sessions list in the browser, as a static export has no server redirect.
 "use client"
 
 import { useRouter } from "next/navigation"

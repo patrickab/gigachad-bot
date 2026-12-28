@@ -1,5 +1,3 @@
-"""`lib.assistant.plots` with the script really run, outside the sandbox: what counts as a figure, and what its author is told."""
-
 import base64
 import subprocess
 import sys

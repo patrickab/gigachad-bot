@@ -1,6 +1,6 @@
 # `src/lib/host_files/disk_files.py`
 
-Writes of file-root files that tell the user's other devices.
+Writes files in the mounted folders and records each change for the user's other devices.
 
 ## Directory
 
@@ -8,6 +8,7 @@ Writes of file-root files that tell the user's other devices.
 
 ## Imports
 
+- [`src/lib/foundation/atomic_write.py`](../foundation/atomic_write.py.md)
 - [`src/lib/foundation/file_lock.py`](../foundation/file_lock.py.md)
 - [`src/lib/foundation/text_merge.py`](../foundation/text_merge.py.md)
 - [`src/lib/host_files/file_roots.py`](file_roots.py.md)
@@ -21,19 +22,34 @@ Writes of file-root files that tell the user's other devices.
 - [`src/backend/routes/latex.py`](../../backend/routes/latex.py.md)
 - [`src/backend/routes/workbench.py`](../../backend/routes/workbench.py.md)
 - [`src/lib/content/document_service.py`](../content/document_service.py.md)
+- [`src/lib/host_files/latex.py`](latex.py.md)
+- [`src/lib/host_files/latex_references.py`](latex_references.py.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×13 | Creates and overwrites files under the file roots and records the change. | `src/lib/host_files/disk_files.py:23-68` |
+| [`DiskFiles`](#interface-DiskFiles) | class | ×6 | ×13 |  | `src/lib/host_files/disk_files.py:44-86` |
+| [`rewrite_text`](#interface-rewrite_text) | function | ×2 | ×3 | Replace the UTF-8 text of *path* with what *change* makes of it, returning whether it differs. | `src/lib/host_files/disk_files.py:25-41` |
 
 <a id="interface-DiskFiles"></a>
 
-**`DiskFiles`** · `src/lib/host_files/disk_files.py:23-68` · class · ×6 files · ×13 uses
+**`DiskFiles`** · `src/lib/host_files/disk_files.py:44-86` · class · ×6 files · ×13 uses
 
 ```python
 class DiskFiles
 ```
 
-Creates and overwrites files under the file roots and records the change.
+<a id="interface-rewrite_text"></a>
+
+**`rewrite_text`** · `src/lib/host_files/disk_files.py:25-41` · function · ×2 files · ×3 uses
+
+```python
+def rewrite_text(path: Path, change: Callable[[str], str]) -> bool
+```
+
+Replace the UTF-8 text of *path* with what *change* makes of it, returning whether it differs.
+
+- Line endings reach *change* as they are
+- Blocks while a save of the same file runs, so never call it on the event loop
+- Does not record the change

@@ -1,6 +1,3 @@
-// Tests of a thread's turn actions: edit in the transcript through `removeTurn`, its confirmation counting the later turns;
-// from the hook, no edit without the harness's `checkpoints` and files restored only with `fileRestore`. The backend is
-// `fakeThreadBackend`, the hook and the transcript are the real ones.
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, renderHook, screen, waitFor, within } from "@testing-library/react"
 import { useThreadCapabilities, useThreadSelector } from "@/features/threads/useThread"
@@ -18,7 +15,6 @@ function harnessWith(capabilities: Capability[]) {
   return { id: "pi-bare", label: "Pi", capabilities, available: true, models: [] }
 }
 
-/** A prompt carrying an image, as the engine stores it. */
 function promptWithImage(id: string, turn: string, text: string): TranscriptItem {
   return { id, turn, at: AT, type: "user", content: [{ type: "text", text }, { type: "image", image: { id: "img-1", mimeType: "image/png" } }] }
 }
@@ -29,7 +25,7 @@ function ThreadTurns({ threadId }: { threadId: string }) {
   return <ThreadTranscript transcript={transcript} fileLinks={fileLinks} turnActions={turnActions} />
 }
 
-/** Thread `t1` with three settled turns, its harness having `capabilities`, rendered once its turns show. */
+/** The transcript of thread `t1` with three settled turns, its harness having `capabilities`. */
 async function renderThread(capabilities: Capability[]) {
   backend.harnesses = [harnessWith(capabilities)]
   backend.threads.set("t1", {
@@ -46,7 +42,7 @@ async function renderThread(capabilities: Capability[]) {
   await waitFor(() => expect(screen.getAllByText(/first|second|third/).length).toBeGreaterThan(0))
 }
 
-/** The question actions of the turn opened by user item `promptId` with text `prompt`, opening its card when collapsed. */
+/** The actions of the turn that `promptId` opened, its card opened when collapsed. */
 function questionActions(promptId: string, prompt: string) {
   const header = screen.queryByRole("button", { name: prompt })
   if (header) fireEvent.click(header)
@@ -54,7 +50,7 @@ function questionActions(promptId: string, prompt: string) {
   return within(turn).getByRole("group", { name: "Question actions" })
 }
 
-/** Press the action `label` of the turn opened by `promptId`, once the capabilities offer it. */
+/** Presses the action `label` once the capabilities offer it. */
 async function pressAction(promptId: string, prompt: string, label: string) {
   const button = await waitFor(() => within(questionActions(promptId, prompt)).getByRole("button", { name: label }))
   fireEvent.click(button)
@@ -106,7 +102,7 @@ describe("thread turn actions", () => {
 describe("useThreadTurnActions", () => {
   const FIRST_PROMPT: UserItem = { kind: "user", itemId: "u1", turnId: "turn-1", text: "first", images: [], contextLabels: [] }
 
-  /** The turn actions of thread `t1` (two settled turns) once its harness, having `capabilities` (not empty), is read. */
+  /** The turn actions of thread `t1` once its harness, having `capabilities` (not empty), is read. */
   async function turnActionsWith(capabilities: Capability[]) {
     backend.harnesses = [harnessWith(capabilities)]
     backend.threads.set("t1", {
@@ -117,7 +113,7 @@ describe("useThreadTurnActions", () => {
     socket()
     await waitFor(() => expect(bodiesOf("GET", "/threads/harnesses")).toHaveLength(1))
     await waitFor(() => expect(bodiesOf("GET", "/threads/t1/items")).toHaveLength(1))
-    // Before the catalog is applied the hook already answers as for a harness without capabilities
+    // Until the harness is read the hook answers as for one without capabilities
     await waitFor(() => expect(result.current.capabilities.size).toBe(capabilities.length))
     return () => result.current.actions
   }

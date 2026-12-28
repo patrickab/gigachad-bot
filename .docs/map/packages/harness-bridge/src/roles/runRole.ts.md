@@ -23,7 +23,6 @@ Invariants:
 
 Facts:
 - Pi extension paths and files to copy are resolved only for a run with places; without places the extras go to the engine as the role writes them
-- A failing revoke is not reported: it shares its cause with a failing bind (the token state file) and would hide the first error
 - A failed bind or first send leaves the created session behind; only its grants are revoked
 - The handoff is asked for again only when the output is missing or invalid, never after an `error` or an interrupt
 - A harness without the `handoff` capability is not refused: the turn's own failure then stands
@@ -32,6 +31,8 @@ Facts:
 - The output is not validated again here: the engine's result is trusted
 - A failed turn counts as an invalid handoff unless its reason is `error`
 - A throwing `adaptAgent` revokes the grants like a failed session creation
+- A failing revoke is only logged: it shares its cause with a failing bind (the token state file) and must not hide the first error
+- When asking again for the handoff fails with an engine error other than a missing capability, the failed result's message says so; status and reason stay
 
 ## Directory
 
@@ -55,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with… | `packages/harness-bridge/src/roles/runRole.ts:145-164` |
-| [`runRole`](#interface-runRole) | function | ×0 | ×0 |  | `packages/harness-bridge/src/roles/runRole.ts:44-76` |
+| [`awaitHandoff`](#interface-awaitHandoff) | function | ×0 | ×0 | The result of a turn sent with `schema` as its output schema. When the output is missing or invalid, the agent is asked… | `packages/harness-bridge/src/roles/runRole.ts:140-159` |
+| [`runRole`](#interface-runRole) | function | ×0 | ×0 | Starts a session of `role` and sends it briefing and task as its first message. | `packages/harness-bridge/src/roles/runRole.ts:32-65` |
 
 <a id="interface-awaitHandoff"></a>
 
-**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:145-164` · function · ×0 files · ×0 uses
+**`awaitHandoff`** · `packages/harness-bridge/src/roles/runRole.ts:140-159` · function · ×0 files · ×0 uses
 
 ```ts
 export async function awaitHandoff(
@@ -72,14 +73,19 @@ export async function awaitHandoff(
 ): Promise<TurnResult>
 ```
 
-The result of a turn sent with `schema` as its output schema. A turn whose output is missing or invalid completes with
-the value `Engine.handoff` gives, `usage` null as a failed turn reports none; it stays failed when that gives none
-either. `onUsage` gets what asking cost.
+The result of a turn sent with `schema` as its output schema. When the output is missing or invalid, the agent is
+asked for it once more; the turn stays failed when it gives none then either, or when asking fails.
+`onUsage` gets what asking cost.
 
 <a id="interface-runRole"></a>
 
-**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:44-76` · function · ×0 files · ×0 uses
+**`runRole`** · `packages/harness-bridge/src/roles/runRole.ts:32-65` · function · ×0 files · ×0 uses
 
 ```ts
 export async function runRole<H>(engine: Engine, role: Role<H>, run: RoleRunInput): Promise<RoleRun<H>>
 ```
+
+Starts a session of `role` and sends it briefing and task as its first message.
+- A harness, capability or tool server that does not fit rejects before a session exists
+- `handoff` settles when the first turn ended: the role's typed handoff, or the turn's last text for a role without
+  one. It rejects `RoleRunError`

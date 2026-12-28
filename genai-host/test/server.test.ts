@@ -1,8 +1,3 @@
-/**
- * `server.ts`: the event-loop watch, the log of slow engine calls (on a clock the fake engine advances), and the one websocket handler serving engine event and browser stream sockets
- * behind the full token, over a failing engine and browser sessions that never start a browser.
- * Access: what the gateway token opens and that a request with an Origin is refused, with every fake behind the routes seeing no call.
- */
 import { afterEach, beforeEach, describe, expect, spyOn, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";

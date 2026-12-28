@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/canvas/CompanionCanvas.tsx`
 
-?
+A stored canvas in a window or side panel beside the tab's surface.
 
 ## Directory
 
@@ -21,22 +21,18 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CompanionCanvas`](#interface-CompanionCanvas) | constant | ×0 | ×0 | A stored canvas beside the tab's surface, in a window or a side panel. Its host puts it in a `KeyScope`, together with… | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:43-57` |
-| [`companionScale`](#interface-companionScale) | function | ×0 | ×0 | The scale a canvas `width` px wide is shown at. | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:17-19` |
+| [`CompanionCanvas`](#interface-CompanionCanvas) | constant | ×0 | ×0 | Its host puts it in a `KeyScope`. Its tools float over the drawing and shrink with it. | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:37-53` |
+| [`companionScale`](#interface-companionScale) | function | ×0 | ×0 |  | `src/frontend/features/editor/canvas/CompanionCanvas.tsx:17-19` |
 
 <a id="interface-CompanionCanvas"></a>
 
-**`CompanionCanvas`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:43-57` · constant · ×0 files · ×0 uses
+**`CompanionCanvas`** · `src/frontend/features/editor/canvas/CompanionCanvas.tsx:37-53` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const CompanionCanvas
 ```
 
-A stored canvas beside the tab's surface, in a window or a side panel. Its host puts it in a `KeyScope`, together with the strip.
-
-- Its tools float over the drawing in the pills of a canvas tab's top bar, the pens in the middle
-- Tools and drawing shrink together with its width. Only the tools by CSS: the drawing takes the scale as its host's zoom, so the pen stays exact
-- The pills make room while one of its attachments fills the canvas, whose title bar would lie under them
+Its host puts it in a `KeyScope`. Its tools float over the drawing and shrink with it.
 
 <a id="interface-companionScale"></a>
 
@@ -45,5 +41,3 @@ A stored canvas beside the tab's surface, in a window or a side panel. Its host 
 ```tsx
 export function companionScale(width: number): number
 ```
-
-The scale a canvas `width` px wide is shown at.

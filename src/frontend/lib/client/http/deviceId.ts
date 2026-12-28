@@ -1,9 +1,9 @@
-// The per-install device id, kept in the platform's storage and sent as `X-Device-Id` on every request.
+// The id of this installation, by which the change feed tells a device's own writes from those of others.
 import { clientPlatform } from "../setup"
 
 const DEVICE_ID_STORAGE_KEY = "gigachad-device-id"
 
-/** Per-install id sent as X-Device-Id so the sync feed skips this device's own writes. Undefined when storage keeps nothing (server render, blocked storage). */
+/** Undefined when storage keeps nothing (server render, blocked storage). */
 export function getDeviceId(): string | undefined {
   const { storage } = clientPlatform()
   const existing = storage.get(DEVICE_ID_STORAGE_KEY)

@@ -1,8 +1,4 @@
-"""What factory/gates.sh does with tests named one by one: it runs a case by its literal name, keeps to a limit of the
-caller, and reports each named test's outcome. What it reruns and stores is in tests/test_gates_reruns.py.
-
-Runs in the copy of this working tree of tests/support/gates.py.
-"""
+"""How factory/gates.sh runs tests named one by one: by literal case name, with the caller's limit, and reported each."""
 
 from collections.abc import Iterator
 from pathlib import Path

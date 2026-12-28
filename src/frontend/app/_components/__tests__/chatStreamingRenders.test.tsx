@@ -1,4 +1,4 @@
-// Render-count tests: a streamed chat frame re-renders the live turn only (see the block comment below); and an empty chat's draft on its way to the coding composer.
+// Render-count tests: a streamed chat frame re-renders the live turn only; and an empty chat's draft on its way to the coding composer.
 import { useState, type ComponentProps } from "react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
@@ -14,19 +14,9 @@ import { useTabChat } from "../useTabChat"
 import { composerEditor, draftText, sendText, typeInto } from "@/components/ui/__tests__/composerDriver"
 
 /**
- * A streamed frame re-renders the live turn only, wired as the app wires it: `useTabChat`'s real outputs, passed to
- * `TabChat` the way `TabContent` passes them; `ChatContainer` renders the pairs on the shared `ConversationColumn`.
- * Only the network (`@/lib/client/api`, the shared resources) and the app-wide providers (tab, branches, undo,
- * settings) are stubbed, with values as stable as the real ones.
- *
- * Props covered, every one `TabContent` hands `TabChat` (add a new one here and to `ChatOfTab` below):
- * chatId, historyFile, draftKey, chat (messages, isStreaming, cancel), historyLoading, onEditPair, extracting,
- * onSend, onBranch, reveal, branchMessageIdx, chatInputRef, slug, attachmentActions
- * (onToggleActive, onRemove, onContentChange, onPreviewOpen), attachMenuItems, composerLeading, composerNotice.
- * What `ChatContainer` hands a pair from them: the pair's messages and indexes, isStreaming, onCollapse,
- * onAttachmentClick (its preview opener), onEdit, laterTurnsOf, onBranch, the branch separator.
- * Edit pauses through `TurnEditsPaused` while a reply streams: no prop of a settled pair changes when a send starts or ends.
- * Text is counted where it renders (`LaTeXMarkdown`, by content), a question's attachments where they render (`MessageAttachments`, by names).
+ * Proves that wired as the app wires it, no prop of a settled pair changes on a streamed frame or when a send starts or
+ * ends. Only the network and the app-wide providers are stubbed, with values as stable as the real ones.
+ * A new prop `TabContent` hands `TabChat` belongs in `ChatOfTab` below too.
  */
 
 const { renders, stream, history, branches, undoDelete, project } = vi.hoisted(() => ({
@@ -95,6 +85,8 @@ vi.mock("@/hooks/useResource", async (importOriginal) => ({
   useResource: () => undefined,
   useResourceState: () => ({ value: undefined, error: null }),
   useResourceFamily: () => ({}),
+  useQuietResource: () => undefined,
+  useQuietResourceFamily: () => ({}),
 }))
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => branches }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => undoDelete }))
@@ -179,7 +171,6 @@ const reveal: ChatReveal = { historyFile: null, qaIndex: null, seq: 0 }
 const onOpenChat = () => {}
 const onOpenItem = () => {}
 
-/** `TabContent`'s chat body for a non-empty chat: `useTabChat`'s chat props and the tab's own. */
 function ChatOfTab({ onTabChat }: { onTabChat: (tabChat: ReturnType<typeof useTabChat>) => void }) {
   const tabChat = useTabChat({ onOpenChat, onOpenItem })
   onTabChat(tabChat)
@@ -239,8 +230,7 @@ describe("a tab's chat while a reply streams", () => {
       </TabPeekContext.Provider>
     )
     let answer = ""
-    /** Streams `frames` one-letter tokens, each published on its own. */
-    const streamTokens = async (frames: number) => {
+        const streamTokens = async (frames: number) => {
       for (let index = 0; index < frames; index++) {
         answer += "z"
         act(() => stream.current!.push({ event: "token", data: "z" }))
@@ -344,10 +334,7 @@ describe("an empty chat's folder", () => {
   })
 })
 
-/**
- * Renders of the live pair's question (its `MessageAttachments`) over `frames` token frames, one token rendered per frame:
- * a send of "Question 3" with the attachment "live.md", then one-letter tokens.
- */
+/** Renders of the live pair's question, its attachments, over `frames` token frames. */
 async function questionRendersPerTokenFrames(tabChat: () => ReturnType<typeof useTabChat>, frames: number): Promise<number> {
   const attachment: Attachment = { name: "live.md", mime: "text/markdown", url: "/live.md", content: "live", active: true }
   act(() => { void tabChat().turns.handleSend("Question 3", [attachment]) })

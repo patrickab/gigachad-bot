@@ -1,14 +1,4 @@
-"""Answer what the machine was doing at a time: `--at`, `--slowest` and the machine's line of `--trace` of `perf.report`.
-
-- Consumes the samples `sample.machine`, `sample.agents` and `sample.loop` and the timed events, through `perf/store.py`,
-  with the selection and formats of `perf/report.py`, which imports this module only where it is used
-- Provides the two reports and the line as text
-- A sample tells of the interval that ends at its `at`: a time belongs to the first sample at or after it, at most
-  `SAMPLE_REACH` later. Without one the report says so
-- Different processes sample the machine and the agents, up to 10 s apart: their agents are joined by id, and an agent that
-  only one of them names is shown with what is known
-- A figure a sample lacks could not be read: it is shown as `-`, never as 0
-"""
+"""Answer what the machine was doing at a time: at a moment (`--at`) or at the end of the slowest events (`--slowest`)."""
 
 from collections.abc import Callable, Sequence
 from datetime import date, datetime, timedelta
@@ -17,7 +7,7 @@ import json
 import polars as pl
 
 from perf import store
-from perf.report import (
+from perf.report_parts import (
     MACHINE_SAMPLE_AREA,
     SAMPLE_AREA,
     SAMPLE_REACH,
@@ -121,7 +111,7 @@ def _read_samples(moments: Sequence[datetime]) -> pl.DataFrame:
 
 
 def _first_sample(samples: pl.DataFrame, area: str, moment: datetime) -> dict | None:
-    """Return the sample whose interval contains the moment, or None."""
+    """Return the sample whose interval, the one that ends at its `at`, contains the moment."""
     is_in_reach = pl.col("at").is_between(moment, moment + SAMPLE_REACH)
     found = samples.filter((pl.col("area") == area) & is_in_reach & pl.col("detail").is_not_null())
     return found.row(0, named=True) if len(found) else None
@@ -199,6 +189,7 @@ def _process_columns(machine_detail: dict) -> dict[str, Callable[[dict], str]]:
 
 def _agents_section(machine_detail: dict, states: dict[str, str]) -> str:
     """Render the agents that the machine's sample or a Pi service names."""
+    # Different processes sample the two, up to 10 s apart: an agent may stand in only one of them.
     sampled_agents = _by_cpu(machine_detail.get("agents", []))
     sampled_ids = {agent.get("id") for agent in sampled_agents}
     agents = sampled_agents + [{"id": agent_id} for agent_id in states if agent_id not in sampled_ids]
@@ -280,6 +271,7 @@ def _by_cpu(groups: Sequence[dict]) -> list[dict]:
 
 
 def _figure(figures: dict, key: str, format_value: Callable[[float], str]) -> str:
+    # A figure a sample lacks could not be read: it is never shown as 0.
     return format_value(figures[key]) if key in figures else "-"
 
 

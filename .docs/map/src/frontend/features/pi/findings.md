@@ -14,11 +14,11 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 
 | Name                                                       | Description |
 | ---------------------------------------------------------- | --- |
-| [`FindingActions.tsx`](findings/FindingActions.tsx.md)     | What a user does with findings, in the overview and on a finding's page: select, fix, dismiss and reopen them, and… |
-| [`FindingPage.tsx`](findings/FindingPage.tsx.md)           | One finding to read and act on, the content beside the findings overview: what is wrong, what to do about it, and the… |
+| [`FindingActions.tsx`](findings/FindingActions.tsx.md)     | What a user does with findings, in the overview and on a finding's page: select, fix, dismiss, reopen and clean up. A… |
+| [`FindingPage.tsx`](findings/FindingPage.tsx.md)           | One finding to read and act on: what is wrong, what to do about it, and the proof. Evidence opens in the front thread's… |
 | [`FindingsOverview.tsx`](findings/FindingsOverview.tsx.md) | The findings of the front thread's repository at a glance: how many of which weight, where they lie, and a card for… |
 | [`findingLevels.ts`](findings/findingLevels.ts.md)         | How findings rank: by impact when reported, by expected gain when an exploration searched for them. |
-| [`fixMessage.ts`](findings/fixMessage.ts.md)               | The message that asks the agent to fix findings of the findings overview, for the user to add how and to send. |
+| [`fixMessage.ts`](findings/fixMessage.ts.md)               | The message that asks the agent to fix findings, for the user to add how and to send. It names only their numbers: the… |
 | [`snapFindingsView.tsx`](findings/snapFindingsView.tsx.md) | The findings of the front thread's repository as an overview in the left sidebar, and each finding as content beside… |
 
 ## Imports from
@@ -44,9 +44,9 @@ A finding is a problem recorded in the repository, with evidence and often an ex
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findingsView`](findings/snapFindingsView.tsx.md#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` |
+| [`findingsView`](findings/snapFindingsView.tsx.md#interface-findingsView) | constant | ×1 | ×1 |  | `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` |
 
-**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:44-52` · constant · ×1 files · ×1 uses
+**`findingsView`** · `src/frontend/features/pi/findings/snapFindingsView.tsx:43-51` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const findingsView

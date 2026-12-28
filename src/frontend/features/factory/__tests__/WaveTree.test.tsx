@@ -1,5 +1,3 @@
-// Tests of the wave tree: tracks and milestones from the waves' tags with their sums, a wave's board column, and the containers
-// drawn, an open one with what `waves.get` answers.
 import { beforeEach, describe, expect, it, vi } from "vitest"
 import { act, fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 
@@ -15,7 +13,7 @@ import { factoryTask, factoryWave } from "./factoryTask"
 
 beforeEach(() => { api.callFactory.mockReset() })
 
-/** The waves' containers, open unless `defaultOpen` is false, `done` their done tasks; `waves.get` answers each wave whole. */
+/** `waves.get` answers each wave whole. */
 function renderTree(waves: (FactoryWave & FactoryBoardWave)[], done: FactoryTask[] = [], onOpenSession = vi.fn<(sessionId: string) => void>(), defaultOpen = true) {
   api.callFactory.mockImplementation(async (action, { id }) => {
     if (action !== "waves.get") throw new Error(`unexpected ${action}`)
@@ -34,7 +32,6 @@ function renderTree(waves: (FactoryWave & FactoryBoardWave)[], done: FactoryTask
   )
 }
 
-/** The header of the container named `name`. */
 function header(name: string) {
   return within(screen.getByRole("group", { name })).getAllByRole("button")[0]
 }

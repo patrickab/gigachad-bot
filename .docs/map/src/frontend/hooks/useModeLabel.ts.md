@@ -23,7 +23,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useModeLabel`](#interface-useModeLabel) | function | ×4 | ×4 | Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true. | `src/frontend/hooks/useModeLabel.ts:6-9` |
+| [`useModeLabel`](#interface-useModeLabel) | function | ×4 | ×4 |  | `src/frontend/hooks/useModeLabel.ts:6-9` |
 
 <a id="interface-useModeLabel"></a>
 
@@ -32,5 +32,3 @@ Facts:
 ```ts
 export function useModeLabel(label: string, enabled: boolean, onModeLabel?: (label: string) => void): void
 ```
-
-Announce `label` to the host through `onModeLabel` whenever `label` changes or `enabled` turns true.

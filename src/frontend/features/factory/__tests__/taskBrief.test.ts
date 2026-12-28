@@ -1,5 +1,4 @@
 // @vitest-environment node
-// Tests of the text a task's brief, messages and final message are copied as.
 import { describe, expect, it } from "vitest"
 import { taskBrief } from "@/features/factory/taskBrief"
 import type { FactoryTimelineEntry } from "@/lib/domain/factory"

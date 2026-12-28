@@ -1,8 +1,3 @@
-/**
- * Tests of split.ts on trees built here: band, part rules, sweep, merge, determinism, no file lost.
- *
- * - Expected groups are worked out by hand from the contract's steps with a target of 100 tokens
- */
 import { describe, expect, test } from "bun:test";
 import { splitIntoGroups } from "./split.ts";
 import type { Group, SizedFile } from "./types.ts";
@@ -31,7 +26,6 @@ const NESTED_TREE = sizedFiles({
   "docs/d.md": 60,
 });
 
-/** Deterministic pseudo-random tree of a few hundred files. */
 function generatedTree(): SizedFile[] {
   let seed = 7;
   const nextRandom = (limit: number): number => {

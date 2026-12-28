@@ -42,16 +42,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTableEditing`](#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` |
+| [`useTableEditing`](#interface-useTableEditing) | function | ×1 | ×1 | Table editing of one markdown root: its event handlers, and the open cell editor as `editor`. | `src/frontend/components/content/markdown/TableCellEditor.tsx:43-166` |
 
 <a id="interface-useTableEditing"></a>
 
-**`useTableEditing`** · `src/frontend/components/content/markdown/TableCellEditor.tsx:44-167` · function · ×1 files · ×1 uses
+**`useTableEditing`** · `src/frontend/components/content/markdown/TableCellEditor.tsx:43-166` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useTableEditing({ root, readSource, writeSource, onEditingChange }: {
   root: RefObject<HTMLDivElement | null>
-  /** The latest source, an edit written just before included. */
+  /** Must include an edit written just before. */
   readSource: () => string
   /** Unset -> tables are read-only. */
   writeSource?: (next: string) => void

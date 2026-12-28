@@ -6,7 +6,7 @@ import { beforeAll, beforeEach, expect, it, vi } from "vitest"
 import type { NestableCard } from "@/components/diagram/nestedNodes"
 import { useFrameRoutes } from "@/components/diagram/useConnectionRoutes"
 import { isClearOfCards, type Point, type Routes } from "@/lib/domain/edgeRouting"
-import { answerRequest, loadLibrary, type RoutingRequest } from "@/lib/domain/edgeRoutingWorker"
+import { answerRequest, loadRouting, type RoutingRequest } from "@/lib/domain/libavoidRouting"
 
 const router = vi.hoisted(() => ({ requests: [] as RoutingRequest[] }))
 
@@ -18,7 +18,7 @@ vi.stubGlobal("Worker", class {
   }
 })
 
-beforeAll(() => loadLibrary(path.resolve(__dirname, "../../../node_modules/libavoid-js/dist/libavoid.wasm")))
+beforeAll(async () => { await loadRouting(path.resolve(__dirname, "../../../node_modules/libavoid-js/dist/libavoid.wasm")) })
 beforeEach(() => { router.requests = [] })
 
 const FRAME_PADDING = 24

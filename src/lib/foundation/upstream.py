@@ -1,9 +1,4 @@
-"""Shared HTTP plumbing of the server-to-server adapters (the factory engine, C4, the Jupyter Server).
-
-- Each adapter owns its URL, headers and contract models, this module owns the request, the error mapping and the validation
-- `AnswerModel` and `ContractModel` are the bases of the models generated from another service's schemas (contract generated-models)
-- Failures are one of three exceptions the routes map to HTTP: unreachable 503, unknown shape 502, refusal passed through
-"""
+"""HTTP requests from the backend to other services, with validated answers and one exception per kind of failure."""
 
 import asyncio
 from collections.abc import Iterable, Iterator
@@ -30,7 +25,7 @@ class UpstreamUnavailable(Exception):
 
 
 class UpstreamContractError(Exception):
-    """The upstream service answered with a shape the adapter does not know."""
+    """The upstream service answered in an unknown shape."""
 
 
 class UpstreamRequestFailed(Exception):
@@ -61,7 +56,7 @@ class ContractModel(BaseModel):
 
 @cache
 def tls_context() -> ssl.SSLContext:
-    """The one TLS context of the process: building one per client reloads the CA bundle each time."""
+    """The process's one TLS context. Building another reloads the CA bundle."""
     return httpx.create_ssl_context()
 
 
@@ -102,7 +97,7 @@ def _adapter[Result](result: type[Result]) -> TypeAdapter[Result]:
 
 
 def validate_answer[Result](result: type[Result], content: bytes, *, label: str, path: str) -> Result:
-    """The JSON *content* of *label*'s answer to *path* as *result*, `UpstreamContractError` naming the first bad fields otherwise."""
+    """*content* as *result*, `UpstreamContractError` naming *label*, *path* and the first bad fields when it does not fit."""
     try:
         return _adapter(result).validate_json(content)
     except ValidationError as exc:
@@ -131,17 +126,17 @@ class UpstreamClient:
         self._timeout = timeout
         # Tests swap in an `httpx.MockTransport`, None is the real network.
         self.transport: httpx.AsyncBaseTransport | None = None
-        # One pooled client, built for a transport and an event loop: a swapped transport or a new loop (a test's) builds anew.
+        # The pooled client with the transport and event loop it was built for.
         self.built: tuple[tuple[object, object], httpx.AsyncClient] | None = None
         _CLIENTS.append(self)
 
     @property
     def url(self) -> str:
-        """Base URL, read from the environment on every access."""
+        """The base URL the environment names now."""
         return upstream_url(self._env, self._default)
 
     def http(self) -> httpx.AsyncClient:
-        """The pooled client, built anew for a swapped transport or a new event loop."""
+        """The pooled client of the running event loop."""
         key = (self.transport, asyncio.get_running_loop())
         if self.built is None or self.built[0] != key:
             self.built = (key, httpx.AsyncClient(transport=self.transport, verify=tls_context()))
@@ -157,7 +152,7 @@ class UpstreamClient:
         params: dict[str, str | int] | None = None,
         headers: dict[str, str] | None = None,
     ) -> httpx.Response:
-        """Send one request and return the answer, raising a refusal."""
+        """Send one request, `UpstreamUnavailable` without an answer and `UpstreamRequestFailed` when it is refused."""
         url = self.url
         with unreachable(f"{self._label} at {url}"):
             timeout = self._timeout if timeout is None else timeout
@@ -178,13 +173,13 @@ class UpstreamClient:
         params: dict[str, str | int] | None = None,
         timeout: float | httpx.Timeout | None = None,
     ) -> Result:
-        """Send one request and validate the JSON answer as *result*, *timeout* overriding the client's default."""
+        """`send` with the JSON answer as *result*, `UpstreamContractError` when it does not fit."""
         response = await self.send(method, path, json=json, params=params, timeout=timeout)
         return validate_answer(result, response.content, label=self._label, path=path)
 
 
 async def close_clients() -> None:
-    """Close the pooled connections of every `UpstreamClient` (the app's shutdown)."""
+    """Close the pooled connections of every `UpstreamClient`."""
     for client in _CLIENTS:
         if client.built is not None:
             await client.built[1].aclose()

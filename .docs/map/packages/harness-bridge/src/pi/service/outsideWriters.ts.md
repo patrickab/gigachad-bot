@@ -13,22 +13,16 @@ Provides:
 - A decision that is a pure function of processes and session facts, separate from reading them
 
 Invariants:
-- The service's own Pi processes never count: they are recognised as its descendants, so the process list must hold the ancestors of every Pi, also those that run no Pi
+- The service's own Pi processes never count: they are recognised as its descendants
 - A session whose file does not exist is held by nobody
-- No process data is cached: an exec changes a command line under the same pid and start time
-- Command lines are read whole: the session's name can stand at the end of a long one
-
-State:
-- One read buffer for the whole module, reused by every read and grown to the longest file; safe because each read is decoded synchronously before the next
 
 Facts:
-- The process list holds Pi processes and their ancestors only, not every running process
-- Reads are synchronous to save CPU and yield to the event loop after every 100 processes, because session events stream on the same loop
-- It is a heuristic: a terminal Pi whose command line names no session counts only once the file was written from outside after that Pi started
-- A Pi whose command line names a session holds that session only, even one in the same folder
-- A Pi in RPC mode that names no session holds only the one created within 30 seconds of its start
+- It is a heuristic: a terminal Pi whose command line names no session counts only for sessions of its working folder, and only once the file was written from outside after that Pi started
+- A Pi whose command line names a session holds only the sessions that name fits, no others in the same folder; a partial id fits every session whose id starts with it
+- A Pi in RPC mode that names no session holds only sessions of its working folder created up to 30 seconds after its start, and none when run with `--no-session`
 - Start times are derived from the uptime, so a changed wall clock shifts them; one second of tolerance is allowed
 - Processes that vanish or cannot be read are skipped, so another user's Pi is not seen
+- The check runs before every session write on the loop that streams every session's events: of most processes only `cmdline` is read, the reads are synchronous to cost less CPU, and they yield between batches
 
 ## Directory
 
@@ -42,37 +36,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PROCESS_DIRECTORY`](#interface-PROCESS_DIRECTORY) | constant | ×1 | ×1 | Where Linux shows the running processes. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:53` |
-| [`SessionFacts`](#interface-SessionFacts) | type | ×1 | ×1 | What the decision needs to know of a session and its file. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:36-47` |
-| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | The running Pi processes from `/proc` (`processDirectory`), then those of their ancestors that run no Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:147-169` |
-| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 | The Pi process outside the service that holds `session`, `null` when none does. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:82-96` |
-| [`ProcessEntry`](#interface-ProcessEntry) | type | ×0 | ×0 | A running process as the decision needs it; `cwd` is read only for Pi processes, `null` otherwise. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:26-33` |
-| [`ServiceIdentity`](#interface-ServiceIdentity) | type | ×0 | ×0 | Who is asking: the service's own process and the command it runs Pi with. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:50` |
-| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:74-79` |
+| [`PROCESS_DIRECTORY`](#interface-PROCESS_DIRECTORY) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:34` |
+| [`SessionFacts`](#interface-SessionFacts) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:22-30` |
+| [`listProcesses`](#interface-listProcesses) | function | ×1 | ×1 | The running Pi processes and their ancestors. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:124-146` |
+| [`outsideWriterOf`](#interface-outsideWriterOf) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-74` |
+| [`ProcessEntry`](#interface-ProcessEntry) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:13-20` |
+| [`ServiceIdentity`](#interface-ServiceIdentity) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` |
+| [`piArgumentsOf`](#interface-piArgumentsOf) | function | ×0 | ×0 | Pi's own arguments, `null` when `argv` runs no Pi. | `packages/harness-bridge/src/pi/service/outsideWriters.ts:53-58` |
 
 <a id="interface-PROCESS_DIRECTORY"></a>
 
-**`PROCESS_DIRECTORY`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:53` · constant · ×1 files · ×1 uses
+**`PROCESS_DIRECTORY`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:34` · constant · ×1 files · ×1 uses
 
 ```ts
 export const PROCESS_DIRECTORY
 ```
 
-Where Linux shows the running processes.
-
 <a id="interface-SessionFacts"></a>
 
-**`SessionFacts`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:36-47` · type · ×1 files · ×1 uses
+**`SessionFacts`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:22-30` · type · ×1 files · ×1 uses
 
 ```ts
 export type SessionFacts
 ```
 
-What the decision needs to know of a session and its file.
-
 <a id="interface-listProcesses"></a>
 
-**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:147-169` · function · ×1 files · ×1 uses
+**`listProcesses`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:124-146` · function · ×1 files · ×1 uses
 
 ```ts
 export async function listProcesses(
@@ -81,11 +71,11 @@ export async function listProcesses(
 ): Promise<ProcessEntry[]>
 ```
 
-The running Pi processes from `/proc` (`processDirectory`), then those of their ancestors that run no Pi.
+The running Pi processes and their ancestors.
 
 <a id="interface-outsideWriterOf"></a>
 
-**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:82-96` · function · ×1 files · ×1 uses
+**`outsideWriterOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:60-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function outsideWriterOf(
@@ -95,34 +85,28 @@ export function outsideWriterOf(
 ): ProcessEntry | null
 ```
 
-The Pi process outside the service that holds `session`, `null` when none does.
-
 <a id="interface-ProcessEntry"></a>
 
-**`ProcessEntry`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:26-33` · type · ×0 files · ×0 uses
+**`ProcessEntry`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:13-20` · type · ×0 files · ×0 uses
 
 ```ts
 export type ProcessEntry
 ```
 
-A running process as the decision needs it; `cwd` is read only for Pi processes, `null` otherwise.
-
 <a id="interface-ServiceIdentity"></a>
 
-**`ServiceIdentity`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:50` · type · ×0 files · ×0 uses
+**`ServiceIdentity`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:32` · type · ×0 files · ×0 uses
 
 ```ts
 export type ServiceIdentity
 ```
 
-Who is asking: the service's own process and the command it runs Pi with.
-
 <a id="interface-piArgumentsOf"></a>
 
-**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:74-79` · function · ×0 files · ×0 uses
+**`piArgumentsOf`** · `packages/harness-bridge/src/pi/service/outsideWriters.ts:53-58` · function · ×0 files · ×0 uses
 
 ```ts
 export function piArgumentsOf(argv: readonly string[], piCommand: readonly string[]): string[] | null
 ```
 
-Pi's own arguments when `argv` runs Pi, `null` when it is no Pi process.
+Pi's own arguments, `null` when `argv` runs no Pi.

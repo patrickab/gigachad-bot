@@ -1,18 +1,17 @@
-// Pure helpers of the memory library over the user memory's topic tree and facts (shapes: lib/domain/memory.ts).
+// Pure helpers of the memory library over its topic tree and facts.
 import type { TopicFact, TopicNode } from "@/lib/domain/memory"
 
-/** Topics listed together: under the top-level topic `name`, or "" for those without subtopics. */
+/** `name` is the top-level topic, "" for the topics without subtopics. */
 export interface TopicSection {
   name: string
   topics: TopicNode[]
 }
 
-/** The topic and all below it, each before its subtopics. */
 function withSubtopics(node: TopicNode): TopicNode[] {
   return [node, ...node.children.flatMap(withSubtopics)]
 }
 
-/** The tree as sections: the single topics first, then every topic that has subtopics, with itself and all of them. */
+/** The single topics first, then a section per topic with subtopics, holding itself and all below it. */
 export function topicSections(nodes: readonly TopicNode[]): TopicSection[] {
   const single = nodes.filter((node) => node.children.length === 0)
   return [
@@ -21,7 +20,7 @@ export function topicSections(nodes: readonly TopicNode[]): TopicSection[] {
   ]
 }
 
-/** The tree with only the topics whose path or descriptor holds `query`, and those above them. */
+/** Keeps the topics whose path or descriptor holds `query`, and those above them. */
 export function matchingTopics(nodes: readonly TopicNode[], query: string): TopicNode[] {
   const wanted = query.trim().toLowerCase()
   if (!wanted) return [...nodes]
@@ -57,7 +56,6 @@ export function withTopic(nodes: readonly TopicNode[], path: string, descriptor:
   return isPlaced ? placed : [...nodes, created]
 }
 
-/** Facts newest change first; ties keep their order. */
-export function newestFirst(facts: readonly TopicFact[]): TopicFact[] {
+export function newestFirst<Fact extends Pick<TopicFact, "at">>(facts: readonly Fact[]): Fact[] {
   return [...facts].sort((a, b) => b.at.localeCompare(a.at))
 }

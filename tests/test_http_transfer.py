@@ -1,5 +1,3 @@
-"""TransferMiddleware: request bodies inflated, whole JSON bodies revalidated and compressed, streams untouched; socket window."""
-
 import asyncio
 import gzip
 import json
@@ -174,7 +172,7 @@ async def test_sockets_compress_against_the_full_window(monkeypatch: pytest.Monk
         await websocket.accept()
         await websocket.send_text(await websocket.receive_text())
 
-    # The protocol run-backend.sh gets: uvicorn's own choice.
+    # The protocol `run-backend.sh` gets: uvicorn's own choice
     server = uvicorn.Server(uvicorn.Config(socket_app, log_level="warning"))
     with socket.create_server(("127.0.0.1", 0)) as listener:
         serving = asyncio.create_task(server.serve(sockets=[listener]))

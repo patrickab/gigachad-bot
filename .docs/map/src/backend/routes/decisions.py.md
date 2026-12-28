@@ -36,21 +36,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AskList`](#interface-AskList) | class | ×0 | ×0 |  | `src/backend/routes/decisions.py:25-26` |
-| [`DecidedList`](#interface-DecidedList) | class | ×0 | ×0 |  | `src/backend/routes/decisions.py:29-30` |
-| [`answer_ask`](#interface-answer_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:63-65` |
-| [`create_ask`](#interface-create_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:47-48` |
-| [`decision_errors`](#interface-decision_errors) | function | ×0 | ×0 | The lib's refusals as HTTP: unknown id 404, settled already 409, an answer that does not fit 422. | `src/backend/routes/decisions.py:34-43` |
-| [`list_decided`](#interface-list_decided) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:74-75` |
-| [`list_open_asks`](#interface-list_open_asks) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:52-53` |
-| [`overrule_decision`](#interface-overrule_decision) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:79-81` |
-| [`read_ask`](#interface-read_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:57-59` |
-| [`record_decision`](#interface-record_decision) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:69-70` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/decisions.py:22` |
+| [`AskList`](#interface-AskList) | class | ×0 | ×0 |  | `src/backend/routes/decisions.py:17-18` |
+| [`DecidedList`](#interface-DecidedList) | class | ×0 | ×0 |  | `src/backend/routes/decisions.py:21-22` |
+| [`answer_ask`](#interface-answer_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:54-56` |
+| [`create_ask`](#interface-create_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:38-39` |
+| [`decision_errors`](#interface-decision_errors) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:26-34` |
+| [`list_decided`](#interface-list_decided) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:65-66` |
+| [`list_open_asks`](#interface-list_open_asks) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:43-44` |
+| [`overrule_decision`](#interface-overrule_decision) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:70-72` |
+| [`read_ask`](#interface-read_ask) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:48-50` |
+| [`record_decision`](#interface-record_decision) | function | ×0 | ×0 |  | `src/backend/routes/decisions.py:60-61` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/decisions.py:14` |
 
 <a id="interface-AskList"></a>
 
-**`AskList`** · `src/backend/routes/decisions.py:25-26` · class · ×0 files · ×0 uses
+**`AskList`** · `src/backend/routes/decisions.py:17-18` · class · ×0 files · ×0 uses
 
 ```python
 class AskList(BaseModel)
@@ -58,7 +58,7 @@ class AskList(BaseModel)
 
 <a id="interface-DecidedList"></a>
 
-**`DecidedList`** · `src/backend/routes/decisions.py:29-30` · class · ×0 files · ×0 uses
+**`DecidedList`** · `src/backend/routes/decisions.py:21-22` · class · ×0 files · ×0 uses
 
 ```python
 class DecidedList(BaseModel)
@@ -66,7 +66,7 @@ class DecidedList(BaseModel)
 
 <a id="interface-answer_ask"></a>
 
-**`answer_ask`** · `src/backend/routes/decisions.py:63-65` · function · ×0 files · ×0 uses
+**`answer_ask`** · `src/backend/routes/decisions.py:54-56` · function · ×0 files · ×0 uses
 
 ```python
 async def answer_ask(ask_id: str, answer: AnswerRequest) -> Ask
@@ -74,7 +74,7 @@ async def answer_ask(ask_id: str, answer: AnswerRequest) -> Ask
 
 <a id="interface-create_ask"></a>
 
-**`create_ask`** · `src/backend/routes/decisions.py:47-48` · function · ×0 files · ×0 uses
+**`create_ask`** · `src/backend/routes/decisions.py:38-39` · function · ×0 files · ×0 uses
 
 ```python
 def create_ask(request: NewAsk) -> Ask
@@ -82,17 +82,15 @@ def create_ask(request: NewAsk) -> Ask
 
 <a id="interface-decision_errors"></a>
 
-**`decision_errors`** · `src/backend/routes/decisions.py:34-43` · function · ×0 files · ×0 uses
+**`decision_errors`** · `src/backend/routes/decisions.py:26-34` · function · ×0 files · ×0 uses
 
 ```python
 def decision_errors() -> Iterator[None]
 ```
 
-The lib's refusals as HTTP: unknown id 404, settled already 409, an answer that does not fit 422.
-
 <a id="interface-list_decided"></a>
 
-**`list_decided`** · `src/backend/routes/decisions.py:74-75` · function · ×0 files · ×0 uses
+**`list_decided`** · `src/backend/routes/decisions.py:65-66` · function · ×0 files · ×0 uses
 
 ```python
 async def list_decided(origin: str | None = None) -> DecidedList
@@ -100,7 +98,7 @@ async def list_decided(origin: str | None = None) -> DecidedList
 
 <a id="interface-list_open_asks"></a>
 
-**`list_open_asks`** · `src/backend/routes/decisions.py:52-53` · function · ×0 files · ×0 uses
+**`list_open_asks`** · `src/backend/routes/decisions.py:43-44` · function · ×0 files · ×0 uses
 
 ```python
 def list_open_asks() -> AskList
@@ -108,7 +106,7 @@ def list_open_asks() -> AskList
 
 <a id="interface-overrule_decision"></a>
 
-**`overrule_decision`** · `src/backend/routes/decisions.py:79-81` · function · ×0 files · ×0 uses
+**`overrule_decision`** · `src/backend/routes/decisions.py:70-72` · function · ×0 files · ×0 uses
 
 ```python
 async def overrule_decision(request: OverruleRequest) -> DecidedEntry
@@ -116,7 +114,7 @@ async def overrule_decision(request: OverruleRequest) -> DecidedEntry
 
 <a id="interface-read_ask"></a>
 
-**`read_ask`** · `src/backend/routes/decisions.py:57-59` · function · ×0 files · ×0 uses
+**`read_ask`** · `src/backend/routes/decisions.py:48-50` · function · ×0 files · ×0 uses
 
 ```python
 def read_ask(ask_id: str) -> Ask
@@ -124,7 +122,7 @@ def read_ask(ask_id: str) -> Ask
 
 <a id="interface-record_decision"></a>
 
-**`record_decision`** · `src/backend/routes/decisions.py:69-70` · function · ×0 files · ×0 uses
+**`record_decision`** · `src/backend/routes/decisions.py:60-61` · function · ×0 files · ×0 uses
 
 ```python
 def record_decision(request: NewDecided) -> DecidedEntry
@@ -132,7 +130,7 @@ def record_decision(request: NewDecided) -> DecidedEntry
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/decisions.py:22` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/decisions.py:14` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -1,5 +1,5 @@
-//! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update.
-//! The webview cannot reach them: the plugin has no permissions, only these functions call it.
+//! What only Android's own side can do: restart the app, find and install an update.
+//! The webview cannot reach the plugin, as it has no permissions.
 
 use serde::de::DeserializeOwned;
 use serde_json::json;

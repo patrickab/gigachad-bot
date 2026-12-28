@@ -1,5 +1,4 @@
-// The phone's workbench document `/m/document?path=<listed path>` (contract mobile-ui): its rendered view and chat sheet.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's page of one workbench document, `/m/document?path=<listed path>`.
 "use client"
 
 import { Suspense } from "react"

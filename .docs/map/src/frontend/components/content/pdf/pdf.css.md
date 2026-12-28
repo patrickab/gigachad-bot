@@ -1,6 +1,6 @@
 # `src/frontend/components/content/pdf/pdf.css`
 
-The look of react-pdf's pages: theme tint, light paper, true colours on slides and links. Imported by the components…
+The look of PDF pages: paper and text take the theme's colors, images and presentation slides keep their own. Import it…
 
 ## Directory
 

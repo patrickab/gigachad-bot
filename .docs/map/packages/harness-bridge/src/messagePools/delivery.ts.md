@@ -17,13 +17,17 @@ Invariants:
 - A message leaves its inbox only once its recipient holds it
 - First reactions are called one after another in the order stored
 - A send-back inside a reaction is not awaited, else it would wait for itself
+- Every await can span `close`, so the pools check again before the next call or write
+- Failed attempts are not remembered in memory: a repeating look finds them in the store
 
 State:
 - Attempts under way and first reaction calls in memory; everything to repeat is found again in the store
 
 Facts:
-- `post` looks a given id up before appending, since appending an answer to a closed question is refused
-- Failures are retried by a timer, at most every 60 s by default
+- Failures are retried by a timer, every 30 s by default
+- `post` with a stored id changes nothing: the store answers the stored message, also for an answer whose question is closed
+- A first reaction call that hangs holds back every later message of all pools
+- A failed reaction is repeated beside the first calls, so it holds back no new message
 
 ## Directory
 
@@ -44,27 +48,26 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:36-285` |
-| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:16-34` |
+| [`createDelivery`](#interface-createDelivery) | function | ×1 | ×1 |  | `packages/harness-bridge/src/messagePools/delivery.ts:25-263` |
+| [`Delivery`](#interface-Delivery) | interface | ×0 | ×0 |  | `packages/harness-bridge/src/messagePools/delivery.ts:10-23` |
 
 <a id="interface-createDelivery"></a>
 
-**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:36-285` · function · ×1 files · ×1 uses
+**`createDelivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:25-263` · function · ×1 files · ×1 uses
 
 ```ts
 export function createDelivery(options: {
   owner: PoolOwner;
-  engine: Engine;
+  engine: Pick<Engine, "injectContext">;
   store: MessageStore;
   agentText(message: PoolMessage): Promise<{ text: string; summary: string }>;
-  /** Longest time until a failed attempt or reaction is repeated; default at most 60 s. */
   retryIntervalMs?: number;
 }): Delivery
 ```
 
 <a id="interface-Delivery"></a>
 
-**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:16-34` · interface · ×0 files · ×0 uses
+**`Delivery`** · `packages/harness-bridge/src/messagePools/delivery.ts:10-23` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface Delivery extends SessionDelivery

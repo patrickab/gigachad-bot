@@ -120,13 +120,13 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`CallOptions`](actions/action-loading.ts.md#interface-CallOptions) | re-export | ×1 | ×0 | from packages/agent-factory/src/actions/action-loading.ts | `packages/agent-factory/src/actions/namespaces.ts:10` |
 | [`FACTORY_TOOL_NAME`](actions/factory-call.ts.md#interface-FACTORY_TOOL_NAME) | constant | ×1 | ×1 |  | `packages/agent-factory/src/actions/factory-call.ts:30` |
 | [`KeyedWake`](actions/thread-supervisors.ts.md#interface-KeyedWake) | type | ×1 | ×1 | `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session. | `packages/agent-factory/src/actions/thread-supervisors.ts:59` |
-| [`MAP_TOOL_SPECS`](actions/map-tools.ts.md#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/actions/map-tools.ts:320-341` |
-| [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:84` |
-| [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:63` |
-| [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:54` |
+| [`MAP_TOOL_SPECS`](actions/map-tools.ts.md#interface-MAP_TOOL_SPECS) | constant | ×1 | ×2 | The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too. | `packages/agent-factory/src/actions/map-tools.ts:323-344` |
+| [`MapTool`](actions/map-tools.ts.md#interface-MapTool) | type | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:85` |
+| [`MapToolContext`](actions/map-tools.ts.md#interface-MapToolContext) | type | ×1 | ×2 | `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded. | `packages/agent-factory/src/actions/map-tools.ts:64` |
+| [`MapToolName`](actions/map-tools.ts.md#interface-MapToolName) | type | ×1 | ×3 |  | `packages/agent-factory/src/actions/map-tools.ts:55` |
 | [`MessageReactions`](actions/thread-supervisors.ts.md#interface-MessageReactions) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:77-81` |
 | [`Notifier`](actions/notifier.ts.md#interface-Notifier) | interface | ×1 | ×1 |  | `packages/agent-factory/src/actions/notifier.ts:76-84` |
-| [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:344` |
+| [`SUPERVISOR_MAP_READ`](actions/map-tools.ts.md#interface-SUPERVISOR_MAP_READ) | constant | ×1 | ×1 | A supervisor session's read-only `map_read`: no plan, so nothing is logged. | `packages/agent-factory/src/actions/map-tools.ts:347` |
 | [`actionView`](actions/factory-tool.ts.md#interface-actionView) | function | ×1 | ×1 | The card of `name`'s result from its view, and the agent's text of it; with a cause (`decisions.ts`) the card is a… | `packages/agent-factory/src/actions/factory-tool.ts:149-164` |
 | [`announceFactoryCallEnd`](actions/factory-call.ts.md#interface-announceFactoryCallEnd) | function | ×1 | ×1 | Tells the listeners that a factory tool call of the session `origin` ended. | `packages/agent-factory/src/actions/factory-call.ts:49-51` |
 | [`callAction`](actions/action-loading.ts.md#interface-callAction) | function | ×1 | ×2 | Runs the action `name` with `params` (`CallOptions`). Resolves with plain JSON, rejects with a `FactoryError`. | `packages/agent-factory/src/actions/action-loading.ts:93-105` |
@@ -136,12 +136,12 @@ A call names an action and passes JSON to the dispatcher in `action-loading.ts`,
 | [`createScoutTracker`](actions/spawn-subagent-tool.ts.md#interface-createScoutTracker) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/spawn-subagent-tool.ts:102-168` |
 | [`factoryView`](actions/factory-call.ts.md#interface-factoryView) | function | ×1 | ×1 | The card and the agent's text of `action`'s `result`, rendered by the own CLI (`--view`); throws as… | `packages/agent-factory/src/actions/factory-call.ts:69-73` |
 | [`isToolOfRole`](actions/agent-tools.ts.md#interface-isToolOfRole) | function | ×1 | ×1 | Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an… | `packages/agent-factory/src/actions/agent-tools.ts:636-642` |
-| [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:65-67` |
+| [`mapLocation`](actions/map-tools.ts.md#interface-mapLocation) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/map-tools.ts:66-68` |
 | [`startEngineSessionDelivery`](actions/thread-supervisors.ts.md#interface-startEngineSessionDelivery) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:257-297` |
 | [`startMessageReactions`](actions/thread-supervisors.ts.md#interface-startMessageReactions) | function | ×1 | ×1 | `stop` waits for a running look. | `packages/agent-factory/src/actions/thread-supervisors.ts:199-255` |
 | [`startThreadSupervisors`](actions/thread-supervisors.ts.md#interface-startThreadSupervisors) | function | ×1 | ×1 |  | `packages/agent-factory/src/actions/thread-supervisors.ts:185-193` |
 | [`supervisorBrainstormTool`](actions/brainstorm-session.ts.md#interface-supervisorBrainstormTool) | function | ×1 | ×1 | The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval. | `packages/agent-factory/src/actions/brainstorm-session.ts:98-101` |
-| [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:75-78` |
+| [`taskMapContext`](actions/map-tools.ts.md#interface-taskMapContext) | function | ×1 | ×1 | The map context of a task's coder, whose pi session `session` works in the worktree `cwd`. | `packages/agent-factory/src/actions/map-tools.ts:76-79` |
 | [`toolRole`](actions/factory-call.ts.md#interface-toolRole) | function | ×1 | ×2 | The caller's role: the one the agent values assign, else coder in a session holding a task, else the supervisor. | `packages/agent-factory/src/actions/factory-call.ts:99-103` |
 | [`wakeOrigin`](actions/thread-supervisors.ts.md#interface-wakeOrigin) | constant | ×1 | ×1 | What the tool server's process adds to a wake it gives the engine itself. | `packages/agent-factory/src/actions/thread-supervisors.ts:84` |
 
@@ -299,7 +299,7 @@ export type KeyedWake
 
 `key`: given for a pool message only. A repeated wake with the key of an earlier one adds nothing to the session.
 
-**`MAP_TOOL_SPECS`** · `packages/agent-factory/src/actions/map-tools.ts:320-341` · constant · ×1 files · ×2 uses
+**`MAP_TOOL_SPECS`** · `packages/agent-factory/src/actions/map-tools.ts:323-344` · constant · ×1 files · ×2 uses
 
 ```ts
 export const MAP_TOOL_SPECS
@@ -307,13 +307,13 @@ export const MAP_TOOL_SPECS
 
 The map tools on a full context, Pi-free: the agent tool table (`agent-tools.ts`) serves them too.
 
-**`MapTool`** · `packages/agent-factory/src/actions/map-tools.ts:84` · type · ×1 files · ×1 uses
+**`MapTool`** · `packages/agent-factory/src/actions/map-tools.ts:85` · type · ×1 files · ×1 uses
 
 ```ts
 export type MapTool<Params, Context>
 ```
 
-**`MapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:63` · type · ×1 files · ×2 uses
+**`MapToolContext`** · `packages/agent-factory/src/actions/map-tools.ts:64` · type · ×1 files · ×2 uses
 
 ```ts
 export type MapToolContext
@@ -321,7 +321,7 @@ export type MapToolContext
 
 `writes`: the only directories `map_write` may write (a scout's); `scoutDir`: where its writes are recorded.
 
-**`MapToolName`** · `packages/agent-factory/src/actions/map-tools.ts:54` · type · ×1 files · ×3 uses
+**`MapToolName`** · `packages/agent-factory/src/actions/map-tools.ts:55` · type · ×1 files · ×3 uses
 
 ```ts
 export type MapToolName
@@ -339,7 +339,7 @@ export interface MessageReactions
 export interface Notifier
 ```
 
-**`SUPERVISOR_MAP_READ`** · `packages/agent-factory/src/actions/map-tools.ts:344` · constant · ×1 files · ×1 uses
+**`SUPERVISOR_MAP_READ`** · `packages/agent-factory/src/actions/map-tools.ts:347` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SUPERVISOR_MAP_READ: MapTool<ReadParams, MapLocation>
@@ -420,7 +420,7 @@ export function isToolOfRole(role: string, tool: string): boolean
 Whether `role`'s tool list (its factory tools and other tools) names `tool`, or a thread of it may hold `tool` from an
 older release; an unknown role names none.
 
-**`mapLocation`** · `packages/agent-factory/src/actions/map-tools.ts:65-67` · function · ×1 files · ×1 uses
+**`mapLocation`** · `packages/agent-factory/src/actions/map-tools.ts:66-68` · function · ×1 files · ×1 uses
 
 ```ts
 export async function mapLocation(cwd: string, commit: string): Promise<MapLocation>
@@ -454,7 +454,7 @@ export function supervisorBrainstormTool({ repo }: Brainstorm, origin: string): 
 
 The supervisor's brainstorm tool of `brainstorm` for session `origin`, with its plan approval.
 
-**`taskMapContext`** · `packages/agent-factory/src/actions/map-tools.ts:75-78` · function · ×1 files · ×1 uses
+**`taskMapContext`** · `packages/agent-factory/src/actions/map-tools.ts:76-79` · function · ×1 files · ×1 uses
 
 ```ts
 export async function taskMapContext({ id, role = "coder", plan }: TaskRecord, cwd: string, session: string): Promise<MapToolContext>

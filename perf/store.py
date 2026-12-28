@@ -1,10 +1,6 @@
-"""Read performance records: the one way reports, compaction, benchmarks and own analyses get at them.
+"""Read performance records and daily summaries as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`.
 
-- Consumes the files that `perf/recorder.py` (raw lines) and `perf/compact.py` (Parquet per day) write below `data_dir()`
-- Provides them as polars frames with the columns of `RECORD_SCHEMA` and `SUMMARY_SCHEMA`, whatever a file lacks
-- Never imported by a serving process: polars would cost it memory and start time
-- Raw files are read before the compacted days are listed: compaction writes a day's Parquet and then deletes its raw
-  files, so in this order a record is found in at least one place, and `source` keeps it from counting twice
+Never imported by a serving process: polars would cost it memory and start time.
 """
 
 from collections.abc import Iterator
@@ -46,17 +42,14 @@ SUMMARY_SCHEMA = pl.Schema(
 
 
 def raw_day_dir(day: date) -> Path:
-    """Return the folder of the raw files written on a UTC day."""
     return data_dir() / "raw" / day.isoformat()
 
 
 def day_records_path(day: date) -> Path:
-    """Return the Parquet file of a compacted day."""
     return data_dir() / "days" / f"date={day.isoformat()}" / "records.parquet"
 
 
 def day_summary_path(day: date) -> Path:
-    """Return the Parquet file of a day's stored summary."""
     return data_dir() / "summary" / f"date={day.isoformat()}" / "summary.parquet"
 
 
@@ -66,8 +59,9 @@ def raw_days() -> list[date]:
 
 
 def scan_records(start: date, end: date) -> pl.LazyFrame:
-    """Read the records written from `start` to `end`, both included, from compacted days and raw lines."""
+    """Read the records written from `start` to `end`, both included."""
     days = list(_days_between(start, end))
+    # Raw lines are read first: compaction writes a day's Parquet before it deletes the raw files, so no record is missed.
     raw_records = pl.concat([_empty_frame(RECORD_SCHEMA), *(scan_raw_day(day) for day in days)])
     compacted_records = _scan_parquet_days([day_records_path(day) for day in days], RECORD_SCHEMA)
     compacted_records = compacted_records.with_columns(pl.col("count").fill_null(1))
@@ -87,10 +81,13 @@ def count_broken_lines(start: date, end: date) -> int:
 
 
 def scan_summary(start: date, end: date) -> pl.LazyFrame:
-    """Read the stored summaries from `start` to `end`, both included, and summarize the days without one."""
+    """Read the daily summaries from `start` to `end`, both included, also of days whose records are gone."""
     days = list(_days_between(start, end))
     summarized_days = [day for day in days if day_summary_path(day).exists()]
     stored_summaries = _scan_parquet_days([day_summary_path(day) for day in summarized_days], SUMMARY_SCHEMA)
+    # Older stored summaries hold a total of 0 also where no record had a time.
+    total_ms = pl.when(pl.col("p50").is_not_null()).then("total_ms")
+    stored_summaries = stored_summaries.with_columns(total_ms=total_ms)
     fresh_summaries = [summarize(scan_records(day, day)) for day in days if day not in summarized_days]
     return pl.concat([stored_summaries, *fresh_summaries])
 
@@ -101,10 +98,15 @@ def summarize(records: pl.LazyFrame) -> pl.LazyFrame:
     summary = records.group_by(SUMMARY_KEYS).agg(
         pl.col("count").sum(),
         *percentiles,
-        pl.col("bytes").sum(),
-        pl.col("ms").sum().alias("total_ms"),
+        sum_or_null("bytes"),
+        sum_or_null("ms").alias("total_ms"),
     )
     return summary.sort(SUMMARY_KEYS)
+
+
+def sum_or_null(column: str) -> pl.Expr:
+    """Sum a column; null, not 0, when no record has a value."""
+    return pl.when(pl.col(column).count() > 0).then(pl.col(column).sum())
 
 
 def _days_between(start: date, end: date) -> Iterator[date]:
@@ -116,7 +118,7 @@ def _empty_frame(schema: pl.Schema) -> pl.LazyFrame:
 
 
 def _scan_parquet_days(paths: list[Path], schema: pl.Schema) -> pl.LazyFrame:
-    """Read the existing files among `paths`; a column an older file lacks is null, one the schema lacks is dropped."""
+    """Read the files that exist among `paths`; a column an older file lacks is null, one the schema lacks is dropped."""
     existing_paths = [path for path in paths if path.exists()]
     if not existing_paths:
         return _empty_frame(schema)
@@ -131,7 +133,7 @@ def _scan_parquet_days(paths: list[Path], schema: pl.Schema) -> pl.LazyFrame:
 
 
 def _parse_raw_day(day: date) -> pl.LazyFrame:
-    """Parse each raw line of a day; what a line does not hold in readable form is null."""
+    """What a raw line does not hold in readable form is null."""
     lines = [
         pl.LazyFrame({"line": _read_lines(path)}, schema={"line": pl.String}).with_columns(source=pl.lit(path.name))
         for path in sorted(raw_day_dir(day).glob("*.jsonl"))
@@ -142,7 +144,7 @@ def _parse_raw_day(day: date) -> pl.LazyFrame:
 
 
 def _read_lines(path: Path) -> list[str]:
-    """Return the file's lines that are not empty; none when compaction has just removed the file."""
+    """Return the lines that are not empty; none when compaction has just removed the file."""
     try:
         # A line cut inside a character must not make the whole file unreadable.
         text = path.read_text(encoding="utf-8", errors="replace")

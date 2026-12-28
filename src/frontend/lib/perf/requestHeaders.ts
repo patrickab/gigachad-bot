@@ -1,6 +1,6 @@
-// The two headers that mark every request of the data layer for the performance records (contract browser-records).
-// - Both or none, whatever the page does: another set of headers would cost a cross-origin page a new preflight
-// - Never loads the data layer: `lib/clientSetup.ts` hands `requestHeaders` to it before it is set up
+// The two headers that mark every request of the data layer for the performance records.
+// Never import the data layer here: it calls this file, which runs before that is set up.
+import { isPreview } from "@/lib/paths"
 import { tracingInteraction } from "./interactions"
 import { isPressRecent } from "./presses"
 import { isRecording } from "./recording"
@@ -11,15 +11,15 @@ export type Cause = "user" | "background"
 
 export const isAgentBrowser = () => navigator.webdriver || navigator.userAgent.includes("HeadlessChrome")
 
-/** A preview (the only app served under a base path) or a browser an agent drives. */
-export const isUnwatched = () => Boolean(process.env.NEXT_PUBLIC_BASE_PATH) || isAgentBrowser()
+/** A preview or a browser an agent drives. */
+export const isUnwatched = () => isPreview() || isAgentBrowser()
 
-/** Whether what the page does now counts as caused by the user: a rule of time, no proof. */
+/** Whether what the page does now counts as caused by the user: an interaction runs or a press was just now. */
 export function currentCause(): Cause {
   return tracingInteraction() || isPressRecent() ? "user" : "background"
 }
 
-/** The headers of a request that starts now, with the trace of the newest running interaction or a fresh one. */
+/** The headers of a request that starts now, with the trace of the newest running interaction or a fresh one; none while recording is off. */
 export function requestHeaders(): Record<string, string> {
   if (!isRecording()) return {}
   const calledAt = performance.now()
@@ -32,5 +32,6 @@ export function requestHeaders(): Record<string, string> {
     interaction.recordingMs += performance.now() - calledAt
   }
   noteRequest(trace)
+  // Always both: another set of headers would cost a cross-origin page a new preflight
   return { "X-Trace-Id": trace, "X-Page": page }
 }

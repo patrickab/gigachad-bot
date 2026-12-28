@@ -10,8 +10,8 @@
 
 | Name                                                        | Description |
 | ----------------------------------------------------------- | --- |
-| [`ScheduledTasks.tsx`](schedules/ScheduledTasks.tsx.md)     | The user's scheduled tasks, also those agents made: the overview with a line per task (`ScheduledTasks`), and one task… |
-| [`TaskForm.tsx`](schedules/TaskForm.tsx.md)                 | One scheduled task as a page to edit: when it runs, where, and what the agent is told. Save shows once something… |
+| [`ScheduledTasks.tsx`](schedules/ScheduledTasks.tsx.md)     | The user's scheduled tasks, also those agents made: an overview with a line per task, and one task as a page to edit… |
+| [`TaskForm.tsx`](schedules/TaskForm.tsx.md)                 | One scheduled task as a page to edit: when it runs, where, and what the agent is told. Unsaved edits outlive the page;… |
 | [`snapScheduleView.tsx`](schedules/snapScheduleView.tsx.md) | The scheduled tasks as an overview in the left sidebar, and each task as content beside the tab. |
 
 ## Imports from

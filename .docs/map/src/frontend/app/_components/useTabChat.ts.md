@@ -82,14 +82,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 | Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches. | `src/frontend/app/_components/useTabChat.ts:36-205` |
+| [`useTabChat`](#interface-useTabChat) | function | ×1 | ×1 |  | `src/frontend/app/_components/useTabChat.ts:31-200` |
 
 <a id="interface-useTabChat"></a>
 
-**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:36-205` · function · ×1 files · ×1 uses
+**`useTabChat`** · `src/frontend/app/_components/useTabChat.ts:31-200` · function · ×1 files · ×1 uses
 
 ```ts
 export function useTabChat({ onOpenChat, onOpenItem }: { onOpenChat: (historyFile: string) => void; onOpenItem: (item: WorkspaceItem) => void })
 ```
-
-Run one tab's chat (history, turns, attachments, shortcuts); called in every mode so the chat survives mode switches.

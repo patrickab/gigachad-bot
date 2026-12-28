@@ -26,20 +26,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createModelOf`](#interface-createModelOf) | function | ×1 | ×1 |  | `genai-host/src/engine/modelAliases.ts:29-43` |
-| [`modelOfAlias`](#interface-modelOfAlias) | function | ×0 | ×0 | The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name. | `genai-host/src/engine/modelAliases.ts:46-53` |
+| [`createModelOf`](#interface-createModelOf) | function | ×1 | ×1 | A lookup that fails or takes too long answers undefined. | `genai-host/src/engine/modelAliases.ts:22-36` |
+| [`modelOfAlias`](#interface-modelOfAlias) | function | ×0 | ×0 | The model of `modelIds` that `alias` names: of a family its newest, else the one of exactly that name. | `genai-host/src/engine/modelAliases.ts:39-46` |
 
 <a id="interface-createModelOf"></a>
 
-**`createModelOf`** · `genai-host/src/engine/modelAliases.ts:29-43` · function · ×1 files · ×1 uses
+**`createModelOf`** · `genai-host/src/engine/modelAliases.ts:22-36` · function · ×1 files · ×1 uses
 
 ```ts
 export function createModelOf(engine: () => Promise<Engine>): (alias: string) => Promise<ModelId | undefined>
 ```
 
+A lookup that fails or takes too long answers undefined.
+
 <a id="interface-modelOfAlias"></a>
 
-**`modelOfAlias`** · `genai-host/src/engine/modelAliases.ts:46-53` · function · ×0 files · ×0 uses
+**`modelOfAlias`** · `genai-host/src/engine/modelAliases.ts:39-46` · function · ×0 files · ×0 uses
 
 ```ts
 export function modelOfAlias(modelIds: readonly ModelId[], alias: string): ModelId | undefined

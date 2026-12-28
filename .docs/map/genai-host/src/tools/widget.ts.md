@@ -39,12 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`widgetTools`](#interface-widgetTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:33-101` |
-| [`Widget`](#interface-Widget) | type | ×0 | ×0 | One version of a page; `widget` is its id in the thread. | `genai-host/src/tools/widget.ts:22` |
+| [`widgetTools`](#interface-widgetTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/widget.ts:27-94` |
+| [`Widget`](#interface-Widget) | type | ×0 | ×0 | `widget` is the page's id in the thread. | `genai-host/src/tools/widget.ts:17` |
 
 <a id="interface-widgetTools"></a>
 
-**`widgetTools`** · `genai-host/src/tools/widget.ts:33-101` · constant · ×1 files · ×1 uses
+**`widgetTools`** · `genai-host/src/tools/widget.ts:27-94` · constant · ×1 files · ×1 uses
 
 ```ts
 export const widgetTools: ToolFactory
@@ -52,10 +52,10 @@ export const widgetTools: ToolFactory
 
 <a id="interface-Widget"></a>
 
-**`Widget`** · `genai-host/src/tools/widget.ts:22` · type · ×0 files · ×0 uses
+**`Widget`** · `genai-host/src/tools/widget.ts:17` · type · ×0 files · ×0 uses
 
 ```ts
 export type Widget
 ```
 
-One version of a page; `widget` is its id in the thread.
+`widget` is the page's id in the thread.

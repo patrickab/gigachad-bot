@@ -33,12 +33,12 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SandboxStore`](#interface-SandboxStore) | class | ×2 | ×3 |  | `src/lib/content/sandbox_store.py:59-102` |
-| [`manifest_asset_shas`](#interface-manifest_asset_shas) | function | ×0 | ×0 | Return Gigachad-owned asset hashes referenced by a native manifest. | `src/lib/content/sandbox_store.py:41-50` |
+| [`SandboxStore`](#interface-SandboxStore) | class | ×2 | ×3 |  | `src/lib/content/sandbox_store.py:59-105` |
+| [`manifest_asset_shas`](#interface-manifest_asset_shas) | function | ×0 | ×0 | The hashes of all assets *manifest* names. Raises `ValueError` when one is not stored by this app. | `src/lib/content/sandbox_store.py:41-50` |
 
 <a id="interface-SandboxStore"></a>
 
-**`SandboxStore`** · `src/lib/content/sandbox_store.py:59-102` · class · ×2 files · ×3 uses
+**`SandboxStore`** · `src/lib/content/sandbox_store.py:59-105` · class · ×2 files · ×3 uses
 
 ```python
 class SandboxStore
@@ -52,4 +52,4 @@ class SandboxStore
 def manifest_asset_shas(manifest: SandboxManifest) -> set[str]
 ```
 
-Return Gigachad-owned asset hashes referenced by a native manifest.
+The hashes of all assets *manifest* names. Raises `ValueError` when one is not stored by this app.

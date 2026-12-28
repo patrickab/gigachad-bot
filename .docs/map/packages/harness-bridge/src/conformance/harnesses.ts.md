@@ -27,11 +27,11 @@ Provides:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`registerHarnessSuite`](#interface-registerHarnessSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/harnesses.ts:7-26` |
+| [`registerHarnessSuite`](#interface-registerHarnessSuite) | function | ×1 | ×1 |  | `packages/harness-bridge/src/conformance/harnesses.ts:6-25` |
 
 <a id="interface-registerHarnessSuite"></a>
 
-**`registerHarnessSuite`** · `packages/harness-bridge/src/conformance/harnesses.ts:7-26` · function · ×1 files · ×1 uses
+**`registerHarnessSuite`** · `packages/harness-bridge/src/conformance/harnesses.ts:6-25` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerHarnessSuite(subject: ConformanceSubject): void

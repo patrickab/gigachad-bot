@@ -1,7 +1,4 @@
 // The comments waiting to be sent, per recipient (a composer's draft key, a document's chat): they survive a reload.
-// - One recipient may hold comments on several documents; a surface shows those of its own document, the tray all of them
-// - `takeComments` hands them to a composer's message and puts them back when it fails. A bar's send, which may wait long
-//   for a chat to open, leaves them here until the agent has them (`removeSentComments`), so closing the page loses none
 "use client"
 
 import { useSyncExternalStore } from "react"
@@ -91,7 +88,6 @@ export function moveComments(from: string, to: string) {
 
 const DOCUMENT = "document:"
 
-/** Every recipient with waiting comments, those no surface has read since the page loaded included. */
 function recipients(): string[] {
   const stored = new Set(byRecipient.keys())
   try {
@@ -100,7 +96,7 @@ function recipients(): string[] {
       if (key?.startsWith(STORAGE_PREFIX)) stored.add(key.slice(STORAGE_PREFIX.length))
     }
   } catch {
-    // Unavailable: what this page holds is all there is
+    // Storage is unavailable: what this page holds is all there is
   }
   return [...stored]
 }

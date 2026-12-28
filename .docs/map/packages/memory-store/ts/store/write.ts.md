@@ -43,15 +43,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createMemoryStore`](#interface-createMemoryStore) | function | ×6 | ×5 | Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones. | `packages/memory-store/ts/store/write.ts:87-102` |
-| [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/store/write.ts:41-43` |
-| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op, in the order of `ops`; `ops` is unvalidated input. | `packages/memory-store/ts/store/write.ts:270-278` |
-| [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:32` |
-| [`MemoryOp`](#interface-MemoryOp) | type | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:34-39` |
+| [`createMemoryStore`](#interface-createMemoryStore) | function | ×6 | ×5 | Creates the memory store with its parents and declares `directories` besides those already declared; repeatable. The… | `packages/memory-store/ts/store/write.ts:82-97` |
+| [`MemoryOpResult`](#interface-MemoryOpResult) | type | ×2 | ×1 |  | `packages/memory-store/ts/store/write.ts:38-40` |
+| [`applyMemoryOps`](#interface-applyMemoryOps) | function | ×2 | ×1 | One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others. | `packages/memory-store/ts/store/write.ts:265-273` |
+| [`CreatedMemoryStore`](#interface-CreatedMemoryStore) | interface | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:29` |
+| [`MemoryOp`](#interface-MemoryOp) | type | ×1 | ×0 |  | `packages/memory-store/ts/store/write.ts:31-36` |
 
 <a id="interface-createMemoryStore"></a>
 
-**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:87-102` · function · ×6 files · ×5 uses
+**`createMemoryStore`** · `packages/memory-store/ts/store/write.ts:82-97` · function · ×6 files · ×5 uses
 
 ```ts
 export async function createMemoryStore(
@@ -61,13 +61,12 @@ export async function createMemoryStore(
 ): Promise<CreatedMemoryStore>
 ```
 
-Idempotent: creates the memory_store with its parents, declares `directories` in addition to the declared ones.
-
-- `brainstorm: true` marks the store in its marker; the mark is sticky, a later create without it keeps it
+Creates the memory store with its parents and declares `directories` besides those already declared; repeatable.
+The `brainstorm` mark stays once set.
 
 <a id="interface-MemoryOpResult"></a>
 
-**`MemoryOpResult`** · `packages/memory-store/ts/store/write.ts:41-43` · type · ×2 files · ×1 uses
+**`MemoryOpResult`** · `packages/memory-store/ts/store/write.ts:38-40` · type · ×2 files · ×1 uses
 
 ```ts
 export type MemoryOpResult
@@ -75,7 +74,7 @@ export type MemoryOpResult
 
 <a id="interface-applyMemoryOps"></a>
 
-**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:270-278` · function · ×2 files · ×1 uses
+**`applyMemoryOps`** · `packages/memory-store/ts/store/write.ts:265-273` · function · ×2 files · ×1 uses
 
 ```ts
 export async function applyMemoryOps(
@@ -85,11 +84,11 @@ export async function applyMemoryOps(
 ): Promise<MemoryOpResult[]>
 ```
 
-One result per op, in the order of `ops`; `ops` is unvalidated input.
+One result per op of the unvalidated `ops`, in their order; a failed op does not stop the others.
 
 <a id="interface-CreatedMemoryStore"></a>
 
-**`CreatedMemoryStore`** · `packages/memory-store/ts/store/write.ts:32` · interface · ×1 files · ×0 uses
+**`CreatedMemoryStore`** · `packages/memory-store/ts/store/write.ts:29` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface CreatedMemoryStore
@@ -97,7 +96,7 @@ export interface CreatedMemoryStore
 
 <a id="interface-MemoryOp"></a>
 
-**`MemoryOp`** · `packages/memory-store/ts/store/write.ts:34-39` · type · ×1 files · ×0 uses
+**`MemoryOp`** · `packages/memory-store/ts/store/write.ts:31-36` · type · ×1 files · ×0 uses
 
 ```ts
 export type MemoryOp

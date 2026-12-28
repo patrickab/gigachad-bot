@@ -1,5 +1,4 @@
-// A plot the thread's agent showed (tool `show_plot`): drawn in the transcript under its name.
-// - Its figure is read once when it is drawn: a part never changes, a better plot is a new part
+// A plot the thread's agent showed (tool `show_plot`), drawn in the transcript under its name.
 "use client"
 
 import { useCallback } from "react"

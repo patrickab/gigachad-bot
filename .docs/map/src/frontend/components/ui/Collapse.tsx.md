@@ -32,26 +32,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Collapse`](#interface-Collapse) | function | ×7 | ×14 | Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed. Content… | `src/frontend/components/ui/Collapse.tsx:18-38` |
-| [`COLLAPSE_TRANSITION`](#interface-COLLAPSE_TRANSITION) | constant | ×1 | ×1 | The app's one expand/collapse motion: 0.2s ease-out. | `src/frontend/components/ui/Collapse.tsx:7` |
+| [`Collapse`](#interface-Collapse) | function | ×7 | ×14 |  | `src/frontend/components/ui/Collapse.tsx:16-36` |
+| [`COLLAPSE_TRANSITION`](#interface-COLLAPSE_TRANSITION) | constant | ×1 | ×1 | The app's one motion for expanding and collapsing. | `src/frontend/components/ui/Collapse.tsx:9` |
 
 <a id="interface-Collapse"></a>
 
-**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:18-38` · function · ×7 files · ×14 uses
+**`Collapse`** · `src/frontend/components/ui/Collapse.tsx:16-36` · function · ×7 files · ×14 uses
 
 ```tsx
 export function Collapse({ open, children, ...props }: CollapseProps)
 ```
 
-Content that eases open and shut (height and opacity) while `open` flips, and renders nothing while closed.
-Content already open on mount appears at once. Plain show and hide under reduced motion. Other props go to the content's div.
-
 <a id="interface-COLLAPSE_TRANSITION"></a>
 
-**`COLLAPSE_TRANSITION`** · `src/frontend/components/ui/Collapse.tsx:7` · constant · ×1 files · ×1 uses
+**`COLLAPSE_TRANSITION`** · `src/frontend/components/ui/Collapse.tsx:9` · constant · ×1 files · ×1 uses
 
 ```tsx
 export const COLLAPSE_TRANSITION
 ```
 
-The app's one expand/collapse motion: 0.2s ease-out.
+The app's one motion for expanding and collapsing.

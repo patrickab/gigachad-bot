@@ -29,14 +29,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentButton`](#interface-PresentButton) | function | ×1 | ×1 | Opens the presenter window on a fresh channel, the presenter opens the audience window from there. Turns red when the… | `src/frontend/features/latex/present/PresentButton.tsx:9-20` |
+| [`PresentButton`](#interface-PresentButton) | function | ×1 | ×1 | Turns red when the browser blocks the popup. | `src/frontend/features/latex/present/PresentButton.tsx:10-21` |
 
 <a id="interface-PresentButton"></a>
 
-**`PresentButton`** · `src/frontend/features/latex/present/PresentButton.tsx:9-20` · function · ×1 files · ×1 uses
+**`PresentButton`** · `src/frontend/features/latex/present/PresentButton.tsx:10-21` · function · ×1 files · ×1 uses
 
 ```tsx
 export function PresentButton({ pdfUrl }: { pdfUrl: string | null })
 ```
 
-Opens the presenter window on a fresh channel, the presenter opens the audience window from there. Turns red when the browser blocks the popup.
+Turns red when the browser blocks the popup.

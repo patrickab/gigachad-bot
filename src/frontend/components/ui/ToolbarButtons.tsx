@@ -1,4 +1,4 @@
-// Generic icon toolbar parts: separator, tool button, undo and redo.
+// Parts of an icon toolbar: separator, tool button, undo and redo.
 "use client"
 
 import type { ButtonHTMLAttributes, ReactNode } from "react"
@@ -9,7 +9,7 @@ export const SEPARATOR = <div className="w-px h-4 bg-divider/50 mx-0.5" />
 
 export const toolButton = (active: boolean) => cn("rounded-full p-1.5 transition-colors", active ? "text-ink bg-hover" : "text-ink-subtle hover:text-ink hover:bg-hover")
 
-/** Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. */
+/** Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. */
 export function ToolButton({ icon: Icon, label, active = false, toggle = false, ...props }: {
   icon: LucideIcon
   label: string
@@ -23,7 +23,6 @@ export function ToolButton({ icon: Icon, label, active = false, toggle = false, 
   )
 }
 
-/** Undo and Redo, with `separator` between them. */
 export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
   onUndo: () => void
   onRedo: () => void

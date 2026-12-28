@@ -15,7 +15,6 @@ Provides:
 - A stand-in text for two valid TypeScript forms the grammar cannot read: `typeof import()` as first type argument and `export type * from`
 
 Invariants:
-- VERSION must be bumped with any change to the queries or functions that alters what is extracted, else the parse cache keeps serving old results; a change to import resolution needs no bump, since it is not cached
 - A query naming a TypeScript-only node must stay out of the JavaScript dialect
 - A stand-in text is exactly as long as the original, else positions shift and parsing throws
 
@@ -46,14 +45,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`javascriptUnit`](#interface-javascriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:270` |
-| [`jsxUnit`](#interface-jsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:271` |
-| [`tsxUnit`](#interface-tsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:269` |
-| [`typescriptUnit`](#interface-typescriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:268` |
+| [`javascriptUnit`](#interface-javascriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:269` |
+| [`jsxUnit`](#interface-jsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:270` |
+| [`tsxUnit`](#interface-tsxUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:268` |
+| [`typescriptUnit`](#interface-typescriptUnit) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:267` |
 
 <a id="interface-javascriptUnit"></a>
 
-**`javascriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:270` · constant · ×1 files · ×1 uses
+**`javascriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:269` · constant · ×1 files · ×1 uses
 
 ```ts
 export const javascriptUnit
@@ -61,7 +60,7 @@ export const javascriptUnit
 
 <a id="interface-jsxUnit"></a>
 
-**`jsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:271` · constant · ×1 files · ×1 uses
+**`jsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:270` · constant · ×1 files · ×1 uses
 
 ```ts
 export const jsxUnit
@@ -69,7 +68,7 @@ export const jsxUnit
 
 <a id="interface-tsxUnit"></a>
 
-**`tsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:269` · constant · ×1 files · ×1 uses
+**`tsxUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:268` · constant · ×1 files · ×1 uses
 
 ```ts
 export const tsxUnit
@@ -77,7 +76,7 @@ export const tsxUnit
 
 <a id="interface-typescriptUnit"></a>
 
-**`typescriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:268` · constant · ×1 files · ×1 uses
+**`typescriptUnit`** · `packages/memory-store/ts/repo_map/analysis/languages/typescript.ts:267` · constant · ×1 files · ×1 uses
 
 ```ts
 export const typescriptUnit

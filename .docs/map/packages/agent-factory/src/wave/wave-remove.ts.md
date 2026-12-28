@@ -62,7 +62,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`removeWaveWithTasks`](#interface-removeWaveWithTasks) | function | ×1 | ×1 |  | `packages/agent-factory/src/wave/wave-remove.ts:46-87` |
-| [`withUnstartedWaves`](#interface-withUnstartedWaves) | function | ×1 | ×1 | Runs `act` while none of the waves `ids` can start: their runners are stopped and their locks held. | `packages/agent-factory/src/wave/wave-remove.ts:109-126` |
+| [`withUnstartedWaves`](#interface-withUnstartedWaves) | function | ×1 | ×1 | Runs `act` while none of the waves `ids` can start: their runners are stopped and their locks held. | `packages/agent-factory/src/wave/wave-remove.ts:111-128` |
 
 <a id="interface-removeWaveWithTasks"></a>
 
@@ -74,7 +74,7 @@ export async function removeWaveWithTasks(waveId: string, force: boolean): Promi
 
 <a id="interface-withUnstartedWaves"></a>
 
-**`withUnstartedWaves`** · `packages/agent-factory/src/wave/wave-remove.ts:109-126` · function · ×1 files · ×1 uses
+**`withUnstartedWaves`** · `packages/agent-factory/src/wave/wave-remove.ts:111-128` · function · ×1 files · ×1 uses
 
 ```ts
 export async function withUnstartedWaves<Answer>(ids: readonly string[], env: RunnerEnv | undefined, act: (removeAll: () => Promise<void>) => Promise<Answer>): Promise<Answer>

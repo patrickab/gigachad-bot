@@ -1,13 +1,4 @@
-"""Draw a Plotly figure from a Python script an agent or a chat's model wrote, in the disposable sandbox.
-
-- Consumes a `SandboxRunner` (`lib.assistant.agent_sandbox_adapter`); no workspace, no secrets, no model call
-- Provides the figure as JSON, or `PlotFailed` with the text its author repairs the script from
-- The script runs inside `_WRAPPER`, which takes the figure it left in `fig` and words the error: only there is the whole
-  exception known, the sandbox passes on just the end of a long one
-- A trace that every frame of an animation repeats unchanged is sent once. Its numbers are never rounded to save space: Plotly
-  computes with them (bins, contour levels, colour steps), so a value on a boundary would silently be drawn as another
-- It leaves compressed: the sandbox ends a script that prints more than 4 MB, which a figure may exceed
-"""
+"""Draws a Plotly figure from a Python script a model wrote, in the disposable sandbox."""
 
 from __future__ import annotations
 
@@ -21,17 +12,17 @@ from lib.assistant.agent_sandbox_adapter import SandboxRunner, SandboxScriptErro
 _PROFILE = "gigachad"
 _MAX_ERROR_CHARS = 2000
 _TIMEOUT_SECONDS = 60.0
-# Ends the script before the sandbox does: only then is the line known that took so long.
+# Below the sandbox's limit: only a script that is ended from inside can name the line that took so long.
 _SCRIPT_SECONDS = 50
-# Guards this process's memory; the size a figure may have is the tool's own limit (`genai-host/src/tools/plot.ts`).
+# Guards this process's memory. The size a figure may have is limited in genai-host/src/tools/plot.ts.
 _MAX_ANSWER_BYTES = 64 * 1024 * 1024
 _TOO_LARGE = "The figure is too large. Draw fewer points."
 # How the sandbox words that a script printed too much.
 _OUTPUT_LIMIT_ERROR = "command output exceeds"
 
-# Runs in the sandbox. Prints, compressed, the figure the script left in `fig`, else {"error": ...}.
-# Plotly lists every valid property (27,000 characters for a layout) between the wrong name and its suggestion: that list goes.
-# It also lists every allowed value, 400 for a marker symbol: of a long list only those like the wrong one stay, else some examples.
+# Prints the figure the script left in `fig`, else {"error": ...}, compressed: the sandbox ends a script that prints over 4 MB.
+# It never rounds the figure's numbers to save space: Plotly bins and colours by them.
+# Out of Plotly's errors it cuts the lists of every valid property and value, which are up to 27,000 characters long.
 _WRAPPER = r"""
 import base64, contextlib, difflib, io, json, re, signal, traceback, zlib
 
@@ -109,7 +100,7 @@ print(base64.b64encode(zlib.compress(run().encode())).decode())
 
 
 class PlotFailed(Exception):
-    """The script failed or left no figure; the message says why."""
+    """The script failed or left no figure. The message tells its author why."""
 
 
 async def draw(runner: SandboxRunner, script: str) -> dict[str, Any]:

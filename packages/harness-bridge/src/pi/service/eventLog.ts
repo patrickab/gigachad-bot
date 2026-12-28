@@ -1,26 +1,5 @@
-// The Pi service's durable event log: every `EngineEvent` the service's session code appends, readable by scope from a
-// cursor or from now. Lives in `<stateDir>/events/`:
-// - `log-id`: a random id made with the log; a cursor of another log (or of a log since deleted) is `cursor_expired`
-// - `sequence`: the highest sequence number reserved so far. Numbers are reserved in blocks before they are handed
-//   out, so a crash leaves a gap, never a reused number; a cursor past the reserved range is `cursor_expired`
-// - `sessions/<session id>.jsonl`: every event of that session; `all.jsonl`: the all-scope events
-//   (`isAllScopeEvent`: summaries, deletions, dialogs) of every session. One `{ sequence, event }` record per line, appended in sequence order
-// - `session.deleted` is the last event of its session: it is stored in `all.jsonl` only and removes the session's
-//   file, so nothing in the log is named after a deleted session; the session code appends nothing for it afterwards
-// - `removeIdleSessionLogs` (at the service's start) removes a session's file not written to for 7 days, but only one
-//   begun after `removable-after`, the sequence reserved when removal first ran: older files stay, as does `all.jsonl`.
-//   `removed-up-to` holds the highest sequence removed; a session cursor at or below it is `cursor_expired`
-// A resume reads its file from the end, in doubling blocks, until it holds a record at or before the cursor: it relies
-// on the records of a file being in sequence order.
-// Traps: a record torn by a crash is skipped on read, and the next append to its file starts on a fresh line. Replay
-// and the switch to live delivery happen in one synchronous step, so no event falls between them or comes twice.
-// Cursors are opaque JSON naming their scope kind (and session), so the other kind is refused `invalid_input`.
-// Items that grow are replayed step by step, not merged.
-// Live events (`LiveEvent`, contract) are delivered and never stored (`publish`): the log keeps in memory the value
-// standing of each, by session and kind, and a session subscription gets them right after its replay.
-// A session subscription without a cursor replays nothing, so after its live values it gets the dialogs still open: the
-// log keeps each `dialog.requested` in memory until its `dialog.ended` (a service restart forgets them, as
-// `dialogs.ts` does).
+// The Pi service's durable log of engine events, per session and for all sessions: replayed from a cursor, then
+// followed live. Live events are never stored. Session logs idle for a week are removed, which expires their cursors.
 import { randomUUID } from "node:crypto";
 import {
   appendFileSync,
@@ -45,7 +24,6 @@ import type { EventScope } from "../wire/protocol";
 
 type WithoutCursor<Event> = Event extends unknown ? Omit<Event, "cursor"> : never;
 type StampedEvent = WithoutCursor<EngineEvent>;
-/** An event as session code appends it: the log gives it its cursor. */
 export type LoggedEvent = Exclude<StampedEvent, LiveEvent>;
 type PublishedEvent = Extract<StampedEvent, LiveEvent>;
 
@@ -58,14 +36,12 @@ type DecodedCursor =
 type Subscriber = { scope: EventScope; deliver(event: EngineEvent): void };
 
 const SEQUENCE_BLOCK_SIZE = 1000;
-/** What a resume reads of a file's end first. */
 export const FIRST_TAIL_BLOCK_BYTES = 64 * 1024;
 const IDLE_LOG_LIFETIME_MS = 7 * 24 * 60 * 60 * 1000;
-/** Holds the start of a record's line up to the end of its sequence number. */
+// Holds a record's line up to the end of its sequence number
 const RECORD_HEAD_BYTES = 32;
-/** JSON holds no raw newline, so this matches only where a record's line starts, a torn one included. */
+// JSON holds no raw newline, so this matches only where a record's line starts, a torn one included
 const RECORD_SEQUENCE = /^\{"sequence":(\d+),/gm;
-/** The kinds the engine contract names for `events({ all: true })`. */
 const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
   "session.updated",
   "session.deleted",
@@ -76,10 +52,10 @@ const ALL_SCOPE_EVENT_TYPES: ReadonlySet<EngineEvent["type"]> = new Set([
 export class EventLog {
   private readonly subscribers = new Set<Subscriber>();
   private readonly filesWithCheckedEnding = new Set<string>();
-  /** The live values standing now, by session, each under its `liveKeyOf`. */
-  private readonly liveEvents = new Map<SessionId, Map<string, PublishedEvent>>();
-  /** The `dialog.requested` of every dialog not ended yet, by `requestId`, oldest first. */
-  private readonly openDialogs = new Map<string, DialogRequestedEvent>();
+  /** By session, each under its `liveKeyOf`. */
+  private readonly standingLiveEvents = new Map<SessionId, Map<string, PublishedEvent>>();
+  /** By `requestId`, oldest first. */
+  private readonly openDialogRequests = new Map<string, DialogRequestedEvent>();
   private lastSequence: number;
   private reservedSequence: number;
   private removedSequence: number;
@@ -94,7 +70,6 @@ export class EventLog {
     this.removedSequence = readSequence(join(directory, "removed-up-to"));
   }
 
-  /** Opens the log in `directory`, creating it when absent. */
   static open(directory: string): EventLog {
     mkdirSync(join(directory, "sessions"), { recursive: true });
     const logIdFile = join(directory, "log-id");
@@ -103,12 +78,12 @@ export class EventLog {
     return new EventLog(directory, logId, readSequence(join(directory, "sequence")));
   }
 
-  /** Removes the session files that are idle and were begun after removal first ran. */
   removeIdleSessionLogs(): void {
     const removableAfterFile = join(this.directory, "removable-after");
     if (!existsSync(removableAfterFile)) writeSequence(removableAfterFile, this.reservedSequence);
     const removableAfter = readSequence(removableAfterFile);
     const sessions = join(this.directory, "sessions");
+    // Logs begun before removal first ran are kept
     const idleFiles = readdirSync(sessions)
       .map((name) => join(sessions, name))
       .filter((file) => isIdle(file) && (firstSequenceOf(file) ?? 0) > removableAfter);
@@ -120,50 +95,50 @@ export class EventLog {
     for (const file of idleFiles) this.removeFile(file);
   }
 
-  /** Stores `event` and hands it to every subscriber of a scope it belongs to. */
+  /** Stores `event` and delivers it; `session.deleted` also removes the session's log. */
   append(event: LoggedEvent): void {
     const record: EventRecord = { sequence: this.nextSequence(), event };
     const line = `${JSON.stringify(record)}\n`;
     if (event.type === "session.deleted") this.removeFile(this.sessionFile(event.session));
     else this.appendLine(this.sessionFile(event.session), line);
     if (isAllScopeEvent(event)) this.appendLine(this.allFile(), line);
-    if (event.type === "dialog.requested") this.openDialogs.set(event.request.requestId, event);
-    if (event.type === "dialog.ended") this.openDialogs.delete(event.requestId);
+    if (event.type === "dialog.requested") this.openDialogRequests.set(event.request.requestId, event);
+    if (event.type === "dialog.ended") this.openDialogRequests.delete(event.requestId);
     for (const subscriber of this.subscribers) {
       if (isInScope(event, subscriber.scope)) subscriber.deliver(this.withCursor(record, subscriber.scope));
     }
   }
 
-  /** Hands `event` to the session's subscribers and keeps it, in place of its kind's earlier value, for later ones. */
+  /** Delivers without storing; later subscribers get the latest value of each kind until it is `null`. */
   publish(session: SessionId, event: LiveEvent): void {
     const stamped: PublishedEvent = { ...event, session, at: new Date().toISOString() };
-    const standing = this.liveEvents.get(session) ?? new Map<string, PublishedEvent>();
+    const standing = this.standingLiveEvents.get(session) ?? new Map<string, PublishedEvent>();
     const key = liveKeyOf(event);
     if (liveValueOf(event) === null) {
       if (!standing.delete(key)) return;
     } else standing.set(key, stamped);
-    if (standing.size === 0) this.liveEvents.delete(session);
-    else this.liveEvents.set(session, standing);
+    if (standing.size === 0) this.standingLiveEvents.delete(session);
+    else this.standingLiveEvents.set(session, standing);
     for (const { scope, deliver } of this.subscribers) {
       if (isInScope(stamped, scope)) deliver(this.withCursor({ sequence: this.lastSequence, event: stamped }, scope));
     }
   }
 
-  /** Ends every live value of `session`: its subscribers hear `null` for each. */
   clearLive(session: SessionId): void {
-    for (const event of [...(this.liveEvents.get(session)?.values() ?? [])]) this.publish(session, endOf(event));
+    for (const event of [...(this.standingLiveEvents.get(session)?.values() ?? [])]) this.publish(session, endOf(event));
   }
 
-  /** The cursor of now: resuming from it delivers exactly the scope's events appended after this call. */
+  /** Resuming from it delivers exactly the scope's events appended after this call. */
   currentCursor(scope: EventScope): Cursor {
     return this.cursorAt(this.lastSequence, scope);
   }
 
   /**
-   * Delivers the scope's events after `from` (none without it), a session's live values and, without `from`, its open
-   * dialogs, then every new event as it is appended, until the returned function ends the subscription. Throws `invalid_input` / `cursor_expired` for a cursor it cannot resume.
+   * Delivers the scope's events after `from`, then every new one, until the returned function is called. Without `from`
+   * nothing is replayed, but open dialogs are delivered. Throws `invalid_input` or `cursor_expired` for a bad cursor.
    */
   subscribe(scope: EventScope, from: Cursor | undefined, deliver: (event: EngineEvent) => void): () => void {
+    // Synchronous from the replay to subscribing, so that no event is lost or delivered twice
     if (from !== undefined) {
       const after = this.sequenceToResume(scope, from);
       // A cursor of now is common, and reading a long session's file blocks the service
@@ -171,8 +146,8 @@ export class EventLog {
       for (const record of records) deliver(this.withCursor(record, scope));
     }
     if ("session" in scope) {
-      const live = this.liveEvents.get(scope.session)?.values() ?? [];
-      const dialogs = from === undefined ? this.openDialogsOf(scope.session) : [];
+      const live = this.standingLiveEvents.get(scope.session)?.values() ?? [];
+      const dialogs = from === undefined ? this.openDialogRequestsOf(scope.session) : [];
       for (const event of [...live, ...dialogs]) deliver(this.withCursor({ sequence: this.lastSequence, event }, scope));
     }
     const subscriber: Subscriber = { scope, deliver };
@@ -180,12 +155,13 @@ export class EventLog {
     return () => this.subscribers.delete(subscriber);
   }
 
-  private openDialogsOf(session: SessionId): DialogRequestedEvent[] {
-    return [...this.openDialogs.values()].filter((event) => event.session === session);
+  private openDialogRequestsOf(session: SessionId): DialogRequestedEvent[] {
+    return [...this.openDialogRequests.values()].filter((event) => event.session === session);
   }
 
   private nextSequence(): number {
     this.lastSequence += 1;
+    // Reserved before use: a crash leaves a gap, never a number used twice
     if (this.lastSequence > this.reservedSequence) {
       this.reservedSequence += SEQUENCE_BLOCK_SIZE;
       writeSequence(join(this.directory, "sequence"), this.reservedSequence);
@@ -228,7 +204,7 @@ export class EventLog {
         const lines = block.toString("utf8").split("\n");
         // A block that starts inside the file may start inside a line
         if (start > 0) lines.shift();
-        if (start === 0 || holdsRecordUpTo(lines, after)) return recordsAfter(lines, after);
+        if (start === 0 || reachesBackTo(lines, after)) return recordsAfter(lines, after);
       }
     } finally {
       closeSync(descriptor);
@@ -269,7 +245,6 @@ export class EventLog {
   }
 }
 
-/** What names a live value within its session: a new event under the same key replaces it. */
 function liveKeyOf(event: LiveEvent): string {
   return event.type === "tool.output" ? `${event.type}:${event.callId}` : event.type;
 }
@@ -309,7 +284,7 @@ function decodeCursor(cursor: Cursor): DecodedCursor | null {
   }
 }
 
-/** A record, or `null` for an empty line or one a crash tore. */
+/** `null` for an empty line or one a crash tore. */
 function parseRecord(line: string): EventRecord | null {
   if (line === "") return null;
   try {
@@ -319,8 +294,8 @@ function parseRecord(line: string): EventRecord | null {
   }
 }
 
-/** Whether the first whole record of `lines` is at or before `sequence`, so no later record is missing from them. */
-function holdsRecordUpTo(lines: string[], sequence: number): boolean {
+// Relies on the records of a file being in sequence order
+function reachesBackTo(lines: string[], sequence: number): boolean {
   for (const line of lines) {
     const record = parseRecord(line);
     if (record !== null) return record.sequence <= sequence;
@@ -357,7 +332,6 @@ function sequencesIn(text: string): number[] {
   return Array.from(text.matchAll(RECORD_SEQUENCE), (match) => Number(match[1]));
 }
 
-/** `undefined` when the file starts with no record. */
 function firstSequenceOf(file: string): number | undefined {
   const descriptor = openSync(file, "r");
   try {
@@ -384,7 +358,6 @@ function readSequence(file: string): number {
   return sequence;
 }
 
-/** Written by rename, so a crash never leaves a half-written number. */
 function writeSequence(file: string, sequence: number): void {
   writeFileByRenameSync(file, String(sequence));
 }

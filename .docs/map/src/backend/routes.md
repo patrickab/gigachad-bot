@@ -10,7 +10,8 @@ Most routes get stores limited to the requesting user, and the access checks on 
 
 - A new route file has no effect until the app mounts its router; this package registers none itself
 - Shapes used by several route files live in `schemas.py` and shared dependencies in `deps.py`; a few files also reuse helpers of a sibling, such as the canvas helpers for share links and the factory's refusal mapping
-- A route that changes a thread or its workspace needs the guard in `deps.py`, or its own check, that keeps a preview copy of the app off the real app's threads; secret answers and widget errors in `threads.py` and the routes of `tool_server.py` do not pass it
+- A thread route takes its id through `owned_thread` of `deps.py`, which keeps a preview copy of the app from changing the real app's threads with any method but GET; preview buttons, secret answers and widget errors take `ThreadOpenToPreviews` instead
+- A socket or a route that gets a thread id another way, as in a scheduled task, needs its own preview check
 - Handlers that block on the database or disk are plain functions or move the call to a thread, else they stall other requests
 
 ## Where to change
@@ -51,18 +52,18 @@ Most routes get stores limited to the requesting user, and the access checks on 
 | [`histories.py`](routes/histories.py.md)               | HTTP API for a user's saved chats: list, search, load, save, move, branch, merge and delete. |
 | [`jupyter.py`](routes/jupyter.py.md)                   | Lets the browser run notebooks: starts and stops a notebook's kernel and relays traffic to the Jupyter server. |
 | [`latex.py`](routes/latex.py.md)                       | HTTP API for LaTeX work: build a PDF, jump between source and PDF, find project roots, offer slide templates. |
-| [`library.py`](routes/library.py.md)                   | `/api/library`: the store of agents, skills and connectors (contract library-http). Host access only. |
-| [`logins.py`](routes/logins.py.md)                     | `/api/logins`: signing in to everything that needs a login (contract sign-in). Host access only. |
+| [`library.py`](routes/library.py.md)                   | The store of agents, skills and connectors, relayed from genai-host. Host access only. |
+| [`logins.py`](routes/logins.py.md)                     | `/api/logins`: signing in to and out of everything that needs a login, through genai-host. Host access only. |
 | [`machines.py`](routes/machines.py.md)                 | HTTP API of the user's machines and hosts: list and probe them for the UI, and answer what other hosts ask of this one. |
 | [`models.py`](routes/models.py.md)                     | HTTP API for choosing models and prompts: model catalog, default models, provider usage limits and saved prompts. |
 | [`neovim.py`](routes/neovim.py.md)                     | WebSocket that runs a real Neovim on the host as an editor in the browser, one process per connection. |
 | [`ocr.py`](routes/ocr.py.md)                           | Streams the text and LaTeX formulas a vision model reads out of an image. |
-| [`perf.py`](routes/perf.py.md)                         | Stores what the page measured, in the performance records of the machine. |
+| [`perf.py`](routes/perf.py.md)                         | Adds what a page measured to the machine's performance records. |
 | [`pi.py`](routes/pi.py.md)                             | Supporting HTTP API of the agent chat tab: start folders, file mentions, videos, packages, findings, memory and notes. |
 | [`plugins.py`](routes/plugins.py.md)                   | HTTP and WebSocket API that lists projects' plugins, serves their pages and runs their actions. |
 | [`projects.py`](routes/projects.py.md)                 | HTTP routes for projects: list, create, rename, archive and delete them, and edit their kanban cards and chat tabs. |
 | [`repo_map.py`](routes/repo_map.py.md)                 | Shows the machine's repository map viewer inside the app, as a read-only proxy on the backend. |
-| [`scheduled_tasks.py`](routes/scheduled_tasks.py.md)   | `/api/scheduled-tasks`: the user's scheduled tasks (`lib.threads.scheduled_tasks`) for their view. Host access only. |
+| [`scheduled_tasks.py`](routes/scheduled_tasks.py.md)   | `/api/scheduled-tasks`: lists, changes and runs the user's scheduled tasks. Host access only. |
 | [`schemas.py`](routes/schemas.py.md)                   | Request and response shapes that several backend route files share: acknowledgements, chats, file listings and canvases. |
 | [`share_links.py`](routes/share_links.py.md)           | HTTP routes for share links: owners create and revoke them, guests open the one shared file or canvas without a login. |
 | [`sync.py`](routes/sync.py.md)                         | Live stream that tells a user's open devices which of their documents and other resources changed. |
@@ -98,9 +99,9 @@ Most routes get stores limited to the requesting user, and the access checks on 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:20-22` |
+| [`UPSTREAM_ERRORS`](routes/upstream.py.md#interface-UPSTREAM_ERRORS) | constant | ×2 | ×2 |  | `src/backend/routes/upstream.py:16-18` |
 
-**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:20-22` · constant · ×2 files · ×2 uses
+**`UPSTREAM_ERRORS`** · `src/backend/routes/upstream.py:16-18` · constant · ×2 files · ×2 uses
 
 ```python
 UPSTREAM_ERRORS

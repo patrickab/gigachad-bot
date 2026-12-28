@@ -8,6 +8,9 @@ Consumes:
 - The task's timeline entries in append order, grouped by round
 - The factory's usage total for the task
 
+Provides:
+- The timeline with its error, for the task's agent panel
+
 Invariants:
 - Every round trigger and gate phase needs a label here; the label records are keyed by their types, so a trigger the factory publishes without a label fails the type check
 
@@ -16,7 +19,6 @@ Facts:
 - Within a round all messages are listed before all checks, not interleaved by time
 - Consecutive coder messages count as one turn: the last shows, the earlier ones are folded away
 - Only the current round's review findings start open
-- The doc comment promises a merge request's branches, but the component draws none
 
 ## Directory
 
@@ -43,11 +45,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskTimeline`](#interface-TaskTimeline) | function | ×1 | ×1 | A task's pipeline, compact: a merge request's branches, totals, then each round with its trigger, status, what the user… | `src/frontend/features/factory/TaskTimeline.tsx:198-228` |
+| [`TaskTimeline`](#interface-TaskTimeline) | function | ×1 | ×1 | `entries` in append order, `usage` the task's total. | `src/frontend/features/factory/TaskTimeline.tsx:174-204` |
 
 <a id="interface-TaskTimeline"></a>
 
-**`TaskTimeline`** · `src/frontend/features/factory/TaskTimeline.tsx:198-228` · function · ×1 files · ×1 uses
+**`TaskTimeline`** · `src/frontend/features/factory/TaskTimeline.tsx:174-204` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskTimeline({ entries, usage, error }: {
@@ -57,8 +59,4 @@ export function TaskTimeline({ entries, usage, error }: {
 })
 ```
 
-A task's pipeline, compact: a merge request's branches, totals, then each round with its trigger, status, what the
-user and the coder wrote, the coder's questions, gates, review, and merge.
-
-- `entries` are the task's timeline in append order (`useTaskTimeline`), `usage` the core's total of the task
-- Details stay behind disclosures: a failed command's output, a merge error, the findings of earlier rounds
+`entries` in append order, `usage` the task's total.

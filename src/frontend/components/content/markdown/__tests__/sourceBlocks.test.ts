@@ -19,8 +19,14 @@ describe("sourceBlocks", () => {
     expect(sourceBlocks("a\n\nb")).toBe(kept)
     expect(texts("a\n\nlonger")).toEqual(["a", "longer"])
   })
-  it("offers nothing where positions are not exact", () => {
-    expect(sourceBlocks("a\n\n\\[x\\]")).toEqual([])
+  it.each([
+    ["a display formula over several lines", ["a", "\\[\nx^2\n\\]", "b \\(y\\) c", "- d"]],
+    ["a display formula in one line", ["\\[x\\]", "b"]],
+    ["inline formulas at both ends of a block", ["\\(x\\) a \\(y\\)", "\\(z\\)", "# b \\(x\\)", "c"]],
+    ["formulas between prices and code", ["costs $5 or \\(x\\)", "```\n\\(no\\)\n```", "`\\(no\\)` \\(y\\)", "$10"]],
+    ["formulas in a table and a toggle", ["| \\(a\\) | b |\n|---|---|\n| 1 | \\(c\\) |", "<details>\n<summary>\\(S\\)</summary>\n\nbody \\(x\\)\n\n</details>", "end"]],
+  ])("cuts blocks as written around %s", (_, blocks) => {
+    expect(texts(blocks.join("\n\n"))).toEqual(blocks)
   })
 })
 

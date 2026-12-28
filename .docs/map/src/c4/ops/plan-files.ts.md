@@ -42,20 +42,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`addFileView`](#interface-addFileView) | function | ×1 | ×1 | Gives a file without a view one: a view of its single system, else a list of what it declares. | `src/c4/ops/plan-files.ts:77-85` |
-| [`createModule`](#interface-createModule) | function | ×1 | ×1 | A module is a file beside its system's, adding one container to it with `extend`. | `src/c4/ops/plan-files.ts:57-66` |
-| [`createSystem`](#interface-createSystem) | function | ×1 | ×1 | A system is a folder, `&lt;id>/&lt;id>.c4`, declaring one system and the view of it. | `src/c4/ops/plan-files.ts:44-54` |
-| [`createView`](#interface-createView) | function | ×1 | ×1 | A saved view is its own file, `views/&lt;id>.c4`, and starts empty. | `src/c4/ops/plan-files.ts:69-74` |
+| [`addFileView`](#interface-addFileView) | function | ×1 | ×1 | The new view shows the file's single root element, else includes all its roots. | `src/c4/ops/plan-files.ts:76-84` |
+| [`createModule`](#interface-createModule) | function | ×1 | ×1 | A module is a file beside its system's that adds one container with `extend`. | `src/c4/ops/plan-files.ts:57-66` |
+| [`createSystem`](#interface-createSystem) | function | ×1 | ×1 | A system is a folder, `&lt;id>/&lt;id>.c4`, declaring the system and its view. | `src/c4/ops/plan-files.ts:44-54` |
+| [`createView`](#interface-createView) | function | ×1 | ×1 |  | `src/c4/ops/plan-files.ts:68-73` |
 
 <a id="interface-addFileView"></a>
 
-**`addFileView`** · `src/c4/ops/plan-files.ts:77-85` · function · ×1 files · ×1 uses
+**`addFileView`** · `src/c4/ops/plan-files.ts:76-84` · function · ×1 files · ×1 uses
 
 ```ts
 export function addFileView(c: PlanContext): Plan
 ```
 
-Gives a file without a view one: a view of its single system, else a list of what it declares.
+The new view shows the file's single root element, else includes all its roots.
 
 <a id="interface-createModule"></a>
 
@@ -65,7 +65,7 @@ Gives a file without a view one: a view of its single system, else a list of wha
 export async function createModule(c: PlanContext, op: Op<'createModule'>): Promise<Plan>
 ```
 
-A module is a file beside its system's, adding one container to it with `extend`.
+A module is a file beside its system's that adds one container with `extend`.
 
 <a id="interface-createSystem"></a>
 
@@ -75,14 +75,12 @@ A module is a file beside its system's, adding one container to it with `extend`
 export async function createSystem(c: PlanContext, op: Op<'createSystem'>): Promise<Plan>
 ```
 
-A system is a folder, `<id>/<id>.c4`, declaring one system and the view of it.
+A system is a folder, `<id>/<id>.c4`, declaring the system and its view.
 
 <a id="interface-createView"></a>
 
-**`createView`** · `src/c4/ops/plan-files.ts:69-74` · function · ×1 files · ×1 uses
+**`createView`** · `src/c4/ops/plan-files.ts:68-73` · function · ×1 files · ×1 uses
 
 ```ts
 export function createView(c: PlanContext, op: Op<'createView'>): Plan
 ```
-
-A saved view is its own file, `views/<id>.c4`, and starts empty.

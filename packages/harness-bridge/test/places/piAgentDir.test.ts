@@ -1,4 +1,3 @@
-// Checks `piAgentDir` imported from the package entry: the environment override, its leading `~` and the home directory default.
 import { expect, test } from "bun:test";
 import { homedir } from "node:os";
 import { join } from "node:path";

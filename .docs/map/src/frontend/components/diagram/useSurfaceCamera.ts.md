@@ -55,14 +55,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:23` |
-| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`. | `src/frontend/components/diagram/useSurfaceCamera.ts:22` |
-| [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:37` |
-| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:101-310` |
+| [`MAX_ZOOM`](#interface-MAX_ZOOM) | constant | ×2 | ×2 |  | `src/frontend/components/diagram/useSurfaceCamera.ts:17` |
+| [`MIN_ZOOM`](#interface-MIN_ZOOM) | constant | ×2 | ×2 | The zoom range at a host scale of 1. | `src/frontend/components/diagram/useSurfaceCamera.ts:16` |
+| [`DiagramFraming`](#interface-DiagramFraming) | type | ×1 | ×1 | `fit` shows the whole graph; `readable-start` its top left, at a zoom that keeps cards readable. | `src/frontend/components/diagram/useSurfaceCamera.ts:30` |
+| [`useSurfaceCamera`](#interface-useSurfaceCamera) | function | ×1 | ×1 | Frames the graph once its box has a size and there is a card, then moves only as asked. | `src/frontend/components/diagram/useSurfaceCamera.ts:92-324` |
 
 <a id="interface-MAX_ZOOM"></a>
 
-**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:23` · constant · ×2 files · ×2 uses
+**`MAX_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:17` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MAX_ZOOM
@@ -70,17 +70,17 @@ export const MAX_ZOOM
 
 <a id="interface-MIN_ZOOM"></a>
 
-**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:22` · constant · ×2 files · ×2 uses
+**`MIN_ZOOM`** · `src/frontend/components/diagram/useSurfaceCamera.ts:16` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MIN_ZOOM
 ```
 
-The zoom range at a host scale of 1; a surface's limits are these times its `hostScale`.
+The zoom range at a host scale of 1.
 
 <a id="interface-DiagramFraming"></a>
 
-**`DiagramFraming`** · `src/frontend/components/diagram/useSurfaceCamera.ts:37` · type · ×1 files · ×1 uses
+**`DiagramFraming`** · `src/frontend/components/diagram/useSurfaceCamera.ts:30` · type · ×1 files · ×1 uses
 
 ```ts
 export type DiagramFraming
@@ -90,7 +90,7 @@ export type DiagramFraming
 
 <a id="interface-useSurfaceCamera"></a>
 
-**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:101-310` · function · ×1 files · ×1 uses
+**`useSurfaceCamera`** · `src/frontend/components/diagram/useSurfaceCamera.ts:92-324` · function · ×1 files · ×1 uses
 
 ```ts
 export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({ boxRef, nodes, showsEmpty, framing, autoFit, hostScale: givenHostScale }: {
@@ -106,7 +106,5 @@ export function useSurfaceCamera<FlowNode extends Node, FlowEdge extends Edge>({
 Frames the graph once its box has a size and there is a card, then moves only as asked.
 
 - `firstViewport` is null until React Flow can mount with it: once the box has a size and, unless `showsEmpty`, a card
-- The first cards on a canvas shown empty are framed too, unless the user moved or pressed it before: a card drawn there stays under the pen
-- `hostScale` is only given for a diagram embedded in a canvas. That canvas resizes the box as it zooms, so the
-  view then keeps its centre through a resize; on any other surface a resized box leaves the camera alone
+- `hostScale` is only given for a diagram embedded in a canvas, and keeps the view's centre through a resize
 - `autoFit` shows the whole graph each time it turns true

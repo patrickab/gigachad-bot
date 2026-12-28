@@ -39,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PillTabs`](#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`. | `src/frontend/components/ui/PillTabs.tsx:49-116` |
+| [`PillTabs`](#interface-PillTabs) | function | ×6 | ×6 | A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.… | `src/frontend/components/ui/PillTabs.tsx:38-104` |
 
 <a id="interface-PillTabs"></a>
 
-**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:49-116` · function · ×6 files · ×6 uses
+**`PillTabs`** · `src/frontend/components/ui/PillTabs.tsx:38-104` · function · ×6 files · ×6 uses
 
 ```tsx
 export function PillTabs<T extends string>({ options, value, onChange, tabs, className, pillClassName, disabled, quiet = false }: {
@@ -53,7 +53,6 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
   onChange: (value: T) => void
   tabs?: TabSemantics
   className?: string
-  /** Overrides the pill padding, e.g. `px-2` for icon pills. */
   pillClassName?: string
   disabled?: boolean
   /** Muted text and a soft fill for the selected pill, for forms where many choices sit side by side. */
@@ -61,10 +60,5 @@ export function PillTabs<T extends string>({ options, value, onChange, tabs, cla
 })
 ```
 
-A row of rounded pill buttons choosing one of `options`.
-
-- With `tabs` the row is a `tablist` of focus-ringed `tab`s controlling one panel
-  - Keyboard follows the WAI-ARIA tabs pattern: only the selected tab is in the Tab order (roving tabindex)
-  - ArrowRight/ArrowLeft focus and select the next/previous enabled tab, wrapping at the ends; Home/End the first/last
-- Without it the pills are plain buttons
-- An option with `close` gets a close button right after its pill
+A row of rounded pill buttons choosing one of `options`; an option with `close` gets a close button after its pill.
+With `tabs` the row is a `tablist` controlling one panel, with the keyboard of the WAI-ARIA tabs pattern: arrows, Home and End select.

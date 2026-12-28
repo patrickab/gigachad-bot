@@ -44,18 +44,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CustomMessage`](#interface-CustomMessage) | interface | ×5 | ×8 | `details` is the sending extension's own data for its renderer, never sent to the model. | `src/frontend/features/pi/types.ts:13` |
-| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×16 | `get_commands` row: extension command, prompt template or skill (`skill:&lt;name>`). | `src/frontend/features/pi/types.ts:16` |
-| [`ExtensionDialog`](#interface-ExtensionDialog) | type | ×2 | ×3 | An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`). | `src/frontend/features/pi/types.ts:21-25` |
-| [`PiModel`](#interface-PiModel) | interface | ×2 | ×7 |  | `src/frontend/features/pi/types.ts:18` |
-| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×3 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
-| [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
-| [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
-| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:10` |
+| [`CustomMessage`](#interface-CustomMessage) | interface | ×5 | ×8 | `details` is the sending extension's own data for its renderer, never sent to the model. | `src/frontend/features/pi/types.ts:8` |
+| [`PiCommand`](#interface-PiCommand) | interface | ×5 | ×13 | A skill is named `skill:&lt;name>`. | `src/frontend/features/pi/types.ts:11` |
+| [`ExtensionDialog`](#interface-ExtensionDialog) | type | ×2 | ×3 | An extension's dialog, which blocks Pi until answered. | `src/frontend/features/pi/types.ts:16-20` |
+| [`PiModel`](#interface-PiModel) | interface | ×2 | ×7 |  | `src/frontend/features/pi/types.ts:13` |
+| [`ToolRun`](../conversation/tools/types.ts.md#interface-ToolRun) | re-export | ×2 | ×3 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:5` |
+| [`ImageContent`](../conversation/tools/types.ts.md#interface-ImageContent) | re-export | ×1 | ×1 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:5` |
+| [`ToolCall`](../conversation/tools/types.ts.md#interface-ToolCall) | re-export | ×1 | ×2 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:5` |
+| [`TextContent`](../conversation/tools/types.ts.md#interface-TextContent) | re-export | ×0 | ×0 | from src/frontend/features/conversation/tools/types.ts | `src/frontend/features/pi/types.ts:5` |
 
 <a id="interface-CustomMessage"></a>
 
-**`CustomMessage`** · `src/frontend/features/pi/types.ts:13` · interface · ×5 files · ×8 uses
+**`CustomMessage`** · `src/frontend/features/pi/types.ts:8` · interface · ×5 files · ×8 uses
 
 ```ts
 export interface CustomMessage
@@ -65,27 +65,27 @@ export interface CustomMessage
 
 <a id="interface-PiCommand"></a>
 
-**`PiCommand`** · `src/frontend/features/pi/types.ts:16` · interface · ×5 files · ×16 uses
+**`PiCommand`** · `src/frontend/features/pi/types.ts:11` · interface · ×5 files · ×13 uses
 
 ```ts
 export interface PiCommand
 ```
 
-`get_commands` row: extension command, prompt template or skill (`skill:<name>`).
+A skill is named `skill:<name>`.
 
 <a id="interface-ExtensionDialog"></a>
 
-**`ExtensionDialog`** · `src/frontend/features/pi/types.ts:21-25` · type · ×2 files · ×3 uses
+**`ExtensionDialog`** · `src/frontend/features/pi/types.ts:16-20` · type · ×2 files · ×3 uses
 
 ```ts
 export type ExtensionDialog
 ```
 
-An `extension_ui_request` dialog that blocks pi until answered (`select`, `confirm`, `input`, `editor`).
+An extension's dialog, which blocks Pi until answered.
 
 <a id="interface-PiModel"></a>
 
-**`PiModel`** · `src/frontend/features/pi/types.ts:18` · interface · ×2 files · ×7 uses
+**`PiModel`** · `src/frontend/features/pi/types.ts:13` · interface · ×2 files · ×7 uses
 
 ```ts
 export interface PiModel
@@ -93,24 +93,24 @@ export interface PiModel
 
 <a id="interface-ToolRun"></a>
 
-**`ToolRun`** · `src/frontend/features/pi/types.ts:10` · re-export · ×2 files · ×3 uses
+**`ToolRun`** · `src/frontend/features/pi/types.ts:5` · re-export · ×2 files · ×3 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolRun)
 
 <a id="interface-ImageContent"></a>
 
-**`ImageContent`** · `src/frontend/features/pi/types.ts:10` · re-export · ×1 files · ×1 uses
+**`ImageContent`** · `src/frontend/features/pi/types.ts:5` · re-export · ×1 files · ×1 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ImageContent)
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/frontend/features/pi/types.ts:10` · re-export · ×1 files · ×2 uses
+**`ToolCall`** · `src/frontend/features/pi/types.ts:5` · re-export · ×1 files · ×2 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-ToolCall)
 
 <a id="interface-TextContent"></a>
 
-**`TextContent`** · `src/frontend/features/pi/types.ts:10` · re-export · ×0 files · ×0 uses
+**`TextContent`** · `src/frontend/features/pi/types.ts:5` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/features/conversation/tools/types.ts`](../conversation/tools/types.ts.md#interface-TextContent)

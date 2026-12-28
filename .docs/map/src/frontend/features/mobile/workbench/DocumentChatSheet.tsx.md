@@ -14,11 +14,9 @@ Provides:
 Invariants:
 - No thread is opened before the user first opens the panel
 
-State:
-- Whether the message being sent carries the file line, in a ref between rewriting and sending
-
 Facts:
 - A command does not carry the file line, and then the line stays owed for the next message
+- The line counts as sent through the send callback that comes with the rewritten text, so only a message that carried it marks it sent
 
 ## Directory
 
@@ -41,11 +39,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DocumentChatSheet`](#interface-DocumentChatSheet) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:30-74` |
+| [`DocumentChatSheet`](#interface-DocumentChatSheet) | function | ×1 | ×1 |  | `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:26-65` |
 
 <a id="interface-DocumentChatSheet"></a>
 
-**`DocumentChatSheet`** · `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:30-74` · function · ×1 files · ×1 uses
+**`DocumentChatSheet`** · `src/frontend/features/mobile/workbench/DocumentChatSheet.tsx:26-65` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DocumentChatSheet({ chatKey, namedLead, isOpen, hasOpened, onClose }: DocumentChatSheetProps)

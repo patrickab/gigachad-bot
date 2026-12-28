@@ -81,7 +81,7 @@ flowchart TB
 | **Agents as threads** | What the factory's agents start with, and how a coder is steered | [below](#agents-are-engine-threads) |
 | **Views** | What people and agents see of all this | [`VIEWS.md`](VIEWS.md) |
 
-Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review).
+Agents and hosts reach one core (`src/core.ts`) through the CLI `factory` and the Pi extension. Clients also import the published `agent-factory/answers` (answer types), `agent-factory/answer-samples` and `agent-factory/detail-text` (the markdown of a task, orchestrator or review, and a plan's stage).
 
 ## Concepts
 
@@ -253,7 +253,7 @@ A task or wave that ran on a Pi process goes on in a new thread, whose first mes
 
 | Where | What |
 |---|---|
-| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it |
+| `<home>/tasks/` | per task record, log, lock, inbox (the factory's own words to a runner, never pool messages); `<id>.start`: its start command, written before the record (older records hold it inline as `start`, still read); `<id>.changed`: empty marker, rewritten after each new state, question, block, note, result, timeout or handoff in the task's log, never for transcript content; `<id>.cancel`: a cancel asked for and not yet recorded, removed by whoever completes it or by `tasks.retry`; `<id>.pi`: the process of a user's Pi that works the task itself, written before it takes the lock, counting only while that process holds it; `<id>.launch`: the process that launches the task, whose record exists before its runner, counting the same way |
 | `<home>/tasks/index/records.jsonl` | cache of the origin, wave, repository and tag of each task record; a supervisor's look, `waves.list {origin}` and `tasks.list` and `tasks.wait` with a tag or repo choose the records they read by it and add the missing ones. Lines of removed tasks stay and are ignored |
 | `<home>/waves/` | per wave a link to its home, lock, log; `<id>.changed`: empty marker, rewritten after each event of its log |
 | `<home>/waves/index/origins.jsonl` | cache of the session that declared each wave; a session's lookup of its waves adds the missing ones by itself. Lines of removed waves stay and are ignored |
@@ -325,7 +325,8 @@ The **tool server** (one per machine, on demand) serves a run's token only its g
 **Thread supervisor**: a gigachad thread can supervise over MCP, through CLI-only actions its genai-host calls as `factory <action> '<json>' --call`:
 - `grants.issue {role: "supervisor", tools}` answers an unbound grant (`mcpServer` url and header); needs a reachable engine
 - `grants.bind {grant, session, engineSession?}` binds it once (`<home>/supervisors/<session>.json`; engine calls: `engineSession`); a tool server restart loses unbound grants: issue anew
-- `grants.revoke {session}` drops the session's tokens and binding (`{grant}`: an unbound grant)
+- `grants.revoke {session}` drops the session's tokens and binding
+- `grants.revoke {grant}` drops one token, bound or not, and the binding with the session's last one; after a tool server restart a bound grant goes by session only
 - A second kit server (`supervisor-port`) serves `factory` and `brainstorm` as the Pi supervisor's; `brainstorm.open` comes first
 - Notices (`src/actions/thread-supervisors.ts`): one injected context per look, briefs whole, its transcript line at most 500 characters; it starts a turn only for a notice that needs an answer or is marked to start one (needs the harness's `idleContext`)
 

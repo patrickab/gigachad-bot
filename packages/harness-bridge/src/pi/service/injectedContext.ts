@@ -1,36 +1,5 @@
-// Operation group of injected context: `injectContext` into a running or idle session (capabilities `injectContext`,
-// `idleContext`, contract `engine-setup-and-injection`), stored as the `harness-bridge.injected-context` custom
-// message of contract `pi-engine-seams` ("Identity"), which the reader maps to the `context_injected` item.
-// - Pi gets it through the engine's extension command (`INJECT_COMMAND`, `piExtension.ts`), by delivery:
-//   - Running turn: steered into its run, once Pi's `agent_start` showed that run began (between the turn marker and
-//     the prompt it would land before the turn's user message). Answers that turn; the item's `turn` is it. A turn
-//     that ends before its run began does not take it: interrupted, it is kept without a turn, else delivered anew
-//   - Interrupt on its way (`RunningTurn.isInterruptRequested`): never sent into that turn, kept without a turn once it
-//     ended. Trap: Pi may be idle again before the service took its `agent_settled`, and the inject command then
-//     starts a new run of the stopped turn. An injection into a running turn is judged as it arrives, without a read
-//     before: a read could outlast the whole interrupt, and the injection would find an idle session
-//   - Idle, `react: true`: a turn of its own (`Sessions.runTurn`) whose marker is followed by the injection, no user
-//     message. Idle, `react: false`: appended without a run through `Sessions.writeThroughPi`, so refused `conflict` /
-//     `open_elsewhere` as a turn start is; answers once its item is announced
-// - Never lost, never given twice: an injection steered into a run is unread until Pi's `message_end` of it (matched
-//   by its details: equal ones are interchangeable). When the run's turn ended, every unread one is delivered again:
-//   - The turn ended `interrupted`, or an interrupt's `clear_queue` dropped it
-//     (`TurnControl.onDroppingUnreadCustomMessages`): kept in the conversation without a turn, whatever `react` says.
-//   - Otherwise (an error, a process exit): as on an idle session at that moment. A Pi still holding it in its queue
-//     either reads it in a turn already running again, or has its queue emptied first
-//   - A redelivered injection keeps the details it was stored with, so its item keeps its `turn`
-//   - The next one is delivered once this one was handed to Pi, not once read: an interrupt has to find them all
-// - The unread list lives in the service's memory: a service restart forgets injections a run had not read yet
-// - With a `key` (`injectContextOnce`, a method of its own: an older service rejects it `outdated`) the call answers
-//   once the session file holds the injection, so repeating it after any crash gives it once:
-//   - The file is the only record: its entries' details hold the key, on every branch (`isHeld`). It is asked as the
-//     call arrives, and again right before each write: a Pi left behind by a killed service may have written meanwhile,
-//     and is gone or refused `open_elsewhere` once the writer lock is held
-//   - One that opens a turn is tracked unread too. When that turn ends without it the call rejects, instead of starting
-//     turn after turn in a Pi that cannot run; an interrupted one is kept in the conversation
-//   - Invariant: a call rejects only when its injection is under way no more, since the next call with the key starts anew
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `INJECTED_CONTEXT_METHODS`. Builds on
-// `sessions.ts` (turns, live sessions, writer lock), `liveSession.ts` (Pi events, requests) and `turnControl.ts`.
+// Gives a session's agent context the user did not write (`Engine.injectContext`), whether a turn runs or not. Each
+// injection stands in the conversation once: what a run did not read before its turn ended is delivered again.
 import {
   EngineError,
   type InjectedContext,
@@ -42,10 +11,9 @@ import {
 } from "harness-bridge";
 
 import { encodeTurnId, newTurnKey } from "../ids";
-import { INJECT_COMMAND, type InjectCommandInput, type InjectDelivery } from "../piExtension";
+import { INJECT_COMMAND, INJECTED_CONTEXT_TYPE, type InjectCommandInput, type InjectDelivery } from "../piExtension";
 import type { PiRecord } from "../piProcess";
 import type { PiEntry } from "../sessionFile";
-import { INJECTED_CONTEXT_TYPE } from "../transcriptItems";
 import { INJECTED_CONTEXT_METHODS, OPERATIONS } from "../wire/operations";
 import type { LiveSession, TurnPrompt } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
@@ -53,11 +21,10 @@ import type { RunningTurn, Sessions } from "./sessions";
 import type { TurnControl } from "./turnControl";
 import { isPlainObject, sourceOf } from "../../values";
 
-/** How often the file is asked for an idle append that Pi holds back. */
 const HELD_BACK_POLL_MS = 100;
 const OUTCOMES: ReadonlySet<string> = new Set<InjectionOutcome>(["info", "success", "warning", "error"]);
 
-/** The stored record's details: the injection's fields verbatim and the key of the turn its item belongs to. */
+/** What is stored with the message; `turn`: the key of the turn its item belongs to. */
 type InjectionDetails = { turn: string } & InjectedContext;
 
 /** An injection given to the run of turn `runningTurnKey` that Pi has not read yet. */
@@ -65,18 +32,20 @@ type UnreadInjection = {
   details: InjectionDetails;
   runningTurnKey: string;
   isDroppedByInterrupt: boolean;
-  /** For one that opens the turn: settles as the turn's start does. */
+  /** Only for one that opens the turn. */
   turnStart?: Promise<TurnId>;
-  /** With a key: settles once the session file holds the injection, or it is under way no more. */
+  /** Settles for one with a key: once the session file holds it, or it is under way no more. */
   stored: ReturnType<typeof Promise.withResolvers<InjectResult>>;
 };
 
-/**
- * How a delivery treats the session. `details`: those of an injection Pi was given and did not read, kept as stored.
- * `isKept`: an interrupt overtook the injection, so it never starts a turn. `onHandedOver`: called once the injection
- * is on its way into a turn, whose answer may wait for the agent to read it.
- */
-type DeliveryOptions = { details?: InjectionDetails; isKept: boolean; onHandedOver?: () => void };
+type DeliveryOptions = {
+  /** Those of an injection given to Pi before, so its item keeps its turn. */
+  details?: InjectionDetails;
+  /** False once an interrupt overtook the injection, whatever its `react` says. */
+  mayStartTurn: boolean;
+  /** Called once the injection is on its way into a turn; the delivery may resolve only when the agent read it. */
+  onHandedOver?: () => void;
+};
 
 const HELD: InjectResult = { into: "held" };
 
@@ -95,12 +64,11 @@ export default injectedContextGroup;
 
 class InjectedContexts {
   private readonly unreadBySession = new Map<SessionId, UnreadInjection[]>();
-  /** The key of the turn whose Pi run last began (`agent_start`), per session. */
+  /** The key of the turn whose Pi run last began, per session. */
   private readonly runStartedTurnKeys = new Map<SessionId, string | null>();
   private readonly runStartWaiters = new Map<SessionId, (() => void)[]>();
-  /** Turns whose end is watched for unread injections. */
   private readonly watchedTurns = new Set<string>();
-  /** The answers of the keyed injections under way, by session and key: a call with the same key joins. */
+  /** By session and key. */
   private readonly keyedUnderWay = new Map<string, Promise<InjectResult>>();
 
   constructor(
@@ -124,10 +92,10 @@ class InjectedContexts {
   async inject(id: SessionId, input: InjectedContext): Promise<InjectResult> {
     // A running turn proves the session exists
     if (this.sessions.runningTurnOf(id) === undefined) await this.sessions.getSession(id);
-    return this.deliver(id, validInjection(input), { isKept: false });
+    return this.deliver(id, validInjection(input), { mayStartTurn: true });
   }
 
-  /** As `inject`, for an injection with a `key`: adds it unless the session file holds it, and answers once it does. */
+  /** Adds the injection unless the session file holds its `key`; resolves once it does. */
   async injectOnce(id: SessionId, input: InjectedContext & { key: string }): Promise<InjectResult> {
     const context = validInjection(input);
     const callKey = JSON.stringify([id, input.key]);
@@ -139,20 +107,17 @@ class InjectedContexts {
     return injected;
   }
 
-  /** `runningAtArrival`: judged after the read of the file, so an interrupt that outran the read still counts. */
+  /** `runningAtArrival`: the read of the file can outlast an interrupt, which would then find an idle session. */
   private async deliverUnlessHeld(
     id: SessionId,
     context: InjectedContext,
     runningAtArrival: RunningTurn | undefined,
   ): Promise<InjectResult> {
     if (await this.isHeld(id, context.key)) return HELD;
-    return this.deliver(id, context, { isKept: false }, runningAtArrival);
+    return this.deliver(id, context, { mayStartTurn: true }, runningAtArrival);
   }
 
-  /**
-   * Delivers into the session as it is now: its running turn, else a turn of its own or the idle conversation. With a
-   * key it answers once the session file holds the injection.
-   */
+  /** Delivers into the running turn, else as a turn of its own or into the idle conversation. */
   private async deliver(
     id: SessionId,
     context: InjectedContext,
@@ -169,11 +134,11 @@ class InjectedContexts {
       }
       const { status } = await running.result;
       const isInterrupted = running.isInterruptRequested || status === "interrupted";
-      return this.deliver(id, context, { ...options, isKept: options.isKept || isInterrupted });
+      return this.deliver(id, context, { ...options, mayStartTurn: options.mayStartTurn && !isInterrupted });
     }
     const startKey = newTurnKey();
     const details = options.details ?? { turn: startKey, ...context };
-    const isStartingTurn = context.react && !options.isKept;
+    const isStartingTurn = context.react && options.mayStartTurn;
     if (isStartingTurn) {
       const prompt = injectPrompt("start", details);
       if (context.key !== undefined) {
@@ -186,7 +151,7 @@ class InjectedContexts {
     return this.appendIdle(id, details);
   }
 
-  /** Starts the turn `startKey` with `details`, unless the file holds its key by then; answers once the file does. */
+  /** Starts the turn `startKey` with `details`, unless the file holds their key by then; resolves once it does. */
   private startTurnOnce(id: SessionId, startKey: string, prompt: TurnPrompt, details: InjectionDetails): Promise<InjectResult> {
     const isStillWanted = async () => !(await this.isHeld(id, details.key));
     const turnStart = this.sessions.runTurn(id, startKey, prompt, isStillWanted);
@@ -199,7 +164,7 @@ class InjectedContexts {
     return unread.stored.promise;
   }
 
-  /** Steers `details` into the run of `running`; `ended` when that turn ended or was interrupted before it got there. */
+  /** `ended`: the turn ended or was interrupted before its run got `details`; `held`: the file holds their key. */
   private async steerInto(
     id: SessionId,
     running: RunningTurn,
@@ -220,7 +185,7 @@ class InjectedContexts {
     }
   }
 
-  /** Run between two Pi events: sends the steer when the run of `running` is going on and nobody is stopping it. */
+  /** `waiting`: the run of `running` did not begin yet. Call it between two Pi events. */
   private async steerNow(
     live: LiveSession,
     running: RunningTurn,
@@ -244,7 +209,7 @@ class InjectedContexts {
     return unread;
   }
 
-  /** Adds `details` to the idle session's conversation without a run; resolves once its item is announced. */
+  /** Adds `details` to the conversation without a run; resolves once the item is announced. */
   private appendIdle(id: SessionId, details: InjectionDetails): Promise<InjectResult> {
     return this.sessions.writeThroughPi(id, async (live) => {
       if (await this.isHeld(id, details.key)) return HELD;
@@ -256,17 +221,18 @@ class InjectedContexts {
     });
   }
 
-  /** Resolves once the file holds `key`: Pi holds an idle append back while a run it started by itself goes on. */
+  /** Pi holds an idle append back while a run it started by itself goes on. */
   private async untilHeld(live: LiveSession, key: string): Promise<void> {
     while (true) {
       const { isStreaming } = await live.request<{ isStreaming: boolean }>({ type: "get_state" });
       if (await this.isHeld(live.id, key)) return;
       if (!isStreaming) throw notStored(live.id);
+      // Polled: an append that fails gives no event to wait for
       await Bun.sleep(HELD_BACK_POLL_MS);
     }
   }
 
-  /** Whether the session file holds an injection with `key`, on whichever branch; never for one without a key. */
+  /** Whether the session file holds an injection with `key`, on whichever branch. */
   private async isHeld(id: SessionId, key: string | undefined): Promise<boolean> {
     if (key === undefined) return false;
     const { file } = await this.sessions.sessionOnDisk(id);
@@ -287,18 +253,14 @@ class InjectedContexts {
       .catch((error: unknown) => console.error(`Pi session ${id}: an unread injected context was not delivered:`, error));
   }
 
-  /**
-   * Delivers again what the run of the ended turn `turnKey` left unread; kept without a turn when the turn ended
-   * `interrupted` or an interrupt's `clear_queue` dropped it. Any other may still be in Pi's queue: a run going on
-   * reads it, else the queue is emptied first so it is given once. One with a key that opened the turn is not started
-   * again: its call rejects.
-   */
+  /** Delivers again what the run of the ended turn `turnKey` left unread. */
   private async deliverUnreadOf(id: SessionId, turnKey: string, result: TurnResult): Promise<void> {
     const left = this.unreadOf(id).filter((unread) => unread.runningTurnKey === turnKey);
     if (left.length === 0) return;
     for (const unread of left) this.removeUnread(id, unread);
     const isInterrupted = result.status === "interrupted";
     const live = this.sessions.liveSessionOf(id);
+    // Pi may still hold these: a run going on reads them, else its queue is emptied so they are given once
     const mayBeQueued = live === undefined ? [] : left.filter((unread) => !unread.isDroppedByInterrupt);
     let undelivered = left;
     if (live !== undefined && mayBeQueued.length > 0) {
@@ -315,23 +277,24 @@ class InjectedContexts {
         });
       }
     }
-    for (const unread of undelivered) await this.redeliver(id, unread, isInterrupted || unread.isDroppedByInterrupt);
+    for (const unread of undelivered) await this.redeliver(id, unread, !isInterrupted && !unread.isDroppedByInterrupt);
   }
 
-  /** Delivers `unread` anew, whose turn ended; resolves once it is handed over or done with. */
-  private redeliver(id: SessionId, unread: UnreadInjection, isKept: boolean): Promise<void> {
+  /** Resolves once `unread` is handed over or done with. */
+  private redeliver(id: SessionId, unread: UnreadInjection, mayStartTurn: boolean): Promise<void> {
     const handedOver = Promise.withResolvers<void>();
-    const options = { details: unread.details, isKept, onHandedOver: handedOver.resolve };
+    const options = { details: unread.details, mayStartTurn, onHandedOver: handedOver.resolve };
     void this.answerRedelivered(id, unread, options).finally(handedOver.resolve);
     return handedOver.promise;
   }
 
-  /** A failure is logged and told to a call that waits for `unread`; never rejects. */
+  /** Never rejects: a failure is logged and told to the call that waits for `unread`. */
   private async answerRedelivered(id: SessionId, unread: UnreadInjection, options: DeliveryOptions): Promise<void> {
     const { details, turnStart, stored } = unread;
     const { turn: _turn, ...context } = details;
     try {
-      if (turnStart !== undefined && !options.isKept) {
+      // Not started again: a Pi that cannot run would get turn after turn
+      if (turnStart !== undefined && options.mayStartTurn) {
         await turnStart;
         throw notStored(id);
       }
@@ -355,10 +318,10 @@ class InjectedContexts {
     if (read.details.key !== undefined) await this.answerRead(live.id, read, read.details.key);
   }
 
-  /** Answers the call of `read`, which Pi announced, by what the file holds: an append can fail after the event. */
   private async answerRead(id: SessionId, read: UnreadInjection, key: string): Promise<void> {
     const into = read.turnStart === undefined ? "running" : "started";
     try {
+      // Pi's append can fail after it announced the message
       if (!(await this.isHeld(id, key))) throw notStored(id);
       read.stored.resolve({ into, turn: encodeTurnId(id, read.runningTurnKey) });
     } catch (error) {
@@ -375,7 +338,6 @@ class InjectedContexts {
     for (const wake of waiters) wake();
   }
 
-  /** `started` resolves at the session's next `agent_start`; `stopWaiting` drops the waiter when it is not needed. */
   private nextRunStart(id: SessionId): { started: Promise<void>; stopWaiting(): void } {
     const { promise, resolve } = Promise.withResolvers<void>();
     this.runStartWaiters.set(id, [...(this.runStartWaiters.get(id) ?? []), resolve]);
@@ -418,7 +380,6 @@ function notStored(id: SessionId): EngineError {
   return new EngineError("unavailable", `Pi did not store the injected context in session ${id}; repeat the call`);
 }
 
-/** The extension command that hands Pi `details` by `delivery`. */
 function injectCommand(delivery: InjectDelivery, details: InjectionDetails): PiRecord {
   return { type: "prompt", message: injectPrompt(delivery, details).text };
 }
@@ -428,7 +389,7 @@ function injectPrompt(delivery: InjectDelivery, details: InjectionDetails): Turn
   return { text: `/${INJECT_COMMAND} ${JSON.stringify(input)}`, images: [] };
 }
 
-/** The injection with exactly its contract fields; `invalid_input` for an empty text, summary or key, or a bad field. */
+/** `input` with its known fields only; throws `invalid_input` for a bad one. */
 function validInjection(input: InjectedContext): InjectedContext {
   const { text, summary, outcome, react, key } = input;
   if (typeof text !== "string" || text === "") throw new EngineError("invalid_input", "An injected context needs a non-empty text");

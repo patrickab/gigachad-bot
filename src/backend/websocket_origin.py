@@ -1,18 +1,7 @@
-"""Which host names the backend answers to and which browser pages may reach it: HTTP requests and WebSocket upgrades.
+"""Which host names the backend answers to, and which browser pages may send it requests and open its sockets.
 
-- `KnownHostMiddleware` guards the backend app (`backend.server`) and the preview gate (`backend.preview_gate`): a page whose name
-  resolves to loopback (DNS rebinding) counts as same-origin and can forge the identity headers Tailscale Serve sets, so no
-  request with an unknown `Host` gets as far as those headers. `is_known_host` is the rule
-- `lib.foundation.machine_settings` gives this machine's Tailscale name, read once at start: a changed machine file needs a restart
-- `ForeignOriginMiddleware` guards the whole app (`backend.server`): no HTTP request with an untrusted `Origin` reaches a route
-- WebSockets pass it unchecked: each socket route asks `is_allowed_websocket` itself
-- Without an `Origin`, host routes also look at `Sec-Fetch-Site` (`is_sent_by_another_site`, used by
-  `backend.identity.host_access_only`). `require_trusted_request` is stricter: it also refuses a change without an `Origin`, which
-  only scripts and services send
-- `is_loopback_url` is the one test for loopback names. `backend.identity` gives the development login to such a `Host` only, a
-  known host is not enough
-- The app often runs on another site than the backend (localhost page, desktop app, Vercel), so its pages reach it cross-site.
-  A `fetch` then names a trusted `Origin`; an image, a frame or a link names none and has to be in `_EMBEDDED_PATHS`
+Identity comes from the network, not a cookie, so any page the user opens carries the login. The middlewares guard every route;
+a socket route has to check its origin itself.
 """
 
 from __future__ import annotations
@@ -39,14 +28,13 @@ if TYPE_CHECKING:
 
 log = logging.getLogger(__name__)
 
-# Close code of a refused upgrade: the host, the origin or the login may not open the socket.
 POLICY_VIOLATION = 1008
 CROSS_SITE_REFUSED = "Cross-site request refused"
 _LOOPBACK_HOSTS = frozenset({"localhost", "127.0.0.1", "::1"})
-# `Sec-Fetch-Site` of the backend's own pages and of an address the user typed.
+# `Sec-Fetch-Site` of the backend's own pages and of an address the user typed
 _OWN_SITES = frozenset({"same-origin", "none"})
-# Host GET routes the app shows as an image, a frame or a link. They change nothing, and a page of another site that embeds one
-# cannot read the answer.
+# GET routes the app shows as an image, a frame or a link: from another site such a request names no `Origin`. They change
+# nothing, and a foreign page that embeds one cannot read the answer
 _EMBEDDED_PATHS = re.compile(
     r"/api/threads/(legacy/)?[^/]+/images/.+"
     r"|/api/threads/[^/]+/widgets/[^/]+/page"
@@ -56,7 +44,6 @@ _EMBEDDED_PATHS = re.compile(
 
 
 def _host_name(url: str) -> str | None:
-    """The lower-case host name of *url*, None when it has none or is malformed."""
     try:
         return urlsplit(url).hostname
     except ValueError:
@@ -64,12 +51,12 @@ def _host_name(url: str) -> str | None:
 
 
 def is_loopback_url(url: str) -> bool:
-    """Whether *url* names this machine by a loopback name, on any port; a malformed one does not."""
+    """Whether *url* is an address of this machine by a loopback name, on any port."""
     return _host_name(url) in _LOOPBACK_HOSTS
 
 
 def is_known_host(host: str | None, machine_host: str | None) -> bool:
-    """Whether a `Host` header names loopback, an address listed in `GIGACHAD_CORS_ORIGINS` or *machine_host*, on any port."""
+    """Whether a `Host` header names loopback, a listed CORS origin or *machine_host*, on any port."""
     name = _host_name(f"//{host or ''}")
     if name is None:
         return False
@@ -78,7 +65,7 @@ def is_known_host(host: str | None, machine_host: str | None) -> bool:
 
 
 def _read_machine_host() -> str | None:
-    """This machine's Tailscale name, None without a tailnet or, with the reason logged, when its settings cannot be read. Blocks."""
+    """This machine's Tailscale name, None without a tailnet or readable machine settings."""
     try:
         machine = machine_settings()
     except (MachineFileError, MachineSettingsUnavailable) as exc:
@@ -88,10 +75,9 @@ def _read_machine_host() -> str | None:
 
 
 class KnownHostMiddleware:
-    """Refuse every HTTP request (403) and WebSocket whose `Host` is not known, before anything reads its headers.
+    """Refuses every request and WebSocket under an unknown host name; a changed Tailscale name counts after a restart."""
 
-    Learns this machine's Tailscale name when the server starts the app: the name is unknown while no lifespan ran.
-    """
+    # A page whose name resolves to loopback (DNS rebinding) is same-origin and could forge Tailscale's identity headers
 
     def __init__(self, app: ASGIApp) -> None:
         self._app = app
@@ -115,11 +101,7 @@ class KnownHostMiddleware:
 
 
 def is_trusted_origin(origin: str | None) -> bool:
-    """Allow-listed origins, or loopback ones while CORS is the `*` default.
-
-    CORS does not cover WebSockets, and a terminal is code execution on this host,
-    so any page a user visits must not be able to open one.
-    """
+    """Whether the origin is the app's own: a listed one, or a loopback one while the list is the `*` default."""
     if not origin:
         return False
     if origin in APP_ORIGINS:
@@ -130,7 +112,7 @@ def is_trusted_origin(origin: str | None) -> bool:
 
 
 class ForeignOriginMiddleware:
-    """Answer 403 to every HTTP request whose `Origin` is present and not trusted, before it reaches a route."""
+    """Answers 403 to every HTTP request that names an untrusted `Origin`: CORS only keeps a page from reading the answer."""
 
     def __init__(self, app: ASGIApp) -> None:
         self._app = app
@@ -145,15 +127,13 @@ class ForeignOriginMiddleware:
 
 
 def is_allowed_websocket(websocket: WebSocket, identity: RequestIdentity | None = None) -> bool:
-    """Whether *websocket* may be accepted: its `Origin` is trusted and, when given, the *identity* holds host access."""
+    """Whether the socket's `Origin` is trusted and *identity*, when given, has host access."""
     return is_trusted_origin(websocket.headers.get("origin")) and (identity is None or identity.has_host_access)
 
 
 def is_trusted_request(request: Request) -> bool:
-    """Whether *request* comes from the app's own pages: a trusted `Origin`, or for a read without one a request no other site sent."""
-    # Identity comes from the tailnet, not a cookie, so any page the user opens carries their login. CORS stops such a page from
-    # reading the answer, not from sending it: a change needs a trusted `Origin` (browsers send one on every POST, PATCH and
-    # DELETE), a read without `Origin` (a plain `<img src>`) must not be flagged cross-site by `Sec-Fetch-Site`.
+    """Whether the app's own pages sent the request: a change without an `Origin` counts as foreign."""
+    # Browsers name an `Origin` with every change, but not with a read such as a plain `<img src>`
     origin = request.headers.get("origin")
     if origin is not None:
         return is_trusted_origin(origin)
@@ -161,16 +141,13 @@ def is_trusted_request(request: Request) -> bool:
 
 
 def _is_own_site(connection: HTTPConnection) -> bool:
-    """Whether `Sec-Fetch-Site` names no other site; only browsers send it, so a request without it counts as own."""
+    # Only browsers send the header: without it a script or service asks
     return connection.headers.get("sec-fetch-site", "same-origin") in _OWN_SITES
 
 
 def is_sent_by_another_site(connection: HTTPConnection) -> bool:
-    """Whether `Sec-Fetch-Site` names another site on a request without `Origin`.
-
-    - With an `Origin`, `ForeignOriginMiddleware` or the socket's own check decides: the app's pages may be on another site
-    - Without either header it comes from a script or service
-    """
+    """Whether another site's page sent the request without an `Origin`, other than to show an image, frame or link of the app."""
+    # The origin check decides about a request that names one: the app's own pages may be on another site
     if "origin" in connection.headers:
         return False
     is_embeddable = connection.scope.get("method") in {"GET", "HEAD"} and _EMBEDDED_PATHS.fullmatch(connection.url.path)
@@ -178,6 +155,6 @@ def is_sent_by_another_site(connection: HTTPConnection) -> bool:
 
 
 def require_trusted_request(request: Request) -> None:
-    """Dependency answering 403 to a request that is not `is_trusted_request`."""
+    """Route dependency that answers 403 to a request the app's own pages did not send."""
     if not is_trusted_request(request):
         raise HTTPException(status_code=403, detail=CROSS_SITE_REFUSED)

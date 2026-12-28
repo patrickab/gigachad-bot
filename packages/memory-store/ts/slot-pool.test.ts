@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
-import { mkdtempSync, readdirSync, rmSync, writeFileSync } from "node:fs";
+import { mkdirSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { procAlive, procStart } from "./lock.ts";
@@ -51,6 +51,26 @@ describe("the queue", () => {
     expect(taken).toEqual(["gate", "first", "second"]);
   });
 
+  test("a partly written marker of a living process fails neither look nor take", async () => {
+    const slots = onePool();
+    await slots.holdFree();
+    const waitingDir = join(dir, "pool", "waiting");
+    const namePrefix = `${process.pid}-${await procStart(process.pid)}-${process.ppid}-`;
+    const partialName = `${namePrefix}${crypto.randomUUID()}`;
+    mkdirSync(waitingDir, { recursive: true });
+    writeFileSync(join(waitingDir, partialName), '{"owner":"older","pri');
+
+    expect(await slots.look()).toEqual([]);
+    const waiting = slots.take("new", { choose: () => slots.holdFree(), stop: never });
+    await until(async () => (await slots.look()).length === 1);
+
+    const [name] = readdirSync(waitingDir).filter((entry) => entry !== partialName);
+    expect(name).toMatch(new RegExp(`^${namePrefix}[0-9a-f-]{36}$`));
+    expect(JSON.parse(readFileSync(join(waitingDir, name!), "utf8"))).toEqual({ owner: "new", priority: false, at: expect.any(Number) });
+    await slots.release(1);
+    expect(await waiting).toBe(1);
+  });
+
   test("a waiter's marker is removed once its process died", async () => {
     const slots = onePool();
     await slots.holdFree();
@@ -61,6 +81,19 @@ describe("the queue", () => {
 
     expect(await slots.look()).toEqual([]);
     expect(readdirSync(join(dir, "pool", "waiting"))).toEqual([]);
+  });
+
+  test("a marker draft is removed once its process died, a living one's stays", async () => {
+    const slots = onePool();
+    await slots.holdFree();
+    const living = `${process.pid}-${await procStart(process.pid)}-${process.ppid}-living.tmp`;
+    // No process started at time 0.
+    const dead = `${process.pid}-0-${process.ppid}-dead.tmp`;
+    for (const name of [living, dead]) writeFileSync(join(dir, "pool", name), "");
+
+    await slots.look();
+
+    expect(readdirSync(join(dir, "pool")).filter((name) => name.endsWith(".tmp"))).toEqual([living]);
   });
 
   test("a pid is alive only with its start time: a reused pid is dead", async () => {

@@ -1,9 +1,4 @@
-/**
- * Splits a chat answer into its reasoning and its text, in the order the model wrote them.
- * - The backend writes one `<thought>` block per model round (`src/lib/assistant/toolcalling.py`); one without its end is still being thought
- * - Order matters: the chat search counts hits in the raw answer, `ChatContainer` looks them up in document order
- * - Segments are only appended to or grown while an answer streams, so their index is a stable key
- */
+// Splits a chat answer into its reasoning (`<thought>` blocks) and its text, in the order the model wrote them.
 import { PREVIEW_HEAD_CHARS, previewHead } from "@gigachad/chat-ui"
 
 const REASONING_START = "<thought>\n"
@@ -24,7 +19,10 @@ function withoutPartialTag(text: string, tag: string): string {
   return text
 }
 
-/** The answer's segments, never empty ones; reasoning blocks with nothing between them are one segment. */
+/**
+ * The answer's segments, none empty; reasoning blocks with nothing between them are one.
+ * A segment's index stays the same while the answer streams.
+ */
 export function splitAnswer(content: string, isStreaming = false): AnswerSegment[] {
   const segments: AnswerSegment[] = []
   const add = (kind: AnswerSegment["kind"], raw: string, isUnfinished = false) => {

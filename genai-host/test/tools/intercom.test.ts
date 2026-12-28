@@ -1,7 +1,3 @@
-/**
- * Who is in the pool of the `intercom` tool (contract message-pools, "Obligations of the owner"), through the tool itself:
- * real pools and a real tool server over a fake engine. The tool, the store and the delivery are proved in harness-bridge.
- */
 import { afterEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -41,7 +37,7 @@ async function startIntercom(engine: FakeSessionEngine, callers?: { [session: st
   const server = await createToolServer({
     name: "gigachad",
     engine: engine.asEngine(),
-    tools: [pools.tool({ name: INTERCOM_TOOL_NAME })],
+    tools: [pools.tool],
     fixedTokens: [{ token: FIXED_TOKEN, role: "supervisor", tools: [INTERCOM_TOOL_NAME] }],
     messagePools: pools,
   });

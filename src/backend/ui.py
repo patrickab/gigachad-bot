@@ -1,10 +1,6 @@
-"""The UI at the host's own address: the static export `redeploy.sh` builds into `ui/current` of the state folder.
+"""Serves the built web frontend at the host's own address, without a login: the files hold no data.
 
-- Mounted last, so every API route wins; without a build each path answers 404 as before
-- Every request looks the folder up anew: a deploy switches the link without a backend restart
-- A page still open on a former build loads its later files from that build, while `redeploy.sh` keeps it
-- The compressed copies `scripts/compress_ui.py` left beside a file are sent instead of it to browsers that accept them
-- The files hold no data and need no identity, the API they call does
+A new deploy shows without a restart, and without a build every path answers 404.
 """
 
 import mimetypes
@@ -26,12 +22,14 @@ _COPIES = {"br": ".br", "gzip": ".gz"}
 
 
 class UiFiles(StaticFiles):
+    """The current build. Pages still open on a former build get its files while that build is kept."""
+
     def __init__(self) -> None:
         super().__init__(directory=state_dir() / "ui" / "current", html=True, check_dir=False)
 
     @override
     async def check_config(self) -> None:
-        """A host may have no build yet: the paths are then not found, instead of an error."""
+        """Allow a missing folder: a host may have no build yet."""
 
     @override
     def lookup_path(self, path: str) -> tuple[str, os.stat_result | None]:
@@ -53,7 +51,7 @@ class UiFiles(StaticFiles):
         if not copies:
             return super().file_response(full_path, stat_result, scope, status_code)
         headers = {"Vary": "Accept-Encoding"}
-        # A range counts the bytes of the file itself.
+        # A range counts the bytes of the uncompressed file
         encoding = None if "range" in request_headers else accepted_encoding(request_headers, copies)
         if encoding is not None:
             headers["Content-Encoding"] = encoding
@@ -69,12 +67,12 @@ class UiFiles(StaticFiles):
     @override
     async def get_response(self, path: str, scope: Scope) -> Response:
         if path.startswith("api/"):
-            # A caller of the API reads errors as JSON, never the UI's own 404 page.
+            # As JSON, not as the UI's own 404 page
             raise HTTPException(status_code=404)
-        # The export writes the page `/share` as `share.html`.
+        # The export writes the page `/share` as `share.html`
         has_page = not Path(path).suffix and self.lookup_path(f"{path}.html")[1] is not None
         response = await super().get_response(f"{path}.html" if has_page else path, scope)
-        # The other names stay the same across builds. A missing file may exist again after the next deploy.
+        # Other names stay the same across builds, and a missing file may exist after the next deploy
         is_immutable = path.startswith(_IMMUTABLE) and response.status_code in (200, 304)
         response.headers["Cache-Control"] = "public, max-age=31536000, immutable" if is_immutable else "no-cache"
         return response

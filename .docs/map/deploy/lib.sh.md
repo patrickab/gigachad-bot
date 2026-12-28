@@ -33,8 +33,7 @@ Facts:
 - A replaced gateway token needs an engine restart, since the engine's children inherit it
 - A changed root package.json or bun.lock redeploys backend and genai-host: the C4 service, which the backend's launcher starts, runs on the workspace's packages too
 - A change below perf/ redeploys backend and genai-host, but not the factory
-- A .ts file below agents/ or agents/package.json (the agents' hand-over contracts, which genai-host loads too) marks both the factory and genai-host areas
-- The rest of agents/, packages/agent-factory and packages/merge-queue mark the factory area alone; a change to another package, also one the factory depends on such as machine-settings, marks genai-host
+- Only agents/, packages/agent-factory and packages/merge-queue mark the factory area; a change to another package, also one the factory depends on such as machine-settings, marks genai-host
 - Freeing a port spares any process with a `run*.sh` launcher among its ancestors, so renaming launchers away from that pattern would make a live stack look orphaned
 - scripts/compress_ui.py redeploys the frontend, like a file under src/frontend/
 - A changed deploy/addresses.json redeploys backend, genai-host and frontend

@@ -28,21 +28,19 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PresentParams`](#interface-PresentParams) | interface | ×2 | ×2 | One presentation window: the PDF it shows, its role and the BroadcastChannel its slide position syncs on. | `src/frontend/features/latex/present/presentParams.ts:6-10` |
-| [`openPresentWindow`](#interface-openPresentWindow) | function | ×2 | ×2 | Open one presentation window as a popup, so it can be moved to another screen. Null when the browser blocks it. | `src/frontend/features/latex/present/presentParams.ts:18-20` |
-| [`parsePresentQuery`](#interface-parsePresentQuery) | function | ×1 | ×1 | The presentation window a `/present` query string describes, null when it is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
-| [`PresentRole`](#interface-PresentRole) | type | ×0 | ×0 |  | `src/frontend/features/latex/present/presentParams.ts:3` |
-| [`presentHref`](#interface-presentHref) | function | ×0 | ×0 | The `/present` route of one presentation window. | `src/frontend/features/latex/present/presentParams.ts:13-15` |
+| [`PresentParams`](#interface-PresentParams) | interface | ×2 | ×2 |  | `src/frontend/features/latex/present/presentParams.ts:6-11` |
+| [`openPresentWindow`](#interface-openPresentWindow) | function | ×2 | ×2 | A popup, so it can be moved to another screen. Null when the browser blocks it. | `src/frontend/features/latex/present/presentParams.ts:18-20` |
+| [`parsePresentQuery`](#interface-parsePresentQuery) | function | ×1 | ×1 | Null when the query is incomplete. | `src/frontend/features/latex/present/presentParams.ts:23-30` |
+| [`PresentRole`](#interface-PresentRole) | type | ×0 | ×0 |  | `src/frontend/features/latex/present/presentParams.ts:4` |
+| [`presentHref`](#interface-presentHref) | function | ×0 | ×0 |  | `src/frontend/features/latex/present/presentParams.ts:13-15` |
 
 <a id="interface-PresentParams"></a>
 
-**`PresentParams`** · `src/frontend/features/latex/present/presentParams.ts:6-10` · interface · ×2 files · ×2 uses
+**`PresentParams`** · `src/frontend/features/latex/present/presentParams.ts:6-11` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface PresentParams
 ```
-
-One presentation window: the PDF it shows, its role and the BroadcastChannel its slide position syncs on.
 
 <a id="interface-openPresentWindow"></a>
 
@@ -52,7 +50,7 @@ One presentation window: the PDF it shows, its role and the BroadcastChannel its
 export function openPresentWindow(params: PresentParams): Window | null
 ```
 
-Open one presentation window as a popup, so it can be moved to another screen. Null when the browser blocks it.
+A popup, so it can be moved to another screen. Null when the browser blocks it.
 
 <a id="interface-parsePresentQuery"></a>
 
@@ -62,11 +60,11 @@ Open one presentation window as a popup, so it can be moved to another screen. N
 export function parsePresentQuery(search: string): PresentParams | null
 ```
 
-The presentation window a `/present` query string describes, null when it is incomplete.
+Null when the query is incomplete.
 
 <a id="interface-PresentRole"></a>
 
-**`PresentRole`** · `src/frontend/features/latex/present/presentParams.ts:3` · type · ×0 files · ×0 uses
+**`PresentRole`** · `src/frontend/features/latex/present/presentParams.ts:4` · type · ×0 files · ×0 uses
 
 ```ts
 export type PresentRole
@@ -79,5 +77,3 @@ export type PresentRole
 ```ts
 export function presentHref({ pdfUrl, role, channel }: PresentParams): string
 ```
-
-The `/present` route of one presentation window.

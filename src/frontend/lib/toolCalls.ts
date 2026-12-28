@@ -1,11 +1,7 @@
-// Reads tool-call records into the payload each renderer needs; the one place that knows tool names and their detail keys.
-// - An unknown name (an older saved chat) yields `generic`, never an error
-// - Used by `features/chat` (renderers, attachments) and `lib/chatTurn.ts`, hence it lives in `lib/`
+// Reads a tool-call record, by the tool's name, into the payload its renderer needs.
 import type { PlotFigure, SandboxToolResultRecord, ToolCallRecord, ToolSource } from "@/lib/domain/types"
 
-/** A call's detail once its name has been read. `sources` cites what it read, `plot` carries a
- *  figure, `diagram` Mermaid, `mindmap` markdown, `workspace` a sandbox run,
- * and `generic` catches a name this build no longer knows (an older saved chat). */
+/** `generic` is a name this build does not know, as in an older saved chat. */
 type ToolPayload =
   | { family: "sources"; sources: ToolSource[]; costs: number | null }
   | { family: "plot"; figure: PlotFigure | null; figureAsset: string | null; imageAsset: string | null; draft: number | null; brief: string | null; script: string | null; title: string | null; isUnseen: boolean }
@@ -14,7 +10,6 @@ type ToolPayload =
   | { family: "workspace"; sandbox: SandboxToolResultRecord | null }
   | { family: "generic" }
 
-/** The only place a tool name is read. Another citing tool joins the `sources` case. */
 export function toolPayload(call: ToolCallRecord): ToolPayload {
   const detail = call.detail
   switch (call.name) {

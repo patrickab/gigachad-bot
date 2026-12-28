@@ -1,10 +1,4 @@
-// Usage readout (contract thread-view "Usage") as a shared resource: a thread's token sums.
-// - One resource per thread; `liveThread.ts` keeps it current: it adds each ended turn's usage once, however many readouts
-//   show it, and has the sums read again when the set of turns may differ
-// - The sums equal the backend's (`thread_usage` in `src/lib/threads/engine.py`): only a completed turn with a usage counts
-// - A turn is added only to sums whose latest read answered; while a read runs or after one failed, the sums are read again,
-//   as nobody knows whether that answer holds the turn. The same goes for the first turn after a reconnect: it may be
-//   replayed, and a read made while the socket was down holds it already
+// Each thread's token sums as a shared value, to which every completed turn is added once as it ends.
 import { fetchThreadUsage } from "../api"
 import { resourceFamily, type Resource } from "./resource"
 import type { TurnResult } from "@/lib/domain/threads"
@@ -47,6 +41,8 @@ export function countEndedTurn(threadId: string, result: TurnResult): void {
   if (result.status !== "completed" || !result.usage) return
   const resource = threadUsageResource(threadId)
   const usage = resource.get()
+  // Such a turn may be in the sums already, so they are read again instead: the first after a reconnect may be a replayed
+  // one, and nobody knows whether an unanswered read counted it
   const isMaybeReplayed = reconnectedThreadIds.delete(threadId)
   const isMaybeCounted = isMaybeReplayed || unansweredThreadIds.has(threadId)
   if (!usage || isMaybeCounted) return resource.invalidate()

@@ -1,5 +1,3 @@
-"""Pi's logins on several hosts: the newest wins, one host renews, a lost file is no logout, nothing secret is logged."""
-
 from __future__ import annotations
 
 import asyncio

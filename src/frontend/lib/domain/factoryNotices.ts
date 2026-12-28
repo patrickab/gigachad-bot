@@ -1,12 +1,9 @@
-// Reads the factory's notices out of the text its tool server wakes a thread with, which is written for the agent.
-// - Consumes the text of a `contextInjected` item from the tool server `factory`: notices parted by a blank line, each
-//   `factory: <title>  id <id>  <state>  <n/m done>  <$cost>`, then at most one indented line of facts (`why:`, `failing:`), then a
-//   text sent verbatim (a question, message or report), then at most one indented line of `next:` and `details:`
-// - Only a line's place makes it one of these: a verbatim text may hold the same words, and none of its lines may get lost
-// - Provides `factoryNoticesOf` (null for any other injection), `factoryNoticesLabel`, the one line they show closed, and
-//   `hasWaveSummary`: the body of a merged wave's notice is its summary for the user, which every view shows without a click
-// - `next` and `details` name the agent's commands, so they are left out: people cannot run them from a transcript
-// - A line it does not know stays in the body: a changed format shows too much, never too little
+// Reads the factory's notices out of the text its tool server wakes a thread with, for people to read. The agent's
+// `next:` and `details:` lines are left out; any other line it does not know stays in the body.
+//
+// Notices are parted by a blank line, each `factory: <title>  id <id>  <state>  <n/m done>  <$cost>`, then optionally an
+// indented line of facts, a text sent verbatim, and an indented line of `next:` and `details:`.
+// Only a line's place tells them apart: a verbatim text may hold the same words.
 
 import type { ThreadItem } from "./threads"
 
@@ -27,10 +24,10 @@ export interface FactoryNotice {
 
 const PREFIX = "factory: "
 const NOTICE_BREAK = /\n\n(?=factory: )/
-/** What the agent should do with it, at the title's end. */
+// An order to the agent at the title's end
 const AGENT_ORDER = /: (?:answer it with [\w.]+|route it)$/
 const MERGED_WAVE_TITLE = /^wave \S+ was merged$/
-/** The titles that only inform. Any other needs attention, so a title the factory adds later is shown too early, never hidden. */
+// Titles that only inform. Any other needs attention, so a title the factory adds later is shown, never hidden
 const QUIET_TITLES = [
   MERGED_WAVE_TITLE,
   /^wave \S+ was cancelled$/,
@@ -50,7 +47,7 @@ const QUIET_TITLES = [
   /^the code of wave \S+ lands with plan /,
   /^(?:plan \S+|work without a plan): \d+ notices? of states before your last turn/,
 ]
-/** The labels `brief()` of packages/agent-factory writes first in its line of facts. */
+// The labels the factory writes first in its line of facts
 const FACTS_LINE = /^ {2}(why|landing|interrupted tasks|gates failed|failing test|failing|error): (.*)$/
 const ENDING_LINE = /^ {2}(?:next|details): /
 const AGENT_FIELD = /^(?:next|details): /
@@ -78,7 +75,6 @@ function bodyMarkdown(lines: string[]): string {
     .trim()
 }
 
-/** The lines of one notice by their place in it. */
 function linesOf(text: string) {
   const [head, ...body] = text.trimEnd().split("\n")
   const isEnded = body.length > 0 && ENDING_LINE.test(body[body.length - 1])
@@ -88,7 +84,7 @@ function linesOf(text: string) {
   return { head, facts, body, isEnded }
 }
 
-/** The texts of the notices. A verbatim text always has an ending line, so a "factory: …" paragraph before it belongs to that text. */
+// A verbatim text ends with an ending line, so a "factory: …" paragraph before that line belongs to the text
 function noticeTexts(text: string): string[] {
   const texts: string[] = []
   for (const part of text.split(NOTICE_BREAK)) {
@@ -101,7 +97,7 @@ function noticeTexts(text: string): string[] {
 
 const VERBATIM_HEAD = /^factory: (?:message from|scout) |  id /
 
-/** Whether the notice's verbatim text goes on after `text`. Notices of a plan have no id and may lack the ending line. */
+// Notices of a plan have no id and may lack the ending line
 function isOpenVerbatim(text: string): boolean {
   const { head, body, isEnded } = linesOf(text)
   return !isEnded && body.length > 0 && VERBATIM_HEAD.test(head)

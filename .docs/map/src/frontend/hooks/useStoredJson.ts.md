@@ -44,6 +44,5 @@ export function useStoredJson<T>(key: string, parse: (raw: unknown) => T): [T, (
 
 JSON value under `key` in `localStorage`, kept in sync across components and tabs.
 
-- `parse` validates the decoded JSON (undefined when missing or malformed) into a `T`; pass a stable function
-- `update` re-reads storage first, so a write from another tab since the last render is not lost
-- `T` must survive `JSON.stringify`
+- `parse` turns the decoded JSON (undefined when missing or malformed) into a `T`, which must survive `JSON.stringify`; it must be stable
+- `update` applies to the stored value, so a write from another tab is not lost

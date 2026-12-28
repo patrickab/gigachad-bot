@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/cardRuns.ts`
 
-Runs the owner's changes of a brainstorm card and keeps a failed one's message with its card, until it is dismissed or…
+Runs the owner's changes of a brainstorm card and keeps a failed one's message with the card until dismissed or a later…
 
 ## Directory
 
@@ -19,12 +19,12 @@ Runs the owner's changes of a brainstorm card and keeps a failed one's message w
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCardRuns`](#interface-useCardRuns) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/cardRuns.ts:17-41` |
-| [`CardRuns`](#interface-CardRuns) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/cardRuns.ts:8-15` |
+| [`useCardRuns`](#interface-useCardRuns) | function | ×2 | ×2 |  | `src/frontend/features/factory/panel/cardRuns.ts:15-39` |
+| [`CardRuns`](#interface-CardRuns) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/cardRuns.ts:7-13` |
 
 <a id="interface-useCardRuns"></a>
 
-**`useCardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:17-41` · function · ×2 files · ×2 uses
+**`useCardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:15-39` · function · ×2 files · ×2 uses
 
 ```ts
 export function useCardRuns(): CardRuns
@@ -32,7 +32,7 @@ export function useCardRuns(): CardRuns
 
 <a id="interface-CardRuns"></a>
 
-**`CardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:8-15` · interface · ×0 files · ×0 uses
+**`CardRuns`** · `src/frontend/features/factory/panel/cardRuns.ts:7-13` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CardRuns

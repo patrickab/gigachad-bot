@@ -1,8 +1,4 @@
-// `agentRole`: makes a `Role` that runs one agent with no base role below it, for `runRole`.
-// - Without a base an absent `tools` would mean no tools at all, so it is refused, as is every layer beside `tools`
-//   and a tool that is not built in: nothing of the agent is left out silently
-// Works with `types.ts` (`GeneralAgent`), `../roles/role.ts` (`Role`) and `../places/layerFile.ts` (the check of a
-// role's tool list).
+// Makes a role that runs one agent without a base role below it.
 import { readTools } from "../places/layerFile";
 import { PlaceError } from "../places/types";
 import type { Role } from "../roles/role";
@@ -15,7 +11,7 @@ type AgentRoleOptions = {
   serverTools?: Role["serverTools"];
 };
 
-/** A role that runs `agent` alone. */
+/** Throws `PlaceError` for an agent that names no tools, a tool that is not built in, or any other layer. */
 export function agentRole(agent: GeneralAgent, { path, defaults, serverTools = {} }: AgentRoleOptions): Role {
   const { tools: namedTools, ...otherLayers } = agent.layers;
   const issues = Object.entries(otherLayers)

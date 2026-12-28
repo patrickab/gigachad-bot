@@ -161,7 +161,7 @@ describe("ChatPicker", () => {
     fireEvent.keyDown(window, { key: "c", altKey: true, ctrlKey: true })
     fireEvent.keyDown(window, { key: "c", altKey: true, shiftKey: true })
     const terminal = document.createElement("div")
-    terminal.setAttribute("data-terminal", "")
+    terminal.setAttribute("data-owns-keys", "")
     const input = document.createElement("textarea")
     terminal.appendChild(input)
     document.body.appendChild(terminal)

@@ -10,7 +10,6 @@ import { isDraft, type DiagramGraph, type DiagramNode } from "@/features/editor/
 
 const node = (id: string, title: string, position = { x: 0, y: 0 }, extra: Partial<DiagramNode> = {}): DiagramNode =>
   ({ id, title, bullets: [], kind: "system", parent: null, compound: false, position, width: 240, height: 160, ...extra })
-/** The surface with what the architecture window gives it: the slots for its controls and the memory of closed details. */
 function Surface(props: Pick<ArchitectureDiagramSurfaceProps, "graph" | "onChange"> & Partial<ArchitectureDiagramSurfaceProps>) {
   const [detailsShown, setDetailsShown] = useState(true)
   return (
@@ -24,12 +23,10 @@ function Surface(props: Pick<ArchitectureDiagramSurfaceProps, "graph" | "onChang
 
 const flow = vi.hoisted(() => ({
   getViewport: () => ({ x: 0, y: 0, zoom: 1 }),
-  setViewport: vi.fn(),
+  setViewport: (_viewport: { x: number, y: number, zoom: number }): void => {},
   screenToFlowPosition: (point: { x: number, y: number }) => point,
 }))
-// The surface's Delete-key handler, as React Flow would call it.
 const deleteKey = vi.hoisted(() => ({ onBeforeDelete: null as null | ((doomed: { nodes: Array<{ id: string, selected: boolean }>, edges: Array<{ id: string, selected: boolean }> }) => Promise<boolean>) }))
-// The surface's node handlers, as React Flow would call them for a click or a drag.
 const nodeEvents = vi.hoisted(() => ({} as {
   onNodesChange: (changes: NodeChange<GraphFlowNode>[]) => void
   onNodeDragStop: (event: unknown, node: unknown, dragged: Array<{ id: string, position: { x: number, y: number } }>) => void
@@ -126,7 +123,7 @@ describe("ArchitectureDiagramSurface", () => {
   it("adds a node inside the visible part of the diagram while a place is free there", () => {
     const onChange = vi.fn()
     vi.spyOn(HTMLElement.prototype, "getBoundingClientRect").mockReturnValue(new DOMRect(3000, 2000, 800, 600))
-    // Above the card is the least way off the middle, but only beside it is room in the view
+    // The place nearest to the middle is above the card, but only beside it is room in the view
     const middleCard = node("bank", "Bank", { x: 3288, y: 2180 }, { width: 224, height: 240 })
     render(<Surface graph={{ nodes: [middleCard], edges: [] }} onChange={onChange} />)
 
@@ -209,7 +206,6 @@ describe("ArchitectureDiagramSurface", () => {
     fireEvent.keyDown(first, { key: "Enter" })
     const second = screen.getAllByLabelText("Node bullet")[1]!
     expect(document.activeElement).toBe(second)
-    // Still inside the card: a new node must not become an element mid-edit.
     expect(committed()).toBe(false)
 
     act(() => { fireEvent.keyDown(second, { key: "Enter" }) })
@@ -336,6 +332,59 @@ describe("ArchitectureDiagramSurface", () => {
     expect(selectedCards()).toEqual([false, false, true])
   })
 
+  describe("the camera of a surface embedded in a canvas, once the details panel takes room from it", () => {
+    const BOX = { width: 800, height: 600 }
+    const CARD = { x: 500, width: 240 }
+    const PANEL_WIDTH = 340
+    const START = { x: 0, y: 0, zoom: 1 }
+
+    /** Selects a card that ends up behind the panel; `deliverResize` reports the box's new size as a browser does. */
+    function selectCardBehindPanel() {
+      const observers = new Set<ResizeObserver>()
+      vi.stubGlobal("ResizeObserver", class {
+        constructor(readonly report: ResizeObserverCallback) {}
+        observe(this: ResizeObserver) { observers.add(this) }
+        unobserve() {}
+        disconnect(this: ResizeObserver) { observers.delete(this) }
+      })
+      let viewport = START
+      let boxWidth = BOX.width
+      vi.spyOn(HTMLElement.prototype, "clientWidth", "get").mockImplementation(() => boxWidth)
+      vi.spyOn(HTMLElement.prototype, "clientHeight", "get").mockReturnValue(BOX.height)
+      vi.spyOn(flow, "getViewport").mockImplementation(() => viewport)
+      const setViewport = vi.spyOn(flow, "setViewport").mockImplementation((next) => { viewport = next })
+
+      const { unmount } = render(<Surface graph={{ nodes: [node("shop", "Shop", { x: CARD.x, y: 100 })], edges: [] }} onChange={() => {}} hostScale={1} />)
+      viewport = START
+      setViewport.mockClear()
+      select("shop")
+      boxWidth -= PANEL_WIDTH
+      const deliverResize = () => act(() => [...observers].forEach((observer) => {
+        (observer as unknown as { report: ResizeObserverCallback }).report([{ contentRect: { width: boxWidth, height: BOX.height } } as ResizeObserverEntry], observer)
+      }))
+      return { deliverResize, setViewport, unmount, viewport: () => viewport, boxWidth }
+    }
+    afterEach(() => { vi.unstubAllGlobals() })
+
+    it("moves to the selected card after the view has followed the resize, not before", () => {
+      const { deliverResize, setViewport, viewport, boxWidth } = selectCardBehindPanel()
+      expect(setViewport).not.toHaveBeenCalled()
+
+      deliverResize()
+      const [followed] = setViewport.mock.calls[0]!
+      expect(followed).toEqual({ ...START, x: -PANEL_WIDTH / 2 })
+      expect(CARD.x + viewport().x).toBeGreaterThanOrEqual(0)
+      expect(CARD.x + CARD.width + viewport().x).toBeLessThanOrEqual(boxWidth)
+    })
+
+    it("moves nothing when the surface is gone before that", () => {
+      const { deliverResize, setViewport, unmount } = selectCardBehindPanel()
+      unmount()
+      deliverResize()
+      expect(setViewport).not.toHaveBeenCalled()
+    })
+  })
+
   /** A surface with a copy of its one card, whose graph the test changes as the server would. */
   function renderCopy() {
     const bank = node("bank", "Bank")
@@ -419,7 +468,6 @@ describe("ArchitectureDiagramSurface", () => {
       fireEvent.click(screen.getByRole("button", { name: "Edit node title" }))
       const title = screen.getByRole("textbox", { name: "Node title" })
       fireEvent.change(title, { target: { value: "Gateway API" } })
-      // Every graph change is a model edit, so a pause in typing must not send one.
       await act(async () => { await vi.advanceTimersByTimeAsync(1000) })
       expect(seen.mock.calls.some(([graph]) => graph.nodes[0].title === "Gateway API")).toBe(false)
 

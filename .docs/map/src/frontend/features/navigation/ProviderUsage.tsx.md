@@ -57,25 +57,25 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts. | `src/frontend/features/navigation/ProviderUsage.tsx:129-181` |
-| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it… | `src/frontend/features/navigation/ProviderUsage.tsx:121-126` |
+| [`ProviderUsage`](#interface-ProviderUsage) | function | ×1 | ×1 | Shows what `ProviderUsagePoll` loads. | `src/frontend/features/navigation/ProviderUsage.tsx:128-179` |
+| [`ProviderUsagePoll`](#interface-ProviderUsagePoll) | function | ×1 | ×1 | Keeps the usage current while the sidebar is open. Mount it once. | `src/frontend/features/navigation/ProviderUsage.tsx:120-125` |
 
 <a id="interface-ProviderUsage"></a>
 
-**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:129-181` · function · ×1 files · ×1 uses
+**`ProviderUsage`** · `src/frontend/features/navigation/ProviderUsage.tsx:128-179` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsage()
 ```
 
-Subscription usage with muted meters per limit, expandable for reset times and the Claude accounts.
+Shows what `ProviderUsagePoll` loads.
 
 <a id="interface-ProviderUsagePoll"></a>
 
-**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:121-126` · function · ×1 files · ×1 uses
+**`ProviderUsagePoll`** · `src/frontend/features/navigation/ProviderUsage.tsx:120-125` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ProviderUsagePoll()
 ```
 
-Read the usage at once and every five minutes while the sidebar is open, for every tab at once. The app shell mounts it once.
+Keeps the usage current while the sidebar is open. Mount it once.

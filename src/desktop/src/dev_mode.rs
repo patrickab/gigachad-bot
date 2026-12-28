@@ -1,9 +1,5 @@
-//! Dev mode's window: it loads the server origin itself, after a probe of its root (contract desktop-mode; desktop systems only).
-//!
-//! - A "Desktop" menu leads back to prod, and a failed probe shows an error view with the same switch
-//! - Tauri can add a capability at runtime but never drop one: the remote page's grant is added once at startup,
-//!   for exactly the stored origin and only in dev mode, and every settings change restarts the process,
-//!   which leaves the previous origin with no grant
+//! Dev mode's window (desktop only): loads the server's live page, or an error view when the server fails a probe.
+//! A "Desktop" menu leads back to prod.
 
 use std::time::Duration;
 
@@ -59,7 +55,6 @@ pub fn open_dev_window(
     Ok(())
 }
 
-/// The URL pattern the grant is limited to: exactly the server's origin.
 fn remote_grant_pattern(server_origin: &str) -> String {
     server_origin.to_string()
 }
@@ -76,6 +71,7 @@ fn remote_page_capability(server_origin: &str) -> CapabilityBuilder {
         })
 }
 
+// Tauri cannot drop a capability again: grant once per process, and restart on every settings change
 fn grant_remote_page(app: &AppHandle, server_origin: &str) -> tauri::Result<()> {
     app.add_capability(remote_page_capability(server_origin))
 }
@@ -123,8 +119,8 @@ async fn show_server_page(window: WebviewWindow, server_origin: String) {
 
 /// The origin root must answer a success status with an HTML page: an API-only backend fails.
 async fn probe_server_origin(server_origin: &str) -> Result<(), String> {
-    // reqwest comes without a TLS crypto provider here; the updater installs the same one (ring is the only
-    // provider compiled in, its deprecation is about post-quantum key exchange)
+    // reqwest comes without a TLS crypto provider here. Ring is the only one compiled in; its deprecation
+    // is about post-quantum key exchange
     if rustls::crypto::CryptoProvider::get_default().is_none() {
         #[allow(deprecated)]
         let _ = rustls::crypto::ring::default_provider().install_default();

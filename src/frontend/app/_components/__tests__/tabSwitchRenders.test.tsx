@@ -1,10 +1,8 @@
 // When a restored tab's content mounts, how often the app's chrome mounts, and which tabs a tab switch and a chat save
 // re-render: counted on stubs of each piece.
-// - Trap: every backend read a tab makes on mount is stubbed in the `@/lib/client/api` mock. One left out reaches a running
-//   dev backend, and its answer re-renders every tab in the middle of a count
+// - Every backend read a tab makes on mount is stubbed: the failure of one left out can re-render tabs during a count
 // - Works with AppShell, TabManager, TabContent and the sidebar
-// - Trap: the thread socket is stubbed for the same reason: the sidebar shows the connection state, so each open and drop of a
-//   real one commits it once more
+// - The thread socket is stubbed too: the sidebar shows the connection state, so each of its changes commits it once more
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 import { useContext, useEffect } from "react"
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react"
@@ -16,7 +14,7 @@ import { TabStripContext, type TabStripValue } from "@/features/navigation/tabs"
 import type { Resource } from "@/lib/client"
 import { readStorageOrMemory, writeStorageOrMemory } from "@/lib/storage"
 
-const { renders, mounts, openSurfaces, chatBodies, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
+const { renders, mounts, openSurfaces, chatBodies, repositories, branching, strip, saved, branchMeta, promptLists } = vi.hoisted(() => ({
   /** Renders by piece; the surface's by tab id. */
   renders: new Map<string, number>(),
   /** Instances mounted now, by piece. */
@@ -24,7 +22,8 @@ const { renders, mounts, openSurfaces, chatBodies, branching, strip, saved, bran
   /** Ids of the tabs whose surface is mounted now, in mount order: a remounted one moves to the end. */
   openSurfaces: new Set<string>(),
   /** The chat each tab hands its surface, by tab id. */
-  chatBodies: new Map<string, React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void> }>>(),
+  chatBodies: new Map<string, React.ReactElement<{ onBranch?: (qaIndex: number) => Promise<void>; composerNotice?: string }>>(),
+  repositories: vi.fn<() => Promise<unknown[]>>(async () => []),
   branching: vi.fn(async () => ({ status: "ok", child_file: "child.json", chat_id: "child" })),
   /** What the tab picker gets from the tab manager. */
   strip: { current: null as TabStripValue | null },
@@ -124,7 +123,7 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchPromptRaw: async () => ({ content: "old" }),
   fetchThreads: () => answerRead([]),
   fetchHarnesses: () => answerRead([]),
-  fetchPiRepositories: () => answerRead([]),
+  fetchPiRepositories: async () => answerRead(await repositories()),
 }))
 // Only the chat histories load, which a save reads again.
 vi.mock("@/hooks/useResource", async (importOriginal) => {
@@ -133,8 +132,12 @@ vi.mock("@/hooks/useResource", async (importOriginal) => {
   return {
     useResourceOnMount,
     useResource: () => undefined,
-    useResourceState: (label: string | null, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
+    useResourceState: (label: string, resource: Resource<unknown>) => useResourceState(label, resource, resource === historiesResource),
     useResourceFamily: () => ({}),
+    useQuietResource: () => undefined,
+    useQuietResourceState: () => ({ value: undefined, error: null }),
+    useQuietResourceFamily: () => ({}),
+    useQuietResourceFamilyState: () => ({ values: {}, errors: {} }),
   }
 })
 const settings = { tabDefaults: DEFAULT_TAB_CONFIG, ocrModel: "" }
@@ -246,6 +249,18 @@ describe("restored tabs", () => {
   })
 })
 
+it("a draft handed over from another host lands in a new chat that says why it is not in its project", async () => {
+  repositories.mockRejectedValueOnce(new Error("disk unplugged"))
+  window.history.replaceState(null, "", "/#handoff=1&repo=frogs&text=Count%20them")
+  render(<AppShell />)
+  await flush()
+
+  const tabId = strip.current!.activeTabId
+  expect(readStorageOrMemory(`gigachad:draft:${newChatDraftKey(tabId)}`)).toBe("Count them")
+  expect(chatBodies.get(tabId)!.props.composerNotice).toMatch(/frogs.*disk unplugged/)
+  cleanup()
+})
+
 describe("chrome mounts, tab switch and chat save renders", () => {
   beforeEach(async () => {
     mounts.clear()
@@ -278,18 +293,13 @@ describe("chrome mounts, tab switch and chat save renders", () => {
     expect(strip.current!.activeTabId).toBe("b")
   })
 
-  // Before the app's chrome every piece mounted 3 times, the sidebar until it joined the chrome.
-  // The Save As dialog stays one per tab: it keeps that tab's typed name, and renders nothing while closed
+  // The Save As dialog stays one per tab: it keeps that tab's typed name
   it("mounts the sidebar and pickers once, the surface and Save As dialog once per opened tab", () => {
     expect(Object.fromEntries(mounts)).toEqual({
       Sidebar: 1, TabPicker: 1, ChatPicker: 1, PiSessionPicker: 1, SaveAsModal: 3, WorkspaceSurface: 3,
     })
   })
 
-  // Before the split branch contexts and the memoized TabContent: a switch rendered { a: 2, b: 2, c: 1 }, a save { a: 1, b: 1, c: 1 }
-  // The one sidebar renders once for the tab in front. While the tab in front pushed its chat into the branch context,
-  // a switch changed that context once ({ sidebar: 2, branches: 1 }), twice when a question was revealed. While a failed
-  // quiet read retried by turning off for one commit, the real sidebar committed 3 times per switch
   it("a switch renders the two tabs it swaps, nothing else", async () => {
     expect(await count(nextTabKey)).toEqual({ a: 1, b: 1, c: 0, sidebar: 1, branches: 0 })
   })

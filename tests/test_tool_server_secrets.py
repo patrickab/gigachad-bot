@@ -1,6 +1,3 @@
-"""genai-host's internal secret routes (`/api/internal/tools`) and answering a thread's request by value, over a faked
-genai-host and a stubbed `op` CLI."""
-
 from collections.abc import Callable
 from concurrent.futures import Future, ThreadPoolExecutor
 import json

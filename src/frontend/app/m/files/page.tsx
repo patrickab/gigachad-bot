@@ -1,6 +1,5 @@
-// The phone's files channel `/m/files` (contract mobile-ui): the mounted folders and projects, with `?path=` one folder, with
-// `?project=` one project's documents.
-// - `useSearchParams` needs a Suspense boundary in the static export
+// The phone's files page `/m/files`: the mounted folders and projects, with `?path=` one folder, with `?project=` one
+// project's documents.
 "use client"
 
 import { Suspense } from "react"

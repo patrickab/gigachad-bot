@@ -31,17 +31,18 @@ Facts:
 ## Imported by
 
 - [`packages/memory-store/ts/repo_map/notes/read.ts`](read.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/write.ts`](write.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`fileStatus`](#interface-fileStatus) | function | ×1 | ×1 | The state of a file from the baseline of the note its read shows (null: no note). | `packages/memory-store/ts/repo_map/notes/status.ts:25-35` |
-| [`FileFacts`](#interface-FileFacts) | interface | ×0 | ×0 | A file of the read as the rule needs it. | `packages/memory-store/ts/repo_map/notes/status.ts:12-18` |
+| [`fileStatus`](#interface-fileStatus) | function | ×2 | ×2 | The state of a file whose note has `baseline` (null: no note); an import missing from `contentHashes`, its hash now,… | `packages/memory-store/ts/repo_map/notes/status.ts:13-23` |
+| [`FileFacts`](#interface-FileFacts) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/notes/status.ts:5-10` |
 
 <a id="interface-fileStatus"></a>
 
-**`fileStatus`** · `packages/memory-store/ts/repo_map/notes/status.ts:25-35` · function · ×1 files · ×1 uses
+**`fileStatus`** · `packages/memory-store/ts/repo_map/notes/status.ts:13-23` · function · ×2 files · ×2 uses
 
 ```ts
 export function fileStatus(
@@ -51,16 +52,12 @@ export function fileStatus(
 ): FileStatus
 ```
 
-The state of a file from the baseline of the note its read shows (null: no note).
-
-`contentHashes` maps each path of the baseline's and the current imports that has content now to its hash.
+The state of a file whose note has `baseline` (null: no note); an import missing from `contentHashes`, its hash now, counts as changed.
 
 <a id="interface-FileFacts"></a>
 
-**`FileFacts`** · `packages/memory-store/ts/repo_map/notes/status.ts:12-18` · interface · ×0 files · ×0 uses
+**`FileFacts`** · `packages/memory-store/ts/repo_map/notes/status.ts:5-10` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface FileFacts
 ```
-
-A file of the read as the rule needs it.

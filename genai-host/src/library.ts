@@ -1,16 +1,6 @@
 /**
- * The store over HTTP (contract library-http): one list of what can be installed and what is, joined from the
- * catalogues, the machine's one library, the owner's own agents and connectors added by their address.
- *
- * - `GET /library/items?kind=&source=&query=&cursor=` -> `StoreItemPage`; `GET /library/item?kind=&catalogue=&entry=`,
- *   `POST /library/install` `{kind, catalogue, entry}` and `POST /library/connectors` `{url, name?}` -> `StoreItemDetail`;
- *   `DELETE /library/items/{installedId}` -> 204. A refusal answers `{error}`, one sentence the owner reads
- * - Consumes: `agent-catalogues` (how a source is read stays there), harness-bridge's library and `connectorAt`
- * - Served behind the full token by `server.ts`; keeps no state
- *
- * Invariants:
- * - An installed item stays listed whatever its catalogue does; only a list with nothing to show fails with its sources
- * - A download is released however the request ends. A client that goes away ends a read, never an install
+ * The store's HTTP routes: lists what can be installed and what is, and reads, installs, adds and removes items.
+ * A refusal answers `{error}`, one sentence the owner reads.
  */
 import { createHash } from "node:crypto";
 import type { Catalogue, CatalogueEntry, LoadedContent, WholeCatalogue } from "agent-catalogues";
@@ -37,7 +27,6 @@ const INSTALLED_SOURCE = "installed";
 const PAGE_SIZE = 50;
 /** Below the 120 s the backend waits. */
 const DOWNLOAD_LIMIT_MS = 90_000;
-/** A list does not wait longer to learn whether an installed item has an update. */
 const UPDATE_CHECK_LIMIT_MS = 5_000;
 const CLIENT_CLOSED_REQUEST = 499;
 
@@ -52,16 +41,15 @@ export type LibraryRoutesOptions = {
 };
 
 export type LibraryRoutes = {
-  /** The answer to a request for one of the paths above, undefined for any other path. */
+  /** Undefined for a path that is not the store's. */
   handle(request: Request, url: URL): Promise<Response | undefined>;
 };
 
-/** `catalogueEntry`: what the catalogue offers now; its name can differ from the installed one and is searched too. */
+// A catalogue's name for an item can differ from the installed one, and a query searches both.
 type Listed = { item: StoreItem; catalogueEntry: CatalogueEntry | null };
 
 type ItemIdentity = { kind: LibraryItemKind; catalogue: string; entry: string };
 
-/** What the sources that answered gave, and the labels of those that did not. */
 type SourcesRead<Result> = { results: Result[]; failedLabels: string[] };
 
 type Handler = (request: Request, url: URL) => Promise<Response>;
@@ -123,7 +111,7 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
     return Response.json({ ...page, notice } satisfies StoreItemPage);
   }
 
-  /** Everything `source` holds, without one: the owner's agents, all installed items and all whole catalogues. */
+  /** Without a `source`: the owner's agents, all installed items and all whole catalogues. */
   async function listedItems(kind: LibraryItemKind, source: string | undefined, signal: AbortSignal): Promise<SourcesRead<Listed>> {
     const asksOwn = kind === "agent" && (source === undefined || source === OWN_CATALOGUE);
     const asksInstalled = (item: LibraryItem) =>
@@ -194,12 +182,11 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
       contains: item.contains,
       unapplied: item.unapplied,
       connection: connector && connectionText(connector),
-      logins: item.login === null ? await loginsOfBundle(item) : [item.login],
+      logins: item.login === null ? await loginsOfBundledConnectors(item) : [item.login],
     };
   }
 
-  /** The logins of the connectors an installed agent brought. */
-  async function loginsOfBundle(item: LibraryItem): Promise<string[]> {
+  async function loginsOfBundledConnectors(item: LibraryItem): Promise<string[]> {
     const connectors = await Promise.all(item.contains.connectors.map((name) => library.findConnector({ name })));
     return connectors
       .filter((connector) => connector !== null && connector.signIn.type !== "none")
@@ -210,6 +197,7 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
     const asked = itemIdentity(await readBody(request));
     const catalogue = catalogueOf(asked);
     if (!catalogue) throw unknownItem();
+    // Not `readLimit`: a client that goes away must not end an install.
     const limit = AbortSignal.timeout(DOWNLOAD_LIMIT_MS);
     const item = await withDownload(catalogue, asked.entry, limit, ({ content, origin }) => library.install(content, origin));
     return Response.json(await installedDetail(item, AbortSignal.timeout(UPDATE_CHECK_LIMIT_MS)));
@@ -261,8 +249,6 @@ export function createLibraryRoutes({ library, catalogues, ownAgents }: LibraryR
   };
 }
 
-// Reading the request and answering its failure
-
 function itemKind(value: unknown): LibraryItemKind {
   if (typeof value === "string" && ITEM_KINDS.includes(value)) return value as LibraryItemKind;
   throw new EngineError("invalid_input", `The kind of a store item is one of ${ITEM_KINDS.join(", ")}.`);
@@ -304,8 +290,6 @@ function failure(error: unknown, route: string): Response {
   return refusal(500, "The store failed unexpectedly. The log of genai-host says why.");
 }
 
-// Reading the sources
-
 async function readSources<Result>(sources: { label: string; read: () => Promise<Result[]> }[]): Promise<SourcesRead<Result>> {
   const answers = await Promise.allSettled(sources.map(({ read }) => read()));
   const failedLabels = answers.flatMap((answer, index) => {
@@ -341,8 +325,6 @@ async function loadedWithin(catalogue: Catalogue, entry: string, signal: AbortSi
     throw error;
   }
 }
-
-// Joining what the sources say
 
 type EntryIdentity = { kind: LibraryItemKind; origin: Pick<CatalogueEntry["origin"], "catalogue" | "entry"> };
 
@@ -414,9 +396,7 @@ function connectionText({ connection }: Connector): string {
   return connection.type === "http" ? connection.url : [connection.command, ...connection.args].join(" ");
 }
 
-// Order and pages
-
-/** Those that hold `query`, matches in the name first; then the owner's own, then by name. */
+/** The items that hold `query`: matches in the name first, then the owner's own, then by name. */
 function sortedMatches(listed: Listed[], query: string): StoreItem[] {
   const needle = query.toLowerCase();
   const holdsNeedle = (text: string | null | undefined) => text?.toLowerCase().includes(needle) ?? false;
@@ -437,7 +417,6 @@ function sortedMatches(listed: Listed[], query: string): StoreItem[] {
     .map(({ item }) => item);
 }
 
-/** `cursor`: the position the page starts at. */
 function pageOf(items: StoreItem[], cursor = "0"): Pick<StoreItemPage, "items" | "nextCursor"> {
   if (!/^\d+$/.test(cursor)) throw new EngineError("invalid_input", "This page of the store does not exist.");
   const start = Number(cursor);

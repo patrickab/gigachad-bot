@@ -1,5 +1,3 @@
-"""`/api/logins` relays genai-host's sign-in routes to hosts' owners and never quotes an answered value."""
-
 from __future__ import annotations
 
 import json

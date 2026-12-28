@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/useDiagramDetail.ts`
 
-How much a diagram card should show at the current zoom. DiagramSurface keeps the level in a context, so a card…
+How much a diagram card should show at the current zoom.
 
 ## Directory
 
@@ -18,14 +18,14 @@ How much a diagram card should show at the current zoom. DiagramSurface keeps th
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useDiagramDetail`](#interface-useDiagramDetail) | constant | ×4 | ×4 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:24` |
-| [`DiagramDetail`](#interface-DiagramDetail) | type | ×3 | ×4 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:10` |
-| [`DiagramDetailContext`](#interface-DiagramDetailContext) | constant | ×1 | ×2 |  | `src/frontend/components/diagram/useDiagramDetail.ts:21` |
-| [`detailAtZoom`](#interface-detailAtZoom) | function | ×1 | ×1 | `zoom` is React Flow's, which is the one on the screen also inside a canvas: that sizes the diagram's box instead of… | `src/frontend/components/diagram/useDiagramDetail.ts:16-19` |
+| [`useDiagramDetail`](#interface-useDiagramDetail) | constant | ×4 | ×4 | The detail level of the surrounding `DiagramSurface`, `full` outside of one. | `src/frontend/components/diagram/useDiagramDetail.ts:23` |
+| [`DiagramDetail`](#interface-DiagramDetail) | type | ×3 | ×6 | - `full`: text at its normal size is readable | `src/frontend/components/diagram/useDiagramDetail.ts:9` |
+| [`DiagramDetailContext`](#interface-DiagramDetailContext) | constant | ×1 | ×2 |  | `src/frontend/components/diagram/useDiagramDetail.ts:20` |
+| [`detailAtZoom`](#interface-detailAtZoom) | function | ×1 | ×1 | `zoom` is React Flow's, also in a diagram embedded in a zoomed canvas. | `src/frontend/components/diagram/useDiagramDetail.ts:15-18` |
 
 <a id="interface-useDiagramDetail"></a>
 
-**`useDiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:24` · constant · ×4 files · ×4 uses
+**`useDiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:23` · constant · ×4 files · ×4 uses
 
 ```ts
 export const useDiagramDetail
@@ -35,7 +35,7 @@ The detail level of the surrounding `DiagramSurface`, `full` outside of one.
 
 <a id="interface-DiagramDetail"></a>
 
-**`DiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:10` · type · ×3 files · ×4 uses
+**`DiagramDetail`** · `src/frontend/components/diagram/useDiagramDetail.ts:9` · type · ×3 files · ×6 uses
 
 ```ts
 export type DiagramDetail
@@ -47,7 +47,7 @@ export type DiagramDetail
 
 <a id="interface-DiagramDetailContext"></a>
 
-**`DiagramDetailContext`** · `src/frontend/components/diagram/useDiagramDetail.ts:21` · constant · ×1 files · ×2 uses
+**`DiagramDetailContext`** · `src/frontend/components/diagram/useDiagramDetail.ts:20` · constant · ×1 files · ×2 uses
 
 ```ts
 export const DiagramDetailContext
@@ -55,10 +55,10 @@ export const DiagramDetailContext
 
 <a id="interface-detailAtZoom"></a>
 
-**`detailAtZoom`** · `src/frontend/components/diagram/useDiagramDetail.ts:16-19` · function · ×1 files · ×1 uses
+**`detailAtZoom`** · `src/frontend/components/diagram/useDiagramDetail.ts:15-18` · function · ×1 files · ×1 uses
 
 ```ts
 export function detailAtZoom(zoom: number): DiagramDetail
 ```
 
-`zoom` is React Flow's, which is the one on the screen also inside a canvas: that sizes the diagram's box instead of scaling it.
+`zoom` is React Flow's, also in a diagram embedded in a zoomed canvas.

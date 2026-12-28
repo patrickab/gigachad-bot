@@ -1,9 +1,6 @@
-/** Jitter buffer for streamed text: chunks go in as they arrive, `emit` gets them at a steady pace.
- *
- *  Each frame drains `backlog / LAG_MS` characters (backlog smoothed by an exponential average), so the
- *  queue settles where the drain speed equals the arrival speed and the display trails by about `LAG_MS`.
- *  A late chunk is covered by the cushion, a burst is absorbed within the lag.
- *  Text that is slow to draw is emitted less often in larger pieces, so that drawing leaves the main thread room. */
+// Paces streamed text: chunks go in as they arrive and come out at a steady rate, slightly behind.
+import type { ReplyTextSink } from "@/lib/chatTurn"
+
 const LAG_MS = 200
 const FINISH_LAG_MS = 60
 const MIN_CHARS_PER_SECOND = 30
@@ -13,14 +10,6 @@ const MAX_FRAME_MS = 100
 const MIN_FRAME_MS = 12
 /** Least time between two emits as a multiple of what drawing the last one took: 2 leaves half the main thread free. */
 const DRAW_TIME_FACTOR = 2
-
-export interface TokenPacer {
-  push(text: string): void
-  /** Emit everything queued now (abort, error, or text that must precede the next event). */
-  flush(): void
-  /** Drain the queue quickly, then resolve. */
-  finish(): Promise<void>
-}
 
 interface Scheduler {
   request(callback: () => void): number
@@ -56,7 +45,8 @@ const browserScheduler: Scheduler = {
   },
 }
 
-export function createTokenPacer(emit: (text: string) => void, scheduler: Scheduler = browserScheduler): TokenPacer {
+/** `emit` gets the pushed text in pieces, less often the longer a piece takes to draw. */
+export function createTokenPacer(emit: (text: string) => void, scheduler: Scheduler = browserScheduler): ReplyTextSink {
   let queue = ""
   let handle: number | null = null
   let last = 0

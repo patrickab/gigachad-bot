@@ -1,12 +1,5 @@
-/* gigachad-bot's role colors per mode, the one place their values live.
-
-   - `app/globals.css` maps them onto the role tokens per theme (`:root` dark, `:root.light`). The package's components read the
-     mapped roles (`--ink`, `--paper`, ...), never these
-   - Namespaced `--gc-<mode>-<role>` and defined for both modes at once, so no host token collides and no theme
-     selector is shared
-   - A custom theme overrides these on `<html>` (`lib/theme/customTheme.ts`, which repeats the values it derives from)
-   - OKLCH with a warm hue and tiny chroma, monochromatic. Dark is cream on near-black, light is charcoal on
-     yellowish broken white */
+/* The app's role colors for both modes, as `--gc-<mode>-<role>`. Components read the active theme's roles (`--ink`, `--paper`, ...),
+   which the host maps to these; a custom theme overrides these on `<html>`. */
 
 :root {
   /* --- Dark --- */

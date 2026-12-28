@@ -1,8 +1,11 @@
-"""`/api/threads` over a faked `lib.threads.engine`: ownership on HTTP and socket, registration, error mapping, event relay."""
+"""`/api/threads` over a faked engine: ownership on HTTP and socket, registration, error mapping, event relay."""
 
 import base64
 from collections.abc import AsyncIterator, Callable
+from datetime import UTC, datetime
 import io
+from pathlib import Path
+import re
 from typing import Any
 from unittest.mock import AsyncMock, MagicMock
 from urllib.parse import quote
@@ -27,7 +30,7 @@ from lib.threads import engine, thread_sends, thread_shell, thread_tool_status
 from lib.threads.thread_configs import AgentRef, Deviations, ThreadAgent, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ImportedThread
 from lib.threads.thread_owners import ThreadOwners
-from lib.threads.thread_ui_parts import ThreadUiParts
+from lib.threads.thread_ui_parts import WIDGET_TOOL, ThreadUiParts, UiPart
 from tests.support.database import clean_database_fixture, create_user, database_url_fixture, postgres_pool_fixture  # noqa: F401
 from tests.support.git import git
 from tests.support.routes import route_client
@@ -80,11 +83,7 @@ def _summary(thread_id: str) -> engine.ThreadSummary:
 
 
 class FakeEngine:
-    """The `lib.threads.engine` functions the tests reach.
-
-    `resolve` knows the agent `REVIEWER`, which sets the model.
-    `events` connects (`on_events_connect`, `connect_failure`), then streams `event_frames` and raises `events_failure`.
-    """
+    """The engine functions the tests reach, recording their calls and raising the failure a test sets."""
 
     def __init__(self) -> None:
         self.calls: list[tuple[str, tuple[Any, ...]]] = []
@@ -95,6 +94,8 @@ class FakeEngine:
         self.interrupt_failure: Exception | None = None
         self.create_failure: Exception | None = None
         self.resolve_failure: Exception | None = None
+        self.sent_keys: set[str] = set()
+        self.sent_turn_failure: Exception | None = None
 
     async def create_thread(self, cwd, model, role=None, title=None, agent=None) -> engine.ThreadSummary:
         self.calls.append(("create_thread", (cwd, model, role, title, agent)))
@@ -125,6 +126,19 @@ class FakeEngine:
     async def send(self, thread_id, text, images, mode) -> None:
         self.calls.append(("send", (thread_id, text, images, mode)))
 
+    async def send_once(self, thread_id, text, images, message_key) -> engine.SentOnce:
+        self.calls.append(("send_once", (thread_id, text, images, message_key)))
+        self.sent_keys.add(message_key)
+        return engine.SentOnce(turn="t1", is_repeat=False)
+
+    async def sent_turn(self, thread_id, message_key) -> str | None:
+        if self.sent_turn_failure is not None:
+            raise self.sent_turn_failure
+        return "t1" if message_key in self.sent_keys else None
+
+    async def list_sessions(self) -> list[engine.ThreadSummary]:
+        return []
+
     async def interrupt(self, thread_id: str) -> None:
         self.calls.append(("interrupt", (thread_id,)))
         if self.interrupt_failure is not None:
@@ -132,6 +146,9 @@ class FakeEngine:
 
     async def set_archived(self, thread_id: str, archived: bool) -> None:
         self.calls.append(("set_archived", (thread_id, archived)))
+
+    async def require_deletable(self, thread_id: str) -> None:
+        self.calls.append(("require_deletable", (thread_id,)))
 
     async def delete_thread(self, thread_id: str) -> None:
         self.calls.append(("delete_thread", (thread_id,)))
@@ -208,8 +225,12 @@ def fake(monkeypatch) -> FakeEngine:
         "get_thread",
         "list_threads",
         "send",
+        "send_once",
+        "sent_turn",
+        "list_sessions",
         "interrupt",
         "set_archived",
+        "require_deletable",
         "delete_thread",
         "checkpoints",
         "fork",
@@ -247,7 +268,7 @@ def bob(pool) -> UUID:
     return user_id
 
 
-# Every HTTP route of one thread, with a valid body: a route without the ownership check gets as far as its effect.
+# With valid bodies: a route without the ownership check gets as far as its effect.
 THREAD_ROUTES: list[tuple[str, str, dict[str, Any] | None]] = [
     ("GET", "", None),
     ("GET", "/items", None),
@@ -502,7 +523,9 @@ def test_archiving_and_deleting_reach_the_engine_and_announce_the_thread(fake, p
         assert client.delete("/api/threads/mine").status_code == 204
         assert socket.receive_json() == {"type": "threads_changed", "threadIds": ["mine"]}
 
-    assert fake.calls == [("set_archived", ("mine", True)), ("delete_thread", ("mine",))]
+    assert fake.calls == [
+        ("set_archived", ("mine", True)), ("require_deletable", ("mine",)), ("delete_thread", ("mine",))
+    ]
     assert ThreadOwners(pool, alice).owned() == []
     assert client.get("/api/threads").json() == []
 
@@ -560,6 +583,32 @@ def test_an_svg_image_is_sandboxed_so_it_runs_no_script_on_this_origin(fake, ali
     response = _client(alice).get("/api/threads/mine/images/img-1", params={"mime": "image/svg+xml"})
 
     assert response.headers["content-security-policy"] == "sandbox"
+
+
+PANEL_FRAME = Path(__file__).parents[1] / "src/frontend/components/content/HtmlFrame.tsx"
+
+
+def _directives(policy: str) -> dict[str, set[str]]:
+    """The sources of each directive of a content security policy."""
+    directives = (directive.split() for directive in policy.split(";") if directive.strip())
+    return {name: set(sources) for name, *sources in directives}
+
+
+def test_a_widget_page_allows_the_same_as_the_panels_frame(pool, alice):
+    widget = UiPart("c1", WIDGET_TOOL, datetime.now(UTC), {"widget": "w1", "html": "<p>Hi</p>"})
+    ThreadUiParts(pool).add("mine", widget)
+    frame_source = PANEL_FRAME.read_text(encoding="utf-8")
+    policy_lines = re.search(r"const CONTENT_SECURITY_POLICY = \[(.*?)\]\.join\(\"; \"\)", frame_source, re.DOTALL)
+    sandbox = re.search(r'sandbox="([^"]*)"', frame_source)
+    referrer_policy = re.search(r'referrerPolicy="([^"]*)"', frame_source)
+    assert policy_lines and sandbox and referrer_policy
+    frame_policy = "; ".join(re.findall(r'"([^"]*)"', policy_lines[1]))
+
+    page = _client(alice).get("/api/threads/mine/widgets/w1/page")
+
+    assert page.text == "<p>Hi</p>"
+    assert _directives(page.headers["content-security-policy"]) == _directives(f"sandbox {sandbox[1]}; {frame_policy}")
+    assert page.headers["referrer-policy"] == referrer_policy[1]
 
 
 def test_an_image_id_holding_a_slash_reaches_the_engine(fake, alice):
@@ -719,6 +768,34 @@ def test_send_decodes_base64_images_and_passes_the_mode(fake, alice):
 
     assert response.status_code == 204
     assert fake.calls == [("send", ("mine", "look", [engine.ImageRef(mime_type="image/png", data=b"png")], "steer"))]
+
+
+def test_a_keyed_prompt_is_sent_once_and_its_repeat_answers_the_same(fake, alice):
+    body = {"text": "go", "message_key": "k" * 100}
+
+    first, repeat = (_client(alice).post("/api/threads/mine/send", json=body) for _ in range(2))
+
+    assert (first.status_code, first.content) == (repeat.status_code, repeat.content) == (204, b"")
+    assert fake.calls == [("send_once", ("mine", "go", [], "k" * 100))]
+
+
+@pytest.mark.parametrize(
+    ("mode", "message_key"), [("steer", "key-1"), ("followUp", "key-1"), ("prompt", ""), ("prompt", "k" * 101)]
+)
+def test_a_key_of_another_mode_or_length_is_refused(fake, alice, mode, message_key):
+    body = {"text": "go", "mode": mode, "message_key": message_key}
+
+    response = _client(alice).post("/api/threads/mine/send", json=body)
+
+    assert (response.status_code, fake.calls) == (422, [])
+
+
+def test_an_engine_without_keyed_sends_refuses_the_message_as_outdated(fake, alice):
+    fake.sent_turn_failure = engine.EngineOutdated("no such operation")
+
+    response = _client(alice).post("/api/threads/mine/send", json={"text": "go", "message_key": "key-1"})
+
+    assert (response.status_code, response.json()["detail"]["code"], fake.calls) == (503, "engine_outdated", [])
 
 
 @pytest.mark.parametrize(

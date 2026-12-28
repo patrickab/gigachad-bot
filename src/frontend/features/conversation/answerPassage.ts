@@ -1,9 +1,9 @@
-// The selected passage of an answer in a conversation, for `Passages`.
+// The selected passage of an answer in a conversation.
 import { elementOf, passageText } from "@/components/content/passages/passageText"
 import type { ReadPassage } from "@/components/content/passages/Passages"
 
 const ANSWER = '.gc-turn-region[data-role="answer"]'
-/** Every answer of a conversation is one document: the agent wrote them and finds the quote. */
+// Every answer is one document: the agent wrote them and finds the quote itself
 export const REPLY = { key: "reply", name: "your reply", isReadable: false }
 
 /** `range`, the current selection, when it lies in one answer. */

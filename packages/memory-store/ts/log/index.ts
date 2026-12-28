@@ -1,2 +1,2 @@
-/** Log surface: the log primitive (records). */
+/** Append-only logs that keep who changed what and why. */
 export * from "./records.ts";

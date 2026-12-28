@@ -1,16 +1,13 @@
-// Which folder and tags a new zettelkasten note gets: what the cheap model is asked, and how its answer is read.
-// - It sees every folder with the titles in it and the tags in use, so it follows how the user sorts
-// - Sorting is a convenience: a failure or an unusable answer leaves the note unsorted, it never costs the note
+// Has a model pick the folder and tags of a new zettelkasten note, after how the user sorts the others.
 import { canBeFolder, listFolders, listNotes, tagsIn, type NoteEntry, type NoteText } from "./store.ts";
 
-/** Enough titles to tell what a folder is about. */
 const MAX_TITLES = 12;
 const MAX_KNOWN_TAGS = 80;
 const MAX_TAGS = 3;
 
 export type Sorting = { folder: string; tags: string[] };
 
-/** The tags for `note` and its folder, an existing or a new one: `named` when the user named one, "" when `ask` gave none. */
+/** The tags and folder for `note`: `named` unless it is "", else an existing or a new one. Without a usable answer the note gets no tags and stays unsorted (""). */
 export async function sortNote(note: NoteText, named: string, ask: (request: string) => Promise<string>): Promise<Sorting> {
   try {
     const [folders, notes] = await Promise.all([listFolders(), listNotes()]);
@@ -56,7 +53,7 @@ function knownTags(notes: readonly NoteEntry[]): string[] {
 const labelled = (answer: string, label: string): string | undefined =>
   [...answer.matchAll(new RegExp(`${label}\\W*:(.+)`, "gi"))].at(-1)?.[1];
 
-/** The folder an answer names, undefined when it names none a note can go into; one without the label is the whole answer beside the tags. */
+/** The folder an answer names, with or without its label; undefined when no note can go into it. */
 async function folderIn(answer: string): Promise<string | undefined> {
   const name = (labelled(answer, "folder") ?? answer.replace(/^.*tags\W*:.*$/gim, "")).trim().replace(/^[-*\s"'`]+|[*"'`/.\s]+$/g, "");
   return (await canBeFolder(name)) ? name : undefined;

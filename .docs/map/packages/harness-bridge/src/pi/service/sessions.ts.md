@@ -15,9 +15,10 @@ Provides:
 - Hooks for turn start and end, new Pi processes and deleted sessions
 - Writing to an idle session through its Pi process, checked as a turn start is
 - The Pi process of a running turn, waited for while the turn starts until that process holds the whole file
-- The one rule for restarting an outdated Pi process before it is written through (it lacks entries of its file, or holds a replaced stdio key), also for a caller that already holds the writer lock
+- The one rule for restarting an outdated Pi process before it is written through (it lacks entries of its file, or holds a replaced stdio key); `writeThroughPiHoldingLock` gives it to a caller that already holds the writer lock
 - The one rule for a starting Pi's own entries: the writer lock of the turn or write that started the process is held until that Pi answered a first request or is gone, so the entries count as the service's own
 - What an idle Pi appends by itself is recorded as the service's own write, unless the file also holds another writer's entries or the process is gone
+- Whether another writer wrote a session's file as its live Pi tells it, also during a turn
 - A warning notice when another writer appended to the file during a turn, logged before the turn's end event
 - A step hook (`afterStep`) stored with a new session's setup under the same writer lock as a tool gate
 - To each Pi process its own access to MCP servers with a sign-in through the connector relay, closed once that process is gone or failed to launch
@@ -41,7 +42,8 @@ State:
 
 Facts:
 - A run Pi started by itself takes the writer lock only once its marker is read, when Pi is already writing: it is never refused for a Pi outside the service, but its writes are recorded as the service's own
-- writeThroughPi takes the writer lock itself, so calling it inside that lock never finishes; liveSessionHoldingFile is the part to call there, and its caller has to ask Pi something before releasing the lock, since the start-up rule sits in writeThroughPi
+- A live Pi that does not tell of outside writes within 5 seconds counts as having seen none, so a hanging one cannot block a deletion
+- `writeThroughPi` takes the writer lock itself, so calling it inside that lock never finishes: a holder calls `writeThroughPiHoldingLock`, which also keeps the start-up rule
 - A Pi whose start never finishes keeps the writer lock until its process ends, so closing it as idle waits too
 - Transcripts come from the live conversation only while a turn runs, and the result of a turn that is already resolved is read the same way; an idle session is read from its file, so another writer's entries show at once
 - The look for another writer's entries delays the turn's end event while it runs; a look that fails is logged to stderr and the turn ends
@@ -95,6 +97,8 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/recordedChange.ts`](recordedChange.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](runUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/search.ts`](search.ts.md)
+- [`packages/harness-bridge/src/pi/service/sendOnce.ts`](sendOnce.ts.md)
+- [`packages/harness-bridge/src/pi/service/sessionDeletion.ts`](sessionDeletion.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/setAgent.ts`](setAgent.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](stepHooks.ts.md)
@@ -105,15 +109,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Sessions`](#interface-Sessions) | class | ×17 | ×36 |  | `packages/harness-bridge/src/pi/service/sessions.ts:134-668` |
-| [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×6 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:112-118` |
-| [`SESSION_FORMAT_VERSION`](#interface-SESSION_FORMAT_VERSION) | constant | ×1 | ×1 | The header `version` of the session files Pi 1.11 writes. | `packages/harness-bridge/src/pi/service/sessions.ts:105` |
-| [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:686-689` |
-| [`sessionFileName`](#interface-sessionFileName) | function | ×1 | ×1 | Pi's name of a session file: `&lt;timestamp, : . as ->_&lt;id>.jsonl`. | `packages/harness-bridge/src/pi/service/sessions.ts:709-711` |
+| [`Sessions`](#interface-Sessions) | class | ×19 | ×37 |  | `packages/harness-bridge/src/pi/service/sessions.ts:72-601` |
+| [`RunningTurn`](#interface-RunningTurn) | type | ×2 | ×8 | A turn running in this service, from its `send` until it ended. | `packages/harness-bridge/src/pi/service/sessions.ts:50-56` |
+| [`SESSION_FORMAT_VERSION`](#interface-SESSION_FORMAT_VERSION) | constant | ×1 | ×1 | The `version` Pi writes in a session file's header. | `packages/harness-bridge/src/pi/service/sessions.ts:41` |
+| [`requireWorkspace`](#interface-requireWorkspace) | function | ×1 | ×1 | Rejects `invalid_input` unless `workspace` is the absolute path of a directory. | `packages/harness-bridge/src/pi/service/sessions.ts:619-622` |
+| [`sessionFileName`](#interface-sessionFileName) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/sessions.ts:640-642` |
 
 <a id="interface-Sessions"></a>
 
-**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:134-668` · class · ×17 files · ×36 uses
+**`Sessions`** · `packages/harness-bridge/src/pi/service/sessions.ts:72-601` · class · ×19 files · ×37 uses
 
 ```ts
 export class Sessions
@@ -121,7 +125,7 @@ export class Sessions
 
 <a id="interface-RunningTurn"></a>
 
-**`RunningTurn`** · `packages/harness-bridge/src/pi/service/sessions.ts:112-118` · type · ×2 files · ×6 uses
+**`RunningTurn`** · `packages/harness-bridge/src/pi/service/sessions.ts:50-56` · type · ×2 files · ×8 uses
 
 ```ts
 export type RunningTurn
@@ -131,17 +135,17 @@ A turn running in this service, from its `send` until it ended.
 
 <a id="interface-SESSION_FORMAT_VERSION"></a>
 
-**`SESSION_FORMAT_VERSION`** · `packages/harness-bridge/src/pi/service/sessions.ts:105` · constant · ×1 files · ×1 uses
+**`SESSION_FORMAT_VERSION`** · `packages/harness-bridge/src/pi/service/sessions.ts:41` · constant · ×1 files · ×1 uses
 
 ```ts
 export const SESSION_FORMAT_VERSION
 ```
 
-The header `version` of the session files Pi 1.11 writes.
+The `version` Pi writes in a session file's header.
 
 <a id="interface-requireWorkspace"></a>
 
-**`requireWorkspace`** · `packages/harness-bridge/src/pi/service/sessions.ts:686-689` · function · ×1 files · ×1 uses
+**`requireWorkspace`** · `packages/harness-bridge/src/pi/service/sessions.ts:619-622` · function · ×1 files · ×1 uses
 
 ```ts
 export async function requireWorkspace(workspace: string): Promise<void>
@@ -151,10 +155,8 @@ Rejects `invalid_input` unless `workspace` is the absolute path of a directory.
 
 <a id="interface-sessionFileName"></a>
 
-**`sessionFileName`** · `packages/harness-bridge/src/pi/service/sessions.ts:709-711` · function · ×1 files · ×1 uses
+**`sessionFileName`** · `packages/harness-bridge/src/pi/service/sessions.ts:640-642` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionFileName(createdAt: string, id: SessionId): string
 ```
-
-Pi's name of a session file: `<timestamp, : . as ->_<id>.jsonl`.

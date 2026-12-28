@@ -34,9 +34,7 @@ vi.mock("@/lib/client/streams/threadSocket", () => ({
     return () => {}
   },
 }))
-const freePanelFront = vi.hoisted(() => vi.fn())
 vi.mock("@/features/editor/FilePanel", () => ({
-  useFreePanelFront: () => freePanelFront,
   FilePanel: ({ actions, children }: { actions?: ReactNode; children: ReactNode }) => <section>{actions}{children}</section>,
 }))
 vi.mock("@/features/pi/PiTopBar", () => ({ PiPanelBar: ({ actions }: { actions?: ReactNode }) => <div>{actions}</div> }))
@@ -171,9 +169,7 @@ describe("Workbench chat drawer", () => {
     await act(async () => {})
     expect(api.openWorkbenchChat).not.toHaveBeenCalled()
 
-    expect(freePanelFront).not.toHaveBeenCalled()
     fireEvent.click(screen.getByRole("button", { name: "quote" }))
-    expect(freePanelFront).toHaveBeenCalledOnce()
     expect(await screen.findByText(/thread t1/)).toBeTruthy()
     expect(api.openWorkbenchChat).toHaveBeenCalledExactlyOnceWith({ path: MARKDOWN, threadId: undefined })
     expect(screen.getByText("insert picked files 0")).toBeTruthy()
@@ -323,7 +319,7 @@ describe("A chat that began elsewhere", () => {
     api.openWorkbenchChat.mockResolvedValue(openedChat({ id: "t9", cwd: "/repo" }))
     act(() => { void result.current.submit("shorten it") })
     await waitFor(() => expect(result.current.chat.opened?.thread.threadId).toBe("t9"))
-    expect(result.current.outgoing?.text).toBe("shorten it")
+    expect(result.current.outgoing?.take()?.text).toBe("shorten it")
   })
 
   it("answers a question about a passage while its drawer is closed", async () => {

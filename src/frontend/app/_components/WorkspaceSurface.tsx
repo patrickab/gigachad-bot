@@ -1,12 +1,5 @@
 /**
- * The workspace's top bar and the surface of the tab's current mode (chat, Pi, canvas, document, workbench, factory, plugin).
- * - Provides the conversation bar's measured fit (`TopBarFitContext`) to the bar's controls and the chat column
- * - Provides what opens a factory agent's page (`AgentWindowContext`)
- * - Trap: a card bar (its controls cover the column) moves a conversation's surface below the bar; otherwise it runs under the bar
- * - The item's kind alone picks the surface: a `canvas` item its document editor
- * - A canvas runs on under the floating sidebar cards: `useSidebarInsets` alone sets its `left` and `right`, never a style prop
- * - A canvas stored in the app has a share button in the bar; share links cannot point to a mounted file or an architecture
- * - A notebook or LaTeX file opens its workbench only where the platform hosts it (`platform.hasFeature`), else the document editor
+ * A tab's top bar and the surface under it, picked by the kind of item the tab shows.
  */
 "use client"
 
@@ -20,7 +13,7 @@ import { ThemeToggle } from "@/features/settings/ThemeToggle"
 import { ShareButton } from "@/features/sharing/ShareButton"
 import { LazyDocumentEditor } from "@/features/editor/LazyDocumentEditor"
 import { LazyDiffViewer } from "@/features/editor/diff/LazyDiffViewer"
-import { FilePanelToggle, useFreePanelFront } from "@/features/editor/FilePanel"
+import { CHAT_PANEL_WIDTH_PX, FilePanelToggle, useBarePanel } from "@/features/editor/FilePanel"
 import { LazyPdfAssistant } from "@/features/editor/pdf/LazyPdfAssistant"
 import { LazyAnnotatedPdfViewer } from "@/features/editor/pdf/LazyAnnotatedPdfViewer"
 import { CanvasCaptureContext } from "@/features/editor/canvas/LazyCanvas"
@@ -62,9 +55,7 @@ import type { EdgeStyle } from "@/lib/domain/edgeRouting"
 import type { PiView } from "@/lib/domain/types"
 import { isDiskPath, isNotebookPath } from "@/lib/paths"
 import { cancelInteraction, type InteractionName } from "@/lib/perf"
-import { platform } from "@/lib/platform"
 
-/** Model picker props shared by the chat, document and Pi top bars. */
 export type ModelProps = Omit<ComponentProps<typeof ModelDropdown>, "selectedModel" | "onSelect">
 
 interface WorkspaceSurfaceProps {
@@ -74,9 +65,8 @@ interface WorkspaceSurfaceProps {
   chat: ChatStore
   /** The chat, shown in chat mode and whenever another mode has no item to show. */
   chatBody: ReactNode
-  /** What the new-thread launcher takes from and gives back to the chat. */
   launcher: Pick<ComponentProps<typeof PiTab>, "carried" | "onCarriedTaken" | "onFolder" | "onOpenThread">
-  /** The harness a session picked in the empty chat starts on; null once the chat has messages. */
+  /** The harness a session picked in the empty chat starts on, null where none can be picked. */
   launchHarness: LaunchHarness | null
 }
 
@@ -86,9 +76,9 @@ interface Surface {
   /** Centered in the bar, independent of the left and right items. */
   center?: ReactNode
   right: ReactNode
-  /** The bar's two modes: endless surfaces (true) run on under the floating TopBar, every other surface starts below it, at the barrier (`BARRIER_TOP`), and its content cannot pass it. */
+  /** The surface runs on under the floating top bar, else it starts below the bar and cannot pass it. */
   runsUnderTopBar: boolean
-  /** Endless surfaces (the canvas) run on under the floating sidebar cards and their gutters (`useSidebarInsets`). */
+  /** The surface also runs on under the floating sidebar cards. */
   runsUnderSidebars?: boolean
   /** Pills one level above the page, for busy content (canvas, PDF pages) */
   raised?: boolean
@@ -98,29 +88,15 @@ interface Surface {
 /** The performance records a changed item of the tab in front starts (TabManager). */
 const ITEM_OPENINGS: readonly InteractionName[] = ["open_session", "return_session", "open_file"]
 
-/** Width of a canvas's chat panel, the PDF chat's. */
-const CANVAS_CHAT_WIDTH_PX = 320
-
-/** Leads the top bar in every mode while the sidebar is collapsed, the open sidebar holds its own toggle. */
 function SidebarOpenButton() {
   const { collapsed, toggleCollapsed } = useSidebar()
   return collapsed && <PanelToggleButton side="left" open={false} onClick={toggleCollapsed} openLabel="Open sidebar" closeLabel="Close sidebar" />
 }
 
-/**
- * The tab's workbench item once prepared: LaTeX or Markdown by the file's kind, mounted on its disk path.
- *
- * - A stored document moves to disk first and the item takes its new path, the move's change to the project's catalog entry updates the lists
- * - Preparing shows a quiet loading note, a failure its reason and a retry
- * - A Markdown preview's `#file:` link opens its target in this tab, in the workbench or the document editor
- * - A rename gives the item its new path and keeps the editor mounted under the path the item was opened with (`sessionKey`)
- * - A LaTeX item's path may change under the same `sessionKey` too: another file of its project is a buffer switch in the same editor, the item keeps its `texFolder`
- * - A LaTeX item learns its project folder (`texFolder`) from the file's project, so the sidebar can route clicks on the project's files to this tab
- */
+/** The LaTeX or Markdown workbench of the tab's item. A stored document is moved to disk first, and the item takes its new path. */
 function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawerOpen, onDrawerOpenChange, onClose, modelProps }: {
   item: WorkspaceItem
   onItemChange: (item: WorkspaceItem) => void
-  /** The stored document moved to disk, `item` has its new path. */
   onItemMoved: (item: WorkspaceItem) => void
   onModeLabel: (label: string) => void
   drawerOpen: boolean
@@ -131,6 +107,7 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawe
   const { ready, error, retry } = usePreparedWorkbench(item.path, (path) => onItemMoved({ ...item, path }), item.sessionKey)
   if (error) return <div className={BARRIER_PAD}><LoadFailure message={error} onRetry={retry} /></div>
   if (!ready) return <div className={BARRIER_PAD}><LoadingPlaceholder /></div>
+  // A rename or a switch of LaTeX buffer changes the path, the editor stays mounted
   const sessionKey = item.sessionKey ?? item.path
   const props = {
     path: item.path,
@@ -149,23 +126,13 @@ function WorkbenchItemBody({ item, onItemChange, onItemMoved, onModeLabel, drawe
     : <LazyMarkdownWorkbench key={sessionKey} {...props} projectSlug={item.projectSlug} onNavigate={navigate} onModeLabel={onModeLabel} />
 }
 
-/** `item` as this platform shows it: a LaTeX workbench item is a document where the platform hosts no LaTeX workbench. */
-function itemForPlatform(item: WorkspaceItem | null): WorkspaceItem | null {
-  const isUnhostedLatex = item?.kind === "workbench" && workbenchKindOf(item.path) === "latex" && !platform.hasFeature("latex")
-  return isUnhostedLatex ? { ...item, kind: "document" } : item
-}
-
 /** A key that does something on its own: no lone modifier, no Space outside a text field (the canvas's pan, the tab picker). */
 function isKeystroke(event: KeyboardEvent): boolean {
   if (["Shift", "Control", "Alt", "Meta", "CapsLock"].includes(event.key)) return false
   return event.code !== "Space" || isEditableTarget(event.target)
 }
 
-/**
- * Extend the surface over the tab's whole width while it runs under the sidebars, the cards float over it:
- * left to the app's edge (past the sidebar, left of the tab stack), right to the tab's edge (past the file panel).
- * Written as the surface's own `left` and `right`: an inherited custom property would restyle every element in it on each drag frame.
- */
+/** Extend the surface under the sidebar cards, over the whole width of the app and tab, by setting its `left` and `right` styles. */
 export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runsUnderSidebars: boolean) {
   // Before the canvas's passive effects: its camera is placed by the width it finds on mount
   useLayoutEffect(() => {
@@ -174,6 +141,7 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
     const main = surface.parentElement!
     const tab = main.parentElement!
     const stack = main.closest<HTMLElement>("[data-tab-stack]")
+    // Not a custom property: an inherited one restyles every element of the surface on each drag frame
     const update = () => {
       const underLeft = (stack?.offsetLeft ?? 0) + main.offsetLeft
       const underRight = tab.clientWidth - main.offsetLeft - main.offsetWidth
@@ -192,20 +160,17 @@ export function useSidebarInsets(surfaceRef: RefObject<HTMLElement | null>, runs
   }, [surfaceRef, runsUnderSidebars])
 }
 
-/** The top bar and the surface of the tab's current mode. */
 export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort, chat, chatBody, launcher, launchHarness }: WorkspaceSurfaceProps) {
   const { tab, isActive, setModeLabel, updateConfig, hideItem, dropItem, setWorkspaceItem } = useTab()
-  const [pdfChatOpen, setPdfChatOpen] = useState(false)
-  /** How the conversation bar fits against the chat column (collapsed names, or a card), see `TopBarFit`. */
+  const [pdfChatOpen, setPdfChatOpen] = useBarePanel(false)
   const [barFit, setBarFit] = useState<TopBarFit>(NO_TOP_BAR_FIT)
   // The workbench's Pi chats need host access, other logins keep the PDF's local assistant
   const hostAccess = useHostAccess()
   // A document opened from an agent's chat has that one beside it already: just opening it attaches nothing
-  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useState(() => !tab.workspaceItem?.fromThread || tab.workspaceItem.chat !== undefined)
+  const [workbenchDrawerOpen, setWorkbenchDrawerOpen] = useBarePanel(!tab.workspaceItem?.fromThread || tab.workspaceItem.chat !== undefined)
   const { config, projectSlug } = tab
   const launchPicking = useHarnessModelPicking(launchHarness?.controls, launchHarness?.choice ?? undefined, modelProps.models)
   const piSlots = { thinking: useTopBarSlot("reasoning"), model: useTopBarSlot("model"), usage: useTopBarSlot("usage") }
-  const freePanelFront = useFreePanelFront()
   const filePanelToggle = <TopBarTransparent><FilePanelToggle /></TopBarTransparent>
   const closeFile = <TopBarTransparent>
     <ThemeToggle />
@@ -213,9 +178,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       <X className="h-4 w-4" />
     </button>
   </TopBarTransparent>
-  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={() => { freePanelFront(); open() }} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
-  // A conversation's bar, a chat's and a Pi tab's: reasoning, model (whose list switches the harness) and wide mode at the left,
-  // the context readout and theme toggle at the right
+  const openChat = (open: () => void) => <TopBarTransparent><PanelToggleButton open={false} onClick={open} openLabel="Open chat" closeLabel="Close chat" /></TopBarTransparent>
   const conversationBar = ({ reasoning, model, usage, actions }: { reasoning: ReactNode; model: ReactNode; usage: ReactNode; actions?: ReactNode }) => ({
     left: <>
       {reasoning}
@@ -230,7 +193,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     </>,
     runsUnderTopBar: true,
   })
-  // The workbench's bar, a notebook's too: the surface renders its controls into the status and center slots, the chat drawer opens at the right end
   const workbenchBar = {
     left: null,
     center: <>
@@ -244,17 +206,15 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     </>,
   }
   const workbenchChatProps = { drawerOpen: workbenchDrawerOpen, onDrawerOpenChange: setWorkbenchDrawerOpen, modelProps }
-  // A stored or mounted canvas has a Pi chat, a screenshot opens it and lands in its draft.
-  const [canvasChatOpen, setCanvasChatOpen] = useState(false)
+  const [canvasChatOpen, setCanvasChatOpen] = useBarePanel(false)
   const [canvasInsertion, setCanvasInsertion] = useState<PiInsertion | null>(null)
   const [architectureEdgeStyle, setArchitectureEdgeStyle] = useState<EdgeStyle>("elbow")
   const captureCount = useRef(0)
   const attachCapture = useCallback((png: File) => {
-    freePanelFront()
     setCanvasChatOpen(true)
     setCanvasInsertion({ id: ++captureCount.current, text: "", files: [png] })
-  }, [freePanelFront])
-  const shown = itemForPlatform(shownItem(tab))
+  }, [setCanvasChatOpen])
+  const shown = shownItem(tab)
   // The document of the tab's workbench in a window or panel: the tab shows its chat like an agent's
   const isWorkbench = shown?.kind === "workbench"
   const ownView = useStore(openViews, (views) => isWorkbench ? views.find((view) => view.owner === tab.id) : undefined)
@@ -268,9 +228,9 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   }, [ownView, ownViewId, workbenchPath, workbenchSlug])
   const canvasPath = shown?.kind === "canvas" ? shown.path : null
   const canvasChatPath = hostAccess ? canvasPath : null
+  // Share links cannot point to a mounted file
   const shareableCanvasKey = canvasPath && !isDiskPath(canvasPath) ? canvasPath : null
 
-  // The bar of the drawing surfaces (canvas, architecture): their own actions at the left, their tools in the center, their view controls at the right
   const drawingBar = (actions: ReactNode, end: ReactNode) => ({
     left: actions && <TopBarPill>{actions}</TopBarPill>,
     center: <TopBarSlot name="drawing">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
@@ -295,8 +255,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
   }
   const surfaceFor = (): Surface => {
     switch (shown?.kind) {
-      // An empty chat picks the harness its first message starts a session on, in the model dropdown: Pi keeps the chat's own thinking
-      // and model, another harness brings its own, as the Pi tab's bar shows them once the session runs.
       case undefined: return {
         ...conversationBar({
           reasoning: <TopBarPill>
@@ -336,7 +294,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
           {canvasChatPath && canvasChatOpen && (
             <LazyFileChat
               path={canvasChatPath}
-              width={CANVAS_CHAT_WIDTH_PX}
+              width={CHAT_PANEL_WIDTH_PX}
               onClose={() => setCanvasChatOpen(false)}
               modelProps={modelProps}
               lead={() => canvasLead(canvasChatPath)}
@@ -360,8 +318,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
       }
       case "document": case "diff": case "changelog": {
         const isPdfDocument = shown.kind === "document" && shown.path.toLowerCase().endsWith(".pdf")
-        const isHostedNotebook = shown.kind === "document" && isNotebookPath(shown.path) && platform.hasFeature("jupyter")
-        if (isHostedNotebook) return {
+        const isNotebook = shown.kind === "document" && isNotebookPath(shown.path)
+        if (isNotebook) return {
           ...workbenchBar,
           runsUnderTopBar: true,
           body: <LazyNotebookWorkbench
@@ -417,7 +375,6 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
         }
       }
       case "pi": return {
-        // The Pi tab renders its thinking, model (with its harness) and usage into the places a chat's bar has its own
         ...conversationBar({
           reasoning: <TopBarSlot name="reasoning">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
           model: <TopBarSlot name="model">{(ref) => <TopBarPill ref={ref} />}</TopBarSlot>,
@@ -482,7 +439,7 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     }
   }
   const surface = surfaceFor()
-  // A chat and a Pi tab have a column the bar fits against
+  // These have a chat column for the bar to fit against
   const conversation = shown?.kind === undefined || shown.kind === "pi" || ownView !== undefined
   // The tab picker's order: a keystroke on a canvas, an edit in a document, notebook or workbench (agent turns mark it in `ThreadView`)
   const bodyRef = useRef<HTMLDivElement>(null)
@@ -505,8 +462,8 @@ export function WorkspaceSurface({ modelProps, reasoningLevels, reasoningEffort,
     <div
       ref={bodyRef}
       data-workspace-surface
-      // Isolated so its own z-indices stay under the left sidebar card (z-10)
-      // A card bar moves a conversation's surface below it, where the column clips its cards (`ConversationColumn`); a clear bar leaves it under the bar
+      // `isolate` keeps the surface's z-indices under the left sidebar card (z-10)
+      // A card bar covers the column, so the conversation starts below it
       className={`absolute inset-x-0 bottom-0 ${surface.runsUnderSidebars ? "isolate" : ""} ${conversation && barFit.card ? "top-[3.75rem]" : surface.runsUnderTopBar ? "top-0" : BARRIER_TOP} ${tabSurface(tab) === "canvas" ? "overflow-hidden" : ""}`}
     >
       {surface.body}

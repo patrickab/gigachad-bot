@@ -1,9 +1,4 @@
-// The phone's read-only view of a document file (contract mobile-ui): markdown with math and diagrams through
-// `LaTeXMarkdown`, or a plot (`fileContentOf`, such as the plot tool's `.plot.json`) as its Plotly figure.
-// - Used by `/m/file` for a canvas's document window and by `/m/document` for a workbench document; takes only a path
-// - Follows the file: a change is read behind the shown content and replaces it in place, so the reader's scroll position
-//   stays; unmounting the content meanwhile would send the page to its top
-// - Relative image links resolve against the document's folder
+// The phone's read-only view of a document file, rendered markdown or a plot. It follows the file, keeping the scroll position.
 "use client"
 
 import { useCallback, useEffect, useState } from "react"
@@ -32,8 +27,7 @@ async function loadDocument(path: string): Promise<DocumentContent> {
   return content.kind === "plot" ? content : { kind: "markdown", text }
 }
 
-/** The document at `path`, read again on every change of the file. The last content read stays until the next one arrives,
- *  also when a read fails; null before the first. */
+// The last content stays until the next arrives, also when a read fails: unmounting it would scroll the page to its top
 function useFollowedDocument(path: string): { document: DocumentContent | null; error: unknown } {
   const [revision, setRevision] = useState(0)
   useFollowFiles([path], () => setRevision((current) => current + 1))
@@ -47,7 +41,6 @@ function useFollowedDocument(path: string): { document: DocumentContent | null; 
   return { document: latest?.path === path ? latest.document : null, error }
 }
 
-/** A document at full width: rendered markdown, or the figure of a plot document. */
 export function MarkdownFileView({ path }: { path: string }) {
   const { document, error } = useFollowedDocument(path)
   useFilePainted(document !== null, document === null && error !== null)

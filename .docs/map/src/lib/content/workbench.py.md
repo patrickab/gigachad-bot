@@ -6,10 +6,8 @@ Consumes:
 - The workbench root folder
 
 Provides:
-- Kind of a file by suffix, folder of a document, and the moves of a project's folders on rename
-
-Facts:
-- The suffix of a new document is the first one listed for its kind, so the order of the suffix table matters (`.tex` first)
+- Kind of a file by suffix and the suffix of a new document per kind
+- Folder of a document, and the moves of a project's folders on rename
 
 ## Directory
 
@@ -34,64 +32,62 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`UnsupportedPath`](#interface-UnsupportedPath) | class | ×2 | ×5 | The workbench does not work on what the path names, the message says why. | `src/lib/content/workbench.py:31-32` |
-| [`document_folder`](#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control… | `src/lib/content/workbench.py:58-60` |
-| [`kind_of`](#interface-kind_of) | function | ×2 | ×2 | The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit. | `src/lib/content/workbench.py:35-37` |
-| [`require_kind`](#interface-require_kind) | function | ×2 | ×2 | `kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit. | `src/lib/content/workbench.py:40-45` |
-| [`KINDS`](#interface-KINDS) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:24` |
-| [`Kind`](#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:23` |
-| [`kind_directory`](#interface-kind_directory) | function | ×1 | ×3 | The folder of every *kind* document, where their chats run unless they have a project folder of their own. | `src/lib/content/workbench.py:53-55` |
-| [`new_folder`](#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with… | `src/lib/content/workbench.py:64-74` |
-| [`suffix_of`](#interface-suffix_of) | function | ×1 | ×2 | The file suffix of a new document of *kind*. | `src/lib/content/workbench.py:48-50` |
-| [`directory_moves`](#interface-directory_moves) | function | ×0 | ×0 | `(old, new)` absolute directory paths of every kind when project *old* becomes *new*, existing on disk or not. | `src/lib/content/workbench.py:83-85` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/content/workbench.py:28` |
-| [`move_project_directories`](#interface-move_project_directories) | function | ×0 | ×0 | Move every directory of project *old* to *new*, returning the moves done. | `src/lib/content/workbench.py:101-120` |
-| [`project_directories`](#interface-project_directories) | function | ×0 | ×0 | The existing document directories of project *slug*, one per kind at most. | `src/lib/content/workbench.py:77-80` |
-| [`restore_directories`](#interface-restore_directories) | function | ×0 | ×0 | Undo *moves* from `move_project_directories`, latest first, logging a move that cannot be undone. | `src/lib/content/workbench.py:123-129` |
+| [`UnsupportedPath`](#interface-UnsupportedPath) | class | ×2 | ×5 | The workbench does not work on what the path names. The message is fit for the user. | `src/lib/content/workbench.py:27-28` |
+| [`document_folder`](#interface-document_folder) | function | ×2 | ×4 | The folder of document *stem* of project *slug*, ValueError when either cannot name a folder. | `src/lib/content/workbench.py:48-50` |
+| [`kind_of`](#interface-kind_of) | function | ×2 | ×2 | The kind of *path* by its suffix, None for a file the workbench does not edit. | `src/lib/content/workbench.py:31-33` |
+| [`require_kind`](#interface-require_kind) | function | ×2 | ×2 |  | `src/lib/content/workbench.py:36-40` |
+| [`KINDS`](#interface-KINDS) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:18` |
+| [`Kind`](#interface-Kind) | constant | ×1 | ×5 |  | `src/lib/content/workbench.py:17` |
+| [`NEW_DOCUMENT_SUFFIXES`](#interface-NEW_DOCUMENT_SUFFIXES) | constant | ×1 | ×1 |  | `src/lib/content/workbench.py:22` |
+| [`kind_directory`](#interface-kind_directory) | function | ×1 | ×3 | The folder of all *kind* documents, also where chats without a folder of their own run. | `src/lib/content/workbench.py:43-45` |
+| [`new_folder`](#interface-new_folder) | function | ×1 | ×2 | Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside. | `src/lib/content/workbench.py:54-63` |
+| [`directory_moves`](#interface-directory_moves) | function | ×0 | ×0 | `(old, new)` paths of every kind when project *old* becomes *new*, whether they exist on disk or not. | `src/lib/content/workbench.py:72-74` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/content/workbench.py:24` |
+| [`move_project_directories`](#interface-move_project_directories) | function | ×0 | ×0 | Move all directories of project *old* to *new*, or none when one fails. Returns the `(old, new)` paths. | `src/lib/content/workbench.py:90-107` |
+| [`project_directories`](#interface-project_directories) | function | ×0 | ×0 | The existing directories of project *slug*, at most one per kind. | `src/lib/content/workbench.py:66-69` |
+| [`restore_directories`](#interface-restore_directories) | function | ×0 | ×0 | Undo *moves* of `move_project_directories`. One that cannot be undone is only logged. | `src/lib/content/workbench.py:110-116` |
 
 <a id="interface-UnsupportedPath"></a>
 
-**`UnsupportedPath`** · `src/lib/content/workbench.py:31-32` · class · ×2 files · ×5 uses
+**`UnsupportedPath`** · `src/lib/content/workbench.py:27-28` · class · ×2 files · ×5 uses
 
 ```python
 class UnsupportedPath(ValueError)
 ```
 
-The workbench does not work on what the path names, the message says why.
+The workbench does not work on what the path names. The message is fit for the user.
 
 <a id="interface-document_folder"></a>
 
-**`document_folder`** · `src/lib/content/workbench.py:58-60` · function · ×2 files · ×4 uses
+**`document_folder`** · `src/lib/content/workbench.py:48-50` · function · ×2 files · ×4 uses
 
 ```python
 def document_folder(root: Path, kind: Kind, slug: str, stem: str) -> Path
 ```
 
-The folder of document *stem* of project *slug*, ValueError for an empty, nested or hidden segment or a control character.
+The folder of document *stem* of project *slug*, ValueError when either cannot name a folder.
 
 <a id="interface-kind_of"></a>
 
-**`kind_of`** · `src/lib/content/workbench.py:35-37` · function · ×2 files · ×2 uses
+**`kind_of`** · `src/lib/content/workbench.py:31-33` · function · ×2 files · ×2 uses
 
 ```python
 def kind_of(path: str | Path) -> Kind | None
 ```
 
-The workbench kind of *path* by its suffix, case-insensitive, None for a file the workbench does not edit.
+The kind of *path* by its suffix, None for a file the workbench does not edit.
 
 <a id="interface-require_kind"></a>
 
-**`require_kind`** · `src/lib/content/workbench.py:40-45` · function · ×2 files · ×2 uses
+**`require_kind`** · `src/lib/content/workbench.py:36-40` · function · ×2 files · ×2 uses
 
 ```python
 def require_kind(path: str | Path) -> Kind
 ```
 
-`kind_of` *path*, `UnsupportedPath` for a file the workbench does not edit.
-
 <a id="interface-KINDS"></a>
 
-**`KINDS`** · `src/lib/content/workbench.py:24` · constant · ×1 files · ×1 uses
+**`KINDS`** · `src/lib/content/workbench.py:18` · constant · ×1 files · ×1 uses
 
 ```python
 KINDS: tuple[Kind, ...]
@@ -99,56 +95,53 @@ KINDS: tuple[Kind, ...]
 
 <a id="interface-Kind"></a>
 
-**`Kind`** · `src/lib/content/workbench.py:23` · constant · ×1 files · ×5 uses
+**`Kind`** · `src/lib/content/workbench.py:17` · constant · ×1 files · ×5 uses
 
 ```python
 Kind
 ```
 
+<a id="interface-NEW_DOCUMENT_SUFFIXES"></a>
+
+**`NEW_DOCUMENT_SUFFIXES`** · `src/lib/content/workbench.py:22` · constant · ×1 files · ×1 uses
+
+```python
+NEW_DOCUMENT_SUFFIXES: dict[Kind, str]
+```
+
 <a id="interface-kind_directory"></a>
 
-**`kind_directory`** · `src/lib/content/workbench.py:53-55` · function · ×1 files · ×3 uses
+**`kind_directory`** · `src/lib/content/workbench.py:43-45` · function · ×1 files · ×3 uses
 
 ```python
 def kind_directory(root: Path, kind: Kind) -> Path
 ```
 
-The folder of every *kind* document, where their chats run unless they have a project folder of their own.
+The folder of all *kind* documents, also where chats without a folder of their own run.
 
 <a id="interface-new_folder"></a>
 
-**`new_folder`** · `src/lib/content/workbench.py:64-74` · function · ×1 files · ×2 uses
+**`new_folder`** · `src/lib/content/workbench.py:54-63` · function · ×1 files · ×2 uses
 
 ```python
 def new_folder(folder: Path) -> Iterator[Path]
 ```
 
-Create *folder* with its missing parents. When the block raises, the topmost folder it created is removed with
-everything inside, a folder that existed before never is.
-
-<a id="interface-suffix_of"></a>
-
-**`suffix_of`** · `src/lib/content/workbench.py:48-50` · function · ×1 files · ×2 uses
-
-```python
-def suffix_of(kind: Kind) -> str
-```
-
-The file suffix of a new document of *kind*.
+Create *folder* with its missing parents. When the block raises, what was created goes again with everything inside.
 
 <a id="interface-directory_moves"></a>
 
-**`directory_moves`** · `src/lib/content/workbench.py:83-85` · function · ×0 files · ×0 uses
+**`directory_moves`** · `src/lib/content/workbench.py:72-74` · function · ×0 files · ×0 uses
 
 ```python
 def directory_moves(root: Path, old: str, new: str) -> list[tuple[str, str]]
 ```
 
-`(old, new)` absolute directory paths of every kind when project *old* becomes *new*, existing on disk or not.
+`(old, new)` paths of every kind when project *old* becomes *new*, whether they exist on disk or not.
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/content/workbench.py:28` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/content/workbench.py:24` · constant · ×0 files · ×0 uses
 
 ```python
 log
@@ -156,34 +149,32 @@ log
 
 <a id="interface-move_project_directories"></a>
 
-**`move_project_directories`** · `src/lib/content/workbench.py:101-120` · function · ×0 files · ×0 uses
+**`move_project_directories`** · `src/lib/content/workbench.py:90-107` · function · ×0 files · ×0 uses
 
 ```python
 def move_project_directories(root: Path, old: str, new: str) -> list[tuple[Path, Path]]
 ```
 
-Move every directory of project *old* to *new*, returning the moves done.
+Move all directories of project *old* to *new*, or none when one fails. Returns the `(old, new)` paths.
 
-- A destination holding only empty directories (left by a deleted project) is removed first
-- Any other existing destination raises FileExistsError
-- A failed move puts back the ones already done, then raises
+An existing destination raises FileExistsError, unless it holds only empty directories.
 
 <a id="interface-project_directories"></a>
 
-**`project_directories`** · `src/lib/content/workbench.py:77-80` · function · ×0 files · ×0 uses
+**`project_directories`** · `src/lib/content/workbench.py:66-69` · function · ×0 files · ×0 uses
 
 ```python
 def project_directories(root: Path, slug: str) -> list[Path]
 ```
 
-The existing document directories of project *slug*, one per kind at most.
+The existing directories of project *slug*, at most one per kind.
 
 <a id="interface-restore_directories"></a>
 
-**`restore_directories`** · `src/lib/content/workbench.py:123-129` · function · ×0 files · ×0 uses
+**`restore_directories`** · `src/lib/content/workbench.py:110-116` · function · ×0 files · ×0 uses
 
 ```python
 def restore_directories(moves: list[tuple[Path, Path]]) -> None
 ```
 
-Undo *moves* from `move_project_directories`, latest first, logging a move that cannot be undone.
+Undo *moves* of `move_project_directories`. One that cannot be undone is only logged.

@@ -1,6 +1,6 @@
-// The text a container shows, with the way between its offsets and DOM ranges: what a passage's anchor is kept against.
-// - Interface inside the content (buttons, an open block editor) and KaTeX's hidden second copy of a formula are no text of it
+// The text a container shows, without the interface inside it, and the way between its offsets and DOM ranges.
 
+/** Interface inside the content, and the hidden second copy KaTeX makes of a formula. */
 const NOT_TEXT = "button, style, script, svg, nav, .sr-only, .katex-mathml, .gc-markdown-gutter, .gc-markdown-block-editor, [data-passage-ui]"
 
 interface ShownNode { node: Text; from: number }

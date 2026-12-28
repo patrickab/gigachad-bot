@@ -14,7 +14,6 @@ Provides:
 Invariants:
 - Of the Pi coding agent's library only the listed functions can be imported as values: add one here before the code under test imports it
 - A name newly imported from another library by one of the rewritten files must be added to that library's list
-- Keep the file's name: after a change to a `test-preload.ts`, which no test imports, `factory/gates.sh --affected` runs the test steps and packages the change reaches in full instead of narrowing them
 
 Facts:
 - The Pi coding agent's library is replaced for every importer, the others only in our own listed files: libraries that import each other must get the real ones, with all their exports

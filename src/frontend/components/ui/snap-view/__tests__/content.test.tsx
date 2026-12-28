@@ -1,4 +1,3 @@
-/** What an overview opens shows beside the tab in front, one after the other in the same place, and stays where the user took it. */
 import { act, renderHook } from "@testing-library/react"
 import { beforeEach, expect, it } from "vitest"
 import { frontTab, showContent, useFrontContent, useReportCovered, useShownContent } from "../content"

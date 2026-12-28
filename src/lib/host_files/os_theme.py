@@ -1,8 +1,4 @@
-"""The user's oh-lucy-evening scheme from `~/.config/theme/palette.json` (deployed by the ~/.os dotfiles), as CSS variables.
-
-The file is the one source for Neovim, Pi and this app. Absent or unreadable, the app keeps the fallback copy in
-`packages/chat-ui/src/scheme.css`. The variable names match that file: `--md-*` (markup roles), `--nb-syn-*` (syntax roles).
-"""
+"""Turns the color scheme of the user's desktop, `~/.config/theme/palette.json`, into CSS for the app."""
 
 import json
 from pathlib import Path
@@ -14,7 +10,7 @@ _SELECTORS = {"dark": "html:root:root", "light": "html.light:root:root"}
 
 
 def render_theme_css(path: Path = PALETTE_FILE) -> str | None:
-    """CSS overriding the fallback scheme, or None when there is no usable palette file."""
+    """CSS that overrides the app's own color variables, None when there is no usable palette file."""
     try:
         palette = json.loads(path.read_text(encoding="utf-8"))
         blocks = []

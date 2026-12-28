@@ -4,12 +4,14 @@ Manages frames and attachment windows once they are on the canvas: size ratio, t
 
 Consumes:
 - The canvas history's write paths: an undo step, a write inside the gesture, and an outside change
-- The data layer's document rename, for windows whose title is the file's name
+- The data layer's document rename, for windows whose title is the file's name and for the add menu
+- The canvas's failure reporting, told where the action was taken
 - The shared file move and removal announcements, from this device and others
 
 Provides:
 - Attachment windows and image frames follow renamed files and disappear with removed files or folders
 - Windows of a file deleted in the add menu disappear, also when it was only unlinked
+- The rename of a document from the add menu
 - Edits of an inline nested canvas are stored in the parent document through the same patch path
 
 Invariants:
@@ -24,7 +26,7 @@ State:
 Facts:
 - A file deleted in the sidebar or on another device but still held by a canvas is not removed, so its window stays
 - A nested canvas has its own undo history, which is why its edits bypass the parent's
-- Retitling renames the file itself for kinds marked so; if that fails, the stored name stays
+- Retitling renames the file itself for kinds marked so; if that fails, the stored name stays and the reason shows at the window
 - Pages always use the A4 ratio, images and PDFs a fallback until measured
 
 ## Directory
@@ -33,6 +35,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/features/editor/canvas/canvasFailures.tsx`](../canvasFailures.tsx.md)
 - [`src/frontend/lib/client/index.ts`](../../../../lib/client/index.ts.md)
 - [`src/frontend/lib/domain/canvasAttachments.ts`](../../../../lib/domain/canvasAttachments.ts.md)
 - [`src/frontend/lib/domain/canvasDocument.ts`](../../../../lib/domain/canvasDocument.ts.md)
@@ -46,14 +49,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useCanvasAttachments`](#interface-useCanvasAttachments) | function | ×1 | ×1 | Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their… | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:35-117` |
+| [`useCanvasAttachments`](#interface-useCanvasAttachments) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:33-123` |
 
 <a id="interface-useCanvasAttachments"></a>
 
-**`useCanvasAttachments`** · `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:35-117` · function · ×1 files · ×1 uses
+**`useCanvasAttachments`** · `src/frontend/features/editor/canvas/attachments/useCanvasAttachments.ts:33-123` · function · ×1 files · ×1 uses
 
 ```ts
-export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest }: CanvasAttachmentsOptions)
+export function useCanvasAttachments({ liveRef, commit, applyChange, applyOutsideChange, slug, isGuest, beginAction }: CanvasAttachmentsOptions)
 ```
-
-Frames and attachment windows once placed: measured aspects, removal, fullscreen, patches, retitles and following their files and the add menu's deletes.

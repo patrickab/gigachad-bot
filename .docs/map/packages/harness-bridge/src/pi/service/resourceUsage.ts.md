@@ -1,6 +1,6 @@
 # `packages/harness-bridge/src/pi/service/resourceUsage.ts`
 
-Operation group of `resourceUsage` (capability `resourceUsage`): what a session's running Pi process and the processes…
+What a session's running Pi process and the processes it started used; `null` while the session has none.
 
 ## Directory
 
@@ -19,8 +19,8 @@ Operation group of `resourceUsage` (capability `resourceUsage`): what a session'
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/resourceUsage.ts:18` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/resourceUsage.ts:15` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/resourceUsage.ts:18` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/resourceUsage.ts:15` · unknown · ×1 files · ×1 uses

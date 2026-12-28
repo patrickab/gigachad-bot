@@ -34,14 +34,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SaveAsModal`](#interface-SaveAsModal) | function | ×1 | ×1 | Modal with one text input; Enter submits the trimmed value. | `src/frontend/components/ui/SaveAsModal.tsx:23-55` |
+| [`SaveAsModal`](#interface-SaveAsModal) | function | ×1 | ×1 |  | `src/frontend/components/ui/SaveAsModal.tsx:22-53` |
 
 <a id="interface-SaveAsModal"></a>
 
-**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:23-55` · function · ×1 files · ×1 uses
+**`SaveAsModal`** · `src/frontend/components/ui/SaveAsModal.tsx:22-53` · function · ×1 files · ×1 uses
 
 ```tsx
 export function SaveAsModal({ open, onClose, onSave, title = "Save Chat", icon = Save, error }: SaveAsModalProps)
 ```
-
-Modal with one text input; Enter submits the trimmed value.

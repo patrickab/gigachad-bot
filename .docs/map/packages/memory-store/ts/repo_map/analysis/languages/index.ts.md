@@ -30,17 +30,18 @@ Facts:
 - [`packages/memory-store/ts/repo_map/analysis/index.ts`](../index.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/resolve.ts`](../resolve.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/worker.ts`](../worker.ts.md)
+- [`packages/memory-store/ts/repo_map/test-setups.ts`](../../test-setups.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`unitFor`](#interface-unitFor) | function | ×3 | ×5 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
+| [`unitFor`](#interface-unitFor) | function | ×4 | ×7 | By the last extension of `path`; null for an unknown language. | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` |
 | [`LANGUAGE_UNITS`](#interface-LANGUAGE_UNITS) | constant | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/languages/index.ts:8-15` |
 
 <a id="interface-unitFor"></a>
 
-**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×3 files · ×5 uses
+**`unitFor`** · `packages/memory-store/ts/repo_map/analysis/languages/index.ts:20-22` · function · ×4 files · ×7 uses
 
 ```ts
 export function unitFor(path: string): LanguageUnit | null

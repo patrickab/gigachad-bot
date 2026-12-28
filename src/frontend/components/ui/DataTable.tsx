@@ -1,6 +1,4 @@
-// A sortable, filterable table over plain records, the `Table` of plugin pages (`features/plugins/hostApi.ts`).
-// - Its props are a contract with written plugins: add, never rename
-// - Missing values sort last in both directions
+// A sortable, filterable table over plain records. Missing values sort last in both directions.
 "use client"
 
 import { useMemo, useState, type ReactNode } from "react"
@@ -9,6 +7,7 @@ import { ArrowDown, ArrowUp } from "lucide-react"
 type Row = Record<string, unknown>
 type Sort = { key: string; descending: boolean }
 
+// Plugins written by users pass these props and columns: add, never rename
 export interface DataTableColumn<R extends Row = Row> {
   key: string
   /** Header text, the key by default. */

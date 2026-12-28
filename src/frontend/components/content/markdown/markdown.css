@@ -1,23 +1,10 @@
-/* Prose presentation of the app's markdown component (`LaTeXMarkdown.tsx`).
-
-   Scope
-   - Every rule hangs off the renderer's root, `.gc-markdown` (full) or `.gc-markdown-compact` (compact, the `compact`
-     prop). Both carry `data-markdown-root`. Nothing outside the root is styled, a host's own markdown surfaces
-     (tool output, thinking, `.markdown-body`) are untouched.
-   - Fenced code and diagrams are `@gigachad/chat-ui`'s renderers, styled by its `code.css`. Images are the host's
-     component. Only the prose around them is styled here.
-
-   Host contract: the role tokens this file reads. The app defines them in `app/globals.css`.
-     --ink  --ink-muted  --ink-subtle  --divider  --divider-strong  --surface  --surface-elevated
-     --radius-sm  --radius-md  --inner-highlight  --font-mono  --font-symbols  --diff-added (optional)
-
-   Utilities layer: Streamdown wraps its output in a div classed `space-y-4 whitespace-normal [&>*:first-child]:mt-0
-   [&>*:last-child]:mb-0`, Tailwind utilities that only exist where Tailwind scans Streamdown's dist (the shell does,
-   a host without Tailwind does not). The block spacing is replicated below inside the same `utilities` layer, so unlayered prose
-   rules and a host's own utilities (e.g. `my-3`) win over it exactly as they do over the generated classes. */
+/* Prose of rendered markdown: every rule hangs off the renderer's root, `.gc-markdown` or `.gc-markdown-compact`.
+   Fenced code and diagrams have their own styles. */
 
 @layer theme, base, components, utilities;
 
+/* The spacing of Streamdown's own Tailwind classes, for hosts without them. In the same layer, so the unlayered rules
+   below and a host's utilities win over it as they do over those classes */
 @layer utilities {
   :where([data-markdown-root] > div > :not(:last-child)) {
     margin-block-start: 0;
@@ -36,17 +23,14 @@
     margin-bottom: 0;
   }
 
-  /* Scroll wrapper the renderer puts around every table, the `overflow-x-auto my-3` utilities of the shell's
-     former table override: layered, so it yields to the first and last child rules above like they did. */
+  /* Layered, so it yields to the first and last child rules above */
   :where(.gc-markdown, .gc-markdown-compact) .gc-markdown-table-wrap {
     overflow-x: auto;
     margin-block: 0.75rem;
   }
 }
 
-/* Scheme colors (`--md-*`, same roles as Neovim's `@markup.*`): live from ~/.os via `/api/theme.css`, else the fallback in
-   `scheme.css`. Accents are mixed 80% with the text
-   color so they stay calm. Only code, paths and links are colored: headings, bullets, bold and italics keep the neutral look (Pi colors those from the same palette). */
+/* The `--md-*` colors come from the user's color scheme, mixed with the text color so they stay calm. Only code, paths and links have them */
 .gc-markdown,
 .gc-markdown-compact {
   font-size: 13px;
@@ -73,6 +57,7 @@
 /* A click copies its LaTeX, the tint answers */
 [data-markdown-root] .katex-display:hover { background: color-mix(in oklab, var(--ink) 4%, transparent); cursor: copy; }
 [data-markdown-root] .katex-display[data-copied] { background: color-mix(in oklab, var(--ink) 12%, transparent); }
+[data-markdown-root] .gc-copy-failed { display: block; font-family: var(--font-sans); font-size: 0.75rem; color: var(--danger); }
 
 .gc-markdown :not(pre) > code,
 .gc-markdown-compact :not(pre) > code {

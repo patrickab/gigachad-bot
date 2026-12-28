@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useNowMs`](#interface-useNowMs) | function | ×20 | ×23 | Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch). | `src/frontend/hooks/useNowMs.ts:6-14` |
+| [`useNowMs`](#interface-useNowMs) | function | ×20 | ×23 | Current time in ms, renewed every `intervalMs` while `active`. | `src/frontend/hooks/useNowMs.ts:7-15` |
 
 <a id="interface-useNowMs"></a>
 
-**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:6-14` · function · ×20 files · ×23 uses
+**`useNowMs`** · `src/frontend/hooks/useNowMs.ts:7-15` · function · ×20 files · ×23 uses
 
 ```ts
 export function useNowMs(intervalMs = 60_000, active = true): number
 ```
 
-Current time in ms, renewed every `intervalMs` while `active` (by default every minute, so rows age without a refetch).
+Current time in ms, renewed every `intervalMs` while `active`.

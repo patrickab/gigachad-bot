@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/canvas/camera/liveCamera.ts`
 
-The camera as shown in this frame, outside React state: only the few parts that follow every frame subscribe to it.
+The camera as shown in this frame, outside React state, so that only its subscribers render while it moves.
 
 ## Directory
 

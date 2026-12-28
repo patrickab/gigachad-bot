@@ -1,3 +1,4 @@
+// The bar above a floating view or one docked in the left sidebar.
 "use client"
 
 import type { PointerEvent, ReactNode } from "react"
@@ -7,7 +8,6 @@ import type { SnapViewKind } from "./defineSnapView"
 import { closeView, type OpenView } from "./openViews"
 import { SnapControls } from "./SnapContent"
 
-/** A button of the bar, drawn like the delete button of an image on the canvas. */
 export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: LucideIcon; label: string; onClick: () => void; isPressed?: boolean }) {
   return (
     <button type="button" aria-label={label} title={label} aria-pressed={isPressed} onClick={onClick} className="cursor-pointer rounded p-1 text-ink-faint transition-colors hover:text-ink aria-pressed:text-ink">
@@ -16,10 +16,7 @@ export function BarButton({ icon: Icon, label, onClick, isPressed }: { icon: Luc
   )
 }
 
-/**
- * The bar above a floating view or one in the left sidebar: dragged by it (`onPress`), with the buttons in `children` and close at its right, `leading` at its left.
- * Its grip holds the name and is as long as the name.
- */
+/** The bar with the view's name, `leading` at its left, `children` and close at its right. `onPress` hears of a press beside the buttons. */
 export function SnapBar({ view, kind, onPress, leading, children }: { view: OpenView; kind: SnapViewKind; onPress: (event: PointerEvent<HTMLElement>) => void; leading?: ReactNode; children: ReactNode }) {
   const title = kind.useTitle(view)
   return (
@@ -31,7 +28,7 @@ export function SnapBar({ view, kind, onPress, leading, children }: { view: Open
     >
       {leading}
       {kind.hasControls && <SnapControls id={view.id} />}
-      {/* The buttons' width stays free on both sides, so a long name is cut before it reaches them */}
+      {/* 11.5rem: the room of the buttons on both sides */}
       <span title={title} className="absolute left-1/2 top-1/2 h-4 min-w-7 max-w-[calc(100%-11.5rem)] -translate-x-1/2 -translate-y-1/2 truncate rounded-full bg-ink-faint/25 px-2 text-center text-[10px] font-medium leading-4 text-ink-muted transition-colors group-hover/bar:bg-ink-faint/40 group-hover/bar:text-ink">{title}</span>
       <div className="ml-auto flex items-center">
         {children}

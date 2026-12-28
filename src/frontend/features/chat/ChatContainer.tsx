@@ -1,10 +1,4 @@
-/**
- * The chat view: the pairs on the shared `ConversationColumn`, the floating composer and the attachment preview.
- * - A reveal is settled once, for its own chat; its search hit opens the answer's reasoning in the same commit, as the hit may lie there
- * - While the saved history is missing the composer does not send; a failed load is told in the column with a retry
- * - For the performance records it marks when an opened chat, a sent message and its answer's first output are painted (`@/lib/perf`)
- * - Trap: settled pairs need equal props on every streamed frame, else the whole conversation re-renders per token
- */
+// The chat view: the question-answer pairs, the floating composer and the attachment preview.
 "use client"
 
 import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState, type ReactNode } from "react"
@@ -12,7 +6,7 @@ import { loadMarkdownRenderer } from "@/components/content/markdown/loadRenderer
 import { Passages } from "@/components/content/passages/Passages"
 import type { Message, Attachment } from "@/lib/domain/types"
 import { LoadFailure } from "@/components/ui/DocumentLoadState"
-import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { ChatInput, type AttachMenuItem, type ChatContext, type ChatInputHandle, type ComposerMessage, type SendAnswer } from "@/features/conversation/composer/ChatInput"
 import { AttachmentPreview } from "@/features/conversation/preview/AttachmentPreview"
 import { GitFork } from "lucide-react"
 import { REPLY, readAnswerPassage } from "@/features/conversation/answerPassage"
@@ -30,7 +24,7 @@ import { ComposerDock, useComposerDock } from "@/features/conversation/ComposerD
 import { ToolsMenu } from "./ToolsMenu"
 import { useChatSkills } from "./useChatSkills"
 
-/** A search hit in a pair: the `ordinal`-th match of `query` in its question or answer text, as the chat search counts it. */
+/** The `ordinal`-th match of `query` in a pair's question or answer, as the chat search counts it. */
 export interface ChatRevealHit {
   query: string
   role: "user" | "assistant"
@@ -38,7 +32,7 @@ export interface ChatRevealHit {
 }
 
 /**
- * Asks the chat of `historyFile` to open and scroll to one question, the column's `reveal` by pair; a new `seq` re-fires it for the same index.
+ * Asks the chat of `historyFile` to scroll to a pair; a new `seq` asks again.
  * With a `hit` it scrolls to the match and paints the query's matches until a reveal without one, or another chat.
  */
 export interface ChatReveal {
@@ -48,22 +42,19 @@ export interface ChatReveal {
   seq: number
 }
 
-/** The chat search's matching: the query verbatim, case-insensitive (`ChatStore.search`). */
+// Matches like the chat search: the query verbatim, case-insensitive
 const chatMatcher: TextMatcher = (query) => {
   if (!query) return null
   const pattern = new RegExp(query.replace(/[.*+?^${}()|[\]\\]/g, "\\$&"), "gi")
   return (text) => [...text.matchAll(pattern)].map((match) => ({ start: match.index, end: match.index + match[0].length }))
 }
 
-/** The `data-chat-text` of a pair's question or answer. */
 const chatTextId = (globalIndex: number, role: ChatRevealHit["role"]) => `${globalIndex}:${role}`
 
-/** The painted query of a revealed hit in the pair whose question is at message `globalIndex`. */
 function chatHighlight(hit: ChatRevealHit, globalIndex: number): TextHighlight {
   return { name: "chat-search", query: hit.query, matcher: chatMatcher, attribute: "data-chat-text", current: { value: chatTextId(globalIndex, hit.role), ordinal: hit.ordinal } }
 }
 
-/** What the chat does with its attachments: composer chips and the previews of message attachments. */
 export interface AttachmentActions {
   onToggleActive: (messageIndex: number, attachmentName: string) => void
   onRemove: (messageIndex: number, attachmentName: string) => void
@@ -74,18 +65,17 @@ export interface AttachmentActions {
 
 export interface ChatContainerProps {
   chatId: string
-  /** Conversation the composer keeps its unsent text for, see `ChatInput`. */
+  /** Conversation the composer keeps its unsent text for. */
   draftKey?: string | null
   /** The saved history shown, null for an unsaved chat: only a reveal for it applies here. */
   historyFile?: string | null
   messages: Message[]
-  /** The chat's saved history has not arrived, also after a failed load: its empty `messages` must not show the empty state, and nothing is sent. */
+  /** The chat's saved history has not arrived, also after a failed load: no empty state, and nothing is sent. */
   historyLoading?: boolean
-  /** Why the saved history could not be loaded, shown in place of the pairs. */
   loadFailure?: { message: string; onRetry: () => void } | null
   isStreaming: boolean
-  /** False refuses the message: the composer keeps it. */
-  onSend: (text: string, attachments: Attachment[]) => void | boolean
+  /** False refuses the message: the composer keeps it. A rejection gives it back to the composer later. */
+  onSend: (text: string, attachments: Attachment[]) => void | false | Promise<void>
   onCancel: () => void
   /** Replace the pair whose question is at message `index`, and every later one, by the edited `text`. Unset -> no edit. */
   onEditPair?: (index: number, text: string) => void
@@ -95,22 +85,17 @@ export interface ChatContainerProps {
   slug?: string | null
   extracting?: boolean
   chatInputRef?: React.RefObject<ChatInputHandle | null>
-  /** Context actions of the chat's attachments (composer chips and previews). */
   attachmentActions?: AttachmentActions
-  /** Extra entries of the composer's "+" menu. */
   attachMenuItems?: AttachMenuItem[]
-  /** Extra controls of the composer's action row, after the "+" menu. */
   composerLeading?: ReactNode
-  /** Note under the draft, e.g. why the last attach failed. */
   composerNotice?: string
 }
 
-/** A pair as the column's turn. */
 interface ChatTurn extends ConversationTurn {
   pair: Pair
 }
 
-/** Keys of `pairs` that survive the delete of an earlier pair, see `keyPairs`. */
+/** Keys of `pairs` that survive the delete of an earlier pair. */
 function usePairKeys(pairs: Pair[]): string[] {
   const [state, setState] = useState(() => ({ pairs, ...keyPairs(pairs) }))
   if (state.pairs === pairs) return state.keys
@@ -119,7 +104,7 @@ function usePairKeys(pairs: Pair[]): string[] {
   return next.keys
 }
 
-/** `entries`, or the last list while it holds the same `(messageIndex, attachment)` pairs: a streamed frame skips the composer. */
+/** The previous list while `entries` holds the same attachments at the same messages, so a streamed frame skips the composer. */
 function useKeptWhileSame(entries: ChatContext["attachments"]): ChatContext["attachments"] {
   const [kept, setKept] = useState(entries)
   if (entries.length === kept.length && entries.every((entry, i) => entry.messageIndex === kept[i].messageIndex && entry.attachment === kept[i].attachment)) return kept
@@ -132,7 +117,6 @@ function hasModelOutput(answer: Message | undefined): boolean {
   return answer?.role === "assistant" && (answer.content.trim() !== "" || Boolean(answer.tool_calls?.length))
 }
 
-/** Where a branched chat left its parent: after the pair it branched at. */
 function BranchSeparator({ at }: { at: number }) {
   return (
     <div role="separator" className="flex items-center gap-2 mx-3 my-3">
@@ -166,15 +150,13 @@ export function ChatContainer({
   composerNotice,
 }: ChatContainerProps) {
   const skills = useChatSkills()
-  // While the saved chat or the first answer is on its way
   const isEmpty = messages.length === 0 && !historyLoading
   useEffect(() => { if (!isEmpty) loadMarkdownRenderer() }, [isEmpty])
 
-  // The chat whose first message was sent here: only that move to the bottom animates, a loading history jumps
+  // Only a first message sent here animates the composer to the bottom, a loading history jumps
   const [launchedChatId, setLaunchedChatId] = useState<string | null>(null)
   const [previewTarget, setPreviewTarget] = useState<{ messageIndex: number; name: string } | null>(null)
   const previewAttachment = previewTarget ? findAttachment(messages[previewTarget.messageIndex], previewTarget.name) ?? null : null
-  // Bumped on send: the column follows the end again
   const [followSeq, setFollowSeq] = useState(0)
   // Held here, not in the column that remounts per chat: wide mode stays when another chat opens
   const [wide, setWide] = useState(false)
@@ -194,8 +176,7 @@ export function ChatContainer({
     isTurnRunning: isStreaming,
     ownMessage: pairs.length,
     question: pairs.length,
-    // Text outside a stream is no output: attachments that could not be read are told in the answer too
-    hasOutput: isStreaming && hasModelOutput(messages.at(-1)),
+    hasOutput: hasModelOutput(messages.at(-1)),
   })
   const isInFront = useTabActive()
   const isOpened = historyFile !== null && !historyLoading
@@ -213,8 +194,7 @@ export function ChatContainer({
     live: isStreaming && index === pairs.length - 1,
     pair,
   })), [pairs, keys, isStreaming])
-  // A reveal is settled once, when its own chat has loaded: there its pair's key, or nothing when the pair does not exist.
-  // Another chat's reveal never applies here, and a settled one does not wait for later messages
+  // A reveal is settled once, when its own chat has loaded, so it never waits for later messages
   const [settled, setSettled] = useState<{ seq: number | null; historyFile: string | null; reveal: ConversationReveal | null; highlight: TextHighlight | null }>({ seq: null, historyFile, reveal: null, highlight: null })
   if (settled.historyFile !== historyFile) {
     setSettled({ seq: settled.seq, historyFile, reveal: null, highlight: null })
@@ -244,7 +224,6 @@ export function ChatContainer({
   const scrollRef = useRef<HTMLDivElement>(null)
   useTextHighlights(scrollRef, current?.highlight ?? null)
 
-  // A chat known to be empty lifts the composer to just below the column's middle. A loading one keeps it at the bottom
   const dock = useComposerDock(isEmpty)
   const { mountColumn } = dock
   const [column, setColumn] = useState<HTMLDivElement | null>(null)
@@ -258,22 +237,23 @@ export function ChatContainer({
   }, [onPreviewOpen])
 
   // Sending re-pins to bottom so the new answer streams into view
-  const handleSend = useCallback((text: string, attachments: Attachment[]) => {
-    if (historyLoading) return false
+  const handleSend = useCallback(({ text, attachments }: ComposerMessage): SendAnswer => {
+    if (historyLoading) return { outcome: "refused" }
     startInteraction("send")
     sendWatch.start()
-    if (onSend(text, attachments) === false) {
+    const sending = onSend(text, attachments)
+    if (sending === false) {
       sendWatch.end()
-      return false
+      return { outcome: "refused" }
     }
     setFollowSeq((seq) => seq + 1)
     if (messages.length === 0) setLaunchedChatId(chatId)
-    return true
+    return { outcome: Promise.resolve(sending).then(() => "sent") }
   }, [historyLoading, onSend, messages.length, chatId, sendWatch])
 
   // Not while `extracting`, which blocks the send by itself: a disabled editor would lose the focus on every send
   const composerDisabled = isStreaming || historyLoading
-  // Kept across renders: the composer is memoized
+  // The composer is memoized
   const toolsMenu = useMemo(() => <ToolsMenu disabled={composerDisabled} />, [composerDisabled])
 
   // An open preview of a removed message closes with it
@@ -294,7 +274,7 @@ export function ChatContainer({
     [attachmentActions, attachments, openPreview],
   )
 
-  // Settled pairs get equal props each streamed frame, send of another pair, so the column skips them
+  // Settled pairs must get equal props on every streamed frame, else the whole conversation re-renders per token
   const renderPreview = (turn: ChatTurn) => chatPairPreview({
     user: turn.pair.user,
     assistant: turn.pair.assistant,
@@ -323,7 +303,6 @@ export function ChatContainer({
   return (
     <div className="absolute inset-0 flex">
       <div ref={mountColumn} className="flex-1 min-w-0 flex flex-col relative">
-        {/* Another chat opens at its end again. No pair is edited while a reply streams or a send is prepared */}
         <TurnEditsPaused.Provider value={isStreaming || Boolean(extracting)}>
           <ConversationColumn
             key={chatId}

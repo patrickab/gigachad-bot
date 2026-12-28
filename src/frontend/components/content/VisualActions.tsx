@@ -1,11 +1,10 @@
-// Copy and Save of a visual a model made: a plot, a Mermaid diagram or a mind map.
-// - Shown only below `VisualOutputs`, so on what a chat or thread holds: a saved visual is a document already
-// - Nothing is stored before the user saves it: under a name, in the tab's project or among the loose notes ("Global")
-// - A saved visual is a document of its own (`createDocument`), so it outlives its chat and the canvas's add menu lists it
+// Copy and Save buttons of a plot, Mermaid diagram or mind map a model made; they show only below `VisualOutputs`.
+// Save stores it as a document of its own, in the tab's project or outside any project.
 "use client"
 
 import { createContext, useContext, useState, type FormEvent, type ReactNode } from "react"
-import { Bookmark, Check, Copy } from "lucide-react"
+import { COPY_ICONS, useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
+import { Bookmark } from "lucide-react"
 import type { DIAGRAM_EXTENSION, PLOT_EXTENSION } from "@/components/content/visualFiles"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useMenuPopover } from "@/components/ui/MenuPopover"
@@ -14,14 +13,16 @@ import { ApiError, createDocument } from "@/lib/client"
 import { cn, errorMessage } from "@/lib/utils"
 
 const HTTP_CONFLICT = 409
-const COPIED_MS = 1200
+const COPY_LABELS = { idle: "Copy", succeeded: "Copied", failed: "Copy failed" }
 export const VISUAL_BUTTON = "rounded p-1.5 text-ink-subtle transition-colors hover:bg-hover hover:text-ink"
+export const FAILED_BUTTON = "text-danger hover:text-danger"
 
 export interface Visual {
   /** Proposed name, without extension. */
   name: string
   extension: typeof PLOT_EXTENSION | typeof DIAGRAM_EXTENSION
   content: () => string
+  /** Rejects when the visual did not reach the clipboard. */
   copy: () => Promise<void>
 }
 
@@ -32,10 +33,9 @@ export function VisualOutputs({ children }: { children: ReactNode }) {
   return <OutputsContext.Provider value={true}>{children}</OutputsContext.Provider>
 }
 
-/** Whether visuals here can be saved, see the module comment. */
 export const useIsVisualOutput = (): boolean => useContext(OutputsContext)
 
-/** `name` as a file name: no path separators, no leading dots. */
+/** `name` as a file name without path separators and leading dots; empty when nothing of it is left. */
 export function visualFileName(name: string, extension: Visual["extension"]): string {
   const stem = name.replace(/[/\\\u0000-\u001f]+/g, " ").replace(/\s+/g, " ").trim().replace(/^\.+/, "")
   return stem && stem + extension
@@ -43,22 +43,16 @@ export function visualFileName(name: string, extension: Visual["extension"]): st
 
 export function VisualActions({ visual }: { visual: Visual }) {
   const isOutput = useIsVisualOutput()
-  const [isCopied, setIsCopied] = useState(false)
+  const { outcome, run } = useActionFeedback()
   if (!isOutput) return null
-  const copy = async () => {
-    try {
-      await visual.copy()
-    } catch {
-      return // No clipboard permission: the button stays as it was
-    }
-    setIsCopied(true)
-    window.setTimeout(() => setIsCopied(false), COPIED_MS)
-  }
+  const CopyIcon = COPY_ICONS[outcome]
+  const hasFailed = outcome === "failed"
   return (
     <>
-      <button type="button" aria-label={isCopied ? "Copied" : "Copy"} onClick={() => void copy()} className={VISUAL_BUTTON}>
-        {isCopied ? <Check className="h-3.5 w-3.5" aria-hidden="true" /> : <Copy className="h-3.5 w-3.5" aria-hidden="true" />}
+      <button type="button" aria-label={COPY_LABELS[outcome]} onClick={() => run(visual.copy)} className={cn(VISUAL_BUTTON, hasFailed && FAILED_BUTTON)}>
+        <CopyIcon className="h-3.5 w-3.5" aria-hidden="true" />
       </button>
+      <ErrorText className="sr-only">{hasFailed && "Could not copy"}</ErrorText>
       <SaveVisual visual={visual} />
     </>
   )

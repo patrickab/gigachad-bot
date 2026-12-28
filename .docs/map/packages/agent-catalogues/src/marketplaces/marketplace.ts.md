@@ -31,21 +31,21 @@ Invariants:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Manifest`](#interface-Manifest) | type | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:47` |
-| [`MarketplaceReading`](#interface-MarketplaceReading) | type | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:61` |
-| [`MarketplaceSource`](#interface-MarketplaceSource) | type | ×1 | ×3 | `repository`: owner and name on GitHub; `id`: of the catalogues made from it. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:64` |
-| [`Offer`](#interface-Offer) | type | ×1 | ×1 | `manifest`: the fields the marketplace adds to a plugin's own; null for a skill. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:56` |
-| [`Offers`](#interface-Offers) | type | ×1 | ×1 | Both by entry; a refusal is a sentence for the owner. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:59` |
-| [`PLUGIN_MANIFEST`](#interface-PLUGIN_MANIFEST) | constant | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:17` |
-| [`Place`](#interface-Place) | type | ×1 | ×1 | A folder of `repository` at `commit`; `""` is the repository itself. `tree`: its git tree in the marketplace's own… | `packages/agent-catalogues/src/marketplaces/marketplace.ts:53` |
-| [`githubAddress`](#interface-githubAddress) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:145-147` |
-| [`isPlainObject`](#interface-isPlainObject) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:97-99` |
-| [`mergedManifest`](#interface-mergedManifest) | function | ×1 | ×1 | The plugin.json to deliver. `own`: the one in the plugin's folder, empty without one. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:102-107` |
-| [`readMarketplace`](#interface-readMarketplace) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:78-95` |
+| [`Manifest`](#interface-Manifest) | type | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:40` |
+| [`MarketplaceReading`](#interface-MarketplaceReading) | type | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:51` |
+| [`MarketplaceSource`](#interface-MarketplaceSource) | type | ×1 | ×3 | `repository` is `owner/name` on GitHub. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:54` |
+| [`Offer`](#interface-Offer) | type | ×1 | ×1 | `addedManifestFields` is null for a skill. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:46` |
+| [`Offers`](#interface-Offers) | type | ×1 | ×1 | Both keyed by entry; a refusal is a sentence for the owner. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:49` |
+| [`PLUGIN_MANIFEST`](#interface-PLUGIN_MANIFEST) | constant | ×1 | ×2 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:10` |
+| [`Place`](#interface-Place) | type | ×1 | ×1 | A folder of `repository` at `commit`, `""` for its root. `tree` is null when it lies in another repository. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:43` |
+| [`githubAddress`](#interface-githubAddress) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:133-135` |
+| [`isPlainObject`](#interface-isPlainObject) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:87-89` |
+| [`mergedManifest`](#interface-mergedManifest) | function | ×1 | ×1 | The plugin.json to deliver: the marketplace's fields win over the plugin's own, but lists of content are joined. | `packages/agent-catalogues/src/marketplaces/marketplace.ts:92-97` |
+| [`readMarketplace`](#interface-readMarketplace) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/marketplace.ts:68-85` |
 
 <a id="interface-Manifest"></a>
 
-**`Manifest`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:47` · type · ×1 files · ×2 uses
+**`Manifest`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:40` · type · ×1 files · ×2 uses
 
 ```ts
 export type Manifest
@@ -53,7 +53,7 @@ export type Manifest
 
 <a id="interface-MarketplaceReading"></a>
 
-**`MarketplaceReading`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:61` · type · ×1 files · ×2 uses
+**`MarketplaceReading`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:51` · type · ×1 files · ×2 uses
 
 ```ts
 export type MarketplaceReading
@@ -61,37 +61,37 @@ export type MarketplaceReading
 
 <a id="interface-MarketplaceSource"></a>
 
-**`MarketplaceSource`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:64` · type · ×1 files · ×3 uses
+**`MarketplaceSource`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:54` · type · ×1 files · ×3 uses
 
 ```ts
 export type MarketplaceSource
 ```
 
-`repository`: owner and name on GitHub; `id`: of the catalogues made from it.
+`repository` is `owner/name` on GitHub.
 
 <a id="interface-Offer"></a>
 
-**`Offer`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:56` · type · ×1 files · ×1 uses
+**`Offer`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:46` · type · ×1 files · ×1 uses
 
 ```ts
 export type Offer
 ```
 
-`manifest`: the fields the marketplace adds to a plugin's own; null for a skill.
+`addedManifestFields` is null for a skill.
 
 <a id="interface-Offers"></a>
 
-**`Offers`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:59` · type · ×1 files · ×1 uses
+**`Offers`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:49` · type · ×1 files · ×1 uses
 
 ```ts
 export type Offers
 ```
 
-Both by entry; a refusal is a sentence for the owner.
+Both keyed by entry; a refusal is a sentence for the owner.
 
 <a id="interface-PLUGIN_MANIFEST"></a>
 
-**`PLUGIN_MANIFEST`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:17` · constant · ×1 files · ×2 uses
+**`PLUGIN_MANIFEST`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:10` · constant · ×1 files · ×2 uses
 
 ```ts
 export const PLUGIN_MANIFEST
@@ -99,18 +99,17 @@ export const PLUGIN_MANIFEST
 
 <a id="interface-Place"></a>
 
-**`Place`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:53` · type · ×1 files · ×1 uses
+**`Place`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:43` · type · ×1 files · ×1 uses
 
 ```ts
 export type Place
 ```
 
-A folder of `repository` at `commit`; `""` is the repository itself. `tree`: its git tree in the marketplace's own copy,
-null when it lies in another repository, which is not downloaded yet.
+A folder of `repository` at `commit`, `""` for its root. `tree` is null when it lies in another repository.
 
 <a id="interface-githubAddress"></a>
 
-**`githubAddress`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:145-147` · function · ×1 files · ×1 uses
+**`githubAddress`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:133-135` · function · ×1 files · ×1 uses
 
 ```ts
 export function githubAddress(repository: string): string
@@ -118,7 +117,7 @@ export function githubAddress(repository: string): string
 
 <a id="interface-isPlainObject"></a>
 
-**`isPlainObject`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:97-99` · function · ×1 files · ×1 uses
+**`isPlainObject`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:87-89` · function · ×1 files · ×1 uses
 
 ```ts
 export function isPlainObject(value: unknown): value is Record<string, unknown>
@@ -126,17 +125,17 @@ export function isPlainObject(value: unknown): value is Record<string, unknown>
 
 <a id="interface-mergedManifest"></a>
 
-**`mergedManifest`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:102-107` · function · ×1 files · ×1 uses
+**`mergedManifest`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:92-97` · function · ×1 files · ×1 uses
 
 ```ts
-export function mergedManifest(own: Manifest, added: Manifest): Manifest
+export function mergedManifest(ownManifest: Manifest, addedFields: Manifest): Manifest
 ```
 
-The plugin.json to deliver. `own`: the one in the plugin's folder, empty without one.
+The plugin.json to deliver: the marketplace's fields win over the plugin's own, but lists of content are joined.
 
 <a id="interface-readMarketplace"></a>
 
-**`readMarketplace`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:78-95` · function · ×1 files · ×1 uses
+**`readMarketplace`** · `packages/agent-catalogues/src/marketplaces/marketplace.ts:68-85` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMarketplace(source: MarketplaceSource, snapshot: Snapshot): Promise<MarketplaceReading>

@@ -34,14 +34,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useFactoryRepos`](#interface-useFactoryRepos) | function | ×1 | ×1 | Paths of the repos registered with the factory, loaded once while `enabled`; empty while the backend is down. | `src/frontend/features/factory/useFactoryRepos.ts:16-29` |
+| [`useFactoryRepos`](#interface-useFactoryRepos) | function | ×1 | ×1 | Answers the registered repo at a directory; registers its checkout first when the factory does not know it yet. | `src/frontend/features/factory/useFactoryRepos.ts:16-28` |
 
 <a id="interface-useFactoryRepos"></a>
 
-**`useFactoryRepos`** · `src/frontend/features/factory/useFactoryRepos.ts:16-29` · function · ×1 files · ×1 uses
+**`useFactoryRepos`** · `src/frontend/features/factory/useFactoryRepos.ts:16-28` · function · ×1 files · ×1 uses
 
 ```ts
 export function useFactoryRepos(enabled: boolean): (directory: string) => Promise<string>
 ```
 
-Paths of the repos registered with the factory, loaded once while `enabled`; empty while the backend is down.
+Answers the registered repo at a directory; registers its checkout first when the factory does not know it yet.

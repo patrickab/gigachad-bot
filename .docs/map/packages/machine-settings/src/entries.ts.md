@@ -28,17 +28,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ENTRY_NAMES`](#interface-ENTRY_NAMES) | constant | ×2 | ×4 |  | `packages/machine-settings/src/entries.ts:93` |
-| [`MachineSettings`](#interface-MachineSettings) | type | ×2 | ×4 | The effective value of every entry. | `packages/machine-settings/src/entries.ts:91` |
-| [`SettingSource`](#interface-SettingSource) | type | ×2 | ×2 |  | `packages/machine-settings/src/entries.ts:9` |
-| [`isEntryName`](#interface-isEntryName) | constant | ×2 | ×2 |  | `packages/machine-settings/src/entries.ts:95` |
-| [`ENTRIES`](#interface-ENTRIES) | constant | ×1 | ×2 |  | `packages/machine-settings/src/entries.ts:69-84` |
-| [`EntryName`](#interface-EntryName) | type | ×1 | ×6 |  | `packages/machine-settings/src/entries.ts:88` |
-| [`agentSlotsByMemory`](#interface-agentSlotsByMemory) | function | ×0 | ×0 | The agent work folders a machine with this much memory keeps. | `packages/machine-settings/src/entries.ts:63-67` |
+| [`ENTRY_NAMES`](#interface-ENTRY_NAMES) | constant | ×2 | ×4 |  | `packages/machine-settings/src/entries.ts:86` |
+| [`MachineSettings`](#interface-MachineSettings) | type | ×2 | ×4 |  | `packages/machine-settings/src/entries.ts:84` |
+| [`SettingSource`](#interface-SettingSource) | type | ×2 | ×2 |  | `packages/machine-settings/src/entries.ts:4` |
+| [`isEntryName`](#interface-isEntryName) | constant | ×2 | ×2 |  | `packages/machine-settings/src/entries.ts:88` |
+| [`ENTRIES`](#interface-ENTRIES) | constant | ×1 | ×2 |  | `packages/machine-settings/src/entries.ts:63-78` |
+| [`EntryName`](#interface-EntryName) | type | ×1 | ×6 |  | `packages/machine-settings/src/entries.ts:82` |
+| [`agentSlotsByMemory`](#interface-agentSlotsByMemory) | function | ×0 | ×0 |  | `packages/machine-settings/src/entries.ts:57-61` |
 
 <a id="interface-ENTRY_NAMES"></a>
 
-**`ENTRY_NAMES`** · `packages/machine-settings/src/entries.ts:93` · constant · ×2 files · ×4 uses
+**`ENTRY_NAMES`** · `packages/machine-settings/src/entries.ts:86` · constant · ×2 files · ×4 uses
 
 ```ts
 export const ENTRY_NAMES
@@ -46,17 +46,15 @@ export const ENTRY_NAMES
 
 <a id="interface-MachineSettings"></a>
 
-**`MachineSettings`** · `packages/machine-settings/src/entries.ts:91` · type · ×2 files · ×4 uses
+**`MachineSettings`** · `packages/machine-settings/src/entries.ts:84` · type · ×2 files · ×4 uses
 
 ```ts
 export type MachineSettings
 ```
 
-The effective value of every entry.
-
 <a id="interface-SettingSource"></a>
 
-**`SettingSource`** · `packages/machine-settings/src/entries.ts:9` · type · ×2 files · ×2 uses
+**`SettingSource`** · `packages/machine-settings/src/entries.ts:4` · type · ×2 files · ×2 uses
 
 ```ts
 export type SettingSource
@@ -64,7 +62,7 @@ export type SettingSource
 
 <a id="interface-isEntryName"></a>
 
-**`isEntryName`** · `packages/machine-settings/src/entries.ts:95` · constant · ×2 files · ×2 uses
+**`isEntryName`** · `packages/machine-settings/src/entries.ts:88` · constant · ×2 files · ×2 uses
 
 ```ts
 export const isEntryName
@@ -72,7 +70,7 @@ export const isEntryName
 
 <a id="interface-ENTRIES"></a>
 
-**`ENTRIES`** · `packages/machine-settings/src/entries.ts:69-84` · constant · ×1 files · ×2 uses
+**`ENTRIES`** · `packages/machine-settings/src/entries.ts:63-78` · constant · ×1 files · ×2 uses
 
 ```ts
 export const ENTRIES
@@ -80,7 +78,7 @@ export const ENTRIES
 
 <a id="interface-EntryName"></a>
 
-**`EntryName`** · `packages/machine-settings/src/entries.ts:88` · type · ×1 files · ×6 uses
+**`EntryName`** · `packages/machine-settings/src/entries.ts:82` · type · ×1 files · ×6 uses
 
 ```ts
 export type EntryName
@@ -88,10 +86,8 @@ export type EntryName
 
 <a id="interface-agentSlotsByMemory"></a>
 
-**`agentSlotsByMemory`** · `packages/machine-settings/src/entries.ts:63-67` · function · ×0 files · ×0 uses
+**`agentSlotsByMemory`** · `packages/machine-settings/src/entries.ts:57-61` · function · ×0 files · ×0 uses
 
 ```ts
 export function agentSlotsByMemory(memoryBytes: number): number
 ```
-
-The agent work folders a machine with this much memory keeps.

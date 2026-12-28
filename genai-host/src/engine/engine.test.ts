@@ -1,10 +1,3 @@
-/**
- * The engine bridge's routes (contract engine-host-api) over a fake `Engine` in place of the Pi engine, served by a
- * bare `Bun.serve` wired like `server.ts`: calls, error statuses, role threads (contract thread-config: places resolved
- * from role and global place files in temp folders, no project), the thinking level under a preview model pin, own
- * threads (contract own-threads), the events socket and images. One test keeps the default connection and fakes
- * `connectPi` instead: genai-host only uses a service that runs.
- */
 import { afterEach, expect, spyOn, test } from "bun:test";
 import type { Server } from "bun";
 import { mkdirSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
@@ -13,8 +6,11 @@ import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
 import * as piEngine from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import { NO_RECORDS } from "../../test/support/toolServer.ts";
 import { createPreviewPin } from "../gateway/previewModel.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
+import type { FactoryGrants } from "./factoryGrants.ts";
+import { configVersionStore } from "./threadSetup.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
 class FakeEventStream implements AsyncIterator<EngineEvent> {
@@ -140,7 +136,6 @@ function serve(bridge: EngineBridge): string {
   return `127.0.0.1:${server.port}`;
 }
 
-/** A bridge over a fake engine, reading roles from `rolesDirectory` and the global place file `globalPlaceFile` (none by default). */
 function startBridge(
   overrides?: Partial<Record<string, (...args: unknown[]) => unknown>>,
   rolesDirectory?: string,
@@ -402,14 +397,47 @@ test("the connection passes setAgent to the engine; /engine/call refuses it but 
   expect([injected.status, refused.status]).toEqual([200, 400]);
 });
 
+test("sendOnce gets its image bytes and waits for the turn-start refresh; sentTurn passes without one", async () => {
+  const calls: Call[] = [];
+  const answering = (method: string, answer: unknown) => async (...args: unknown[]) => {
+    calls.push({ method, args });
+    return answer;
+  };
+  const engine = fakeEngine(calls, new FakeEventStream(), {
+    sendOnce: answering("sendOnce", { turn: "turn-1", isRepeat: false }),
+    sentTurn: answering("sentTurn", null),
+  });
+  const bridge = createEngineBridge({ connect: async () => engine });
+  const threadConfig = async (thread: string) => {
+    await Bun.sleep(5);
+    calls.push({ method: "refresh", args: [thread] });
+  };
+  const toolServer = { latestGrant: () => undefined } as unknown as RunningToolServer;
+  bridge.serveTools({ server: toolServer }, { records: { threadConfig, createThreadConfig: async () => true, hasPlugins: async () => false } as never });
+  const address = serve(bridge);
+  const call = async (method: string, ...args: unknown[]) =>
+    (await fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) })).json();
+  const image = { type: "image", mimeType: "image/png" };
+
+  const sentBefore = await call("sentTurn", "session-1", "message-1");
+  const sent = await call("sendOnce", "session-1", { message: [{ ...image, data: Buffer.from([7, 8]).toString("base64") }], key: "message-1" });
+
+  expect([sentBefore, sent]).toEqual([{ result: null }, { result: { turn: "turn-1", isRepeat: false } }]);
+  expect(calls).toEqual([
+    { method: "sentTurn", args: ["session-1", "message-1"] },
+    { method: "refresh", args: ["session-1"] },
+    { method: "sendOnce", args: ["session-1", { message: [{ ...image, data: new Uint8Array([7, 8]) }], key: "message-1" }] },
+  ]);
+});
+
 const THREAD_READS = [
   "getSession", "transcript", "checkpoints", "contextUsage", "contextBreakdown", "pendingDialogs", "pendingMessages",
-  "sessionUsage",
+  "sessionUsage", "sentTurn",
 ];
 const THREADLESS_READS = ["harnesses", "list", "search", "awaitTurn"];
 const THREAD_CHANGES = [
-  "send", "interrupt", "archive", "pin", "setVisibility", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
-  "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
+  "send", "sendOnce", "interrupt", "archive", "pin", "setVisibility", "rename", "rewind", "setModel", "runCommand", "removeTurn", "fork", "deleteSession",
+  "requireDeletable", "injectContext", "btw", "handoff", "takeBackPending", "steerPending",
 ];
 const CONNECTION_ONLY_CHANGES = ["setAgent"];
 
@@ -438,7 +466,7 @@ function startOwnThreadsBridge(ownThreadsFile: string | undefined) {
   const toolServer = { revoke: async () => undefined, notice: () => undefined, latestGrant: () => undefined } as unknown as RunningToolServer;
   const threadConfig = async (thread: string) => void reached.push(`refresh ${thread}`);
   const records = { threadConfig, createThreadConfig: async () => true, hasPlugins: async () => false };
-  bridge.serveTools(toolServer, { records });
+  bridge.serveTools({ server: toolServer }, { records });
   const address = serve(bridge);
   const call = (method: string, ...args: unknown[]) =>
     fetch(`http://${address}/engine/call`, { method: "POST", body: JSON.stringify({ method, args }) });
@@ -498,11 +526,62 @@ test("own threads: created and forked threads accept changes, also on a new brid
     "refresh created", "send created", "setAgent created", "refresh forked", "send forked", "setAgent forked",
   ]);
   expect(await (await second.call("commands", "created")).json()).toEqual({ result: [{ name: "compact" }] });
+  expect((await second.call("requireDeletable", "created")).status).toBe(200);
+  expect(second.reached.at(-1)).toBe("requireDeletable created");
 
   expect((await second.call("deleteSession", "created")).status).toBe(200);
   await second.connection.deleteSession!("forked");
   expect(JSON.parse(readFileSync(ownThreadsFile, "utf8"))).toEqual([]);
   expect((await second.call("send", "created", { message: [] })).status).toBe(409);
+});
+
+test.each(["the route", "the connection"])("a deletion through %s revokes the thread's tokens, forgets its version and tells the tool host", async (way) => {
+  const cleanUps: string[] = [];
+  const toolServer = { revoke: async (session: SessionId) => void cleanUps.push(`revoke ${session}`) } as unknown as RunningToolServer;
+  const factoryGrants = { revokeSession: async (session: SessionId) => void cleanUps.push(`revoke factory ${session}`) } as unknown as FactoryGrants;
+  const configVersions = { ...configVersionStore(), delete: async (session: SessionId) => void cleanUps.push(`forget ${session}`) };
+  const engine = fakeEngine([], new FakeEventStream(), { deleteSession: async () => undefined });
+  const bridge = createEngineBridge({ connect: async () => engine, factoryGrants, configVersions });
+  bridge.serveTools({ server: toolServer, sessionDeleted: (session) => void cleanUps.push(`tell ${session}`) }, { records: NO_RECORDS });
+
+  if (way === "the connection") await bridge.connection.deleteSession("session-1" as SessionId);
+  else {
+    const body = JSON.stringify({ method: "deleteSession", args: ["session-1"] });
+    expect((await fetch(`http://${serve(bridge)}/engine/call`, { method: "POST", body })).status).toBe(200);
+  }
+
+  expect(cleanUps).toEqual(["revoke session-1", "revoke factory session-1", "forget session-1", "tell session-1"]);
+});
+
+test("a failing plugin lookup keeps no thread from starting nor its place from resolving: it counts as no plugins", async () => {
+  const consoleError = spyOn(console, "error").mockImplementation(() => undefined);
+  const role = "---\nname: coding\ndefaults:\n  harness: pi-bare\n  model: m\nserverTools:\n  gigachad: [terminal, plugin_list]\n---\nYou code.";
+  const issuedTools: (readonly string[])[] = [];
+  const toolServer = {
+    name: "gigachad",
+    toolNames: ["terminal", "plugin_list"],
+    issue: ({ tools }: { tools: readonly string[] }) => {
+      issuedTools.push(tools);
+      return { mcpServer: { name: "gigachad", url: "http://127.0.0.1:2/mcp" }, bind: async () => undefined, revoke: async () => undefined };
+    },
+  } as unknown as RunningToolServer;
+  const rolesDirectory = rolesFolder({ "coding.role.md": role });
+  const bridge = createEngineBridge({ connect: async () => fakeEngine([], new FakeEventStream()), rolesDirectory, globalPlaceFile: null });
+  const hasPlugins = async () => Promise.reject(new Error("the backend is silent"));
+  bridge.serveTools({ server: toolServer }, { records: { ...NO_RECORDS, hasPlugins } });
+  const address = serve(bridge);
+  const post = (path: string, body: object) => fetch(`http://${address}${path}`, { method: "POST", body: JSON.stringify(body) });
+  try {
+    const started = await post("/engine/call", { method: "createSession", args: [{ role: "coding", workspace: rolesDirectory }] });
+    const resolved = await post("/engine/resolve", { role: "coding", workspace: rolesDirectory });
+
+    expect([started.status, resolved.status]).toEqual([200, 200]);
+    expect(issuedTools).toEqual([["terminal"]]);
+    expect(((await resolved.json()) as { serverTools: unknown }).serverTools).toEqual({ gigachad: ["terminal"] });
+    expect(consoleError).toHaveBeenCalledTimes(2);
+  } finally {
+    consoleError.mockRestore();
+  }
 });
 
 test("own threads: a dialog is answered only while it is pending on an own thread", async () => {

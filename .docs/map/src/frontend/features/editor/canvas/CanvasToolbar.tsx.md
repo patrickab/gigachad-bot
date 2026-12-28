@@ -34,11 +34,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 | Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view… | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:36-74` |
+| [`CanvasToolbar`](#interface-CanvasToolbar) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/CanvasToolbar.tsx:33-70` |
 
 <a id="interface-CanvasToolbar"></a>
 
-**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:36-74` · function · ×1 files · ×1 uses
+**`CanvasToolbar`** · `src/frontend/features/editor/canvas/CanvasToolbar.tsx:33-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasToolbar({
@@ -46,5 +46,3 @@ export function CanvasToolbar({
   onUndo, onRedo, canUndo, canRedo, camera, hostScale,
 }: CanvasToolbarProps)
 ```
-
-Drawing tools on the left, view and history controls on the right; in the tab's top bar when it has drawing and view slots.

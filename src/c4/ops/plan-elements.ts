@@ -1,4 +1,4 @@
-// Planners that add elements and connections or edit their properties in place.
+// Adds elements and connections and edits their properties in place.
 import { bodyProperty, type ElementNode } from '../ast.ts'
 import { cst, propertyNode, type PlanContext } from './context.ts'
 import { idFromTitle, uniqueId } from './ids.ts'
@@ -6,7 +6,7 @@ import { OperationError, type Op, type Plan } from './operation.ts'
 import { patchPins } from './pins.ts'
 import { descriptionValue, indentAt, INDENT_UNIT, insertAt, quote, requireTitle, singleLine, type TextEdit } from './text.ts'
 
-/** The element a view is scoped to (`view x of shop`), null for landscape views. */
+/** The element of `view x of shop`, null for landscape views. */
 async function scopeOf(c: PlanContext, view: string): Promise<string | null> {
   const found = (await c.ws.model()).findView(view)
   return found?.isElementView() ? found.viewOf?.id ?? null : null
@@ -26,8 +26,8 @@ export async function addElement(c: PlanContext, op: Op<'addElement'>): Promise<
     ? [`${declaration} {`, ...`${INDENT_UNIT}description ${descriptionValue(description, INDENT_UNIT)}`.split('\n'), '}']
     : [declaration]
   const edits = [c.appendChildren(parent, lines)]
-  if (!op.layout) return { edits, created }
-  // Drawn at a position: the new element is saved there.
+  // Drawn at a position, the new element is saved there, unless that would replace a layout that cannot be read.
+  if (!op.layout || c.unreadableLayout(op.layout.view)) return { edits, created }
   const { view, ...pin } = op.layout
   return { edits, created, repin: (pins) => patchPins(pins, { op: 'layout', view, nodes: { [created]: pin }, edges: {} }) }
 }
@@ -74,8 +74,7 @@ export function setDescription(c: PlanContext, op: Op<'setDescription'>): Plan {
   return { edits: [insertBodyProperty(c, element, `description ${descriptionValue(description, indent)}`)] }
 }
 
-/** Properties precede nested elements in a body: insert after the last property or tag line, else first.
- *  A body closing on that line takes the property before its brace. */
+// Properties precede nested elements in a body, so the line goes after the last property or tag.
 function insertBodyProperty(c: PlanContext, element: ElementNode, line: string): TextEdit {
   const body = element.body
   if (!body) return c.openBody(element, [line])

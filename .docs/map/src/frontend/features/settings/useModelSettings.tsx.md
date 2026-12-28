@@ -41,36 +41,32 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelSettingsError`](#interface-ModelSettingsError) | function | ×2 | ×2 | Save error line shown under the selector and the admin view. | `src/frontend/features/settings/useModelSettings.tsx:57-59` |
-| [`ModelSettings`](#interface-ModelSettings) | type | ×1 | ×1 | Admin view state shared by the dropdown (open/close, error line) and the panel. | `src/frontend/features/settings/useModelSettings.tsx:54` |
-| [`useModelSettings`](#interface-useModelSettings) | function | ×1 | ×1 | State of the model admin view, kept for the whole dropdown lifetime so the tab, draft defaults and Pi catalog survive… | `src/frontend/features/settings/useModelSettings.tsx:14-51` |
+| [`ModelSettingsError`](#interface-ModelSettingsError) | function | ×2 | ×2 |  | `src/frontend/features/settings/useModelSettings.tsx:52-54` |
+| [`ModelSettings`](#interface-ModelSettings) | type | ×1 | ×1 |  | `src/frontend/features/settings/useModelSettings.tsx:50` |
+| [`useModelSettings`](#interface-useModelSettings) | function | ×1 | ×1 | The tab, draft defaults and Pi catalog survive closing the view. | `src/frontend/features/settings/useModelSettings.tsx:14-48` |
 
 <a id="interface-ModelSettingsError"></a>
 
-**`ModelSettingsError`** · `src/frontend/features/settings/useModelSettings.tsx:57-59` · function · ×2 files · ×2 uses
+**`ModelSettingsError`** · `src/frontend/features/settings/useModelSettings.tsx:52-54` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ModelSettingsError({ error }: { error: string | null })
 ```
 
-Save error line shown under the selector and the admin view.
-
 <a id="interface-ModelSettings"></a>
 
-**`ModelSettings`** · `src/frontend/features/settings/useModelSettings.tsx:54` · type · ×1 files · ×1 uses
+**`ModelSettings`** · `src/frontend/features/settings/useModelSettings.tsx:50` · type · ×1 files · ×1 uses
 
 ```tsx
 export type ModelSettings
 ```
 
-Admin view state shared by the dropdown (open/close, error line) and the panel.
-
 <a id="interface-useModelSettings"></a>
 
-**`useModelSettings`** · `src/frontend/features/settings/useModelSettings.tsx:14-51` · function · ×1 files · ×1 uses
+**`useModelSettings`** · `src/frontend/features/settings/useModelSettings.tsx:14-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useModelSettings(onProvidersChange: (providers: ModelProvider[]) => Promise<void>, onDefaultsChange: (defaults: ModelDefaults) => Promise<void>)
 ```
 
-State of the model admin view, kept for the whole dropdown lifetime so the tab, draft defaults and Pi catalog survive closing it.
+The tab, draft defaults and Pi catalog survive closing the view.

@@ -1,12 +1,6 @@
-"""Runs the programs of `src/heavy_jobs/` (PDF parsing) as processes in the environment made for them.
+"""Runs the programs of `src/heavy_jobs/` (PDF parsing) as processes in the Python environment made for them.
 
-- The program comes from this checkout, the environment from this checkout when it has one, else from the main checkout:
-  worktrees of tasks, sessions and previews never get one
-- A task or review preview runs in an export without `.git`: `lib.previews.preview_runtime` names the main checkout in
-  `MAIN_CHECKOUT_VARIABLE`, which counts when git names none
-- A missing or outdated environment raises `HeavyJobsEnvironmentError` with the install command, nothing installs it here
-- Every job leads a process group of its own, killed when the job ends, its caller is cancelled or `cancel_jobs` runs. What
-  leaves the group still carries the owner mark of `process_owner`
+A worktree without an environment of its own uses the main checkout's. A missing or outdated one is an error, never installed here.
 """
 
 from __future__ import annotations
@@ -29,6 +23,7 @@ log = logging.getLogger(__name__)
 CHECKOUT = Path(__file__).resolve().parents[3]
 PROJECT = "src/heavy_jobs"
 INSTALL_COMMAND = f"uv sync --locked --project {PROJECT}"
+# Names the main checkout to a preview, which runs in an export without `.git`.
 MAIN_CHECKOUT_VARIABLE = "GIGACHAD_MAIN_CHECKOUT"
 _OUTPUT_TAIL_LENGTH = 2000
 # The check of an environment takes milliseconds, unless an install holds it.
@@ -69,7 +64,7 @@ def reset_cancel() -> None:
 
 
 def should_cancel() -> bool:
-    """True once shutdown has requested cancellation of running jobs."""
+    """Whether `cancel_jobs` ran and no `reset_cancel` since."""
     return _cancel_event.is_set()
 
 
@@ -79,7 +74,7 @@ def _raise_when_cancelled(program: str) -> None:
 
 
 def _is_current(environment: Path, timeout_seconds: float | None) -> bool:
-    """Whether *environment* holds what this checkout's lockfile names. Waits for an install that is under way."""
+    """Whether *environment* holds what this checkout's lockfile names. Waits while an install is under way."""
     check = subprocess.run(
         ["uv", "sync", "--frozen", "--check", "--project", PROJECT],
         cwd=CHECKOUT,
@@ -100,7 +95,7 @@ def _main_checkout() -> Path | None:
 
 
 def heavy_jobs_python(check_timeout_seconds: float | None = None) -> Path:
-    """The Python of the environment the heavy jobs run in, raises `HeavyJobsEnvironmentError` without a current one."""
+    """The Python that runs the heavy jobs, `HeavyJobsEnvironmentError` without a current environment."""
     has_own_environment = (CHECKOUT / PROJECT / ".venv").exists()
     environment_checkout = CHECKOUT if has_own_environment else _main_checkout() or CHECKOUT
     environment = environment_checkout / PROJECT / ".venv"
@@ -117,7 +112,7 @@ def heavy_jobs_python(check_timeout_seconds: float | None = None) -> Path:
 
 
 def environment_error() -> HeavyJobsEnvironmentError | None:
-    """What keeps a job from starting now. None also while an install is under way: a job started now waits for it."""
+    """What keeps a job from starting now. None also while an install is under way, for which a job waits."""
     try:
         heavy_jobs_python(check_timeout_seconds=_INSTALL_RUNNING_AFTER_SECONDS)
     except HeavyJobsEnvironmentError as error:
@@ -133,7 +128,10 @@ async def run_heavy_job(
     result: Path,
     timeout_seconds: float | None = None,
 ) -> None:
-    """Run *program* of `src/heavy_jobs/`, which writes the file *result*; raises `HeavyJobFailedError` when it does not."""
+    """Run *program* of `src/heavy_jobs/`, `HeavyJobFailedError` when it fails or does not write the file *result*.
+
+    The program and what it started end with the call, also when that is cancelled.
+    """
     _raise_when_cancelled(program)
     python = await asyncio.to_thread(heavy_jobs_python)
     # Unbuffered: the output of a failed program then ends with its error.

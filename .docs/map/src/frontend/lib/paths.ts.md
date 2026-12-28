@@ -36,6 +36,7 @@ Facts:
 - [`src/frontend/components/content/pdf/PdfLoadFailure.tsx`](../components/content/pdf/PdfLoadFailure.tsx.md)
 - [`src/frontend/components/content/pdf/pdfjsWorker.ts`](../components/content/pdf/pdfjsWorker.ts.md)
 - [`src/frontend/components/ui/snap-view/openViews.ts`](../components/ui/snap-view/openViews.ts.md)
+- [`src/frontend/features/chat/attachToComposer.ts`](../features/chat/attachToComposer.ts.md)
 - [`src/frontend/features/chat/messages/SandboxOutputElement.tsx`](../features/chat/messages/SandboxOutputElement.tsx.md)
 - [`src/frontend/features/chat/useProjectDocuments.ts`](../features/chat/useProjectDocuments.ts.md)
 - [`src/frontend/features/conversation/preview/AttachmentView.tsx`](../features/conversation/preview/AttachmentView.tsx.md)
@@ -101,6 +102,7 @@ Facts:
 - [`src/frontend/features/workbench/Workbench.tsx`](../features/workbench/Workbench.tsx.md)
 - [`src/frontend/features/workbench/quote.ts`](../features/workbench/quote.ts.md)
 - [`src/frontend/hooks/useFollowFiles.ts`](../hooks/useFollowFiles.ts.md)
+- [`src/frontend/hooks/usePreviewModels.ts`](../hooks/usePreviewModels.ts.md)
 - [`src/frontend/hooks/useRootFileDocument.ts`](../hooks/useRootFileDocument.ts.md)
 - [`src/frontend/lib/client/api/references.ts`](client/api/references.ts.md)
 - [`src/frontend/lib/client/state/resources.ts`](client/state/resources.ts.md)
@@ -111,6 +113,7 @@ Facts:
 - [`src/frontend/lib/domain/workbench.ts`](domain/workbench.ts.md)
 - [`src/frontend/lib/fuzzy.ts`](fuzzy.ts.md)
 - [`src/frontend/lib/pathTree.ts`](pathTree.ts.md)
+- [`src/frontend/lib/perf/requestHeaders.ts`](perf/requestHeaders.ts.md)
 - [`src/frontend/lib/perf/smoothness.ts`](perf/smoothness.ts.md)
 - [`src/frontend/lib/perf/view.ts`](perf/view.ts.md)
 - [`src/frontend/lib/workbenchLead.ts`](workbenchLead.ts.md)
@@ -119,62 +122,59 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`baseName`](#interface-baseName) | function | ×52 | ×81 | Return the last segment of a slash-separated path. | `src/frontend/lib/paths.ts:2-5` |
-| [`isInside`](#interface-isInside) | function | ×17 | ×28 | Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`. | `src/frontend/lib/paths.ts:85-88` |
-| [`dirName`](#interface-dirName) | function | ×14 | ×21 | Return everything before the last slash, or "" when there is none. | `src/frontend/lib/paths.ts:8-11` |
-| [`kindOf`](#interface-kindOf) | function | ×13 | ×17 | How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text. | `src/frontend/lib/paths.ts:60-66` |
-| [`shortPath`](#interface-shortPath) | function | ×11 | ×19 | `path` with a home directory shown as `~`. | `src/frontend/lib/paths.ts:14-16` |
-| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | `path` relative to the directory `base` when below it, else unchanged. | `src/frontend/lib/paths.ts:91-94` |
-| [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed. | `src/frontend/lib/paths.ts:74` |
-| [`appPath`](#interface-appPath) | function | ×7 | ×10 | `path` (with its leading slash) of this app under the base path it is served at. | `src/frontend/lib/paths.ts:31-33` |
-| [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none). | `src/frontend/lib/paths.ts:53-57` |
-| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order for paths and file names ("file2" before "file10"). | `src/frontend/lib/paths.ts:77` |
-| [`trimSlash`](#interface-trimSlash) | function | ×5 | ×14 | `path` without trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:80-82` |
-| [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | `path` cut to `&lt;root>&lt;first dir>/.../&lt;last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole. | `src/frontend/lib/paths.ts:19-23` |
-| [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path). | `src/frontend/lib/paths.ts:69-71` |
-| [`sessionKey`](#interface-sessionKey) | function | ×2 | ×2 | The `sessionStorage` key of `name` for this app's data. | `src/frontend/lib/paths.ts:43-46` |
-| [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:50` |
-| [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | `path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the… | `src/frontend/lib/paths.ts:97-104` |
+| [`baseName`](#interface-baseName) | function | ×53 | ×81 |  | `src/frontend/lib/paths.ts:3-6` |
+| [`isInside`](#interface-isInside) | function | ×17 | ×27 | Whether `path` is `root` or below it. | `src/frontend/lib/paths.ts:75-78` |
+| [`dirName`](#interface-dirName) | function | ×13 | ×20 | Everything before the last slash, "" when there is none. | `src/frontend/lib/paths.ts:9-12` |
+| [`kindOf`](#interface-kindOf) | function | ×13 | ×17 |  | `src/frontend/lib/paths.ts:50-56` |
+| [`shortPath`](#interface-shortPath) | function | ×11 | ×19 |  | `src/frontend/lib/paths.ts:14-16` |
+| [`relativeIn`](#interface-relativeIn) | function | ×9 | ×13 | Unchanged when `path` is not below `base`. | `src/frontend/lib/paths.ts:81-84` |
+| [`isDiskPath`](#interface-isDiskPath) | constant | ×8 | ×12 | A relative path like `project/notes.md` is a stored key, not a file on disk. | `src/frontend/lib/paths.ts:64` |
+| [`appPath`](#interface-appPath) | function | ×7 | ×10 | `path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix. | `src/frontend/lib/paths.ts:29-31` |
+| [`extOf`](#interface-extOf) | function | ×7 | ×7 | Lowercase extension without the dot, "" for none, also for dotfiles like `.env`. | `src/frontend/lib/paths.ts:44-48` |
+| [`PATH_COLLATOR`](#interface-PATH_COLLATOR) | constant | ×6 | ×7 | Natural, case-insensitive order: "file2" before "file10". | `src/frontend/lib/paths.ts:67` |
+| [`trimSlash`](#interface-trimSlash) | function | ×5 | ×10 | Drops trailing slashes, the root `/` stays. | `src/frontend/lib/paths.ts:70-72` |
+| [`abbreviatePath`](#interface-abbreviatePath) | function | ×2 | ×4 | E.g. `~/git/.../feat`; paths with fewer than three directories stay whole. | `src/frontend/lib/paths.ts:19-23` |
+| [`isNotebookPath`](#interface-isNotebookPath) | function | ×2 | ×2 | Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path. | `src/frontend/lib/paths.ts:59-61` |
+| [`isPreview`](#interface-isPreview) | constant | ×2 | ×2 | Only a factory preview is served under a base path. | `src/frontend/lib/paths.ts:26` |
+| [`sessionKey`](#interface-sessionKey) | function | ×2 | ×2 | The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database. | `src/frontend/lib/paths.ts:34-37` |
+| [`FileKind`](#interface-FileKind) | type | ×1 | ×1 |  | `src/frontend/lib/paths.ts:41` |
+| [`relativeTo`](#interface-relativeTo) | function | ×1 | ×1 | Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`. | `src/frontend/lib/paths.ts:87-94` |
 
 <a id="interface-baseName"></a>
 
-**`baseName`** · `src/frontend/lib/paths.ts:2-5` · function · ×52 files · ×81 uses
+**`baseName`** · `src/frontend/lib/paths.ts:3-6` · function · ×53 files · ×81 uses
 
 ```ts
 export function baseName(path: string): string
 ```
 
-Return the last segment of a slash-separated path.
-
 <a id="interface-isInside"></a>
 
-**`isInside`** · `src/frontend/lib/paths.ts:85-88` · function · ×17 files · ×28 uses
+**`isInside`** · `src/frontend/lib/paths.ts:75-78` · function · ×17 files · ×27 uses
 
 ```ts
 export function isInside(path: string, root: string): boolean
 ```
 
-Whether `path` is `root` or below it, `/a/foobar` is not inside `/a/foo`.
+Whether `path` is `root` or below it.
 
 <a id="interface-dirName"></a>
 
-**`dirName`** · `src/frontend/lib/paths.ts:8-11` · function · ×14 files · ×21 uses
+**`dirName`** · `src/frontend/lib/paths.ts:9-12` · function · ×13 files · ×20 uses
 
 ```ts
 export function dirName(path: string): string
 ```
 
-Return everything before the last slash, or "" when there is none.
+Everything before the last slash, "" when there is none.
 
 <a id="interface-kindOf"></a>
 
-**`kindOf`** · `src/frontend/lib/paths.ts:60-66` · function · ×13 files · ×17 uses
+**`kindOf`** · `src/frontend/lib/paths.ts:50-56` · function · ×13 files · ×17 uses
 
 ```ts
 export function kindOf(path: string): FileKind
 ```
-
-How a file is shown: image and PDF from the raw URL, markdown rendered, anything else as text.
 
 <a id="interface-shortPath"></a>
 
@@ -184,70 +184,65 @@ How a file is shown: image and PDF from the raw URL, markdown rendered, anything
 export function shortPath(path: string): string
 ```
 
-`path` with a home directory shown as `~`.
-
 <a id="interface-relativeIn"></a>
 
-**`relativeIn`** · `src/frontend/lib/paths.ts:91-94` · function · ×9 files · ×13 uses
+**`relativeIn`** · `src/frontend/lib/paths.ts:81-84` · function · ×9 files · ×13 uses
 
 ```ts
 export function relativeIn(base: string, path: string): string
 ```
 
-`path` relative to the directory `base` when below it, else unchanged.
+Unchanged when `path` is not below `base`.
 
 <a id="interface-isDiskPath"></a>
 
-**`isDiskPath`** · `src/frontend/lib/paths.ts:74` · constant · ×8 files · ×12 uses
+**`isDiskPath`** · `src/frontend/lib/paths.ts:64` · constant · ×8 files · ×12 uses
 
 ```ts
 export const isDiskPath
 ```
 
-Disk paths are absolute, a stored key like `project/notes.md` is not and gets its change events from the sync feed.
+A relative path like `project/notes.md` is a stored key, not a file on disk.
 
 <a id="interface-appPath"></a>
 
-**`appPath`** · `src/frontend/lib/paths.ts:31-33` · function · ×7 files · ×10 uses
+**`appPath`** · `src/frontend/lib/paths.ts:29-31` · function · ×7 files · ×10 uses
 
 ```ts
 export function appPath(path: string): string
 ```
 
-`path` (with its leading slash) of this app under the base path it is served at.
-
-- A factory preview sits under `NEXT_PUBLIC_BASE_PATH` behind the preview gate, next.config.mjs reads the same variable
-- Next prefixes its own links and bundles, not `public/` files or URLs opened by hand
+`path` under the base path the app is served at, for `public/` files and hand-opened URLs, which Next does not prefix.
 
 <a id="interface-extOf"></a>
 
-**`extOf`** · `src/frontend/lib/paths.ts:53-57` · function · ×7 files · ×7 uses
+**`extOf`** · `src/frontend/lib/paths.ts:44-48` · function · ×7 files · ×7 uses
 
 ```ts
 export function extOf(path: string): string
 ```
 
-Lowercase extension of the file name without the dot, "" for none (dotfiles like ".env" have none).
+Lowercase extension without the dot, "" for none, also for dotfiles like `.env`.
 
 <a id="interface-PATH_COLLATOR"></a>
 
-**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:77` · constant · ×6 files · ×7 uses
+**`PATH_COLLATOR`** · `src/frontend/lib/paths.ts:67` · constant · ×6 files · ×7 uses
 
 ```ts
 export const PATH_COLLATOR
 ```
 
-Natural, case-insensitive order for paths and file names ("file2" before "file10").
+Natural, case-insensitive order: "file2" before "file10".
 
 <a id="interface-trimSlash"></a>
 
-**`trimSlash`** · `src/frontend/lib/paths.ts:80-82` · function · ×5 files · ×14 uses
+**`trimSlash`** · `src/frontend/lib/paths.ts:70-72` · function · ×5 files · ×10 uses
 
 ```ts
 export function trimSlash(path: string): string
 ```
 
-`path` without trailing slashes, the root `/` stays.
+Drops trailing slashes, the root `/` stays.
 
 <a id="interface-abbreviatePath"></a>
 
@@ -257,36 +252,41 @@ export function trimSlash(path: string): string
 export function abbreviatePath(path: string): string
 ```
 
-`path` cut to `<root><first dir>/.../<last dir>`, e.g. `~/git/.../feat`; paths with fewer than three dirs stay whole.
+E.g. `~/git/.../feat`; paths with fewer than three directories stay whole.
 
 <a id="interface-isNotebookPath"></a>
 
-**`isNotebookPath`** · `src/frontend/lib/paths.ts:69-71` · function · ×2 files · ×2 uses
+**`isNotebookPath`** · `src/frontend/lib/paths.ts:59-61` · function · ×2 files · ×2 uses
 
 ```ts
 export function isNotebookPath(path: string): boolean
 ```
 
-Whether `path` is a notebook the notebook editor opens: an absolute `.ipynb` (kernels and saves need the host path).
+Whether the notebook editor opens `path`: an absolute `.ipynb`, as kernels and saves need the host path.
+
+<a id="interface-isPreview"></a>
+
+**`isPreview`** · `src/frontend/lib/paths.ts:26` · constant · ×2 files · ×2 uses
+
+```ts
+export const isPreview
+```
+
+Only a factory preview is served under a base path.
 
 <a id="interface-sessionKey"></a>
 
-**`sessionKey`** · `src/frontend/lib/paths.ts:43-46` · function · ×2 files · ×2 uses
+**`sessionKey`** · `src/frontend/lib/paths.ts:34-37` · function · ×2 files · ×2 uses
 
 ```ts
 export function sessionKey(name: string): string
 ```
 
-The `sessionStorage` key of `name` for this app's data.
-
-- All previews share the preview gate's origin and reuse each other's ports, but each has a database of its own: without the
-  preview's id in the key one would restore the tabs of another, whose chats it does not have
-- The id stays the same when a preview starts again on a fresh database copy: tabs of chats made in the dropped copy are
-  still restored then
+The `sessionStorage` key of `name`, one per preview: previews share an origin but not their database.
 
 <a id="interface-FileKind"></a>
 
-**`FileKind`** · `src/frontend/lib/paths.ts:50` · type · ×1 files · ×1 uses
+**`FileKind`** · `src/frontend/lib/paths.ts:41` · type · ×1 files · ×1 uses
 
 ```ts
 export type FileKind
@@ -294,10 +294,10 @@ export type FileKind
 
 <a id="interface-relativeTo"></a>
 
-**`relativeTo`** · `src/frontend/lib/paths.ts:97-104` · function · ×1 files · ×1 uses
+**`relativeTo`** · `src/frontend/lib/paths.ts:87-94` · function · ×1 files · ×1 uses
 
 ```ts
 export function relativeTo(folder: string, path: string): string
 ```
 
-`path` relative to the directory `folder`: `chapters/intro.tex`, or `../main.tex` when it lies above or beside the folder.
+Unlike `relativeIn`, climbs with `..` to a path above or beside `folder`.

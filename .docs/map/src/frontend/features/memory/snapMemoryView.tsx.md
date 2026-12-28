@@ -1,6 +1,6 @@
 # `src/frontend/features/memory/snapMemoryView.tsx`
 
-The adapter that makes a memory-store plugin a tool of the left sidebar, and the user's memory, the first of them.
+Makes a memory-store plugin, whose content reads as topics with facts, a tool of the left sidebar, and the user's…
 
 ## Directory
 
@@ -26,23 +26,23 @@ The adapter that makes a memory-store plugin a tool of the left sidebar, and the
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MemoryStoreSource`](#interface-MemoryStoreSource) | interface | ×2 | ×3 | What a memory-store plugin answers. Must stay the same object: a new one reads everything again. | `src/frontend/features/memory/snapMemoryView.tsx:19-24` |
-| [`defineMemoryStoreView`](#interface-defineMemoryStoreView) | function | ×0 | ×0 | An overview of the plugin behind `source` with a button in the sidebar's head; a topic opens beside the tab as content… | `src/frontend/features/memory/snapMemoryView.tsx:27-59` |
-| [`userMemoryView`](#interface-userMemoryView) | constant | ×0 | ×0 |  | `src/frontend/features/memory/snapMemoryView.tsx:61-68` |
+| [`MemoryStoreSource`](#interface-MemoryStoreSource) | interface | ×2 | ×3 | Must stay the same object: a new one reads everything again. | `src/frontend/features/memory/snapMemoryView.tsx:17-22` |
+| [`defineMemoryStoreView`](#interface-defineMemoryStoreView) | function | ×0 | ×0 |  | `src/frontend/features/memory/snapMemoryView.tsx:24-56` |
+| [`userMemoryView`](#interface-userMemoryView) | constant | ×0 | ×0 |  | `src/frontend/features/memory/snapMemoryView.tsx:58-65` |
 
 <a id="interface-MemoryStoreSource"></a>
 
-**`MemoryStoreSource`** · `src/frontend/features/memory/snapMemoryView.tsx:19-24` · interface · ×2 files · ×3 uses
+**`MemoryStoreSource`** · `src/frontend/features/memory/snapMemoryView.tsx:17-22` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface MemoryStoreSource
 ```
 
-What a memory-store plugin answers. Must stay the same object: a new one reads everything again.
+Must stay the same object: a new one reads everything again.
 
 <a id="interface-defineMemoryStoreView"></a>
 
-**`defineMemoryStoreView`** · `src/frontend/features/memory/snapMemoryView.tsx:27-59` · function · ×0 files · ×0 uses
+**`defineMemoryStoreView`** · `src/frontend/features/memory/snapMemoryView.tsx:24-56` · function · ×0 files · ×0 uses
 
 ```tsx
 export function defineMemoryStoreView({ kind, noun, title, icon, source, order }: {
@@ -56,11 +56,9 @@ export function defineMemoryStoreView({ kind, noun, title, icon, source, order }
 }): SnapViewKind
 ```
 
-An overview of the plugin behind `source` with a button in the sidebar's head; a topic opens beside the tab as content of its own kind.
-
 <a id="interface-userMemoryView"></a>
 
-**`userMemoryView`** · `src/frontend/features/memory/snapMemoryView.tsx:61-68` · constant · ×0 files · ×0 uses
+**`userMemoryView`** · `src/frontend/features/memory/snapMemoryView.tsx:58-65` · constant · ×0 files · ×0 uses
 
 ```tsx
 export const userMemoryView

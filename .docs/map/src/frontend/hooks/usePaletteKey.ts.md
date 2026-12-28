@@ -1,6 +1,6 @@
 # `src/frontend/hooks/usePaletteKey.ts`
 
-?
+Lets code that draws with the app's colors itself follow a change of the custom theme.
 
 ## Directory
 
@@ -18,14 +18,14 @@
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`usePaletteKey`](#interface-usePaletteKey) | function | ×5 | ×6 | Changes when a custom theme came to rest (`lib/theme/customTheme.ts`): for code that reads role colors itself and… | `src/frontend/hooks/usePaletteKey.ts:12-14` |
+| [`usePaletteKey`](#interface-usePaletteKey) | function | ×5 | ×6 | A key that changes with the custom theme, once its colors rest rather than on every step of a slider. | `src/frontend/hooks/usePaletteKey.ts:13-15` |
 
 <a id="interface-usePaletteKey"></a>
 
-**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:12-14` · function · ×5 files · ×6 uses
+**`usePaletteKey`** · `src/frontend/hooks/usePaletteKey.ts:13-15` · function · ×5 files · ×6 uses
 
 ```ts
 export function usePaletteKey(): string
 ```
 
-Changes when a custom theme came to rest (`lib/theme/customTheme.ts`): for code that reads role colors itself and redraws expensively.
+A key that changes with the custom theme, once its colors rest rather than on every step of a slider.

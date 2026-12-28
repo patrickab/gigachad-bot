@@ -1,13 +1,6 @@
 """Copies a PostgreSQL database under a new name on its own server.
 
-- Provides `copy_database` for the live previews that work on real data (contract live-preview-database); consumes the
-  client tools `pg_dump` and `pg_restore`, at least as new as the server, on `PATH`
-- The dump is piped into the restore: no dump file on disk, and the source is only read
-- Tables can be left out: they and all that depend on their rows exist empty, so every foreign key still holds
-- The password reaches the tools in their environment, never in argv, and appears in no error
-- A failure, or an exception raised into the call, ends both tools and drops the partial database. A process that is
-  killed cannot: its partial database stays, and the tools, in its process group, may go on filling it.
-  `DROP DATABASE … WITH (FORCE)` removes it and ends them, as they never create a database themselves
+Needs `pg_dump` and `pg_restore` on `PATH`, at least as new as the server.
 """
 
 from collections.abc import Iterator, Sequence
@@ -58,16 +51,16 @@ SELECT current_database(), (pg_database_size(current_database()) - (
 
 
 class DatabaseCopyError(RuntimeError):
-    """A database could not be copied. The message is fit for the user."""
+    """A database could not be copied. The message is fit for the user and holds no password."""
 
 
 def copy_database(source_url: str, name: str, without_rows: Sequence[str] = ()) -> None:
     """Make database *name* on the server of *source_url* with the source's schema and rows, replacing one of that name.
 
-    - *without_rows* names tables (`table` or `schema.table`) that stay empty in the copy, with every table that
-      references one of them by foreign key, directly or through others
-    - Blocks until done. `DatabaseCopyError` leaves no database *name*, except when the copy is refused before
-      anything is created (unknown table, too little free space, no connection): an earlier one then stays
+    - *without_rows* names tables (`table` or `schema.table`) that stay empty, as does every table whose foreign keys
+      lead to one of them
+    - A failed copy leaves no database *name*. One refused before it starts leaves an earlier one as it was
+    - A process killed meanwhile leaves a partial database, which the tools may go on filling
     """
     try:
         source = make_conninfo(source_url, connect_timeout=CONNECT_TIMEOUT_SECONDS)
@@ -140,7 +133,6 @@ def _drop(source: str, name: str) -> None:
 
 
 def _drop_partial(source: str, name: str, failure: BaseException) -> None:
-    """Drop *name* after *failure*, which the error names too when the drop fails."""
     try:
         _drop(source, name)
     except psycopg.Error as exc:
@@ -148,7 +140,6 @@ def _drop_partial(source: str, name: str, failure: BaseException) -> None:
 
 
 def _dump_into_restore(source: str, target: str, left_out_tables: list[str]) -> None:
-    """Pipe `pg_dump` of *source* into `pg_restore` to *target*. Neither tool outlives the call."""
     exclusions = [f"--exclude-table-data={table}" for table in left_out_tables]
     dump_argv = ["pg_dump", "--format=custom", "--compress=none", *exclusions, *_connection_arguments(source)]
     restore_argv = ["pg_restore", "--exit-on-error", *_connection_arguments(target)]
@@ -184,7 +175,7 @@ def _dump_into_restore(source: str, target: str, left_out_tables: list[str]) -> 
 
 
 def _connection_arguments(conninfo: str) -> list[str]:
-    """The tools' connection options for *conninfo*, without its password. They fail instead of asking for one."""
+    # Without the password: every user of the host can read a command line.
     parameters = conninfo_to_dict(conninfo)
     parameters.pop("password", None)
     return ["--no-password", f"--dbname={make_conninfo(**parameters)}"]
@@ -196,7 +187,6 @@ def _tool_environment(conninfo: str) -> dict[str, str]:
 
 
 def _tail(errors: IO[bytes]) -> str:
-    """The end of what a tool wrote to its error output."""
     size = errors.seek(0, os.SEEK_END)
     errors.seek(max(0, size - ERROR_TAIL_BYTES))
     return errors.read().decode(errors="replace").strip() or "no output"

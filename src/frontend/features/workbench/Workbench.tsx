@@ -1,6 +1,4 @@
-// The desktop workbench frame for one file or LaTeX project: Neovim, the rendered pane the owner draws and the Pi chat drawer.
-// - Every open file follows its file on disk; the backend merges outside changes into unsaved edits
-// - The chat is keyed by the project folder, else the file; its lead (`lib/workbenchLead`) names the project or the file
+// The desktop workbench for one file or LaTeX project: Neovim, the rendered pane the owner draws and the chat drawer.
 "use client"
 
 import { useEffect, type ReactNode } from "react"
@@ -16,7 +14,7 @@ import { NeovimEditor } from "@/features/editor/NeovimEditor"
 import { LOAD_MESSAGES } from "@/features/editor/FilePanel"
 import type { NeovimCommand } from "@/features/editor/neovimProtocol"
 import { fileLead, projectLead } from "@/lib/workbenchLead"
-import { EDITOR_PAGE, FRAMED_PAGE } from "./pages"
+import { EDITOR_PAGE, FRAMED_PAGE } from "@/components/ui/pages"
 import { quoteSelection } from "./quote"
 import { useWorkbenchSnap } from "./snapWorkbenchView"
 import { WorkbenchChat, WorkbenchMainChat, useWorkbenchChat, type WorkbenchChatProps, type WorkbenchChatState } from "./WorkbenchChat"
@@ -28,27 +26,25 @@ import { useWorkbenchView, type PaneLayout } from "./WorkbenchSplit"
 /** The source of the editor's notices in the workbench's notice channel. */
 const EDITOR_NOTICE = "editor"
 
-/** What the rendered pane and the `center` controls may do to Neovim. Refusals show in the workbench's notice. */
+/** Refusals show in the workbench's notice. */
 export interface WorkbenchEditorActions {
-  /** Put Neovim's cursor on 1-based `line` and 0-based UTF-8 byte `column` (0 without one) of the file at `path`, switching buffers when it shows another file. `focus` also brings Neovim's page back when the view hides it and focuses Neovim. */
+  /** `line` is 1-based, `column` a 0-based UTF-8 byte offset. `focus` also brings Neovim's page back when the view hides it. */
   reveal: (path: string, line: number, column?: number, options?: { focus?: boolean }) => void
-  /** Hand `command` to Neovim. False while the session is not open, the notice then says `refusal`. */
+  /** False while the session is not open, the notice then says `refusal`. */
   send: (command: NeovimCommand, refusal: string) => boolean
   focus: () => void
 }
 
-/** What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. */
 export interface WorkbenchPane {
   layout: PaneLayout
-  /** The text Neovim and the disk last agreed on for the shown file: the loaded file, then every save and every agent edit. Null while loading or after a failed load. */
+  /** The text Neovim and the disk last agreed on. Null while loading or after a failed load. */
   text: string | null
   /** Neovim's text of the shown file while it has unsaved edits, null otherwise. Markdown files only. */
   unsaved: string | null
   /** Put the edit from `base` to `next` into Neovim's buffer, unsaved. False while Neovim takes none. */
   editUnsaved: (next: string, base: string) => boolean
-  /** Why the file could not load, null otherwise. */
   loadError: string | null
-  /** Read the file at `path` again, `text` then holds what the disk does. Never rejects. */
+  /** Read the file at `path` again into `text`. Never rejects. */
   refresh: (path: string) => Promise<void>
   /** Null while Neovim is not enabled. */
   editor: WorkbenchEditorActions | null
@@ -57,7 +53,7 @@ export interface WorkbenchPane {
   comments: WorkbenchComments
 }
 
-/** Where the comments on the workbench's files go: its chat. */
+/** The chat that takes the comments on the workbench's files. */
 export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit"> {
   /** Their key in `commentStore`: the chat's, whichever of its threads shows. */
   recipient: string
@@ -65,7 +61,6 @@ export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit"> {
   renderAsk: (props: AskProps) => ReactNode
 }
 
-/** The LaTeX project a workbench's files belong to. */
 interface WorkbenchProject {
   /** The project folder, the key of the project's chat. */
   folder: string
@@ -74,11 +69,11 @@ interface WorkbenchProject {
 }
 
 export interface WorkbenchProps extends WorkbenchChatProps {
-  /** Absolute disk path of the shown file. The first path starts Neovim, a later one switches its buffer, so one workbench can walk the files of a project. */
+  /** Absolute disk path of the shown file. A new one switches Neovim's buffer. */
   path: string
-  /** The project every file of the workbench belongs to: its folder's chat is shared by them all. Without one the chat belongs to the shown file. */
+  /** Its files share the chat of its folder. Without one the chat belongs to the shown file. */
   project?: WorkbenchProject
-  /** Neovim shows another file than `path` (`:bnext`), `path` should follow. Also asks to go back to the shown file when another one could not open. */
+  /** `path` should follow: Neovim shows another file (`:bnext`), or another one could not open. */
   onPathChange: (path: string) => void
   /** `:q` in Neovim. */
   onClose: () => void
@@ -89,28 +84,18 @@ export interface WorkbenchProps extends WorkbenchChatProps {
   status?: ReactNode
   /** Controls in the top bar's `center` slot, given what they may do to Neovim. Only while Neovim is enabled. */
   center?: (editor: WorkbenchEditorActions) => ReactNode
-  /** The notice channel the owner reports into, the editor reports there too. */
   notices: WorkbenchNoticeChannel
   /** A `:w` stored `text` as the file at `path`. */
   onSaved?: (text: string, path: string) => void
   /** Fence language of the lines `<leader>a` quotes into the chat. */
   quoteLanguage: string
-  /** Normal-mode `<leader>v` in a `.tex` buffer asked for the rendered spot of 1-based `line` of the file at `path`. Resolves whether the rendered pane moved to it, the workbench then brings the pane back when the view hides it. */
+  /** `<leader>v` in a `.tex` buffer, `line` 1-based. Resolve true when the rendered pane moved there, to bring it into view. */
   onForwardSearch?: (path: string, line: number) => Promise<boolean>
 }
 
 /**
- * One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in the middle, the Pi chat in a drawer on the right.
- *
- * - Every open file follows its file on disk, whoever writes it (the chat, another agent, a terminal, another device): a change is read and handed to Neovim, the backend merges it into unsaved edits
- * - Visual-mode `<leader>a` in Neovim quotes the selected lines into the chat draft, opening the drawer if it is closed
- * - Normal-mode `<leader>v` in a `.tex` buffer goes to `onForwardSearch` with its file and cursor line
- * - The chat's session is linked to the project folder, else to the file. The backend picks its folder, its first message names the project (`Project: <folder>, root: <root>`) or the file (`File: <path>`)
- * - A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
- * - The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
- * - Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
- * - Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
- * - One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
+ * One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer.
+ * The chat is linked to the project folder, else to the file.
  */
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps) {
   const neovim = useNeovimSetting()

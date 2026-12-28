@@ -291,6 +291,35 @@ describe("hooks.after_land at a task's merge", () => {
     expect(hooks).toEqual([]);
   });
 
+  test("with gates_at_task_merge: false a lone task's push merged with another host's landing still passes `gates`", async () => {
+    writeFileSync(join(repo, "factory.yaml"), "gates_at_task_merge: false\ngates:\n  - [sh, -c, 'test ! -e theirs.txt']\ntask_gates: [['true']]\n");
+    gitIn(repo, "commit", "--quiet", "-am", "gates");
+    const remote = join(scratch, `remote-${counter}.git`);
+    const other = join(scratch, `other-host-${counter}`);
+    gitIn(repo, "clone", "--quiet", "--bare", repo, remote);
+    gitIn(repo, "remote", "add", "origin", remote);
+    gitIn(repo, "fetch", "--quiet", "origin");
+    gitIn(repo, "branch", "--quiet", "--set-upstream-to=origin/main", "main");
+    gitIn(repo, "clone", "--quiet", remote, other);
+    writeFileSync(join(other, "theirs.txt"), "theirs\n");
+    gitIn(other, "add", "-A");
+    gitIn(other, "-c", "user.name=Other Host", "-c", "user.email=other@test.invalid", "commit", "--quiet", "-m", "landed elsewhere");
+    gitIn(other, "push", "--quiet", "origin", "main");
+    // A commit the upstream lacks: the merge leaves the other landing to the push.
+    gitIn(repo, "commit", "--quiet", "--allow-empty", "-m", "made offline");
+    const worktree = addTaskWorktree();
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+    pi.deps.session.files = loadTaskFiles(new CommandRunner().run, worktree, gitIn(repo, "rev-parse", "main"));
+    writeFileSync(join(worktree, "task.txt"), "work\n");
+
+    await finishMerge(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.deps.session.snapshot?.state).toBe("done");
+    expect(pi.entries.find((entry) => entry.customType === "factory-push")?.data.line).toContain("fails on both landings together");
+    expect(gitIn(remote, "rev-parse", "main")).toBe(gitIn(other, "rev-parse", "main"));
+  });
+
   test("a lone task that was pushed but whose hook cannot start ends done, saying why, its push recorded", async () => {
     const remote = join(scratch, `remote-${counter}.git`);
     gitIn(repo, "init", "--quiet", "--bare", "--initial-branch", "main", remote);
@@ -349,6 +378,23 @@ describe("resumeTask of a task the session went down under while merging", () =>
 
   test("an intent commit that is not on the target ends blocked/interrupted", async () => {
     expect(await resumedMerge(taskCommit)).toBe("blocked/interrupted");
+  });
+
+  test("a leftover rebase that cannot be aborted ends blocked/interrupted and says it is still open", async () => {
+    const worktree = addTaskWorktree();
+    taskCommit(worktree);
+    writeFileSync(join(repo, "task.txt"), "theirs\n");
+    gitIn(repo, "add", "-A");
+    gitIn(repo, "commit", "--quiet", "-m", "a conflicting landing");
+    expect(() => gitIn(worktree, "rebase", "--quiet", "main")).toThrow();
+    // A locked index makes `git rebase --abort` fail.
+    writeFileSync(join(gitIn(worktree, "rev-parse", "--absolute-git-dir"), "index.lock"), "");
+    const pi = fake(worktree);
+    pi.holdTask("merging");
+
+    await resumeTask(pi.deps, pi.deps.session.snapshot!);
+
+    expect(pi.states().at(-1)).toStartWith(`blocked/interrupted; left over: a rebase still open in ${worktree}: git rebase --abort`);
   });
 
   test("an intent commit that landed is recorded as the task's merge, also with the target moved on, and starts no coder", async () => {

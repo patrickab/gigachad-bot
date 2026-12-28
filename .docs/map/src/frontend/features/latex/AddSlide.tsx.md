@@ -35,14 +35,14 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`AddSlide`](#interface-AddSlide) | function | ×1 | ×1 | The top bar's "Add slide" button: a filterable list of the presentation's slide primitives by group, the highlighted… | `src/frontend/features/latex/AddSlide.tsx:22-53` |
+| [`AddSlide`](#interface-AddSlide) | function | ×1 | ×1 | The "Add slide" button and its list of slide primitives. The list stays open when `onInsert` returns false. | `src/frontend/features/latex/AddSlide.tsx:21-51` |
 
 <a id="interface-AddSlide"></a>
 
-**`AddSlide`** · `src/frontend/features/latex/AddSlide.tsx:22-53` · function · ×1 files · ×1 uses
+**`AddSlide`** · `src/frontend/features/latex/AddSlide.tsx:21-51` · function · ×1 files · ×1 uses
 
 ```tsx
 export function AddSlide({ theme, primitives, onInsert }: { theme: string; primitives: LatexPrimitive[]; onInsert: (text: string) => boolean })
 ```
 
-The top bar's "Add slide" button: a filterable list of the presentation's slide primitives by group, the highlighted one rendered in the preview window, the picked one goes to `onInsert`, the list stays open when it returns false.
+The "Add slide" button and its list of slide primitives. The list stays open when `onInsert` returns false.

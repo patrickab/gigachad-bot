@@ -17,6 +17,7 @@ Provides:
 - Resource figures of the process and everything it started that stays in its scope: null once it exited, each figure null when it cannot be read
 - A scope in the launch's slice, else in the starter's, that ends with the starter's unit only where that unit ends its whole group
 - Performance records of how long a session's process takes to run and then to answer its first command; the process that lists models records none
+- `signalProcessGroup`, the one way to signal a process group, also for the lifecycle recovery
 
 Invariants:
 - Open requests are rejected only after stdout was drained or 500 ms passed since the exit, so a response written just before the exit still arrives
@@ -46,6 +47,7 @@ Facts:
 - Requests have no timeout of their own; only an answer or the exit settles them
 - A command that cannot be started shows as an exit (null code, or `systemd-run`'s failure code inside a scope), not as a thrown error
 - Pi's stderr goes to the service's own stderr
+- Only `ESRCH` counts as an already gone process group and only `ENOENT` as an already gone control group; any other failure is logged, not thrown, so the exit loop reaches every control group
 
 ## Directory
 
@@ -61,6 +63,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/contextUsage.ts`](service/contextUsage.ts.md)
 - [`packages/harness-bridge/src/pi/service/dialogs.ts`](service/dialogs.ts.md)
 - [`packages/harness-bridge/src/pi/service/injectedContext.ts`](service/injectedContext.ts.md)
+- [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveProgress.ts`](service/liveProgress.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/models.ts`](service/models.ts.md)
@@ -74,23 +77,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | A record Pi writes on stdout: an event, or a response to a command. | `packages/harness-bridge/src/pi/piProcess.ts:42` |
-| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:89-259` |
+| [`PiRecord`](#interface-PiRecord) | type | ×10 | ×27 | An event, or a command and its response. | `packages/harness-bridge/src/pi/piProcess.ts:14` |
+| [`PiProcess`](#interface-PiProcess) | class | ×2 | ×5 |  | `packages/harness-bridge/src/pi/piProcess.ts:61-223` |
+| [`signalProcessGroup`](#interface-signalProcessGroup) | function | ×1 | ×2 | A group already gone is ignored; any other failure is only logged. | `packages/harness-bridge/src/pi/piProcess.ts:226-233` |
 
 <a id="interface-PiRecord"></a>
 
-**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:42` · type · ×10 files · ×27 uses
+**`PiRecord`** · `packages/harness-bridge/src/pi/piProcess.ts:14` · type · ×10 files · ×27 uses
 
 ```ts
 export type PiRecord
 ```
 
-A record Pi writes on stdout: an event, or a response to a command.
+An event, or a command and its response.
 
 <a id="interface-PiProcess"></a>
 
-**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:89-259` · class · ×2 files · ×5 uses
+**`PiProcess`** · `packages/harness-bridge/src/pi/piProcess.ts:61-223` · class · ×2 files · ×5 uses
 
 ```ts
 export class PiProcess
 ```
+
+<a id="interface-signalProcessGroup"></a>
+
+**`signalProcessGroup`** · `packages/harness-bridge/src/pi/piProcess.ts:226-233` · function · ×1 files · ×2 uses
+
+```ts
+export function signalProcessGroup(pid: number, signal: NodeJS.Signals): void
+```
+
+A group already gone is ignored; any other failure is only logged.

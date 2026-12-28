@@ -1,10 +1,4 @@
-/**
- * Reads the verdicts a checking scout answered by the contract `PAGE_VERDICTS`, in the shapes the check pass records.
- *
- * - Refuses the whole answer at a fault, with an error naming the place; whether a verdict fits the stored page is judged
- *   by the check pass
- * - `findings` is null for an answer without that list: whether one is required depends on the run, so the caller decides
- */
+/** Reads the verdicts a checking scout answered by the contract `PAGE_VERDICTS`, checking their shape only. */
 import { PAGE_VERDICTS, type PageVerdicts } from "agent-definitions/contracts";
 import { readAnswer, type AgentAnswer } from "../../plugin-kit.ts";
 import { findingProposals } from "../explore/findings.ts";

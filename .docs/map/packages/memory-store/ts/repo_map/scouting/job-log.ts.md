@@ -5,7 +5,7 @@ The append-only log of agent jobs in a map's store, each open until its result i
 Checks and explorations both record a scout before waiting for it, so an aborted run can collect it later; this holds the shared mechanics, the record types belong to the callers.
 
 Consumes:
-- memory-store's Log and the checked store log read
+- memory-store's Log and the map store's checked read and append of a log
 
 Provides:
 - Read all items, record a started scout, settle an open one
@@ -13,9 +13,6 @@ Provides:
 Invariants:
 - Recording a scout already in the log throws; settling one without an open item throws
 - A malformed log fails reads and appends and is never rewritten
-
-Facts:
-- The log is read once before an append so that damage surfaces as store_malformed rather than memory-store's own error
 
 ## Directory
 
@@ -35,11 +32,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JobLog`](#interface-JobLog) | class | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/job-log.ts:25-62` |
+| [`JobLog`](#interface-JobLog) | class | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/scouting/job-log.ts:17-49` |
 
 <a id="interface-JobLog"></a>
 
-**`JobLog`** · `packages/memory-store/ts/repo_map/scouting/job-log.ts:25-62` · class · ×2 files · ×2 uses
+**`JobLog`** · `packages/memory-store/ts/repo_map/scouting/job-log.ts:17-49` · class · ×2 files · ×2 uses
 
 ```ts
 export class JobLog<F extends JobFields>

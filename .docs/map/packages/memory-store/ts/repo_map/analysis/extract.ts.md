@@ -47,16 +47,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Extraction`](#interface-Extraction) | interface | ×3 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:42-48` |
-| [`extract`](#interface-extract) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:65-103` |
-| [`ExtractedImport`](#interface-ExtractedImport) | interface | ×1 | ×6 | One import statement as written, before resolution. | `packages/memory-store/ts/repo_map/analysis/extract.ts:28-40` |
-| [`FAILED_EXTRACTION`](#interface-FAILED_EXTRACTION) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:50` |
+| [`Extraction`](#interface-Extraction) | interface | ×3 | ×17 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:44-50` |
+| [`extract`](#interface-extract) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:67-105` |
+| [`ExtractedImport`](#interface-ExtractedImport) | interface | ×1 | ×6 | One import statement as written, before resolution. | `packages/memory-store/ts/repo_map/analysis/extract.ts:28-42` |
+| [`FAILED_EXTRACTION`](#interface-FAILED_EXTRACTION) | constant | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:52` |
 | [`ExtractedName`](#interface-ExtractedName) | interface | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/extract.ts:11-18` |
 | [`HandedOnName`](#interface-HandedOnName) | interface | ×0 | ×0 | A re-exported name; `name` null = the whole module (`export *`, a namespace binding). | `packages/memory-store/ts/repo_map/analysis/extract.ts:21-25` |
 
 <a id="interface-Extraction"></a>
 
-**`Extraction`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:42-48` · interface · ×3 files · ×17 uses
+**`Extraction`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:44-50` · interface · ×3 files · ×17 uses
 
 ```ts
 export interface Extraction
@@ -64,7 +64,7 @@ export interface Extraction
 
 <a id="interface-extract"></a>
 
-**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:65-103` · function · ×2 files · ×2 uses
+**`extract`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:67-105` · function · ×2 files · ×2 uses
 
 ```ts
 export async function extract(content: string, unit: LanguageUnit): Promise<Extraction>
@@ -72,7 +72,7 @@ export async function extract(content: string, unit: LanguageUnit): Promise<Extr
 
 <a id="interface-ExtractedImport"></a>
 
-**`ExtractedImport`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:28-40` · interface · ×1 files · ×6 uses
+**`ExtractedImport`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:28-42` · interface · ×1 files · ×6 uses
 
 ```ts
 export interface ExtractedImport
@@ -82,7 +82,7 @@ One import statement as written, before resolution.
 
 <a id="interface-FAILED_EXTRACTION"></a>
 
-**`FAILED_EXTRACTION`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:50` · constant · ×1 files · ×2 uses
+**`FAILED_EXTRACTION`** · `packages/memory-store/ts/repo_map/analysis/extract.ts:52` · constant · ×1 files · ×2 uses
 
 ```ts
 export const FAILED_EXTRACTION: Extraction

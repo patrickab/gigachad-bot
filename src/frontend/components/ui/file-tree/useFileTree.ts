@@ -1,3 +1,4 @@
+// Which branches of a tree are open, optionally remembered on this device.
 "use client"
 
 import { useCallback, useMemo, useState } from "react"
@@ -8,7 +9,7 @@ export interface FileBranchController {
   isExpanded: (id: string) => boolean
   toggleBranch: (id: string) => void
   expand: (id: string) => void
-  /** Expand or collapse several branches in one update, e.g. closing one section while opening another. */
+  /** Expand or collapse several branches in one update. */
   set: (changes: Record<string, boolean>) => void
 }
 
@@ -16,12 +17,12 @@ function parseSaved(saved: string | null): Record<string, boolean> {
   if (!saved) return {}
   try {
     const parsed = JSON.parse(saved)
-    // Migrate the old expanded-only list without treating absent defaults as collapsed.
+    // Older versions stored a list of the expanded branches
     return Array.isArray(parsed) ? Object.fromEntries(parsed.map((id) => [id, true])) : parsed ?? {}
   } catch { return {} }
 }
 
-/** Share persisted expansion across mounted tabs without activating their contents. */
+/** Open branches by id. With `storageKey` they are remembered on this device and shared by the trees with that key. */
 export function useFileTree({ storageKey, defaultExpanded = [] }: { storageKey?: string; defaultExpanded?: readonly string[] } = {}): FileBranchController {
   const [saved, saveExpansion] = useStoredString(storageKey || null)
   const persisted = useMemo(() => parseSaved(saved), [saved])
@@ -57,15 +58,12 @@ function parsePaths(saved: string | null): ReadonlySet<string> {
   }
 }
 
-/**
- * Expansion for path-keyed trees: everything starts collapsed, and collapsing a folder collapses its contents.
- * With `storageKey` the open folders are kept in `localStorage` (a device setting, `lib/settings/deviceSettings.ts`).
- */
+/** Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are remembered on this device. */
 export function usePathTree(storageKey?: string): FileBranchController & { expanded: ReadonlySet<string> } {
   const [saved, save] = useStoredString(storageKey ?? null)
   const [local, setLocal] = useState<ReadonlySet<string>>(() => new Set())
   const expanded = useMemo(() => storageKey ? parsePaths(saved) : local, [storageKey, saved, local])
-  // Changes apply to the stored value of this moment, so two changes in one event both land
+  // Read anew, so two changes in one event both land
   const update = useCallback((change: (current: ReadonlySet<string>) => ReadonlySet<string>) => {
     if (storageKey) save(JSON.stringify([...change(parsePaths(readStorage(storageKey)))]))
     else setLocal(change)

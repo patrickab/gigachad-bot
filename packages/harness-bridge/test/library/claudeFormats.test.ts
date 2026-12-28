@@ -1,4 +1,3 @@
-// `claudeFormats` on temp agent files and bundles written after the shapes of real ones.
 import { afterAll, describe, expect, test } from "bun:test";
 import { dirname, join } from "node:path";
 import { EngineError } from "../../src/index";
@@ -11,7 +10,6 @@ const SKILL = "---\nname: checklist\ndescription: Checks\n---\nCheck it.";
 
 afterAll(removeTemporaryDirectories);
 
-/** What the first format that knows `path` reads, as the library asks them; null: none does. */
 async function read(path: string): Promise<AgentFormatResult | null> {
   for (const format of claudeFormats) {
     const result = await format.read(path);

@@ -37,6 +37,7 @@ Facts:
 ## Imports
 
 - [`src/frontend/features/editor/diff/branchPatch.ts`](../editor/diff/branchPatch.ts.md)
+- [`src/frontend/features/editor/diff/review.ts`](../editor/diff/review.ts.md)
 - [`src/frontend/features/editor/diff/useBranchDiff.ts`](../editor/diff/useBranchDiff.ts.md)
 - [`src/frontend/features/factory/states.ts`](states.ts.md)
 - [`src/frontend/lib/client/index.ts`](../../lib/client/index.ts.md)
@@ -52,21 +53,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh`… | `src/frontend/features/factory/taskReview.ts:28-59` |
+| [`useTaskReview`](#interface-useTaskReview) | function | ×2 | ×2 | The diff of task `taskId` and the pending review comments on it, which are kept across reloads. | `src/frontend/features/factory/taskReview.ts:22-53` |
 
 <a id="interface-useTaskReview"></a>
 
-**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:28-59` · function · ×2 files · ×2 uses
+**`useTaskReview`** · `src/frontend/features/factory/taskReview.ts:22-53` · function · ×2 files · ×2 uses
 
 ```ts
 export function useTaskReview(taskId: string, task: FactoryTask | undefined, revision: number, isDiffPaneShown: boolean, refresh: () => Promise<void>)
 ```
 
-The diff of task `taskId` and the pending review comments on it, `task` undefined until the list has it, `refresh` reading
-the list again.
+The diff of task `taskId` and the pending review comments on it, which are kept across reloads.
 
-- The diff is read at `revision` while `isDiffPaneShown` or comments are pending
-- A task that has not started (no factory state yet) has no diff base: no files, no read, no error
-- Sendable while the core accepts `tasks.message` for the task and the diff is read without error
-- A sent review clears the comments it sent and reads the list again, a failed one keeps them and reports the error
-- Comments are discarded when the task finishes while it is shown, as its diff then no longer moves
+- The diff is read while `isDiffPaneShown` or comments are pending, again whenever `revision` changes
+- A sent review clears its comments and calls `refresh`, a failed one keeps them
+- A task that finishes while it is shown discards its comments

@@ -1,12 +1,4 @@
-/**
- * Tests of ./scout-rounds.ts with a fake factory command and a pass that touches no repository.
- *
- * - The fake factory answers a scout's calls from a script of the test: `scouts.start` the first entry, each
- *   `scouts.get` the next one, the last one repeated; a scout's id is its task
- * - It answers `actions` with the test's listing of `scouts.start`, or fails it without one; such a call is no scout's call
- * - The factory's calls and the pass's hooks write into one event log, so a test can compare their order
- * - The scout's hour is over by moving this process's clock, never by waiting
- */
+/** Tests of ./scout-rounds.ts with a fake factory command and a pass that touches no repository. */
 import { afterEach, beforeEach, describe, expect, setSystemTime, test } from "bun:test";
 import { appendFileSync, chmodSync, existsSync, mkdtempSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
@@ -52,7 +44,7 @@ afterEach(() => {
 describe("runScoutJobs", () => {
   test("a scout still running after one wait is awaited again and its report reaches missedOf", async () => {
     writeFakeFactory([RUNNING, RUNNING, DONE]);
-    const pass = createPass({ request: { concern: SCOUT_ID, length: "full" } });
+    const pass = createPass({ request: { task: SCOUT_ID, length: "full" } });
 
     const [outcome] = await runScoutJobs(pass, [createJob()]);
 
@@ -69,10 +61,10 @@ describe("runScoutJobs", () => {
   test.each<[string, ScoutRequest, Record<string, unknown>]>([
     [
       "a scout with writes and length",
-      { concern: SCOUT_ID, writes: ["src"], length: "full" },
+      { task: SCOUT_ID, writes: ["src"], length: "full" },
       { type: "scout", params: { length: "full", writes: ["src"] } },
     ],
-    ["an explainer, which takes neither", { concern: SCOUT_ID, role: "explainer" }, { type: "explainer", params: {} }],
+    ["an explainer, which takes neither", { task: SCOUT_ID, role: "explainer" }, { type: "explainer", params: {} }],
   ])("%s is started by its type and that type's params", async (_, request, expected) => {
     writeFakeFactory([DONE]);
 
@@ -85,7 +77,7 @@ describe("runScoutJobs", () => {
   test("a request with a contract names it to a factory that takes one and brings the value back", async () => {
     const answer = { workflows: [] };
     writeFakeFactory([{ ...DONE, answer }], LISTING_WITH_ANSWER);
-    const pass = createPass({ request: { concern: SCOUT_ID, answer: WORKFLOW_LIST }, missed: ["a.ts"] });
+    const pass = createPass({ request: { task: SCOUT_ID, answer: WORKFLOW_LIST }, missed: ["a.ts"] });
 
     await runScoutJobs(pass, [createJob()]);
 
@@ -100,7 +92,7 @@ describe("runScoutJobs", () => {
   ])("a factory that %s is asked for a JSON block instead", async (_, listing) => {
     writeFakeFactory([DONE], listing);
 
-    await runScoutJobs(createPass({ request: { concern: SCOUT_ID, answer: WORKFLOW_LIST } }), [createJob()]);
+    await runScoutJobs(createPass({ request: { task: SCOUT_ID, answer: WORKFLOW_LIST } }), [createJob()]);
 
     const [, start] = factoryCalls();
     expect(start!.params).toEqual({
@@ -180,13 +172,11 @@ test("awaitScout answers the run of a scout started earlier", async () => {
 
 interface PassBehaviour {
   request?: ScoutRequest;
-  /** What missedOf answers for every run. */
   missed?: string[];
   started?: ScoutPass["started"];
 }
 
-/** A pass that keeps the runs its missedOf was called with. */
-function createPass({ request = { concern: SCOUT_ID }, missed = [], started }: PassBehaviour): ScoutPass & { checkedRuns: ScoutRun[] } {
+function createPass({ request = { task: SCOUT_ID }, missed = [], started }: PassBehaviour): ScoutPass & { checkedRuns: ScoutRun[] } {
   const checkedRuns: ScoutRun[] = [];
   return {
     repositoryDir: world,
@@ -221,7 +211,7 @@ function loggedLines(path: string): string[] {
   return existsSync(path) ? readFileSync(path, "utf8").trim().split("\n") : [];
 }
 
-/** A bun script answering its n-th scout's call with the n-th of `answers`, counted in the event log. */
+/** Answers the n-th call with the n-th of `answers`, repeating the last; a scout's id is its task. */
 function writeFakeFactory(answers: ScriptedAnswer[], listing: object | null = null): void {
   const script = `#!${process.execPath}
 import { appendFileSync, readFileSync } from "node:fs";

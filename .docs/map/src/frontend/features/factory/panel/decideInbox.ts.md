@@ -51,18 +51,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×13 |  | `src/frontend/features/factory/panel/decideInbox.ts:32-36` |
-| [`ageLabel`](#interface-ageLabel) | function | ×2 | ×2 | How long an item waits: minutes under an hour, hours under a day, days under a week, then weeks. | `src/frontend/features/factory/panel/decideInbox.ts:128-136` |
-| [`decisionItems`](#interface-decisionItems) | function | ×2 | ×3 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:82-86` |
-| [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/decideInbox.ts:15` |
-| [`answerOptions`](#interface-answerOptions) | function | ×1 | ×1 | The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] unless at least two follow each other. | `src/frontend/features/factory/panel/decideInbox.ts:115-123` |
-| [`decisionsByNode`](#interface-decisionsByNode) | function | ×1 | ×1 | The items by the node of `work` each belongs to, in their order; an item without such a node is in the inbox alone. | `src/frontend/features/factory/panel/decideInbox.ts:89-112` |
-| [`questionDecisionId`](#interface-questionDecisionId) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/decideInbox.ts:38` |
-| [`recommendedIndex`](#interface-recommendedIndex) | constant | ×1 | ×1 | The index of the ask's recommended option; the contract guarantees exactly one. | `src/frontend/features/factory/panel/decideInbox.ts:72` |
+| [`DecisionItem`](#interface-DecisionItem) | type | ×5 | ×13 |  | `src/frontend/features/factory/panel/decideInbox.ts:23-27` |
+| [`ageLabel`](#interface-ageLabel) | function | ×2 | ×2 | How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time. | `src/frontend/features/factory/panel/decideInbox.ts:118-126` |
+| [`decisionItems`](#interface-decisionItems) | function | ×2 | ×3 | What needs the owner: most blocking kind first, oldest first within a kind. | `src/frontend/features/factory/panel/decideInbox.ts:72-76` |
+| [`DecisionKind`](#interface-DecisionKind) | type | ×1 | ×2 |  | `src/frontend/features/factory/panel/decideInbox.ts:7` |
+| [`answerOptions`](#interface-answerOptions) | function | ×1 | ×1 | The letters of the options a question lists as `(a) … (b) …`, in order from `a`; [] for fewer than two. | `src/frontend/features/factory/panel/decideInbox.ts:105-113` |
+| [`decisionsByNode`](#interface-decisionsByNode) | function | ×1 | ×1 | The items by the nodes of `work` they belong to; one without such a node is left out. | `src/frontend/features/factory/panel/decideInbox.ts:79-102` |
+| [`questionDecisionId`](#interface-questionDecisionId) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/decideInbox.ts:29` |
+| [`recommendedIndex`](#interface-recommendedIndex) | constant | ×1 | ×1 |  | `src/frontend/features/factory/panel/decideInbox.ts:62` |
 
 <a id="interface-DecisionItem"></a>
 
-**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:32-36` · type · ×5 files · ×13 uses
+**`DecisionItem`** · `src/frontend/features/factory/panel/decideInbox.ts:23-27` · type · ×5 files · ×13 uses
 
 ```ts
 export type DecisionItem
@@ -70,17 +70,17 @@ export type DecisionItem
 
 <a id="interface-ageLabel"></a>
 
-**`ageLabel`** · `src/frontend/features/factory/panel/decideInbox.ts:128-136` · function · ×2 files · ×2 uses
+**`ageLabel`** · `src/frontend/features/factory/panel/decideInbox.ts:118-126` · function · ×2 files · ×2 uses
 
 ```ts
 export function ageLabel(at: string, nowMs: number): string
 ```
 
-How long an item waits: minutes under an hour, hours under a day, days under a week, then weeks.
+How long ago `at` was, in one unit from minutes to weeks; "" for an unreadable time.
 
 <a id="interface-decisionItems"></a>
 
-**`decisionItems`** · `src/frontend/features/factory/panel/decideInbox.ts:82-86` · function · ×2 files · ×3 uses
+**`decisionItems`** · `src/frontend/features/factory/panel/decideInbox.ts:72-76` · function · ×2 files · ×3 uses
 
 ```ts
 export function decisionItems(cards: readonly OverviewCard[], asks: readonly Ask[] = []): DecisionItem[]
@@ -90,7 +90,7 @@ What needs the owner: most blocking kind first, oldest first within a kind.
 
 <a id="interface-DecisionKind"></a>
 
-**`DecisionKind`** · `src/frontend/features/factory/panel/decideInbox.ts:15` · type · ×1 files · ×2 uses
+**`DecisionKind`** · `src/frontend/features/factory/panel/decideInbox.ts:7` · type · ×1 files · ×2 uses
 
 ```ts
 export type DecisionKind
@@ -98,17 +98,17 @@ export type DecisionKind
 
 <a id="interface-answerOptions"></a>
 
-**`answerOptions`** · `src/frontend/features/factory/panel/decideInbox.ts:115-123` · function · ×1 files · ×1 uses
+**`answerOptions`** · `src/frontend/features/factory/panel/decideInbox.ts:105-113` · function · ×1 files · ×1 uses
 
 ```ts
 export function answerOptions(text: string): string[]
 ```
 
-The letters of an ask's listed options `(a) … (b) …`, in order from `a`; [] unless at least two follow each other.
+The letters of the options a question lists as `(a) … (b) …`, in order from `a`; [] for fewer than two.
 
 <a id="interface-decisionsByNode"></a>
 
-**`decisionsByNode`** · `src/frontend/features/factory/panel/decideInbox.ts:89-112` · function · ×1 files · ×1 uses
+**`decisionsByNode`** · `src/frontend/features/factory/panel/decideInbox.ts:79-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function decisionsByNode(
@@ -116,11 +116,11 @@ export function decisionsByNode(
 ): Map<string, DecisionItem[]>
 ```
 
-The items by the node of `work` each belongs to, in their order; an item without such a node is in the inbox alone.
+The items by the nodes of `work` they belong to; one without such a node is left out.
 
 <a id="interface-questionDecisionId"></a>
 
-**`questionDecisionId`** · `src/frontend/features/factory/panel/decideInbox.ts:38` · constant · ×1 files · ×1 uses
+**`questionDecisionId`** · `src/frontend/features/factory/panel/decideInbox.ts:29` · constant · ×1 files · ×1 uses
 
 ```ts
 export const questionDecisionId
@@ -128,10 +128,8 @@ export const questionDecisionId
 
 <a id="interface-recommendedIndex"></a>
 
-**`recommendedIndex`** · `src/frontend/features/factory/panel/decideInbox.ts:72` · constant · ×1 files · ×1 uses
+**`recommendedIndex`** · `src/frontend/features/factory/panel/decideInbox.ts:62` · constant · ×1 files · ×1 uses
 
 ```ts
 export const recommendedIndex
 ```
-
-The index of the ask's recommended option; the contract guarantees exactly one.

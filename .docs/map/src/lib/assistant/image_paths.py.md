@@ -40,11 +40,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`resolve_chat_image_paths`](#interface-resolve_chat_image_paths) | function | ×1 | ×1 | Load the named uploads, optionally downscaled to 2048 tokens. | `src/lib/assistant/image_paths.py:57-69` |
+| [`resolve_chat_image_paths`](#interface-resolve_chat_image_paths) | function | ×1 | ×1 | The uploads *images* name, each once. Missing ones and names of anything but a chat upload are skipped. | `src/lib/assistant/image_paths.py:52-69` |
 
 <a id="interface-resolve_chat_image_paths"></a>
 
-**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:57-69` · function · ×1 files · ×1 uses
+**`resolve_chat_image_paths`** · `src/lib/assistant/image_paths.py:52-69` · function · ×1 files · ×1 uses
 
 ```python
 def resolve_chat_image_paths(
@@ -56,4 +56,8 @@ def resolve_chat_image_paths(
 ) -> list[bytes | str]
 ```
 
-Load the named uploads, optionally downscaled to 2048 tokens.
+The uploads *images* name, each once. Missing ones and names of anything but a chat upload are skipped.
+
+images : list[str]
+    with a `/` -> storage key of an upload of any of the user's chats
+    bare name -> an upload of this chat, as older clients send it

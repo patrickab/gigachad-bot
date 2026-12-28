@@ -53,12 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 | The entries one line each, the read error above them. | `src/frontend/features/factory/panel/DecidedForYou.tsx:81-100` |
-| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them… | `src/frontend/features/factory/panel/DecidedForYou.tsx:34-78` |
+| [`DecidedForYouList`](#interface-DecidedForYouList) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/DecidedForYou.tsx:72-91` |
+| [`useDecidedForYou`](#interface-useDecidedForYou) | function | ×1 | ×1 | The decisions taken in the session `origin`, only the recorded ones when null. | `src/frontend/features/factory/panel/DecidedForYou.tsx:26-70` |
 
 <a id="interface-DecidedForYouList"></a>
 
-**`DecidedForYouList`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:81-100` · function · ×1 files · ×1 uses
+**`DecidedForYouList`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:72-91` · function · ×1 files · ×1 uses
 
 ```tsx
 export function DecidedForYouList({ entries, readError, onOverruled }: {
@@ -69,11 +69,9 @@ export function DecidedForYouList({ entries, readError, onOverruled }: {
 })
 ```
 
-The entries one line each, the read error above them.
-
 <a id="interface-useDecidedForYou"></a>
 
-**`useDecidedForYou`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:34-78` · function · ×1 files · ×1 uses
+**`useDecidedForYou`** · `src/frontend/features/factory/panel/DecidedForYou.tsx:26-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function useDecidedForYou(origin: string | null, isShown: boolean): {
@@ -83,4 +81,7 @@ export function useDecidedForYou(origin: string | null, isShown: boolean): {
 }
 ```
 
-The decided entries of the session `origin` (recorded ones only when null), read while shown whenever a change of them is announced.
+The decisions taken in the session `origin`, only the recorded ones when null.
+
+- Read when shown and, while shown, on each announced change and each opening of a socket that announces them, never on a timer
+- A failed read keeps the last entries and sets `readError`

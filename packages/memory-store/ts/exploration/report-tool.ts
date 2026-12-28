@@ -1,18 +1,13 @@
 /**
  * The tool `report_finding`, with which an agent reports what it noticed while working: the categories it gets, the
- * tool's text and schema, and the checks of a call. Published as `memory-store/report-finding`.
- * - Pure: it reads no store, no file and knows nothing of the factory, so factory agents and chats share it
- * - `checkedCategories` is the one check of a repository's `categories_findings`; who reads its `factory.yaml` calls it
- * - A tool's listing and the check of its calls must get the same categories, or an agent is refused one it was shown
- * - `FindingReport` and `Evidence` are the shapes the exploration's finding log stores, typed by the contract
- *   `code_findings`; its record in `records.ts` checks each entry with `checkedEvidence` too
+ * tool's text and schema, and the checks of a call. It stores nothing.
  */
 import { posix } from "node:path";
 
 import { IMPACTS, type CodeFindings } from "agent-definitions/contracts";
 import { MemoryStoreError } from "../plugin-kit.ts";
 
-/** Category name to the one sentence that says what belongs to it. */
+/** Category name -> the one sentence that says what belongs to it. */
 export type FindingCategories = Readonly<Record<string, string>>;
 
 /** From the highest impact to the lowest. */
@@ -47,7 +42,7 @@ const DESCRIPTION_LINES = [
 
 export const EVIDENCE_FORMS = "{file, line} or {command, input and/or output}";
 
-/** `declared`, the value of a repository's key `categories_findings`, as categories; the error starts with `place`. */
+/** `declared`, a repository's `categories_findings`, as categories; the error starts with `place`. */
 export function checkedCategories(declared: unknown, place: string): FindingCategories {
   const isMap = typeof declared === "object" && declared !== null && !Array.isArray(declared);
   const entries = isMap ? Object.entries(declared) : [];
@@ -57,12 +52,7 @@ export function checkedCategories(declared: unknown, place: string): FindingCate
   return Object.fromEntries(entries) as FindingCategories;
 }
 
-/**
- * The categories one agent gets.
- *
- * - `repository` replaces all defaults, friction and wish included
- * - `additional`, a role's categories, adds to either and must not repeat a name
- */
+/** The categories one agent gets: `repository` replaces all defaults, `additional` adds to either and must not repeat a name. */
 export function findingCategories(input: {
   repository?: FindingCategories;
   additional?: FindingCategories;
@@ -81,7 +71,6 @@ export function findingCategories(input: {
   return { ...base, ...additional };
 }
 
-/** The tool as one agent is shown it, with its categories. */
 export function reportFindingSpec(categories: FindingCategories): { name: string; description: string; parameters: object } {
   const categoryLines = Object.entries(categories).map(([name, sentence]) => `${name}: ${sentence}`);
   const evidenceEntry = {
@@ -116,7 +105,7 @@ export function reportFindingSpec(categories: FindingCategories): { name: string
   };
 }
 
-/** The checked report of a call; the error says what is missing or allowed. */
+/** The report of a call, which must be checked with the categories the agent was shown; the error says what is missing or allowed. */
 export function checkedReport(input: Record<string, unknown>, categories: FindingCategories): FindingReport {
   const { category, impact, evidence } = input;
   if (typeof category !== "string" || !Object.hasOwn(categories, category)) {
@@ -131,7 +120,7 @@ export function checkedReport(input: Record<string, unknown>, categories: Findin
   return { category, impact, title, problem, evidence: evidence.map(checkedEvidence) };
 }
 
-/** One entry in one of the two forms; a blank input or output and unknown keys are left out. */
+/** Leaves out a blank input or output and unknown keys; throws `invalid` for an entry in neither form. */
 export function checkedEvidence(entry: unknown): Evidence {
   const fields = (typeof entry === "object" && entry !== null ? entry : {}) as Record<string, unknown>;
   const isFileEvidence = fields.file !== undefined && fields.command === undefined;
@@ -168,7 +157,7 @@ function isImpact(value: unknown): value is FindingReport["impact"] {
   return IMPACTS.some((impact) => impact === value);
 }
 
-/** A string that is not blank, else undefined. Kept untrimmed: indentation of quoted output matters. */
+/** `value` untrimmed, as the indentation of quoted output matters; undefined when it is no text or blank. */
 function optionalText(value: unknown): string | undefined {
   return typeof value === "string" && value.trim() !== "" ? value : undefined;
 }

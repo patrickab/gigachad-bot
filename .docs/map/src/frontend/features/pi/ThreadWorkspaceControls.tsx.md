@@ -53,14 +53,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | The thread's workspace state and steps; nothing while it has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:67-126` |
+| [`ThreadWorkspaceControls`](#interface-ThreadWorkspaceControls) | function | ×1 | ×1 | Nothing while the thread has no workspace or before its first read. | `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-111` |
 
 <a id="interface-ThreadWorkspaceControls"></a>
 
-**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:67-126` · function · ×1 files · ×1 uses
+**`ThreadWorkspaceControls`** · `src/frontend/features/pi/ThreadWorkspaceControls.tsx:52-111` · function · ×1 files · ×1 uses
 
 ```tsx
 export function ThreadWorkspaceControls({ threadId, onToggleDiff }: ThreadWorkspaceControlsProps)
 ```
 
-The thread's workspace state and steps; nothing while it has no workspace or before its first read.
+Nothing while the thread has no workspace or before its first read.

@@ -1,12 +1,4 @@
-"""Installed Ollama chat models, served to chats through Pi as the custom provider `ollama`.
-
-- Consumes Ollama's API at `config.OLLAMA_BASE_URL`: `/api/tags` (installed models) and `/api/show` (capabilities,
-  context window), never starts Ollama
-- Provides `sync_pi_provider`, which writes the installed chat models into Pi's `models.json` (`pi_models_json`) so
-  genai-host's gateway serves `ollama/<tag>`, and returns their tags
-
-genai-host reloads `models.json` when it changes, so a newly pulled model is served after the next sync.
-"""
+"""Makes the installed Ollama chat models known to Pi, whose provider `ollama` then serves them to chats."""
 
 from __future__ import annotations
 
@@ -22,14 +14,13 @@ from lib.model_access import pi_models_json
 log = logging.getLogger(__name__)
 
 PROVIDER_ID = "ollama"
-# Short: the backend start and `/api/models` wait on it, and a local Ollama answers in milliseconds.
+# Short, since loading the model list waits on it.
 _TIMEOUT_SECONDS = 3.0
-# `/api/show` by model digest: a digest's details never change, so repeated syncs only list the tags.
 _details_by_digest: dict[str, dict[str, Any]] = {}
 
 
 def _show(client: httpx.Client, tag: str, digest: str) -> dict[str, Any] | None:
-    """`/api/show` of *tag*, cached by digest, None when Ollama does not answer it."""
+    """Ollama's details of *tag*, None when it does not answer."""
     if digest in _details_by_digest:
         return _details_by_digest[digest]
     try:
@@ -45,7 +36,7 @@ def _show(client: httpx.Client, tag: str, digest: str) -> dict[str, Any] | None:
 
 
 def _installed_chat_details() -> dict[str, dict[str, Any]] | None:
-    """`/api/show` details of each installed chat model by tag, None when Ollama is not running."""
+    """Ollama's details of each installed chat model by tag, None when Ollama is not running."""
     try:
         with httpx.Client(base_url=OLLAMA_BASE_URL, timeout=_TIMEOUT_SECONDS, verify=tls_context()) as client:
             response = client.get("/api/tags")
@@ -59,7 +50,6 @@ def _installed_chat_details() -> dict[str, dict[str, Any]] | None:
 
 
 def _context_window(details: dict[str, Any]) -> int | None:
-    """`/api/show` reports the window as `<architecture>.context_length` in `model_info`."""
     info = details.get("model_info") or {}
     context = info.get(f"{info.get('general.architecture')}.context_length")
     return context if isinstance(context, int) and context > 0 else None
@@ -82,8 +72,7 @@ def _pi_model(tag: str, details: dict[str, Any]) -> dict[str, Any]:
 
 
 def sync_pi_provider() -> list[str]:
-    """Merge the installed chat models into Pi's provider `ollama` and return their tags, none when Ollama is not running."""
-    # Other providers and keys stay. Ollama down, an unreadable file or an unchanged provider writes nothing.
+    """Bring Pi's provider `ollama` level with the installed chat models and return their tags, none when Ollama is not running."""
     details = _installed_chat_details()
     if details is None:
         return []

@@ -30,12 +30,12 @@ Facts:
 
 - [`packages/harness-bridge/src/pi/catalogue.ts`](../catalogue.ts.md)
 - [`packages/harness-bridge/src/pi/marks.ts`](../marks.ts.md)
+- [`packages/harness-bridge/src/pi/piExtension.ts`](../piExtension.ts.md)
 - [`packages/harness-bridge/src/pi/service/checkpoints.ts`](checkpoints.ts.md)
 - [`packages/harness-bridge/src/pi/service/server.ts`](server.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessionMethods.ts`](sessionMethods.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](sessions.ts.md)
 - [`packages/harness-bridge/src/pi/sessionFile.ts`](../sessionFile.ts.md)
-- [`packages/harness-bridge/src/pi/transcriptItems.ts`](../transcriptItems.ts.md)
 - [`packages/harness-bridge/src/pi/wire/operations.ts`](../wire/operations.ts.md)
 
 ## Imported by
@@ -47,20 +47,20 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/fork.ts:38` |
-| [`forkSession`](#interface-forkSession) | function | ×1 | ×1 | Writes the fork of `input.id` at its cut as a new session and announces it. Rejects `not_found` for an unknown session… | `packages/harness-bridge/src/pi/service/fork.ts:44-50` |
+| [`default`](#interface-default) | unknown | ×1 | ×1 |  | `packages/harness-bridge/src/pi/service/fork.ts:25` |
+| [`forkSession`](#interface-forkSession) | function | ×1 | ×1 | Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service… | `packages/harness-bridge/src/pi/service/fork.ts:31-38` |
 
 <a id="interface-default"></a>
 
-**`default`** · `packages/harness-bridge/src/pi/service/fork.ts:38` · unknown · ×1 files · ×1 uses
+**`default`** · `packages/harness-bridge/src/pi/service/fork.ts:25` · unknown · ×1 files · ×1 uses
 
 <a id="interface-forkSession"></a>
 
-**`forkSession`** · `packages/harness-bridge/src/pi/service/fork.ts:44-50` · function · ×1 files · ×1 uses
+**`forkSession`** · `packages/harness-bridge/src/pi/service/fork.ts:31-38` · function · ×1 files · ×1 uses
 
 ```ts
 export async function forkSession(service: ServiceApi, sessions: Sessions, input: ForkInput): Promise<SessionSummary>
 ```
 
-Writes the fork of `input.id` at its cut as a new session and announces it. Rejects `not_found` for an unknown
-session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service holds the source.
+Rejects `not_found` for an unknown session or checkpoint, `conflict` / `open_elsewhere` while a Pi outside the service
+holds the source.

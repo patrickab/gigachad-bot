@@ -44,11 +44,8 @@ Facts:
 - [`genai-host/src/gateway/cheapModel.ts`](../gateway/cheapModel.ts.md)
 - [`genai-host/src/json.ts`](../json.ts.md)
 - [`genai-host/src/tools/backend.ts`](backend.ts.md)
-- [`genai-host/src/tools/browserSessions.ts`](browserSessions.ts.md)
 - [`genai-host/src/tools/chatTools.ts`](chatTools.ts.md)
-- [`genai-host/src/tools/childEnv.ts`](childEnv.ts.md)
 - [`genai-host/src/tools/deps.ts`](deps.ts.md)
-- [`genai-host/src/tools/index.ts`](index.ts.md)
 - [`genai-host/src/tools/intercom.ts`](intercom.ts.md)
 - [`genai-host/src/tools/process.ts`](process.ts.md)
 
@@ -60,26 +57,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 | The bound-token state file `startToolHost` uses by default. | `genai-host/src/tools/host.ts:54` |
-| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:101-108` |
-| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:110-201` |
-| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:52` |
-| [`Terminals`](#interface-Terminals) | type | ×0 | ×0 | Ends the processes of the `terminal` tool. | `genai-host/src/tools/host.ts:75-78` |
-| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:80-99` |
+| [`TOOL_SERVER_STATE_PATH`](#interface-TOOL_SERVER_STATE_PATH) | constant | ×1 | ×1 |  | `genai-host/src/tools/host.ts:20` |
+| [`ToolHost`](#interface-ToolHost) | type | ×1 | ×2 |  | `genai-host/src/tools/host.ts:55-64` |
+| [`startToolHost`](#interface-startToolHost) | function | ×1 | ×1 |  | `genai-host/src/tools/host.ts:66-157` |
+| [`TOOL_SERVER_NAME`](#interface-TOOL_SERVER_NAME) | constant | ×0 | ×0 |  | `genai-host/src/tools/host.ts:19` |
+| [`ToolHostOptions`](#interface-ToolHostOptions) | type | ×0 | ×0 |  | `genai-host/src/tools/host.ts:39-53` |
 
 <a id="interface-TOOL_SERVER_STATE_PATH"></a>
 
-**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:54` · constant · ×1 files · ×1 uses
+**`TOOL_SERVER_STATE_PATH`** · `genai-host/src/tools/host.ts:20` · constant · ×1 files · ×1 uses
 
 ```ts
 export const TOOL_SERVER_STATE_PATH
 ```
 
-The bound-token state file `startToolHost` uses by default.
-
 <a id="interface-ToolHost"></a>
 
-**`ToolHost`** · `genai-host/src/tools/host.ts:101-108` · type · ×1 files · ×2 uses
+**`ToolHost`** · `genai-host/src/tools/host.ts:55-64` · type · ×1 files · ×2 uses
 
 ```ts
 export type ToolHost
@@ -87,45 +81,32 @@ export type ToolHost
 
 <a id="interface-startToolHost"></a>
 
-**`startToolHost`** · `genai-host/src/tools/host.ts:110-201` · function · ×1 files · ×1 uses
+**`startToolHost`** · `genai-host/src/tools/host.ts:66-157` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startToolHost({
   engine,
   backendToken,
   backendUrl,
-  factories = TOOL_FACTORIES,
+  factories,
   port = Number(process.env.GIGACHAD_TOOLS_PORT || addresses.development.tools.port),
   statePath = TOOL_SERVER_STATE_PATH,
   fixedToken = process.env.GIGACHAD_TOOLS_TOKEN,
   rolesDirectory = ROLES_DIRECTORY,
-  browsers,
-  terminals,
-  hasUserScope = canUseUserScope(),
 }: ToolHostOptions): Promise<ToolHost>
 ```
 
 <a id="interface-TOOL_SERVER_NAME"></a>
 
-**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:52` · constant · ×0 files · ×0 uses
+**`TOOL_SERVER_NAME`** · `genai-host/src/tools/host.ts:19` · constant · ×0 files · ×0 uses
 
 ```ts
 export const TOOL_SERVER_NAME
 ```
 
-<a id="interface-Terminals"></a>
-
-**`Terminals`** · `genai-host/src/tools/host.ts:75-78` · type · ×0 files · ×0 uses
-
-```ts
-export type Terminals
-```
-
-Ends the processes of the `terminal` tool.
-
 <a id="interface-ToolHostOptions"></a>
 
-**`ToolHostOptions`** · `genai-host/src/tools/host.ts:80-99` · type · ×0 files · ×0 uses
+**`ToolHostOptions`** · `genai-host/src/tools/host.ts:39-53` · type · ×0 files · ×0 uses
 
 ```ts
 export type ToolHostOptions

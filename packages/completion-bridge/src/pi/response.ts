@@ -1,7 +1,4 @@
-// pi-ai results -> completions and completion chunks.
-// - Consumes a finished `AssistantMessage` or a pi-ai event stream.
-// - Provides `toCompletion` and `toChunks` (deltas, signed `thinking_blocks`, usage chunk).
-// - `toChunks` never throws: a failure is its last value, a `StreamFailure`.
+// Translates pi-ai's answers, whole or streamed, into OpenAI-style completions and chunks with signed `thinking_blocks`.
 import type { AssistantMessage, AssistantMessageEvent, ThinkingContent, Usage } from "@earendil-works/pi-ai";
 import type { Completion, CompletionChunk, FinishReason, StreamFailure, ThinkingBlock, TokenUsage, ToolCall } from "../contract";
 
@@ -22,14 +19,13 @@ function tokenUsage(usage: Usage): TokenUsage {
   };
 }
 
-/** A signed (or redacted) thinking block in LiteLLM's shape; unsigned thinking has no block. */
+/** Unsigned thinking has no block. */
 function thinkingBlock(block: ThinkingContent): ThinkingBlock | undefined {
   if (block.redacted) return { type: "redacted_thinking", data: block.thinkingSignature };
   if (!block.thinkingSignature) return undefined;
   return { type: "thinking", thinking: block.thinking, signature: block.thinkingSignature };
 }
 
-/** The non-stream completion for a finished message. */
 export function toCompletion(message: AssistantMessage, id: string, modelId: string): Completion {
   const text = message.content.flatMap((block) => (block.type === "text" ? [block.text] : [])).join("");
   const reasoning = message.content.flatMap((block) => (block.type === "thinking" ? [block.thinking] : [])).join("");
@@ -61,7 +57,7 @@ export function toCompletion(message: AssistantMessage, id: string, modelId: str
   };
 }
 
-/** The chunks of a pi-ai event stream. */
+/** Never throws: a failure is the last value, a `StreamFailure`. */
 export async function* toChunks(
   events: AsyncIterable<AssistantMessageEvent>,
   id: string,
@@ -73,8 +69,6 @@ export async function* toChunks(
     ...envelope,
     choices: [{ index: 0, delta, finish_reason: finish }],
   });
-  // reasoning_content "" keeps LiteLLM from dropping a blocks-only chunk as empty (is_chunk_non_empty).
-  const thinkingChunk = (block: ThinkingBlock) => chunk({ reasoning_content: "", thinking_blocks: [block] });
   const toolIndex = new Map<number, number>(); // pi contentIndex -> OpenAI tool_calls index
   const sentThinking = new Set<number>(); // contentIndex of thinking blocks already sent with their signature
   try {
@@ -94,7 +88,7 @@ export async function* toChunks(
           const signed = block?.type === "thinking" ? thinkingBlock(block) : undefined;
           if (signed) {
             sentThinking.add(event.contentIndex);
-            yield thinkingChunk(signed);
+            yield chunk({ thinking_blocks: [signed] });
           }
           break;
         }
@@ -113,7 +107,7 @@ export async function* toChunks(
           // Signatures some providers only settle on the final message.
           for (const [index, block] of event.message.content.entries()) {
             const signed = block.type === "thinking" && !sentThinking.has(index) ? thinkingBlock(block) : undefined;
-            if (signed) yield thinkingChunk(signed);
+            if (signed) yield chunk({ thinking_blocks: [signed] });
           }
           yield chunk({}, finishReason(event.message.stopReason));
           if (includeUsage) yield { ...envelope, choices: [], usage: tokenUsage(event.message.usage) };

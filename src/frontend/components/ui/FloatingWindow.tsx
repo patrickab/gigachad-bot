@@ -1,3 +1,4 @@
+// The app's modal window, its shared header and its bare panel.
 "use client"
 
 import { createContext, useContext, useEffect, useLayoutEffect, useRef, useState, type MouseEvent, type ReactNode, type Ref } from "react"
@@ -10,72 +11,60 @@ import { ModalBackdrop } from "@/components/ui/ModalBackdrop"
 import { useTabActive } from "@/contexts/TabContext"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
 
-/** What the shared header shows. The window adds maximize and close itself. */
 export interface WindowHeaderProps {
   title: string
   icon?: LucideIcon
-  /** Where in the window the user is, after the title: the open page, the chosen item, a mode. */
+  /** Where in the window the user is, e.g. the open page or a mode. */
   page?: string
-  /** Tabs beside the title. */
   tabs?: ReactNode
   /** The window's own controls. */
   actions?: ReactNode
 }
 
 type Heading = WindowHeaderProps & {
-  /** The dialog's accessible name, where it is not the title. */
+  /** Accessible name, default the title. */
   label?: string
-  /** Set on a page of the window: the title leads back to its start, and so does Escape. */
+  /** Set on a page of the window: the title and Escape lead back instead of closing. */
   onBack?: () => void
 }
 
-/** No `title`: a window without a header, or one whose content renders `WindowHeader`. */
+/** A window without a header, or one whose content renders `WindowHeader`. */
 type Headerless = { label: string } & { [Key in keyof Omit<Heading, "label">]?: never }
 
 type FloatingWindowProps = (Heading | Headerless) & {
   children: ReactNode
   onClose: () => void
-  /** Default true. A window the caller turns off this way fades out, one it unmounts goes at once. */
+  /** Default true. Set to false the window fades out, unmounted it goes at once. */
   open?: boolean
-  /** The special windows. By default a window has the app window's aspect ratio. */
   variant?: "dialog" | "form" | "content" | "menu" | "terminal"
-  /** False: a click beside the window keeps it open, for work that would be lost. */
+  /** False: a click beside the window keeps it open. */
   dismissible?: boolean
   maximizable?: boolean
-  /** Announced as an alert: it asks before something is lost. */
+  /** Announced as an alert. */
   alert?: boolean
-  /** In the browser's top layer, above every z-index: for a window that a popover may ask for, which lies there itself. */
+  /** Lies above every z-index, for a window opened from a popover. */
   topLayer?: boolean
 }
 
-/** Look of a floating window's panel, shared by `FloatingWindow` and the picker preview. */
 export const FLOATING_PANEL_CLASS = "flex flex-col overflow-hidden rounded-2xl bg-card shadow-[var(--shadow-xl),var(--inner-highlight)] outline-none"
 
 const SIZE_CLASS = {
-  /** The app window's aspect ratio: both sides take the same share of it. */
   default: "h-[85dvh] w-[85dvw]",
-  /** A question or a few fields: as tall as them, and not clipping, so a select's list may reach past its edge. */
+  /** Not clipping, so a select's list may reach past its edge. */
   dialog: "w-full max-w-sm overflow-visible",
   form: "w-full max-w-lg overflow-visible",
-  /** As large as what it shows, e.g. an image. Its close button lies over the content. */
   content: "relative max-h-[90vh] w-auto max-w-[90vw]",
   menu: "max-h-full w-60 max-w-full p-2",
-  /** Black in both modes, a terminal's colors and prompts need a dark background. */
+  /** Black in both themes: a terminal's colors need a dark background. */
   terminal: "h-[66.667vh] max-h-full w-[66.667vw] max-w-full bg-[#000] p-3",
 }
 
-/** A window's text fields are `surface` insets on its `card`. No specificity: a field's own background wins. */
+// `:where` has no specificity: a field's own background wins
 const WINDOW_FIELD_CLASS = "[:where(&_input:not([type=range]),&_textarea)]:bg-surface"
 
-/** What the window around a header lets it do. */
 const WindowContext = createContext<{ onClose: () => void; maximize: { isMaximized: boolean; toggle: () => void } | null } | null>(null)
 
-/**
- * The header every floating window shares: icon, title, the window's controls, then maximize and close.
- *
- * - `FloatingWindow` renders it for a window with a `title`
- * - Content that owns what the header shows renders it itself. Outside a window it has no close button
- */
+/** The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. */
 export function WindowHeader(props: WindowHeaderProps) {
   return <Header {...props} />
 }
@@ -84,7 +73,6 @@ function Header({ title, icon: Icon, page, tabs, actions, onBack }: WindowHeader
   const frame = useContext(WindowContext)
   return (
     <header className="flex shrink-0 items-start gap-1 border-b border-divider/50 px-4 py-3">
-      {/* In a narrow window the controls wrap below the title, maximize and close stay in the corner */}
       <div className="flex min-h-8 min-w-0 flex-1 flex-wrap content-center items-center gap-2">
         {onBack
           ? <button type="button" aria-label={`Back to ${title}`} onClick={onBack} className="flex shrink-0 items-center gap-2 rounded-md text-sm font-medium text-ink-muted transition-colors hover:text-ink">
@@ -141,13 +129,13 @@ export function FloatingPanel({ children, className, style, ref, onClick, isInst
   )
 }
 
-/** Draws `children` in the browser's top layer and gives the focus back where it was. */
+/** Draws `children` in the browser's top layer and gives the focus back once they go. */
 function TopLayer({ hidden, children }: { hidden: boolean; children: ReactNode }) {
   const layerRef = useRef<HTMLDivElement>(null)
   // Read while rendering, before anything in the layer takes the focus
   const [focusedBefore] = useState(() => document.activeElement)
   useLayoutEffect(() => {
-    // A browser without popovers shows the layer by its z-index
+    // Missing in older browsers, where the z-index has to do
     layerRef.current?.showPopover?.()
     return () => { if (focusedBefore instanceof HTMLElement) focusedBefore.focus() }
   }, [focusedBefore])
@@ -163,14 +151,12 @@ function TopLayer({ hidden, children }: { hidden: boolean; children: ReactNode }
 }
 
 /**
- * Modal overlay with a panel centered in the app window. Backdrop click and Escape call `onClose`.
+ * A modal window centered over the app; a click beside it and Escape call `onClose`.
  *
- * - A caller says what the window is, never how it looks: there is no class to pass
- * - Lies in the body, so no column or sidebar clips it, and of two windows the one opened last is on top. Leaves with its tab
- * - A `dialog` or `form` lies above the other windows, and the window pads its content
- * - Takes focus on open unless a child already focused itself, so Escape and keys reach it
- * - The panel fades and grows in, instantly under reduced motion
- * - Text fields inside are filled by the window: give one a background only to make it seamless (search bar, inline editor)
+ * - Hides with its tab and keeps its state
+ * - Takes the focus on open unless a child already has it
+ * - A `dialog` or `form` lies above the other windows and pads its content
+ * - Gives the text fields inside a background, unless they have one
  */
 export function FloatingWindow(props: FloatingWindowProps) {
   return <AnimatePresence>{props.open !== false && <OpenWindow {...props} />}</AnimatePresence>
@@ -180,7 +166,7 @@ function OpenWindow(props: FloatingWindowProps) {
   const { children, onClose, variant, dismissible = true, maximizable = false, alert = false, topLayer = false, label, onBack, title, icon, page, tabs, actions } = props
   const panelRef = useRef<HTMLDivElement>(null)
   const isTabActive = useTabActive()
-  // False while it fades out: an Escape then belongs to what lies below
+  // False while it fades out, when Escape belongs to what lies below
   const isPresent = useIsPresent()
   const [isMaximized, setMaximized] = useState(false)
   useEscapeLayer(onBack ?? onClose, isPresent)
@@ -192,7 +178,6 @@ function OpenWindow(props: FloatingWindowProps) {
   const maximize = maximizable ? { isMaximized, toggle: () => setMaximized((current) => !current) } : null
   const isDialog = variant === "dialog" || variant === "form"
   const overlay = (
-    // Hidden instead of unmounted with its tab, so it keeps what it holds
     <ModalBackdrop onClose={dismissible ? onClose : undefined} hidden={!isTabActive} className={cn("p-3 sm:p-6", isDialog ? "z-[var(--z-dialog)]" : "z-[var(--z-floating)]")}>
       <FloatingPanel
         ref={panelRef}

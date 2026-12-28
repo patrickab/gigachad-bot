@@ -51,6 +51,7 @@ describe("in the desktop app", () => {
 
   beforeAll(() => {
     vi.stubGlobal("localStorage", { getItem: () => null, setItem: () => {} })
+    vi.stubGlobal("__GIGACHAD_DESKTOP__", { mode: "prod", serverOrigin: null })
     createDesktopPlatform(window, { invoke })
   })
 

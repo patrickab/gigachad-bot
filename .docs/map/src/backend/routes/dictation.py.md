@@ -35,8 +35,8 @@ Facts:
 | [`DICTATION_TIMEOUT_S`](#interface-DICTATION_TIMEOUT_S) | constant | ×0 | ×0 |  | `src/backend/routes/dictation.py:19` |
 | [`DictationResponse`](#interface-DictationResponse) | class | ×0 | ×0 |  | `src/backend/routes/dictation.py:24-25` |
 | [`MAX_DICTATION_BYTES`](#interface-MAX_DICTATION_BYTES) | constant | ×0 | ×0 |  | `src/backend/routes/dictation.py:18` |
-| [`dictation`](#interface-dictation) | function | ×0 | ×0 | Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup. | `src/backend/routes/dictation.py:37-61` |
-| [`dictation_text`](#interface-dictation_text) | function | ×0 | ×0 | The transcript from `voxtype transcribe` output: progress lines, a blank line, then the text. Empty for silence. | `src/backend/routes/dictation.py:28-33` |
+| [`dictation`](#interface-dictation) | function | ×0 | ×0 | Transcribe a WAV recording. | `src/backend/routes/dictation.py:37-61` |
+| [`dictation_text`](#interface-dictation_text) | function | ×0 | ×0 | The transcript in the output of `voxtype transcribe`, on one line. Empty for silence. | `src/backend/routes/dictation.py:28-33` |
 | [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/dictation.py:15` |
 
 <a id="interface-DICTATION_TIMEOUT_S"></a>
@@ -71,7 +71,7 @@ MAX_DICTATION_BYTES
 async def dictation(file: Annotated[UploadFile, File()]) -> dict[str, str]
 ```
 
-Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup.
+Transcribe a WAV recording.
 
 <a id="interface-dictation_text"></a>
 
@@ -81,7 +81,7 @@ Transcribe a WAV recording with the host's voxtype, which runs on its GPU transc
 def dictation_text(stdout: str) -> str
 ```
 
-The transcript from `voxtype transcribe` output: progress lines, a blank line, then the text. Empty for silence.
+The transcript in the output of `voxtype transcribe`, on one line. Empty for silence.
 
 <a id="interface-router"></a>
 

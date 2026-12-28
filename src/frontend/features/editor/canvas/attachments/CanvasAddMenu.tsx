@@ -1,16 +1,17 @@
-// The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it.
+// The canvas's add menu: pages, images, PDFs, documents, architectures and canvases to place on it, and renaming and deleting of documents.
 "use client"
 
 import { useRef, useState, type ReactNode } from "react"
 import { FileType, ImageIcon, Network, Pencil, PenLine, Plus, SquarePen, X } from "lucide-react"
 import { isDiagramPath, isPlotPath, visualTitle } from "@/components/content/visualFiles"
 import { useUndoDelete } from "@/contexts/UndoDeleteContext"
-import { useMenuPopover } from "@/components/ui/MenuPopover"
+import type { useMenuPopover } from "@/components/ui/MenuPopover"
 import { useEscapeLayer } from "@/hooks/useEscapeLayer"
-import { useResource } from "@/hooks/useResource"
-import { deleteDocument, renameDocument, notesResource, projectDocumentsResource } from "@/lib/client"
+import { useQuietResource } from "@/hooks/useResource"
+import { deleteDocument, notesResource, projectDocumentsResource } from "@/lib/client"
 import type { ProjectDocument } from "@/lib/domain/projects"
 import { isDiskPath } from "@/lib/paths"
+import { CanvasFailureLine, type CanvasFailure } from "../canvasFailures"
 
 /** A list while it loads. */
 const NO_DOCUMENTS: ProjectDocument[] = []
@@ -18,9 +19,11 @@ const NO_DOCUMENTS: ProjectDocument[] = []
 const ITEM = "flex w-full items-center gap-2 px-3 py-1.5 text-left text-[11px] text-ink-muted hover:text-ink hover:bg-hover transition-colors truncate"
 
 interface CanvasAddMenuProps {
+  /** Opened without its Escape handling, so that Escape leaves a rename first. */
+  popover: ReturnType<typeof useMenuPopover>
   slug?: string
   depth: number
-  /** Path of the `.canvas` file being edited — kept out of the canvas picker so a canvas can't embed itself. */
+  /** The `.canvas` file being edited, not offered for placing on itself. */
   docPath?: string
   onAddPage: () => void
   onAddImage: (path: string) => void
@@ -29,7 +32,10 @@ interface CanvasAddMenuProps {
   onAddArchitecture: () => void
   onAddNewCanvas: () => void
   onAddCanvasFile: (path: string) => void
-  /** A deleted file's attachments go once the delete commits, also when the file was only unlinked. */
+  onRenameDocument: (path: string, name: string) => void
+  failure: CanvasFailure | null
+  onDismissFailure: () => void
+  /** Called once the delete is carried out, also for a file that was only unlinked. */
   onDocumentDeleted: (path: string) => void
 }
 
@@ -52,20 +58,13 @@ function FileButton({ icon, name, onClick }: { icon: ReactNode; name: string; on
   )
 }
 
-/**
- * The toolbar's "+" popover: pages, project images/PDFs/documents, an architecture window and canvases.
- * It shows the shared list of the project's documents, or of the loose notes, so the sidebar and every menu agree. Only the outermost
- * editor offers other canvases, so a canvas window can hold a file without handing out more.
- * Documents (generated tool artifacts included) are renamed and deleted in place: a rename moves the file, canvases and chats follow its new path.
- */
-export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onDocumentDeleted }: CanvasAddMenuProps) {
-  const { ref: menuRef, open, toggle, close } = useMenuPopover({ escape: false })
-  const docs = useResource(null, slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
-  const globalDocs = useResource(null, notesResource, open && slug !== undefined) ?? NO_DOCUMENTS
+export function CanvasAddMenu({ popover, slug, depth, docPath, onAddPage, onAddImage, onAddPdf, onAddDocument, onAddArchitecture, onAddNewCanvas, onAddCanvasFile, onRenameDocument, failure, onDismissFailure, onDocumentDeleted }: CanvasAddMenuProps) {
+  const { ref: menuRef, open, toggle, close } = popover
+  const docs = useQuietResource(slug ? projectDocumentsResource(slug) : notesResource, open) ?? NO_DOCUMENTS
+  const globalDocs = useQuietResource(notesResource, open && slug !== undefined) ?? NO_DOCUMENTS
   const [renamingPath, setRenamingPath] = useState<string | null>(null)
   const cancelRename = useRef(false)
   const renameInputRef = useRef<HTMLInputElement>(null)
-  // The rename input owns Escape while open: cancel it without closing an enclosing overlay.
   useEscapeLayer(() => { cancelRename.current = true; renameInputRef.current?.blur() }, renamingPath !== null)
   const { schedule: scheduleDelete, pending: deletePending } = useUndoDelete()
   const deleteKey = (path: string) => `canvas-document:${slug ?? ""}:${path}`
@@ -73,7 +72,7 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   const images = slug ? docs.filter((d) => d.mime.startsWith("image/")) : []
   const pdfs = slug ? docs.filter((d) => d.mime === "application/pdf") : []
   const documents = docs.filter((d) => d.path.endsWith(".md") || d.path.endsWith(".plot.json")).filter((d) => !deletePending(deleteKey(d.path)))
-  // Loose notes are listed whole outside a project already
+  // Outside a project the list above already holds all loose notes
   const globalVisuals = slug ? globalDocs.filter(({ path }) => isPlotPath(path) || isDiagramPath(path)) : []
   // A canvas window collaborates on a stored canvas, one on disk would never load
   const canvases = slug && depth === 0 ? docs.filter((d) => d.path.endsWith(".canvas") && !isDiskPath(d.path) && d.path !== docPath) : []
@@ -81,17 +80,14 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
   /** Every pick closes the menu; renaming and deleting keep it open. */
   const pick = (action: () => void) => () => { action(); close() }
 
-  const renameDocumentRow = async (path: string, currentName: string, nextName: string) => {
+  const renameDocumentRow = (path: string, currentName: string, nextName: string) => {
     setRenamingPath(null)
     if (cancelRename.current) { cancelRename.current = false; return }
     const name = nextName.trim()
     if (!name || name === currentName) return
-    try {
-      await renameDocument(slug ?? "", path, name)
-    } catch { /* the stored name stays authoritative when rename fails */ }
+    onRenameDocument(path, name)
   }
 
-  // The row hides during its undo window; the file and its attachments go once the delete commits.
   const deleteDocumentRow = ({ path, name }: ProjectDocument) => {
     scheduleDelete(deleteKey(path), name, async () => {
       await deleteDocument(slug ?? "", path)
@@ -109,6 +105,8 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
       </button>
       {open && (
         <div className="absolute top-full left-0 mt-1 z-10 rounded-lg border border-divider bg-surface shadow-[var(--shadow-lg)] py-1 min-w-[160px] max-h-[60vh] overflow-y-auto">
+          {/* Stays in view while the list scrolls, and takes the menu's width instead of widening it */}
+          {failure && <CanvasFailureLine failure={failure} onDismiss={onDismissFailure} className="sticky top-0 w-0 min-w-full" />}
           <button onClick={pick(onAddPage)} className={ITEM}>Page</button>
           {images.length > 0 && (
             <Section title="Images">
@@ -133,7 +131,7 @@ export function CanvasAddMenu({ slug, depth, docPath, onAddPage, onAddImage, onA
                         defaultValue={docItem.name}
                         aria-label={`New name for ${docItem.name}`}
                         className="min-w-0 flex-1 bg-transparent text-[11px] text-ink outline-none"
-                        onBlur={(e) => { void renameDocumentRow(docItem.path, docItem.name, e.currentTarget.value) }}
+                        onBlur={(e) => renameDocumentRow(docItem.path, docItem.name, e.currentTarget.value)}
                         onKeyDown={(e) => { if (e.key === "Enter") e.currentTarget.blur() }}
                       />
                     </div>

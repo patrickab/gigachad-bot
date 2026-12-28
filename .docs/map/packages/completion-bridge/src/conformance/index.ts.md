@@ -13,7 +13,7 @@ Provides:
 
 Invariants:
 - Only what holds for every adapter is tested here; behaviour of a single adapter belongs in that adapter's own tests
-- Every test starts and closes its own subject and waits on what the provider or the stream does, polling for the provider's first call, never on a fixed time
+- Every test starts and closes its own subject and waits on what the provider or the stream does, the subject announcing the provider's first call, never on a fixed time
 
 Facts:
 - Text may arrive in any number of chunks with other chunks between, so tests compare joined text
@@ -32,42 +32,40 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:19` |
-| [`ProviderCall`](subject.ts.md#interface-ProviderCall) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:19` |
-| [`ProviderStep`](subject.ts.md#interface-ProviderStep) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:19` |
-| [`RunningSubject`](subject.ts.md#interface-RunningSubject) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:19` |
-| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 | Register the suite for one adapter. | `packages/completion-bridge/src/conformance/index.ts:109-266` |
+| [`ConformanceSubject`](subject.ts.md#interface-ConformanceSubject) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:16` |
+| [`ProviderCall`](subject.ts.md#interface-ProviderCall) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:16` |
+| [`ProviderStep`](subject.ts.md#interface-ProviderStep) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:16` |
+| [`RunningSubject`](subject.ts.md#interface-RunningSubject) | re-export | ×0 | ×0 | from packages/completion-bridge/src/conformance/subject.ts | `packages/completion-bridge/src/conformance/index.ts:16` |
+| [`runConformance`](#interface-runConformance) | function | ×0 | ×0 |  | `packages/completion-bridge/src/conformance/index.ts:99-256` |
 
 <a id="interface-ConformanceSubject"></a>
 
-**`ConformanceSubject`** · `packages/completion-bridge/src/conformance/index.ts:19` · re-export · ×0 files · ×0 uses
+**`ConformanceSubject`** · `packages/completion-bridge/src/conformance/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ConformanceSubject)
 
 <a id="interface-ProviderCall"></a>
 
-**`ProviderCall`** · `packages/completion-bridge/src/conformance/index.ts:19` · re-export · ×0 files · ×0 uses
+**`ProviderCall`** · `packages/completion-bridge/src/conformance/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ProviderCall)
 
 <a id="interface-ProviderStep"></a>
 
-**`ProviderStep`** · `packages/completion-bridge/src/conformance/index.ts:19` · re-export · ×0 files · ×0 uses
+**`ProviderStep`** · `packages/completion-bridge/src/conformance/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/conformance/subject.ts`](subject.ts.md#interface-ProviderStep)
 
 <a id="interface-RunningSubject"></a>
 
-**`RunningSubject`** · `packages/completion-bridge/src/conformance/index.ts:19` · re-export · ×0 files · ×0 uses
+**`RunningSubject`** · `packages/completion-bridge/src/conformance/index.ts:16` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/conformance/subject.ts`](subject.ts.md#interface-RunningSubject)
 
 <a id="interface-runConformance"></a>
 
-**`runConformance`** · `packages/completion-bridge/src/conformance/index.ts:109-266` · function · ×0 files · ×0 uses
+**`runConformance`** · `packages/completion-bridge/src/conformance/index.ts:99-256` · function · ×0 files · ×0 uses
 
 ```ts
 export function runConformance(subject: ConformanceSubject): void
 ```
-
-Register the suite for one adapter.

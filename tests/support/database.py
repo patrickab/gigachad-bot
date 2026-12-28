@@ -1,9 +1,4 @@
-"""The PostgreSQL database of the tests that need one, its users and its stores (package storage).
-
-- `worker_database_url` of the root `conftest.py` names the database; without one the tests skip
-- A test module imports the fixtures it requests and those they depend on: `postgres_pool` needs `database_url`,
-  `clean_database` needs both, a store needs all three
-"""
+"""The PostgreSQL database of the tests that need one, its users and its stores. Without a database these tests skip."""
 
 from collections import Counter
 from contextlib import contextmanager
@@ -21,7 +16,6 @@ from lib.storage.postgres_data_store import PostgresDataStore
 
 
 def create_user(pool: ConnectionPool, login: str | None = None) -> UUID:
-    """Insert a user (a unique throwaway login by default) and return its id."""
     login = login or f"test-{uuid4()}@example.test"
     with pool.connection() as connection, connection.transaction():
         return connection.execute(
@@ -42,7 +36,7 @@ def create_user_and_device(pool: ConnectionPool, login: str = "alice@example.tes
 
 
 def make_asset_store(pool: ConnectionPool, login: str = "alice@example.test") -> tuple[AssetStore, UUID]:
-    """Register *login* with one device; return that user's asset store and the device id."""
+    """A new user's asset store and the id of their device."""
     user_id, device_id = create_user_and_device(pool, login)
     return AssetStore(UserScope(pool, user_id, device_id)), device_id
 
@@ -64,12 +58,9 @@ def postgres_pool_fixture(database_url: str):
 
 @pytest.fixture(name="clean_database")
 def clean_database_fixture(postgres_pool: ConnectionPool) -> None:
-    """Empty every user-owned table. Modules that want it for every test apply it with
-    ``pytestmark = pytest.mark.usefixtures("clean_database")``.
-
-    Each of these tables cascades from `users`. A DELETE of the few rows a test leaves takes 1 ms, a TRUNCATE 14 ms.
-    """
+    """Empties every table that holds users' data."""
     with postgres_pool.connection() as connection:
+        # They all cascade from `users`. A TRUNCATE takes longer for the few rows a test leaves.
         connection.execute("DELETE FROM users")
 
 
@@ -86,7 +77,7 @@ def asset_store_fixture(postgres_pool: ConnectionPool, clean_database: None) -> 
 
 
 class CountingConnection:
-    """A connection counting its statements, and the rows and bytes each table's reads return."""
+    """A connection that counts its statements in `statements`, and what reads return in `<table> rows` and `<table> bytes`."""
 
     def __init__(self, connection, counts):
         self._connection, self._counts = connection, counts
@@ -108,7 +99,7 @@ class CountingConnection:
 
 @dataclass(frozen=True)
 class CountingScope(UserScope):
-    """A user scope counting the statements its connections run, in `counts["statements"]`."""
+    """A user scope whose connections are `CountingConnection`s."""
 
     counts: Counter = field(default_factory=Counter)
 

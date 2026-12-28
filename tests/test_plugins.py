@@ -1,5 +1,3 @@
-"""Plugins (`lib.host_programs.plugins` and its runner) with real server processes in temporary folders, and their routes."""
-
 import asyncio
 import json
 import os
@@ -81,7 +79,7 @@ def project(tmp_path) -> Path:
 
 @pytest.fixture
 def folder(tmp_path, monkeypatch) -> Path:
-    """The plugin `frog/lab` with a server."""
+    """The folder of the plugin `frog/lab`, which has a server."""
     monkeypatch.setenv("GIGACHAD_PLUGINS_DIR", str(tmp_path / "plugins"))
     folder = tmp_path / "plugins" / "frog" / "lab"
     folder.mkdir(parents=True)
@@ -105,7 +103,6 @@ def with_host(use):
 
 
 async def until(is_met):
-    """Wait for *is_met*, inside `with_host`'s time limit."""
     while not is_met():
         await asyncio.sleep(0.02)
 
@@ -184,7 +181,6 @@ def test_open_pages_hear_of_watched_files_the_server_and_edits(folder, project):
             return await asyncio.wait_for(events.get(), EVENT_TIMEOUT_SECONDS)
 
         async with host.page(lab(), project, events.put):
-            await asyncio.sleep(0.5)  # the watch starts in a thread
             await host.call(lab(), project, "note", {"text": "x"})
             assert await next_event() == "changed"
             (project / "runs" / "a" / "other.txt").write_text("not watched")
@@ -194,6 +190,29 @@ def test_open_pages_hear_of_watched_files_the_server_and_edits(folder, project):
             (folder / "server.py").write_text(SERVER + "\n@action\ndef added(): return 1\n")
             assert await next_event() == "reload"
             assert await host.call(lab(), project, "added", {}) == 1
+
+    with_host(use)
+
+
+def test_a_page_that_fails_to_take_an_event_keeps_it_from_no_other(folder, project):
+    async def use(host):
+        failed: list[str] = []
+        heard: asyncio.Queue[str] = asyncio.Queue()
+
+        def page_listener():
+            async def listener(event):
+                # Pages are told in no fixed order, so whichever is told first fails
+                if not failed:
+                    failed.append(event)
+                    raise ConnectionError("the page is gone")
+                heard.put_nowait(event)
+
+            return listener
+
+        async with host.page(lab(), project, page_listener()), host.page(lab(), project, page_listener()):
+            await host.call(lab(), project, "note", {"text": "x"})
+            assert await asyncio.wait_for(heard.get(), EVENT_TIMEOUT_SECONDS) == "changed"
+            assert failed == ["changed"]
 
     with_host(use)
 
@@ -313,10 +332,10 @@ def test_the_live_socket_reports_changes_and_refuses_others(folder, project, mon
 
 @pytest.fixture
 def service(folder, monkeypatch):
-    """The plugin service as its own process, `(process, socket)`."""
+    """The process of a running plugin service and its socket."""
     socket_folder = Path(tempfile.mkdtemp(prefix="gp-"))  # a socket path must stay below ~100 bytes
     socket = socket_folder / "service.sock"
-    process = subprocess.Popen(  # noqa: S603
+    process = subprocess.Popen(
         [sys.executable, "-m", "uvicorn", "backend.plugin_service:app", "--app-dir", str(SRC), "--uds", str(socket),
          "--no-access-log", "--timeout-graceful-shutdown", "1"],
         env={**os.environ},
@@ -380,7 +399,6 @@ def test_the_routes_use_the_service_and_close_the_page_when_it_ends(service, fol
 
 
 def test_the_projects_packages_win_over_the_backends_modules(folder, project):
-    """`jupyter.py` and `plugins.py` also exist next to the runner."""
     assert (HOST_PROGRAMS / "jupyter.py").is_file()
     (project / "jupyter.py").write_text("Repo = 'the project'")
     (folder / "server.py").write_text(
@@ -392,7 +410,7 @@ def test_the_projects_packages_win_over_the_backends_modules(folder, project):
     assert (repo, is_runner_hidden) == ("the project", True)
     assert str(HOST_PROGRAMS) not in path
     runner = [sys.executable, str(HOST_PROGRAMS / "plugin_runner.py"), str(folder), "--project", str(project), "--call", "found"]
-    checked = json.loads(subprocess.run(runner, capture_output=True, text=True, check=True).stdout)  # noqa: S603
+    checked = json.loads(subprocess.run(runner, capture_output=True, text=True, check=True).stdout)
     assert checked[:2] == ["the project", True] and str(HOST_PROGRAMS) not in checked[2]
 
 
@@ -438,7 +456,6 @@ def test_absolute_patterns_are_watched_and_edits_still_reported(folder, project,
     async def use(host):
         events: asyncio.Queue[str] = asyncio.Queue()
         async with host.page(lab(), project, events.put):
-            await asyncio.sleep(0.5)  # the watch starts in a thread
             (outside / "a.json").write_text("{}")
             assert await asyncio.wait_for(events.get(), EVENT_TIMEOUT_SECONDS) == "changed"
             (folder / "server.py").write_text(server + "\n")

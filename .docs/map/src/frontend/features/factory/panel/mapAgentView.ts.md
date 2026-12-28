@@ -35,33 +35,31 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MapDirectoryNode`](#interface-MapDirectoryNode) | interface | ×1 | ×2 | One directory of the map: its own parts, its subdirectories, and `tokens`, the sum of every part at or below it. | `src/frontend/features/factory/panel/mapAgentView.ts:12-17` |
-| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories, in the answer's order; the root's `tokens` is the sum of all parts. | `src/frontend/features/factory/panel/mapAgentView.ts:41-54` |
-| [`readMapAgentView`](#interface-readMapAgentView) | function | ×1 | ×1 | What a launch of `role` loads of `repo`'s map; throws when the answer has a shape this frontend does not know. | `src/frontend/features/factory/panel/mapAgentView.ts:22-26` |
+| [`MapDirectoryNode`](#interface-MapDirectoryNode) | interface | ×1 | ×2 |  | `src/frontend/features/factory/panel/mapAgentView.ts:7-14` |
+| [`mapDirectoryTree`](#interface-mapDirectoryTree) | function | ×1 | ×1 | The parts as a tree of their directories; a directory only a deeper part names gets its node too. | `src/frontend/features/factory/panel/mapAgentView.ts:38-51` |
+| [`readMapAgentView`](#interface-readMapAgentView) | function | ×1 | ×1 | What a launch of `role` loads of `repo`'s map; throws when the answer has a shape this frontend does not know. | `src/frontend/features/factory/panel/mapAgentView.ts:19-23` |
 
 <a id="interface-MapDirectoryNode"></a>
 
-**`MapDirectoryNode`** · `src/frontend/features/factory/panel/mapAgentView.ts:12-17` · interface · ×1 files · ×2 uses
+**`MapDirectoryNode`** · `src/frontend/features/factory/panel/mapAgentView.ts:7-14` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface MapDirectoryNode
 ```
 
-One directory of the map: its own parts, its subdirectories, and `tokens`, the sum of every part at or below it.
-
 <a id="interface-mapDirectoryTree"></a>
 
-**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:41-54` · function · ×1 files · ×1 uses
+**`mapDirectoryTree`** · `src/frontend/features/factory/panel/mapAgentView.ts:38-51` · function · ×1 files · ×1 uses
 
 ```ts
 export function mapDirectoryTree(parts: readonly MapViewPart[]): MapDirectoryNode
 ```
 
-The parts as a tree of their directories, in the answer's order; the root's `tokens` is the sum of all parts.
+The parts as a tree of their directories; a directory only a deeper part names gets its node too.
 
 <a id="interface-readMapAgentView"></a>
 
-**`readMapAgentView`** · `src/frontend/features/factory/panel/mapAgentView.ts:22-26` · function · ×1 files · ×1 uses
+**`readMapAgentView`** · `src/frontend/features/factory/panel/mapAgentView.ts:19-23` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readMapAgentView(repo: string, role: MapViewRole): Promise<MapAgentView>

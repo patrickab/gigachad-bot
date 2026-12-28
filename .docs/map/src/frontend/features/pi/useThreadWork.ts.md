@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/useThreadWork.ts`
 
-The factory work of an agent thread, for the Pi tab, the sidebar's factory overview and its analytics (./factory/) and…
+The factory work of an agent thread, merged over every id it may be recorded under.
 
 ## Directory
 
@@ -27,34 +27,32 @@ The factory work of an agent thread, for the Pi tab, the sidebar's factory overv
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadWork`](#interface-useThreadWork) | function | ×4 | ×4 | The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none. | `src/frontend/features/pi/useThreadWork.ts:75-91` |
-| [`ThreadWork`](#interface-ThreadWork) | interface | ×2 | ×2 |  | `src/frontend/features/pi/useThreadWork.ts:14-28` |
-| [`useThreadSessionIds`](#interface-useThreadSessionIds) | function | ×2 | ×2 | Every id under which thread `threadId`'s work may be recorded, the harness's own first. | `src/frontend/features/pi/useThreadWork.ts:69-72` |
+| [`useThreadWork`](#interface-useThreadWork) | function | ×4 | ×4 |  | `src/frontend/features/pi/useThreadWork.ts:68-84` |
+| [`useThreadSessionIds`](#interface-useThreadSessionIds) | function | ×2 | ×2 | The harness's own id first. | `src/frontend/features/pi/useThreadWork.ts:63-66` |
+| [`ThreadWork`](#interface-ThreadWork) | interface | ×1 | ×1 |  | `src/frontend/features/pi/useThreadWork.ts:10-24` |
 
 <a id="interface-useThreadWork"></a>
 
-**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:75-91` · function · ×4 files · ×4 uses
+**`useThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:68-84` · function · ×4 files · ×4 uses
 
 ```ts
 export function useThreadWork(threadId: string): ThreadWork
 ```
 
-The factory work recorded under any id of thread `threadId`; empty for a thread that supervises none.
-
-<a id="interface-ThreadWork"></a>
-
-**`ThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:14-28` · interface · ×2 files · ×2 uses
-
-```ts
-export interface ThreadWork
-```
-
 <a id="interface-useThreadSessionIds"></a>
 
-**`useThreadSessionIds`** · `src/frontend/features/pi/useThreadWork.ts:69-72` · function · ×2 files · ×2 uses
+**`useThreadSessionIds`** · `src/frontend/features/pi/useThreadWork.ts:63-66` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSessionIds(threadId: string): string[]
 ```
 
-Every id under which thread `threadId`'s work may be recorded, the harness's own first.
+The harness's own id first.
+
+<a id="interface-ThreadWork"></a>
+
+**`ThreadWork`** · `src/frontend/features/pi/useThreadWork.ts:10-24` · interface · ×1 files · ×1 uses
+
+```ts
+export interface ThreadWork
+```

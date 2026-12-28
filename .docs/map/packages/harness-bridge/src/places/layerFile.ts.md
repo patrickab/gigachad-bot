@@ -13,8 +13,8 @@ Provides:
 - A parsed layer per place file and an ordered chain per role file, base role first
 - Each role file's text as read: the bytes the config version hashes
 - The problems of one file in a single error, each naming its field; a missing or unparsable frontmatter ends the check at once
-- The list of thinking levels and the split of a markdown file into frontmatter and body, also used for agent files by `agents/`
 - The check of a role's tool list, also applied by `agents/agentRole.ts` to an agent run alone
+- The list of thinking levels, also used by `agents/` and `library/`
 
 Invariants:
 - Role file problems throw `RoleError`, place file problems `PlaceError`
@@ -24,13 +24,14 @@ Invariants:
 - An include cycle is refused
 
 Facts:
-- The `---` lines of an agent file may end in spaces or tabs, those of role and place files may not
 - The replaceable text reader covers only the role files themselves: `role:` context files and a handoff schema file are always read from disk
 - `defaults.thinking` written empty is refused, unlike an empty harness or model in a file with optional defaults
 - A `harness.<id>` block that is not a mapping is kept as opaque extras without checks
 - Unknown fields are errors, except inside a `harness.<id>` block, where they are kept as extras, so a new frontmatter field must be added to the field lists here
 - `categories_findings_additional` is a role-file-only key that bypasses the layers and the merge step: its maps are added up over the chain here, and a name in two files of the chain is a `RoleError`
 - Workspace context files are not checked for existence here
+- The frontmatter is split by `frontmatter.ts`; an empty frontmatter is a mapping without fields
+- The check of `agentDirCopies` entries is also applied by `piExtras.ts` to extras that did not come from a file
 
 ## Directory
 
@@ -40,6 +41,7 @@ Facts:
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/harness-bridge/src/places/expandHome.ts`](expandHome.ts.md)
+- [`packages/harness-bridge/src/places/frontmatter.ts`](frontmatter.ts.md)
 - [`packages/harness-bridge/src/places/layer.ts`](layer.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/roles/role.ts`](../roles/role.ts.md)
@@ -49,8 +51,8 @@ Facts:
 
 - [`packages/harness-bridge/src/agents/agentRole.ts`](../agents/agentRole.ts.md)
 - [`packages/harness-bridge/src/agents/layerKinds.ts`](../agents/layerKinds.ts.md)
-- [`packages/harness-bridge/src/agents/ownAgentSource.ts`](../agents/ownAgentSource.ts.md)
 - [`packages/harness-bridge/src/library/claudeAgentFile.ts`](../library/claudeAgentFile.ts.md)
+- [`packages/harness-bridge/src/places/piExtras.ts`](piExtras.ts.md)
 - [`packages/harness-bridge/src/places/resolvePlace.ts`](resolvePlace.ts.md)
 - [`packages/harness-bridge/src/roles/loadRole.ts`](../roles/loadRole.ts.md)
 
@@ -58,18 +60,17 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`isThinkingLevel`](#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:685-687` |
-| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers `null`… | `packages/harness-bridge/src/places/layerFile.ts:139-173` |
-| [`splitFrontmatter`](#interface-splitFrontmatter) | function | ×2 | ×3 | Split the file into its parsed frontmatter and the body without leading and trailing blank lines. | `packages/harness-bridge/src/places/layerFile.ts:295-324` |
-| [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:61-69` |
-| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid`… | `packages/harness-bridge/src/places/layerFile.ts:117-132` |
-| [`readTools`](#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:374-385` |
-| [`roleFromChain`](#interface-roleFromChain) | function | ×1 | ×1 | Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one. Name, path and… | `packages/harness-bridge/src/places/layerFile.ts:179-203` |
-| [`RoleChain`](#interface-RoleChain) | type | ×0 | ×0 |  | `packages/harness-bridge/src/places/layerFile.ts:102-114` |
+| [`isThinkingLevel`](#interface-isThinkingLevel) | function | ×2 | ×2 |  | `packages/harness-bridge/src/places/layerFile.ts:586-588` |
+| [`readRoleChain`](#interface-readRoleChain) | function | ×2 | ×2 | A role file and the base roles it includes. Rejects `RoleError`, also for an include cycle. `readText` replaces reading… | `packages/harness-bridge/src/places/layerFile.ts:114-148` |
+| [`RoleChain`](#interface-RoleChain) | type | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:76-88` |
+| [`THINKING_LEVELS`](#interface-THINKING_LEVELS) | constant | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:37-45` |
+| [`parsePlaceFile`](#interface-parsePlaceFile) | function | ×1 | ×2 | Relative paths in `text` start at the folder of `source.path`. Rejects `PlaceError` `invalid`. | `packages/harness-bridge/src/places/layerFile.ts:91-107` |
+| [`readAgentDirCopies`](#interface-readAgentDirCopies) | function | ×1 | ×1 | The `agentDirCopies` of a harness's extras; `extrasField` names the extras in an issue. | `packages/harness-bridge/src/places/layerFile.ts:490-509` |
+| [`readTools`](#interface-readTools) | function | ×1 | ×1 |  | `packages/harness-bridge/src/places/layerFile.ts:285-296` |
 
 <a id="interface-isThinkingLevel"></a>
 
-**`isThinkingLevel`** · `packages/harness-bridge/src/places/layerFile.ts:685-687` · function · ×2 files · ×2 uses
+**`isThinkingLevel`** · `packages/harness-bridge/src/places/layerFile.ts:586-588` · function · ×2 files · ×2 uses
 
 ```ts
 export function isThinkingLevel(value: unknown): value is ThinkingLevel
@@ -77,7 +78,7 @@ export function isThinkingLevel(value: unknown): value is ThinkingLevel
 
 <a id="interface-readRoleChain"></a>
 
-**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:139-173` · function · ×2 files · ×2 uses
+**`readRoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:114-148` · function · ×2 files · ×2 uses
 
 ```ts
 export async function readRoleChain(
@@ -86,27 +87,21 @@ export async function readRoleChain(
 ): Promise<RoleChain>
 ```
 
-Read a role file and its `include` chain. `readText` replaces reading from disk (e.g. from a commit); it answers
-`null` for a missing file. Throws `RoleError`: `not_found` (path: the missing file), `invalid` (a file's problems,
-an include cycle, a chain that sets no `defaults.harness` or `defaults.model`).
+A role file and the base roles it includes. Rejects `RoleError`, also for an include cycle.
+`readText` replaces reading role files from disk and answers null for a missing one; files they refer to are always
+read from disk.
 
-<a id="interface-splitFrontmatter"></a>
+<a id="interface-RoleChain"></a>
 
-**`splitFrontmatter`** · `packages/harness-bridge/src/places/layerFile.ts:295-324` · function · ×2 files · ×3 uses
+**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:76-88` · type · ×1 files · ×1 uses
 
 ```ts
-export function splitFrontmatter(
-  text: string,
-  kind: FileKind,
-  invalid: InvalidFileError,
-): { frontmatter: Record<string, unknown>; body: string }
+export type RoleChain
 ```
-
-Split the file into its parsed frontmatter and the body without leading and trailing blank lines.
 
 <a id="interface-THINKING_LEVELS"></a>
 
-**`THINKING_LEVELS`** · `packages/harness-bridge/src/places/layerFile.ts:61-69` · constant · ×1 files · ×1 uses
+**`THINKING_LEVELS`** · `packages/harness-bridge/src/places/layerFile.ts:37-45` · constant · ×1 files · ×1 uses
 
 ```ts
 export const THINKING_LEVELS: Record<ThinkingLevel, true>
@@ -114,7 +109,7 @@ export const THINKING_LEVELS: Record<ThinkingLevel, true>
 
 <a id="interface-parsePlaceFile"></a>
 
-**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:117-132` · function · ×1 files · ×2 uses
+**`parsePlaceFile`** · `packages/harness-bridge/src/places/layerFile.ts:91-107` · function · ×1 files · ×2 uses
 
 ```ts
 export async function parsePlaceFile(
@@ -123,31 +118,22 @@ export async function parsePlaceFile(
 ): Promise<PlaceLayer>
 ```
 
-Parse a place file's text; relative paths resolve against the folder of `source.path`. Throws `PlaceError` `invalid` (path: `source.path`).
+Relative paths in `text` start at the folder of `source.path`. Rejects `PlaceError` `invalid`.
+
+<a id="interface-readAgentDirCopies"></a>
+
+**`readAgentDirCopies`** · `packages/harness-bridge/src/places/layerFile.ts:490-509` · function · ×1 files · ×1 uses
+
+```ts
+export function readAgentDirCopies(extras: Record<string, unknown>, extrasField: string, issues: string[]): string[]
+```
+
+The `agentDirCopies` of a harness's extras; `extrasField` names the extras in an issue.
 
 <a id="interface-readTools"></a>
 
-**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:374-385` · function · ×1 files · ×1 uses
+**`readTools`** · `packages/harness-bridge/src/places/layerFile.ts:285-296` · function · ×1 files · ×1 uses
 
 ```ts
 export function readTools(value: unknown, issues: string[]): BuiltinTool[]
-```
-
-<a id="interface-roleFromChain"></a>
-
-**`roleFromChain`** · `packages/harness-bridge/src/places/layerFile.ts:179-203` · function · ×1 files · ×1 uses
-
-```ts
-export function roleFromChain<H = unknown>(chain: RoleChain, layer: PlaceLayer): Role<H>
-```
-
-Today's `Role` of `chain` with the fields of `layer`: a single role layer, or the chain merged into one.
-Name, path and handoff are the chain's; defaults are the nearest of the chain; `worktree` is the layer's.
-
-<a id="interface-RoleChain"></a>
-
-**`RoleChain`** · `packages/harness-bridge/src/places/layerFile.ts:102-114` · type · ×0 files · ×0 uses
-
-```ts
-export type RoleChain
 ```

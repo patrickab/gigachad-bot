@@ -1,4 +1,4 @@
-// The floating card beside the selected text, shared by the PDF assistant's question and the cards of `passages/`.
+// A floating card beside the selected text, closed by Escape or a press outside.
 "use client"
 
 import { useRef, type CSSProperties, type ReactNode } from "react"
@@ -8,7 +8,6 @@ import { useEventListener } from "@/hooks/useEventListener"
 
 const CARD_WIDTH_PX = 380
 const CARD_GAP_PX = 8
-/** Room a card needs below the selection before it flips above it. */
 const CARD_MIN_ROOM_PX = 260
 
 /** Below the selection, or above it when the viewport has too little room below. */
@@ -20,18 +19,15 @@ function cardPosition(bounds: DOMRect): CSSProperties {
     : { left, bottom: window.innerHeight - bounds.top + CARD_GAP_PX, maxHeight: bounds.top - 2 * CARD_GAP_PX }
 }
 
-/**
- * A card at the selection's `bounds`, closed by Escape; `onPressOutside` (default: close) takes any press beside it, also the one
- * that starts the next selection. Portaled: native key and pointer events inside must not reach the selection listeners.
- */
 export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = onClose, isHidden = false, children }: {
   bounds: DOMRect
   label: string
   /** The selected text, clipped to two lines. */
   quote: string
   onClose: () => void
+  /** Called instead of `onClose` for a press outside, also one that starts the next selection. */
   onPressOutside?: () => void
-  /** Keeps the card and what its content holds, unseen, e.g. while its tab is in the background. */
+  /** Hides the card but keeps the state of its content. */
   isHidden?: boolean
   children: ReactNode
 }) {
@@ -40,6 +36,7 @@ export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = 
   useEventListener("window", "pointerdown", (event) => {
     if (!cardRef.current?.contains(event.target as Node)) onPressOutside()
   }, { capture: true, active: !isHidden })
+  // In the body, so that native key and pointer events inside do not reach the listeners on the selected text
   return createPortal(
     <div
       ref={cardRef}
@@ -48,7 +45,7 @@ export function SelectionCard({ bounds, label, quote, onClose, onPressOutside = 
       hidden={isHidden}
       style={{ ...cardPosition(bounds), width: CARD_WIDTH_PX }}
       data-passage-ui
-      // Above floating views (`SnapWindows`)
+      // Above floating views
       className="fixed z-[85] flex max-w-[calc(100vw-1rem)] flex-col overflow-hidden rounded-2xl border border-divider/50 bg-surface shadow-[var(--shadow-lg)] [&[hidden]]:hidden"
     >
       <div className="shrink-0 border-b border-divider/50 px-3 py-2 text-[11px] text-ink-subtle">

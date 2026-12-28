@@ -38,16 +38,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`StrokeDrop`](#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` |
-| [`dropTargetAt`](#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is the one being dragged from. Walking up from the topmost… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-53` |
-| [`inOwnAttachment`](#interface-inOwnAttachment) | function | ×1 | ×1 | True when an event landed in an attachment window that *this* surface owns — those (PDFs, nested canvases) handle their… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` |
-| [`registerDropTarget`](#interface-registerDropTarget) | function | ×1 | ×1 | Register `el` as a drop surface; returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:19-22` |
-| [`remapAcrossCanvases`](#interface-remapAcrossCanvases) | function | ×1 | ×1 | Rewrite a stroke from one canvas's units into another's, going through client px, so it keeps both its position and its… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:28-38` |
-| [`CanvasSurface`](#interface-CanvasSurface) | interface | ×0 | ×0 | A canvas surface as the transfer sees it: where it sits on screen, and how it maps its own units onto that. `rect` only… | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:14` |
+| [`StrokeDrop`](#interface-StrokeDrop) | type | ×1 | ×1 |  | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` |
+| [`dropTargetAt`](#interface-dropTargetAt) | function | ×1 | ×1 | Innermost registered surface under the point, null when that is `self`, the one dragged from. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` |
+| [`isInOwnAttachment`](#interface-isInOwnAttachment) | function | ×1 | ×1 | Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` |
+| [`registerDropTarget`](#interface-registerDropTarget) | function | ×1 | ×1 | Returns the unregister function. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` |
+| [`remapAcrossCanvases`](#interface-remapAcrossCanvases) | function | ×1 | ×1 | The stroke in the units of `to`, at the same place and thickness on screen. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` |
+| [`CanvasSurface`](#interface-CanvasSurface) | interface | ×0 | ×0 | Where a canvas sits on screen, and its camera. | `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:6` |
 
 <a id="interface-StrokeDrop"></a>
 
-**`StrokeDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:15` · type · ×1 files · ×1 uses
+**`StrokeDrop`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:7` · type · ×1 files · ×1 uses
 
 ```ts
 export type StrokeDrop
@@ -55,59 +55,50 @@ export type StrokeDrop
 
 <a id="interface-dropTargetAt"></a>
 
-**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:45-53` · function · ×1 files · ×1 uses
+**`dropTargetAt`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:30-38` · function · ×1 files · ×1 uses
 
 ```ts
 export function dropTargetAt(x: number, y: number, self: HTMLElement | null): StrokeDrop | null
 ```
 
-Innermost registered surface under the point, null when that is the one being dragged from.
-Walking up from the topmost element picks a nested window over its host. The walk ends at `self`:
-going on would hand a move inside a nested canvas to its host.
+Innermost registered surface under the point, null when that is `self`, the one dragged from.
 
-<a id="interface-inOwnAttachment"></a>
+<a id="interface-isInOwnAttachment"></a>
 
-**`inOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:60-63` · function · ×1 files · ×1 uses
+**`isInOwnAttachment`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:41-44` · function · ×1 files · ×1 uses
 
 ```ts
-export function inOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean
+export function isInOwnAttachment(target: EventTarget | null, el: HTMLElement): boolean
 ```
 
-True when an event landed in an attachment window that *this* surface owns — those
-(PDFs, nested canvases) handle their own scroll and zoom, so the host must keep its
-hands off. Containment is the whole point: a nested canvas's own container also sits
-inside an attachment element, its own, and that one must still zoom itself. Native
-listeners run before React's synthetic dispatch, so a JSX stopPropagation can't do it.
+Whether `target` lies in an attachment window on the canvas `el`, not in one that `el` itself lies in.
 
 <a id="interface-registerDropTarget"></a>
 
-**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:19-22` · function · ×1 files · ×1 uses
+**`registerDropTarget`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:11-14` · function · ×1 files · ×1 uses
 
 ```ts
 export function registerDropTarget(el: HTMLElement, drop: StrokeDrop): () => void
 ```
 
-Register `el` as a drop surface; returns the unregister function.
+Returns the unregister function.
 
 <a id="interface-remapAcrossCanvases"></a>
 
-**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:28-38` · function · ×1 files · ×1 uses
+**`remapAcrossCanvases`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:17-27` · function · ×1 files · ×1 uses
 
 ```ts
 export function remapAcrossCanvases(stroke: StrokeData, from: CanvasSurface, to: CanvasSurface): StrokeData
 ```
 
-Rewrite a stroke from one canvas's units into another's, going through client px, so
-it keeps both its position and its size on screen. `width` is in canvas units, so it
-takes the zoom ratio too — dropping into a canvas zoomed out 2× would otherwise double
-the apparent pen thickness.
+The stroke in the units of `to`, at the same place and thickness on screen.
 
 <a id="interface-CanvasSurface"></a>
 
-**`CanvasSurface`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:14` · interface · ×0 files · ×0 uses
+**`CanvasSurface`** · `src/frontend/features/editor/canvas/attachments/canvasTransfer.ts:6` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface CanvasSurface
 ```
 
-A canvas surface as the transfer sees it: where it sits on screen, and how it maps its own units onto that. `rect` only needs left/top, so tests can pass a bare object.
+Where a canvas sits on screen, and its camera.

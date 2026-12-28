@@ -1,0 +1,15 @@
+[
+  { "offered": ["none", "low", "medium", "high"], "chosen": "low", "used": "low" },
+  { "offered": ["none", "low", "medium", "high"], "chosen": "high", "used": "high" },
+  { "offered": ["none", "low", "medium"], "chosen": "high", "used": "medium" },
+  { "offered": ["none", "low", "medium"], "chosen": "xhigh", "used": "medium" },
+  { "offered": ["none", "low"], "chosen": "xhigh", "used": "low" },
+  { "offered": ["none", "medium", "high"], "chosen": "low", "used": "medium" },
+  { "offered": ["none", "high", "max"], "chosen": "medium", "used": "high" },
+  { "offered": ["none", "low", "max"], "chosen": "medium", "used": "max" },
+  { "offered": ["none", "minimal", "low"], "chosen": "medium", "used": "low" },
+  { "offered": ["none", "low", "medium", "high", "xhigh"], "chosen": "xhigh", "used": "xhigh" },
+  { "offered": ["none", "high", "max"], "chosen": "none", "used": "none" },
+  { "offered": ["none"], "chosen": "medium", "used": "none" },
+  { "offered": [], "chosen": "high", "used": "none" }
+]

@@ -46,11 +46,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`plotTools`](#interface-plotTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plot.ts:138-303` |
+| [`plotTools`](#interface-plotTools) | constant | ×1 | ×1 |  | `genai-host/src/tools/plot.ts:122-284` |
 
 <a id="interface-plotTools"></a>
 
-**`plotTools`** · `genai-host/src/tools/plot.ts:138-303` · constant · ×1 files · ×1 uses
+**`plotTools`** · `genai-host/src/tools/plot.ts:122-284` · constant · ×1 files · ×1 uses
 
 ```ts
 export const plotTools: ToolFactory

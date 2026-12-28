@@ -13,11 +13,11 @@ Provides:
 - One call function answering text and an error flag
 
 Invariants:
-- A bad call, unknown topic, conflict or busy store is answered as a `failed` line; only a corrupt log or an unexpected error rejects
+- A bad call, unknown topic, conflict or busy store is answered as a `failed` line; a corrupt memory or an unexpected error rejects
 - The validator supports only the schema keywords declared here: a new keyword in a tool schema is not checked until added to it
 
 Facts:
-- The error flag is true as soon as one line failed, even when other edits of the call were applied
+- The error flag is true as soon as one part of a call failed, even when other edits or reads of it succeeded
 - The tool's `create_topic` op is the editor's `create`; all other ops pass through unchanged
 - Which fields each edit needs is checked by the editor, the tool schema only knows the union of all fields
 - Saving a fact to a named topic answers the topic's facts; a save that names no topic, and so goes to the inbox, or that fails answers only the result line
@@ -40,14 +40,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`USER_MEMORY_TOOLS`](#interface-USER_MEMORY_TOOLS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:69-93` |
-| [`UserMemoryToolContext`](#interface-UserMemoryToolContext) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:17` |
-| [`UserMemoryToolName`](#interface-UserMemoryToolName) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:16` |
-| [`callUserMemoryTool`](#interface-callUserMemoryTool) | function | ×1 | ×0 | Runs tool `name` with the model's `args`; edits record `context.actor` as who made them. | `packages/memory-store/ts/user_memory/tools.ts:105-112` |
+| [`USER_MEMORY_TOOLS`](#interface-USER_MEMORY_TOOLS) | constant | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:59-83` |
+| [`UserMemoryToolContext`](#interface-UserMemoryToolContext) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:7` |
+| [`UserMemoryToolName`](#interface-UserMemoryToolName) | type | ×1 | ×0 |  | `packages/memory-store/ts/user_memory/tools.ts:6` |
+| [`callUserMemoryTool`](#interface-callUserMemoryTool) | function | ×1 | ×0 | Runs tool `name` with the model's `args`; edits record `context.actor` as who made them. A bad call, an unknown topic,… | `packages/memory-store/ts/user_memory/tools.ts:100-114` |
 
 <a id="interface-USER_MEMORY_TOOLS"></a>
 
-**`USER_MEMORY_TOOLS`** · `packages/memory-store/ts/user_memory/tools.ts:69-93` · constant · ×1 files · ×0 uses
+**`USER_MEMORY_TOOLS`** · `packages/memory-store/ts/user_memory/tools.ts:59-83` · constant · ×1 files · ×0 uses
 
 ```ts
 export const USER_MEMORY_TOOLS: readonly ToolDefinition[]
@@ -55,7 +55,7 @@ export const USER_MEMORY_TOOLS: readonly ToolDefinition[]
 
 <a id="interface-UserMemoryToolContext"></a>
 
-**`UserMemoryToolContext`** · `packages/memory-store/ts/user_memory/tools.ts:17` · type · ×1 files · ×0 uses
+**`UserMemoryToolContext`** · `packages/memory-store/ts/user_memory/tools.ts:7` · type · ×1 files · ×0 uses
 
 ```ts
 export type UserMemoryToolContext
@@ -63,7 +63,7 @@ export type UserMemoryToolContext
 
 <a id="interface-UserMemoryToolName"></a>
 
-**`UserMemoryToolName`** · `packages/memory-store/ts/user_memory/tools.ts:16` · type · ×1 files · ×0 uses
+**`UserMemoryToolName`** · `packages/memory-store/ts/user_memory/tools.ts:6` · type · ×1 files · ×0 uses
 
 ```ts
 export type UserMemoryToolName
@@ -71,14 +71,11 @@ export type UserMemoryToolName
 
 <a id="interface-callUserMemoryTool"></a>
 
-**`callUserMemoryTool`** · `packages/memory-store/ts/user_memory/tools.ts:105-112` · function · ×1 files · ×0 uses
+**`callUserMemoryTool`** · `packages/memory-store/ts/user_memory/tools.ts:100-114` · function · ×1 files · ×0 uses
 
 ```ts
-export async function callUserMemoryTool(
-  name: UserMemoryToolName,
-  args: unknown,
-  context: UserMemoryToolContext,
-): Promise<{ text: string; isError: boolean }>
+export async function callUserMemoryTool(name: UserMemoryToolName, args: unknown, context: UserMemoryToolContext): Promise<ToolAnswer>
 ```
 
 Runs tool `name` with the model's `args`; edits record `context.actor` as who made them.
+A bad call, an unknown topic, a conflict or a busy memory is an answer with `isError`; a corrupt memory rejects.

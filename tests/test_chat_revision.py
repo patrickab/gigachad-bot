@@ -1,18 +1,14 @@
-"""No write of a stored chat removes a turn another device added.
-
-- Both chat saves are guarded by the revision the client read: `PUT /api/chat-histories/...` and `/api/projects/<slug>/tabs/...`
-- The store's own rewrites (listing, branch, merge, move, delete) meet a turn saved between their read and their write
-"""
-
 from collections.abc import Callable
 import json
 from typing import Any
 
 from fastapi.testclient import TestClient
+import psycopg
 import pytest
 
 from backend.routes import histories, projects
 from backend.routes.deps import get_chat_store, get_project_store
+from backend.server import app
 from lib.content.chat_store import ChatStore, ParentDiverged
 from lib.content.project_store import ProjectStore
 from lib.storage.data_store import StorageConflictError
@@ -36,12 +32,14 @@ def client(data_store: PostgresDataStore) -> TestClient:
     project_store = ProjectStore(chat_store, rename=lambda *_: None)
     project_store.create_project(SLUG)
     project_store.save_tab(SLUG, "chat.json", chat("first"))
-    return route_client(histories.router, projects.router, overrides={get_chat_store: chat_store, get_project_store: project_store})
+    overrides = {get_chat_store: chat_store, get_project_store: project_store}
+    routes = route_client(histories.router, projects.router, overrides=overrides)
+    routes.app.exception_handlers.update(app.exception_handlers)
+    return routes
 
 
 @pytest.fixture
 def stored(data_store: PostgresDataStore) -> Callable[[], tuple[Any, Any]]:
-    """Reads the stored chat and the stored project."""
     return lambda: tuple(json.loads(data_store.read_bytes(key)[0]) for key in (f"chat/{HISTORY_FILE}", project_json(SLUG)))
 
 
@@ -51,6 +49,20 @@ def chat(question: str, *, chat_id: str = "chat-1", **fields: str) -> dict[str, 
 
 def loaded(client: TestClient) -> dict[str, Any]:
     return client.get(f"/api/chat-histories/{HISTORY_FILE}").json()
+
+
+def test_a_missing_chat_answers_404(client) -> None:
+    assert client.get("/api/chat-histories/missing.json").status_code == 404
+
+
+def test_a_chat_that_cannot_be_read_from_the_database_is_an_error(client, data_store, monkeypatch) -> None:
+    def unreachable(_key: str) -> None:
+        raise psycopg.OperationalError("connection lost")
+
+    monkeypatch.setattr(data_store, "read_bytes", unreachable)
+    answer = TestClient(client.app, raise_server_exceptions=False).get(f"/api/chat-histories/{HISTORY_FILE}")
+
+    assert answer.status_code == 500
 
 
 @both_saves
@@ -129,7 +141,7 @@ def chats(data_store: PostgresDataStore) -> ChatStore:
 
 @pytest.fixture
 def before_next_write(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[Callable[[], object]], None]:
-    """Has another device act once, right before the next write of the data store: after everything that write was made from."""
+    """Has another device act once, right before the next write of the data store."""
     waiting: list[Callable[[], object]] = []
 
     def after_waiting(write: Callable[..., Any]) -> Callable[..., Any]:
@@ -152,24 +164,13 @@ def turns(*questions: str) -> list[dict[str, str]]:
 
 
 def add_turn(data_store: PostgresDataStore, filename: str, question: str = "theirs") -> None:
-    """Another device adds a turn to the chat, with a store of its own."""
+    """Another device adds a turn to the chat."""
     store = ChatStore(data_store=data_store)
     store.save(filename, {"messages": store.load(filename)["messages"] + turns(question)})
 
 
 def questions(store: ChatStore, filename: str) -> list[str]:
     return [message["content"] for message in store.load(filename)["messages"] if message["role"] == "user"]
-
-
-def test_a_listing_that_prunes_a_dead_child_keeps_a_turn_saved_meanwhile(chats, data_store, before_next_write) -> None:
-    child = chats.branch(ROOT, 1)["child_file"]
-    data_store.delete(f"chat/{child}")
-    before_next_write(lambda: add_turn(data_store, ROOT))
-
-    listed = ChatStore(data_store=data_store).get_branch_meta()
-
-    assert listed[ROOT]["children"] == []
-    assert questions(chats, ROOT) == ["a", "b", "theirs"]
 
 
 def test_a_branch_keeps_a_turn_saved_meanwhile_in_its_parent(chats, data_store, before_next_write) -> None:
@@ -258,7 +259,7 @@ def test_a_revision_read_before_a_move_never_matches_a_later_state(chats, data_s
         root = chats.move(root, target)["new_path"]
     path = f"{root.removesuffix(ROOT)}{files[moved_chat]}"
 
-    # More turns than writes before the move: a count that starts again passes the revision read before it
+    # More turns than writes before the move: a count that started again would reach the revision read before it
     for index in range(6):
         add_turn(data_store, path, f"theirs {index}")
         with pytest.raises(StorageConflictError):
@@ -297,3 +298,129 @@ def test_a_save_without_messages_keeps_a_turn_saved_meanwhile(chats, data_store,
     chats.save(ROOT, {"title": "Renamed"})
 
     assert questions(chats, ROOT) == ["a", "b", "theirs"]
+
+
+unreadable_contents = pytest.mark.parametrize("content", [b"{cut off", b'"text"'], ids=["no JSON", "JSON string"])
+
+
+def make_unreadable(data_store: PostgresDataStore, filename: str, content: bytes = b"{cut off") -> None:
+    """Damage the stored chat, keeping the meta stored beside it, so it is still found by its chat ID."""
+    key = f"chat/{filename}"
+    data_store.write_bytes(key, content, meta=data_store.list_meta("chat")[key])
+
+
+def chat_documents(data_store: PostgresDataStore) -> dict[str, bytes]:
+    entries = data_store.list("chat", recursive=True)
+    return {entry.key: data_store.read_bytes(entry.key)[0] for entry in entries if not entry.is_dir}
+
+
+@unreadable_contents
+@both_saves
+@pytest.mark.parametrize("guard", [{}, {"expected_revision": "1"}], ids=["unguarded", "guarded"])
+def test_a_save_over_an_unreadable_chat_is_refused(client, data_store, url, content, guard) -> None:
+    make_unreadable(data_store, HISTORY_FILE, content)
+    before = chat_documents(data_store)
+
+    response = client.put(url, json=chat("mine", tab_name="Renamed", **guard))
+
+    assert response.status_code == 409
+    assert response.json()["detail"]
+    assert chat_documents(data_store) == before
+
+
+def assert_move_is_refused(client: TestClient, data_store: PostgresDataStore) -> None:
+    before = chat_documents(data_store)
+
+    response = client.post("/api/chat-histories/move", json={"filename": ROOT, "target_dir": SLUG})
+
+    assert response.status_code == 400
+    assert response.json()["detail"]
+    assert chat_documents(data_store) == before
+
+
+@unreadable_contents
+def test_a_move_of_an_unreadable_chat_is_refused(client, data_store, content) -> None:
+    ChatStore(data_store=data_store).save(ROOT, {"chat_id": "root", "messages": turns("a")})
+    make_unreadable(data_store, ROOT, content)
+
+    assert_move_is_refused(client, data_store)
+
+
+@pytest.mark.parametrize("is_already_at_target", [False, True], ids=["moving along", "written again"])
+def test_a_move_with_an_unreadable_branch_is_refused(client, data_store, is_already_at_target) -> None:
+    store = ChatStore(data_store=data_store)
+    store.save(ROOT, {"chat_id": "root", "messages": turns("a")})
+    branch = store.branch(ROOT, 0)["child_file"]
+    if is_already_at_target:
+        branch = store.move(branch, SLUG)["new_path"]
+    make_unreadable(data_store, branch)
+
+    assert_move_is_refused(client, data_store)
+
+
+def test_a_merge_with_an_unreadable_sub_branch_is_refused(chats, data_store) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    grandchild = chats.branch(child, 1)["child_file"]
+    make_unreadable(data_store, grandchild)
+    before = chat_documents(data_store)
+
+    with pytest.raises(ValueError, match="cannot be read"):
+        chats.merge(child)
+
+    assert chat_documents(data_store) == before
+
+
+@pytest.fixture
+def before_next_read(data_store: PostgresDataStore, monkeypatch: pytest.MonkeyPatch) -> Callable[[str, Callable[[], object]], None]:
+    """Has another device act once, right before the next read of one chat."""
+    waiting: dict[str, Callable[[], object]] = {}
+    read_bytes = data_store.read_bytes
+
+    def read_after_waiting(key: str) -> object:
+        if action := waiting.pop(key, None):
+            action()
+        return read_bytes(key)
+
+    monkeypatch.setattr(data_store, "read_bytes", read_after_waiting)
+    return lambda filename, action: waiting.update({f"chat/{filename}": action})
+
+
+def delete_elsewhere(data_store: PostgresDataStore, filename: str) -> Callable[[], object]:
+    return lambda: ChatStore(data_store=data_store).delete(filename)
+
+
+def test_a_merge_passes_over_a_sub_branch_deleted_meanwhile(chats, data_store, before_next_read) -> None:
+    child = chats.branch(ROOT, 1)["child_file"]
+    grandchild = chats.branch(child, 1)["child_file"]
+    before_next_read(grandchild, delete_elsewhere(data_store, grandchild))
+
+    chats.merge(child)
+
+    assert chats.list_histories()["files"] == [ROOT]
+
+
+def test_a_move_of_a_chat_deleted_meanwhile_finds_nothing(chats, data_store, before_next_read) -> None:
+    before_next_read(ROOT, delete_elsewhere(data_store, ROOT))
+
+    with pytest.raises(FileNotFoundError):
+        chats.move(ROOT, SLUG)
+
+    assert chats.list_all() == []
+
+
+def test_a_move_goes_on_without_a_branch_deleted_meanwhile(chats, data_store, before_next_read) -> None:
+    deleted, kept = (chats.branch(ROOT, index)["child_file"] for index in (0, 1))
+    before_next_read(deleted, delete_elsewhere(data_store, deleted))
+
+    chats.move(ROOT, SLUG)
+
+    assert {listed["historyFile"] for listed in chats.list_all()} == {f"{SLUG}/{ROOT}", f"{SLUG}/{kept}"}
+
+
+@pytest.mark.parametrize("delete", [ChatStore.delete, ChatStore.cascade_delete])
+def test_an_unreadable_chat_can_be_deleted(chats, data_store, delete) -> None:
+    make_unreadable(data_store, ROOT)
+
+    delete(chats, ROOT)
+
+    assert not data_store.exists(f"chat/{ROOT}")

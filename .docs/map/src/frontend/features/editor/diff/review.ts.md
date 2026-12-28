@@ -37,37 +37,53 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/editor/diff/DiffSurface.tsx`](DiffSurface.tsx.md)
+- [`src/frontend/features/editor/diff/DiffViewer.tsx`](DiffViewer.tsx.md)
 - [`src/frontend/features/editor/diff/FileSection.tsx`](FileSection.tsx.md)
 - [`src/frontend/features/editor/diff/ReviewAnnotations.tsx`](ReviewAnnotations.tsx.md)
 - [`src/frontend/features/editor/diff/diffSelection.ts`](diffSelection.ts.md)
 - [`src/frontend/features/editor/diff/diffTree.tsx`](diffTree.tsx.md)
+- [`src/frontend/features/editor/diff/useBranchDiff.ts`](useBranchDiff.ts.md)
 - [`src/frontend/features/editor/diff/useReviewSession.ts`](useReviewSession.ts.md)
+- [`src/frontend/features/factory/taskReview.ts`](../../factory/taskReview.ts.md)
 - [`src/frontend/features/mobile/review/DiffView.tsx`](../../mobile/review/DiffView.tsx.md)
+- [`src/frontend/features/mobile/thread/ThreadChanges.tsx`](../../mobile/thread/ThreadChanges.tsx.md)
+- [`src/frontend/features/pi/useThreadWorkspace.tsx`](../../pi/useThreadWorkspace.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReviewNote`](#interface-ReviewNote) | interface | ×6 | ×17 |  | `src/frontend/features/editor/diff/review.ts:24-27` |
-| [`ReviewSide`](#interface-ReviewSide) | type | ×3 | ×4 |  | `src/frontend/features/editor/diff/review.ts:9` |
-| [`NoteAnchor`](#interface-NoteAnchor) | interface | ×2 | ×2 | Original line identity and quoted diff context. | `src/frontend/features/editor/diff/review.ts:12-22` |
-| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×3 | Anchor at `lines[index]`, quoting neighbours within the same hunk. | `src/frontend/features/editor/diff/review.ts:34-45` |
-| [`locateNote`](#interface-locateNote) | function | ×2 | ×3 | Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated. | `src/frontend/features/editor/diff/review.ts:48-82` |
-| [`formatReview`](#interface-formatReview) | function | ×1 | ×1 | Format current locations and context, explicitly marking unresolved original locations. | `src/frontend/features/editor/diff/review.ts:92-106` |
-| [`useReviewNotes`](#interface-useReviewNotes) | function | ×1 | ×1 | Persist pending notes per worktree across remounts and reloads. | `src/frontend/features/editor/diff/review.ts:125-136` |
-| [`discardReviewNotes`](#interface-discardReviewNotes) | function | ×0 | ×0 | Discard pending notes for a removed worktree. | `src/frontend/features/editor/diff/review.ts:120-122` |
+| [`ReviewNote`](#interface-ReviewNote) | interface | ×6 | ×17 |  | `src/frontend/features/editor/diff/review.ts:21-24` |
+| [`useReviewNotes`](#interface-useReviewNotes) | function | ×4 | ×4 | The pending notes of `root`, kept across reloads. | `src/frontend/features/editor/diff/review.ts:125-136` |
+| [`ReviewSide`](#interface-ReviewSide) | type | ×3 | ×4 |  | `src/frontend/features/editor/diff/review.ts:6` |
+| [`NoteAnchor`](#interface-NoteAnchor) | interface | ×2 | ×2 | Stored in the browser across releases: a new field has to be optional | `src/frontend/features/editor/diff/review.ts:9-19` |
+| [`StoredReviewNotes`](#interface-StoredReviewNotes) | interface | ×2 | ×2 |  | `src/frontend/features/editor/diff/review.ts:119-122` |
+| [`anchorAt`](#interface-anchorAt) | function | ×2 | ×3 |  | `src/frontend/features/editor/diff/review.ts:30-41` |
+| [`locateNote`](#interface-locateNote) | function | ×2 | ×3 | The index of the note's line in `lines`, null when it is gone or ambiguous. | `src/frontend/features/editor/diff/review.ts:44-78` |
+| [`formatReview`](#interface-formatReview) | function | ×1 | ×1 | The message of a review, at the notes' current lines; a note whose line is gone is marked outdated. | `src/frontend/features/editor/diff/review.ts:88-102` |
+| [`discardReviewNotes`](#interface-discardReviewNotes) | function | ×0 | ×0 |  | `src/frontend/features/editor/diff/review.ts:115-117` |
 
 <a id="interface-ReviewNote"></a>
 
-**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:24-27` · interface · ×6 files · ×17 uses
+**`ReviewNote`** · `src/frontend/features/editor/diff/review.ts:21-24` · interface · ×6 files · ×17 uses
 
 ```ts
 export interface ReviewNote extends NoteAnchor
 ```
 
+<a id="interface-useReviewNotes"></a>
+
+**`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:125-136` · function · ×4 files · ×4 uses
+
+```ts
+export function useReviewNotes(root: string): StoredReviewNotes
+```
+
+The pending notes of `root`, kept across reloads.
+
 <a id="interface-ReviewSide"></a>
 
-**`ReviewSide`** · `src/frontend/features/editor/diff/review.ts:9` · type · ×3 files · ×4 uses
+**`ReviewSide`** · `src/frontend/features/editor/diff/review.ts:6` · type · ×3 files · ×4 uses
 
 ```ts
 export type ReviewSide
@@ -75,60 +91,54 @@ export type ReviewSide
 
 <a id="interface-NoteAnchor"></a>
 
-**`NoteAnchor`** · `src/frontend/features/editor/diff/review.ts:12-22` · interface · ×2 files · ×2 uses
+**`NoteAnchor`** · `src/frontend/features/editor/diff/review.ts:9-19` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface NoteAnchor
 ```
 
-Original line identity and quoted diff context.
+Stored in the browser across releases: a new field has to be optional
+
+<a id="interface-StoredReviewNotes"></a>
+
+**`StoredReviewNotes`** · `src/frontend/features/editor/diff/review.ts:119-122` · interface · ×2 files · ×2 uses
+
+```ts
+export interface StoredReviewNotes
+```
 
 <a id="interface-anchorAt"></a>
 
-**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:34-45` · function · ×2 files · ×3 uses
+**`anchorAt`** · `src/frontend/features/editor/diff/review.ts:30-41` · function · ×2 files · ×3 uses
 
 ```ts
 export function anchorAt(path: string, lines: PatchLine[], index: number, side: ReviewSide): NoteAnchor | null
 ```
 
-Anchor at `lines[index]`, quoting neighbours within the same hunk.
-
 <a id="interface-locateNote"></a>
 
-**`locateNote`** · `src/frontend/features/editor/diff/review.ts:48-82` · function · ×2 files · ×3 uses
+**`locateNote`** · `src/frontend/features/editor/diff/review.ts:44-78` · function · ×2 files · ×3 uses
 
 ```ts
 export function locateNote(anchor: NoteAnchor, lines: PatchLine[]): number | null
 ```
 
-Resolve by line text and adjacent same-side context, leaving ambiguous matches outdated.
+The index of the note's line in `lines`, null when it is gone or ambiguous.
 
 <a id="interface-formatReview"></a>
 
-**`formatReview`** · `src/frontend/features/editor/diff/review.ts:92-106` · function · ×1 files · ×1 uses
+**`formatReview`** · `src/frontend/features/editor/diff/review.ts:88-102` · function · ×1 files · ×1 uses
 
 ```ts
 export function formatReview(notes: ReviewNote[], patches: Record<string, PatchLine[] | null | undefined>): string
 ```
 
-Format current locations and context, explicitly marking unresolved original locations.
-
-<a id="interface-useReviewNotes"></a>
-
-**`useReviewNotes`** · `src/frontend/features/editor/diff/review.ts:125-136` · function · ×1 files · ×1 uses
-
-```ts
-export function useReviewNotes(root: string)
-```
-
-Persist pending notes per worktree across remounts and reloads.
+The message of a review, at the notes' current lines; a note whose line is gone is marked outdated.
 
 <a id="interface-discardReviewNotes"></a>
 
-**`discardReviewNotes`** · `src/frontend/features/editor/diff/review.ts:120-122` · function · ×0 files · ×0 uses
+**`discardReviewNotes`** · `src/frontend/features/editor/diff/review.ts:115-117` · function · ×0 files · ×0 uses
 
 ```ts
 export function discardReviewNotes(root: string): void
 ```
-
-Discard pending notes for a removed worktree.

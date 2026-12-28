@@ -1,3 +1,5 @@
+"""`/api/deploy`: starts a redeploy of this host. Host access only."""
+
 import asyncio
 from pathlib import Path
 
@@ -13,21 +15,19 @@ REDEPLOY_UNIT = "gigachad-bot-redeploy"
 
 @router.post("/redeploy", status_code=202)
 async def post_redeploy() -> None:
-    """Deploy everything on this host; its other hosts are told by the run."""
+    """Deploy everything on this host; the run tells the other hosts of the network."""
     await _start_redeploy()
 
 
 @router.post("/catch-up", status_code=202)
 async def post_catch_up() -> None:
-    """Take in what another host of the network landed; that host's `redeploy.sh` calls this."""
+    """Take in what another host of the network landed."""
     await _start_redeploy("catch-up")
 
 
 async def _start_redeploy(*arguments: str) -> None:
-    """Start `redeploy.sh` as a transient user unit, it restarts this backend so it cannot be our child.
-
-    The fixed unit name refuses a second run while one is active (409).
-    """
+    """Start `redeploy.sh`, refused with 409 while a run is active."""
+    # A unit of its own, since the run restarts this backend and would end with it
     process = await asyncio.create_subprocess_exec(
         "systemd-run", "--user", "--collect", f"--unit={REDEPLOY_UNIT}", "bash", str(REDEPLOY_SCRIPT), *arguments,
         stdout=asyncio.subprocess.DEVNULL,

@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx`
 
-The setup form of a repository over the page: at the first session of a repository without a `factory.yaml`, and from…
+A repository's `factory.yaml` setup form in a window over the page.
 
 ## Directory
 
@@ -22,11 +22,11 @@ The setup form of a repository over the page: at the first session of a reposito
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactorySetupDialog`](#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:20-28` |
+| [`FactorySetupDialog`](#interface-FactorySetupDialog) | function | ×3 | ×3 |  | `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` |
 
 <a id="interface-FactorySetupDialog"></a>
 
-**`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:20-28` · function · ×3 files · ×3 uses
+**`FactorySetupDialog`** · `src/frontend/features/factory/panel/setup/FactorySetupDialog.tsx:18-26` · function · ×3 files · ×3 uses
 
 ```tsx
 export function FactorySetupDialog({ repo, open, onClose, onSaved, dismiss }: FactorySetupDialogProps)

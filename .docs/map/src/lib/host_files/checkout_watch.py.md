@@ -36,22 +36,22 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CheckoutReport`](#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:55-60` |
-| [`CheckoutWatcher`](#interface-CheckoutWatcher) | class | ×1 | ×2 | Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set. | `src/lib/host_files/checkout_watch.py:265-308` |
-| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:40` |
-| [`FIELDS_BEFORE_PATH`](#interface-FIELDS_BEFORE_PATH) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:51` |
-| [`LONGEST_RETRY_SECONDS`](#interface-LONGEST_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:46` |
-| [`MAX_COUNTED_FAILURES`](#interface-MAX_COUNTED_FAILURES) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:47` |
-| [`MAX_FOLDERS`](#interface-MAX_FOLDERS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:49` |
-| [`RENAMED_ENTRY`](#interface-RENAMED_ENTRY) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:52` |
-| [`REST_PER_LOOK`](#interface-REST_PER_LOOK) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:43` |
-| [`REST_SECONDS`](#interface-REST_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:42` |
-| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:45` |
-| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:38` |
+| [`CheckoutReport`](#interface-CheckoutReport) | class | ×1 | ×1 | What the watch tells of a checkout. | `src/lib/host_files/checkout_watch.py:45-55` |
+| [`CheckoutWatcher`](#interface-CheckoutWatcher) | class | ×1 | ×2 | Watches a set of checkouts and tells *on_report* about each by the path the caller gave. | `src/lib/host_files/checkout_watch.py:256-299` |
+| [`DEBOUNCE_MS`](#interface-DEBOUNCE_MS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:31` |
+| [`FIELDS_BEFORE_PATH`](#interface-FIELDS_BEFORE_PATH) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:41` |
+| [`LONGEST_RETRY_SECONDS`](#interface-LONGEST_RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:36` |
+| [`MAX_COUNTED_FAILURES`](#interface-MAX_COUNTED_FAILURES) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:37` |
+| [`MAX_FOLDERS`](#interface-MAX_FOLDERS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:39` |
+| [`RENAMED_ENTRY`](#interface-RENAMED_ENTRY) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:42` |
+| [`REST_PER_LOOK`](#interface-REST_PER_LOOK) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:34` |
+| [`REST_SECONDS`](#interface-REST_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:33` |
+| [`RETRY_SECONDS`](#interface-RETRY_SECONDS) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:35` |
+| [`log`](#interface-log) | constant | ×0 | ×0 |  | `src/lib/host_files/checkout_watch.py:29` |
 
 <a id="interface-CheckoutReport"></a>
 
-**`CheckoutReport`** · `src/lib/host_files/checkout_watch.py:55-60` · class · ×1 files · ×1 uses
+**`CheckoutReport`** · `src/lib/host_files/checkout_watch.py:45-55` · class · ×1 files · ×1 uses
 
 ```python
 class CheckoutReport(StrEnum)
@@ -59,19 +59,23 @@ class CheckoutReport(StrEnum)
 
 What the watch tells of a checkout.
 
+- `CHANGED`: git's status, the commit or a branch differs, or the watch just started
+- `SAVED`: the git state is the same, but a file that counts as changed was written again
+- `UNWATCHED`: more than `MAX_FOLDERS` folders, the last report of this checkout
+
 <a id="interface-CheckoutWatcher"></a>
 
-**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:265-308` · class · ×1 files · ×2 uses
+**`CheckoutWatcher`** · `src/lib/host_files/checkout_watch.py:256-299` · class · ×1 files · ×2 uses
 
 ```python
 class CheckoutWatcher
 ```
 
-Tells *on_report* of the checkouts of one watch set, by the paths the caller gave; `replace` swaps the set.
+Watches a set of checkouts and tells *on_report* about each by the path the caller gave.
 
 <a id="interface-DEBOUNCE_MS"></a>
 
-**`DEBOUNCE_MS`** · `src/lib/host_files/checkout_watch.py:40` · constant · ×0 files · ×0 uses
+**`DEBOUNCE_MS`** · `src/lib/host_files/checkout_watch.py:31` · constant · ×0 files · ×0 uses
 
 ```python
 DEBOUNCE_MS
@@ -79,7 +83,7 @@ DEBOUNCE_MS
 
 <a id="interface-FIELDS_BEFORE_PATH"></a>
 
-**`FIELDS_BEFORE_PATH`** · `src/lib/host_files/checkout_watch.py:51` · constant · ×0 files · ×0 uses
+**`FIELDS_BEFORE_PATH`** · `src/lib/host_files/checkout_watch.py:41` · constant · ×0 files · ×0 uses
 
 ```python
 FIELDS_BEFORE_PATH
@@ -87,7 +91,7 @@ FIELDS_BEFORE_PATH
 
 <a id="interface-LONGEST_RETRY_SECONDS"></a>
 
-**`LONGEST_RETRY_SECONDS`** · `src/lib/host_files/checkout_watch.py:46` · constant · ×0 files · ×0 uses
+**`LONGEST_RETRY_SECONDS`** · `src/lib/host_files/checkout_watch.py:36` · constant · ×0 files · ×0 uses
 
 ```python
 LONGEST_RETRY_SECONDS
@@ -95,7 +99,7 @@ LONGEST_RETRY_SECONDS
 
 <a id="interface-MAX_COUNTED_FAILURES"></a>
 
-**`MAX_COUNTED_FAILURES`** · `src/lib/host_files/checkout_watch.py:47` · constant · ×0 files · ×0 uses
+**`MAX_COUNTED_FAILURES`** · `src/lib/host_files/checkout_watch.py:37` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_COUNTED_FAILURES
@@ -103,7 +107,7 @@ MAX_COUNTED_FAILURES
 
 <a id="interface-MAX_FOLDERS"></a>
 
-**`MAX_FOLDERS`** · `src/lib/host_files/checkout_watch.py:49` · constant · ×0 files · ×0 uses
+**`MAX_FOLDERS`** · `src/lib/host_files/checkout_watch.py:39` · constant · ×0 files · ×0 uses
 
 ```python
 MAX_FOLDERS
@@ -111,7 +115,7 @@ MAX_FOLDERS
 
 <a id="interface-RENAMED_ENTRY"></a>
 
-**`RENAMED_ENTRY`** · `src/lib/host_files/checkout_watch.py:52` · constant · ×0 files · ×0 uses
+**`RENAMED_ENTRY`** · `src/lib/host_files/checkout_watch.py:42` · constant · ×0 files · ×0 uses
 
 ```python
 RENAMED_ENTRY
@@ -119,7 +123,7 @@ RENAMED_ENTRY
 
 <a id="interface-REST_PER_LOOK"></a>
 
-**`REST_PER_LOOK`** · `src/lib/host_files/checkout_watch.py:43` · constant · ×0 files · ×0 uses
+**`REST_PER_LOOK`** · `src/lib/host_files/checkout_watch.py:34` · constant · ×0 files · ×0 uses
 
 ```python
 REST_PER_LOOK
@@ -127,7 +131,7 @@ REST_PER_LOOK
 
 <a id="interface-REST_SECONDS"></a>
 
-**`REST_SECONDS`** · `src/lib/host_files/checkout_watch.py:42` · constant · ×0 files · ×0 uses
+**`REST_SECONDS`** · `src/lib/host_files/checkout_watch.py:33` · constant · ×0 files · ×0 uses
 
 ```python
 REST_SECONDS
@@ -135,7 +139,7 @@ REST_SECONDS
 
 <a id="interface-RETRY_SECONDS"></a>
 
-**`RETRY_SECONDS`** · `src/lib/host_files/checkout_watch.py:45` · constant · ×0 files · ×0 uses
+**`RETRY_SECONDS`** · `src/lib/host_files/checkout_watch.py:35` · constant · ×0 files · ×0 uses
 
 ```python
 RETRY_SECONDS
@@ -143,7 +147,7 @@ RETRY_SECONDS
 
 <a id="interface-log"></a>
 
-**`log`** · `src/lib/host_files/checkout_watch.py:38` · constant · ×0 files · ×0 uses
+**`log`** · `src/lib/host_files/checkout_watch.py:29` · constant · ×0 files · ×0 uses
 
 ```python
 log

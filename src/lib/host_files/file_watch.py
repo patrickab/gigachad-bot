@@ -1,13 +1,7 @@
-"""Live reports of changed files: a replaceable set of files and folders watched with `watchfiles`.
+"""Reports live which files of a replaceable set of files and folders were created, modified, moved in or deleted.
 
-A file is watched through its parent folder (non-recursive), so a save that writes a temp file and renames it over the
-target is seen, a watch on the file itself would stay on the replaced inode. Folders are watched recursively without LaTeX
-build output, `.git` and `node_modules`. Created, modified, moved-in and deleted files are all reported, once per
-debounce window, as the absolute path the caller registered.
-
-Every folder has a watch of its own, which runs on while the set changes around it: starting one walks its whole tree and
-holds the GIL, and stopping one drops its unfinished debounce window. A path is therefore reported once, changed or not and a
-folder by its own path, when it joins a watch: what was written before that nobody saw.
+- Folders are watched with everything below them, except LaTeX build output, `.git`, `node_modules` and editor scratch files
+- Every path of the set is also reported once when its watch starts, changed or not
 """
 
 from __future__ import annotations
@@ -35,7 +29,7 @@ if TYPE_CHECKING:
 log = logging.getLogger(__name__)
 
 DEBOUNCE_MS = 100
-# A quiet watch yields an empty batch this often, the first one shows that it runs
+# How often a quiet watch yields an empty batch. The first one shows that it runs
 QUIET_BATCH_MS = 100
 _SKIPPED_FOLDERS = frozenset({".git", "node_modules"})
 _EDITOR_SCRATCH_SUFFIXES = (".swp", ".swo", "~")
@@ -44,12 +38,10 @@ _EDITOR_SCRATCH_NAMES = frozenset({"4913"})
 
 
 def _is_editor_scratch(path: Path) -> bool:
-    """Whether *path* is a file an editor creates while saving, not a file of the user."""
     return path.name in _EDITOR_SCRATCH_NAMES or path.name.endswith(_EDITOR_SCRATCH_SUFFIXES)
 
 
 def _reported_in_folder(change: Change, path: str) -> bool:
-    """Whether a change below a watched folder is a file to report: no folder, build output, editor scratch or skipped path."""
     target = Path(path)
     if not _SKIPPED_FOLDERS.isdisjoint(target.parts) or is_build_output(target) or _is_editor_scratch(target):
         return False
@@ -63,10 +55,11 @@ class _WatchedFolder(NamedTuple):
 
 @dataclass(eq=False)
 class _FolderWatch:
-    """The running watch of one folder and the *followed* paths it reports for, which change while it runs."""
+    """The watch of one folder for the *followed* paths of the watch set, which may change while it runs."""
 
     folder: _WatchedFolder
     followed: frozenset[str]
+    started: asyncio.Future[None]
     ended: asyncio.Future[None]
     stop: threading.Event = field(default_factory=threading.Event)
     is_running: bool = False
@@ -79,7 +72,7 @@ class _FolderWatch:
 
 
 def _paths_by_watched_folder(files: set[str], folders: set[str]) -> dict[_WatchedFolder, frozenset[str]]:
-    """The folders to watch, each with the followed paths it reports for, every path in exactly one of them."""
+    """The folders to watch, each with the paths of the watch set it reports for. Every path belongs to one folder."""
 
     def outermost_folder(path: str) -> str | None:
         """The highest of *folders* that is *path* or holds it."""
@@ -93,16 +86,14 @@ def _paths_by_watched_folder(files: set[str], folders: set[str]) -> dict[_Watche
         if around and _reported_in_folder(Change.modified, file):
             paths[_WatchedFolder(around, is_recursive=True)].add(file)
         else:
+            # Not the file itself: a save that renames a new file over it would leave the watch on the old one
             paths[_WatchedFolder(str(Path(file).parent), is_recursive=False)].add(file)
     return {folder: frozenset(followed) for folder, followed in paths.items()}
 
 
 def _folders_around_unreadable(root: str) -> list[str]:
-    """*root* and the subfolders to name beside it, so that together their watches reach every readable folder.
-
-    The recursive walk of a watch ends at the first unreadable folder. Every folder with an unreadable one somewhere below
-    has its subfolders named, so each of them is walked by itself.
-    """
+    """*root* and the subfolders to watch beside it, so that together every readable folder is watched."""
+    # A recursive watch ends its walk at the first unreadable folder
     interrupted: set[Path] = set()
     for parent, subfolders, _files in os.walk(root):
         if not all(os.access(os.path.join(parent, name), os.R_OK) for name in subfolders):
@@ -111,10 +102,10 @@ def _folders_around_unreadable(root: str) -> list[str]:
 
 
 def _batches(folder: _WatchedFolder, stop: threading.Event) -> Iterator[set[FileChange]]:
-    """The changes in *folder* until *stop* is set, unfiltered, with an empty batch whenever it is quiet."""
+    """The unfiltered changes in *folder* until *stop* is set, with an empty batch whenever it is quiet."""
     watch_paths = partial(
         watch,
-        watch_filter=None,  # its filter holds back a batch without accepted changes, which would delay the first one
+        watch_filter=None,  # a filter would hold back batches without accepted changes, also the first one
         debounce=DEBOUNCE_MS,
         rust_timeout=QUIET_BATCH_MS,
         yield_on_timeout=True,
@@ -129,11 +120,7 @@ def _batches(folder: _WatchedFolder, stop: threading.Event) -> Iterator[set[File
 
 
 class FileWatcher:
-    """Reports changed paths to *on_change* for one watch set that `replace` swaps as a whole.
-
-    Every watch blocks a thread of its own, started here and never taken from the event loop's executor or anyio's shared
-    pool, which sync routes depend on. A watch ends within a polling step of its folder leaving the set or `close`.
-    """
+    """Tells *on_change* the changed paths of one watch set, spelled as the caller gave them."""
 
     def __init__(self, on_change: Callable[[str], Awaitable[None]]) -> None:
         self._on_change = on_change
@@ -144,12 +131,11 @@ class FileWatcher:
         self._delivery = asyncio.create_task(self._deliver())
 
     def replace(self, files: Iterable[Path], folders: Iterable[Path]) -> None:
-        """Watch exactly the absolute *files* and *folders* from now on, a path that left the set reports nothing more.
+        """Watch exactly the absolute *files* and *folders* from now on.
 
-        The folders of the files and the folders themselves must exist, one that vanished later is logged and not watched.
-        A file below a watched folder is reported once, by the folder's watch, unless that watch skips it (build output).
-        A folder that stays keeps its watch. Every path that is new in a watch is reported once that watch runs, changed or
-        not: a new path, and one that moved to another watch because the folders around it changed.
+        - The folders and the parent folders of the files must exist
+        - A file that a watched folder skips, such as build output, is reported when it is in *files*
+        - A path that stays can be reported once more when the folders around it change
         """
         paths_by_folder = _paths_by_watched_folder({str(file) for file in files}, {str(folder) for folder in folders})
         for folder in self._watches.keys() - paths_by_folder.keys():
@@ -158,8 +144,13 @@ class FileWatcher:
             current = self._watches.get(folder)
             if current is None or current.ended.done():
                 self._watches[folder] = self._start(folder, paths)
-            else:
+            else:  # a new watch would walk the whole tree again and lose changes not reported yet
                 self._follow(current, paths)
+
+    async def until_running(self) -> None:
+        """Wait until every folder of the current set is watched or its watch has failed."""
+        for folder_watch in list(self._watches.values()):
+            await asyncio.wait({folder_watch.started, folder_watch.ended}, return_when=asyncio.FIRST_COMPLETED)
 
     async def close(self) -> None:
         """Stop watching and wait until every watch has ended."""
@@ -169,39 +160,41 @@ class FileWatcher:
         await asyncio.gather(self._delivery, *self._ended, return_exceptions=True)
 
     def _start(self, folder: _WatchedFolder, paths: frozenset[str]) -> _FolderWatch:
-        folder_watch = _FolderWatch(folder, paths, ended=self._loop.create_future())
+        folder_watch = _FolderWatch(folder, paths, started=self._loop.create_future(), ended=self._loop.create_future())
         self._ended = [future for future in self._ended if not future.done()] + [folder_watch.ended]
+        # A thread of its own: a watch would block the executors that sync routes share
         threading.Thread(target=self._watch, args=(folder_watch,), name="file-watch", daemon=True).start()
         return folder_watch
 
     def _follow(self, folder_watch: _FolderWatch, paths: frozenset[str]) -> None:
         """Let a started watch report for *paths* from now on, and report the new ones."""
         added = paths - folder_watch.followed
-        # Set before `is_running` is read, the watch's thread goes the other way round: one of the two reports the new paths
+        # Set before `is_running` is read, while the thread sets `is_running` first: so one of the two reports the new paths
         folder_watch.followed = paths
         if added and folder_watch.is_running:
             self._reports.put_nowait((folder_watch, sorted(added)))
 
     def _watch(self, folder_watch: _FolderWatch) -> None:
-        """Body of a watch thread: queue the followed paths once it watches, then the changed paths, until it is stopped."""
+        """Report the followed paths once the watch runs, then the changed ones, until it is stopped."""
         folder = folder_watch.folder
         try:
             for batch in _batches(folder, folder_watch.stop):
                 paths = {path for change, path in batch if folder_watch.reports(change, path)}
                 if not folder_watch.is_running:
                     folder_watch.is_running = True
+                    self._post(folder_watch.started.set_result, None)
                     paths |= folder_watch.followed
                 if paths:
                     self._post(self._reports.put_nowait, (folder_watch, sorted(paths)))
                 if (Change.deleted, folder.path) in batch:
-                    return  # nothing more comes, even when the folder is created again: the next `replace` starts a new watch
+                    return  # the watch stays silent even when the folder is created again
         except OSError:
             log.warning("Watching %s failed", folder.path, exc_info=True)
         finally:
             self._post(folder_watch.ended.set_result, None)
 
     def _post(self, call: Callable[..., object], *args: object) -> None:
-        # The loop is closed when the process shuts down under a running watch, nothing is left to tell
+        # The loop is already closed when the process shuts down under a running watch
         with contextlib.suppress(RuntimeError):
             self._loop.call_soon_threadsafe(call, *args)
 

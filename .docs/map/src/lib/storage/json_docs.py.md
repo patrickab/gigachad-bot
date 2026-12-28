@@ -31,18 +31,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`JsonDocs`](#interface-JsonDocs) | class | ×4 | ×7 | Read and write JSON values by storage key. | `src/lib/storage/json_docs.py:17-102` |
+| [`JsonDocs`](#interface-JsonDocs) | class | ×4 | ×7 |  | `src/lib/storage/json_docs.py:17-101` |
 | [`JsonValue`](#interface-JsonValue) | constant | ×0 | ×0 |  | `src/lib/storage/json_docs.py:14` |
 
 <a id="interface-JsonDocs"></a>
 
-**`JsonDocs`** · `src/lib/storage/json_docs.py:17-102` · class · ×4 files · ×7 uses
+**`JsonDocs`** · `src/lib/storage/json_docs.py:17-101` · class · ×4 files · ×7 uses
 
 ```python
 class JsonDocs
 ```
-
-Read and write JSON values by storage key.
 
 <a id="interface-JsonValue"></a>
 

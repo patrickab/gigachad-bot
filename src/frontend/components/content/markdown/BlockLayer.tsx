@@ -1,12 +1,5 @@
-// Editing of a markdown document block by block: the block's source in place, a pencil in the gutter on hover.
-// - A sibling of the rendered blocks with its own state: hovering re-renders nothing of the markdown
-// - Blocks are matched to the source by order (sourceBlocks.ts); where that is not certain, nothing is offered
-// - The source may change under an open block: saving replaces only whole blocks that still have the text last written
-// - Editing: a click on the text or the gutter's pencil opens it in the composers' markdown field (markdownDraft.ts), so formulas stay drawn except the one the cursor is in
-//   - A click below the last block opens it, one anywhere in a blank text starts it
-//   - Blur and Ctrl/Cmd+Enter save and close. Escape discards, but with `savesWhileTyping` it keeps what is written
-//   - With `savesWhileTyping` the text is also written while it is typed, for a host whose file others follow
-// - The host keeps the rendered text still while a block is open: a half-typed code fence would swallow what follows it
+// Editing of a rendered markdown document block by block: a click on a block, or its pencil, opens its source in place.
+// Leaving it and Ctrl/Cmd+Enter save. Escape discards, but with `savesWhileTyping` it keeps what was typed.
 "use client"
 
 import { useCallback, useEffect, useEffectEvent, useLayoutEffect, useRef, useState, type RefObject } from "react"
@@ -29,7 +22,7 @@ const TYPING_SAVE_MS = 250
 interface ClickedAt { x: number; y: number; item: number; formula: number; formulaCount: number }
 interface OpenBlock { element: HTMLElement; text: string; from: number; clicked: ClickedAt | null }
 interface HoveredBlock { element: HTMLElement; top: number }
-/** What the source holds of the open block: `text` at `from` of `source`, `opened` before any edit. */
+/** The open block as last written: `text` at `from` of `source`; `opened` is its text before any edit. */
 interface WrittenBlock { source: string; from: number; text: string; opened: string }
 
 const blockElements = (root: HTMLElement) => [...(root.querySelector(":scope > div")?.children ?? [])] as HTMLElement[]
@@ -75,7 +68,7 @@ function placeOf(source: string, text: string, from: number): number | undefined
   return places.sort((first, second) => Math.abs(first - from) - Math.abs(second - from))[0]
 }
 
-/** The part of `source` the open block stands for: known while all before or all after it is unchanged, else found by its text; by the text before every edit when the last one was refused. */
+/** The part of `source` the open block stands for, also when others changed the source meanwhile; undefined when it is gone. */
 function writtenIn(source: string, { source: last, from, text, opened }: WrittenBlock): SourceBlock | undefined {
   const partAt = (at: number, length: number) => ({ from: at, to: at + length, type: "" })
   const end = from + text.length
@@ -85,6 +78,7 @@ function writtenIn(source: string, { source: last, from, text, opened }: Written
   const moved = source.length - (last.length - from)
   const isSameAfter = moved >= 0 && source.endsWith(last.slice(from)) && /(^|\n)$/.test(source.slice(0, moved))
   if (isSameAfter) return partAt(moved, text.length)
+  // `opened`: the host may have refused what was written since
   for (const known of [text, opened]) {
     const at = placeOf(source, known, from)
     if (at !== undefined) return partAt(at, known.length)
@@ -103,13 +97,14 @@ export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = f
   readSource: () => string
   writeSource: (next: string) => void
   savesWhileTyping?: boolean
+  /** Gets what Escape does while a block is open, null once it closed. Meanwhile the rendered text must stay as it is. */
   onEditingChange?: (cancel: (() => void) | null) => void
 }) {
   const [hovered, setHovered] = useState<HoveredBlock | null>(null)
   const [draft, setDraft] = useState<OpenBlock | null>(null)
   const written = useRef<WrittenBlock | null>(null)
 
-  /** Opens the block at `target`, false where none is certain. */
+  /** Opens the block at `target`; does nothing where the source does not match what is shown. */
   const open = useCallback((host: HTMLElement, target: EventTarget | null, click: MouseEvent | null) => {
     const source = readSource()
     const container = host.querySelector<HTMLElement>(":scope > div")
@@ -152,7 +147,7 @@ export function BlockLayer({ root, readSource, writeSource, savesWhileTyping = f
     }
   }, [root, readSource, open])
 
-  /** Writes the open block's `text`, false when the source no longer holds the block. An emptied block goes only with `isDone`: its place is needed while it is open. */
+  /** Writes the open block's `text`, false when the source no longer holds the block. An emptied block is removed only with `isDone`. */
   const write = (text: string, isDone: boolean): boolean => {
     const last = written.current
     if (!last || text === last.text) return true
@@ -196,7 +191,7 @@ const blockTheme = EditorView.theme({
   ".cm-line": { padding: "0" },
 })
 
-/** The block's source over the hidden block, which grows with it so the text below moves along. A block whose source is gone stays open, so no typed text is lost. */
+/** The block's source over the hidden block. It stays open when the source no longer holds the block, so no typed text is lost. */
 function BlockEditor({ root, draft, savesWhileTyping, write, onEscapeChange, onClose }: {
   root: RefObject<HTMLDivElement | null>
   draft: OpenBlock

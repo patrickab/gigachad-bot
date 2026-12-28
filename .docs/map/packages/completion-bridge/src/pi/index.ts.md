@@ -37,12 +37,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | The bridge over Pi's runtime. `claudeCredits`: without it no API key is used; the other options are test seams. | `packages/completion-bridge/src/pi/index.ts:15-32` |
-| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:11` |
+| [`createPiBridge`](#interface-createPiBridge) | function | ×0 | ×0 | Pi's runtime starts with the first call that needs it. Without `claudeCredits` no API key is used; the other options… | `packages/completion-bridge/src/pi/index.ts:12-29` |
+| [`renewLogin`](runtime.ts.md#interface-renewLogin) | re-export | ×0 | ×0 | from packages/completion-bridge/src/pi/runtime.ts | `packages/completion-bridge/src/pi/index.ts:8` |
 
 <a id="interface-createPiBridge"></a>
 
-**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:15-32` · function · ×0 files · ×0 uses
+**`createPiBridge`** · `packages/completion-bridge/src/pi/index.ts:12-29` · function · ×0 files · ×0 uses
 
 ```ts
 export function createPiBridge(
@@ -50,10 +50,10 @@ export function createPiBridge(
 ): CompletionBridge
 ```
 
-The bridge over Pi's runtime. `claudeCredits`: without it no API key is used; the other options are test seams.
+Pi's runtime starts with the first call that needs it. Without `claudeCredits` no API key is used; the other options are test seams.
 
 <a id="interface-renewLogin"></a>
 
-**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:11` · re-export · ×0 files · ×0 uses
+**`renewLogin`** · `packages/completion-bridge/src/pi/index.ts:8` · re-export · ×0 files · ×0 uses
 
 Defined in [`packages/completion-bridge/src/pi/runtime.ts`](runtime.ts.md#interface-renewLogin)

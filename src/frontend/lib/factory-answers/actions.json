@@ -1786,14 +1786,14 @@
     "mutates": true
   },
   "grants.revoke": {
-    "summary": "Drop an unbound grant, or every token bound to an engine session and its supervisor binding",
-    "help": "- Exactly one of grant and session; revoking what is gone is no error",
+    "summary": "Drop one grant, or every token bound to an engine session and its supervisor binding",
+    "help": "- Exactly one of grant and session; revoking what is gone is no error\n- grant drops its token, bound or not; a supervisor binding goes with the session's last token\n- A tool server restart forgets grant ids: a grant bound before it goes by session only",
     "params": {
       "type": "object",
       "properties": {
         "grant": {
           "type": "string",
-          "description": "An issued, unbound grant id"
+          "description": "An issued grant id"
         },
         "session": {
           "type": "string",

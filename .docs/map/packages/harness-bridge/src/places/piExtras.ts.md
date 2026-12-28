@@ -13,9 +13,9 @@ Provides:
 - The copied files alone, for a caller that versions them
 
 Facts:
-- A relative extension resolves against the folder of the layer that listed it, found by matching the provenance item, so it depends on how the merge identifies list items
 - A listed path that does not exist is skipped; other read failures reject `invalid_input`
-- Entries of `agentDirCopies` are only checked by the place-file reader; extras from thread deviations reach this code unchecked
+- A relative extension resolves against the folder of the layer that listed it, taken by position: the provenance entries of `extras.extensions` that are not hidden must stand in the order of the definition's list, which `ProvenanceEntry` promises
+- `agentDirCopies` are checked here again, because thread deviations reach this code without the file reader's checks
 
 ## Directory
 
@@ -25,6 +25,7 @@ Facts:
 
 - [`packages/harness-bridge/src/contract.ts`](../contract.ts.md)
 - [`packages/harness-bridge/src/places/expandHome.ts`](expandHome.ts.md)
+- [`packages/harness-bridge/src/places/layerFile.ts`](layerFile.ts.md)
 - [`packages/harness-bridge/src/places/piAgentDir.ts`](piAgentDir.ts.md)
 - [`packages/harness-bridge/src/places/types.ts`](types.ts.md)
 - [`packages/harness-bridge/src/values.ts`](../values.ts.md)
@@ -38,12 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`completedDefinition`](#interface-completedDefinition) | function | ×2 | ×1 | `place`'s definition as the engine takes it: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`. | `packages/harness-bridge/src/places/piExtras.ts:22-33` |
-| [`copiedAgentDirFiles`](#interface-copiedAgentDirFiles) | function | ×1 | ×0 | The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir. | `packages/harness-bridge/src/places/piExtras.ts:36-51` |
+| [`completedDefinition`](#interface-completedDefinition) | function | ×2 | ×1 | `place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`. | `packages/harness-bridge/src/places/piExtras.ts:16-28` |
+| [`checkedAgentDirCopies`](#interface-checkedAgentDirCopies) | function | ×1 | ×1 | The `agentDirCopies` of `extras`; throws `invalid_input` when one leaves the agent dir or is no path a copy may have. | `packages/harness-bridge/src/places/piExtras.ts:52-58` |
+| [`copiedAgentDirFiles`](#interface-copiedAgentDirFiles) | function | ×1 | ×0 | The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir.… | `packages/harness-bridge/src/places/piExtras.ts:34-49` |
 
 <a id="interface-completedDefinition"></a>
 
-**`completedDefinition`** · `packages/harness-bridge/src/places/piExtras.ts:22-33` · function · ×2 files · ×1 uses
+**`completedDefinition`** · `packages/harness-bridge/src/places/piExtras.ts:16-28` · function · ×2 files · ×1 uses
 
 ```ts
 export async function completedDefinition(
@@ -51,14 +53,25 @@ export async function completedDefinition(
 ): Promise<AgentDefinition>
 ```
 
-`place`'s definition as the engine takes it: `extensions` absolute, `agentDirCopies` replaced by `agentDirFiles`.
+`place`'s definition with its `extensions` absolute and its `agentDirCopies` read into `agentDirFiles`.
+
+<a id="interface-checkedAgentDirCopies"></a>
+
+**`checkedAgentDirCopies`** · `packages/harness-bridge/src/places/piExtras.ts:52-58` · function · ×1 files · ×1 uses
+
+```ts
+export function checkedAgentDirCopies(extras: Json | undefined): string[]
+```
+
+The `agentDirCopies` of `extras`; throws `invalid_input` when one leaves the agent dir or is no path a copy may have.
 
 <a id="interface-copiedAgentDirFiles"></a>
 
-**`copiedAgentDirFiles`** · `packages/harness-bridge/src/places/piExtras.ts:36-51` · function · ×1 files · ×0 uses
+**`copiedAgentDirFiles`** · `packages/harness-bridge/src/places/piExtras.ts:34-49` · function · ×1 files · ×0 uses
 
 ```ts
 export async function copiedAgentDirFiles(extras: Json | undefined): Promise<Record<string, string>>
 ```
 
-The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent dir.
+The content of every file the `agentDirCopies` of `extras` list, keyed by its path relative to the user's Pi agent
+dir. A listed path that does not exist is skipped; one that is invalid or unreadable rejects `invalid_input`.

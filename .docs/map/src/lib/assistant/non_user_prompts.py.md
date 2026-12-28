@@ -8,7 +8,7 @@ Provides:
 - The OCR prompt, used by the OCR route and the chat's `latex-ocr` skill
 
 Facts:
-- The file switches all ruff checks off
+- The file switches off ruff's line-length check (`E501`)
 
 ## Directory
 
@@ -23,11 +23,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`SYS_OCR_TEXT_EXTRACTION`](#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×2 | ×2 |  | `src/lib/assistant/non_user_prompts.py:8-28` |
+| [`SYS_OCR_TEXT_EXTRACTION`](#interface-SYS_OCR_TEXT_EXTRACTION) | constant | ×2 | ×2 |  | `src/lib/assistant/non_user_prompts.py:4-24` |
 
 <a id="interface-SYS_OCR_TEXT_EXTRACTION"></a>
 
-**`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/assistant/non_user_prompts.py:8-28` · constant · ×2 files · ×2 uses
+**`SYS_OCR_TEXT_EXTRACTION`** · `src/lib/assistant/non_user_prompts.py:4-24` · constant · ×2 files · ×2 uses
 
 ```python
 SYS_OCR_TEXT_EXTRACTION

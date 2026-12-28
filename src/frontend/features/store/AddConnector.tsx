@@ -1,5 +1,4 @@
 // The Connectors tab's control beside the search field: installs an MCP server by its address.
-// - What was typed and a running install outlive the closed popover, so a press outside it loses nothing
 "use client"
 
 import { useState, type FormEvent } from "react"
@@ -14,6 +13,7 @@ const INPUT_CLASS = "w-full rounded-lg border border-divider bg-surface/60 px-2.
 
 export function AddConnector({ onChanged }: { onChanged: () => void }) {
   const popover = usePillPopover()
+  // Held here, not in the popover: a press outside closes it and must lose neither input nor a running install
   const [address, setAddress] = useState("")
   const [name, setName] = useState("")
   const [isAdding, setIsAdding] = useState(false)

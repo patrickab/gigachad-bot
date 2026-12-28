@@ -1,5 +1,4 @@
-// The phone's sessions page against a fake backend at a phone viewport: agent sessions and chats merged newest first,
-// running threads marked, server search and the project picker filtering both, and every row leading to its route.
+// The phone's sessions page against a fake backend at a phone viewport.
 import { fireEvent, render, screen, waitFor, within } from "@testing-library/react"
 import { afterEach, beforeAll, beforeEach, describe, expect, it, vi } from "vitest"
 import type { ThreadSummary } from "@/lib/domain/threads"
@@ -17,7 +16,7 @@ vi.mock("next/navigation", () => ({
 const PHONE_WIDTH_PX = 390
 const PHONE_HEIGHT_PX = 844
 
-/** A socket that never opens: the lists are read over HTTP only. */
+// Never opens: the lists are read over HTTP only
 class SilentSocket {
   static OPEN = 1
   readyState = 0
@@ -41,8 +40,9 @@ function chat(historyFile: string, updatedAt: string, projectSlug: string | null
 
 const backend = {
   threads: [] as ThreadSummary[],
-  repositories: ["/git/pde_frog", "/git/other"].map((path) => ({ path, name: path.slice(5) })),
+  repositories: ["pde_frog", "other"].map((name) => ({ name, path: `/git/${name}`, worktrees_path: `/git/worktrees/${name}` })),
   chats: [] as ChatListing[],
+  projects: [] as { slug: string; name: string; archived: boolean; folder: string | null }[],
   threadSearch: new Map<string, string[]>(),
   chatSearch: new Map<string, ChatListing[]>(),
   unmerged: [] as string[],
@@ -64,6 +64,7 @@ async function fakeFetch(input: RequestInfo | URL, init?: RequestInit): Promise<
   if (url.pathname.endsWith("/chat-histories/search")) {
     return json({ hits: (backend.chatSearch.get(query) ?? []).map((listing) => ({ ...listing, matches: [] })) })
   }
+  if (url.pathname.endsWith("/api/projects")) return json({ projects: backend.projects })
   if (url.pathname.endsWith("/pi/repos")) return json(backend.repositories)
   if (url.pathname.endsWith("/threads/unmerged")) return json(backend.unmerged)
   if (url.pathname.endsWith("/archive")) {
@@ -88,6 +89,7 @@ beforeEach(() => {
     thread("busy", "2026-01-04T00:00:00Z", { status: "running" }),
   ]
   backend.chats = [chat("notes/c1.json", "2026-01-03T00:00:00Z"), chat("c2.json", "2025-12-31T00:00:00Z", "physics")]
+  backend.projects = []
 })
 
 afterEach(() => {
@@ -98,7 +100,6 @@ afterEach(() => {
   router.push.mockReset()
 })
 
-/** The row titles in list order, once `count` rows are shown. */
 async function rowTitles(count: number): Promise<string[]> {
   const list = await screen.findByRole("list")
   await waitFor(() => expect(within(list).getAllByRole("listitem")).toHaveLength(count))
@@ -208,6 +209,7 @@ describe("mobile sessions list", () => {
       thread("loose", "2026-01-02T00:00:00Z", { cwd: "/elsewhere/notes" }),
     ]
     backend.chats = [chat("p/c1.json", "2026-01-01T00:00:00Z", "pde-frog"), chat("c2.json", "2025-12-31T00:00:00Z")]
+    backend.projects = [{ slug: "pde-frog", name: "PDE Frog", archived: false, folder: "/git/pde_frog" }]
     backend.threadSearch.set("needle", ["slot", "other"])
     const pick = (from: string, to: string) => {
       fireEvent.click(screen.getByRole("button", { name: `Project: ${from}` }))
@@ -235,6 +237,23 @@ describe("mobile sessions list", () => {
     expect(await rowTitles(3)).toContain("Thread slot")
     pick("pde_frog", "All projects")
     expect(await rowTitles(6)).toHaveLength(6)
+  })
+
+  it("groups a project's chats with the agent sessions of its folder, whatever the folder is called", async () => {
+    backend.threads = [thread("main", "2026-01-05T00:00:00Z", { cwd: "/git/pde_frog" })]
+    backend.chats = [chat("t/c1.json", "2026-01-01T00:00:00Z", "thesis")]
+    backend.projects = [{ slug: "thesis", name: "Thesis", archived: false, folder: "/git/pde_frog" }]
+    render(<SessionsScreen />)
+    await rowTitles(2)
+
+    fireEvent.click(screen.getByRole("button", { name: "Project: All projects" }))
+    const sheet = within(screen.getByRole("dialog", { name: "Project" }))
+    await waitFor(() => expect(sheet.queryByRole("button", { name: /^thesis/ })).not.toBeInTheDocument())
+    fireEvent.click(sheet.getByRole("button", { name: /^pde_frog/ }))
+    expect(await rowTitles(2)).toEqual(["Thread main", "Chat t/c1.json"])
+    // The pick outlives the screen
+    fireEvent.click(screen.getByRole("button", { name: "Project: pde_frog" }))
+    fireEvent.click(within(screen.getByRole("dialog", { name: "Project" })).getByRole("button", { name: /^All projects/ }))
   })
 
   it("keeps the picked project while the lists load and shows every project once its last session is gone", async () => {

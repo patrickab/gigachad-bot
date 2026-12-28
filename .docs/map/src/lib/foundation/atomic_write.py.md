@@ -29,6 +29,7 @@ Facts:
 
 - [`perf/factory_export.py`](../../../perf/factory_export.py.md)
 - [`src/lib/content/architecture_workspace.py`](../content/architecture_workspace.py.md)
+- [`src/lib/host_files/disk_files.py`](../host_files/disk_files.py.md)
 - [`src/lib/host_files/file_roots.py`](../host_files/file_roots.py.md)
 - [`src/lib/host_programs/jupyter.py`](../host_programs/jupyter.py.md)
 - [`src/lib/machine_sync/login_sync.py`](../machine_sync/login_sync.py.md)
@@ -41,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`write_atomically`](#interface-write_atomically) | function | ×9 | ×9 | Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename. | `src/lib/foundation/atomic_write.py:22-44` |
+| [`write_atomically`](#interface-write_atomically) | function | ×10 | ×10 | Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that. | `src/lib/foundation/atomic_write.py:16-38` |
 
 <a id="interface-write_atomically"></a>
 
-**`write_atomically`** · `src/lib/foundation/atomic_write.py:22-44` · function · ×9 files · ×9 uses
+**`write_atomically`** · `src/lib/foundation/atomic_write.py:16-38` · function · ×10 files · ×10 uses
 
 ```python
 def write_atomically(
@@ -53,6 +54,6 @@ def write_atomically(
 ) -> bool
 ```
 
-Replace *path* with *content*, False instead when *unless* holds after the write, right before the rename.
+Replace *path*, whose directory must exist, with *content*; False when *unless* holds right before that.
 
-*path*'s directory must exist. *mode* sets the file's permission bits exactly, regardless of the umask.
+*mode* sets the permission bits exactly, regardless of the umask. Without it they are those of a plain `open`.

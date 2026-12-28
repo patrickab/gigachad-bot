@@ -1,8 +1,3 @@
-"""What the backend records about requests and socket messages, read from the recorder's files.
-
-The routes are the test's own, behind the middlewares of the backend; the last test uses the real app for their order.
-"""
-
 import asyncio
 from collections.abc import AsyncIterator, Callable, Iterator
 import gzip
@@ -62,8 +57,8 @@ async def get_answer(item_id: str) -> str:
 async def get_events(item_id: str, request: Request) -> Response:
     async def events() -> AsyncIterator[bytes]:
         yield b"data: first\n\n"
-        # Resumed only after the first event was sent.
-        request.app.state.records_at_first_byte = request.app.state.read_records()
+        # Resumed only after the first event was sent
+        request.app.state.records_at_first_byte.extend(request.app.state.read_records())
         yield b"data: second\n\n"
 
     return StreamingResponse(events(), media_type="text/event-stream")
@@ -83,7 +78,7 @@ async def get_answer_stream(item_id: str) -> Response:
 async def item_socket(websocket: WebSocket, item_id: str) -> None:
     await websocket.accept()
     await websocket.send_json({"type": "changed", "path": "/home/alice"})
-    await websocket.send_json({"type": "changed", "path": "ü"})
+    await websocket.send_json({"path": "ü", "type": "changed"})
     await websocket.send_json({"type": "a sentence alice wrote"})
     await websocket.send_json({"content": {"type": "secret"}})
     await websocket.send_text('my note: {"type":"secret"}')
@@ -91,9 +86,17 @@ async def item_socket(websocket: WebSocket, item_id: str) -> None:
     await websocket.close()
 
 
+@items.websocket("/{item_id}/ws-type-last")
+async def type_last_socket(websocket: WebSocket, item_id: str) -> None:
+    await websocket.accept()
+    await websocket.send_json({"data": "a", "type": "small"})
+    await websocket.send_json({"data": "a" * request_records.MAX_PARSED_MESSAGE_CHARACTERS, "type": "large"})
+    await websocket.close()
+
+
 @pytest.fixture
 def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[ReadRecords]:
-    """Record into a folder of the test; the function stops the recorder, which writes everything, and reads the lines."""
+    """Record into a folder of the test, and stop to read what was recorded."""
     monkeypatch.setenv("GIGACHAD_PERF_DIR", str(tmp_path))
     perf.start_recording("backend", "preview")
 
@@ -106,12 +109,19 @@ def read_records(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Re
 
 
 @pytest.fixture
-def client(read_records: ReadRecords) -> TestClient:
+def records_at_first_byte() -> list[perf.PerfRecord]:
+    """What was recorded when an event stream had sent its first event."""
+    return []
+
+
+@pytest.fixture
+def client(read_records: ReadRecords, records_at_first_byte: list[perf.PerfRecord]) -> TestClient:
     app = FastAPI()
     app.include_router(items, prefix="/api/items")
     app.add_middleware(TransferMiddleware)
     app.add_middleware(RequestRecordsMiddleware)
     app.state.read_records = read_records
+    app.state.records_at_first_byte = records_at_first_byte
     return TestClient(app, raise_server_exceptions=False)
 
 
@@ -229,10 +239,12 @@ def test_model_time_is_not_in_ms(client: TestClient, read_records: ReadRecords, 
     assert 0 <= request_record(read_records()).get("ms", -1) < MODEL_SECONDS * 1000
 
 
-def test_an_event_stream_is_recorded_at_its_first_byte(client: TestClient, read_records: ReadRecords) -> None:
+def test_an_event_stream_is_recorded_at_its_first_byte(
+    client: TestClient, read_records: ReadRecords, records_at_first_byte: list[perf.PerfRecord]
+) -> None:
     assert "second" in client.get("/api/items/alice/events").text
 
-    entry = request_record(client.app.state.records_at_first_byte)  # ty: ignore[unresolved-attribute]
+    entry = request_record(records_at_first_byte)
     assert (entry["name"], entry.get("detail")) == ("GET /api/items/{item_id}/events", {"status": 200, "stream": True})
     assert "bytes" not in entry
     assert len(read_records()) == 1
@@ -262,6 +274,17 @@ def test_socket_messages_are_summed_per_type(client: TestClient, read_records: R
     route = "/api/items/{item_id}/ws"
     assert counts == {f"{route} changed": 2, f"{route} other": 3, f"{route} binary": 1}
     assert (sizes[f"{route} changed"], sizes[f"{route} binary"]) == (received_bytes, 5)
+
+
+def test_a_type_that_does_not_lead_is_read_only_from_a_small_message(
+    client: TestClient, read_records: ReadRecords
+) -> None:
+    with client.websocket_connect("/api/items/alice/ws-type-last") as socket:
+        for _ in range(2):
+            socket.receive_text()
+
+    route = "/api/items/{item_id}/ws-type-last"
+    assert {entry["name"] for entry in read_records()} == {f"{route} small", f"{route} other"}
 
 
 def test_a_block_shorter_than_a_stall_shows_in_the_loop_sample(

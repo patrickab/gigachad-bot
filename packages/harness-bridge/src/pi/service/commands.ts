@@ -1,19 +1,5 @@
-// Operation group of commands: the session's harness commands (Pi's extension commands, prompt templates and
-// skills) and running one (capability `commands`).
-// - The list is Pi's `get_commands` of the session's Pi process, without the engine's own commands
-//   (`ENGINE_COMMANDS` of `piExtension.ts`), so none of them is ever listed or runnable
-// - Both operations start the session's Pi process when none runs through `Sessions.writeThroughPi`, as a turn does
-//   (a starting Pi may append to the file: a thinking level the file lacks), so both are refused `conflict` /
-//   `open_elsewhere` while a Pi outside the service holds the session; while one runs they ask it directly, so
-//   listing never waits for a running turn
-// - A name the list does not hold rejects `not_found`; this costs one listing per `runCommand`
-// - A prompt template or skill expands into a user message: it runs as a turn of its own (`Sessions.send`, behind a
-//   turn marker), answers that turn and rejects `conflict` / `running` while a turn runs
-// - An extension command runs at once, also while a turn runs, and answers `null`. A run its handler starts
-//   (`sendMessage` with `triggerTurn`) is a turn of its own, which `Sessions.takeOwnTurn` tracks
-// - Outside a running turn an extension command runs through `Sessions.writeThroughPi`, since its handler may write
-//   the session file; inside one the running turn holds the lock for that same Pi process
-// Listed in `OPERATION_GROUPS` of `sessionMethods.ts`; `engine.ts` calls `COMMAND_METHODS`; builds on `sessions.ts`.
+// Lists the commands a session offers (Pi's extension commands, prompt templates and skills) and runs one. A prompt
+// template or skill runs as a turn and answers its id; an extension command runs at once and answers `null`.
 import { EngineError, type HarnessCommand, type SessionId, type TurnId } from "harness-bridge";
 
 import { ENGINE_COMMANDS } from "../piExtension";
@@ -22,7 +8,6 @@ import type { LiveSession } from "./liveSession";
 import type { OperationGroup } from "./sessionMethods";
 import type { Sessions } from "./sessions";
 
-/** Pi's `get_commands` answer, as far as this module reads it. */
 type PiCommands = { commands: { name: string; description?: string; source: HarnessCommand["source"] }[] };
 
 const commands: OperationGroup = {
@@ -60,5 +45,6 @@ async function runExtensionCommand(sessions: Sessions, id: SessionId, text: stri
     await prompt(live);
     return;
   }
+  // The command's handler may write the session file: outside a turn it needs the writer lock
   await sessions.writeThroughPi(id, prompt);
 }

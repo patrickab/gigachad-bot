@@ -1,9 +1,5 @@
-// The MCP servers of a Claude bundle (`.mcp.json`, `mcpServers` of plugin.json) as connectors (contract `connectors`).
-// - A placeholder `${VAR}` stands for a secret the owner has: one alone in a header or environment entry becomes the
-//   connector's sign-in, any other keeps the server from becoming a connector, since a definition holds no secret
-// - Claude's own variables (`${CLAUDE_...}`) are no secrets and have no value here; the bundle's folder is filled in before
-// - A server without a connector and every setting without effect is an `unapplied` entry
-// Works with `../connectors/connector.ts` (`parseConnector` has the last word) and `claudeBundle.ts`, its caller.
+// Reads the MCP servers of a Claude bundle as connectors. A `${VAR}` secret in a header or environment entry becomes the
+// connector's sign-in; a server that cannot be one and every setting without effect is an `unapplied` entry.
 import { parseConnector, type Connector, type ConnectorSignIn } from "../connectors/connector";
 import { EngineError } from "../contract";
 import { isPlainObject } from "../values";
@@ -14,20 +10,19 @@ export const BUNDLE_FOLDER_VARIABLE = "${CLAUDE_PLUGIN_ROOT}";
 const BUNDLE_FOLDER = /\$(?:\{CLAUDE_PLUGIN_ROOT\}|CLAUDE_PLUGIN_ROOT\b)/g;
 const PLACEHOLDER_WITH_DEFAULT = /\$\{[^}:]+:-([^}]*)\}/g;
 const PLACEHOLDER = /\$\{[^}]*\}/;
-/** `<prefix>${VAR}` with nothing behind it and no variable of Claude's own. */
+/** `<prefix>${VAR}` and nothing after; Claude's own `${CLAUDE_...}` variables are no secrets. */
 const KEY_PLACEHOLDER = /^([^$]*)\$\{(?!CLAUDE_)[^}]+\}$/;
 const HTTP_TYPES: unknown[] = ["http", "streamable-http"];
 const LOOPBACK_HOST = /^(localhost|127(\.\d+){3}|\[::1\])$/;
 
 type ServerFields = Record<string, unknown>;
-/** `settings`: those without effect here, by their path in the server. */
+/** `settings`: paths of those without effect here. */
 type ReadServer = Pick<Connector, "connection" | "signIn"> & { settings: string[] };
 type Key = { name: string; prefix: string };
 
-/** `folder`: absolute. `description`: may be empty. */
 type Bundle = { folder: string; description: string };
 
-/** Why a server becomes no connector; `message` is fit to show. */
+/** Its message is shown to the owner. */
 class RefusedServer extends Error {}
 
 export function withBundleFolder(text: string, folder: string): string {
@@ -44,7 +39,7 @@ export function claudeConnectors(value: unknown, bundle: Bundle, unapplied: Unap
   return Object.entries(servers).flatMap(([name, server]) => {
     const field = `mcpServers.${name}`;
     try {
-      const { settings, ...read } = readServer(filledIn(server, bundle.folder));
+      const { settings, ...read } = readServer(fillPlaceholders(server, bundle.folder));
       const connector = parseConnector({ name, label: name, description: bundle.description, ...read });
       const ignoredSettings = settings.map((setting) => ({
         field: `${field}.${setting}`,
@@ -114,7 +109,7 @@ function browserSignIn(oauth: unknown): { signIn: ConnectorSignIn; ignored: stri
   return { signIn, ignored: Object.keys(others) };
 }
 
-/** The one entry whose value is a secret, taken out of the others. `rest`: undefined when nothing is left. */
+/** Splits off the one secret entry. `rest`: the others, undefined when none. */
 function takeKey(entries: unknown, entryKind: string): { rest: unknown; key: Key | null } {
   if (!isPlainObject(entries)) return { rest: entries, key: null };
   const rest: Record<string, unknown> = {};
@@ -142,15 +137,14 @@ function refusePlaceholder(value: unknown, place: string): void {
   if (hasPlaceholder) throw new RefusedServer(`a secret or a value that cannot be filled in here stands in ${place}`);
 }
 
-/** `value` with the bundle's folder and the default of `${VAR:-default}` filled in, in every string. */
-function filledIn(value: unknown, folder: string): unknown {
+function fillPlaceholders(value: unknown, folder: string): unknown {
   if (typeof value === "string") {
     const withDefaults = value.replace(PLACEHOLDER_WITH_DEFAULT, (_match, fallback: string) => fallback);
     return withBundleFolder(withDefaults, folder);
   }
-  if (Array.isArray(value)) return value.map((item) => filledIn(item, folder));
+  if (Array.isArray(value)) return value.map((item) => fillPlaceholders(item, folder));
   if (!isPlainObject(value)) return value;
-  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, filledIn(item, folder)]));
+  return Object.fromEntries(Object.entries(value).map(([key, item]) => [key, fillPlaceholders(item, folder)]));
 }
 
 function isLoopback(url: unknown): boolean {

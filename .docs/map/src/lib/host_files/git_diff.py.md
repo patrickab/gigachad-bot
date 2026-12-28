@@ -45,15 +45,18 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ChangeStatus`](#interface-ChangeStatus) | constant | ×0 | ×0 |  | `src/lib/host_files/git_diff.py:16` |
-| [`ChangedFile`](#interface-ChangedFile) | class | ×0 | ×0 | *path* is relative to the inspected directory, *original_path* is set for renames. | `src/lib/host_files/git_diff.py:21-26` |
+| [`ChangedFile`](#interface-ChangedFile) | class | ×0 | ×0 | A changed file, its path relative to the inspected directory. *original_path* is set for renames. | `src/lib/host_files/git_diff.py:21-26` |
+| [`FileContents`](#interface-FileContents) | class | ×0 | ×0 |  | `src/lib/host_files/git_diff.py:39-41` |
+| [`FilePatch`](#interface-FilePatch) | class | ×0 | ×0 |  | `src/lib/host_files/git_diff.py:29-31` |
+| [`LineCounts`](#interface-LineCounts) | class | ×0 | ×0 |  | `src/lib/host_files/git_diff.py:34-36` |
 | [`MAX_DIFF_BYTES`](#interface-MAX_DIFF_BYTES) | constant | ×0 | ×0 |  | `src/lib/host_files/git_diff.py:14` |
-| [`UnsupportedDiffContent`](#interface-UnsupportedDiffContent) | class | ×0 | ×0 | The file cannot be edited in a native diff (outside the mount, deleted, binary, oversized, not UTF-8). | `src/lib/host_files/git_diff.py:216-217` |
-| [`changed_files`](#interface-changed_files) | function | ×0 | ×0 | Changed files at or below *directory*, None when it is not inside a git repository. | `src/lib/host_files/git_diff.py:66-86` |
-| [`file_contents`](#interface-file_contents) | function | ×0 | ×0 | ``(HEAD content, working content)`` of one regular file below *directory*. | `src/lib/host_files/git_diff.py:278-301` |
-| [`file_patch`](#interface-file_patch) | function | ×0 | ×0 | Unified patch of one changed file against HEAD, None when it is unchanged, binary or too large. | `src/lib/host_files/git_diff.py:129-150` |
-| [`file_stamp`](#interface-file_stamp) | function | ×0 | ×0 | Fingerprint of a file's patch against the commit *head*, lets clients spot content edits and a moved HEAD. | `src/lib/host_files/git_diff.py:161-167` |
-| [`head_commit`](#interface-head_commit) | function | ×0 | ×0 | Commit id of HEAD, empty when the repository has no commit yet. | `src/lib/host_files/git_diff.py:153-158` |
-| [`line_counts`](#interface-line_counts) | function | ×0 | ×0 | ``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files. | `src/lib/host_files/git_diff.py:197-213` |
+| [`UnsupportedDiffContent`](#interface-UnsupportedDiffContent) | class | ×0 | ×0 | The file cannot be compared as text: outside the folder, deleted, binary, too large or not UTF-8. | `src/lib/host_files/git_diff.py:237-238` |
+| [`changed_files`](#interface-changed_files) | function | ×0 | ×0 | Changed files at or below *directory*, None when it is not inside a git repository. | `src/lib/host_files/git_diff.py:89-109` |
+| [`file_contents`](#interface-file_contents) | function | ×0 | ×0 | The text of one file below *directory* at HEAD and now. UnsupportedDiffContent when there is no text to show. | `src/lib/host_files/git_diff.py:298-319` |
+| [`file_patch`](#interface-file_patch) | function | ×0 | ×0 | Unified patch of one changed file against HEAD, None when it is unchanged, binary or too large. | `src/lib/host_files/git_diff.py:152-173` |
+| [`file_stamp`](#interface-file_stamp) | function | ×0 | ×0 | A fingerprint that changes when the file is written or *head*, the commit it is compared with, is another. | `src/lib/host_files/git_diff.py:184-190` |
+| [`head_commit`](#interface-head_commit) | function | ×0 | ×0 | Commit id of HEAD, empty when the repository has no commit yet. | `src/lib/host_files/git_diff.py:176-181` |
+| [`line_counts`](#interface-line_counts) | function | ×0 | ×0 | The counts against HEAD by path, without files that have no text diff. *head* is the directory's `head_commit`. | `src/lib/host_files/git_diff.py:221-234` |
 
 <a id="interface-ChangeStatus"></a>
 
@@ -71,7 +74,31 @@ ChangeStatus
 class ChangedFile
 ```
 
-*path* is relative to the inspected directory, *original_path* is set for renames.
+A changed file, its path relative to the inspected directory. *original_path* is set for renames.
+
+<a id="interface-FileContents"></a>
+
+**`FileContents`** · `src/lib/host_files/git_diff.py:39-41` · class · ×0 files · ×0 uses
+
+```python
+class FileContents(NamedTuple)
+```
+
+<a id="interface-FilePatch"></a>
+
+**`FilePatch`** · `src/lib/host_files/git_diff.py:29-31` · class · ×0 files · ×0 uses
+
+```python
+class FilePatch(NamedTuple)
+```
+
+<a id="interface-LineCounts"></a>
+
+**`LineCounts`** · `src/lib/host_files/git_diff.py:34-36` · class · ×0 files · ×0 uses
+
+```python
+class LineCounts(NamedTuple)
+```
 
 <a id="interface-MAX_DIFF_BYTES"></a>
 
@@ -83,17 +110,17 @@ MAX_DIFF_BYTES
 
 <a id="interface-UnsupportedDiffContent"></a>
 
-**`UnsupportedDiffContent`** · `src/lib/host_files/git_diff.py:216-217` · class · ×0 files · ×0 uses
+**`UnsupportedDiffContent`** · `src/lib/host_files/git_diff.py:237-238` · class · ×0 files · ×0 uses
 
 ```python
 class UnsupportedDiffContent(ValueError)
 ```
 
-The file cannot be edited in a native diff (outside the mount, deleted, binary, oversized, not UTF-8).
+The file cannot be compared as text: outside the folder, deleted, binary, too large or not UTF-8.
 
 <a id="interface-changed_files"></a>
 
-**`changed_files`** · `src/lib/host_files/git_diff.py:66-86` · function · ×0 files · ×0 uses
+**`changed_files`** · `src/lib/host_files/git_diff.py:89-109` · function · ×0 files · ×0 uses
 
 ```python
 def changed_files(directory: Path, only: str | None = None, repository: Path | None = None) -> list[ChangedFile] | None
@@ -101,46 +128,44 @@ def changed_files(directory: Path, only: str | None = None, repository: Path | N
 
 Changed files at or below *directory*, None when it is not inside a git repository.
 
-- *only* limits the scan to one file below *directory*, but then git cannot pair a staged rename
-- *repository* is the already known top level of *directory*'s repository, saving the git call that finds it
+- *only* limits the answer to one file below *directory*, but shows a staged rename as an added file
+- *repository* is the top of *directory*'s repository, looked up when not given
 
 <a id="interface-file_contents"></a>
 
-**`file_contents`** · `src/lib/host_files/git_diff.py:278-301` · function · ×0 files · ×0 uses
+**`file_contents`** · `src/lib/host_files/git_diff.py:298-319` · function · ×0 files · ×0 uses
 
 ```python
-def file_contents(directory: Path, relative_path: str) -> tuple[str, str]
+def file_contents(directory: Path, relative_path: str) -> FileContents
 ```
 
-``(HEAD content, working content)`` of one regular file below *directory*.
+The text of one file below *directory* at HEAD and now. UnsupportedDiffContent when there is no text to show.
 
-The baseline is empty for untracked files and unborn HEAD, and follows renames to the original path.
-Raises UnsupportedDiffContent for paths escaping *directory* (including through symlinks), deleted,
-binary, non-UTF-8 or oversized files.
+The HEAD text is empty when the file is new there, and that of the original path for a staged rename.
 
 <a id="interface-file_patch"></a>
 
-**`file_patch`** · `src/lib/host_files/git_diff.py:129-150` · function · ×0 files · ×0 uses
+**`file_patch`** · `src/lib/host_files/git_diff.py:152-173` · function · ×0 files · ×0 uses
 
 ```python
-def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] | None
+def file_patch(directory: Path, relative_path: str) -> FilePatch | None
 ```
 
 Unified patch of one changed file against HEAD, None when it is unchanged, binary or too large.
 
 <a id="interface-file_stamp"></a>
 
-**`file_stamp`** · `src/lib/host_files/git_diff.py:161-167` · function · ×0 files · ×0 uses
+**`file_stamp`** · `src/lib/host_files/git_diff.py:184-190` · function · ×0 files · ×0 uses
 
 ```python
 def file_stamp(directory: Path, relative_path: str, head: str) -> str
 ```
 
-Fingerprint of a file's patch against the commit *head*, lets clients spot content edits and a moved HEAD.
+A fingerprint that changes when the file is written or *head*, the commit it is compared with, is another.
 
 <a id="interface-head_commit"></a>
 
-**`head_commit`** · `src/lib/host_files/git_diff.py:153-158` · function · ×0 files · ×0 uses
+**`head_commit`** · `src/lib/host_files/git_diff.py:176-181` · function · ×0 files · ×0 uses
 
 ```python
 def head_commit(directory: Path) -> str
@@ -150,12 +175,10 @@ Commit id of HEAD, empty when the repository has no commit yet.
 
 <a id="interface-line_counts"></a>
 
-**`line_counts`** · `src/lib/host_files/git_diff.py:197-213` · function · ×0 files · ×0 uses
+**`line_counts`** · `src/lib/host_files/git_diff.py:221-234` · function · ×0 files · ×0 uses
 
 ```python
-def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, tuple[int, int]]
+def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, LineCounts]
 ```
 
-``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files.
-
-*head* is the directory's `head_commit`, empty before the first commit.
+The counts against HEAD by path, without files that have no text diff. *head* is the directory's `head_commit`.

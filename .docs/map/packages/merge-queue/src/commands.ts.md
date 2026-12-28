@@ -30,7 +30,7 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`Commands`](#interface-Commands) | interface | ×3 | ×5 |  | `packages/merge-queue/src/commands.ts:14-21` |
-| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×3 | Command running as provided by the caller, who decides how commands are spawned and cancelled. | `packages/merge-queue/src/commands.ts:2-10` |
+| [`CommandResult`](#interface-CommandResult) | interface | ×2 | ×4 | Command running as provided by the caller, who decides how commands are spawned and cancelled. | `packages/merge-queue/src/commands.ts:2-10` |
 | [`Exec`](#interface-Exec) | type | ×2 | ×1 |  | `packages/merge-queue/src/commands.ts:12` |
 | [`gitCommonDir`](#interface-gitCommonDir) | function | ×2 | ×4 |  | `packages/merge-queue/src/commands.ts:36-38` |
 | [`isSuccess`](#interface-isSuccess) | function | ×2 | ×3 |  | `packages/merge-queue/src/commands.ts:23-25` |
@@ -47,7 +47,7 @@ export interface Commands
 
 <a id="interface-CommandResult"></a>
 
-**`CommandResult`** · `packages/merge-queue/src/commands.ts:2-10` · interface · ×2 files · ×3 uses
+**`CommandResult`** · `packages/merge-queue/src/commands.ts:2-10` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface CommandResult

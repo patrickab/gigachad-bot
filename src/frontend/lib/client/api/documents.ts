@@ -1,5 +1,4 @@
-// Project document routes under /api/documents, typed by the backend's schema through `apiClient`.
-// - A document's `children` arrive untyped on the wire: `asDocument` narrows them to the file tree they hold
+// Calls to the document routes: list, add, write, rename, move and delete the documents of projects and loose notes.
 import { apiClient, dataOf, fileForm } from "../http/request"
 import type { components } from "../generated/openapi"
 import type { ProjectDocument } from "@/lib/domain/projects"
@@ -7,9 +6,10 @@ import type { ProjectDocument } from "@/lib/domain/projects"
 type Schemas = components["schemas"]
 type DocumentList = Schemas["FileListResponse"]
 
-/** The schema's multipart body: it types the file part as a string, the form carries the bytes; openapi-fetch sends FormData as is. */
+/** What the schema says of an upload's form: it types the file part as a string. */
 type FileUpload = { file: string }
 
+/** The schema leaves the file tree in `children` untyped. */
 const asDocument = (document: Schemas["FileMeta"]) => document as ProjectDocument
 const documentsOf = (data: DocumentList) => data.documents.map(asDocument)
 
@@ -55,8 +55,8 @@ export async function moveDocumentToFolder(path: string, folder: string): Promis
 export type RenamedDocument = ProjectDocument & { changed: string[] }
 
 export async function renameDocument(slug: string, path: string, name: string): Promise<RenamedDocument> {
-  // `changed` has a default on the backend, so every answer carries it
-  return dataOf(apiClient.POST("/api/documents/rename", { body: { slug, path, name } })) as Promise<RenamedDocument>
+  const { changed, ...document } = await dataOf(apiClient.POST("/api/documents/rename", { body: { slug, path, name } }))
+  return { ...asDocument(document), changed }
 }
 
 /** Store the new document `name`, rejected with 409 when the name is taken. */

@@ -30,16 +30,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`topicTitle`](#interface-topicTitle) | function | ×2 | ×4 | A topic's path as a title, below `parent` without it: "coding_preferences/web_ui" is "Coding preferences / Web ui". | `src/frontend/features/memory/memoryUtils.ts:36-42` |
-| [`matchingTopics`](#interface-matchingTopics) | function | ×1 | ×1 | The tree with only the topics whose path or descriptor holds `query`, and those above them. | `src/frontend/features/memory/memoryUtils.ts:25-33` |
-| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 | Facts newest change first; ties keep their order. | `src/frontend/features/memory/memoryUtils.ts:61-63` |
-| [`topicSections`](#interface-topicSections) | function | ×1 | ×1 | The tree as sections: the single topics first, then every topic that has subtopics, with itself and all of them. | `src/frontend/features/memory/memoryUtils.ts:16-22` |
-| [`withTopic`](#interface-withTopic) | function | ×1 | ×1 | The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. | `src/frontend/features/memory/memoryUtils.ts:45-58` |
-| [`TopicSection`](#interface-TopicSection) | interface | ×0 | ×0 | Topics listed together: under the top-level topic `name`, or "" for those without subtopics. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
+| [`topicTitle`](#interface-topicTitle) | function | ×2 | ×4 | A topic's path as a title, below `parent` without it: "coding_preferences/web_ui" is "Coding preferences / Web ui". | `src/frontend/features/memory/memoryUtils.ts:35-41` |
+| [`matchingTopics`](#interface-matchingTopics) | function | ×1 | ×1 | Keeps the topics whose path or descriptor holds `query`, and those above them. | `src/frontend/features/memory/memoryUtils.ts:24-32` |
+| [`newestFirst`](#interface-newestFirst) | function | ×1 | ×2 |  | `src/frontend/features/memory/memoryUtils.ts:59-61` |
+| [`topicSections`](#interface-topicSections) | function | ×1 | ×1 | The single topics first, then a section per topic with subtopics, holding itself and all below it. | `src/frontend/features/memory/memoryUtils.ts:15-21` |
+| [`withTopic`](#interface-withTopic) | function | ×1 | ×1 | The tree with a new empty topic at `path`, under its parent when the tree holds it, else at the top level. | `src/frontend/features/memory/memoryUtils.ts:44-57` |
+| [`TopicSection`](#interface-TopicSection) | interface | ×0 | ×0 | `name` is the top-level topic, "" for the topics without subtopics. | `src/frontend/features/memory/memoryUtils.ts:5-8` |
 
 <a id="interface-topicTitle"></a>
 
-**`topicTitle`** · `src/frontend/features/memory/memoryUtils.ts:36-42` · function · ×2 files · ×4 uses
+**`topicTitle`** · `src/frontend/features/memory/memoryUtils.ts:35-41` · function · ×2 files · ×4 uses
 
 ```ts
 export function topicTitle(path: string, parent = ""): string
@@ -49,37 +49,35 @@ A topic's path as a title, below `parent` without it: "coding_preferences/web_ui
 
 <a id="interface-matchingTopics"></a>
 
-**`matchingTopics`** · `src/frontend/features/memory/memoryUtils.ts:25-33` · function · ×1 files · ×1 uses
+**`matchingTopics`** · `src/frontend/features/memory/memoryUtils.ts:24-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function matchingTopics(nodes: readonly TopicNode[], query: string): TopicNode[]
 ```
 
-The tree with only the topics whose path or descriptor holds `query`, and those above them.
+Keeps the topics whose path or descriptor holds `query`, and those above them.
 
 <a id="interface-newestFirst"></a>
 
-**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:61-63` · function · ×1 files · ×2 uses
+**`newestFirst`** · `src/frontend/features/memory/memoryUtils.ts:59-61` · function · ×1 files · ×2 uses
 
 ```ts
-export function newestFirst(facts: readonly TopicFact[]): TopicFact[]
+export function newestFirst<Fact extends Pick<TopicFact, "at">>(facts: readonly Fact[]): Fact[]
 ```
-
-Facts newest change first; ties keep their order.
 
 <a id="interface-topicSections"></a>
 
-**`topicSections`** · `src/frontend/features/memory/memoryUtils.ts:16-22` · function · ×1 files · ×1 uses
+**`topicSections`** · `src/frontend/features/memory/memoryUtils.ts:15-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function topicSections(nodes: readonly TopicNode[]): TopicSection[]
 ```
 
-The tree as sections: the single topics first, then every topic that has subtopics, with itself and all of them.
+The single topics first, then a section per topic with subtopics, holding itself and all below it.
 
 <a id="interface-withTopic"></a>
 
-**`withTopic`** · `src/frontend/features/memory/memoryUtils.ts:45-58` · function · ×1 files · ×1 uses
+**`withTopic`** · `src/frontend/features/memory/memoryUtils.ts:44-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function withTopic(nodes: readonly TopicNode[], path: string, descriptor: string): TopicNode[]
@@ -95,4 +93,4 @@ The tree with a new empty topic at `path`, under its parent when the tree holds 
 export interface TopicSection
 ```
 
-Topics listed together: under the top-level topic `name`, or "" for those without subtopics.
+`name` is the top-level topic, "" for the topics without subtopics.

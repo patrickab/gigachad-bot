@@ -1,7 +1,6 @@
-"""genai-host's `/usage` becomes one row per configured login with its worst limit per window, the last good one per
-provider outliving failures."""
-
 from datetime import UTC, datetime
+import json
+from pathlib import Path
 import ssl
 
 import httpx
@@ -88,7 +87,7 @@ def test_an_unreadable_answer_is_unavailable_not_empty():
 
 @pytest.fixture
 def genai_host_usage(monkeypatch, tmp_path):
-    """genai-host answering `/usage` from a queue of responses, with the clocks pinned."""
+    """The queue of genai-host's answers to `/usage`, and the requests it got. The wall clock stands still."""
     (tmp_path / "genai-host.token").write_text("host-token\n", encoding="utf-8")
     monkeypatch.setenv("GENAI_HOST_TOKEN_FILE", str(tmp_path / "genai-host.token"))
     monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", "http://127.0.0.1:8399")
@@ -135,6 +134,96 @@ def test_a_failed_provider_serves_its_own_last_report_aged_then_becomes_unavaila
     assert aged["windows"] == [{"id": "month", "percent": 10.0, "resets_in_minutes": 90}]
     [unavailable] = usage.provider_usage()["reports"]
     assert unavailable["unavailable"] is True
+
+
+def test_a_worker_never_answers_the_quota_of_an_account_another_worker_switched_away_from(
+    genai_host_usage, tmp_path, monkeypatch
+):
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+
+    def sign_in(account: str) -> None:
+        (tmp_path / "auth.json").write_text(json.dumps({"anthropic": {"type": "oauth", "access": account}}))
+
+    answers, _ = genai_host_usage
+    answers += [
+        httpx.Response(200, json=_payload(_provider("anthropic", {"window": "5h", "usedPercent": 40, "resetsAt": _iso(600)}))),
+        httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
+        httpx.Response(429, json={"error": {"message": "rate limited", "status": 429}}),
+        httpx.Response(200, json=_payload({"provider": "anthropic", "error": {"message": "HTTP 429", "status": 429}})),
+    ]
+    sign_in("old")
+    usage.provider_usage()
+    assert usage.provider_usage()["reports"][0]["windows"][0]["percent"] == 40.0
+
+    sign_in("new")
+
+    with pytest.raises(UsageUnavailable):
+        usage.provider_usage()
+    [report] = usage.provider_usage()["reports"]
+    assert (report["unavailable"], report["windows"]) == (True, [])
+
+
+class CachingGenaiHost:
+    """genai-host's `/usage`: keeps its last answer until asked to refresh, whoever is signed in then."""
+
+    def __init__(self, folder: Path) -> None:
+        self.auth_file = folder / "auth.json"
+        self.used_percent = {"old": 100, "new": 10}
+        self.unreadable: set[str] = set()
+        self.switch_during_read: str | None = None
+        self.cached: httpx.Response | None = None
+
+    def sign_in(self, account: str) -> None:
+        self.auth_file.write_text(json.dumps({"anthropic": {"type": "oauth", "access": account}}))
+
+    def get(self, _url: str, params: dict | None = None, **_: object) -> httpx.Response:
+        if self.cached is None or params:
+            account = json.loads(self.auth_file.read_text())["anthropic"]["access"]
+            limit = {"window": "5h", "usedPercent": self.used_percent[account], "resetsAt": None}
+            report = _provider("anthropic", limit)
+            if account in self.unreadable:
+                report = {"provider": "anthropic", "error": {"message": "HTTP 429", "status": 429}}
+            self.cached = httpx.Response(200, json=_payload(report))
+            if self.switch_during_read:
+                self.sign_in(self.switch_during_read)
+                self.switch_during_read = None
+        return self.cached
+
+
+@pytest.fixture
+def caching_genai_host(genai_host_usage, monkeypatch, tmp_path) -> CachingGenaiHost:
+    host = CachingGenaiHost(tmp_path)
+    monkeypatch.setenv("PI_CODING_AGENT_DIR", str(tmp_path))
+    monkeypatch.setattr(usage.httpx, "get", host.get)
+    return host
+
+
+def test_a_report_fetched_before_the_login_changed_is_not_answered_for_the_new_one(caching_genai_host):
+    caching_genai_host.sign_in("old")
+    usage.provider_usage()
+    caching_genai_host.unreadable = {"new"}
+    caching_genai_host.sign_in("new")
+
+    for _ in range(2):
+        [report] = usage.provider_usage()["reports"]
+        assert (report.get("unavailable"), report["windows"]) == (True, [])
+
+
+def test_a_used_up_account_does_not_make_the_next_one_look_used_up(caching_genai_host):
+    caching_genai_host.sign_in("old")
+    assert usage.used_up_until("anthropic") is not None
+    caching_genai_host.sign_in("new")
+    assert usage.used_up_until("anthropic") is None
+
+
+def test_a_switch_during_the_read_answers_and_keeps_only_the_new_accounts_quota(caching_genai_host):
+    caching_genai_host.sign_in("old")
+    caching_genai_host.switch_during_read = "new"
+    assert usage.provider_usage()["reports"][0]["windows"][0]["percent"] == 10.0
+
+    caching_genai_host.unreadable = {"old"}
+    caching_genai_host.sign_in("old")
+    assert usage.provider_usage()["reports"][0]["unavailable"] is True
 
 
 def test_the_route_answers_a_refused_quota_as_unavailable_beside_the_readable_ones(genai_host_usage):

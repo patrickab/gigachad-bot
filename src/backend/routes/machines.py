@@ -1,4 +1,4 @@
-"""`/api/machines`: the machines whose compute agents may use (`lib.machine_sync.machines`), for the settings. Host access only."""
+"""`/api/machines`: the user's machines and hosts for the UI, and what the hosts ask each other. Host access only."""
 
 import asyncio
 
@@ -35,7 +35,7 @@ async def put_machines(body: list[Machine]) -> list[Machine]:
 
 @router.get("/status")
 async def get_machine_statuses() -> list[MachineStatus]:
-    """Ask every machine now, which takes seconds when one does not answer."""
+    """Ask every machine that has a task now, which takes seconds when one does not answer."""
     with http_errors((MachinesFileInvalid, 409, None)):
         listed = await machines.known_machines()
     return await machines.machine_statuses(listed)
@@ -43,14 +43,14 @@ async def get_machine_statuses() -> list[MachineStatus]:
 
 @router.get("/hosts")
 async def get_hosts() -> list[HostChoice]:
-    """The hosts the composer offers, each asked now whether gigachad answers there."""
+    """The hosts of the network, each asked now whether gigachad answers there."""
     with http_errors((MachinesFileInvalid, 409, None)):
         return await machines.host_choices()
 
 
 @router.post("/logins")
 def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> dict[str, login_sync.NewerLogin]:
-    """Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets."""
+    """The logins this host has newer than the asking one. Holds secrets."""
     response.headers["Cache-Control"] = "no-store"
     with http_errors((login_sync.LoginsUnreadable, 503, None)):
         return login_sync.newer_than(get_postgres_pool(), held)
@@ -58,12 +58,12 @@ def post_logins(held: dict[str, login_sync.HeldLogin], response: Response) -> di
 
 @router.post("/claude-api-keys")
 def post_claude_api_keys(held: dict[str, claude_api_keys.HeldKey], response: Response) -> claude_api_keys.Exchange:
-    """Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets."""
+    """The Claude API keys this host has newer than the asking one, and their spending. Holds secrets."""
     response.headers["Cache-Control"] = "no-store"
     return claude_api_keys.newer_than(get_postgres_pool(), held)
 
 
 @router.post("/claude-limit")
 async def post_claude_limit() -> claude_api_keys.Finding | None:
-    """Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them."""
+    """Until when all Claude accounts are used up, checked now; null unless this host may switch them."""
     return await claude_accounts.look_for_other_host(get_postgres_pool())

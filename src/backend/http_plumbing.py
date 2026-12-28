@@ -1,4 +1,4 @@
-"""HTTP plumbing shared by the routes: error mapping, SSE, image decoding, content policy, response and socket compression."""
+"""What the routes share of HTTP: error mapping, event streams, content policy, caching and compression."""
 
 import asyncio
 import base64
@@ -23,7 +23,7 @@ from websockets.extensions.permessage_deflate import ServerPerMessageDeflateFact
 
 from lib.model_access import completions
 
-# `(exception or exceptions, status, detail)`, a `None` detail uses `str(exc)`.
+# `(exceptions, status, detail)`: a `None` detail stands for the exception's own message
 Rule = tuple[type[Exception] | tuple[type[Exception], ...], int, str | None]
 
 _DATA_URI_RE = re.compile(r"data:image/\w+;base64,(.+)")
@@ -31,7 +31,7 @@ _DATA_URI_RE = re.compile(r"data:image/\w+;base64,(.+)")
 
 @contextmanager
 def http_errors(*rules: Rule) -> Iterator[None]:
-    """Re-raise as `HTTPException` per the first matching `(exception, status, detail)` rule, a `None` detail uses `str(exc)`."""
+    """Turn an exception into the `HTTPException` of the first rule that names it; others pass through."""
     try:
         yield
     except Exception as exc:
@@ -71,19 +71,14 @@ def decode_image(base64_data: str | None) -> bytes | None:
 
 _HEARTBEAT_SECONDS = 15
 _SSE_HEADERS = {
-    # Some reverse proxies otherwise buffer a small SSE response until the model
-    # finishes. Vision providers commonly have larger first-token gaps, exposing
-    # that buffering as an apparently non-streaming reply.
+    # Some reverse proxies would hold a small stream back until it ends
     "Cache-Control": "no-cache, no-transform",
     "X-Accel-Buffering": "no",
 }
 
 
 def _sse(events: AsyncGenerator[tuple[str, str], None]) -> EventSourceResponse:
-    """Forward `(event, data)` pairs, then `done`, or an `error` event when the stream fails.
-
-    A client that leaves closes *events*, which ends the model call and the tool behind them.
-    """
+    """Stream `(event, data)` pairs, then `done`, or `error` when they fail. A client that leaves closes *events*."""
 
     async def event_stream() -> AsyncIterator[dict[str, str]]:
         try:
@@ -98,7 +93,7 @@ def _sse(events: AsyncGenerator[tuple[str, str], None]) -> EventSourceResponse:
 
 
 def stream_completion(model: str, messages: list[dict[str, Any]], **kwargs: Any) -> EventSourceResponse:  # noqa: ANN401 - completion options
-    """Stream a completion as SSE: text becomes `token` events, the usage dict a `usage` event, a failure an `error` event."""
+    """Stream a completion: `token` events with raw text, one `usage` event, then `done` or `error`."""
 
     async def events() -> AsyncGenerator[tuple[str, str], None]:
         async with aclosing(completions.stream_text(model, messages, **kwargs)) as chunks:
@@ -109,7 +104,7 @@ def stream_completion(model: str, messages: list[dict[str, Any]], **kwargs: Any)
 
 
 def sse_tool_event_stream(events: AsyncGenerator[tuple[str, Any], None]) -> EventSourceResponse:
-    """Forward a tool-loop event stream. `token` data stays raw text, everything else is JSON."""
+    """Stream the named events of a tool loop: text stays raw, other data becomes JSON."""
 
     async def tagged() -> AsyncGenerator[tuple[str, str], None]:
         async with aclosing(events):
@@ -124,21 +119,20 @@ def live_stream(events: AsyncIterator[dict[str, str]]) -> EventSourceResponse:
     return EventSourceResponse(events, ping=_HEARTBEAT_SECONDS)
 
 
-# Cacheable per browser, but revalidated on every use, so a change shows on the next request.
+# The browser may keep the answer but asks on every use whether it changed
 REVALIDATE = "private, no-cache"
 _TRANSFER_TYPES = ("application/json", "application/vnd.plotly.v1+json", "text/")
 _COMPRESS_MIN_BYTES = 1024
-# Level 1: the 3.5 MB ink canvas compresses to 1.38 MB in 48 ms, level 6 only reaches 1.20 MB in 173 ms.
+# Fast settings: bodies are compressed for each answer, and higher ones cost far more time than they save bytes
 _GZIP_LEVEL = 1
-# Quality 5: a 4.2 MB thread compresses to 0.65 MB in 61 ms, gzip level 1 only reaches 1.66 MB in 45 ms.
 _BROTLI_QUALITY = 5
 _OFF_LOOP_BYTES = 256 * 1024
-# Bounds what a gzip request body may inflate to, a few KB of zeros would otherwise expand without limit.
+# A few KB of gzip can expand without limit
 _MAX_INFLATED_REQUEST_BYTES = 512 * 1024 * 1024
 
 
 def etag_matches(if_none_match: str | None, etag: str) -> bool:
-    """Whether an ``If-None-Match`` header lists *etag* (weak comparison)."""
+    """Whether an `If-None-Match` header lists *etag*, weak and strong tags alike."""
     if if_none_match is None:
         return False
     tags = {tag.strip().removeprefix("W/") for tag in if_none_match.split(",")}
@@ -146,22 +140,20 @@ def etag_matches(if_none_match: str | None, etag: str) -> bool:
 
 
 def not_modified(request: Request, etag: str, cache_control: str = REVALIDATE) -> Response | None:
-    """A 304 carrying *etag* and *cache_control* when `If-None-Match` lists *etag* (weak comparison), else None."""
+    """A 304 answer when the client already holds *etag*, else None."""
     if not etag_matches(request.headers.get("if-none-match"), etag):
         return None
     return Response(status_code=304, headers={"ETag": etag, "Cache-Control": cache_control})
 
 
 def content_policy(mime: str) -> dict[str, str]:
-    """User bytes render on the API origin, so they are sandboxed: HTML or SVG among them cannot run script there.
-
-    PDFs stay unsandboxed: browsers refuse to show them in a sandboxed document, and their viewer runs apart from the page.
-    """
+    """Headers that keep a user's file from running script on the API's origin."""
+    # Browsers show no PDF in a sandboxed document, and their viewer runs apart from the page
     return {} if mime == "application/pdf" else {"Content-Security-Policy": "sandbox"}
 
 
 def _is_transfer_optimizable(status: int, headers: Headers) -> bool:
-    """Whole 200 JSON/text bodies the route left without its own validator or encoding."""
+    """Whether the answer is successful JSON or text without a strong ETag or an encoding of its own."""
     content_type = headers.get("content-type", "")
     return (
         status == 200
@@ -174,7 +166,7 @@ def _is_transfer_optimizable(status: int, headers: Headers) -> bool:
 
 
 async def _off_loop_if_large[T](function: Callable[[bytes], T], body: bytes) -> T:
-    """Hash or compress small bodies inline, large ones in a thread so the event loop keeps serving streams."""
+    """*function* of *body*, computed in a thread when a large body would hold up the event loop."""
     if len(body) < _OFF_LOOP_BYTES:
         return function(body)
     return await asyncio.to_thread(function, body)
@@ -192,12 +184,12 @@ def _brotli(body: bytes) -> bytes:
     return brotli.compress(body, quality=_BROTLI_QUALITY)
 
 
-# The first one a client accepts is used. Browsers offer brotli only over HTTPS and on localhost.
+# In order of preference
 _ENCODERS = {"br": _brotli, "gzip": _gzip}
 
 
 def accepted_encoding(request_headers: Headers, available: Iterable[str]) -> str | None:
-    """The first of the *available* encodings the request's `Accept-Encoding` names without refusing it (`q=0`)."""
+    """The first of the *available* encodings that the request accepts."""
     accepted = set()
     for offer in request_headers.get("accept-encoding", "").lower().split(","):
         name, _, weight = offer.partition(";")
@@ -231,12 +223,9 @@ def _inflating(receive: Receive) -> Receive:
 
 
 class TransferMiddleware:
-    """Inflate gzip request bodies, validate and compress whole JSON/text responses.
+    """Inflates gzip request bodies, and answers whole JSON and text bodies compressed and, for GET, with an ETag or a 304.
 
-    - ``Content-Encoding: gzip`` request bodies (large JSON the frontend sends, e.g. chat saves) reach routes inflated
-    - GET: the route's weak ETag, else one of the body, plus ``private, no-cache``, a matching ``If-None-Match`` gets 304 without it
-    - Brotli, else gzip, when the client accepts it and the body has at least ``_COMPRESS_MIN_BYTES``
-    - Streamed bodies (SSE, proxies, files), ranges and responses with their own strong ETag or encoding pass through
+    Streams, ranges and answers with a strong ETag or an encoding of their own pass unchanged.
     """
 
     def __init__(self, app: ASGIApp) -> None:
@@ -296,21 +285,16 @@ class TransferMiddleware:
 
 def _wide_deflate(
     *,
-    server_max_window_bits: int,  # noqa: ARG001 - uvicorn's 4 KB, replaced here
+    server_max_window_bits: int,  # noqa: ARG001 - replaced here
     client_max_window_bits: int,
     compress_settings: dict[str, int],
 ) -> ServerPerMessageDeflateFactory:
-    """uvicorn's socket compression with the full 32 KB window for what the server sends."""
     return ServerPerMessageDeflateFactory(
-        server_max_window_bits=15, client_max_window_bits=client_max_window_bits, compress_settings=compress_settings
+        server_max_window_bits=zlib.MAX_WBITS, client_max_window_bits=client_max_window_bits, compress_settings=compress_settings
     )
 
 
 def widen_socket_compression() -> None:
-    """Let every WebSocket compress against the last 32 KB it sent instead of uvicorn's fixed 4 KB.
-
-    A streamed thread item repeats its whole text in every update, which a 4 KB window misses once the item is longer:
-    the frames of real sessions shrink by a third. uvicorn has no option for it, hence the replaced name in its module;
-    `tests/test_http_transfer.py` checks the negotiated window, so an uvicorn that moves it fails there.
-    """
+    """Let WebSockets compress against the last 32 KB they sent, since thread updates repeat their whole text."""
+    # uvicorn fixes 4 KB and has no option for it
     websockets_sansio_impl.ServerPerMessageDeflateFactory = _wide_deflate  # ty: ignore[invalid-assignment]

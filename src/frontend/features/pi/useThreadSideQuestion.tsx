@@ -1,23 +1,15 @@
-// `/btw` side questions on an agent thread (contracts pi-tab-threads, thread-tab-parts), shown in `BtwTab` as on a Pi session.
-// - A question forks the thread at its latest checkpoint (`postSideQuestion`, hidden from every thread list), then goes to
-//   the fork with `sideQuestionText` and the images attached to it; the thread itself is untouched. Follow-ups go to the same fork
-// - The panel's state is the forks' transcripts (`btw.ts` `sideQuestionThread`), each held live through `liveThread`; the
-//   forks are re-read from the backend per thread, so the panel survives a reload
-// - Cancel interrupts the fork, dismiss deletes it; a failed action shows as the side question's error
-// - A question that does not reach its fork rejects `onSideQuestion`, so the composer takes the message back; the panel does not
-//   list it, and a fork already made is deleted: the resend makes its own
-// - `tab-wiring` passes `onSideQuestion` and `panel` (into `aside`) to `ThreadView`
+// Asks a thread `/btw` side questions in hidden forks of it, so the thread stays untouched, and gives the file panel's tab that shows them.
 "use client"
 
 import { useCallback, useEffect, useMemo, useState, type ReactNode } from "react"
 import type { FileLinks } from "@/components/content/LaTeXMarkdown"
-import { useOpenFile, useFreePanelFront } from "@/features/editor/FilePanel"
+import { useOpenFile, useRevealPanelTab } from "@/features/editor/FilePanel"
 import {
   liveThread, type OutgoingImage, type ThreadSummary, type Transcript, deleteThread, fetchSideQuestions, interruptThread,
   postSideQuestion, sendToThread,
 } from "@/lib/client"
 import { useThreadSelector } from "@/features/threads/useThread"
-import { BtwTab, type BtwActions } from "./BtwPanel"
+import { BTW_TAB_ID, BtwTab, type BtwActions } from "./BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "./btw"
 import { describeError } from "@/lib/utils"
 
@@ -31,11 +23,13 @@ export interface ThreadSideQuestion {
 /** What only this view knows: per fork the question just asked (shown until the fork's transcript holds it) and why its last action failed. */
 interface LocalState { askedQuestions: Record<string, string>; failures: Record<string, string> }
 
-const NO_FORKS: ThreadSummary[] = []
+/** The forks of one thread, and why those from before could not be read. */
+interface ForksRead { threadId: string; forks: ThreadSummary[]; error: string | null }
+
 const NO_LOCAL_STATE: LocalState = { askedQuestions: {}, failures: {} }
 const selectCwd = (state: { summary: ThreadSummary | null }) => state.summary?.cwd ?? null
 
-/** The transcripts of `threadIds`, each held live while mounted. */
+/** The live transcripts of `threadIds`. */
 function useTranscripts(threadIds: readonly string[]): ReadonlyMap<string, Transcript> {
   const [transcripts, setTranscripts] = useState<ReadonlyMap<string, Transcript>>(new Map())
   useEffect(() => {
@@ -49,22 +43,28 @@ function useTranscripts(threadIds: readonly string[]): ReadonlyMap<string, Trans
 }
 
 export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
-  // Keyed by thread: after a thread switch the previous thread's forks are not shown while the new ones are read
-  const [read, setRead] = useState<{ threadId: string; forks: ThreadSummary[] }>({ threadId, forks: [] })
+  const [read, setRead] = useState<ForksRead>({ threadId, forks: [], error: null })
+  // After a thread switch the previous thread's forks go at once, not only when the new ones are read
+  if (read.threadId !== threadId) setRead({ threadId, forks: [], error: null })
   const [local, setLocal] = useState<LocalState>(NO_LOCAL_STATE)
-  const forks = read.threadId === threadId ? read.forks : NO_FORKS
+  const { forks, error: readError } = read
   const forkIds = useMemo(() => forks.map((fork) => fork.threadId), [forks])
   const transcripts = useTranscripts(forkIds)
   const cwd = useThreadSelector(threadId, selectCwd)
   const openFile = useOpenFile()
-  const freePanelFront = useFreePanelFront()
+  const revealPanelTab = useRevealPanelTab()
 
   useEffect(() => {
     const controller = new AbortController()
     fetchSideQuestions(threadId, controller.signal).then(
-      (listed) => setRead({ threadId, forks: listed }),
-      // An unreadable list leaves the earlier side questions out; a new question still works
-      () => {},
+      (listed) => setRead((previous) => {
+        // Asked while the list was read
+        const newForks = previous.forks.filter((fork) => !listed.some(({ threadId: listedId }) => listedId === fork.threadId))
+        return { ...previous, forks: [...listed, ...newForks] }
+      }),
+      (reason: unknown) => {
+        if (!controller.signal.aborted) setRead((previous) => ({ ...previous, error: describeError(reason) }))
+      },
     )
     return () => controller.abort()
   }, [threadId])
@@ -88,23 +88,24 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
     const question = parseSideQuestion(text)
     if (question === null) return
     const fork = await postSideQuestion(threadId)
-    setRead((previous) => ({ threadId, forks: [...(previous.threadId === threadId ? previous.forks : []), fork] }))
+    setRead((previous) => previous.threadId === threadId ? { ...previous, forks: [...previous.forks, fork] } : previous)
     setLocal((previous) => ({ ...previous, askedQuestions: { ...previous.askedQuestions, [fork.threadId]: question } }))
-    freePanelFront()
+    revealPanelTab(BTW_TAB_ID, "user")
     try {
       await sendToThread(fork.threadId, sideQuestionText(question), images, "prompt")
     } catch (reason) {
       removeFork(fork.threadId)
-      // Best effort: a fork left behind is in no list and shows nothing without a question
+      // A failed delete goes unshown: the fork left behind is in no list and shows nothing without a question
       deleteThread(fork.threadId).catch(() => {})
       throw reason
     }
-  }, [threadId, removeFork, freePanelFront])
+  }, [threadId, removeFork, revealPanelTab])
 
   const actions = useMemo<BtwActions>(() => ({
     followUp,
     cancel: (forkId) => void interruptThread(forkId).catch((reason: unknown) => setFailure(forkId, reason)),
     dismiss: (forkId) => void deleteThread(forkId).then(() => removeFork(forkId), (reason: unknown) => setFailure(forkId, reason)),
+    dismissReadError: () => setRead((previous) => ({ ...previous, error: null })),
   }), [followUp, removeFork, setFailure])
 
   const threads = forks
@@ -112,6 +113,7 @@ export function useThreadSideQuestion(threadId: string): ThreadSideQuestion {
     .filter((thread): thread is BtwThread => thread !== null)
     .sort((first, second) => first.createdAt.localeCompare(second.createdAt))
   const fileLinks = useMemo<FileLinks | undefined>(() => (cwd === null ? undefined : { base: cwd, open: openFile }), [cwd, openFile])
-  const panel = threads.length > 0 ? <BtwTab threads={threads} actions={actions} fileLinks={fileLinks} /> : null
+  const hasPanel = threads.length > 0 || readError !== null
+  const panel = hasPanel ? <BtwTab threads={threads} readError={readError} actions={actions} fileLinks={fileLinks} /> : null
   return { onSideQuestion, panel }
 }

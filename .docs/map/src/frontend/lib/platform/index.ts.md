@@ -34,13 +34,9 @@ Facts:
 
 ## Imported by
 
-- [`src/frontend/app/_components/WorkspaceSurface.tsx`](../../app/_components/WorkspaceSurface.tsx.md)
-- [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
-- [`src/frontend/features/editor/ShellTerminal.tsx`](../../features/editor/ShellTerminal.tsx.md)
 - [`src/frontend/features/mobile/new/NewSession.tsx`](../../features/mobile/new/NewSession.tsx.md)
 - [`src/frontend/features/mobile/sessions/SessionsScreen.tsx`](../../features/mobile/sessions/SessionsScreen.tsx.md)
 - [`src/frontend/features/navigation/useWorkspaceDocuments.ts`](../../features/navigation/useWorkspaceDocuments.ts.md)
-- [`src/frontend/features/notebook/NotebookDocument.tsx`](../../features/notebook/NotebookDocument.tsx.md)
 - [`src/frontend/features/pi/HostPicker.tsx`](../../features/pi/HostPicker.tsx.md)
 - [`src/frontend/features/pi/notifications.ts`](../../features/pi/notifications.ts.md)
 - [`src/frontend/features/settings/ServerAddress.tsx`](../../features/settings/ServerAddress.tsx.md)
@@ -54,16 +50,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`platform`](#interface-platform) | constant | ×13 | ×25 |  | `src/frontend/lib/platform/index.ts:52` |
-| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:25-45` |
-| [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:15-23` |
-| [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:9` |
-| [`PlatformFeature`](#interface-PlatformFeature) | type | ×0 | ×0 | Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top. | `src/frontend/lib/platform/index.ts:13` |
-| [`PlatformKind`](#interface-PlatformKind) | type | ×0 | ×0 |  | `src/frontend/lib/platform/index.ts:11` |
+| [`platform`](#interface-platform) | constant | ×8 | ×18 |  | `src/frontend/lib/platform/index.ts:46` |
+| [`Platform`](#interface-Platform) | interface | ×2 | ×2 |  | `src/frontend/lib/platform/index.ts:20-38` |
+| [`NotificationDetails`](#interface-NotificationDetails) | interface | ×1 | ×1 |  | `src/frontend/lib/platform/index.ts:10-18` |
+| [`DesktopMode`](desktop.ts.md#interface-DesktopMode) | re-export | ×0 | ×0 | from src/frontend/lib/platform/desktop.ts | `src/frontend/lib/platform/index.ts:6` |
+| [`PlatformKind`](#interface-PlatformKind) | type | ×0 | ×0 |  | `src/frontend/lib/platform/index.ts:8` |
 
 <a id="interface-platform"></a>
 
-**`platform`** · `src/frontend/lib/platform/index.ts:52` · constant · ×13 files · ×25 uses
+**`platform`** · `src/frontend/lib/platform/index.ts:46` · constant · ×8 files · ×18 uses
 
 ```ts
 export const platform: Platform
@@ -71,7 +66,7 @@ export const platform: Platform
 
 <a id="interface-Platform"></a>
 
-**`Platform`** · `src/frontend/lib/platform/index.ts:25-45` · interface · ×2 files · ×2 uses
+**`Platform`** · `src/frontend/lib/platform/index.ts:20-38` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface Platform
@@ -79,7 +74,7 @@ export interface Platform
 
 <a id="interface-NotificationDetails"></a>
 
-**`NotificationDetails`** · `src/frontend/lib/platform/index.ts:15-23` · interface · ×1 files · ×1 uses
+**`NotificationDetails`** · `src/frontend/lib/platform/index.ts:10-18` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface NotificationDetails
@@ -87,23 +82,13 @@ export interface NotificationDetails
 
 <a id="interface-DesktopMode"></a>
 
-**`DesktopMode`** · `src/frontend/lib/platform/index.ts:9` · re-export · ×0 files · ×0 uses
+**`DesktopMode`** · `src/frontend/lib/platform/index.ts:6` · re-export · ×0 files · ×0 uses
 
 Defined in [`src/frontend/lib/platform/desktop.ts`](desktop.ts.md#interface-DesktopMode)
 
-<a id="interface-PlatformFeature"></a>
-
-**`PlatformFeature`** · `src/frontend/lib/platform/index.ts:13` · type · ×0 files · ×0 uses
-
-```ts
-export type PlatformFeature
-```
-
-Features that need a desktop-class client; the backend's own checks (host access, Neovim installed) still apply on top.
-
 <a id="interface-PlatformKind"></a>
 
-**`PlatformKind`** · `src/frontend/lib/platform/index.ts:11` · type · ×0 files · ×0 uses
+**`PlatformKind`** · `src/frontend/lib/platform/index.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type PlatformKind

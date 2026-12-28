@@ -1,31 +1,6 @@
 /**
- * The records of the exploration plugin: an exploration is one run with a goal and a yardstick, a finding one entry in
- * it, proposed by a finder and settled by an explainer.
- * - The descriptions are what agents read in the generated tool. It lists no options for a choice, so each choice's
- *   description names them
- * - A confirmed finding carries the explainer's `gain` and `complexity`; a small gain at high complexity is never confirmed.
- *   A finding judged before these fields existed lacks them
- * - A resolution says what became of a finding afterwards. It stands beside the verdict and never changes it; its
- *   fields are set together and emptied together, only a dropped finding needs no commit. A finding stored before they
- *   existed lacks them
- * - What an explainer left on a finding: its `explanation` for a person who does not know the code, the runs that brought
- *   nothing usable, when it was last checked, and `closed_by` when it closed the finding. `reopened_on` marks one the user
- *   opened again: only then may a rejected finding go back to proposed, and a small gain at high complexity be confirmed
- * - `clean_up_requested_on` is set on the exploration of a repository's reported findings alone, for all its explorations
- * - A finding's category is a free name here: which ones are allowed is checked by who reports it
- * - `PROPOSED_FIELDS` are what a finder gives, `ADDED_FIELDS` what a finding gets afterwards, all written by the program.
- *   What an agent gives has its type and lists of choices from the contracts of `agent-definitions`
- * - `session` is filled in on every add from the environment, never by the finder. The other fields of a finding's origin,
- *   its sightings and `imported_from` are set by a program that reports findings; elsewhere they keep their defaults
- * - Stored lines are never rewritten: `currentFinding` gives an item in the old format (`kind`, `rank`, `file`, `line` and a
- *   text as `evidence`) the present shape. Everything outside the log reads findings through it, `validate` too. An edit of
- *   `evidence` has to set `problem` along with it, as an old item keeps its problem under that name
- * - The reason of a verdict is named `status_reason`: a log's tool keeps `reason` for the why of any write and never
- *   passes it on as a field
- * - Rules that hold on every write path live in `validate`, not in a role's schema: a direct write to the log passes no
- *   schema. The log refuses a missing required field itself, a blank one passes it
- * - Works with the log primitive through `ts/plugin-kit.ts` and with the evidence and impacts of `report-tool.ts`; `report.ts`
- *   renders the items
+ * The records of an exploration, one search through a repository with a goal and a yardstick, and of its findings: their
+ * fields, the rules every write must keep, and what follows from a finding's state.
  */
 import { EXPLORATION_CATEGORIES, LEVELS, MAX_SOLUTIONS, type CodeFindings, type FindingOutcomes } from "agent-definitions/contracts";
 import { choice, json, line, lines, MemoryStoreError, record, text, type Field, type Item, type RecordWrite } from "../plugin-kit.ts";
@@ -41,7 +16,6 @@ export type Level = (typeof LEVELS)[number];
 /** Who closed a finding, by a resolution or as not real. */
 export const CLOSERS = ["user", "explainer"] as const;
 
-/** What the levels of an explainer's assessment mean: explainers never see each other's work, and the overview sorts by them. */
 export const GAIN_SCALE = "high: users or every agent run notice it, medium: noticeable on one path, small: local tidiness";
 export const COMPLEXITY_SCALE = "high: a new concept or several modules change, medium: one module changes, small: a few lines, or less code than before";
 
@@ -66,7 +40,6 @@ export interface ExplainFailure {
   reason: string;
 }
 
-/** The resolution fields of a finding that has none. */
 export const OPEN_RESOLUTION = { resolution: null, resolved_commit: "", resolved_on: "", resolution_reason: "", closed_by: null };
 
 const COMMIT = /^[0-9a-f]{7,40}$/i;
@@ -79,12 +52,9 @@ const EXPLORATION_FIELDS = {
   clean_up_requested_on: line({ describe: "when the unfinished clean-up of the repository's findings was requested, set by the store; empty without one" }),
 };
 
-/**
- * The agent session this process runs for, "" when unknown: `MEMORY_STORE_SESSION`, which gigachad's terminals set, else
- * `PI_SESSION_ID` of an agent's own shell.
- */
 const CALLING_SESSION = process.env.MEMORY_STORE_SESSION ?? process.env.PI_SESSION_ID ?? "";
 
+// The generated tool does not list the options of a choice, so each choice's description names them.
 export const PROPOSED_FIELDS = {
   title: line({ required: true, describe: "the problem or opportunity in one plain sentence" }),
   category: line({
@@ -110,6 +80,7 @@ const ADDED_FIELDS = {
     initial: "proposed",
     describe: `one of ${STATUSES.join(", ")}; a finding starts as proposed, the others are verdicts`,
   }),
+  // Not `reason`: the log's tool keeps that name for the why of any write and never passes it on as a field.
   status_reason: text({ describe: "why the finding has its verdict; every verdict brings its own" }),
   gain: choice(LEVELS, {
     nullable: true,
@@ -168,9 +139,8 @@ const isText = (value: unknown): value is string => typeof value === "string";
 const isObject = (value: unknown): value is Record<string, unknown> => typeof value === "object" && value !== null && !Array.isArray(value);
 const isDateTime = (value: unknown): boolean => isText(value) && !Number.isNaN(Date.parse(value));
 
-// Readers of a written explanation: each throws `invalid` naming the value's place.
-
-function objectAt(value: unknown, place: string): Record<string, unknown> {
+/** `value` when it is an object, else throws `invalid` naming its `place`; so do the other `...At` functions. */
+export function objectAt(value: unknown, place: string): Record<string, unknown> {
   return isObject(value) ? value : refuse(place, `must be an object, got ${JSON.stringify(value)}`);
 }
 
@@ -227,8 +197,8 @@ function refuseWrongDateTime(field: string, value: string): void {
 function evidenceFault(entry: unknown): string | null {
   try {
     const checkedKeys = Object.keys(checkedEvidence(entry));
-    // The log stores the entry as given, so what the check would leave out is a fault here.
-    // A command may print nothing: its blank input or output beside a filled one says so.
+    // The log stores the entry as given, so a key the check leaves out is a fault, except a blank input or output:
+    // a command may print nothing.
     const isBlankStream = (key: string, value: unknown): boolean => (key === "input" || key === "output") && "command" in (entry as Evidence) && isBlank(value);
     const strayKey = Object.entries(entry as Evidence).find(([key, value]) => !checkedKeys.includes(key) && !isBlankStream(key, value))?.[0];
     return strayKey === undefined ? null : `has a blank or unknown ${strayKey}, expected ${EVIDENCE_FORMS}`;
@@ -276,15 +246,11 @@ function refuseWrongAssessment({ gain, complexity, reopened_on }: Finding): void
   if (isTooCostly(gain, complexity) && reopened_on === "") refuse("status", "cannot be confirmed for a small gain at high complexity: reject it");
 }
 
-/** Whether solving a finding adds more complexity than it gains. */
 export function isTooCostly(gain: Level, complexity: Level): boolean {
   return gain === "small" && complexity === "high";
 }
 
-/**
- * The finding whose resolution resolves `finding`: itself, or for a duplicate the one it repeats, through a chain of
- * duplicates; undefined while `finding` is open.
- */
+/** The finding whose resolution counts for `finding`: itself or, for a duplicate, its original; undefined without one. */
 export function resolvingFinding(finding: Finding, findings: readonly Finding[]): Finding | undefined {
   if (finding.resolution) return finding;
   if (finding.status !== "duplicate") return undefined;
@@ -296,7 +262,7 @@ export function isResolved(finding: Finding, findings: readonly Finding[]): bool
   return resolvingFinding(finding, findings) !== undefined;
 }
 
-/** Whether `finding` is resolved because its problem is gone from the source, not dropped on purpose. */
+/** Whether `finding` is resolved because its problem is gone, not dropped on purpose. */
 export function isResolvedAsGone(finding: Finding, findings: readonly Finding[]): boolean {
   const resolution = resolvingFinding(finding, findings)?.resolution;
   return resolution === "fixed" || resolution === "obsolete";
@@ -318,7 +284,7 @@ function renamedFields({ kind, rank, file, line: lineNumber, evidence, ...kept }
   return { ...present, problem: evidence, evidence: [{ file, line: lineNumber }] };
 }
 
-/** A finding as the log holds it in the shape every reader gets; a field it was stored without has its default. */
+/** A stored finding, in the old format too, in the present shape; a field it was stored without has its default. */
 export function currentFinding(stored: Finding): Finding {
   const finding: Finding = { ...UNSTORED_VALUES, ...(isOldFinding(stored) ? renamedFields(stored) : stored) };
   const { session, chat, task, at } = finding;

@@ -23,8 +23,8 @@ The program is a thin shell: the web frontend owns the app's behaviour and calls
 
 | Name                                | Description |
 | ----------------------------------- | --- |
-| [`android.rs`](src/android.rs.md)   | ! The calls into the app's Kotlin side (`gen/android/.../AppPlugin.kt`): restart the app, find and install an update. !… |
-| [`dev_mode.rs`](src/dev_mode.rs.md) | ! Dev mode's window: it loads the server origin itself, after a probe of its root (contract desktop-mode; desktop… |
+| [`android.rs`](src/android.rs.md)   | ! What only Android's own side can do: restart the app, find and install an update. ! The webview cannot reach the… |
+| [`dev_mode.rs`](src/dev_mode.rs.md) | ! Dev mode's window (desktop only): loads the server's live page, or an error view when the server fails a probe. ! A… |
 | [`lib.rs`](src/lib.rs.md)           | ! The app on Linux, Windows and Android: opens its one window in the stored mode and registers the plugins and app !… |
 | [`main.rs`](src/main.rs.md)         | Entry point of the app's desktop program, which only starts the app defined in the crate's library. |
 | [`mode.rs`](src/mode.rs.md)         | Stores whether the app shows its bundled frontend or a server's live page, and opens its window accordingly. |

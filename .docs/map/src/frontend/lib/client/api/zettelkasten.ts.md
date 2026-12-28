@@ -1,6 +1,6 @@
 # `src/frontend/lib/client/api/zettelkasten.ts`
 
-The user's zettelkasten, a folder of notes on the host, through the backend relay `/api/pi/zettelkasten/*`.
+Calls to the user's zettelkasten, a folder of linked notes on the host.
 
 ## Directory
 

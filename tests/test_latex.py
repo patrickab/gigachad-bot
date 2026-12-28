@@ -1,12 +1,13 @@
-"""Tests of the LaTeX builds and routes: errors, published PDFs, root resolution and new files. A fake latexmk stands in for TeX."""
-
 import asyncio
+from concurrent.futures import ThreadPoolExecutor
+import fcntl
 import hashlib
 import multiprocessing
 from multiprocessing.synchronize import Barrier
 import os
 from pathlib import Path
 import stat
+import threading
 import zlib
 
 import pytest
@@ -15,9 +16,18 @@ from backend.identity import get_request_identity
 from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots
 from lib.host_files import latex
+from lib.host_files.disk_files import DiskFiles
 from tests.support.file_roots import mounted_roots
-from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
+from tests.support.latex import (
+    ROOT_SOURCE,
+    document_fixture,  # noqa: F401
+    scope_fixture,  # noqa: F401
+    tex_client_fixture,  # noqa: F401
+    vault_fixture,  # noqa: F401
+    write_files,
+)
 from tests.support.routes import request_identity, route_client
+from tests.support.scope import RecordingScope
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 PDFLATEX_FAILURE = r"""This is pdfTeX, Version 3.141592653-2.6-1.40.25 (TeX Live 2023) (preloaded format=pdflatex)
@@ -52,7 +62,6 @@ l.3 \usepackage{foo}
 
 
 def fake_latexmk(directory, monkeypatch, script: str) -> None:
-    """Put a `latexmk` shell script first on PATH."""
     executable = directory / "latexmk"
     executable.write_text(f"#!/bin/sh\n{script}\n", encoding="utf-8")
     executable.chmod(executable.stat().st_mode | stat.S_IEXEC)
@@ -64,7 +73,7 @@ def test_errors_come_from_file_line_messages_and_bare_bang_lines_with_their_cont
     assert errors == [
         latex.LatexIssue(42, "Undefined control sequence.", "/work/paper/main.tex"),
         latex.LatexIssue(7, "Missing $ inserted.", "/work/paper/chapter.tex"),
-        latex.LatexIssue(3, "LaTeX Error: File `foo.sty' not found."),
+        latex.LatexIssue(3, "LaTeX Error: File `foo.sty' not found.", None),
     ]
 
 
@@ -77,7 +86,7 @@ def test_errors_name_the_input_file_they_are_in_resolved_against_the_roots_folde
     )
     assert latex.parse_errors(log, Path("/work/paper/main.tex")) == [
         latex.LatexIssue(3, "Undefined control sequence.", "/work/paper/sections/intro.tex"),
-        latex.LatexIssue(None, "macros.tex:9: Missing } inserted."),
+        latex.LatexIssue(None, "macros.tex:9: Missing } inserted.", None),
         latex.LatexIssue(1, "Illegal, another \\bibdata command.", "/work/paper/refs.bib"),
     ]
 
@@ -276,15 +285,7 @@ def test_discarding_a_build_of_a_folder_without_one_does_nothing(tmp_path):
     assert not (tmp_path / latex.BUILD_DIRECTORY).exists()
 
 
-ROOT_SOURCE = "\\documentclass{article}\n\\begin{document}\n\\end{document}\n"
 BODY_SOURCE = "\\section{Intro}\n"
-
-
-def write_files(base: Path, files: dict[str, str]) -> None:
-    for name, content in files.items():
-        path = base / name
-        path.parent.mkdir(parents=True, exist_ok=True)
-        path.write_text(content, encoding="utf-8")
 
 
 def project(base: Path, name: str, ceiling: Path | None = None) -> latex.TexProject:
@@ -518,6 +519,50 @@ def test_a_root_that_is_not_utf8_is_left_alone(tmp_path):
 
     assert latex.ensure_package(root, "graphicx") is False
     assert root.read_bytes() == source
+
+
+def test_a_save_beside_a_package_load_is_not_lost(tmp_path, monkeypatch):
+    root = tmp_path / "main.tex"
+    root.write_text(ROOT_SOURCE, encoding="utf-8")
+    saved = ROOT_SOURCE.replace("\\end{document}", "New text.\n\\end{document}")
+    roots = mounted_roots(tmp_path)
+    package_load_waits_or_ended = threading.Event()
+    lock_file, write_file = fcntl.flock, roots.write
+
+    def announcing_flock(file, operation):
+        if threading.current_thread() is not threading.main_thread():
+            package_load_waits_or_ended.set()
+        lock_file(file, operation)
+
+    with ThreadPoolExecutor(max_workers=1) as other_thread:
+
+        def write_once_the_package_load_began(path, content):
+            """Hold the save between its read and its write."""
+            package_load = other_thread.submit(latex.ensure_package, root, "graphicx")
+            package_load.add_done_callback(lambda _: package_load_waits_or_ended.set())
+            assert package_load_waits_or_ended.wait(timeout=30)
+            return write_file(path, content)
+
+        monkeypatch.setattr(fcntl, "flock", announcing_flock)
+        monkeypatch.setattr(roots, "write", write_once_the_package_load_began)
+        DiskFiles(roots, RecordingScope()).write_over(str(root), saved, ROOT_SOURCE)
+
+    assert root.read_text(encoding="utf-8") == saved.replace("\\begin", "\\usepackage{graphicx}\n\\begin")
+
+
+def test_a_package_load_keeps_a_linked_root_its_mode_and_its_write_protection(tmp_path):
+    write_files(tmp_path, {"shared/main.tex": ROOT_SOURCE, "protected.tex": ROOT_SOURCE})
+    target = tmp_path / "shared" / "main.tex"
+    target.chmod(0o640)
+    link = tmp_path / "main.tex"
+    link.symlink_to(target)
+    (tmp_path / "protected.tex").chmod(0o444)
+
+    assert latex.ensure_package(link, "graphicx") is True
+    assert latex.ensure_package(tmp_path / "protected.tex", "graphicx") is False
+
+    assert link.is_symlink() and "graphicx" in target.read_text(encoding="utf-8")
+    assert stat.S_IMODE(target.stat().st_mode) == 0o640
 
 
 def _dated_pdf(date: str, page: str) -> bytes:

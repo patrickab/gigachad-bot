@@ -38,16 +38,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Annotations`](#interface-Annotations) | function | ×2 | ×3 | Notes after one line, an open editor replaces the note it edits. | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` |
+| [`Annotations`](#interface-Annotations) | function | ×2 | ×3 |  | `src/frontend/features/editor/diff/ReviewAnnotations.tsx:63-73` |
 
 <a id="interface-Annotations"></a>
 
-**`Annotations`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:64-74` · function · ×2 files · ×3 uses
+**`Annotations`** · `src/frontend/features/editor/diff/ReviewAnnotations.tsx:63-73` · function · ×2 files · ×3 uses
 
 ```tsx
 export function Annotations({ notes, draft, showNewDraft, outdated, actions, className }: {
   notes: ReviewNote[]; draft: Draft | null; showNewDraft: boolean; outdated: boolean; actions: ReviewActions; className: string
 })
 ```
-
-Notes after one line, an open editor replaces the note it edits.

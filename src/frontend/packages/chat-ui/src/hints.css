@@ -1,9 +1,7 @@
-/* Click hint labels (`hints.ts`). Reads the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider,
-   --shadow-sm, --font-mono). Without them it falls back to system colors, which follow the page's `color-scheme`.
+/* Click hint labels (`hints.ts`), in the host's role tokens (--surface-elevated, --ink, --ink-faint, --divider, --shadow-sm,
+   --font-mono) or, without them, in system colors. */
 
-   The container is a manual popover, so it sits in the top layer above every dialog. Its rules override the
-   popover's UA box (centered, bordered, opaque). */
-
+/* Overrides the browser's popover box: centered, bordered, opaque */
 .gc-hints {
   position: fixed;
   inset: 0;

@@ -1,14 +1,11 @@
-// The page of one entry that is edited in place, beside its list: a memory topic, a scheduled task.
-// - From top to bottom: the title with the page's actions, one line per property, the content
-// - Looks like a document, not like a form: fields have no boxes, only what is typed and picked shows
-// - Holds no data: the caller gives the fields and saves them
+// The page of one entry that is edited in place, e.g. a scheduled task: title with actions, one line per property, content.
+// The caller gives the fields and saves them.
 "use client"
 
 import type { ReactNode } from "react"
 import { LIBRARY_CLASS } from "@/components/ui/Library"
 import { cn } from "@/lib/utils"
 
-/** A text field of the page, without a box. */
 export const EDITOR_INPUT_CLASS = "h-7 w-full min-w-0 bg-transparent text-xs text-ink outline-none placeholder:text-ink-faint dark:[color-scheme:dark]"
 export const EDITOR_TITLE_CLASS = "w-full min-w-0 bg-transparent text-lg font-semibold leading-7 text-ink outline-none placeholder:text-ink-faint"
 
@@ -36,7 +33,6 @@ export function EditorPage({ actions, title, properties, children, notice }: {
   )
 }
 
-/** One property on a line: its name and the control that changes it. */
 export function EditorProperty({ label, children }: { label: string; children: ReactNode }) {
   return (
     <div className="flex min-h-7 min-w-0 items-center gap-3">
@@ -46,7 +42,6 @@ export function EditorProperty({ label, children }: { label: string; children: R
   )
 }
 
-/** A part of the content under a quiet name. */
 export function EditorSection({ name, actions, children }: { name: string; actions?: ReactNode; children: ReactNode }) {
   return (
     <section aria-label={name} className="mt-5 shrink-0">

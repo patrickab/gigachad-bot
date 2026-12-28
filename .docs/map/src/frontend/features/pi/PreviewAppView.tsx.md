@@ -28,11 +28,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PreviewAppView`](#interface-PreviewAppView) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewAppView.tsx:16-34` |
+| [`PreviewAppView`](#interface-PreviewAppView) | function | ×1 | ×2 |  | `src/frontend/features/pi/PreviewAppView.tsx:11-29` |
 
 <a id="interface-PreviewAppView"></a>
 
-**`PreviewAppView`** · `src/frontend/features/pi/PreviewAppView.tsx:16-34` · function · ×1 files · ×2 uses
+**`PreviewAppView`** · `src/frontend/features/pi/PreviewAppView.tsx:11-29` · function · ×1 files · ×2 uses
 
 ```tsx
 export function PreviewAppView({ url, onReturn, children }: { url: string | null; onReturn: () => void; children: ReactNode })

@@ -1,7 +1,4 @@
-"""Where a stored document lives (the notes collection or one project's documents).
-
-Also the writes, moves and renames that keep project references in step.
-"""
+"""Creates, writes, moves and renames the documents of projects and notes, keeping every reference to them in step."""
 
 from dataclasses import dataclass
 import logging
@@ -43,11 +40,8 @@ _WRITE_ATTEMPTS = 3
 
 logger = logging.getLogger(__name__)
 
+# `(old, new)`, each a storage key or disk path: `PostgresKeyRelocator.relocate`.
 Relocate = Callable[[str, str], None]
-"""Point every reference to a stored key or disk path at its new key or path, then rekey or delete the stored one.
-
-Implemented by `PostgresKeyRelocator.relocate`.
-"""
 
 
 class DocumentNotFound(Exception):
@@ -73,10 +67,7 @@ def under(key: str, prefix: str) -> bool:
 
 @dataclass(frozen=True)
 class DocumentScope:
-    """The notes collection (empty slug) or one project's documents: where its files are stored and how they are referenced.
-
-    Notes are referenced by their location alone, a project additionally lists its files in its catalog entry.
-    """
+    """The notes (empty slug) or the documents of one project."""
 
     slug: str
 
@@ -88,7 +79,7 @@ class DocumentScope:
         return f"{self.prefix}/{name}"
 
     def require(self, store: ProjectStore) -> None:
-        """Raise ProjectNotFound("Project not found") when the project is unknown."""
+        """Raise ProjectNotFound when the project is unknown."""
         if self.slug:
             try:
                 store.require(self.slug)
@@ -96,10 +87,7 @@ class DocumentScope:
                 raise ProjectNotFound("Project not found") from exc
 
     def owns(self, store: ProjectStore, key: str) -> bool:
-        """Whether *key* belongs here: under the notes prefix, or referenced by the project.
-
-        An unknown project raises ProjectNotFound naming the slug.
-        """
+        """Whether *key* is a note, or a file the project references. ProjectNotFound when the project is unknown."""
         if not self.slug:
             return under(key, NOTE)
         try:
@@ -108,7 +96,7 @@ class DocumentScope:
             raise ProjectNotFound(str(exc)) from exc
 
     def link(self, store: ProjectStore, key: str, name: str | None = None, extraction_of: str | None = None) -> None:
-        """Reference *key* from the project, shown as *name* and marked as the extraction of *extraction_of* when given."""
+        """Reference *key* from the project, if this is one, marked as made from the PDF *extraction_of* when given."""
         if self.slug:
             store.add_file(self.slug, key, extraction_of)
             if name is not None:
@@ -119,13 +107,12 @@ class DocumentScope:
             store.remove_file(self.slug, key)
 
     def shown_name(self, store: ProjectStore, key: str) -> str:
-        """The name *key* is shown under here: the project's display name, else its file name."""
         if self.slug:
             return dict(store.list_named_files(self.slug)).get(key, PurePosixPath(key).name)
         return PurePosixPath(key).name
 
     def removal(self, path: str) -> Released:
-        """What removing *path* from here releases: a note is deleted outright, a project file once nothing else references it."""
+        """What removing *path* from here releases: a note outright, a project file once nothing else references it."""
         if self.slug:
             return Released(refs={path})
         try:
@@ -136,23 +123,19 @@ class DocumentScope:
 
 
 def is_known(store: ProjectStore, key: str) -> bool:
-    """Whether *key* is a library PDF, an architecture source or referenced by any project.
-
-    Anything else must look absent, so another user's documents stay undiscoverable.
-    """
+    """Whether *key* is a library PDF, an architecture source or referenced by any project."""
     return under(key, PDFS) or under(key, GRAPH) or key in set(store.list_all_files())
 
 
 def is_stored(docs: DataStore, assets: AssetStore, key: str) -> bool:
-    """Whether *key* is a stored document file or holds an asset."""
+    """Whether *key* holds a document or an asset."""
     return docs.is_file(key) or bool(assets.list(key))
 
 
 def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str, content: bytes) -> str:
-    """Store the new document *name* in *scope*, returning its key.
+    """Store the new document *name* in *scope*, returning its key. All or nothing.
 
-    - A stored document of that name, listed or not, or another project file shown under it raises DocumentNameConflict
-    - A document its project cannot list is removed again, so a retry does not meet a name taken by an invisible file
+    DocumentNameConflict when a document of that name is stored, listed or not, or a project file is shown under it.
     """
     scope.require(store)
     key = project_document(scope.slug, name) if scope.slug else scope.key_for(name)
@@ -171,9 +154,9 @@ def create(store: ProjectStore, docs: DataStore, scope: DocumentScope, name: str
 
 
 def _write_over(docs: DataStore, key: str, content: str, base: str) -> str:
-    """Write *content*, made from *base*, over whatever *key* holds and return the stored text (see `text_over`).
+    """Merge *content*, made from *base*, into what *key* holds and return the stored text.
 
-    A write landing in between is compared again, StorageConflictError when that keeps happening.
+    StorageConflictError when others keep writing in between.
     """
     attempts_left = _WRITE_ATTEMPTS
     while True:
@@ -196,8 +179,8 @@ def write(
 ) -> tuple[str, str]:
     """Create or overwrite the text document *name* in *scope*, returning its key and the stored text.
 
-    - With *base*, the text *content* was made from, changes the document got since are merged in (see `text_over`)
-    - A project document name is validated as one key segment, and its chat attachment copies with that file name are refreshed
+    - With *base*, the text *content* was made from, changes the document got since are merged in (`text_over`)
+    - Copies of a project document attached to the project's chats are refreshed
     """
     if scope.slug:
         scope.require(store)
@@ -219,10 +202,10 @@ def write(
 
 
 def add_extraction(store: ProjectStore, docs: DataStore, slug: str, pdf: str, markdown: str) -> None:
-    """List the MinerU *markdown* of the PDF at *pdf* in project *slug*'s files as `<stem>.md`, marked as its extraction.
+    """Add the *markdown* extracted from the PDF at *pdf* to the project as `<stem>.md`, marked as its extraction.
 
     - A document already stored under that name is kept, and not marked
-    - Nor is one whose PDF left *pdf* meanwhile: `extractions` finds it by its text if the PDF kept its file name
+    - Not marked either when the project no longer lists *pdf*
     """
     key = project_document(slug, f"{pdf_stem(PurePosixPath(pdf).name)}.md")
     is_new = not docs.exists(key)
@@ -235,8 +218,7 @@ def add_extraction(store: ProjectStore, docs: DataStore, slug: str, pdf: str, ma
 def extractions(store: ProjectStore, docs: DataStore, assets: AssetStore, slug: str) -> dict[str, str]:
     """The PDF each extraction listed in project *slug* was made from, by the Markdown's path.
 
-    - Marked by `add_extraction`
-    - Stored before marks existed: `<stem>.md` of a listed PDF, while its text is still the library's Markdown of that PDF
+    An unmarked `<stem>.md` of a listed PDF counts too while its text is what was extracted from that PDF.
     """
     files = store.list_files(slug)
     marked = store.extraction_marks(slug)
@@ -263,7 +245,6 @@ def extractions(store: ProjectStore, docs: DataStore, assets: AssetStore, slug: 
 
 
 def _content(docs: DataStore, path: str) -> bytes | None:
-    """The bytes of the disk file or stored document at *path*, None when there is none."""
     if Path(path).is_absolute():
         return Path(path).read_bytes() if Path(path).is_file() else None
     return docs.read_bytes(path)[0] if docs.is_file(path) else None
@@ -272,8 +253,7 @@ def _content(docs: DataStore, path: str) -> bytes | None:
 def move(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, source: DocumentScope, target: DocumentScope) -> str:
     """Move the stored document *key* from *source* to *target*, keeping the name it is shown under, returning its new key.
 
-    - A project keeps the file name in the key and the shown name as display name, a note is stored under the shown name
-    - Chats, canvases and other projects referencing *key* follow it to the new key
+    Whatever references *key* follows. DocumentNameConflict when *target* has a document of that name.
     """
     if not source.owns(store, key) or not docs.is_file(key):
         raise DocumentNotFound(key)
@@ -291,9 +271,9 @@ def move(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, sou
 
 
 def renamed(file_name: str, name: str) -> str:
-    """*name* as the new name of the file *file_name*, which keeps its suffixes unless *name* ends in its last one.
+    """*name* with the suffixes of *file_name* added, unless it ends in the last of them.
 
-    Raises InvalidDocumentName for an empty name, a path separator or a control character.
+    InvalidDocumentName for an empty name, a path separator or a control character.
     """
     name = name.strip()
     if not name:
@@ -314,11 +294,10 @@ def is_name_taken(store: ProjectStore, scope: DocumentScope, path: str, name: st
 
 
 def rename(store: ProjectStore, docs: DataStore, relocate: Relocate, scope: DocumentScope, key: str, name: str) -> tuple[str, str]:
-    """Rename the stored document *key* of *scope* to *name* (see `renamed`), returning its new key and file name.
+    """Rename the stored document *key* of *scope* to `renamed(..., name)`, returning its new key and file name.
 
-    - The key moves, so its file name is the shown name, and a display name any project gave it is dropped
-    - Chats, canvases and projects referencing the key follow it, an existing document of that name raises DocumentNameConflict
-    - Only notes and project documents can be renamed: anything else raises InvalidDocumentName
+    - Whatever references the key follows, and every project shows the document under its new file name
+    - DocumentNameConflict for a taken name, InvalidDocumentName for anything but a note or project document
     """
     if not scope.owns(store, key):
         raise DocumentNotFound(key)
@@ -342,17 +321,11 @@ def rename(store: ProjectStore, docs: DataStore, relocate: Relocate, scope: Docu
 def rename_on_disk(
     store: ProjectStore, relocate: Relocate, roots: FileRoots, files: DiskFiles, scope: DocumentScope, path: str, name: str,
 ) -> tuple[Path, list[Path]]:
-    """Rename the file at the absolute *path* inside its folder (see `renamed`), then repoint every reference to it.
+    """Rename the file at the absolute *path* to `renamed(..., name)`, returning its new path and the other files rewritten for it.
 
-    Returns the new path and the other files whose content the references followed into (empty when none did).
-
-    - Allowed where saving is: *roots* decides, and a project scope must reference the file
-    - An existing file of that name raises DocumentNameConflict. The move is undone when the references cannot follow
-    - References: project file lists, `workbench/chats.json`, chats, canvases and their mutation log, notes
-    - A `.tex` file leaves its build outputs behind, so they are discarded and the next build starts clean
-    - Inside a tex project, its `.tex` and `.bib` files follow the new name (`latex_references`) and each is recorded as changed
-      through *files*, one failing record leaves the others recorded. A failure there is logged and leaves the rename in place
-    - A `.tex` file without a root of its own follows in the nearest folder above that holds a root document
+    - Whatever references the path follows, else the file keeps its old name. DocumentNameConflict for a taken name
+    - Refused where *roots* refuses saving, DocumentNotFound for a file the project of *scope* does not reference
+    - The rewritten files are the `.tex` and `.bib` files of the same LaTeX project. A failure there leaves the rename in place
     """
     scope.require(store)
     if scope.slug and path not in set(store.list_files(scope.slug)):
@@ -380,9 +353,9 @@ def rename_on_disk(
 
 
 def _follow_in_tex_project(roots: FileRoots, files: DiskFiles, source: Path, target: Path) -> list[Path]:
-    """Rewrite the references to the renamed *source* in the tex project holding *target*.
+    """Rewrite the references to the renamed *source* in the LaTeX project holding *target*, returning the files rewritten.
 
-    Returns the files rewritten, never raises.
+    A failure is logged, not raised.
     """
     try:
         project = latex.project_of(target, ceiling=roots.ceiling_of(target))
@@ -405,10 +378,7 @@ def _follow_in_tex_project(roots: FileRoots, files: DiskFiles, source: Path, tar
 
 
 def follow_library_pdf(assets: AssetStore, references: References, old_name: str, new_name: str, content: Callable[[], bytes]) -> None:
-    """Give the renamed PDF its library copy under *new_name* and let go of the one under *old_name* once nothing uses it.
-
-    A PDF that was never synced into the library gets no copy.
-    """
+    """Move the library copy of a renamed PDF to its new name. The old copy stays while something else uses it."""
     if old_name == new_name or not new_name.lower().endswith(".pdf") or assets.stat(library_pdf(old_name)) is None:
         return
     sync_library_pdf(assets, new_name, content())
@@ -416,9 +386,9 @@ def follow_library_pdf(assets: AssetStore, references: References, old_name: str
 
 
 def file_name(store: ProjectStore, docs: DataStore, key: str) -> str:
-    """The file name the stored project file *key* takes on disk: the name it is shown under.
+    """The file name the stored project document *key* takes on disk: the name it is shown under.
 
-    - Canvases live in the app, so they raise DocumentNotFound like any key that is not a stored project file
+    DocumentNotFound for a canvas, which cannot leave the app, and for anything else that is no such document.
     """
     names = dict(store.list_all_named_files())
     if key not in names or not is_project_document(key) or key.endswith(".canvas") or not docs.is_file(key):
@@ -427,10 +397,9 @@ def file_name(store: ProjectStore, docs: DataStore, key: str) -> str:
 
 
 def move_to_folder(store: ProjectStore, docs: DataStore, relocate: Relocate, key: str, folder: Path) -> Path:
-    """Write the stored project file *key* into *folder* and relocate every reference to it there, returning the new file.
+    """Move the stored project document *key* into *folder* on disk under its shown name, returning the new file.
 
-    - From then on it is a mounted file: projects, chats and canvases read it from disk, and it is never deleted
-    - The file takes the name the document is shown under (`file_name`), an existing file of that name raises DocumentNameConflict
+    Whatever references the document follows. DocumentNameConflict when *folder* has a file of that name.
     """
     target = folder / file_name(store, docs, key)
     content, _ = docs.read_bytes(key)

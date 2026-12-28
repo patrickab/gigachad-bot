@@ -1,8 +1,3 @@
-/**
- * Tests of `interfaceRows` (./interfaces.ts) over real analyses of a small mixed TypeScript/Python tree.
- *
- * - Files outside a case's `importerTexts` lose their imports, so each case names its importers itself
- */
 import { expect, test } from "bun:test";
 import { analyseFiles } from "../analysis/index.ts";
 import { interfaceRows } from "./interfaces.ts";
@@ -25,10 +20,7 @@ const TEXTS = new Map<string, string>([
 ]);
 const NO_CONFIGS = new Map<string, string>();
 
-/**
- * The rows of the tree TEXTS plus `importerTexts`, analysed; only the files of `importerTexts` import, every other
- * file keeps its definitions and re-exports, so each case names its importers as the uses did before.
- */
+/** The rows of the tree TEXTS plus `importerTexts`, whose files are the only ones that import. */
 async function allRowsOf(importerTexts: Record<string, string>, askedPaths?: Set<string>) {
   const importers = new Map(Object.entries(importerTexts));
   const texts = new Map([...TEXTS, ...importers]);
@@ -40,13 +32,13 @@ async function allRowsOf(importerTexts: Record<string, string>, askedPaths?: Set
   return interfaceRows(analyses, askedPaths);
 }
 
-/** The rows of `allRowsOf` with an importer: the cases on crediting importers leave out the rows nobody imports. */
+/** The rows of `allRowsOf` that have an importer. */
 async function rowsOf(importerTexts: Record<string, string>, askedPaths?: Set<string>) {
   const rows = await allRowsOf(importerTexts, askedPaths);
   return rows.filter((row) => row.importedBy.length > 0);
 }
 
-/** Rows as `path name kind line importers`, for compact comparison. */
+/** Each row as `path name kind line importers`. */
 function factsOf(rows: FileInterface[]): string[] {
   return rows.map((row) => `${row.path} ${row.name} ${row.kind} ${row.line} ${row.importedBy.join(",")}`);
 }

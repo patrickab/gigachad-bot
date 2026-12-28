@@ -1,6 +1,6 @@
 # `packages/memory-store/ts/repo_map/scouting/split.ts`
 
-Pure split of measured files into scout groups near a token target.
+Splits measured files into scout groups near a token target, keeping files of a directory together.
 
 ## Directory
 
@@ -20,14 +20,15 @@ Pure split of measured files into scout groups near a token target.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`splitIntoGroups`](#interface-splitIntoGroups) | function | ×3 | ×3 | Split `files` into groups of about `targetTokens` tokens each. | `packages/memory-store/ts/repo_map/scouting/split.ts:36-49` |
+| [`splitIntoGroups`](#interface-splitIntoGroups) | function | ×3 | ×3 | Every file lands in one group; groups and files follow the tree (own files before subdirectories, names by code unit),… | `packages/memory-store/ts/repo_map/scouting/split.ts:29-42` |
 
 <a id="interface-splitIntoGroups"></a>
 
-**`splitIntoGroups`** · `packages/memory-store/ts/repo_map/scouting/split.ts:36-49` · function · ×3 files · ×3 uses
+**`splitIntoGroups`** · `packages/memory-store/ts/repo_map/scouting/split.ts:29-42` · function · ×3 files · ×3 uses
 
 ```ts
 export function splitIntoGroups(files: readonly SizedFile[], targetTokens: number): Group[]
 ```
 
-Split `files` into groups of about `targetTokens` tokens each.
+Every file lands in one group; groups and files follow the tree (own files before subdirectories, names by code
+unit), whatever the input order. Only a single file above 1.5 times `targetTokens` makes a group that large.

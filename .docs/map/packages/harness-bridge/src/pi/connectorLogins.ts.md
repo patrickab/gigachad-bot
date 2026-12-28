@@ -41,25 +41,21 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`piConnectorLogins`](#interface-piConnectorLogins) | function | ×2 | ×2 | `agentDir`: the user's Pi agent dir, default `piAgentDir()`. | `packages/harness-bridge/src/pi/connectorLogins.ts:73-171` |
-| [`ConnectorCredentials`](#interface-ConnectorCredentials) | type | ×1 | ×1 | Uses the logins of the harness for a server with `signIn`. Internal to src/pi. | `packages/harness-bridge/src/pi/connectorLogins.ts:28-37` |
+| [`piConnectorLogins`](#interface-piConnectorLogins) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/connectorLogins.ts:60-155` |
+| [`ConnectorCredentials`](#interface-ConnectorCredentials) | type | ×1 | ×1 |  | `packages/harness-bridge/src/pi/connectorLogins.ts:20-28` |
 
 <a id="interface-piConnectorLogins"></a>
 
-**`piConnectorLogins`** · `packages/harness-bridge/src/pi/connectorLogins.ts:73-171` · function · ×2 files · ×2 uses
+**`piConnectorLogins`** · `packages/harness-bridge/src/pi/connectorLogins.ts:60-155` · function · ×2 files · ×2 uses
 
 ```ts
 export function piConnectorLogins({ agentDir = piAgentDir() }: { agentDir?: string } = {}): ConnectorLogins & ConnectorCredentials
 ```
 
-`agentDir`: the user's Pi agent dir, default `piAgentDir()`.
-
 <a id="interface-ConnectorCredentials"></a>
 
-**`ConnectorCredentials`** · `packages/harness-bridge/src/pi/connectorLogins.ts:28-37` · type · ×1 files · ×1 uses
+**`ConnectorCredentials`** · `packages/harness-bridge/src/pi/connectorLogins.ts:20-28` · type · ×1 files · ×1 uses
 
 ```ts
 export type ConnectorCredentials
 ```
-
-Uses the logins of the harness for a server with `signIn`. Internal to src/pi.

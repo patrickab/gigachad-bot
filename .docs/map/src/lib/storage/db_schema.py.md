@@ -19,35 +19,35 @@ Apply checksum-protected PostgreSQL schema steps.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`database_url`](#interface-database_url) | function | ×5 | ×6 | Return an explicit URL or the required runtime configuration value. | `src/lib/storage/db_schema.py:40-47` |
-| [`upgrade`](#interface-upgrade) | function | ×2 | ×2 | Apply each unapplied step in a single transaction. | `src/lib/storage/db_schema.py:85-104` |
+| [`database_url`](#interface-database_url) | function | ×5 | ×5 | *explicit_url*, else that of the environment. RuntimeError without either. | `src/lib/storage/db_schema.py:40-47` |
+| [`upgrade`](#interface-upgrade) | function | ×2 | ×2 | Apply all pending steps or none, return their names. RuntimeError when an applied one was edited. | `src/lib/storage/db_schema.py:84-103` |
 | [`APPLIED_TABLE`](#interface-APPLIED_TABLE) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:21` |
 | [`LOCK_KEY`](#interface-LOCK_KEY) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:20` |
 | [`SCHEMA_DIRECTORY`](#interface-SCHEMA_DIRECTORY) | constant | ×0 | ×0 |  | `src/lib/storage/db_schema.py:19` |
 | [`SchemaStep`](#interface-SchemaStep) | class | ×0 | ×0 |  | `src/lib/storage/db_schema.py:25-28` |
-| [`main`](#interface-main) | function | ×0 | ×0 |  | `src/lib/storage/db_schema.py:107-120` |
-| [`status`](#interface-status) | function | ×0 | ×0 | Return every shipped step and whether the database has applied it. | `src/lib/storage/db_schema.py:71-82` |
-| [`steps`](#interface-steps) | function | ×0 | ×0 | Load the ordered schema steps shipped with the application. | `src/lib/storage/db_schema.py:31-37` |
+| [`main`](#interface-main) | function | ×0 | ×0 |  | `src/lib/storage/db_schema.py:106-119` |
+| [`status`](#interface-status) | function | ×0 | ×0 | Every shipped step and whether the database has applied it. RuntimeError when an applied one was edited. | `src/lib/storage/db_schema.py:70-81` |
+| [`steps`](#interface-steps) | function | ×0 | ×0 | The schema steps shipped with the app, in the order they apply. | `src/lib/storage/db_schema.py:31-37` |
 
 <a id="interface-database_url"></a>
 
-**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×5 files · ×6 uses
+**`database_url`** · `src/lib/storage/db_schema.py:40-47` · function · ×5 files · ×5 uses
 
 ```python
 def database_url(explicit_url: str | None = None) -> str
 ```
 
-Return an explicit URL or the required runtime configuration value.
+*explicit_url*, else that of the environment. RuntimeError without either.
 
 <a id="interface-upgrade"></a>
 
-**`upgrade`** · `src/lib/storage/db_schema.py:85-104` · function · ×2 files · ×2 uses
+**`upgrade`** · `src/lib/storage/db_schema.py:84-103` · function · ×2 files · ×2 uses
 
 ```python
 def upgrade(url: str) -> list[str]
 ```
 
-Apply each unapplied step in a single transaction.
+Apply all pending steps or none, return their names. RuntimeError when an applied one was edited.
 
 <a id="interface-APPLIED_TABLE"></a>
 
@@ -83,7 +83,7 @@ class SchemaStep
 
 <a id="interface-main"></a>
 
-**`main`** · `src/lib/storage/db_schema.py:107-120` · function · ×0 files · ×0 uses
+**`main`** · `src/lib/storage/db_schema.py:106-119` · function · ×0 files · ×0 uses
 
 ```python
 def main() -> None
@@ -91,13 +91,13 @@ def main() -> None
 
 <a id="interface-status"></a>
 
-**`status`** · `src/lib/storage/db_schema.py:71-82` · function · ×0 files · ×0 uses
+**`status`** · `src/lib/storage/db_schema.py:70-81` · function · ×0 files · ×0 uses
 
 ```python
 def status(url: str) -> list[tuple[SchemaStep, bool]]
 ```
 
-Return every shipped step and whether the database has applied it.
+Every shipped step and whether the database has applied it. RuntimeError when an applied one was edited.
 
 <a id="interface-steps"></a>
 
@@ -107,4 +107,4 @@ Return every shipped step and whether the database has applied it.
 def steps() -> list[SchemaStep]
 ```
 
-Load the ordered schema steps shipped with the application.
+The schema steps shipped with the app, in the order they apply.

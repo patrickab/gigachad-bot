@@ -1,6 +1,6 @@
 # `.github/scripts/publish-app.sh`
 
-Publishes one built app to the rolling release: publish-app.sh <built file> <asset name> <manifest> <built file>.sig…
+Publishes one built app and its system's update manifest to the rolling release, then removes that system's older…
 
 ## Directory
 

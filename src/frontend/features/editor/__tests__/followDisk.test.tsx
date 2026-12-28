@@ -1,6 +1,4 @@
-// Editors following their file: changes on disk reach the text, Neovim, the file panel and the rendered preview.
-// - What the user typed or drew stays through them, and a file that could not be read is never written
-// - The watch socket is faked, the follow code behind it is real; every test closes its editors so the next starts without a socket
+// Editors following their file: a change on disk reaches every view, typed or drawn work stays, and a file that could not be read is never written.
 import { act, cleanup, fireEvent, render, screen, waitFor } from "@testing-library/react"
 import type { ReactNode } from "react"
 import { afterEach, beforeEach, expect, it, vi } from "vitest"
@@ -31,7 +29,7 @@ vi.mock("@/lib/client/streams/changes", () => ({
   },
 }))
 
-// The follow primitive is real, from the watch socket's `changed` frame to the editor: only the WebSocket is faked.
+// Only the WebSocket is faked, the follow code behind it is real
 vi.mock("@/lib/client/urls", () => ({ fileWatchUrl: () => "ws://backend/files/watch" }))
 
 class FakeSocket {

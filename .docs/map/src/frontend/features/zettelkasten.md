@@ -11,12 +11,12 @@
 | Name                                                                   | Description |
 | ---------------------------------------------------------------------- | --- |
 | [`MoveMenu.tsx`](zettelkasten/MoveMenu.tsx.md)                         | Puts a note into another folder, from its card and from its page. |
-| [`Note.tsx`](zettelkasten/Note.tsx.md)                                 | One note of the zettelkasten to read or edit (`NoteEditor`), the content beside the overview. |
-| [`NoteEditor.tsx`](zettelkasten/NoteEditor.tsx.md)                     | A note's whole file as text, its YAML header included, saved by the button or Ctrl/Cmd+S. |
-| [`NoteGraph.tsx`](zettelkasten/NoteGraph.tsx.md)                       | The notes as a graph: a dot per note, larger the longer its text, and a line per link. |
+| [`Note.tsx`](zettelkasten/Note.tsx.md)                                 | One note of the zettelkasten to read or edit, with its tags and the notes that link to it. |
+| [`NoteEditor.tsx`](zettelkasten/NoteEditor.tsx.md)                     | Edits a note's whole file as text, its YAML header included. Unsaved text outlives the view until the page reloads. A… |
+| [`NoteGraph.tsx`](zettelkasten/NoteGraph.tsx.md)                       | The notes as a graph: a dot per note, larger the longer its text, and a line per link. React draws the resting picture;… |
 | [`Zettelkasten.tsx`](zettelkasten/Zettelkasten.tsx.md)                 | The zettelkasten window: notes by folder or as a link graph, a search, and reading or editing one note. |
 | [`noteLinks.ts`](zettelkasten/noteLinks.ts.md)                         | Turns `[[name]]` links and note images into Markdown the app can draw, and finds which notes link to which. |
-| [`snapZettelkastenView.tsx`](zettelkasten/snapZettelkastenView.tsx.md) | The zettelkasten as an overview in the left sidebar, whose `path` is its search, and each note as content beside the… |
+| [`snapZettelkastenView.tsx`](zettelkasten/snapZettelkastenView.tsx.md) | The zettelkasten as an overview in the left sidebar, and each note as content beside the tab. |
 | [`useZettelkasten.ts`](zettelkasten/useZettelkasten.ts.md)             | Loads the zettelkasten's notes, folders and search hits, keeps them fresh and performs the user's changes. |
 
 ## Imports from

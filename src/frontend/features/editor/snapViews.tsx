@@ -1,5 +1,5 @@
-// The editor's views that float and snap (`components/ui/snap-view`): drawings, C4 diagrams, documents and files on disk.
-// - Their content loads on demand; the definitions themselves are in the start page, which restores open views
+// The editor's views that float and snap: drawings, C4 diagrams, documents and files on disk.
+// The start page's bundle holds this module, which restores open views, so their content must load on demand.
 "use client"
 
 import { useState } from "react"

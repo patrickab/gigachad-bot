@@ -29,11 +29,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×2 | ×2 | A yes/no question in a dialog window: Enter confirms (unless on Cancel), Escape and the backdrop cancel. | `src/frontend/components/ui/Dialog.tsx:15-46` |
+| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×2 | ×2 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
 
 <a id="interface-ConfirmDialog"></a>
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:15-46` · function · ×2 files · ×2 uses
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×2 files · ×2 uses
 
 ```tsx
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
@@ -46,7 +46,3 @@ export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm
   onCancel: () => void
 })
 ```
-
-A yes/no question in a dialog window: Enter confirms (unless on Cancel), Escape and the backdrop cancel.
-
-- A press on it counts as inside for the menu or picker that asked, which stays open

@@ -1,5 +1,4 @@
-// What the frontend imports from `@gigachad/chat-ui`: conversation cards, code and diagram blocks, list typing and code fences.
-// - Stylesheets and `hints.ts` are not exported here: hosts import them by their own path
+// Conversation cards, code and diagram blocks, list typing and code fences. Stylesheets and `hints.ts` are imported by their own path.
 export { CodeBlock, type CodeBlockProps } from "./CodeBlock.tsx"
 export { handleListKey, itemEnd, listEnter, listTab, type TextEdit } from "./listEditing.ts"
 export type { DiagramFrame, DiagramFrameProps } from "./diagramFrame.ts"

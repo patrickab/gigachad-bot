@@ -11,7 +11,7 @@ Consumes:
 
 Provides:
 - A graph whose JSON is identical for an identical map and identical file sizes; the page detects changes by comparing it
-- Graph nodes without note or overview texts; `viewsHash` changes the JSON when only such a text changes
+- Graph nodes carry of a note or overview only its summary; `viewsHash` changes the JSON when only other text changes
 - From the server's reader, a graph or summary under one shared revision, and neither when the asker already holds it
 - Separate errors for an unknown or unavailable repository and an unknown node, which the server answers as not found
 
@@ -25,9 +25,11 @@ State:
 
 Facts:
 - The revision only decides whether a document is sent: it moves with the fingerprint (also after `git add` or a touched file) and with a new reader, though the map may be the same
-- The reader drops a kept snapshot when its repository is unknown or unavailable at a request or the listing fails, so every repository viewed or summarized stays in memory
-- A directory's summary here is the first line of its overview text, unlike the map views, which prefer the structured summary
+- A kept snapshot is dropped when reading it fails, or when a request finds its repository unknown or unavailable or the listing fails; otherwise every repository viewed or summarized stays in memory
+- A directory's summary is the one the map views and pages use
 - File sizes are read from the working tree beside the snapshot when a graph is built, not for a summary; a file that cannot be read has none
+- A directory's search text leaves out the summary only when the overview text starts with it word for word; otherwise it holds the whole text, so nothing a summary cut off is lost to search
+- A file page's content hash is read from disk when the page is requested, not taken from the kept snapshot
 
 ## Directory
 
@@ -36,8 +38,8 @@ Facts:
 ## Imports
 
 - [`packages/memory-store/ts/repo_map/index.ts`](../index.ts.md)
-- [`packages/memory-store/ts/repo_map/module-map/module-lines.ts`](../module-map/module-lines.ts.md)
 - [`packages/memory-store/ts/repo_map/notes/kept-snapshot.ts`](../notes/kept-snapshot.ts.md)
+- [`packages/memory-store/ts/repo_map/notes/read.ts`](../notes/read.ts.md)
 - [`packages/memory-store/ts/repo_map/views/views.ts`](../views/views.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/client-lib.ts`](client-lib.ts.md)
 - [`packages/memory-store/ts/repo_map/visualize/types.ts`](types.ts.md)
@@ -52,193 +54,174 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`findAvailableRepository`](#interface-findAvailableRepository) | function | ×2 | ×2 | The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:201-208` |
-| [`NodeNotFoundError`](#interface-NodeNotFoundError) | class | ×1 | ×1 | The node id names no directory (resp. file) of the map at the read. | `packages/memory-store/ts/repo_map/visualize/graph.ts:137-142` |
-| [`RepositoryDocuments`](#interface-RepositoryDocuments) | interface | ×1 | ×1 | Everything a static copy holds of one repository, read together. | `packages/memory-store/ts/repo_map/visualize/graph.ts:167-172` |
-| [`RepositoryNotFoundError`](#interface-RepositoryNotFoundError) | class | ×1 | ×1 | The name is no known repository, or the repository is not available: nothing to read, unlike a failed read. | `packages/memory-store/ts/repo_map/visualize/graph.ts:129-134` |
-| [`RepositoryReader`](#interface-RepositoryReader) | interface | ×1 | ×4 | The documents of the repositories listed under one root, each answer equal to a fresh read at its request. | `packages/memory-store/ts/repo_map/visualize/graph.ts:248-253` |
-| [`createRepositoryReader`](#interface-createRepositoryReader) | function | ×1 | ×1 | A reader answering from the kept snapshot of each repository. | `packages/memory-store/ts/repo_map/visualize/graph.ts:260-302` |
-| [`readKnownRepositoryDocuments`](#interface-readKnownRepositoryDocuments) | function | ×1 | ×1 | The graph, every node's page and the search index of a listed repository, read from its recorded checkout. | `packages/memory-store/ts/repo_map/visualize/graph.ts:175-184` |
-| [`RevisionedGraph`](#interface-RevisionedGraph) | interface | ×0 | ×0 | A repository's graph and the revision naming it; `graph` is null when the asker already holds that revision. The… | `packages/memory-store/ts/repo_map/visualize/graph.ts:236-239` |
-| [`RevisionedSummary`](#interface-RevisionedSummary) | interface | ×0 | ×0 | A repository's summary under the revision of its graph; `summary` is null when the asker already holds that revision. | `packages/memory-store/ts/repo_map/visualize/graph.ts:242-245` |
-| [`graphOf`](#interface-graphOf) | function | ×0 | ×0 | The snapshot as the viewer's document of the repository named `repository`; `bytesByPath` sizes the files it holds. | `packages/memory-store/ts/repo_map/visualize/graph.ts:81-99` |
-| [`readKnownRepositoryGraph`](#interface-readKnownRepositoryGraph) | function | ×0 | ×0 | The document of a listed repository, read from its recorded checkout into its own store. | `packages/memory-store/ts/repo_map/visualize/graph.ts:211-213` |
-| [`readMapGraph`](#interface-readMapGraph) | function | ×0 | ×0 | The document of the working tree of the repository holding `repositoryDir`, named by its store. | `packages/memory-store/ts/repo_map/visualize/graph.ts:155-158` |
-| [`readNodePage`](#interface-readNodePage) | function | ×0 | ×0 | The page of the node `nodeId` of the working tree of the repository holding `repositoryDir`. | `packages/memory-store/ts/repo_map/visualize/graph.ts:161-164` |
-| [`readRepositoryGraph`](#interface-readRepositoryGraph) | function | ×0 | ×0 | The document of the repository listed as `name` under `root` (default memory-store's). | `packages/memory-store/ts/repo_map/visualize/graph.ts:221-223` |
-| [`readRepositorySearchIndex`](#interface-readRepositorySearchIndex) | function | ×0 | ×0 | The search index of the repository listed as `name` under `root`. | `packages/memory-store/ts/repo_map/visualize/graph.ts:226-230` |
-| [`searchIndexOf`](#interface-searchIndexOf) | function | ×0 | ×0 | The search index of the snapshot: one entry per node of its graph, in the graph's order. | `packages/memory-store/ts/repo_map/visualize/graph.ts:119-126` |
-| [`viewRequestOf`](#interface-viewRequestOf) | function | ×0 | ×0 | The full view a node id asks for: an id ending with "/" is the directory without that slash ("/" the root ""), any… | `packages/memory-store/ts/repo_map/visualize/graph.ts:48-52` |
+| [`findAvailableRepository`](#interface-findAvailableRepository) | function | ×2 | ×2 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` |
+| [`NodeNotFoundError`](#interface-NodeNotFoundError) | class | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:110-115` |
+| [`RepositoryDocuments`](#interface-RepositoryDocuments) | interface | ×1 | ×1 | Everything a static copy holds of one repository, from one read of its map. | `packages/memory-store/ts/repo_map/visualize/graph.ts:139-144` |
+| [`RepositoryNotFoundError`](#interface-RepositoryNotFoundError) | class | ×1 | ×1 | No known repository has the name, or its checkout is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:103-108` |
+| [`RepositoryReader`](#interface-RepositoryReader) | interface | ×1 | ×4 | Answers what a fresh read at the moment of the request would. | `packages/memory-store/ts/repo_map/visualize/graph.ts:213-218` |
+| [`createRepositoryReader`](#interface-createRepositoryReader) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:220-262` |
+| [`readKnownRepositoryDocuments`](#interface-readKnownRepositoryDocuments) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:146-155` |
+| [`RevisionedGraph`](#interface-RevisionedGraph) | interface | ×0 | ×0 | `graph` is null when the asker already holds `revision`. An unchanged map may still get a new revision. | `packages/memory-store/ts/repo_map/visualize/graph.ts:201-204` |
+| [`RevisionedSummary`](#interface-RevisionedSummary) | interface | ×0 | ×0 | `summary` is null when the asker already holds `revision`. | `packages/memory-store/ts/repo_map/visualize/graph.ts:207-210` |
+| [`graphOf`](#interface-graphOf) | function | ×0 | ×0 | Equal snapshots and sizes give equal JSON text, which the page compares to notice a change. | `packages/memory-store/ts/repo_map/visualize/graph.ts:58-76` |
+| [`readKnownRepositoryGraph`](#interface-readKnownRepositoryGraph) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:182-184` |
+| [`readMapGraph`](#interface-readMapGraph) | function | ×0 | ×0 | The graph of the repository holding `repositoryDir`, named by its store. | `packages/memory-store/ts/repo_map/visualize/graph.ts:128-131` |
+| [`readNodePage`](#interface-readNodePage) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:133-136` |
+| [`readRepositoryGraph`](#interface-readRepositoryGraph) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:190-192` |
+| [`readRepositorySearchIndex`](#interface-readRepositorySearchIndex) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:194-198` |
+| [`searchIndexOf`](#interface-searchIndexOf) | function | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/visualize/graph.ts:93-100` |
+| [`viewRequestOf`](#interface-viewRequestOf) | function | ×0 | ×0 | The full view of what a node id names: an id ending with "/" is a directory, any other a file. | `packages/memory-store/ts/repo_map/visualize/graph.ts:30-34` |
 
 <a id="interface-findAvailableRepository"></a>
 
-**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:201-208` · function · ×2 files · ×2 uses
+**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` · function · ×2 files · ×2 uses
 
 ```ts
 export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository
 ```
 
-The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available.
+Throws RepositoryNotFoundError when no repository has the name or it is not available.
 
 <a id="interface-NodeNotFoundError"></a>
 
-**`NodeNotFoundError`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:137-142` · class · ×1 files · ×1 uses
+**`NodeNotFoundError`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:110-115` · class · ×1 files · ×1 uses
 
 ```ts
 export class NodeNotFoundError extends Error
 ```
 
-The node id names no directory (resp. file) of the map at the read.
-
 <a id="interface-RepositoryDocuments"></a>
 
-**`RepositoryDocuments`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:167-172` · interface · ×1 files · ×1 uses
+**`RepositoryDocuments`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:139-144` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface RepositoryDocuments
 ```
 
-Everything a static copy holds of one repository, read together.
+Everything a static copy holds of one repository, from one read of its map.
 
 <a id="interface-RepositoryNotFoundError"></a>
 
-**`RepositoryNotFoundError`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:129-134` · class · ×1 files · ×1 uses
+**`RepositoryNotFoundError`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:103-108` · class · ×1 files · ×1 uses
 
 ```ts
 export class RepositoryNotFoundError extends Error
 ```
 
-The name is no known repository, or the repository is not available: nothing to read, unlike a failed read.
+No known repository has the name, or its checkout is not available.
 
 <a id="interface-RepositoryReader"></a>
 
-**`RepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:248-253` · interface · ×1 files · ×4 uses
+**`RepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:213-218` · interface · ×1 files · ×4 uses
 
 ```ts
 export interface RepositoryReader
 ```
 
-The documents of the repositories listed under one root, each answer equal to a fresh read at its request.
+Answers what a fresh read at the moment of the request would.
 
 <a id="interface-createRepositoryReader"></a>
 
-**`createRepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:260-302` · function · ×1 files · ×1 uses
+**`createRepositoryReader`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:220-262` · function · ×1 files · ×1 uses
 
 ```ts
 export function createRepositoryReader(root?: string): RepositoryReader
 ```
 
-A reader answering from the kept snapshot of each repository.
-
-A name found unavailable or unknown drops its snapshot, so memory holds only the repositories being viewed.
-
 <a id="interface-readKnownRepositoryDocuments"></a>
 
-**`readKnownRepositoryDocuments`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:175-184` · function · ×1 files · ×1 uses
+**`readKnownRepositoryDocuments`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:146-155` · function · ×1 files · ×1 uses
 
 ```ts
 export async function readKnownRepositoryDocuments(repository: KnownRepository, root?: string): Promise<RepositoryDocuments>
 ```
 
-The graph, every node's page and the search index of a listed repository, read from its recorded checkout.
-
 <a id="interface-RevisionedGraph"></a>
 
-**`RevisionedGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:236-239` · interface · ×0 files · ×0 uses
+**`RevisionedGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:201-204` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RevisionedGraph
 ```
 
-A repository's graph and the revision naming it; `graph` is null when the asker already holds that revision.
-The revision only decides whether a graph is sent: it may move while the map stays the same.
+`graph` is null when the asker already holds `revision`. An unchanged map may still get a new revision.
 
 <a id="interface-RevisionedSummary"></a>
 
-**`RevisionedSummary`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:242-245` · interface · ×0 files · ×0 uses
+**`RevisionedSummary`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:207-210` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RevisionedSummary
 ```
 
-A repository's summary under the revision of its graph; `summary` is null when the asker already holds that revision.
+`summary` is null when the asker already holds `revision`.
 
 <a id="interface-graphOf"></a>
 
-**`graphOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:81-99` · function · ×0 files · ×0 uses
+**`graphOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:58-76` · function · ×0 files · ×0 uses
 
 ```ts
 export function graphOf(snapshot: RepositorySnapshot, repository: string, bytesByPath: ReadonlyMap<string, number> = new Map()): MapGraph
 ```
 
-The snapshot as the viewer's document of the repository named `repository`; `bytesByPath` sizes the files it holds.
+Equal snapshots and sizes give equal JSON text, which the page compares to notice a change.
 
 <a id="interface-readKnownRepositoryGraph"></a>
 
-**`readKnownRepositoryGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:211-213` · function · ×0 files · ×0 uses
+**`readKnownRepositoryGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:182-184` · function · ×0 files · ×0 uses
 
 ```ts
 export function readKnownRepositoryGraph(repository: KnownRepository, root?: string): Promise<MapGraph>
 ```
 
-The document of a listed repository, read from its recorded checkout into its own store.
-
 <a id="interface-readMapGraph"></a>
 
-**`readMapGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:155-158` · function · ×0 files · ×0 uses
+**`readMapGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:128-131` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readMapGraph(repositoryDir: string, options: Partial<StoreOptions> = {}): Promise<MapGraph>
 ```
 
-The document of the working tree of the repository holding `repositoryDir`, named by its store.
+The graph of the repository holding `repositoryDir`, named by its store.
 
 <a id="interface-readNodePage"></a>
 
-**`readNodePage`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:161-164` · function · ×0 files · ×0 uses
+**`readNodePage`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:133-136` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readNodePage(repositoryDir: string, nodeId: string, options: Partial<StoreOptions> = {}): Promise<NodePage>
 ```
 
-The page of the node `nodeId` of the working tree of the repository holding `repositoryDir`.
-
 <a id="interface-readRepositoryGraph"></a>
 
-**`readRepositoryGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:221-223` · function · ×0 files · ×0 uses
+**`readRepositoryGraph`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:190-192` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readRepositoryGraph(name: string, root?: string): Promise<MapGraph>
 ```
 
-The document of the repository listed as `name` under `root` (default memory-store's).
-
 <a id="interface-readRepositorySearchIndex"></a>
 
-**`readRepositorySearchIndex`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:226-230` · function · ×0 files · ×0 uses
+**`readRepositorySearchIndex`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:194-198` · function · ×0 files · ×0 uses
 
 ```ts
 export async function readRepositorySearchIndex(name: string, root?: string): Promise<SearchIndex>
 ```
 
-The search index of the repository listed as `name` under `root`.
-
 <a id="interface-searchIndexOf"></a>
 
-**`searchIndexOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:119-126` · function · ×0 files · ×0 uses
+**`searchIndexOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:93-100` · function · ×0 files · ×0 uses
 
 ```ts
 export function searchIndexOf(snapshot: RepositorySnapshot, repository: string): SearchIndex
 ```
 
-The search index of the snapshot: one entry per node of its graph, in the graph's order.
-
 <a id="interface-viewRequestOf"></a>
 
-**`viewRequestOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:48-52` · function · ×0 files · ×0 uses
+**`viewRequestOf`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:30-34` · function · ×0 files · ×0 uses
 
 ```ts
 export function viewRequestOf(nodeId: string): MapViewRequest
 ```
 
-The full view a node id asks for: an id ending with "/" is the directory without that slash ("/" the root ""), any other the file.
+The full view of what a node id names: an id ending with "/" is a directory, any other a file.

@@ -42,11 +42,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 | Runtime breakdown with its gates, then effective parallelism. | `src/frontend/features/factory/panel/InsightRuntime.tsx:41-54` |
+| [`RuntimeViews`](#interface-RuntimeViews) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/InsightRuntime.tsx:36-49` |
 
 <a id="interface-RuntimeViews"></a>
 
-**`RuntimeViews`** · `src/frontend/features/factory/panel/InsightRuntime.tsx:41-54` · function · ×1 files · ×1 uses
+**`RuntimeViews`** · `src/frontend/features/factory/panel/InsightRuntime.tsx:36-49` · function · ×1 files · ×1 uses
 
 ```tsx
 export function RuntimeViews({ runtime, parallelism, isAllWaves }: {
@@ -55,5 +55,3 @@ export function RuntimeViews({ runtime, parallelism, isAllWaves }: {
   isAllWaves: boolean
 }): ReactNode
 ```
-
-Runtime breakdown with its gates, then effective parallelism.

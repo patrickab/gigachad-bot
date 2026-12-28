@@ -34,15 +34,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TopicNode`](#interface-TopicNode) | type | ×5 | ×15 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:11` |
-| [`EditResult`](#interface-EditResult) | type | ×3 | ×3 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:28` |
-| [`Topic`](#interface-Topic) | type | ×3 | ×3 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:17` |
-| [`TopicEdit`](#interface-TopicEdit) | type | ×3 | ×3 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:20-25` |
-| [`TopicFact`](#interface-TopicFact) | type | ×2 | ×4 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:14` |
+| [`TopicNode`](#interface-TopicNode) | type | ×5 | ×15 | A topic in the tree: `path` is slash-separated from the top (`coding/python`), `descriptor` its one-line description. | `src/frontend/lib/domain/memory.ts:7` |
+| [`EditResult`](#interface-EditResult) | type | ×3 | ×3 | Outcome of one edit, in batch order; `id` is the new fact's id of an add. | `src/frontend/lib/domain/memory.ts:24` |
+| [`TopicEdit`](#interface-TopicEdit) | type | ×3 | ×3 | One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`. | `src/frontend/lib/domain/memory.ts:16-21` |
+| [`Topic`](#interface-Topic) | type | ×2 | ×2 | A topic with its facts. | `src/frontend/lib/domain/memory.ts:13` |
+| [`TopicFact`](#interface-TopicFact) | type | ×2 | ×2 | A fact of a topic; `at`, `by` and `why` belong to its last change. | `src/frontend/lib/domain/memory.ts:10` |
 
 <a id="interface-TopicNode"></a>
 
-**`TopicNode`** · `src/frontend/lib/domain/memory.ts:11` · type · ×5 files · ×15 uses
+**`TopicNode`** · `src/frontend/lib/domain/memory.ts:7` · type · ×5 files · ×15 uses
 
 ```ts
 export type TopicNode
@@ -52,7 +52,7 @@ A topic in the tree: `path` is slash-separated from the top (`coding/python`), `
 
 <a id="interface-EditResult"></a>
 
-**`EditResult`** · `src/frontend/lib/domain/memory.ts:28` · type · ×3 files · ×3 uses
+**`EditResult`** · `src/frontend/lib/domain/memory.ts:24` · type · ×3 files · ×3 uses
 
 ```ts
 export type EditResult
@@ -60,19 +60,9 @@ export type EditResult
 
 Outcome of one edit, in batch order; `id` is the new fact's id of an add.
 
-<a id="interface-Topic"></a>
-
-**`Topic`** · `src/frontend/lib/domain/memory.ts:17` · type · ×3 files · ×3 uses
-
-```ts
-export type Topic
-```
-
-A topic with its facts.
-
 <a id="interface-TopicEdit"></a>
 
-**`TopicEdit`** · `src/frontend/lib/domain/memory.ts:20-25` · type · ×3 files · ×3 uses
+**`TopicEdit`** · `src/frontend/lib/domain/memory.ts:16-21` · type · ×3 files · ×3 uses
 
 ```ts
 export type TopicEdit
@@ -80,9 +70,19 @@ export type TopicEdit
 
 One edit of a batch; `expect` on update is the text last seen, a different stored text fails with `conflict`.
 
+<a id="interface-Topic"></a>
+
+**`Topic`** · `src/frontend/lib/domain/memory.ts:13` · type · ×2 files · ×2 uses
+
+```ts
+export type Topic
+```
+
+A topic with its facts.
+
 <a id="interface-TopicFact"></a>
 
-**`TopicFact`** · `src/frontend/lib/domain/memory.ts:14` · type · ×2 files · ×4 uses
+**`TopicFact`** · `src/frontend/lib/domain/memory.ts:10` · type · ×2 files · ×2 uses
 
 ```ts
 export type TopicFact

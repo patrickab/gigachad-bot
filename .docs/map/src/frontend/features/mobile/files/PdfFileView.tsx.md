@@ -46,14 +46,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its… | `src/frontend/features/mobile/files/PdfFileView.tsx:29-84` |
+| [`PdfFileView`](#interface-PdfFileView) | function | ×4 | ×3 | `documentKey` names the document when its `path` changes with its content: page and zoom are kept. | `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` |
 
 <a id="interface-PdfFileView"></a>
 
-**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:29-84` · function · ×4 files · ×3 uses
+**`PdfFileView`** · `src/frontend/features/mobile/files/PdfFileView.tsx:22-77` · function · ×4 files · ×3 uses
 
 ```tsx
 export function PdfFileView({ path, documentKey = path }: { path: string; documentKey?: string })
 ```
 
-A PDF at phone width with pinch and button zoom. `documentKey` names the document when its `path` changes with its content.
+`documentKey` names the document when its `path` changes with its content: page and zoom are kept.

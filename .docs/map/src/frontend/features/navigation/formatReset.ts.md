@@ -1,6 +1,6 @@
 # `src/frontend/features/navigation/formatReset.ts`
 
-Minutes until a limit resets or a reset expires, as the two largest units.
+Shows how long it takes until a usage limit resets.
 
 ## Directory
 
@@ -15,14 +15,14 @@ Minutes until a limit resets or a reset expires, as the two largest units.
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`formatReset`](#interface-formatReset) | function | ×2 | ×2 | Minutes until a limit resets or a reset expires, as the two largest units. | `src/frontend/features/navigation/formatReset.ts:2-8` |
+| [`formatReset`](#interface-formatReset) | function | ×2 | ×2 | `minutes` in their two largest units, e.g. `2d 5h`. | `src/frontend/features/navigation/formatReset.ts:4-10` |
 
 <a id="interface-formatReset"></a>
 
-**`formatReset`** · `src/frontend/features/navigation/formatReset.ts:2-8` · function · ×2 files · ×2 uses
+**`formatReset`** · `src/frontend/features/navigation/formatReset.ts:4-10` · function · ×2 files · ×2 uses
 
 ```ts
 export function formatReset(minutes: number): string
 ```
 
-Minutes until a limit resets or a reset expires, as the two largest units.
+`minutes` in their two largest units, e.g. `2d 5h`.

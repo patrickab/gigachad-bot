@@ -1,5 +1,3 @@
-"""Check consent and credential persistence without starting Docker services."""
-
 import os
 from pathlib import Path
 

@@ -1,5 +1,3 @@
-// `openLibrary` through the package entry, on a folder of its own per test and with a small agent format of its own:
-// a folder with `agent.json` (the agent, the names of its skill folders below `skills/`, its connectors).
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync } from "node:fs";
 import { mkdir, mkdtemp, readdir, readFile, rm, writeFile } from "node:fs/promises";
@@ -19,6 +17,7 @@ type Bundle = { agent?: Partial<GeneralAgent>; skills?: string[]; connectors?: C
 
 const PACKAGE_ENTRY = join(import.meta.dir, "../../src/index.ts");
 
+/** A folder with `agent.json`: the agent, the names of its skill folders below `skills/` and its connectors. */
 const bundleFormat: AgentFormat = {
   id: "test-bundle",
   async read(path) {
@@ -76,7 +75,6 @@ async function filesBelow(path: string): Promise<string[]> {
   return (await readdir(path, { recursive: true })).sort();
 }
 
-/** The one listed agent. */
 async function listedAgent() {
   const agents = await library.listAgents();
   expect(agents).toHaveLength(1);

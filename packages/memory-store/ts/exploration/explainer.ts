@@ -1,15 +1,8 @@
 /**
- * The log's side of the explainer, a read-only agent that checks findings in the code, rates them and explains them to a
- * person who does not know the code: which findings wait for one, its request, reading its answer and what that answer does.
- * - Only decides and words: starts no agent and writes nothing. `index.ts` runs the decisions under the log's lock, so
- *   what one run settled is closed for a parallel one
- * - A finding the user reopened is never closed or merged into another one here, only explained
- * - A second application of a report has to change nothing: closed findings are skipped, and a `real` outcome is compared
- *   with what is stored, or in a clean-up recognised by the name of the run that wrote last
- * - A finding is due here as `isJudgementDue` says, too: a duplicate whose original was rejected gets a new outcome
- * - An answer has the contract `finding_outcomes`. One that does not fit it is refused whole; an outcome that breaks a
- *   rule beyond its schema is left out alone
- * - Works with the records of `records.ts` and the states of `reported.ts`
+ * The explainer is a read-only agent that checks findings in the code, rates them and explains them to a person who does
+ * not know the code. This module decides which findings wait for one, words its request, reads its answer and decides what
+ * that answer does; it starts no agent and writes nothing.
+ * An answer has the contract `finding_outcomes`.
  */
 import { CLOSING_OUTCOMES, FINDING_OUTCOMES, readStored, type FindingOutcomes } from "agent-definitions/contracts";
 import { MemoryStoreError, readAnswer, type AgentAnswer } from "../plugin-kit.ts";
@@ -27,7 +20,6 @@ const MAX_EXPLAIN_FAILURES = 2;
 
 export type ExplainerRunKind = "explain" | "clean-up";
 
-/** One run on one exploration's log. */
 export interface ExplainerRun {
   exploration: string;
   kind: ExplainerRunKind;
@@ -41,7 +33,6 @@ export type ExplainerReport = FindingOutcomes;
 /** An optional field that is null is the same as one left out. */
 export type FindingOutcome = ExplainerReport["findings"][number];
 
-/** A finding whose outcome could not be used, or that got none, and why. */
 export interface UnusedOutcome {
   id: string;
   reason: string;
@@ -57,17 +48,23 @@ export interface ExplainerDecision {
 
 type FindingEdit = Extract<FindingChange, { op: "edit" }>["data"];
 
-// What waits
-
 export type ExplanationState = "none" | "waiting" | "failed" | "explained";
 
-/** `exploration`: the path of the finding's log, which a finding does not know. */
+/** `exploration` is the path of the exploration that holds `finding`: only reported findings wait for an explanation. */
 export function explanationState(finding: Finding, exploration: string): ExplanationState {
   if (finding.explanation !== null) return "explained";
   const isReported = exploration.split("/").at(-1) === REPORTED_EXPLORATION;
-  const needsExplanation = isReported && isOpenOriginal(finding) && isExplainedImpact(finding.impact);
-  if (!needsExplanation) return "none";
-  return finding.explain_failures.length >= MAX_EXPLAIN_FAILURES ? "failed" : "waiting";
+  if (!isReported || !needsExplanation(finding)) return "none";
+  return hasExplanationFailed(finding) ? "failed" : "waiting";
+}
+
+function needsExplanation(finding: Finding): boolean {
+  return finding.explanation === null && isOpenOriginal(finding) && isExplainedImpact(finding.impact);
+}
+
+/** Whether explainers have given up on a finding that still needs an explanation. */
+export function hasExplanationFailed(finding: Finding): boolean {
+  return needsExplanation(finding) && finding.explain_failures.length >= MAX_EXPLAIN_FAILURES;
 }
 
 /** Whether an explainer closed it, whatever the reason; false for merged duplicates and once reopened. */
@@ -79,7 +76,7 @@ export function isClosedByExplainer(finding: Finding): boolean {
 export function waitingForExplanation(findings: readonly Finding[]): Finding[] {
   const firstSeen = (finding: Finding): number => Math.min(...finding.sightings.map(({ date }) => Date.parse(date)));
   return findings
-    .filter((finding) => explanationState(finding, REPORTED_EXPLORATION) === "waiting")
+    .filter((finding) => needsExplanation(finding) && !hasExplanationFailed(finding))
     .toSorted((left, right) => IMPACTS.indexOf(left.impact) - IMPACTS.indexOf(right.impact) || firstSeen(left) - firstSeen(right));
 }
 
@@ -89,7 +86,6 @@ export function leftToCleanUp(findings: readonly Finding[], since: string): Find
   return findings.filter((finding) => isOpenOriginal(finding) && !isReopened(finding) && !isChecked(finding));
 }
 
-/** Open, and no duplicate, which stands for its original. */
 function isOpenOriginal(finding: Finding): boolean {
   return finding.status !== "duplicate" && isOpen(finding);
 }
@@ -103,7 +99,6 @@ function isReopened({ reopened_on }: Finding): boolean {
   return reopened_on !== "";
 }
 
-/** Whether a finding of this impact gets an explanation: medium ones are only rated. */
 function isExplainedImpact(impact: Finding["impact"]): boolean {
   return impact !== "medium";
 }
@@ -123,8 +118,6 @@ export function checkedOutcomes(report: unknown): ExplainerReport {
     throw new MemoryStoreError("invalid", (error as Error).message);
   }
 }
-
-// Applying the answer
 
 /** What the `outcomes` of the run `by` do at `date` to the `findings` held. */
 export function decideExplainerReport(
@@ -185,7 +178,7 @@ export function decideExplainerReport(
   return { changes, missed, refused };
 }
 
-/** Why the outcomes a report names for one finding cannot be used, null for one that can as far as the finding itself tells. */
+/** Why the outcomes a report names for one finding cannot be used, null when nothing about the finding itself forbids it. */
 function outcomeFault(finding: Finding | undefined, [outcome, ...further]: readonly FindingOutcome[]): string | null {
   if (finding === undefined) return "the exploration has no such finding";
   if (outcome === undefined) return "the report has no outcome on it";
@@ -258,7 +251,6 @@ function mergedByOriginal(usable: ReadonlyMap<Finding, FindingOutcome>, findingB
   return new Map([...mergesByOriginal].map(([original, ofOriginal]) => [original, ofOriginal.map(({ finding }) => finding)]));
 }
 
-/** What `original` gains from the findings merged into it. */
 function mergeEdit(original: Finding, merged: readonly Finding[]): FindingEdit {
   const all = [original, ...merged];
   const evidenceByContent = new Map(all.flatMap(({ evidence }) => evidence).map((entry) => [JSON.stringify(entry), entry]));
@@ -271,16 +263,14 @@ function mergeEdit(original: Finding, merged: readonly Finding[]): FindingEdit {
   };
 }
 
-/**
- * Whether this report merges `finding` into `originalId`, or did when it was applied before.
- * Duplicates it does not name must not count, else no later run could lower the original's impact.
- */
+/** Whether this report merges `finding` into `originalId`, or did when it was applied before. */
 function isMergedByReport(
   originalId: string,
   finding: Finding,
   outcomes: readonly FindingOutcome[],
   usable: ReadonlyMap<Finding, FindingOutcome>,
 ): boolean {
+  // Duplicates the report does not name must not count, else no later run could lower the original's impact.
   const isNamed = outcomes.some((outcome) => outcome.id === finding.id && outcome.outcome === "duplicate" && outcome.duplicate_of === originalId);
   const isStored = finding.status === "duplicate" && finding.duplicate_of === originalId;
   return isNamed && (isStored || usable.has(finding));

@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/ToolbarButtons.tsx`
 
-Generic icon toolbar parts: separator, tool button, undo and redo.
+Parts of an icon toolbar: separator, tool button, undo and redo.
 
 ## Directory
 
@@ -22,8 +22,8 @@ Generic icon toolbar parts: separator, tool button, undo and redo.
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`SEPARATOR`](#interface-SEPARATOR) | constant | ×4 | ×9 |  | `src/frontend/components/ui/ToolbarButtons.tsx:8` |
-| [`ToolButton`](#interface-ToolButton) | function | ×2 | ×5 | Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
-| [`UndoRedoButtons`](#interface-UndoRedoButtons) | function | ×2 | ×2 | Undo and Redo, with `separator` between them. | `src/frontend/components/ui/ToolbarButtons.tsx:27-40` |
+| [`ToolButton`](#interface-ToolButton) | function | ×2 | ×5 | Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader. | `src/frontend/components/ui/ToolbarButtons.tsx:13-24` |
+| [`UndoRedoButtons`](#interface-UndoRedoButtons) | function | ×2 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:26-39` |
 | [`toolButton`](#interface-toolButton) | constant | ×1 | ×2 |  | `src/frontend/components/ui/ToolbarButtons.tsx:10` |
 
 <a id="interface-SEPARATOR"></a>
@@ -47,11 +47,11 @@ export function ToolButton({ icon: Icon, label, active = false, toggle = false, 
 } & Omit<ButtonHTMLAttributes<HTMLButtonElement>, "aria-label" | "aria-pressed" | "className" | "children">)
 ```
 
-Icon-only toolbar button. `active` styles it as the selected tool, `toggle` also reports that as aria-pressed.
+Icon-only button. `active` draws it as the selected tool, `toggle` also reports that to a screen reader.
 
 <a id="interface-UndoRedoButtons"></a>
 
-**`UndoRedoButtons`** · `src/frontend/components/ui/ToolbarButtons.tsx:27-40` · function · ×2 files · ×2 uses
+**`UndoRedoButtons`** · `src/frontend/components/ui/ToolbarButtons.tsx:26-39` · function · ×2 files · ×2 uses
 
 ```tsx
 export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }: {
@@ -62,8 +62,6 @@ export function UndoRedoButtons({ onUndo, onRedo, canUndo, canRedo, separator }:
   separator?: ReactNode
 })
 ```
-
-Undo and Redo, with `separator` between them.
 
 <a id="interface-toolButton"></a>
 

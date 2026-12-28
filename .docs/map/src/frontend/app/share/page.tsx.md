@@ -39,14 +39,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 | A share link, `/share#&lt;secret>`: the one resource it grants, full page. | `src/frontend/app/share/page.tsx:24-35` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/share/page.tsx:21-32` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/share/page.tsx:24-35` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/share/page.tsx:21-32` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function SharePage()
 ```
-
-A share link, `/share#<secret>`: the one resource it grants, full page.

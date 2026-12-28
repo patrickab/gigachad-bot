@@ -45,49 +45,49 @@ A check of notes or of overviews first collects the agents an aborted run left o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CheckOutcome`](checks/types.ts.md#interface-CheckOutcome) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:104-111` |
-| [`CheckPlan`](checks/types.ts.md#interface-CheckPlan) | interface | ×2 | ×4 | What a check would do, for a dry run. | `packages/memory-store/ts/repo_map/checks/types.ts:129-134` |
-| [`CheckGroupOutcome`](checks/types.ts.md#interface-CheckGroupOutcome) | interface | ×1 | ×1 | What one job, or one collected scout of an earlier run, settled. | `packages/memory-store/ts/repo_map/checks/types.ts:90-102` |
-| [`CheckPassOptions`](checks/types.ts.md#interface-CheckPassOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:113-126` |
-| [`Correction`](checks/types.ts.md#interface-Correction) | interface | ×1 | ×2 | One wrong claim of a page and what replaced it. | `packages/memory-store/ts/repo_map/checks/types.ts:34-41` |
-| [`ERROR_KINDS`](checks/types.ts.md#interface-ERROR_KINDS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:30` |
-| [`PageKind`](checks/types.ts.md#interface-PageKind) | type | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:12` |
-| [`SourceLine`](checks/types.ts.md#interface-SourceLine) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:24-28` |
-| [`UncheckedPage`](checks/types.ts.md#interface-UncheckedPage) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:83-87` |
-| [`WrongDocumentation`](checks/types.ts.md#interface-WrongDocumentation) | interface | ×1 | ×2 | A wrong docstring, comment or README line a scout met; listed, never changed. | `packages/memory-store/ts/repo_map/checks/types.ts:44-50` |
-| [`checkNotes`](checks/check-pass.ts.md#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:97-99` |
-| [`checkOverviews`](checks/check-pass.ts.md#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:101-103` |
-| [`planCheck`](checks/check-pass.ts.md#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:106-116` |
+| [`CheckOutcome`](checks/types.ts.md#interface-CheckOutcome) | interface | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:99-106` |
+| [`CheckPlan`](checks/types.ts.md#interface-CheckPlan) | interface | ×2 | ×4 | What a check would do. | `packages/memory-store/ts/repo_map/checks/types.ts:124-129` |
+| [`CheckGroupOutcome`](checks/types.ts.md#interface-CheckGroupOutcome) | interface | ×1 | ×1 | The result of one job, or of one collected scout of an earlier run. | `packages/memory-store/ts/repo_map/checks/types.ts:85-97` |
+| [`CheckPassOptions`](checks/types.ts.md#interface-CheckPassOptions) | interface | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/checks/types.ts:108-121` |
+| [`Correction`](checks/types.ts.md#interface-Correction) | interface | ×1 | ×2 | One wrong claim of a page and what replaced it. | `packages/memory-store/ts/repo_map/checks/types.ts:30-37` |
+| [`ERROR_KINDS`](checks/types.ts.md#interface-ERROR_KINDS) | constant | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:26` |
+| [`PageKind`](checks/types.ts.md#interface-PageKind) | type | ×1 | ×3 |  | `packages/memory-store/ts/repo_map/checks/types.ts:8` |
+| [`SourceLine`](checks/types.ts.md#interface-SourceLine) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:20-24` |
+| [`UncheckedPage`](checks/types.ts.md#interface-UncheckedPage) | interface | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/types.ts:78-82` |
+| [`WrongDocumentation`](checks/types.ts.md#interface-WrongDocumentation) | interface | ×1 | ×2 | A wrong docstring, comment or README line a scout met; listed, never changed. | `packages/memory-store/ts/repo_map/checks/types.ts:40-46` |
+| [`checkNotes`](checks/check-pass.ts.md#interface-checkNotes) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` |
+| [`checkOverviews`](checks/check-pass.ts.md#interface-checkOverviews) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` |
+| [`planCheck`](checks/check-pass.ts.md#interface-planCheck) | function | ×1 | ×1 | What a check would do with the map as it is now; scouts an aborted run left open are not waited for. | `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` |
 
-**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:104-111` · interface · ×2 files · ×2 uses
+**`CheckOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:99-106` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface CheckOutcome
 ```
 
-**`CheckPlan`** · `packages/memory-store/ts/repo_map/checks/types.ts:129-134` · interface · ×2 files · ×4 uses
+**`CheckPlan`** · `packages/memory-store/ts/repo_map/checks/types.ts:124-129` · interface · ×2 files · ×4 uses
 
 ```ts
 export interface CheckPlan
 ```
 
-What a check would do, for a dry run.
+What a check would do.
 
-**`CheckGroupOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:90-102` · interface · ×1 files · ×1 uses
+**`CheckGroupOutcome`** · `packages/memory-store/ts/repo_map/checks/types.ts:85-97` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface CheckGroupOutcome
 ```
 
-What one job, or one collected scout of an earlier run, settled.
+The result of one job, or of one collected scout of an earlier run.
 
-**`CheckPassOptions`** · `packages/memory-store/ts/repo_map/checks/types.ts:113-126` · interface · ×1 files · ×2 uses
+**`CheckPassOptions`** · `packages/memory-store/ts/repo_map/checks/types.ts:108-121` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface CheckPassOptions
 ```
 
-**`Correction`** · `packages/memory-store/ts/repo_map/checks/types.ts:34-41` · interface · ×1 files · ×2 uses
+**`Correction`** · `packages/memory-store/ts/repo_map/checks/types.ts:30-37` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface Correction
@@ -95,31 +95,31 @@ export interface Correction
 
 One wrong claim of a page and what replaced it.
 
-**`ERROR_KINDS`** · `packages/memory-store/ts/repo_map/checks/types.ts:30` · constant · ×1 files · ×1 uses
+**`ERROR_KINDS`** · `packages/memory-store/ts/repo_map/checks/types.ts:26` · constant · ×1 files · ×1 uses
 
 ```ts
 export const ERROR_KINDS
 ```
 
-**`PageKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:12` · type · ×1 files · ×3 uses
+**`PageKind`** · `packages/memory-store/ts/repo_map/checks/types.ts:8` · type · ×1 files · ×3 uses
 
 ```ts
 export type PageKind
 ```
 
-**`SourceLine`** · `packages/memory-store/ts/repo_map/checks/types.ts:24-28` · interface · ×1 files · ×1 uses
+**`SourceLine`** · `packages/memory-store/ts/repo_map/checks/types.ts:20-24` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SourceLine
 ```
 
-**`UncheckedPage`** · `packages/memory-store/ts/repo_map/checks/types.ts:83-87` · interface · ×1 files · ×1 uses
+**`UncheckedPage`** · `packages/memory-store/ts/repo_map/checks/types.ts:78-82` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface UncheckedPage
 ```
 
-**`WrongDocumentation`** · `packages/memory-store/ts/repo_map/checks/types.ts:44-50` · interface · ×1 files · ×2 uses
+**`WrongDocumentation`** · `packages/memory-store/ts/repo_map/checks/types.ts:40-46` · interface · ×1 files · ×2 uses
 
 ```ts
 export interface WrongDocumentation
@@ -127,19 +127,19 @@ export interface WrongDocumentation
 
 A wrong docstring, comment or README line a scout met; listed, never changed.
 
-**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:97-99` · function · ×1 files · ×1 uses
+**`checkNotes`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:77-79` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkNotes(options: CheckPassOptions): Promise<CheckOutcome>
 ```
 
-**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:101-103` · function · ×1 files · ×1 uses
+**`checkOverviews`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:81-83` · function · ×1 files · ×1 uses
 
 ```ts
 export function checkOverviews(options: CheckPassOptions): Promise<CheckOutcome>
 ```
 
-**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:106-116` · function · ×1 files · ×1 uses
+**`planCheck`** · `packages/memory-store/ts/repo_map/checks/check-pass.ts:86-96` · function · ×1 files · ×1 uses
 
 ```ts
 export async function planCheck(kind: PageKind, options: PlanOptions): Promise<CheckPlan>

@@ -1,6 +1,6 @@
 # `src/frontend/features/store/storeTabs.ts`
 
-The tabs of the store window, in the order shown: a new kind of thing to install is one entry here. Loads with the…
+The tabs of the store window, in the order shown.
 
 ## Directory
 
@@ -20,11 +20,11 @@ The tabs of the store window, in the order shown: a new kind of thing to install
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`STORE_TABS`](#interface-STORE_TABS) | constant | ×0 | ×0 |  | `src/frontend/features/store/storeTabs.ts:7` |
+| [`STORE_TABS`](#interface-STORE_TABS) | constant | ×0 | ×0 |  | `src/frontend/features/store/storeTabs.ts:6` |
 
 <a id="interface-STORE_TABS"></a>
 
-**`STORE_TABS`** · `src/frontend/features/store/storeTabs.ts:7` · constant · ×0 files · ×0 uses
+**`STORE_TABS`** · `src/frontend/features/store/storeTabs.ts:6` · constant · ×0 files · ×0 uses
 
 ```ts
 export const STORE_TABS: readonly StoreTab[]

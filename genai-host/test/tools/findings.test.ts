@@ -1,4 +1,3 @@
-/** The `report_finding` tool (src/tools/findings.ts) through the MCP endpoint, on temp repositories, roles and memory-store root. */
 import { afterEach, beforeEach, expect, spyOn, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { mkdirSync, mkdtempSync, realpathSync, rmSync, writeFileSync } from "node:fs";
@@ -20,7 +19,6 @@ const REPORT = {
 
 let base: string;
 let savedRoot: string | undefined;
-/** The folders whose explainer was woken. */
 let wokenFolders: string[];
 const servers: TestToolServer[] = [];
 
@@ -49,7 +47,6 @@ function git(directory: string, ...args: string[]): string {
   return execFileSync("git", ["-C", directory, ...identity, ...args], { encoding: "utf8" }).trim();
 }
 
-/** A repository named `app` on branch main, with `factoryYaml` committed when given. */
 function repository(factoryYaml?: string): string {
   const directory = join(base, "app");
   mkdirSync(directory);
@@ -65,7 +62,6 @@ function commitFactoryYaml(directory: string, content: string): void {
   git(directory, "commit", "-q", "-m", "rules");
 }
 
-/** The tool as a genai-host started now serves it to a thread working in `folder`. */
 async function serve(folder: string | undefined, role = "plain", wake: FindingToolsOptions["wakeExplainer"] = recordWake): Promise<TestToolServer> {
   const deps = fakeToolDeps({ sessionWorkspace: async () => folder });
   const options = { rolesDirectory: join(base, "roles"), listingsPath: join(base, "state", "listings.json"), wakeExplainer: wake };

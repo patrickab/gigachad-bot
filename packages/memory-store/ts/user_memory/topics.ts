@@ -1,13 +1,4 @@
-/**
- * Topics of the user_memory plugin: the entry's data types, its error, where topics live and the reads (contract
- * user-memory-storage, owner of the paths, the reduction and the reads; `edit.ts` owns every write).
- * - Topic `a/b` is the Log `<root>/user/a/b.jsonl` of the record `fact`; its children are the logs in `<root>/user/a/b/`
- * - A topic exists when its log holds a descriptor event; the tree walk enters a folder only below an existing topic
- * - Everything else under `user/` (`.json` memories, lock files, symlinks, folders or logs that are no topic) is ignored
- * - Reads take no lock; a log line that is no action rejects with `corrupt`
- * - Segments follow `splitPath` of ts/store/paths.ts and may not end in `.lock`: the folder of topic `a.lock` would be
- *   the lock file of topic `a`'s Log
- */
+/** Topics of the user memory: their data types, paths and files, and the reads of the topic tree and of one topic. */
 import type { Dirent } from "node:fs";
 import { readdir } from "node:fs/promises";
 import { join } from "node:path";
@@ -16,6 +7,7 @@ import {
   MemoryStoreError,
   ifMissing,
   insideRoot,
+  nextIdNumber,
   record,
   resolveRoot,
   splitPath,
@@ -55,18 +47,16 @@ export class UserMemoryError extends Error {
 
 /** The memory_store that holds the topics. */
 export const USER_STORE = "user";
-/** The top-level topic `memory_remember` files a fact under when it names none. */
+/** The topic of facts that name none; the first fact added creates it. */
 export const INBOX = "inbox";
 export const INBOX_DESCRIPTOR = "Facts without a topic yet";
 
 const LOG_SUFFIX = ".jsonl";
 const LOCK_SUFFIX = ".lock";
 
-/** A topic's log: the one-field record `fact`, no schemas, no fold. */
 export const factRecord = record("fact", { describe: "One fact of a user memory topic.", fields: { text: text({ required: true }) } });
 export type TopicLog = Log<typeof factRecord.fields>;
 
-/** A topic's log reduced: what the reads answer, plus what the edits check against. */
 export type TopicState = {
   /** Undefined while the topic does not exist. */
   descriptor: string | undefined;
@@ -77,7 +67,6 @@ export type TopicState = {
   addedFactIds: Set<string>;
   /** Last seq of the log, 0 when empty or missing. */
   seq: number;
-  /** The number of the id the log's next add gets (`fact-<n>`). */
   nextFactNumber: number;
 };
 
@@ -95,7 +84,6 @@ export function topicSegments(path: unknown): string[] {
   return segments;
 }
 
-/** `<root>/user`. */
 export function userStoreDir(root: string): string {
   return join(root, USER_STORE);
 }
@@ -124,7 +112,7 @@ export function topicLog(file: string): TopicLog {
   return new Log(factRecord, file, {});
 }
 
-/** The reduced state of the log `file`; a missing file is a topic that does not exist. */
+/** The state of the topic whose log is `file`; a missing file is a topic that does not exist. */
 export async function readTopicState(file: string): Promise<TopicState> {
   try {
     return reduceTopic(await topicLog(file).since(0));
@@ -135,13 +123,11 @@ export async function readTopicState(file: string): Promise<TopicState> {
   }
 }
 
-/** The topic's state after `actions`, in seq order (contract user-memory-storage, reduction). */
 export function reduceTopic(actions: readonly Action[]): TopicState {
-  const state: TopicState = { descriptor: undefined, pinned: false, facts: [], addedFactIds: new Set(), seq: 0, nextFactNumber: 1 };
+  const state: TopicState = { descriptor: undefined, pinned: false, facts: [], addedFactIds: new Set(), seq: 0, nextFactNumber: nextIdNumber(actions) };
   const live = new Map<string, TopicFact>();
   for (const action of actions) {
     state.seq = action.seq;
-    if (action.id !== undefined) state.nextFactNumber = Math.max(state.nextFactNumber, factNumber(action.id) + 1);
     if (action.op === "event") applyDescriptorEvent(state, action.data ?? {});
     if (action.op === "add") {
       live.set(action.id as string, factOf(action));
@@ -171,22 +157,22 @@ function factOf(action: Action): TopicFact {
   return { id: action.id as string, text: factText, at: action.at, by: action.by, why: action.reason ?? "" };
 }
 
-function factNumber(id: string): number {
-  return Number(id.slice(id.lastIndexOf("-") + 1)) || 0;
-}
-
 export function isExistingTopic(state: TopicState): boolean {
   return state.descriptor !== undefined;
 }
 
-/** The state of an existing topic; rejects with `not_found` when it does not exist. */
 async function existingTopicState(root: string, segments: readonly string[]): Promise<TopicState> {
   const state = await readTopicState(await topicFile(root, segments));
   if (!isExistingTopic(state)) throw new UserMemoryError("not_found", `no topic ${segments.join("/")}; list the topics with the tree`);
   return state;
 }
 
-/** The children of `path` (the top level without it), all levels below. */
+/** Rejects with `not_found` when no topic lies at `path`, with `invalid` for a bad path. */
+export async function checkTopicExists(path: string, options: UserMemoryOptions): Promise<void> {
+  await existingTopicState(resolveRoot(options.root), topicSegments(path));
+}
+
+/** The topics below `path`, or the whole tree without it; an unknown `path` rejects with `not_found`. */
 export async function topicTree(path: string | undefined, options: UserMemoryOptions): Promise<TopicNode[]> {
   const root = resolveRoot(options.root);
   if (path === undefined) return childNodes(root, []);
@@ -196,6 +182,7 @@ export async function topicTree(path: string | undefined, options: UserMemoryOpt
   return childNodes(root, segments);
 }
 
+/** The topic at `path` with its facts; an unknown one rejects with `not_found`. */
 export async function readTopic(path: string, options: UserMemoryOptions): Promise<Topic> {
   const root = resolveRoot(options.root);
   const segments = topicSegments(path);
@@ -203,7 +190,6 @@ export async function readTopic(path: string, options: UserMemoryOptions): Promi
   return { path: segments.join("/"), descriptor: state.descriptor as string, pinned: state.pinned, facts: state.facts };
 }
 
-/** The topics whose logs lie in the folder of `parent`, sorted by their last segment in code-unit order. */
 async function childNodes(root: string, parent: readonly string[]): Promise<TopicNode[]> {
   const folder = topicFolder(root, parent);
   const entries: Dirent[] = await ifMissing(readdir(folder, { withFileTypes: true }), []);

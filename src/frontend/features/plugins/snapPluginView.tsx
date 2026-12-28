@@ -1,10 +1,11 @@
+// A plugin's page as a view that opens in a tab.
 "use client"
 
 import { Blocks } from "lucide-react"
 import { defineSnapView } from "@/components/ui/snap-view/defineSnapView"
 import { LazyPluginTab } from "./LazyPlugin"
 
-/** A plugin's page; its `path` is the plugin's name. */
+/** `path` is the plugin's name. */
 export const pluginView = defineSnapView({
   kind: "plugin",
   noun: "plugin",

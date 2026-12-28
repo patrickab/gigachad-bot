@@ -37,11 +37,11 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`ToolRun`](#interface-ToolRun) | interface | ×8 | ×10 | Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` events. | `src/frontend/features/conversation/tools/types.ts:15-23` |
-| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×14 | `nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them. | `src/frontend/features/conversation/tools/types.ts:12` |
+| [`ToolCall`](#interface-ToolCall) | interface | ×6 | ×16 | `nestedCalls`: the calls the tool made while it ran. | `src/frontend/features/conversation/tools/types.ts:12` |
 | [`ImageContent`](#interface-ImageContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:5` |
 | [`TextContent`](#interface-TextContent) | interface | ×2 | ×2 |  | `src/frontend/features/conversation/tools/types.ts:4` |
 | [`MediaImage`](#interface-MediaImage) | interface | ×0 | ×0 | A tool-result image stored under the sha256 of its bytes. | `src/frontend/features/conversation/tools/types.ts:7` |
-| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 | An image block of a tool result: a stored one, or inline base64 when genai-host could not store it. | `src/frontend/features/conversation/tools/types.ts:9` |
+| [`ToolImage`](#interface-ToolImage) | type | ×0 | ×0 | A tool-result image: stored, or inline base64 when it could not be stored. | `src/frontend/features/conversation/tools/types.ts:9` |
 
 <a id="interface-ToolRun"></a>
 
@@ -55,13 +55,13 @@ Live state of one tool call, keyed by `toolCallId`, from `tool_execution_*` even
 
 <a id="interface-ToolCall"></a>
 
-**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×6 files · ×14 uses
+**`ToolCall`** · `src/frontend/features/conversation/tools/types.ts:12` · interface · ×6 files · ×16 uses
 
 ```ts
 export interface ToolCall
 ```
 
-`nestedCalls`: the calls the tool made while it ran (a codemode script's), as the thread transcript carries them.
+`nestedCalls`: the calls the tool made while it ran.
 
 <a id="interface-ImageContent"></a>
 
@@ -97,4 +97,4 @@ A tool-result image stored under the sha256 of its bytes.
 export type ToolImage
 ```
 
-An image block of a tool result: a stored one, or inline base64 when genai-host could not store it.
+A tool-result image: stored, or inline base64 when it could not be stored.

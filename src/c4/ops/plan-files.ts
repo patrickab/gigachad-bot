@@ -1,14 +1,14 @@
-// Planners that create whole files: systems, modules, saved views, a file's view.
+// Creates the files of new systems, modules and saved views, and the view of a file that has none.
 import { nameOf, parentOf } from '../fqn.ts'
 import type { PlanContext } from './context.ts'
 import { idFromTitle, titleFromName, uniqueId } from './ids.ts'
 import { OperationError, type Op, type Plan } from './operation.ts'
 import { appendBlockAtEof, block, INDENT_UNIT, insertAt, quote, requireTitle } from './text.ts'
 
-/** Saved views live one per file under this folder; the file name is the view id. */
+// One saved view per file; the file name is the view id.
 const VIEWS_DIR = 'views/'
 
-/** Element kinds a workspace starts with, written into its first system. */
+// Written into a workspace's first system.
 const DEFAULT_SPECIFICATION = `specification {
   element actor {
     style {
@@ -27,7 +27,7 @@ const DEFAULT_SPECIFICATION = `specification {
 
 `
 
-/** The file a new system, module or view gets: `id` made unique against `taken` names and existing files. */
+/** The id is unique against `taken` and the files in `folder`. */
 function newFile(c: PlanContext, folder: string, title: string, taken: ReadonlySet<string>): { id: string, path: string } {
   const id = uniqueId(idFromTitle(title), new Set([...taken, ...Object.keys(c.ws.sources)
     .filter((path) => path.startsWith(folder) && !path.slice(folder.length).includes('/'))
@@ -40,7 +40,7 @@ async function kindFor(c: PlanContext, preferred: string): Promise<string> {
   return kinds.size === 0 || kinds.has(preferred) ? preferred : [...kinds][0]!
 }
 
-/** A system is a folder, `<id>/<id>.c4`, declaring one system and the view of it. */
+/** A system is a folder, `<id>/<id>.c4`, declaring the system and its view. */
 export async function createSystem(c: PlanContext, op: Op<'createSystem'>): Promise<Plan> {
   const title = requireTitle(op.title, 'A system needs a name')
   // Neither an element nor a folder may already use the id, so `views/` is never a system.
@@ -53,7 +53,7 @@ export async function createSystem(c: PlanContext, op: Op<'createSystem'>): Prom
   return { edits: [insertAt(path, 0, `${specification}${model}\n${views}`)], created: path }
 }
 
-/** A module is a file beside its system's, adding one container to it with `extend`. */
+/** A module is a file beside its system's that adds one container with `extend`. */
 export async function createModule(c: PlanContext, op: Op<'createModule'>): Promise<Plan> {
   const title = requireTitle(op.title, 'A module needs a name')
   const system = c.element(op.system)
@@ -65,7 +65,6 @@ export async function createModule(c: PlanContext, op: Op<'createModule'>): Prom
   return { edits: [insertAt(path, 0, text)], created: path }
 }
 
-/** A saved view is its own file, `views/<id>.c4`, and starts empty. */
 export function createView(c: PlanContext, op: Op<'createView'>): Plan {
   const title = requireTitle(op.title, 'A view needs a name')
   const { id, path } = newFile(c, VIEWS_DIR, title, c.ws.viewIds())
@@ -73,7 +72,7 @@ export function createView(c: PlanContext, op: Op<'createView'>): Plan {
   return { edits: [insertAt(path, 0, text)], created: path }
 }
 
-/** Gives a file without a view one: a view of its single system, else a list of what it declares. */
+/** The new view shows the file's single root element, else includes all its roots. */
 export function addFileView(c: PlanContext): Plan {
   const file = c.homeFile()
   const roots = c.ws.rootsOf(file)

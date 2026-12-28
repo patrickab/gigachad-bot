@@ -39,13 +39,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`CallOrders`](#interface-CallOrders) | class | ×2 | ×3 |  | `packages/harness-bridge/src/tools/callOrder.ts:29-55` |
-| [`ClientMessage`](#interface-ClientMessage) | type | ×1 | ×1 | What the order reads of a message a client posted. | `packages/harness-bridge/src/tools/callOrder.ts:17` |
-| [`Turn`](#interface-Turn) | type | ×1 | ×2 | A marked call's place in its caller's order. | `packages/harness-bridge/src/tools/callOrder.ts:20-25` |
+| [`CallOrders`](#interface-CallOrders) | class | ×2 | ×3 |  | `packages/harness-bridge/src/tools/callOrder.ts:21-48` |
+| [`ClientMessage`](#interface-ClientMessage) | type | ×1 | ×1 | A JSON-RPC message as a client posted it, unchecked. | `packages/harness-bridge/src/tools/callOrder.ts:10` |
+| [`Turn`](#interface-Turn) | type | ×1 | ×2 |  | `packages/harness-bridge/src/tools/callOrder.ts:12-17` |
 
 <a id="interface-CallOrders"></a>
 
-**`CallOrders`** · `packages/harness-bridge/src/tools/callOrder.ts:29-55` · class · ×2 files · ×3 uses
+**`CallOrders`** · `packages/harness-bridge/src/tools/callOrder.ts:21-48` · class · ×2 files · ×3 uses
 
 ```ts
 export class CallOrders
@@ -53,20 +53,18 @@ export class CallOrders
 
 <a id="interface-ClientMessage"></a>
 
-**`ClientMessage`** · `packages/harness-bridge/src/tools/callOrder.ts:17` · type · ×1 files · ×1 uses
+**`ClientMessage`** · `packages/harness-bridge/src/tools/callOrder.ts:10` · type · ×1 files · ×1 uses
 
 ```ts
 export type ClientMessage
 ```
 
-What the order reads of a message a client posted.
+A JSON-RPC message as a client posted it, unchecked.
 
 <a id="interface-Turn"></a>
 
-**`Turn`** · `packages/harness-bridge/src/tools/callOrder.ts:20-25` · type · ×1 files · ×2 uses
+**`Turn`** · `packages/harness-bridge/src/tools/callOrder.ts:12-17` · type · ×1 files · ×2 uses
 
 ```ts
 export type Turn
 ```
-
-A marked call's place in its caller's order.

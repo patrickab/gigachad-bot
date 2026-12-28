@@ -1,4 +1,3 @@
-// The changelog tab: the factory's markdown, its empty state and a failed read tried again.
 import { beforeEach, expect, it, vi } from "vitest"
 import { fireEvent, render, screen } from "@testing-library/react"
 import { ChangelogView } from "../ChangelogView"

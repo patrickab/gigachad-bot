@@ -1,14 +1,4 @@
-"""Factory work that was left behind (machine off, process died) goes on without any chat or client open: a
-background sweep has the factory start missed approved plans and wake its explainers.
-
-- The factory alone decides what is due and starts it: `plans.start` without `plan`, one call per repository, and
-  `explainers.wake` without `repo`, one call for all
-- A call that fails, also on a factory release that does not know it, is one warning line, repeated only when its
-  message changes or after a success; the other calls are still made
-- Provides the background job `sweep_forever()`: now and every `SWEEP_SECONDS`, in every backend worker; sweeps
-  at once are harmless, as the factory starts a plan only once and repeated wakes do nothing. Never in a preview's
-  backend: it would start work on the user's real repositories
-"""
+"""Background job that has the factory start missed approved plans and wake its explainers, without any client open."""
 
 import logging
 
@@ -21,8 +11,8 @@ log = logging.getLogger(__name__)
 SWEEP_SECONDS = 300
 
 
+# By repository, or by action when the call names none.
 _last_failures: dict[str, str] = {}
-"""The message of each failed last call, by its repository, or by its action when it names none."""
 
 
 async def sweep() -> None:
@@ -38,7 +28,7 @@ async def sweep() -> None:
 
 
 def _report_failure(call: str, summary: str, exc: Exception) -> None:
-    """Log the failure unless the call last failed the same way: a deleted repository fails on every sweep."""
+    # A deleted repository fails the same way on every sweep: say it once.
     message = _in_one_line(exc)
     if _last_failures.get(call) == message:
         return
@@ -60,7 +50,6 @@ def _in_one_line(exc: Exception) -> str:
 
 
 async def _sweep_if_listed() -> None:
-    """Sweep; repositories that cannot be listed are one warning line without a traceback."""
     try:
         await sweep()
     except Exception as exc:
@@ -68,7 +57,7 @@ async def _sweep_if_listed() -> None:
 
 
 async def _wake_explainers() -> None:
-    """Have the factory go on explaining findings and cleaning up, in every repository it was woken for before."""
+    """Have the factory go on explaining findings and cleaning up."""
     try:
         await factory_cli.factory_call("explainers.wake", {})
     except Exception as exc:
@@ -78,7 +67,6 @@ async def _wake_explainers() -> None:
 
 
 async def sweep_round() -> None:
-    """One round of the background job."""
     await _sweep_if_listed()
     await _wake_explainers()
 

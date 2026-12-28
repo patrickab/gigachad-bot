@@ -9,8 +9,8 @@ Consumes:
 - git in the repository's main checkout
 
 Provides:
-- A dry run that leaves the checkout's files, its staged changes and any open git operation untouched
-- A revert commit, or False when the commit's change is gone from the target already
+- A dry run that says whether the commit is still to be reverted and leaves the checkout's files, its staged changes and any open git operation untouched
+- A revert commit, or nothing when the commit's change is gone from the target already
 - An error that means the task's code could not be dropped
 
 Invariants:
@@ -42,37 +42,36 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`RevertError`](#interface-RevertError) | class | ×0 | ×0 | The merge could not be reverted; the task must not be deleted. | `src/lib/factory_client/factory_revert.py:20-21` |
-| [`check_revert`](#interface-check_revert) | function | ×0 | ×0 | Whether reverting *commit* on *target* is pending and applies cleanly, decided without touching the checkout (a changed… | `src/lib/factory_client/factory_revert.py:102-113` |
-| [`revert_merge`](#interface-revert_merge) | function | ×0 | ×0 | Revert *commit* in *repo*'s checkout of *target*. False when its change is gone already. | `src/lib/factory_client/factory_revert.py:116-126` |
+| [`RevertError`](#interface-RevertError) | class | ×0 | ×0 | The commit could not be reverted. | `src/lib/factory_client/factory_revert.py:8-9` |
+| [`check_revert`](#interface-check_revert) | function | ×0 | ×0 | Whether *commit* is still to be reverted on *target*, without touching the checkout; `RevertError` when it cannot be. | `src/lib/factory_client/factory_revert.py:89-100` |
+| [`revert_merge`](#interface-revert_merge) | function | ×0 | ×0 | Revert *commit* in *repo*'s checkout of *target*, unless its change is gone already. | `src/lib/factory_client/factory_revert.py:103-112` |
 
 <a id="interface-RevertError"></a>
 
-**`RevertError`** · `src/lib/factory_client/factory_revert.py:20-21` · class · ×0 files · ×0 uses
+**`RevertError`** · `src/lib/factory_client/factory_revert.py:8-9` · class · ×0 files · ×0 uses
 
 ```python
 class RevertError(Exception)
 ```
 
-The merge could not be reverted; the task must not be deleted.
+The commit could not be reverted.
 
 <a id="interface-check_revert"></a>
 
-**`check_revert`** · `src/lib/factory_client/factory_revert.py:102-113` · function · ×0 files · ×0 uses
+**`check_revert`** · `src/lib/factory_client/factory_revert.py:89-100` · function · ×0 files · ×0 uses
 
 ```python
 def check_revert(repo: str, commit: str, target: str) -> bool
 ```
 
-Whether reverting *commit* on *target* is pending and applies cleanly, decided without touching the checkout (a
-changed file reloads the dev server mid-request). `RevertError` when it cannot, False when its change is gone already.
+Whether *commit* is still to be reverted on *target*, without touching the checkout; `RevertError` when it cannot be.
 
 <a id="interface-revert_merge"></a>
 
-**`revert_merge`** · `src/lib/factory_client/factory_revert.py:116-126` · function · ×0 files · ×0 uses
+**`revert_merge`** · `src/lib/factory_client/factory_revert.py:103-112` · function · ×0 files · ×0 uses
 
 ```python
-def revert_merge(repo: str, commit: str, target: str) -> bool
+def revert_merge(repo: str, commit: str, target: str) -> None
 ```
 
-Revert *commit* in *repo*'s checkout of *target*. False when its change is gone already.
+Revert *commit* in *repo*'s checkout of *target*, unless its change is gone already.

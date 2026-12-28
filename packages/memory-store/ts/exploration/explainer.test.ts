@@ -1,7 +1,3 @@
-/**
- * The log's side of the explainer: what each outcome of a report does to the findings, which findings wait for one, what is
- * left of a clean-up and when one may be requested.
- */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readFile, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -30,7 +26,6 @@ beforeEach(async () => {
 });
 afterEach(() => rm(root, { recursive: true, force: true }));
 
-/** Reports a finding whose title and only file are `title`. */
 const report = (title: string, fields: Partial<FindingReport> = {}) =>
   reportFinding("shop", { category: "bug", impact: "high", title, problem: `${title} fails`, evidence: [{ file: title, line: 1 }], ...fields }, { session: title, by: "coder" }, { root });
 const apply = (findings: FindingOutcome[], ids: string[], fields: Partial<ExplainerRun> = {}) =>

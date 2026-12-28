@@ -1,12 +1,11 @@
-// The wait of the service's long polls (`toolHooks.next`, `stepHooks.next`, `runUsage.next`): a poll waits until what
-// it asks for changes, but never longer than `LONG_POLL_MS`, so a poll of a closed connection ends within that bound.
+// The wait of the service's long polls: until something they ask for changes, and never longer than `LONG_POLL_MS`, so
+// one of a closed connection ends too.
 
 const LONG_POLL_MS = 10_000;
 
 export class LongPollWaiters {
   private waiters: (() => void)[] = [];
 
-  /** Resolves at the next `wakeAll` or after `LONG_POLL_MS`. */
   wait(): Promise<void> {
     const woken = Promise.withResolvers<void>();
     this.waiters.push(woken.resolve);

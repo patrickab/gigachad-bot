@@ -80,7 +80,8 @@
 #   depend on those (`with_dependent_packages`), `lint` eslint on the changed
 #   frontend files (all of them when eslint's config or the packages changed), `types` also ty and the import rules for a
 #   Python file of src/ or perf/ (see below), vitest the tests the changed files import (`vitest --changed`, all when a package or
-#   config file changed)
+#   config file changed). A suite whose bun or vitest configuration loads a changed file before the tests runs in full,
+#   whatever package the file lies in (`select_suites_set_up_with`, also with --affected)
 # - --affected: the change as for --changed; the tests come from the import graph of packages/memory-store/ts/repo_map
 #   - Never runs `lint` nor a package's size check; checks every TypeScript project's and package's types, Python's types and
 #     import rules as --changed does: two branches can each keep the rules and break them together. A change
@@ -118,7 +119,7 @@
 #   So does a worktree whose node_modules lack a package or workspace link of the lockfile (`package_faults`): a copy made
 #   while the main checkout installed. The main checkout only reports such a fault, as 75, with the command that repairs it
 # - c4 runs the diagram service's own tests (src/c4), whose types node strips unchecked: `types` checks them. Its
-#   packages are the root workspace's, for the python step too: tests/test_postgres_mode_end_to_end.py starts the service.
+#   packages are the root workspace's, for the python step too: tests/test_app_end_to_end.py starts the service.
 #   Without them the c4 and types steps are 75, the Python tests skip
 # - Python tests lie in tests/ and in src/lib/NAME/tests/, the tests of a package. All are one suite: the full python step
 #   leaves it to `testpaths` in pyproject.toml, which must name both places, as must every pattern for Python tests here
@@ -133,8 +134,8 @@
 # - desktop builds the app as .docs/desktop.md does: the static export (`npm run build`), then
 #   `cargo tauri build --bundles deb` with the toolchain of src/desktop/mise.toml. Only
 #   src/desktop/, src/frontend/next.config.mjs and src/frontend/lib/platform/ reach it. Cargo's target directory is
-#   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. The export rewrites the
-#   tracked src/frontend/next-env.d.ts: the step puts it back. No mise, its tools or the WebKitGTK headers: 75
+#   `<git common dir>/desktop-target`, shared by every worktree so a repeat build stays warm. No mise, its tools
+#   or the WebKitGTK headers: 75
 # - openapi compares the frontend's generated files with their sources and fails when a committed one differs:
 #   - the API types (src/frontend/lib/client/generated/openapi.ts) with the backend's schema, without database or network.
 #     A backend change reaches it through the every-step rule
@@ -416,6 +417,8 @@ fi
 if [[ ${#steps[@]} -eq 0 ]]; then
     if [[ $changed_mode -eq 1 ]]; then steps=("${known_steps[@]}"); else steps=("${all_steps[@]}"); fi
 fi
+# What the caller asked for, before the change narrows it.
+requested_steps=("${steps[@]}")
 
 primary="$(dirname -- "$(cd -- "$(git rev-parse --git-common-dir)" && pwd)")"
 
@@ -436,6 +439,9 @@ changed_paths() {
     { git diff --name-only --no-renames "$1"; git ls-files --others --exclude-standard; } | sort -u
 }
 
+EXPLORER_ZOOM=packages/memory-store/apps/repo-map-explorer/page/zoom.ts
+EXPLORER_STYLES=packages/memory-store/ts/repo_map/visualize/styles.css
+
 # Sets `reached_steps` to the steps a change of path $1 reaches. A path no rule knows reaches every step but desktop.
 set_reached_steps() {
     case "$1" in
@@ -444,22 +450,38 @@ set_reached_steps() {
         src/frontend/next.config.mjs|src/frontend/lib/platform/*) reached_steps="lint types frontend desktop" ;;
         src/frontend/lib/client/generated/*|src/frontend/lib/factory-answers/*|src/frontend/package.json|src/frontend/package-lock.json)
             reached_steps="lint types frontend openapi" ;;
+        # The cases the frontend's and the Python tests share.
+        src/frontend/lib/__tests__/*Cases.json) reached_steps="lint types frontend python" ;;
+        # tests/test_threads_routes.py compares its content policy with the widget page's.
+        src/frontend/components/content/HtmlFrame.tsx) reached_steps="lint types frontend python" ;;
+        # src/lib/assistant/tests/test_chat_tools.py reads these cases too.
+        src/frontend/features/chat/__tests__/attachedFilesCases.json) reached_steps="lint types frontend python" ;;
         src/frontend/*) reached_steps="lint types frontend" ;;
+        # tests/test_prompt_store.py reads the tools a chat offers.
+        genai-host/src/tools/chatTools.ts) reached_steps="types genai-host openapi python" ;;
+        # The cases of note links, which a frontend test reads too.
+        genai-host/test/noteLinkCases.json) reached_steps="types frontend genai-host" ;;
         # The source of Python models, which openapi compares: the schemas and the modules whose constants they import.
         genai-host/src/*.ts) reached_steps="types genai-host openapi" ;;
         genai-host/*|pi-extensions/*) reached_steps="types genai-host" ;;
         # tests/test_gates_selection.py runs the import graph's command, tests/test_deploy_units.py reads the units.
         packages/memory-store/ts/repo_map/*.ts|packages/memory-store/ts/repo_map/deploy/*) reached_steps="packages types genai-host python" ;;
+        # The frontend's tests compare the map explorer's zoom and colours with the web app's.
+        "$EXPLORER_ZOOM"|"$EXPLORER_STYLES") reached_steps="packages types genai-host frontend" ;;
         # The Python tests read the settings through scripts/machine-settings.sh, whose own change reaches every step.
         packages/machine-settings/*) reached_steps="packages types genai-host python" ;;
         # The source of the frontend's copies, which openapi compares.
         packages/agent-factory/*) reached_steps="packages types genai-host openapi" ;;
+        # The frontend's reasoning selector is tested against these cases too.
+        packages/completion-bridge/test/reasoningLevelCases.json) reached_steps="packages types genai-host frontend" ;;
         packages/*) reached_steps="packages types genai-host" ;;
         # The contracts of the agents' hand-overs: packages that depend on agents/ compile them, genai-host loads them.
         agents/*.ts|agents/package.json) reached_steps="types genai-host packages openapi" ;;
         # The agent definitions, which the factory's package reads and whose descriptions its answers' copies hold.
         agents/*) reached_steps="packages openapi" ;;
-        # tests/test_postgres_mode_end_to_end.py starts the service.
+        # The frontend's diagramGraph.test.ts compares its frame sizes with the service's.
+        src/c4/layout.ts) reached_steps="types c4 python frontend" ;;
+        # tests/test_app_end_to_end.py starts the service.
         src/c4/*) reached_steps="types c4 python" ;;
         conftest.py|tests/*.py|src/lib/*/tests/*.py) reached_steps="lint python" ;;
         src/*.py|src/lib/*/pyproject.toml) reached_steps="lint types python openapi" ;;
@@ -563,18 +585,18 @@ if [[ $changed_mode -eq 1 ]]; then
         steps=("${selected[@]}")
     fi
     if [[ -n $base && $affected_mode -eq 0 ]]; then
-        # vitest follows imports, not packages or config: a change to those runs every frontend test.
-        grep -qE '^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)' <<<"$paths" || frontend_all=0
+        # vitest follows imports, not packages, config or a stylesheet a test reads: a change to those runs every frontend test.
+        grep -qE "^src/frontend/([^/]+\.(json|ts|mjs|js)|packages/)|^$EXPLORER_STYLES\$" <<<"$paths" || frontend_all=0
         mapfile -t package_dirs < <(reached_package_dirs <<<"$paths")
         mapfile -t type_package_dirs < <(with_dependent_packages "${package_dirs[@]}")
         # A path of no known part (a step's "every step" rule) keeps every project and every file.
         if ! has_path_of_no_part "$paths"; then
             type_projects=()
-            # The frontend compiles against harness-bridge's contract.
-            grep -qE '^(src/frontend|packages/harness-bridge)/' <<<"$paths" && type_projects+=(frontend)
-            grep -qE '^(genai-host|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" && type_projects+=(genai-host)
-            # The extensions compile against genai-host's packages and types.
-            grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" && type_projects+=(pi-extensions)
+            # The frontend compiles against harness-bridge's contract, a test of it against the map explorer's zoom.
+            grep -qE "^(src/frontend|packages/harness-bridge)/|^$EXPLORER_ZOOM\$" <<<"$paths" && type_projects+=(frontend)
+            # The extensions compile against genai-host's packages and types, a test of genai-host against an extension's.
+            grep -qE '^(genai-host|pi-extensions|packages)/|^(perf|agents)/.*\.(ts|json)$' <<<"$paths" &&
+                type_projects+=(genai-host pi-extensions)
             grep -q '^src/c4/' <<<"$paths" && type_projects+=(c4)
             if [[ $frontend_all -eq 0 ]]; then
                 eslint_files=()
@@ -818,10 +840,10 @@ has_no_affected_test() {
     is_narrowed "$1" && [[ $2 -eq 0 ]] && echo 'no affected test'
 }
 
-# Whether the import graph can say which tests a change of file $1 affects. Not for configuration, what a test runner
-# loads by itself, fixtures, a deleted or an untracked file, nor anything but Python and TypeScript sources.
+# Whether the import graph can say which tests a change of file $1 affects. Not for configuration, what pytest loads by
+# itself, fixtures, a deleted or an untracked file, nor anything but Python and TypeScript sources.
 is_judged_by_imports() {
-    [[ ! $1 =~ /fixtures/|(^|/)(conftest|__init__)\.py$|/test-preload\.ts$|\.config\.|^src/frontend/[^/]+$ ]] || return 1
+    [[ ! $1 =~ /fixtures/|(^|/)(conftest|__init__)\.py$|\.config\.|^src/frontend/[^/]+$ ]] || return 1
     [[ $1 =~ ^(src|tests)/.*\.py$|^(src/frontend|genai-host|packages)/.*\.(ts|tsx|mts|js|jsx|mjs)$ ]] || return 1
     [[ -f $1 ]] && git ls-files --error-unmatch -- "$1" >/dev/null 2>&1
 }
@@ -885,10 +907,53 @@ unseen_users() {
     done
 }
 
+# The import graph's answer for the changed files $@, as JSON.
+import_graph_answer() {
+    bun packages/memory-store/ts/repo_map/cli.ts affected-tests . --format json "$@"
+}
+
+# The suites whose test run loads one of the changed files $@ before its tests, by their folder: packages/NAME/, genai-host/ or
+# src/frontend/. Fails without a usable answer of the import graph.
+suites_set_up_with() {
+    local answer tests
+    answer="$(import_graph_answer "$@")" || return
+    tests="$("$python" -c '
+import json, sys
+answer = json.load(sys.stdin)
+assert isinstance(answer["all"], bool)
+print(*answer.get("bySetup", []), sep="\n")
+' <<<"$answer")" || return
+    { grep -E '\.test\.[a-z]+$' <<<"$tests" || true; } | sed -nE 's#^(packages/[^/]+/|genai-host/|src/frontend/).*#\1#p' | sort -u
+}
+
+# Selects every test of the suites that the changed paths $1 set up, and their steps unless the caller left them out. Python
+# files and documentation set up no such suite. Without an answer of the import graph all these suites run.
+select_suites_set_up_with() {
+    local changed=() suites suite step
+    mapfile -t changed < <(grep -vE '\.(py|md)$|^$' <<<"$1")
+    [[ ${#changed[@]} -gt 0 ]] || return 0
+    suites="$(suites_set_up_with "${changed[@]}")" || {
+        printf 'note: the import graph cannot tell the test setups the change reaches, every suite with one runs in full\n' >&2
+        suites="$(printf '%s\n' packages/*/ genai-host/ src/frontend/)"
+    }
+    while IFS= read -r suite; do
+        case "$suite" in
+            packages/*)
+                step=packages
+                [[ " ${package_dirs[*]} " == *" $suite "* ]] || package_dirs+=("$suite") ;;
+            genai-host/) step=genai-host ;;
+            src/frontend/) step=frontend frontend_all=1 ;;
+            *) continue ;;
+        esac
+        whole_steps+=" $step "
+        [[ " ${requested_steps[*]} " != *" $step "* || " ${steps[*]} " == *" $step "* ]] || steps+=("$step")
+    done <<<"$suites"
+}
+
 # The files the import graph lists for the changed files $@, one per line. Fails when it cannot tell, with the reason.
 files_affected_by() {
     local answer
-    answer="$(bun packages/memory-store/ts/repo_map/cli.ts affected-tests . --format json "$@")" || return
+    answer="$(import_graph_answer "$@")" || return
     "$python" -c '
 import json, sys
 answer = json.load(sys.stdin)
@@ -901,7 +966,7 @@ print(*answer["tests"], sep="\n")
 # Narrows the test steps to the tests that $paths, the changed ones, affect. A path the import graph cannot judge keeps
 # the steps `select_steps` names for it whole; when the graph cannot tell, every path does.
 narrow_to_affected_tests() {
-    local path file step roots users affected="" judged=() whole_paths="" whole_steps
+    local path file step users preloads affected="" judged=() whole_paths=""
     while IFS= read -r path; do
         if is_judged_by_imports "$path"; then judged+=("$path"); else whole_paths+="$path"$'\n'; fi
     done <<<"$paths"
@@ -910,8 +975,10 @@ narrow_to_affected_tests() {
             printf 'searching the files that use the changed ones failed\n' >&2
             exit 1
         }
+        # As a user of the changed files, a preload would select every test of its package for each of them.
+        preloads="$(git grep -h '^preload' -- '*bunfig.toml' || true)"
         while IFS= read -r path; do
-            if is_judged_by_imports "$path"; then judged+=("$path"); fi
+            if [[ $preloads != *"/${path##*/}\""* ]] && is_judged_by_imports "$path"; then judged+=("$path"); fi
         done <<<"$users"
         if ! affected="$(files_affected_by "${judged[@]}")"; then
             printf 'note: the import graph cannot tell the affected tests, the steps the change reaches run in full\n' >&2
@@ -920,15 +987,13 @@ narrow_to_affected_tests() {
     fi
     whole_steps=" $(select_steps <<<"${whole_paths%$'\n'}") "
     mapfile -t package_dirs < <(reached_package_dirs <<<"${whole_paths%$'\n'}")
+    select_suites_set_up_with "$paths"
     narrowed_steps=(packages)
     for step in python frontend genai-host; do
         [[ $whole_steps == *" $step "* ]] || narrowed_steps+=("$step")
     done
 
-    # Files that parse with errors are in every answer: a folder no changed file reaches drops out.
-    roots=" $(for path in "${judged[@]}"; do test_root "$path"; done | sort -u | tr '\n' ' ')"
     while IFS= read -r file; do
-        [[ $roots == *" $(test_root "$file") "* ]] || continue
         case "$file" in
             tests/test_*.py|tests/*/test_*.py|src/lib/*/tests/test_*.py|src/lib/*/tests/*/test_*.py) ! is_narrowed python || python_tests+=("$file") ;;
             src/frontend/*.test.*) ! is_narrowed frontend || frontend_files+=("${file#src/frontend/}") ;;
@@ -939,9 +1004,19 @@ narrow_to_affected_tests() {
     done <<<"$affected"
 }
 
+# Whether a step runs whose tests a bun or vitest configuration sets up.
+runs_configured_suite() {
+    [[ " ${steps[*]} " =~ \ (packages|genai-host|frontend)\  ]]
+}
+
+# The steps whose tests all run, whatever --affected selects.
+whole_steps=""
 if [[ $affected_mode -eq 1 && -n $base ]]; then
     need_node_modules . >&2 || exit "$INFRA"
     narrow_to_affected_tests
+elif [[ $changed_mode -eq 1 && -n $base ]] && runs_configured_suite; then
+    need_node_modules . >&2 || exit "$INFRA"
+    select_suites_set_up_with "$paths"
 fi
 
 # The URL of the run's PostgreSQL container on stdout, nothing when Docker or the image is missing. Its owner (`own_run`)
@@ -1676,16 +1751,11 @@ need_desktop_tools() {
 }
 
 step_desktop() {
-    local target next_env status=0
+    local target
     need_node_modules src/frontend || return
     need_desktop_tools || return
     target="$(cd -- "$(git rev-parse --git-common-dir)" && pwd)/desktop-target"
-    next_env="$(mktemp)"
-    cp src/frontend/next-env.d.ts "$next_env"
-    (cd src/frontend && run npm run build) || status=1
-    cp "$next_env" src/frontend/next-env.d.ts
-    rm -f "$next_env"
-    [[ $status -eq 0 ]] || return "$status"
+    (cd src/frontend && run npm run build) || return 1
     run env CARGO_TARGET_DIR="$target" "${desktop_mise[@]}" cargo tauri build --bundles deb
 }
 

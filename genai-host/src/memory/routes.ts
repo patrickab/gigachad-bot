@@ -1,12 +1,6 @@
 /**
- * The Memory window's routes (contract user-memory-wiring, "genai-host Memory routes"): a thin translation of HTTP to
- * memory-store's `user_memory` plugin (contract user-memory-plugin), which owns every memory rule and shape.
- *
- * - `GET /memory/tree?path=` -> `topicTree`, `GET /memory/topic?path=` -> `readTopic`,
- *   `POST /memory/edit {edits}` -> `{results}` of `editTopics` with actor `user`
- * - A `UserMemoryError` answers `{code, message}` with the contract's status; any other error propagates (500)
- * - Production passes no root (the library default); tests pass their own temp root through `options`
- * - Served behind the full token by `server.ts`
+ * The `/memory` routes of the app's Memory window, over memory-store's user memory. Edits are recorded as the user's;
+ * a `UserMemoryError` answers `{code, message}`.
  */
 import {
   editTopics,
@@ -20,7 +14,6 @@ import {
 import type { Answer } from "../answer-schemas.ts";
 import { asRecord } from "../json.ts";
 
-/** Who a Memory window edit is recorded as. */
 const WINDOW_ACTOR = "user";
 
 const ERROR_STATUS: Record<UserMemoryErrorCode, number> = {
@@ -59,7 +52,6 @@ async function editFromBody(request: Request, _url: URL, options: UserMemoryOpti
   return { results } satisfies Answer<"EditResults">;
 }
 
-/** The answer to a `/memory/*` request, `undefined` for any other path. */
 export async function handleMemory(request: Request, url: URL, options: UserMemoryOptions = {}): Promise<Response | undefined> {
   const route = ROUTES[url.pathname];
   if (!route) return undefined;

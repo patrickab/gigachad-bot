@@ -37,36 +37,34 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`pacedRuns`](#interface-pacedRuns) | function | ×4 | ×4 | `run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait. | `src/frontend/lib/client/streams/pacedRuns.ts:16-52` |
-| [`NOTICE_REST_MS`](#interface-NOTICE_REST_MS) | constant | ×3 | ×3 | The least time between the end of a read and the next one a factory notice causes. | `src/frontend/lib/client/streams/pacedRuns.ts:5` |
-| [`PacedRuns`](#interface-PacedRuns) | interface | ×1 | ×1 | Asks for runs of one function, never two at a time and at least a rest apart. | `src/frontend/lib/client/streams/pacedRuns.ts:8-13` |
+| [`pacedRuns`](#interface-pacedRuns) | function | ×4 | ×4 | `run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and… | `src/frontend/lib/client/streams/pacedRuns.ts:14-50` |
+| [`NOTICE_REST_MS`](#interface-NOTICE_REST_MS) | constant | ×3 | ×3 | The rest between two reads of factory state: each takes seconds and starts a process on the host. | `src/frontend/lib/client/streams/pacedRuns.ts:4` |
+| [`PacedRuns`](#interface-PacedRuns) | interface | ×1 | ×1 |  | `src/frontend/lib/client/streams/pacedRuns.ts:6-11` |
 
 <a id="interface-pacedRuns"></a>
 
-**`pacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:16-52` · function · ×4 files · ×4 uses
+**`pacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:14-50` · function · ×4 files · ×4 uses
 
 ```ts
 export function pacedRuns(run: () => unknown, restMs: () => number): PacedRuns
 ```
 
-`run` paced by `restMs`, the least time between the end of a run and the next one, asked anew for each wait.
+`run` with at least `restMs` between the end of a run and the next one. A run that answers undefined did nothing and takes no rest.
 
 <a id="interface-NOTICE_REST_MS"></a>
 
-**`NOTICE_REST_MS`** · `src/frontend/lib/client/streams/pacedRuns.ts:5` · constant · ×3 files · ×3 uses
+**`NOTICE_REST_MS`** · `src/frontend/lib/client/streams/pacedRuns.ts:4` · constant · ×3 files · ×3 uses
 
 ```ts
 export const NOTICE_REST_MS
 ```
 
-The least time between the end of a read and the next one a factory notice causes.
+The rest between two reads of factory state: each takes seconds and starts a process on the host.
 
 <a id="interface-PacedRuns"></a>
 
-**`PacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:8-13` · interface · ×1 files · ×1 uses
+**`PacedRuns`** · `src/frontend/lib/client/streams/pacedRuns.ts:6-11` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface PacedRuns
 ```
-
-Asks for runs of one function, never two at a time and at least a rest apart.

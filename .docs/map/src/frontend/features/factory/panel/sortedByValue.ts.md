@@ -27,12 +27,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`sortedByValue`](#interface-sortedByValue) | function | ×2 | ×2 | Stable; null values last in both directions. | `src/frontend/features/factory/panel/sortedByValue.ts:7-16` |
-| [`SortDirection`](#interface-SortDirection) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/sortedByValue.ts:4` |
+| [`sortedByValue`](#interface-sortedByValue) | function | ×2 | ×2 | Stable; null values last in both directions. | `src/frontend/features/factory/panel/sortedByValue.ts:6-15` |
+| [`SortDirection`](#interface-SortDirection) | type | ×1 | ×1 |  | `src/frontend/features/factory/panel/sortedByValue.ts:3` |
 
 <a id="interface-sortedByValue"></a>
 
-**`sortedByValue`** · `src/frontend/features/factory/panel/sortedByValue.ts:7-16` · function · ×2 files · ×2 uses
+**`sortedByValue`** · `src/frontend/features/factory/panel/sortedByValue.ts:6-15` · function · ×2 files · ×2 uses
 
 ```ts
 export function sortedByValue<Row>(rows: readonly Row[], sortValue: (row: Row) => string | number | null, direction: SortDirection): Row[]
@@ -42,7 +42,7 @@ Stable; null values last in both directions.
 
 <a id="interface-SortDirection"></a>
 
-**`SortDirection`** · `src/frontend/features/factory/panel/sortedByValue.ts:4` · type · ×1 files · ×1 uses
+**`SortDirection`** · `src/frontend/features/factory/panel/sortedByValue.ts:3` · type · ×1 files · ×1 uses
 
 ```ts
 export type SortDirection

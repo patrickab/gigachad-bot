@@ -1,7 +1,4 @@
-// Tests of a thread's workspace controls in the composer row (ThreadWorkspaceControls) over the workspace's states, with the API faked:
-// the steps each state and pending follow-up shows, the findings of a review linked to their fixes, the sessions a pending merge
-// waits for, trying a failed merge again, where the session is by its live summary's `isReadOnly`,
-// the rename of the branch, and the full run after a merge with its fix task.
+// A thread's workspace controls: its state, its way to the target and the actions on it.
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { ApiError, threadWorkspaceResource } from "@/lib/client"
@@ -109,7 +106,7 @@ describe("ThreadWorkspaceControls", () => {
       workspace: { review_rounds: [{ number: 1, state: "failed", failure: "The reviewer gave no verdict", verdict: null, started_at: FIXED[0].started_at, ended_at: FIXED[0].ended_at, is_summarizing: false, findings: [] }] },
     },
     {
-      name: "merge scheduled", workspace: { review_rounds: FIXED, follow_up: { kind: "merge", attempt: null, waits_for: [] } },
+      name: "merge scheduled", workspace: { review_rounds: FIXED, follow_up: { kind: "merge", attempt: null, max_attempts: 2, waits_for: [] } },
       steps: ["done | Review | 1 high, 1 medium | 3:07", "done | Fix | 1 fixed, 1 rejected | 2:00", "done | Review | Approved | 1:20", "waiting | Merge | Starts after this turn"],
     },
     {
@@ -130,8 +127,12 @@ describe("ThreadWorkspaceControls", () => {
       steps: ["failed | Merge | The gates failed"], details: ["pytest: 2 failed"],
     },
     {
-      name: "fix of a failed merge", workspace: { last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1, waits_for: [] } },
+      name: "fix of a failed merge", workspace: { last_land: { ok: false, commit: null, reason: "gates", detail: null }, follow_up: { kind: "fix", attempt: 1, max_attempts: 2, waits_for: [] } },
       steps: ["running | Merge | Agent fixes it, attempt 1 of 2"],
+    },
+    {
+      name: "fix on a server that sends no limit", workspace: { follow_up: { kind: "fix", attempt: 1, waits_for: [] } as unknown as ThreadWorkspace["follow_up"] },
+      steps: ["running | Merge | Agent fixes it, attempt 1"],
     },
     { name: "merged", workspace: LANDED, steps: ["done | Merge | abc1234"] },
     { name: "full run running", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } }, steps: ["done | Merge | abc1234", "merging | Full run"] },
@@ -265,7 +266,7 @@ describe("ThreadWorkspaceControls", () => {
     { name: "reviewing", workspace: { state: "reviewing" }, look: ["text-warning", "animate-pulse"] },
     { name: "merging", workspace: { state: "landing" }, look: ["text-warning", "animate-pulse"] },
     { name: "merging with uncommitted changes", workspace: { state: "landing", has_uncommitted_changes: true }, look: ["text-warning", "animate-pulse"] },
-    { name: "merge scheduled", workspace: { follow_up: { kind: "merge", attempt: 0, waits_for: [] } }, look: ["text-warning", "animate-pulse"] },
+    { name: "merge scheduled", workspace: { follow_up: { kind: "merge", attempt: 0, max_attempts: 2, waits_for: [] } }, look: ["text-warning", "animate-pulse"] },
     { name: "uncommitted only", workspace: { has_uncommitted_changes: true }, look: ["text-warning"] },
     { name: "conflict", workspace: { state: "conflict", has_uncommitted_changes: true }, look: ["text-danger"] },
     { name: "merged, its full run going", workspace: { ...LANDED, full_run: { state: "running", failing: null, fix_task: null } }, look: [] },
@@ -313,7 +314,7 @@ describe("ThreadWorkspaceControls", () => {
     await renderControls({
       ...OPEN,
       follow_up: {
-        kind, attempt, waits_for: [
+        kind, attempt, max_attempts: 2, waits_for: [
           { thread_id: shownThreadId, title: "Build the form", is_side_question: false },
           { thread_id: "fork", title: "Try another form", is_side_question: false },
           { thread_id: "side", title: null, is_side_question: true },

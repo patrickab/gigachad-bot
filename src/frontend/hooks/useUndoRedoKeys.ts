@@ -1,12 +1,14 @@
-// Undo and redo shortcuts on the window, never those pressed in a text field.
-// - Every enabled user hears every press of its own `KeyScope`: several at once need `isOwnTarget` so that only one of them acts
+// Undo and redo shortcuts of a view, heard anywhere in its key scope except in text fields.
 "use client"
 
 import { useIsOwnKeyTarget } from "@/contexts/KeyScope"
 import { useEventListener } from "@/hooks/useEventListener"
 import { isEditableTarget, isModKey } from "@/lib/utils"
 
-/** Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo, while `enabled` and only for presses whose target `isOwnTarget` accepts. */
+/**
+ * Ctrl/Cmd+Z undoes, Ctrl/Cmd+Shift+Z and Ctrl/Cmd+Y redo.
+ * Every enabled view of a key scope hears each press: with several at once `isOwnTarget` must accept it in only one.
+ */
 export function useUndoRedoKeys(
   undo: () => void,
   redo: () => void,
@@ -17,9 +19,8 @@ export function useUndoRedoKeys(
   useEventListener("window", "keydown", (event) => {
     if (!isModKey(event) || isEditableTarget(event.target) || !isOwnTarget(event.target)) return
     if (!isInScope(event.target)) return
-    const key = event.key.toLowerCase() // Shift uppercases it, so Ctrl+Shift+Z arrives as "Z"
-    // Redo also matches `code` — the physical key — for layouts where `key` isn't "y".
-    // The undo branch must stay first: on QWERTZ the KeyY position is labelled Z.
+    const key = event.key.toLowerCase()
+    // Undo first: on QWERTZ the physical KeyY, which redoes on other layouts, is labelled Z
     if (key === "z" && !event.shiftKey) {
       event.preventDefault()
       undo()

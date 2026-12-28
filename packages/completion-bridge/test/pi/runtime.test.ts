@@ -1,5 +1,3 @@
-// Pi's runtime over a scratch agent dir: a `models.json` custom provider (Ollama) is listed, served and reloaded on change,
-// a malformed one keeps the models loaded before, and the Vibe plan's model list there limits Mistral's models.
 import { afterAll, afterEach, beforeAll, beforeEach, describe, expect, test } from "bun:test";
 import { mkdir, mkdtemp, rename, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -17,7 +15,6 @@ let bridge: CompletionBridge;
 let ollama: HttpServer;
 let upstreamModels: string[];
 
-/** A fake Ollama `/v1/chat/completions` answering every request with one streamed sentence. */
 function fakeOllama(): HttpServer {
   return Bun.serve({
     port: 0,
@@ -33,7 +30,7 @@ function fakeOllama(): HttpServer {
   });
 }
 
-/** Replace `models.json` in one rename, as the backend's sync does, with an `ollama` provider of `ids`. */
+// One rename, as the backend's sync does
 async function writeModelsJson(...ids: string[]): Promise<void> {
   const provider = {
     baseUrl: `http://127.0.0.1:${ollama.port}/v1`,
@@ -46,7 +43,6 @@ async function writeModelsJson(...ids: string[]): Promise<void> {
   await rename(staging, join(agentDir, "models.json"));
 }
 
-/** Write Pi's `models-store.json` as Pi's catalog refresh does, with one extra Anthropic model `id`. */
 async function writeModelsStore(id: string): Promise<void> {
   const model = { id, name: id, api: "anthropic-messages", provider: "anthropic", baseUrl: "https://api.anthropic.com", reasoning: false, input: ["text"], cost: { input: 1, output: 1, cacheRead: 0, cacheWrite: 0 }, contextWindow: 200000, maxTokens: 8192, type: "chat" };
   const entry = { models: [model], lastModified: Date.now(), etag: "test", checkedAt: Date.now() };
@@ -134,17 +130,40 @@ describe("models.json custom provider", () => {
 });
 
 describe("Vibe plan's model list", () => {
-  test("limits the listed Mistral models to those on the plan", async () => {
-    const mistralIds = async () => (await listedIds()).filter((id) => id.startsWith("mistral/"));
+  const planPath = () => join(agentDir, "vibe-plan-models.json");
+  const idsOf = async (provider: string) => (await listedIds()).filter((id) => id.startsWith(`${provider}/`));
+
+  beforeEach(() => {
     process.env.MISTRAL_API_KEY = "test-key";
-    try {
-      const [planModel, ...otherModels] = await mistralIds();
-      expect(otherModels).not.toEqual([]);
-      await writeFile(join(agentDir, "vibe-plan-models.json"), JSON.stringify([planModel!.slice("mistral/".length)]));
-      expect(await mistralIds()).toEqual([planModel!]);
-    } finally {
-      delete process.env.MISTRAL_API_KEY;
-    }
+    process.env.ANTHROPIC_API_KEY = "test-key";
+  });
+  afterEach(() => {
+    delete process.env.MISTRAL_API_KEY;
+    delete process.env.ANTHROPIC_API_KEY;
+  });
+
+  test("limits the listed Mistral models to those on the plan", async () => {
+    const [planModel, ...otherModels] = await idsOf("mistral");
+    expect(otherModels).not.toEqual([]);
+    await writeFile(planPath(), JSON.stringify([planModel!.slice("mistral/".length)]));
+    expect(await idsOf("mistral")).toEqual([planModel!]);
+  });
+
+  test.each([
+    { flaw: "cut off", damage: () => writeFile(planPath(), '["mistral-') },
+    { flaw: "no list of ids", damage: () => writeFile(planPath(), '{"models": []}') },
+    { flaw: "unreadable", damage: () => mkdir(planPath()) },
+  ])("a plan list that is $flaw takes every Mistral model and no other", async ({ damage }) => {
+    const [mistralModel] = await idsOf("mistral");
+    const anthropicModels = await idsOf("anthropic");
+    expect(await bridge.serves(mistralModel!)).toBe(true);
+    await damage();
+
+    expect(await idsOf("mistral")).toEqual([]);
+    expect(await bridge.serves(mistralModel!)).toBe(false);
+    await expect(complete(mistralModel!)).rejects.toMatchObject({ status: 404 });
+    expect(await idsOf("anthropic")).toEqual(anthropicModels);
+    expect(await bridge.serves(anthropicModels[0]!)).toBe(true);
   });
 });
 

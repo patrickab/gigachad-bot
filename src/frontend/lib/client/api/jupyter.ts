@@ -1,4 +1,4 @@
-// Jupyter notebook kernel routes (`backend/routes/jupyter.py`), typed by the backend's schema through `apiClient`.
+// Calls to the kernel routes of Jupyter notebooks: list, start and stop kernels.
 import { apiClient, dataOf } from "../http/request"
 import type { KernelSpecs, RunningKernel } from "@/lib/domain/jupyter"
 

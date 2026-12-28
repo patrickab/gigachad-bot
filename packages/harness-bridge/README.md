@@ -49,6 +49,15 @@ Gates: `bun run types` and `bun test`.
 
 **Accepted exception:** `PiExtras` with its path validators, and `piAgentDir` which it relies on, stay in the main entry. They describe what a role hands to Pi as `extras`; no operation of the contract may depend on them.
 
+## End of a turn
+
+Once `awaitTurn` resolved, and from the turn's `turn.ended` on:
+- `transcript` holds every item of the turn with its outputs
+- The usage figures include the turn
+- The session takes the next `send`
+
+Only what is added after a turn (a wake, an injection into an idle session) arrives later.
+
 ## Role files: context files and Pi extras per harness
 
 A role file (`*.role.md`, read by `loadRole`) can give each harness its own context files, and link or copy entries of the user's Pi agent dir (`~/.pi/agent`) into a Pi thread.
@@ -171,6 +180,8 @@ A place file (`place.md`) has the role-file format (YAML frontmatter, body = sys
 - `defaults` optional and partial (e.g. only `model`)
 - An empty body sets no system prompt
 
+The frontmatter stands between two `---` lines, which may end in blanks. Role, place and agent files and skills are split by this one rule.
+
 ```markdown
 ---
 role: roles/coder.role.md            # role file this place picks; relative to this file's folder, ~ allowed
@@ -287,8 +298,8 @@ You review the change; you do not edit it.
 - `include: <path>`: the base role; a chain of any length is read base first, each file one layer of the role place
   - A missing base: `RoleError` `not_found` with the missing file's path
   - A cycle: `RoleError` `invalid` with an issue starting `include:` that names the chain
-- `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both, as before
-- `name`: each file's own, matching its file stem as before; `handoff`: the nearest along the chain wins
+- `defaults`: a role file with `include` may leave it out or give it partially; the chain as a whole must set `defaults.harness` and `defaults.model`, else `RoleError` `invalid` (also when a place would set them). A role file without `include` sets both
+- `name`: each file's own, matching its file stem; `handoff`: the nearest along the chain wins
 - `categories_findings_additional`: a map of finding category to one sentence, a key of role files only (a place file refuses it)
   - The chain's maps add up; `loadRole` answers `Role.categoriesFindingsAdditional`, absent when no file sets the key
   - `RoleError` `invalid`: the same name in two files of the chain, a blank name or sentence, an empty map, a value that is no map
@@ -402,6 +413,7 @@ for (const grant of grants) await grant.bind(session.id);
 - `agentDirCopies`: replaced by `agentDirFiles`, the files read from `piAgentDir()` at the call
   - A directory gives every regular file under it, keyed by its path relative to the agent dir
   - A missing path is skipped; any other read failure rejects `invalid_input`
+  - A copy that overlaps an `agentDirEntries` link is refused before any file is copied: by `resolvePlace` when one layer (thread deviations too) holds both; when only the merge of two layers brings them together, `resolvePlace` passes and `completedDefinition` or `copiedAgentDirFiles` rejects `invalid_input`
 - Left to the caller: tool server grants, and a version that covers the copied files (`copiedAgentDirFiles(extras)` answers them; the config version does not)
 
 ### Config version
@@ -431,8 +443,8 @@ const run = await runRole(engine, role, {
 });
 ```
 
-- Without `places`: only the role layer; session, definition, harness, model and thinking as before; no global or project file is read
-  - One difference: an item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
+- Without `places`: only the role layer; no global or project file is read
+  - An item a role lists twice (a context file in both its global and harness lists, a repeated tool or extras list item) is sent once, as items are deduplicated by identity
 - With `places`:
   - The role passed is the role layer; a `role:` pick of another layer is ignored
   - Global and project layers apply as above
@@ -770,6 +782,17 @@ const result = await engine.injectContext(session.id, {
 - `injectContext`: `injectContext` works on the harness's sessions
 - `idleContext`: `react: false` adds context to an idle session without a turn; it also keeps an injection an interrupt overtakes
 
+### Send a message at most once (`sendOnce`)
+
+For a sender that cannot know whether a send without an answer arrived: it repeats the call with the same `key` and compares nothing.
+
+- `engine.sendOnce(session.id, { message, key })` answers `{ turn, isRepeat }`: a repeat adds nothing and answers the turn the first call started, whatever its message says and whether that turn still runs
+- `engine.sentTurn(session.id, key)` answers that turn, or `null` while the conversation holds no message with the key; it changes nothing
+- The key is held as long as the message is in the session's conversation, also across a restart of the engine; a rewind past the message frees it. A fork that holds the message holds its key and answers its own turn
+- A rejected call may be repeated with the same key. A turn that ends before its message is stored, e.g. by an interrupt right at its start, rejects `unavailable` where `send` would answer an interrupted turn
+- Needs no capability; a running engine service from before it rejects `outdated`
+- On Pi the key lies in the turn marker of the session file (`data.messageKey`), so neither the conversation nor the model sees it
+
 ### Ask on the side (`btw`)
 
 `btw` reuses the agent's entire context to create output on cached input, without adding to its conversation.
@@ -869,7 +892,7 @@ const engine = await connectPi({
 - `createSession` writes a new file where Pi would: a folder per workspace below the sessions dir
 - A file is only appended to, as Pi does, and never moved; only `moveSession` rewrites its header line. Only `deleteSession` removes one
 - A session the engine ran continues in the terminal with `pi --session <file>` or Pi's resume picker (see "Limits" for a session open in both)
-- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
+- What the engine adds to a file: a turn marker before each turn it starts (custom entry `harness-bridge.turn`, with the key of a `sendOnce`), a steer mark per steer Pi read (`harness-bridge.steer`), an end record per turn whose message Pi handled without a run, e.g. an extension command (`harness-bridge.turn-handled`; the turn reads completed), each injected context as a custom message (`harness-bridge.injected-context`), and a rewind record per `rewind` / `removeTurn` (`harness-bridge.rewind`)
 - The engine's own Pi extensions are copied to `<stateDir>/extensions/` when the service starts, and every session loads those copies: changing the source files under a running service (a deploy) never mixes versions. They reach sessions with the next service start
 - A session's setup (the `AgentDefinition` of `createSession` or `setAgent`) is stored in `<stateDir>/setups/<id>.json`, never in the session file. A session without one (started in a terminal) runs with what a terminal Pi would load for it
 - Listing keeps an index in `<stateDir>/catalogue-index.json` and reads only files changed since its last look
@@ -901,12 +924,13 @@ A program that runs agents for itself, e.g. subagents, creates them with `visibi
 
 One harness, `pi-bare` (label `Pi`). Its models are those Pi's `get_available_models` lists, as `<provider>/<id>`.
 
-Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each with its handlers under `src/pi/service/`; each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
+Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each; a group with operations of its own has its handlers under `src/pi/service/`. Each passes the conformance suite on the fake Pi (`test/pi/conformance.test.ts`):
 
 | Capability | Group | Operations |
 | --- | --- | --- |
 | `steer`, `queue` | `turnControl.ts` | `send` with `delivery: "steer"` / `"queue"`, `pendingMessages`, `takeBackPending`, `steerPending` (and the ungated `send`, `interrupt`, `awaitTurn`, `sessionUsage`) |
 | `liveProgress` | `liveProgress.ts` | The live events `activity` and `tool.output` of `events`: never stored, a subscription starts with the current values |
+| none | `sendOnce.ts` | `sendOnce`, `sentTurn` (see "Send a message at most once") |
 | `images` | `images.ts` | images in `send`, `image` |
 | `dialogs`, `statusItems` | `dialogs.ts` | `pendingDialogs`, `answerDialog`; extensions' status lines and notices as `status` / `notice` items |
 | `commands` | `commands.ts` | `commands`, `runCommand`: Pi's extension commands, prompt templates and skills |
@@ -914,7 +938,7 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `modelRequests` | `modelRequests.ts` (requests read in `src/pi/transcriptItems.ts`) | `modelRequests`, `model.request` events: one per assistant message of a turn, also of sessions that ran before |
 | `rename` | `rename.ts` | `rename`: Pi's own session name, also shown by a terminal Pi |
 | `contextUsage` | `contextUsage.ts` | `contextUsage`, `contextBreakdown` |
-| `contextFold`, `contextPrune` | `contextEdits.ts` | `context_folded` / `context_pruned` items, live and stored |
+| `contextFold`, `contextPrune` | no operation (records read in `src/pi/contextEdits.ts`) | `context_folded` / `context_pruned` items, live and stored |
 | `injectContext`, `idleContext` | `injectedContext.ts` | `injectContext` (see "On Pi" under "Session setup and injected context") |
 | `toolHooks` | `toolHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `beforeTool`: the session's Pi processes load `src/pi/toolHookExtension.ts` for its whole life (also after `setAgent` and restarts); a call waits unrun while no connection holds the hook, and any failure leaves the tool unrun |
 | `stepHooks` | `stepHooks.ts` (client side in `src/pi/runHooks.ts`) | `createSession` / `attachHooks` with `afterStep` (see "Step hook") |
@@ -923,9 +947,9 @@ Declared by `pi-bare` in `src/pi/wire/operations.ts`, one operation group each w
 | `search` | `search.ts` | `search` over the conversations of every session file |
 | `checkpoints` | `checkpoints.ts` | `checkpoints`, `rewind`, `removeTurn`: the conversation only (see "Limits") |
 | `fork` | `fork.ts` | `fork` |
-| `delete` | `sessionDeletion.ts` | `deleteSession` |
+| `delete` | `sessionDeletion.ts` | `deleteSession`, `requireDeletable` |
 | `btw` | `btw.ts` (asked in Pi by `src/pi/piExtension.ts`) | `btw`, `handoff` (see "Ask on the side", "Hand off") |
-| `structuredOutput` | `structuredOutput.ts` (reading the result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
+| `structuredOutput` | no operation (request written by `turnControl.ts`; request and result in `src/pi/structuredOutput.ts`) | `send` with `outputSchema` |
 | `toolLimit` | `toolLimit.ts` (applied at launch by `src/pi/launch.ts`) | `createSession` / `setAgent` with `AgentDefinition.toolLimit` (tools outside it are neither declared nor callable) or a server listing `McpServer.tools`; an older service rejects both `outdated` |
 | `resourceUsage` | `resourceUsage.ts` (measured in `src/pi/piProcess.ts`) | `resourceUsage`: each Pi process runs in a systemd scope of its own (in the slice `PiExtras.slice` names, else the service's), which ends with the service's unit only where that unit ends its whole group (`KillMode`); figures are null where the service cannot start one |
 
@@ -959,7 +983,7 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 - A gated call waits, its tool not run, until some connection decides it, also one that attaches after the first was closed or lost. It ends undecided, its tool not run, when its turn ends or its Pi process exits
 - A throwing `decide` denies the call
 - A call's `writes`: the resolved `path` for `write` and `edit`, nothing for Pi's read-only built-ins, "unknown" for every other tool (bash, MCP, extension tools)
-- `attachHooks` requires `beforeTool` exactly on a gated session, else `invalid_input`
+- `attachHooks` takes `AttachedRunHooks`: of `beforeTool` only `decide`, as which calls ask it was fixed at `createSession`. It requires `beforeTool` exactly on a gated session, else `invalid_input`
 - A `createSession` whose run hooks cannot be registered deletes the session it just created and rejects with the registration error, so no session is left behind. If that `deleteSession` itself fails, the session stays and the caller sees only the registration error
 - Deleting a session removes its tool gate and its waiting tool calls
 - An allowance with `input` runs the tool with that input instead
@@ -985,7 +1009,8 @@ Not declared: each operation rejects `EngineError` `unsupported` with the capabi
 
 **Marks, deletion, search**
 - Marks are kept in `<stateDir>/marks.json`: another state dir sees none, and a session continued in the terminal keeps them
-- `deleteSession` interrupts a running turn first, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere`, but a turn the service ran for it has been interrupted by then
+- `deleteSession` interrupts a running turn, then removes the session file, its setup, marks, tool gate and what the service keeps of it; the workspace and its forks stay. A session held by a terminal Pi is refused `open_elsewhere` with its running turn and pending messages untouched; only a Pi that opens it while the turn is being interrupted finds the turn ended and the file kept
+- `requireDeletable` answers whether `deleteSession` would be refused now, without interrupting or changing anything; it is no reservation, `deleteSession` checks again
 - `search` keeps no index: each call has ripgrep (`rg`, needed on the service's `PATH`, else the search rejects `unavailable`) name the session files whose raw text holds the query, then parses only those, newest first. `rg` 16.0.0 folds no case for 56 letters of Unicode 16 and 17. Its memory peaks with the largest matching file, not with the number of files or matches. Sessions a terminal Pi wrote are found too
 - `search` answers newest session first, at most one match per session (the first matching text of its conversation). Case-insensitive and literal, over the user and assistant text of the active branch only (a message sent with an output schema by what the user sent, not by the schema instructions). The query is trimmed and must be 2 to 200 characters, at most 50 matches, else `invalid_input`. `workspace` and `sessions` narrow the sessions before that limit applies; an empty `sessions` matches nothing
 
@@ -1300,6 +1325,7 @@ import { runConformance } from "harness-bridge/conformance";
 runConformance({
   name: "pi",                                   // prefixes the suites' names
   connect: () => connectMyEngine(),             // one engine per suite, closed after it
+  stopEngine: () => stopMyService(),            // the next connect starts it anew
   harness: "pi-bare" as HarnessId,
   model: "fake/model" as ModelId,
   workspace: createWorkspace,                   // a fresh git repository with one commit, per call
@@ -1317,7 +1343,7 @@ runConformance({
 - A limit the contract allows a harness is a declared subject field, never a check of the implementation's name
 
 **What a subject provides** (the fields' meanings are the doc comments of `src/conformance/subject.ts`)
-- Always: `name`, `connect`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
+- Always: `name`, `connect`, `stopEngine`, `harness`, `model`, `workspace`, `toolNames`, `reportsTurnUsage`, and the scenarios `slowReply`, `reasoning`, `toolCall`, `writeFile`, `fail`, `busy`, `reportUsage`, `reply`, `loadedDefinition`
   - A scenario is the text of one user message that makes the subject's harness run a scripted turn
 - Optional, each needed by the suite or capability its doc comment names (e.g. `readFile` with `toolHooks`, `commands` with `commands`); without one that suite's checks are skipped
   - The Pi subject is typed to provide every optional part, so one lost by accident fails the type check

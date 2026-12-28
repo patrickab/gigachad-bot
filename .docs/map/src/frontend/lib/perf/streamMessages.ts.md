@@ -1,6 +1,6 @@
 # `src/frontend/lib/perf/streamMessages.ts`
 
-Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause (contract…
+Counts the messages the data layer receives, as one `browser.socket` record per minute, type and cause. Never import…
 
 ## Directory
 
@@ -20,14 +20,14 @@ Counts the messages the data layer receives, as one `browser.socket` record per 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`countStreamMessage`](#interface-countStreamMessage) | function | ×1 | ×1 | Count one received message; `eventName`: the event's name where the transport has one. | `src/frontend/lib/perf/streamMessages.ts:61-71` |
+| [`countStreamMessage`](#interface-countStreamMessage) | function | ×1 | ×1 | Count one received message; `eventName` is set where the transport names its events. | `src/frontend/lib/perf/streamMessages.ts:59-69` |
 
 <a id="interface-countStreamMessage"></a>
 
-**`countStreamMessage`** · `src/frontend/lib/perf/streamMessages.ts:61-71` · function · ×1 files · ×1 uses
+**`countStreamMessage`** · `src/frontend/lib/perf/streamMessages.ts:59-69` · function · ×1 files · ×1 uses
 
 ```ts
 export function countStreamMessage(data: string | ArrayBuffer, eventName?: string): void
 ```
 
-Count one received message; `eventName`: the event's name where the transport has one.
+Count one received message; `eventName` is set where the transport names its events.

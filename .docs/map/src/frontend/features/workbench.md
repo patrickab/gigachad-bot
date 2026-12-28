@@ -35,9 +35,8 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 | [`WorkbenchChat.tsx`](workbench/WorkbenchChat.tsx.md)             | The chat drawer of a workbench, including putting quoted lines from the editor into the message draft. |
 | [`WorkbenchFrame.tsx`](workbench/WorkbenchFrame.tsx.md)           | The layout of a workbench: editor page and rendered pane side by side, the chat drawer and the top bar controls. |
 | [`WorkbenchSplit.tsx`](workbench/WorkbenchSplit.tsx.md)           | Decides how a workbench splits editor and rendered file: the view switch, page sizes and drag-to-resize edges. |
-| [`pages.ts`](workbench/pages.ts.md)                               | The shared styles of the workbench's pages: Neovim, the Markdown preview and the notebook. |
 | [`quote.ts`](workbench/quote.ts.md)                               | Turns lines selected in Neovim into a quote for the chat draft, with file name and line range. |
-| [`snapWorkbenchView.tsx`](workbench/snapWorkbenchView.tsx.md)     | The workbench's document as a view that floats and snaps (`components/ui/snap-view`), while its chat fills the tab. |
+| [`snapWorkbenchView.tsx`](workbench/snapWorkbenchView.tsx.md)     | The workbench's document as a view that floats and snaps, while its chat fills the tab. |
 | [`usePreparedWorkbench.ts`](workbench/usePreparedWorkbench.ts.md) | Gets a file ready on disk before the workbench opens it, asking the backend only once per file. |
 | [`useWorkbenchNotice.ts`](workbench/useWorkbenchNotice.ts.md)     | Holds the single error notice a workbench shows when something beside the editor fails. |
 
@@ -47,6 +46,7 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 - [`src/frontend/components/content/markdown/`](../components/content/markdown.md)
 - [`src/frontend/components/content/passages/`](../components/content/passages.md)
 - [`src/frontend/components/content/pdf/`](../components/content/pdf.md)
+- [`src/frontend/components/diagram/`](../components/diagram.md)
 - [`src/frontend/components/ui/`](../components/ui.md)
 - [`src/frontend/components/ui/snap-view/`](../components/ui/snap-view.md)
 - [`src/frontend/components/ui/top-bar/`](../components/ui/top-bar.md)
@@ -71,20 +71,20 @@ Markdown files, Jupyter notebooks and LaTeX projects are edited here together wi
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×2 | ×4 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:6` |
-| [`workbenchView`](workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` |
-| [`InsertIntoDocument`](workbench/InsertIntoDocument.tsx.md#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` |
+| [`ReportNotice`](workbench/useWorkbenchNotice.ts.md#interface-ReportNotice) | type | ×3 | ×5 | Report what went wrong in `source`, null once its next attempt worked. | `src/frontend/features/workbench/useWorkbenchNotice.ts:7` |
+| [`workbenchView`](workbench/snapWorkbenchView.tsx.md#interface-workbenchView) | constant | ×2 | ×2 |  | `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` |
+| [`InsertIntoDocument`](workbench/InsertIntoDocument.tsx.md#interface-InsertIntoDocument) | function | ×1 | ×1 |  | `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` |
 | [`LazyFileChat`](workbench/LazyWorkbench.ts.md#interface-LazyFileChat) | constant | ×1 | ×2 |  | `src/frontend/features/workbench/LazyWorkbench.ts:16-19` |
-| [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 | Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start… | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
+| [`LazyMarkdownWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyMarkdownWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:6-9` |
 | [`LazyNotebookWorkbench`](workbench/LazyWorkbench.ts.md#interface-LazyNotebookWorkbench) | constant | ×1 | ×1 |  | `src/frontend/features/workbench/LazyWorkbench.ts:11-14` |
-| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in… | `src/frontend/features/workbench/Workbench.tsx:115-190` |
-| [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | Where the comments on the workbench's files go: its chat. | `src/frontend/features/workbench/Workbench.tsx:61-66` |
-| [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 | What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim. | `src/frontend/features/workbench/Workbench.tsx:41-58` |
-| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:76-100` |
-| [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to… | `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` |
-| [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The notice channel of one workbench, shown in its top bar's status. | `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` |
+| [`Workbench`](workbench/Workbench.tsx.md#interface-Workbench) | function | ×1 | ×1 | One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer. The chat is linked to… | `src/frontend/features/workbench/Workbench.tsx:100-175` |
+| [`WorkbenchComments`](workbench/Workbench.tsx.md#interface-WorkbenchComments) | interface | ×1 | ×1 | The chat that takes the comments on the workbench's files. | `src/frontend/features/workbench/Workbench.tsx:57-62` |
+| [`WorkbenchPane`](workbench/Workbench.tsx.md#interface-WorkbenchPane) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:38-54` |
+| [`WorkbenchProps`](workbench/Workbench.tsx.md#interface-WorkbenchProps) | interface | ×1 | ×1 |  | `src/frontend/features/workbench/Workbench.tsx:71-94` |
+| [`usePreparedWorkbench`](workbench/usePreparedWorkbench.ts.md#interface-usePreparedWorkbench) | function | ×1 | ×1 | A stored document moves to disk, its new path goes to `onMoved`. Other paths of the same `sessionKey`, a rename or a… | `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` |
+| [`useWorkbenchNotice`](workbench/useWorkbenchNotice.ts.md#interface-useWorkbenchNotice) | function | ×1 | ×1 | The latest notice wins. Reporting null clears it only when it came from the same source. | `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` |
 
-**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:6` · type · ×2 files · ×4 uses
+**`ReportNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:7` · type · ×3 files · ×5 uses
 
 ```ts
 export type ReportNotice
@@ -92,13 +92,13 @@ export type ReportNotice
 
 Report what went wrong in `source`, null once its next attempt worked.
 
-**`workbenchView`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:14-23` · constant · ×2 files · ×2 uses
+**`workbenchView`** · `src/frontend/features/workbench/snapWorkbenchView.tsx:12-21` · constant · ×2 files · ×2 uses
 
 ```tsx
 export const workbenchView
 ```
 
-**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:18-49` · function · ×1 files · ×1 uses
+**`InsertIntoDocument`** · `src/frontend/features/workbench/InsertIntoDocument.tsx:16-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function InsertIntoDocument({ path, projectSlug, editor, onNotice }: {
@@ -122,75 +122,54 @@ export const LazyFileChat
 export const LazyMarkdownWorkbench
 ```
 
-Own module, like LazyAnnotatedPdfViewer: a static import would put the workbench kinds and the file chat in the start page's bundle.
-
 **`LazyNotebookWorkbench`** · `src/frontend/features/workbench/LazyWorkbench.ts:11-14` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LazyNotebookWorkbench
 ```
 
-**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:115-190` · function · ×1 files · ×1 uses
+**`Workbench`** · `src/frontend/features/workbench/Workbench.tsx:100-175` · function · ×1 files · ×1 uses
 
 ```tsx
 export function Workbench({ path, project, onPathChange, onClose, renderPane, status, center, notices, onSaved, quoteLanguage, onForwardSearch, originThread, isPaneDrawnLater = false, ...chatProps }: WorkbenchProps)
 ```
 
-One file, or the files of one LaTeX project, as an Overleaf-like workspace: Neovim on the left, the rendered file in the middle, the Pi chat in a drawer on the right.
+One file, or the files of one LaTeX project: Neovim, the rendered pane and the chat in a drawer.
+The chat is linked to the project folder, else to the file.
 
-- Every open file follows its file on disk, whoever writes it (the chat, another agent, a terminal, another device): a change is read and handed to Neovim, the backend merges it into unsaved edits
-- Visual-mode `<leader>a` in Neovim quotes the selected lines into the chat draft, opening the drawer if it is closed
-- Normal-mode `<leader>v` in a `.tex` buffer goes to `onForwardSearch` with its file and cursor line
-- The chat's session is linked to the project folder, else to the file. The backend picks its folder, its first message names the project (`Project: <folder>, root: <root>`) or the file (`File: <path>`)
-- A pasted image is stored in `imgs/` next to the shown file and pasted as its reference, Ctrl+Shift+V fills an `example-image` placeholder on the cursor line with it
-- The top bar's status renders into its `workbenchStatus` slot, `center` into its `center` slot while Neovim is enabled
-- Its document can leave the tab for a window or panel (`snapWorkbenchView`), the chat then fills the tab
-- Until the item shows a chat of its own, its chat is the one the document was opened from (`originThread`), attached once the drawer opens or the document leaves the tab
-- One notice in the status says why the latest thing beside the editor did not work, the owner's and the editor's alike
-
-**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:61-66` · interface · ×1 files · ×1 uses
+**`WorkbenchComments`** · `src/frontend/features/workbench/Workbench.tsx:57-62` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchComments extends Pick<WorkbenchChatState, "submit">
 ```
 
-Where the comments on the workbench's files go: its chat.
+The chat that takes the comments on the workbench's files.
 
-**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:41-58` · interface · ×1 files · ×1 uses
+**`WorkbenchPane`** · `src/frontend/features/workbench/Workbench.tsx:38-54` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchPane
 ```
 
-What the rendered pane draws from: where it sits, the synced text, why it could not load, and what it may do to Neovim.
-
-**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:76-100` · interface · ×1 files · ×1 uses
+**`WorkbenchProps`** · `src/frontend/features/workbench/Workbench.tsx:71-94` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface WorkbenchProps extends WorkbenchChatProps
 ```
 
-**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:39-76` · function · ×1 files · ×1 uses
+**`usePreparedWorkbench`** · `src/frontend/features/workbench/usePreparedWorkbench.ts:27-64` · function · ×1 files · ×1 uses
 
 ```ts
 export function usePreparedWorkbench(path: string, onMoved: (path: string) => void, sessionKey?: string)
 ```
 
-Get the workbench item at `path` ready before it mounts: a stored document moves to disk, its new path goes to `onMoved`.
+A stored document moves to disk, its new path goes to `onMoved`.
+Other paths of the same `sessionKey`, a rename or a LaTeX buffer switch, stay ready.
 
-- `ready` is false until the backend answers
-- The path `onMoved` hands back counts as prepared, so the item's new path does not prepare again
-- A renamed file stays prepared: its item keeps the path it was opened under as `sessionKey`, and `path` is its current path
-- Another file of the same session (`sessionKey`, a LaTeX project's buffer switch) stays prepared too, whatever path the session was prepared under
-- `error` says why preparing `path` failed, `retry` asks again. Another path clears it
-
-**`useWorkbenchNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:21-27` · function · ×1 files · ×1 uses
+**`useWorkbenchNotice`** · `src/frontend/features/workbench/useWorkbenchNotice.ts:15-21` · function · ×1 files · ×1 uses
 
 ```ts
 export function useWorkbenchNotice(): WorkbenchNoticeChannel
 ```
 
-The notice channel of one workbench, shown in its top bar's status.
-
-- The latest reported notice wins, whatever its source
-- A success of the source the shown notice came from clears it, a success of another source leaves it
+The latest notice wins. Reporting null clears it only when it came from the same source.

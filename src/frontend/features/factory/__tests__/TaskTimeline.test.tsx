@@ -1,4 +1,3 @@
-// Tests of the task timeline view, rendered from fixed entries of `tasks.timeline`.
 import { describe, expect, it } from "vitest"
 import { render, within } from "@testing-library/react"
 import type { FactoryTimelineEntry } from "@/lib/domain/factory"

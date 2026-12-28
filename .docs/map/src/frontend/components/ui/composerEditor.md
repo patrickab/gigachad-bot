@@ -38,35 +38,39 @@ The message box and the in-place editing of rendered markdown load the same setu
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 |  | `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` |
-| [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 |  | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` |
-| [`continueListOrBreakLine`](composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | The line break of a markdown field: the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` |
-| [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | Every math range of the document, outside code. | `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` |
+| [`MARKDOWN_DRAFT`](composerEditor/markdownDraft.ts.md#interface-MARKDOWN_DRAFT) | constant | ×2 | ×2 | Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first. | `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` |
+| [`composerCommandNames`](composerEditor/composerHighlighting.ts.md#interface-composerCommandNames) | constant | ×1 | ×1 | The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft). | `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` |
+| [`continueListOrBreakLine`](composerEditor/markdownEditing.ts.md#interface-continueListOrBreakLine) | function | ×1 | ×1 | Starts the next item in a list, else a new line. | `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` |
+| [`mathRanges`](composerEditor/liveMath.ts.md#interface-mathRanges) | function | ×1 | ×1 | The formulas outside of code, in document order. | `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` |
 
-**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:35-45` · constant · ×2 files · ×2 uses
+**`MARKDOWN_DRAFT`** · `src/frontend/components/ui/composerEditor/markdownDraft.ts:33-43` · constant · ×2 files · ×2 uses
 
 ```ts
 export const MARKDOWN_DRAFT: Extension[]
 ```
 
-**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:19-22` · constant · ×1 files · ×1 uses
+Its keys run at `Prec.high`: a field's own keys need `Prec.highest` to come first.
+
+**`composerCommandNames`** · `src/frontend/components/ui/composerEditor/composerHighlighting.ts:8-11` · constant · ×1 files · ×1 uses
 
 ```ts
 export const composerCommandNames
 ```
 
-**`continueListOrBreakLine`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:46-48` · function · ×1 files · ×1 uses
+The names shown as commands (`/compact`) and, with the prefix `skill:`, as skills (`$review` opening the draft).
+
+**`continueListOrBreakLine`** · `src/frontend/components/ui/composerEditor/markdownEditing.ts:40-42` · function · ×1 files · ×1 uses
 
 ```ts
 export function continueListOrBreakLine(view: EditorView): boolean
 ```
 
-The line break of a markdown field: the next item in a list, else a new line.
+Starts the next item in a list, else a new line.
 
-**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:73-81` · function · ×1 files · ×1 uses
+**`mathRanges`** · `src/frontend/components/ui/composerEditor/liveMath.ts:66-74` · function · ×1 files · ×1 uses
 
 ```ts
 export function mathRanges(state: EditorState): MathRange[]
 ```
 
-Every math range of the document, outside code.
+The formulas outside of code, in document order.

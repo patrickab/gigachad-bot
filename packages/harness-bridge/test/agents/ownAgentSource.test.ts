@@ -1,4 +1,3 @@
-// `ownAgentSource` on a temp folder of agent files and a temp skill library.
 import { afterAll, beforeAll, expect, test } from "bun:test";
 import { join } from "node:path";
 import { ownAgentSource, type AgentId, type AgentSource } from "../../src/index";

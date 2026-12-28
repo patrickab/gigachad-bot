@@ -1,23 +1,14 @@
-// The Pi tab's composer: `ChatInput` wired to a Pi session (prompts, `!` commands, steering and follow-ups, dialogs,
-// pasted videos). Its draft and chips live under `piDraftKey(sessionKey)`, which deleting the session forgets.
-// - Images are never dropped: a send that cannot carry them (`!`, `/compact`, a dialog's answer) is refused with a notice
-// - `ChatInput` counts a `!` command as sent whatever its outcome, else its restore would stage the unused chips a second time
-// - A prompt sent while no turn runs starts the performance record `send` here, before its images are read; what takes it up ends
-//   the record (`ThreadView`)
-// - A message that left another composer and failed comes back as an insertion (`returnedMessage`)
+// The composer of a coding agent's session: prompts, shell commands, steering and follow-ups, answers to dialogs, images and videos.
 "use client"
 
 import { useEffect, useEffectEvent, useMemo, useRef, useState, type KeyboardEvent, type ReactNode, type RefObject } from "react"
 import { Loader2, X } from "lucide-react"
 import { openAgentTerminal } from "@/features/editor/ShellTerminal"
-import { ChatInput, type ChatInputHandle } from "@/features/conversation/composer/ChatInput"
+import { ChatInput, type ChatInputHandle, type ComposerMessage, type SendAnswer, type SendOutcome } from "@/features/conversation/composer/ChatInput"
 import { itemOf, threadItem, useTabValue } from "@/contexts/TabContext"
 import type { DraftPicker } from "@/features/conversation/composer/CompletionMenu"
-import { commentsFor, restoreComments } from "@/components/content/passages/commentStore"
-import { commentsMessage, type PassageComment } from "@/components/content/passages/passage"
-import { stageChip, useComposerChips, type ComposerChip } from "@/features/conversation/composer/composerChips"
-import { useComposerDraft } from "@/features/conversation/composer/useComposerDraft"
-import { piDraftKey } from "./composerInput"
+import { stageChip, stagedChips } from "@/features/conversation/composer/composerChips"
+import { composerDraftText } from "@/features/conversation/composer/useComposerDraft"
 import { inboxOrder } from "./SessionInbox"
 import { ErrorText } from "@/components/ui/ErrorText"
 import { useLoaded } from "@/hooks/useLoaded"
@@ -25,7 +16,7 @@ import { fetchBytes, fetchPiFiles, keepLocalFile, localFile, pastePiVideo, type 
 import type { Attachment } from "@/lib/domain/types"
 import { cancelInteraction, startInteraction } from "@/lib/perf"
 import { describeError } from "@/lib/utils"
-import { composerAction, draftOf, type ComposerAction } from "./composerInput"
+import { composerAction, piDraftKey, type ComposerAction } from "./composerInput"
 import { useSkillCommands } from "./useSkillCommands"
 import type { ExtensionDialog, ImageContent, PiCommand } from "./types"
 
@@ -37,10 +28,9 @@ export interface Notice {
   action?: { label: string; run: () => void; disabled?: boolean }
 }
 
-/** How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends (F4). */
+/** How a message sent while a run streams is queued: delivered after the current tool calls, or once the run ends. */
 export type QueueMode = "steer" | "followUp"
 
-/** The composer sends images (Pi image blocks) and videos (a mention), nothing else. */
 const acceptsFile = (file: File) => file.type.startsWith("image/") || file.type.startsWith("video/")
 
 /** URL scheme of a stored video attachment, followed by the path it is mentioned as (`@<path>`). It shows from the kept local file. */
@@ -48,12 +38,16 @@ const PASTED_VIDEO_SCHEME = "pi-paste:"
 
 const CONFIRM_OPTIONS = ["Yes", "No"]
 
-/** An image block with the attachment it was read from, which shows it as a composer chip again when its message fails. */
+/** Key of the status line "<n> running" of the agent's own processes. */
+const RUNNING_PROCESSES_STATUS = "agent-proc"
+
+const REFUSED: SendAnswer = { outcome: "refused" }
+
+/** An image block with the attachment it was read from. */
 export interface AttachedImage extends ImageContent {
   attachment: Attachment
 }
 
-/** One composer send: what it does, its images, and how it queues while a run streams (Ctrl+Enter steers, Alt+Enter follows up). */
 export interface PiSubmit {
   action: ComposerAction
   images: AttachedImage[]
@@ -61,9 +55,6 @@ export interface PiSubmit {
   /** The prompt's text without the waiting comments, set while some wait: what a command or `/btw` runs with. */
   textWithoutComments?: string
 }
-
-/** Whether a submit went out; `withoutComments`: it did as `textWithoutComments`, so the comments keep waiting. */
-export type PiSubmitResult = boolean | "withoutComments"
 
 /** A `select` or `confirm` dialog as the composer's draft picker, answered with the picked option. */
 function dialogPicker(dialog: ExtensionDialog | undefined, answer: PiComposerProps["onAnswerDialog"]): DraftPicker | undefined {
@@ -88,7 +79,6 @@ export function imageRefusal(what: string): string {
   return `${what} takes no images`
 }
 
-/** `attachment` (an image) as a Pi image block. */
 export async function imageOf(attachment: Attachment): Promise<AttachedImage> {
   const blob = localFile(attachment.url) ?? await fetchBytes(attachment.url)
   const reader = new FileReader()
@@ -100,25 +90,23 @@ export async function imageOf(attachment: Attachment): Promise<AttachedImage> {
   return { type: "image", data: dataUrl.slice(dataUrl.indexOf(",") + 1), mimeType: attachment.mime, attachment }
 }
 
-/** The files of `scope` for `@` completion, unranked (the composer ranks them), empty until loaded or when the list fails. */
+/** The files of `scope`, empty until loaded or when that fails. */
 function useScopeFiles(scope: PiFileScope): string[] {
   return useLoaded(JSON.stringify(scope), loadScopeFiles).value ?? []
 }
 
 const loadScopeFiles = (key: string) => fetchPiFiles(JSON.parse(key) as PiFileScope)
 
-/**
- * Text or files put into the composer from outside (a quoted selection, a canvas screenshot), `id` tells one request from the next.
- *
- * - `text` with a `label` is staged as a composer chip, without one it is appended to the draft
- * - `files` are attached like pasted files, images go to Pi as image blocks, videos are mentioned like pasted ones
- * - `attachments` are stored already and become chips as they are
- */
+/** Text or files put into the composer from outside, e.g. a quoted selection. */
 export interface PiInsertion {
+  /** Tells one request from the next. */
   id: number
+  /** Appended to the draft, with a `label` staged as a chip instead. */
   text: string
   label?: string
+  /** Attached like pasted files. */
   files?: File[]
+  /** Files stored already. */
   attachments?: Attachment[]
 }
 
@@ -129,12 +117,12 @@ function typedText(action: ComposerAction): string {
   return action.text
 }
 
-/** A message that could not be sent, as the insertion that puts it back into a composer: its text and its images as chips. */
+/** The insertion that puts a message that could not be sent back into a composer. */
 export function returnedMessage(action: ComposerAction, attachments: Attachment[]): PiInsertion {
   return { id: Date.now(), text: typedText(action), attachments }
 }
 
-/** A waiting message taken off the queue to be changed, as the insertion that puts it into the composer; `text` as the user typed it. */
+/** The insertion that puts a message taken off the queue back into the composer. */
 export function takenBackMessage(text: string, images: TakenBackMessage["images"]): PiInsertion {
   const files = images.map(({ mimeType, data }, index) => {
     const bytes = Uint8Array.from(atob(data), (char) => char.charCodeAt(0))
@@ -143,7 +131,7 @@ export function takenBackMessage(text: string, images: TakenBackMessage["images"
   return { id: Date.now(), text, files }
 }
 
-/** Put `insertion` into the composer of `draftKey` once `enabled`, focus it, then report it through `onInserted`. */
+/** Put `insertion` into the composer of `draftKey` once it is `enabled`, one time per insertion id. */
 function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey: string, onInserted: (() => void) | undefined, inputRef: RefObject<ChatInputHandle | null>) {
   const insertedIdRef = useRef<number | null>(null)
   const reportInserted = useEffectEvent(() => onInserted?.())
@@ -161,16 +149,14 @@ function useInsertion(insertion: PiInsertion | null, enabled: boolean, draftKey:
 }
 
 interface PiComposerProps {
-  /** The composer's input, for an owner that reads its draft. */
   inputRef?: RefObject<ChatInputHandle | null>
   /** The thread's id, or a launcher's `new:<repo>`. */
   sessionKey: string
-  /** Whose files `@` completes: a repo under `~/git`, or the session's folder. */
+  /** Whose files `@` completes. */
   files: PiFileScope
   running: boolean
   disabled: boolean
   commands: PiCommand[]
-  /** Whether `commands` are still on their way: the `/` menu says so. */
   areCommandsLoading?: boolean
   /** Each edit the user types, for an owner that loads `commands` only then. */
   onType?: () => void
@@ -179,7 +165,6 @@ interface PiComposerProps {
   pending?: ReactNode
   notices: Notice[]
   statusLines: Record<string, string>
-  editorText: { text: string } | null
   /** The cards of the open secret requests, pinned above the notices. */
   secretRequests?: ReactNode
   insertion?: PiInsertion | null
@@ -188,46 +173,35 @@ interface PiComposerProps {
   leading?: ReactNode
   /** Readout of the action row before the dictation button, e.g. the session's cost. */
   trailing?: ReactNode
-  /** Settles `false` when the send was refused (e.g. its session could not start), the composer then takes the draft back. */
-  onSubmit: (submit: PiSubmit) => void | Promise<PiSubmitResult>
+  /** No answer means it was sent. */
+  onSubmit: (submit: PiSubmit) => void | Promise<SendOutcome>
+  /** Resolves to the messages taken off the queue, which go back into the draft. */
   onAbort: () => Promise<string[]>
   onAnswerDialog: (id: string, answer: { value: string } | { confirmed: boolean } | { cancelled: true }) => void
 }
 
 /**
- * gigachad's composer driving Pi: `/` lists Pi's commands and the user's skill library (expanded by the backend at send), `@` the files of `files`, `!cmd`/`!!cmd` run in the shell, `/compact` compacts.
+ * Sends prompts, `!cmd`/`!!cmd` shell commands and `/compact` to a session.
  *
- * - While a run streams Ctrl+Enter steers, Alt+Enter queues a follow-up, Esc (or Stop) aborts and takes queued messages back into the draft
- * - On an empty composer Ctrl+Enter opens the next session of the inbox in this tab, Alt+Enter the previous one
- * - Composer chips join prompts, a `!` command leaves them staged for the next message
- * - `insertion` goes into the composer once, as soon as it is enabled (`PiInsertion`), `onInserted` follows
- * - `select`/`confirm` dialogs pick in the composer's menu, `input`/`editor` dialogs take the next send as their answer
- * - Queued steering and follow-ups, extension status lines and notices sit above it
- * - A pasted, dropped or attached video is stored in the session folder's `.pi/pastes/`, attached, and mentioned as `@<path>` after the text at send,
- *   the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) turns the mention into frames
+ * - While a run streams Enter steers, Alt+Enter queues a follow-up, Esc aborts and takes queued messages back into the draft
+ * - On an empty composer Ctrl+Enter opens the inbox's next session in this tab, Alt+Enter the previous one
+ * - `select` and `confirm` dialogs pick in the composer's menu, `input` and `editor` dialogs take the next send as their answer
+ * - A send that has no place for its images is refused with a notice
  */
-// The `terminal` tool's status line, "<n> running": shown inline next to the repo, it opens the floating terminal on the thread's processes
-const RUNNING_PROCESSES_STATUS = "agent-proc"
-
-export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, editorText, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
+export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileScope, running, disabled, commands, areCommandsLoading = false, onType, dialog, pending, notices, statusLines, secretRequests, insertion = null, onInserted, leading, trailing, onSubmit, onAbort, onAnswerDialog }: PiComposerProps) {
   const ownInputRef = useRef<ChatInputHandle>(null)
   const inputRef = ownerInputRef ?? ownInputRef
   const draftKey = piDraftKey(sessionKey)
   // A launcher's key holds its repo's path, and the backend refuses slashes in an upload's conversation
   const uploadFolder = draftKey.replaceAll("/", "-")
-  const chips = useComposerChips(draftKey)
-  const [draft, setDraft] = useComposerDraft(draftKey)
   const files = useScopeFiles(fileScope)
   const { complete, commandNames, completionNote } = useSkillCommands(commands, files, areCommandsLoading)
   const picker = useMemo(() => dialogPicker(dialog, onAnswerDialog), [dialog, onAnswerDialog])
   const textDialog = dialog && (dialog.method === "input" || dialog.method === "editor") ? dialog : undefined
-  /** Set while an Alt+Enter keydown passes through `ChatInput`, so its send queues a follow-up. */
-  const followUpRef = useRef(false)
   const tabValue = useTabValue()
   useInsertion(insertion, !disabled, draftKey, onInserted, inputRef)
   const [refusal, setRefusal] = useState<string | null>(null)
   const refuse = (refused: File[]) => setRefusal(`Pi takes images and videos only, not ${refused.map((file) => file.name || "this file").join(", ")}`)
-  /** How often each video name was attached: the composer tells its attachments apart by name. */
   const videoNameCounts = useRef(new Map<string, number>())
   const storeVideo = async (video: File): Promise<Attachment> => {
     setRefusal(null)
@@ -241,76 +215,56 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
   }
 
   useEffect(() => {
-    if (editorText) inputRef.current?.updateText(() => editorText.text)
-  }, [editorText, inputRef])
-
-  useEffect(() => {
     if (textDialog?.method === "editor" && textDialog.prefill) inputRef.current?.updateText(() => textDialog.prefill ?? "")
   }, [textDialog, inputRef])
 
-  /** Send a `!` command: the `staged` chips and `comments` stay for the next message, `draft` and `attachments` come back when it fails. */
-  const sendShellCommand = async (submit: PiSubmit, staged: readonly ComposerChip[], comments: readonly PassageComment[], draft: string, attachments: Attachment[]) => {
-    // `ChatInput` clears its chips, comments and draft right after this send
-    await Promise.resolve()
-    staged.forEach((chip) => stageChip(draftKey, chip))
-    restoreComments(draftKey, comments)
-    const isSent = await Promise.resolve(onSubmit(submit)).catch(() => false)
-    if (isSent !== false) return
-    setDraft((current) => (current ? `${draft}\n\n${current}` : draft))
-    attachments.forEach((attachment) => inputRef.current?.addAttachment(attachment))
-  }
+  const submit = async (submitted: PiSubmit): Promise<SendOutcome> => await onSubmit(submitted) ?? "sent"
 
-  const handleSend = async (typed: string, attachments: Attachment[]): Promise<boolean | void> => {
-    const mentions = attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
-    const text = [typed, ...mentions].filter(Boolean).join(" ")
-    const comments = commentsFor(draftKey)
-    const commentsText = commentsMessage(comments)
-    // An answer to a dialog and `/compact` are no message to the agent: the comments, which `ChatInput` clears, keep waiting
-    const withoutComments = [draftOf(typed, [commentsText]), ...mentions].filter(Boolean).join(" ")
-    const keepComments = async (result: ReturnType<typeof onSubmit>) => {
-      const isSent = (await result) !== false
-      if (isSent) restoreComments(draftKey, comments)
-      return isSent
-    }
-    const mode: QueueMode = followUpRef.current ? "followUp" : "steer"
-    const imageAttachments = imagesAmong(attachments)
-    const refuseImages = (what: string) => {
-      setRefusal(imageRefusal(what))
-      return false
-    }
-    if (textDialog) {
-      if (imageAttachments.length > 0) return refuseImages("An answer")
-      // Enter meant for the waiting comments must not answer the question with nothing
-      if (!withoutComments.trim()) return false
-      return keepComments(onAnswerDialog(textDialog.id, { value: withoutComments }))
-    }
-    const staged = chips.chips
-    const chipTexts = [...staged.map((chip) => chip.text), commentsText]
-    // Mentions follow the staged texts: a shell command is told by the typed words, so no staged text ever reaches the shell
-    const typedAction = composerAction([draftOf(typed, chipTexts), ...mentions].filter(Boolean).join(" "), [])
-    const action = typedAction.kind === "bash" ? typedAction : composerAction(text, chipTexts)
-    if (action.kind !== "prompt" && imageAttachments.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
-    setRefusal(null)
-    if (action.kind === "bash") {
-      void sendShellCommand({ action, images: [], mode }, staged, comments, draftOf(typed, chipTexts), attachments)
-      return true
-    }
-    if (action.kind === "compact") return keepComments(onSubmit({ action: composerAction(withoutComments, []), images: [], mode }))
-    // Into a running turn it is no `send`: its first output waits for the step the model is in
+  const submitPrompt = async (images: Attachment[], prompt: Omit<PiSubmit, "images">): Promise<SendOutcome> => {
+    // Into a running turn it is no `send` of the performance records: its first output waits for the step the model is in
     const isSend = !running
     if (isSend) startInteraction("send")
-    let images: AttachedImage[]
+    let readImages: AttachedImage[]
     try {
-      images = await Promise.all(imageAttachments.map(imageOf))
+      readImages = await Promise.all(images.map(imageOf))
     } catch (reason) {
       if (isSend) cancelInteraction("send")
       setRefusal(`Could not read an attached image: ${describeError(reason)}`)
-      return false
+      return "refused"
     }
-    const result = await onSubmit({ action, images, mode, ...(comments.length > 0 && { textWithoutComments: withoutComments }) })
-    if (result !== "withoutComments") return result ?? true
-    restoreComments(draftKey, comments)
-    return true
+    return submit({ ...prompt, images: readImages })
+  }
+
+  const handleSend = (message: ComposerMessage): SendAnswer => {
+    const mentions = message.attachments.filter(({ url }) => url.startsWith(PASTED_VIDEO_SCHEME)).map(({ url }) => `@${url.slice(PASTED_VIDEO_SCHEME.length)}`)
+    const withMentions = (text: string) => [text, ...mentions].filter(Boolean).join(" ")
+    const textWithoutComments = withMentions(message.textWithoutComments)
+    const mode: QueueMode = message.isFollowUp ? "followUp" : "steer"
+    const images = imagesAmong(message.attachments)
+    const refuseImages = (what: string) => {
+      setRefusal(imageRefusal(what))
+      return REFUSED
+    }
+    if (textDialog) {
+      if (images.length > 0) return refuseImages("An answer")
+      // Enter meant for the waiting comments must not answer the question with nothing
+      if (!textWithoutComments.trim()) return REFUSED
+      onAnswerDialog(textDialog.id, { value: textWithoutComments })
+      return { leavesOut: ["comments"], outcome: "sent" }
+    }
+    const action = composerAction(withMentions(message.typed), textWithoutComments)
+    if (action.kind !== "prompt" && images.length > 0) return refuseImages(action.kind === "compact" ? "/compact" : "A shell command")
+    setRefusal(null)
+    if (action.kind === "bash") return { leavesOut: ["chips", "comments"], outcome: submit({ action, images: [], mode }) }
+    if (action.kind === "compact") return { leavesOut: ["comments"], outcome: submit({ action, images: [], mode }) }
+    const hasComments = message.text !== message.textWithoutComments
+    return {
+      outcome: submitPrompt(images, {
+        action: { kind: "prompt", text: withMentions(message.text) },
+        mode,
+        ...(hasComments && { textWithoutComments }),
+      }),
+    }
   }
 
   const handleAbort = async () => {
@@ -318,17 +272,17 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (restored.length > 0) inputRef.current?.updateText((current) => [...restored, current].filter(Boolean).join("\n\n"))
   }
 
-  /** What the tab shows when that is an agent session; null for the chat docked at a document, whose tab must stay. */
+  /** Null for the chat docked at a document, whose tab must stay. */
   const piItem = tabValue && itemOf(tabValue.tab, "pi")
-  /** Leaving the session would lose a running upload. */
   const isUploading = () => inputRef.current?.isUploading() ?? false
-  const isComposerEmpty = () => !draft.trim() && !isUploading() && chips.chips.length === 0 && (inputRef.current?.attachments().length ?? 0) === 0 && commentsFor(draftKey).length === 0
+  const isComposerEmpty = () => !composerDraftText(draftKey).trim() && stagedChips(draftKey).length === 0 && !isUploading() && (inputRef.current?.attachments().length ?? 0) === 0
 
-  /** Opens the inbox's next (`step` 1) or previous (-1) session in this tab; from a session the inbox does not list, the first or the last. */
+  /** Opens the inbox's next (1) or previous (-1) session in this tab; from a session the inbox does not list, the first or the last. */
   const openNeighbour = async (step: 1 | -1) => {
     const inbox = await inboxOrder()
     const index = inbox.findIndex((row) => row.key === piItem?.pi?.threadId)
     const target = index < 0 ? (step > 0 ? inbox[0] : inbox.at(-1)) : inbox[index + step]
+    // Leaving the session would lose an upload started meanwhile
     if (target && !isUploading()) tabValue?.setWorkspaceItem(threadItem(target.thread, null))
   }
 
@@ -337,7 +291,6 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     if (event.nativeEvent.isComposing) return
     // React also passes on the keys of a dialog opened from the composer row, which lies elsewhere in the page
     if (!event.currentTarget.contains(event.target as Node)) return
-    // On an empty composer Ctrl+Enter steps to the next session of the inbox, Alt+Enter to the previous one
     // An open dialog of the agent takes every Enter
     if (event.key === "Enter" && (event.ctrlKey || event.altKey) && !event.metaKey && !event.shiftKey && piItem && !dialog && isComposerEmpty()) {
       event.preventDefault()
@@ -346,7 +299,6 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
       if (!event.repeat) void openNeighbour(event.altKey ? -1 : 1)
       return
     }
-    if (event.key === "Enter" && event.altKey && !event.shiftKey) followUpRef.current = true
     if (event.key === "Escape" && running) {
       event.preventDefault()
       event.stopPropagation()
@@ -354,12 +306,11 @@ export function PiComposer({ inputRef: ownerInputRef, sessionKey, files: fileSco
     }
   }
 
-  // The running processes render beside the workspace label inside the composer, the other statuses above it
   const { [RUNNING_PROCESSES_STATUS]: runningProcesses, ...otherStatusLines } = statusLines
   const statuses = Object.entries(otherStatusLines)
 
   return (
-    <div onKeyDownCapture={handleKeyDownCapture} onKeyDown={() => { followUpRef.current = false }}>
+    <div onKeyDownCapture={handleKeyDownCapture}>
       {secretRequests}
       {/* Floats over the transcript with the composer, so it masks the turns beneath */}
       <div className="pointer-events-auto mx-auto mb-2 flex w-full max-w-2xl flex-col gap-1 rounded-xl bg-paper px-3 py-1.5 text-xs empty:hidden">

@@ -1,4 +1,4 @@
-/** Path validation and resolution: segments, root, memory_stores, declared targets of reads and writes. */
+/** Validates the paths of store calls and resolves them to files, refusing those that lead out of their bounds. */
 import { lstat, readFile, readlink, realpath, stat } from "node:fs/promises";
 import { homedir } from "node:os";
 import { basename, dirname, join, relative, resolve, sep } from "node:path";
@@ -8,7 +8,6 @@ export const MARKER = ".memory_store";
 export const LOCKS_DIR = ".locks";
 const SEGMENT = /^[A-Za-z0-9._-]+$/;
 
-/** Options of every store call. */
 export interface StoreOptions { root?: string }
 
 function expandHome(path: string): string {
@@ -80,7 +79,7 @@ function isAbsentError(error: unknown): boolean {
   return code === "ENOENT" || code === "ENOTDIR";
 }
 
-/** A non-strict resolve: symlinks resolved for the existing part, the rest appended as written. */
+/** `realpath` for a path whose end may not exist: that part is appended as written. */
 async function resolveLoosely(path: string): Promise<string> {
   const absolute = resolve(path);
   try {
@@ -95,7 +94,7 @@ async function resolveLoosely(path: string): Promise<string> {
   return join(await resolveLoosely(parent), basename(absolute));
 }
 
-/** `path` unchanged; refuses it when symlinks take it out of the (resolved) root. */
+/** `path` unchanged; throws invalid_path when symlinks take it out of the root. */
 export async function insideRoot(root: string, path: string): Promise<string> {
   const resolvedPath = await resolveLoosely(path);
   const resolvedRoot = await resolveLoosely(root);
@@ -142,7 +141,7 @@ export async function readDirectories(store: string): Promise<string[]> {
   return directories;
 }
 
-/** Whether the marker holds `"brainstorm": true`; a corrupt or vanished marker reads as unmarked so a listing still succeeds. */
+/** A corrupt or vanished marker reads as unmarked, so a listing still succeeds. */
 export async function isBrainstorm(store: string): Promise<boolean> {
   try {
     return (await readMarker(store)).brainstorm === true;
@@ -164,7 +163,7 @@ export function targetFile(store: string, segments: readonly string[]): string {
   return join(store, ...segments.slice(0, -1), `${last}.json`);
 }
 
-/** Reads and writes reach the memory_store top level or a declared directory, never through a nested memory_store. */
+/** Throws undeclared_directory unless the path stays in the store's top level or a declared directory of its own. */
 export async function checkDeclared(store: string, segments: readonly string[]): Promise<void> {
   if (segments.length === 1) return;
   const first = segments[0]!;

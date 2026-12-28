@@ -41,20 +41,20 @@ The toolbar or the pen's side button switches the canvas from drawing to lasso o
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DragPress`](selection/useCanvasDrag.ts.md#interface-DragPress) | type | ×4 | ×5 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:16` |
-| [`Band`](selection/useRubberBand.ts.md#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16` |
-| [`RubberBand`](selection/useRubberBand.ts.md#interface-RubberBand) | interface | ×2 | ×2 | The pointer tool and its band, as the editor and the ink surface use it. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:24-39` |
-| [`CanvasLassoTrace`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasLassoTrace) | function | ×1 | ×1 | In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:100-110` |
-| [`CanvasScreenshotBox`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:113-126` |
-| [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space). | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:69-97` |
-| [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is what you drag to move… | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:27-66` |
-| [`CanvasTool`](selection/useRubberBand.ts.md#interface-CanvasTool) | type | ×1 | ×2 | The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
-| [`isToolButton`](selection/useRubberBand.ts.md#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:19-21` |
-| [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | Window-level pointer drags: one session at a time follows its pointer until release or cancel, which also closes the… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:50-98` |
-| [`useCanvasSelection`](selection/useCanvasSelection.ts.md#interface-useCanvasSelection) | function | ×1 | ×1 | Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once released it becomes… | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` |
-| [`useRubberBand`](selection/useRubberBand.ts.md#interface-useRubberBand) | function | ×1 | ×1 | The pointer tool and its rubber band: a lasso (select) or a rectangle (screenshot) dragged on the canvas. The pen side… | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:46-109` |
+| [`DragPress`](selection/useCanvasDrag.ts.md#interface-DragPress) | type | ×4 | ×5 | The press that starts a drag. | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` |
+| [`Band`](selection/useRubberBand.ts.md#interface-Band) | type | ×2 | ×2 | A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` |
+| [`RubberBand`](selection/useRubberBand.ts.md#interface-RubberBand) | interface | ×2 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` |
+| [`CanvasLassoTrace`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasLassoTrace) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:92-102` |
+| [`CanvasScreenshotBox`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasScreenshotBox) | function | ×1 | ×1 | Screenshot rectangle between two canvas points, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:105-118` |
+| [`CanvasSelectionActions`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionActions) | function | ×1 | ×1 | Copy and delete buttons just above the selection, in screen coordinates. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:62-90` |
+| [`CanvasSelectionOutline`](selection/CanvasSelectionOverlay.tsx.md#interface-CanvasSelectionOutline) | function | ×1 | ×1 | The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them. | `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:22-59` |
+| [`CanvasTool`](selection/useRubberBand.ts.md#interface-CanvasTool) | type | ×1 | ×2 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` |
+| [`isToolButton`](selection/useRubberBand.ts.md#interface-isToolButton) | function | ×1 | ×2 | The middle mouse button or a pen's side button. | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` |
+| [`useCanvasDrag`](selection/useCanvasDrag.ts.md#interface-useCanvasDrag) | function | ×1 | ×1 | One drag at a time follows the pointer that pressed it until its release or cancel; other pointers' presses are… | `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:47-94` |
+| [`useCanvasSelection`](selection/useCanvasSelection.ts.md#interface-useCanvasSelection) | function | ×1 | ×1 | A drag only previews the strokes: the document is written on release or cancel. | `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` |
+| [`useRubberBand`](selection/useRubberBand.ts.md#interface-useRubberBand) | function | ×1 | ×1 |  | `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` |
 
-**`DragPress`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:16` · type · ×4 files · ×5 uses
+**`DragPress`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:14` · type · ×4 files · ×5 uses
 
 ```ts
 export type DragPress
@@ -62,7 +62,7 @@ export type DragPress
 
 The press that starts a drag.
 
-**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16` · type · ×2 files · ×2 uses
+**`Band`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×2 files · ×2 uses
 
 ```ts
 export type Band
@@ -70,31 +70,27 @@ export type Band
 
 A rubber-band drag in canvas units: the lasso traces every point, the screenshot rectangle uses its first and last.
 
-**`RubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:24-39` · interface · ×2 files · ×2 uses
+**`RubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:20-35` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface RubberBand
 ```
 
-The pointer tool and its band, as the editor and the ink surface use it.
-
-**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:100-110` · function · ×1 files · ×1 uses
+**`CanvasLassoTrace`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:92-102` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasLassoTrace({ points, scale }: { points: Poly; scale: number })
 ```
 
-In-progress lasso — the pen-button or toolbar drag traces the selection outline freehand (canvas space).
-
-**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:113-126` · function · ×1 files · ×1 uses
+**`CanvasScreenshotBox`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:105-118` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasScreenshotBox({ from, to, scale, offset }: { from: [number, number]; to: [number, number]; scale: number; offset: Point })
 ```
 
-Screenshot drag rectangle between two canvas points, above live attachments so it stays visible over a PDF (screen space).
+Screenshot rectangle between two canvas points, in screen coordinates.
 
-**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:69-97` · function · ×1 files · ×1 uses
+**`CanvasSelectionActions`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:62-90` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete }: {
@@ -106,58 +102,49 @@ export function CanvasSelectionActions({ bounds, scale, offset, onCopy, onDelete
 })
 ```
 
-Duplicate / delete buttons, anchored just above the lasso's bounds (in screen space).
+Copy and delete buttons just above the selection, in screen coordinates.
 
-**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:27-66` · function · ×1 files · ×1 uses
+**`CanvasSelectionOutline`** · `src/frontend/features/editor/canvas/selection/CanvasSelectionOverlay.tsx:22-59` · function · ×1 files · ×1 uses
 
 ```tsx
 export function CanvasSelectionOutline({ lasso, bounds: b, strokes, selectedIds, preview, scale, onDragStart }: CanvasSelectionOutlineProps)
 ```
 
-Stroke selection in canvas space — highlighted outlines plus the freehand lasso fill, which is
-what you drag to move them together. One handle at the shape's bottom-right scales it
-diagonally; it is sized in `u` so it stays a constant, thumb-findable size at any zoom.
+The selected strokes and their lasso, which is dragged to move them; its bottom-right handle scales them.
 
-**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:13` · type · ×1 files · ×2 uses
+**`CanvasTool`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:10` · type · ×1 files · ×2 uses
 
 ```ts
 export type CanvasTool
 ```
 
-The pointer tool: `draw` is the default; select (lasso) and screenshot are modal and exclusive.
-
-**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:19-21` · function · ×1 files · ×2 uses
+**`isToolButton`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:16-18` · function · ×1 files · ×2 uses
 
 ```ts
 export function isToolButton(e: { button: number; pointerType: string }): boolean
 ```
 
-The middle mouse button or a pen's side button: both drive the hold and double-click tool gestures.
+The middle mouse button or a pen's side button.
 
-**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:50-98` · function · ×1 files · ×1 uses
+**`useCanvasDrag`** · `src/frontend/features/editor/canvas/selection/useCanvasDrag.ts:47-94` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasDrag({ liveRef, scaleRef, snapshotOnce, applyChange, endGesture }: CanvasDragOptions)
 ```
 
-Window-level pointer drags: one session at a time follows its pointer until release or cancel, which also closes the history gesture.
-`startDrag` moves or resizes frames, attachments and text notes, one undo step per drag.
+One drag at a time follows the pointer that pressed it until its release or cancel; other pointers' presses are ignored.
+A move or resize by `startDrag` is one undo step.
 
-**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:29-142` · function · ×1 files · ×1 uses
+**`useCanvasSelection`** · `src/frontend/features/editor/canvas/selection/useCanvasSelection.ts:24-120` · function · ×1 files · ×1 uses
 
 ```ts
 export function useCanvasSelection({ liveRef, containerRef, scaleRef, offsetRef, commit, beginDrag }: CanvasSelectionOptions)
 ```
 
-Select, move, scale, duplicate and hand over strokes. A freehand lasso picks strokes by id; once
-released it becomes the bounding box of what it caught, which is what you then drag, resize or copy.
+A drag only previews the strokes: the document is written on release or cancel.
 
-**`useRubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:46-109` · function · ×1 files · ×1 uses
+**`useRubberBand`** · `src/frontend/features/editor/canvas/selection/useRubberBand.ts:37-99` · function · ×1 files · ×1 uses
 
 ```ts
 export function useRubberBand(screenToCanvas: (clientX: number, clientY: number) => [number, number]): RubberBand
 ```
-
-The pointer tool and its rubber band: a lasso (select) or a rectangle (screenshot) dragged on the canvas.
-The pen side button picks the tool: hold activates selection and starts the lasso on the same press, a double-click activates screenshot.
-Its timers are cleared on unmount.

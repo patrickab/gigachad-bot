@@ -34,6 +34,7 @@ Facts:
 - [`packages/harness-bridge/src/pi/service/lifecycle.ts`](service/lifecycle.ts.md)
 - [`packages/harness-bridge/src/pi/service/liveSession.ts`](service/liveSession.ts.md)
 - [`packages/harness-bridge/src/pi/service/runUsage.ts`](service/runUsage.ts.md)
+- [`packages/harness-bridge/src/pi/service/sendOnce.ts`](service/sendOnce.ts.md)
 - [`packages/harness-bridge/src/pi/service/sessions.ts`](service/sessions.ts.md)
 - [`packages/harness-bridge/src/pi/service/stepHooks.ts`](service/stepHooks.ts.md)
 - [`packages/harness-bridge/src/pi/service/toolHooks.ts`](service/toolHooks.ts.md)
@@ -44,24 +45,24 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`encodeTurnId`](#interface-encodeTurnId) | function | ×10 | ×14 |  | `packages/harness-bridge/src/pi/ids.ts:31-33` |
-| [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:35-40` |
-| [`newTurnKey`](#interface-newTurnKey) | function | ×3 | ×4 | A key for a turn the engine starts, chosen before the turn runs. | `packages/harness-bridge/src/pi/ids.ts:27-29` |
-| [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:80-90` |
-| [`blockItemId`](#interface-blockItemId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:62-64` |
-| [`decodeCheckpointId`](#interface-decodeCheckpointId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:46-56` |
-| [`encodeCheckpointId`](#interface-encodeCheckpointId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:42-44` |
-| [`encodeImageId`](#interface-encodeImageId) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:76-78` |
-| [`messageItemId`](#interface-messageItemId) | function | ×1 | ×4 |  | `packages/harness-bridge/src/pi/ids.ts:58-60` |
-| [`nestedCallItemId`](#interface-nestedCallItemId) | function | ×1 | ×1 | The `tool_call` item id of a call a tool made. | `packages/harness-bridge/src/pi/ids.ts:67-69` |
-| [`nestedResultItemId`](#interface-nestedResultItemId) | function | ×1 | ×1 | The `tool_result` item id of a call a tool made. | `packages/harness-bridge/src/pi/ids.ts:72-74` |
-| [`CheckpointReference`](#interface-CheckpointReference) | type | ×0 | ×0 | `key`: the key of the turn the checkpoint lies after. | `packages/harness-bridge/src/pi/ids.ts:20` |
-| [`ImageReference`](#interface-ImageReference) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/ids.ts:22` |
-| [`TurnReference`](#interface-TurnReference) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/ids.ts:18` |
+| [`encodeTurnId`](#interface-encodeTurnId) | function | ×11 | ×15 |  | `packages/harness-bridge/src/pi/ids.ts:19-21` |
+| [`decodeTurnId`](#interface-decodeTurnId) | function | ×4 | ×6 |  | `packages/harness-bridge/src/pi/ids.ts:23-28` |
+| [`newTurnKey`](#interface-newTurnKey) | function | ×4 | ×5 |  | `packages/harness-bridge/src/pi/ids.ts:14-17` |
+| [`decodeImageId`](#interface-decodeImageId) | function | ×2 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:67-77` |
+| [`blockItemId`](#interface-blockItemId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:50-52` |
+| [`decodeCheckpointId`](#interface-decodeCheckpointId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:34-44` |
+| [`encodeCheckpointId`](#interface-encodeCheckpointId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:30-32` |
+| [`encodeImageId`](#interface-encodeImageId) | function | ×1 | ×2 |  | `packages/harness-bridge/src/pi/ids.ts:63-65` |
+| [`messageItemId`](#interface-messageItemId) | function | ×1 | ×4 |  | `packages/harness-bridge/src/pi/ids.ts:46-48` |
+| [`nestedCallItemId`](#interface-nestedCallItemId) | function | ×1 | ×1 | Calls a tool made have no message position; the second segment cannot clash with a message's, which is a number. | `packages/harness-bridge/src/pi/ids.ts:55-57` |
+| [`nestedResultItemId`](#interface-nestedResultItemId) | function | ×1 | ×1 |  | `packages/harness-bridge/src/pi/ids.ts:59-61` |
+| [`CheckpointReference`](#interface-CheckpointReference) | type | ×0 | ×0 | `key` names the turn the checkpoint lies after. | `packages/harness-bridge/src/pi/ids.ts:8` |
+| [`ImageReference`](#interface-ImageReference) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/ids.ts:10` |
+| [`TurnReference`](#interface-TurnReference) | type | ×0 | ×0 |  | `packages/harness-bridge/src/pi/ids.ts:6` |
 
 <a id="interface-encodeTurnId"></a>
 
-**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:31-33` · function · ×10 files · ×14 uses
+**`encodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:19-21` · function · ×11 files · ×15 uses
 
 ```ts
 export function encodeTurnId(session: SessionId, key: string): TurnId
@@ -69,7 +70,7 @@ export function encodeTurnId(session: SessionId, key: string): TurnId
 
 <a id="interface-decodeTurnId"></a>
 
-**`decodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:35-40` · function · ×4 files · ×6 uses
+**`decodeTurnId`** · `packages/harness-bridge/src/pi/ids.ts:23-28` · function · ×4 files · ×6 uses
 
 ```ts
 export function decodeTurnId(turn: TurnId): TurnReference
@@ -77,17 +78,15 @@ export function decodeTurnId(turn: TurnId): TurnReference
 
 <a id="interface-newTurnKey"></a>
 
-**`newTurnKey`** · `packages/harness-bridge/src/pi/ids.ts:27-29` · function · ×3 files · ×4 uses
+**`newTurnKey`** · `packages/harness-bridge/src/pi/ids.ts:14-17` · function · ×4 files · ×5 uses
 
 ```ts
 export function newTurnKey(): string
 ```
 
-A key for a turn the engine starts, chosen before the turn runs.
-
 <a id="interface-decodeImageId"></a>
 
-**`decodeImageId`** · `packages/harness-bridge/src/pi/ids.ts:80-90` · function · ×2 files · ×2 uses
+**`decodeImageId`** · `packages/harness-bridge/src/pi/ids.ts:67-77` · function · ×2 files · ×2 uses
 
 ```ts
 export function decodeImageId(image: ImageId): ImageReference
@@ -95,7 +94,7 @@ export function decodeImageId(image: ImageId): ImageReference
 
 <a id="interface-blockItemId"></a>
 
-**`blockItemId`** · `packages/harness-bridge/src/pi/ids.ts:62-64` · function · ×1 files · ×1 uses
+**`blockItemId`** · `packages/harness-bridge/src/pi/ids.ts:50-52` · function · ×1 files · ×1 uses
 
 ```ts
 export function blockItemId(turnKey: string, position: number, block: number): string
@@ -103,7 +102,7 @@ export function blockItemId(turnKey: string, position: number, block: number): s
 
 <a id="interface-decodeCheckpointId"></a>
 
-**`decodeCheckpointId`** · `packages/harness-bridge/src/pi/ids.ts:46-56` · function · ×1 files · ×1 uses
+**`decodeCheckpointId`** · `packages/harness-bridge/src/pi/ids.ts:34-44` · function · ×1 files · ×1 uses
 
 ```ts
 export function decodeCheckpointId(checkpoint: CheckpointId): CheckpointReference
@@ -111,7 +110,7 @@ export function decodeCheckpointId(checkpoint: CheckpointId): CheckpointReferenc
 
 <a id="interface-encodeCheckpointId"></a>
 
-**`encodeCheckpointId`** · `packages/harness-bridge/src/pi/ids.ts:42-44` · function · ×1 files · ×1 uses
+**`encodeCheckpointId`** · `packages/harness-bridge/src/pi/ids.ts:30-32` · function · ×1 files · ×1 uses
 
 ```ts
 export function encodeCheckpointId(session: SessionId, turnKey: string): CheckpointId
@@ -119,7 +118,7 @@ export function encodeCheckpointId(session: SessionId, turnKey: string): Checkpo
 
 <a id="interface-encodeImageId"></a>
 
-**`encodeImageId`** · `packages/harness-bridge/src/pi/ids.ts:76-78` · function · ×1 files · ×2 uses
+**`encodeImageId`** · `packages/harness-bridge/src/pi/ids.ts:63-65` · function · ×1 files · ×2 uses
 
 ```ts
 export function encodeImageId(session: SessionId, itemId: string, imageIndex: number): ImageId
@@ -127,7 +126,7 @@ export function encodeImageId(session: SessionId, itemId: string, imageIndex: nu
 
 <a id="interface-messageItemId"></a>
 
-**`messageItemId`** · `packages/harness-bridge/src/pi/ids.ts:58-60` · function · ×1 files · ×4 uses
+**`messageItemId`** · `packages/harness-bridge/src/pi/ids.ts:46-48` · function · ×1 files · ×4 uses
 
 ```ts
 export function messageItemId(turnKey: string, position: number): string
@@ -135,37 +134,35 @@ export function messageItemId(turnKey: string, position: number): string
 
 <a id="interface-nestedCallItemId"></a>
 
-**`nestedCallItemId`** · `packages/harness-bridge/src/pi/ids.ts:67-69` · function · ×1 files · ×1 uses
+**`nestedCallItemId`** · `packages/harness-bridge/src/pi/ids.ts:55-57` · function · ×1 files · ×1 uses
 
 ```ts
 export function nestedCallItemId(turnKey: string, callId: string): string
 ```
 
-The `tool_call` item id of a call a tool made.
+Calls a tool made have no message position; the second segment cannot clash with a message's, which is a number.
 
 <a id="interface-nestedResultItemId"></a>
 
-**`nestedResultItemId`** · `packages/harness-bridge/src/pi/ids.ts:72-74` · function · ×1 files · ×1 uses
+**`nestedResultItemId`** · `packages/harness-bridge/src/pi/ids.ts:59-61` · function · ×1 files · ×1 uses
 
 ```ts
 export function nestedResultItemId(turnKey: string, callId: string): string
 ```
 
-The `tool_result` item id of a call a tool made.
-
 <a id="interface-CheckpointReference"></a>
 
-**`CheckpointReference`** · `packages/harness-bridge/src/pi/ids.ts:20` · type · ×0 files · ×0 uses
+**`CheckpointReference`** · `packages/harness-bridge/src/pi/ids.ts:8` · type · ×0 files · ×0 uses
 
 ```ts
 export type CheckpointReference
 ```
 
-`key`: the key of the turn the checkpoint lies after.
+`key` names the turn the checkpoint lies after.
 
 <a id="interface-ImageReference"></a>
 
-**`ImageReference`** · `packages/harness-bridge/src/pi/ids.ts:22` · type · ×0 files · ×0 uses
+**`ImageReference`** · `packages/harness-bridge/src/pi/ids.ts:10` · type · ×0 files · ×0 uses
 
 ```ts
 export type ImageReference
@@ -173,7 +170,7 @@ export type ImageReference
 
 <a id="interface-TurnReference"></a>
 
-**`TurnReference`** · `packages/harness-bridge/src/pi/ids.ts:18` · type · ×0 files · ×0 uses
+**`TurnReference`** · `packages/harness-bridge/src/pi/ids.ts:6` · type · ×0 files · ×0 uses
 
 ```ts
 export type TurnReference

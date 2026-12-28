@@ -55,7 +55,6 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, M
 - [`src/frontend/lib/client/`](../lib/client.md)
 - [`src/frontend/lib/domain/`](../lib/domain.md)
 - [`src/frontend/lib/perf/`](../lib/perf.md)
-- [`src/frontend/lib/platform/`](../lib/platform.md)
 
 ## Imported by
 
@@ -67,42 +66,38 @@ It wraps JupyterLab's notebook component so that notebooks use the app's look, M
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookDocument`](notebook/NotebookDocument.tsx.md#interface-NotebookDocument) | function | ×2 | ×2 | A notebook (`.ipynb`) of the file `editor` (`useEditorPath`), shown by the tab `tabId`. Keyed by the tab and the… | `src/frontend/features/notebook/NotebookDocument.tsx:37-40` |
-| [`createNotebookTextStore`](notebook/notebookTextStore.ts.md#interface-createNotebookTextStore) | function | ×2 | ×3 |  | `src/frontend/features/notebook/notebookTextStore.ts:51-145` |
-| [`useEditorPath`](notebook/NotebookDocument.tsx.md#interface-useEditorPath) | function | ×2 | ×2 | The path the open editor follows. A rename (a file move whose source is the shown path) moves it along and keeps the… | `src/frontend/features/notebook/NotebookDocument.tsx:22-31` |
-| [`useKernelShutdown`](notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab… | `src/frontend/features/notebook/useKernelShutdown.ts:14-18` |
+| [`NotebookDocument`](notebook/NotebookDocument.tsx.md#interface-NotebookDocument) | function | ×2 | ×2 | The editor of the notebook `editor` (from `useEditorPath`), a fresh one for another file. It is bound into `textStore`… | `src/frontend/features/notebook/NotebookDocument.tsx:32-34` |
+| [`createNotebookTextStore`](notebook/notebookTextStore.ts.md#interface-createNotebookTextStore) | function | ×2 | ×3 |  | `src/frontend/features/notebook/notebookTextStore.ts:45-137` |
+| [`useEditorPath`](notebook/NotebookDocument.tsx.md#interface-useEditorPath) | function | ×2 | ×2 | Tells whether a new `path` is the shown file renamed or another file. | `src/frontend/features/notebook/NotebookDocument.tsx:20-29` |
+| [`useKernelShutdown`](notebook/useKernelShutdown.ts.md#interface-useKernelShutdown) | function | ×1 | ×1 | Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which… | `src/frontend/features/notebook/useKernelShutdown.ts:11-15` |
 
-**`NotebookDocument`** · `src/frontend/features/notebook/NotebookDocument.tsx:37-40` · function · ×2 files · ×2 uses
+**`NotebookDocument`** · `src/frontend/features/notebook/NotebookDocument.tsx:32-34` · function · ×2 files · ×2 uses
 
 ```tsx
 export function NotebookDocument({ editor, tabId, textStore }: { editor: EditorPath; tabId: string; textStore: NotebookTextStore })
 ```
 
-A notebook (`.ipynb`) of the file `editor` (`useEditorPath`), shown by the tab `tabId`. Keyed by the tab and the generation, so a rename never remounts the editor and
-another file gets a fresh one. Its model is bound into `textStore` while it is loaded.
+The editor of the notebook `editor` (from `useEditorPath`), a fresh one for another file. It is bound into `textStore` while loaded.
 
-**`createNotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:51-145` · function · ×2 files · ×3 uses
+**`createNotebookTextStore`** · `src/frontend/features/notebook/notebookTextStore.ts:45-137` · function · ×2 files · ×3 uses
 
 ```ts
 export function createNotebookTextStore(): NotebookTextStore
 ```
 
-**`useEditorPath`** · `src/frontend/features/notebook/NotebookDocument.tsx:22-31` · function · ×2 files · ×2 uses
+**`useEditorPath`** · `src/frontend/features/notebook/NotebookDocument.tsx:20-29` · function · ×2 files · ×2 uses
 
 ```tsx
 export function useEditorPath(path: string): EditorPath
 ```
 
-The path the open editor follows. A rename (a file move whose source is the shown path) moves it along and keeps the editor, any other path (another file opened in the tab) starts a fresh editor.
+Tells whether a new `path` is the shown file renamed or another file.
 
-**`useKernelShutdown`** · `src/frontend/features/notebook/useKernelShutdown.ts:14-18` · function · ×1 files · ×1 uses
+**`useKernelShutdown`** · `src/frontend/features/notebook/useKernelShutdown.ts:11-15` · function · ×1 files · ×1 uses
 
 ```ts
 export function useKernelShutdown(): void
 ```
 
-Shut the kernel of a notebook down when its last tab lets go of it: the tab closed, the file was deleted or the tab opened another file.
-
-- Mounted once for the app, so it also hears the closing of a notebook whose editor was already unmounted (its tab stayed, showing the chat)
-- A rename moves the kernel on the backend first, so the old path then has none to shut down
-- An editor that goes away with its tab still open (switching tabs, reloading the page) leaves the kernel to the backend's idle cull
+Shut the kernel of a notebook down when its last tab lets go of it. Mount it once for the app, not in the editor, which can go
+away while the tab stays.

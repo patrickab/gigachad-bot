@@ -32,13 +32,13 @@ State:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`Snapshot`](#interface-Snapshot) | type | ×2 | ×3 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:22` |
-| [`repositoryCache`](#interface-repositoryCache) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:29-93` |
-| [`RepositoryCache`](#interface-RepositoryCache) | type | ×0 | ×0 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:24-27` |
+| [`Snapshot`](#interface-Snapshot) | type | ×2 | ×3 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:17` |
+| [`repositoryCache`](#interface-repositoryCache) | function | ×1 | ×1 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:24-88` |
+| [`RepositoryCache`](#interface-RepositoryCache) | type | ×0 | ×0 |  | `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:19-22` |
 
 <a id="interface-Snapshot"></a>
 
-**`Snapshot`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:22` · type · ×2 files · ×3 uses
+**`Snapshot`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:17` · type · ×2 files · ×3 uses
 
 ```ts
 export type Snapshot
@@ -46,7 +46,7 @@ export type Snapshot
 
 <a id="interface-repositoryCache"></a>
 
-**`repositoryCache`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:29-93` · function · ×1 files · ×1 uses
+**`repositoryCache`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:24-88` · function · ×1 files · ×1 uses
 
 ```ts
 export function repositoryCache({ url, directory }: { url: string; directory: string }): RepositoryCache
@@ -54,7 +54,7 @@ export function repositoryCache({ url, directory }: { url: string; directory: st
 
 <a id="interface-RepositoryCache"></a>
 
-**`RepositoryCache`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:24-27` · type · ×0 files · ×0 uses
+**`RepositoryCache`** · `packages/agent-catalogues/src/marketplaces/repositoryCache.ts:19-22` · type · ×0 files · ×0 uses
 
 ```ts
 export type RepositoryCache

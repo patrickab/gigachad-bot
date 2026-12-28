@@ -44,35 +44,33 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×11 | The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null. | `src/frontend/lib/domain/workbench.ts:11-16` |
-| [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×5 | Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes… | `src/frontend/lib/domain/workbench.ts:19-21` |
-| [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:43-48` |
-| [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. | `src/frontend/lib/domain/workbench.ts:29-40` |
-| [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×0 | ×0 | The file types the workbench opens. | `src/frontend/lib/domain/workbench.ts:4` |
+| [`workbenchKindOf`](#interface-workbenchKindOf) | function | ×7 | ×10 |  | `src/frontend/lib/domain/workbench.ts:10-15` |
+| [`opensInWorkbench`](#interface-opensInWorkbench) | function | ×4 | ×5 | Takes a storage key or disk path. Notes (`note/&lt;name>`) stay in the document editor. | `src/frontend/lib/domain/workbench.ts:18-20` |
+| [`relocatedProjectPath`](#interface-relocatedProjectPath) | function | ×1 | ×1 | `path`, a file or a workbench folder of project `oldSlug`, as it is named once the project is `newSlug`; any other path… | `src/frontend/lib/domain/workbench.ts:40-45` |
+| [`relocatedWorkbenchPath`](#interface-relocatedWorkbenchPath) | function | ×1 | ×1 | Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below… | `src/frontend/lib/domain/workbench.ts:26-37` |
+| [`WorkbenchKind`](#interface-WorkbenchKind) | type | ×0 | ×0 |  | `src/frontend/lib/domain/workbench.ts:4` |
 
 <a id="interface-workbenchKindOf"></a>
 
-**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:11-16` · function · ×7 files · ×11 uses
+**`workbenchKindOf`** · `src/frontend/lib/domain/workbench.ts:10-15` · function · ×7 files · ×10 uses
 
 ```ts
 export function workbenchKindOf(path: string): WorkbenchKind | null
 ```
 
-The workbench kind of the file at `path` by its extension: `.tex .bib .sty .cls` LaTeX, `.md` Markdown, else null.
-
 <a id="interface-opensInWorkbench"></a>
 
-**`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:19-21` · function · ×4 files · ×5 uses
+**`opensInWorkbench`** · `src/frontend/lib/domain/workbench.ts:18-20` · function · ×4 files · ×5 uses
 
 ```ts
 export function opensInWorkbench(path: string): boolean
 ```
 
-Whether storage key or disk path `path` opens in the workbench: a `.tex .bib .sty .cls` or `.md` file, except notes (`note/<name>`), which stay in the document editor.
+Takes a storage key or disk path. Notes (`note/<name>`) stay in the document editor.
 
 <a id="interface-relocatedProjectPath"></a>
 
-**`relocatedProjectPath`** · `src/frontend/lib/domain/workbench.ts:43-48` · function · ×1 files · ×1 uses
+**`relocatedProjectPath`** · `src/frontend/lib/domain/workbench.ts:40-45` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocatedProjectPath(path: string, oldSlug: string, newSlug: string): string
@@ -82,16 +80,14 @@ export function relocatedProjectPath(path: string, oldSlug: string, newSlug: str
 
 <a id="interface-relocatedWorkbenchPath"></a>
 
-**`relocatedWorkbenchPath`** · `src/frontend/lib/domain/workbench.ts:29-40` · function · ×1 files · ×1 uses
+**`relocatedWorkbenchPath`** · `src/frontend/lib/domain/workbench.ts:26-37` · function · ×1 files · ×1 uses
 
 ```ts
 export function relocatedWorkbenchPath(path: string, oldSlug: string, newSlug: string): string
 ```
 
-Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself.
-
-- A project's workbench files live under `<root>/workbench/<kind>/<slug>/<stem>/`, a project rename moves that folder
-- Only a path at or below a `<stem>` folder of that shape (or a `<slug>` folder plus one segment, indistinguishable from a folder entry) changes, so a root or file merely named like the folders stays
+Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself. Only a path below
+`workbench/<kind>/<slug>/` changes, so a root or file merely named like these folders stays.
 
 <a id="interface-WorkbenchKind"></a>
 
@@ -100,5 +96,3 @@ Disk path `path` after project `oldSlug` became `newSlug`, else `path` itself.
 ```ts
 export type WorkbenchKind
 ```
-
-The file types the workbench opens.

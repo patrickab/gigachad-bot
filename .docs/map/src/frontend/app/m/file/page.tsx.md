@@ -6,7 +6,7 @@ Entry: Phone file page `/m/file?kind=&path=`
 With a `kind` it picks the Markdown, PDF or diagram view; without one the path is a file of a mounted folder. Canvas windows link here, and so does the phone's file browser.
 
 Consumes:
-- The `kind` parameter (`document`, `pdf` or `architecture`) and the file's `path`
+- The `kind` parameter (`document`, `pdf` or `architecture`), the file's `path`, and `from`, the screen it was opened from
 
 Provides:
 - The view that fits the file's kind, or a notice when the kind or path is invalid
@@ -15,7 +15,7 @@ Invariants:
 - A new file kind needs an entry in the accepted kinds and its own view here
 
 Facts:
-- With a `kind`, the back button always leads to the canvas list, also for an architecture diagram opened from the file browser (`openFileHref` in `features/mobile/files/FileBrowser.tsx`), because the address carries no origin
+- With a `kind`, Back leads to the canvas or files screen the file was opened from (`from`), and to the canvas list without a valid one; without a `kind` it leads to the file's folder
 - Reading the address parameters needs the Suspense boundary, because the page is statically exported
 
 ## Directory
@@ -35,11 +35,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/file/page.tsx:48-54` |
+| [`default`](#interface-default) | function | ×0 | ×0 |  | `src/frontend/app/m/file/page.tsx:47-53` |
 
 <a id="interface-default"></a>
 
-**`default`** · `src/frontend/app/m/file/page.tsx:48-54` · function · ×0 files · ×0 uses
+**`default`** · `src/frontend/app/m/file/page.tsx:47-53` · function · ×0 files · ×0 uses
 
 ```tsx
 export default function MobileFilePage()

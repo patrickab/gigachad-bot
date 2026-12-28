@@ -1,5 +1,3 @@
-// Rendering tests of the transcript's `factory` and memory tool rows (`../FactoryTool`, `../MemoryTool`), through the
-// renderer registry; markdown is stubbed.
 import { fireEvent, render, screen } from "@testing-library/react"
 import { describe, expect, it, vi } from "vitest"
 

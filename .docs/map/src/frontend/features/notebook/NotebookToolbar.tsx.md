@@ -39,14 +39,14 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot. | `src/frontend/features/notebook/NotebookToolbar.tsx:58-73` |
+| [`NotebookToolbar`](#interface-NotebookToolbar) | function | ×1 | ×1 | Renders into the nearest `center` slot of the top bar, without one it shows nowhere. | `src/frontend/features/notebook/NotebookToolbar.tsx:55-70` |
 
 <a id="interface-NotebookToolbar"></a>
 
-**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:58-73` · function · ×1 files · ×1 uses
+**`NotebookToolbar`** · `src/frontend/features/notebook/NotebookToolbar.tsx:55-70` · function · ×1 files · ×1 uses
 
 ```tsx
 export function NotebookToolbar({ notebookId, specs, kernelName, kernelFailed, onSelectKernel, onRestartKernel }: NotebookToolbarProps)
 ```
 
-Run, interrupt, restart and add-cell buttons plus the kernel picker, in the nearest `center` slot.
+Renders into the nearest `center` slot of the top bar, without one it shows nowhere.

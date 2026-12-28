@@ -1,7 +1,5 @@
 // The share link page (`/share#<secret>`): shows the one resource a link grants, full page.
-// - Installs the data layer's platform at module load; the secret rides in the fragment, never sent to the page's host
-// - Provides the undoable deletions the canvas editor needs, which the main app gets from its own shell
-// - Retry after a failed load remounts the view, which reads the link again
+// The secret stays in the fragment, which the browser never sends to the page's host.
 "use client"
 
 import { useEffect, useState, useSyncExternalStore } from "react"
@@ -20,7 +18,6 @@ const subscribeHash = (onChange: () => void) => {
   return () => window.removeEventListener("hashchange", onChange)
 }
 
-/** A share link, `/share#<secret>`: the one resource it grants, full page. */
 export default function SharePage() {
   const secret = useSyncExternalStore(subscribeHash, () => window.location.hash.slice(1), () => null)
   const [retryCount, setRetryCount] = useState(0)
@@ -43,6 +40,6 @@ function SharedResourceView({ secret, onRetry }: { secret: string; onRetry: () =
   if (resource === undefined) return <LoadingPlaceholder size="fill" />
   if (resource === null) return <p className="m-auto text-sm text-ink-faint">This link is invalid or was revoked</p>
   if (resource.view === "canvas") return <LazySharedCanvas secret={secret} />
-  // The browser renders the bytes itself (images, PDFs, text), sandboxed by the response's own headers.
+  // The browser renders the bytes itself, sandboxed by the response's own headers
   return <iframe title={resource.name} src={sharedContentUrl(secret)} className="min-h-0 flex-1 border-0" />
 }

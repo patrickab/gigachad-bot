@@ -1,3 +1,4 @@
+// Searches as the user types.
 "use client"
 
 import { useEffect, useState } from "react"

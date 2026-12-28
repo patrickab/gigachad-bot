@@ -1,6 +1,6 @@
 # `src/frontend/components/diagram/DiagramLine.css`
 
-Looks of a diagram's connections (DiagramLine.tsx): widths, halo, dashes and travelling dots, in ink that follows the…
+Looks of a diagram's connections: widths, halo, dashes and travelling dots.
 
 ## Directory
 

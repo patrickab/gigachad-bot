@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/WorktreeNote.tsx`
 
-The note in the composer row of a session that works in the main checkout because its repository gives no worktrees:…
+The note in the composer row that a session works in the main checkout because its repository gives no worktrees, with…
 
 ## Directory
 

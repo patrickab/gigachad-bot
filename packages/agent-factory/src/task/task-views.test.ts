@@ -2,7 +2,8 @@
  * A session's summary (`task-views.ts`): the coder's hand-over in force, whether it leaves something open and its answers
  * to findings (`summarize`, contract coder-hand-over), and when a new process answers it from its stored copy
  * (`sessionSummary`), a thread session's by its activity marker; since when a thread coder is silent (`taskLook`);
- * which tasks the default listing holds (`currentTasks`); a thread coder's timeline (`taskTimeline`).
+ * how a task reads whose launch is under way or died; which tasks the default listing holds (`currentTasks`); a thread
+ * coder's timeline (`taskTimeline`).
  */
 import { afterAll, expect, setSystemTime, test } from "bun:test";
 import { appendFileSync, mkdirSync, mkdtempSync, rmSync, utimesSync, writeFileSync } from "node:fs";
@@ -17,10 +18,11 @@ import { closeEngine, connectEngine } from "../base/engine.ts";
 import { agentConfigPath } from "../base/settings.ts";
 import { fakePiEngine } from "../base/base-test-kit.ts";
 import { caseDir, fakeRecord, handOverEntry, hangingThread, ID_1, ID_2, runnerHolding, stateEntry, TASK_ENTRY, useCoreFixture, writeSession } from "./core-test-kit.ts";
+import { liveRunners } from "./launch.ts";
 import { currentTasks, sessionSummary, summarize, taskLook, tasksIn, taskTimeline } from "./task-views.ts";
 import type { TimelineEntry } from "../answers.ts";
 import { COMMIT_ASK_TYPE } from "./state.ts";
-import { taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
+import { lockTask, taskLockPath, writeTask, type TaskRecord } from "./tasks.ts";
 import type { State } from "../answers.ts";
 
 useCoreFixture();
@@ -208,6 +210,39 @@ test("a stored summary is not answered once the session's file grew", () => {
   lastMessageInNewProcess(session);
   appendFileSync(path, line("added"));
   expect(lastMessageInNewProcess(session)).toBe("added");
+});
+
+/** Launches the task `record` up to its runner's start in a process of its own, which stays there; answers what that process sees. */
+async function launchingProcess(record: TaskRecord): Promise<{ process: Bun.Subprocess; ownView: { running: boolean; interrupted: boolean } }> {
+  const script = `import { taskLook } from ${JSON.stringify(join(import.meta.dirname, "task-views.ts"))};
+    import { lockTaskForLaunch, writeTask } from ${JSON.stringify(join(import.meta.dirname, "tasks.ts"))};
+    const record = ${JSON.stringify(record)};
+    await lockTaskForLaunch(record.id);
+    await writeTask(record);
+    const { running, interrupted } = (await taskLook(record, null)).view;
+    console.log(JSON.stringify({ running, interrupted }));
+    setInterval(() => {}, 1000);`;
+  const launching = Bun.spawn([process.execPath, "-e", script], { env: { ...process.env }, stdout: "pipe" });
+  const { value } = await launching.stdout.getReader().read();
+  return { process: launching, ownView: JSON.parse(new TextDecoder().decode(value)) };
+}
+
+test("a task whose launch is under way is starting, also for the launching process; once that process died it is interrupted and accepts a retry, also under the task's lock", async () => {
+  const record = fakeRecord(ID_1, caseDir);
+  const launching = await launchingProcess(record);
+  try {
+    expect(launching.ownView).toEqual({ running: true, interrupted: false });
+    expect((await taskLook(record, null)).view).toMatchObject({ running: true, interrupted: false, state: null, actions: ["tasks.cancel"] });
+    expect(await liveRunners(record)).toEqual([]);
+  } finally {
+    launching.process.kill("SIGKILL");
+    await launching.process.exited;
+  }
+
+  const interrupted = { running: false, interrupted: true, actions: expect.arrayContaining(["tasks.retry", "tasks.cancel", "tasks.remove"]) };
+  expect((await taskLook(record, null)).view).toMatchObject(interrupted);
+  await lockTask(record.id);
+  expect((await taskLook(record, null)).view).toMatchObject(interrupted);
 });
 
 test("the default listing holds unfinished tasks of any age, a listed wave's, and those outside waves that ended within 7 days", async () => {

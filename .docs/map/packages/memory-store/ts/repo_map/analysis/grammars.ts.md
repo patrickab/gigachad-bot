@@ -38,28 +38,49 @@ Facts:
 
 - [`packages/memory-store/ts/repo_map/analysis/cache.ts`](cache.ts.md)
 - [`packages/memory-store/ts/repo_map/analysis/extract.ts`](extract.ts.md)
+- [`packages/memory-store/ts/repo_map/test-setups.ts`](../test-setups.ts.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
+| [`Node`](#interface-Node) | re-export | ×2 | ×19 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+| [`loadGrammar`](#interface-loadGrammar) | function | ×2 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` |
+| [`parse`](#interface-parse) | function | ×2 | ×3 | The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` |
 | [`Language`](#interface-Language) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
-| [`Node`](#interface-Node) | re-export | ×1 | ×15 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
 | [`QueryMatch`](#interface-QueryMatch) | re-export | ×1 | ×9 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
 | [`Tree`](#interface-Tree) | re-export | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
-| [`loadGrammar`](#interface-loadGrammar) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` |
 | [`packageVersions`](#interface-packageVersions) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:22-24` |
-| [`parse`](#interface-parse) | function | ×1 | ×2 | The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` |
 | [`sharedQuery`](#interface-sharedQuery) | function | ×1 | ×1 | Compiled once and shared by every caller: never free it. | `packages/memory-store/ts/repo_map/analysis/grammars.ts:58-70` |
 | [`Query`](#interface-Query) | re-export | ×0 | ×0 |  | `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` |
+
+<a id="interface-Node"></a>
+
+**`Node`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×2 files · ×19 uses
+
+<a id="interface-loadGrammar"></a>
+
+**`loadGrammar`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` · function · ×2 files · ×2 uses
+
+```ts
+export function loadGrammar(grammar: string): Promise<Language>
+```
+
+<a id="interface-parse"></a>
+
+**`parse`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` · function · ×2 files · ×3 uses
+
+```ts
+export function parse(language: Language, text: string, parseableText = text): Tree | null
+```
+
+The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`.
+
+The grammar reads `parseableText`, which must be equally long; the nodes still give the text of `text`.
 
 <a id="interface-Language"></a>
 
 **`Language`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×2 uses
-
-<a id="interface-Node"></a>
-
-**`Node`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×15 uses
 
 <a id="interface-QueryMatch"></a>
 
@@ -69,14 +90,6 @@ Facts:
 
 **`Tree`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:12` · re-export · ×1 files · ×2 uses
 
-<a id="interface-loadGrammar"></a>
-
-**`loadGrammar`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:26-33` · function · ×1 files · ×1 uses
-
-```ts
-export function loadGrammar(grammar: string): Promise<Language>
-```
-
 <a id="interface-packageVersions"></a>
 
 **`packageVersions`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:22-24` · function · ×1 files · ×1 uses
@@ -84,18 +97,6 @@ export function loadGrammar(grammar: string): Promise<Language>
 ```ts
 export function packageVersions(): { runtime: string; grammars: string }
 ```
-
-<a id="interface-parse"></a>
-
-**`parse`** · `packages/memory-store/ts/repo_map/analysis/grammars.ts:40-55` · function · ×1 files · ×2 uses
-
-```ts
-export function parse(language: Language, text: string, parseableText = text): Tree | null
-```
-
-The syntax tree of `text`, or null when the runtime gives none. The caller frees it with `delete()`.
-
-The grammar reads `parseableText`, which must be equally long; the nodes still give the text of `text`.
 
 <a id="interface-sharedQuery"></a>
 

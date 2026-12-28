@@ -1,6 +1,6 @@
 # `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts`
 
-Leads the plan graph's connections through the borders of open cards: a wave can wait for a wave of another plan, while…
+Cuts plan graph connections at the borders of open cards, as routing joins only cards of one frame, and joins the…
 
 ## Directory
 
@@ -22,23 +22,23 @@ Leads the plan graph's connections through the borders of open cards: a wave can
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`joinPieces`](#interface-joinPieces) | function | ×1 | ×1 | The routes of the whole connections from those of their pieces; a connection with a piece missing is left out. | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:97-104` |
-| [`splitAtBorders`](#interface-splitAtBorders) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:35-56` |
-| [`RoutablePieces`](#interface-RoutablePieces) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:15-22` |
+| [`joinPieces`](#interface-joinPieces) | function | ×1 | ×1 | A connection with a piece missing is left out. | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:90-97` |
+| [`splitAtBorders`](#interface-splitAtBorders) | function | ×1 | ×1 |  | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:28-49` |
+| [`RoutablePieces`](#interface-RoutablePieces) | interface | ×0 | ×0 |  | `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:9-16` |
 
 <a id="interface-joinPieces"></a>
 
-**`joinPieces`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:97-104` · function · ×1 files · ×1 uses
+**`joinPieces`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:90-97` · function · ×1 files · ×1 uses
 
 ```ts
 export function joinPieces(pieceIdsByConnection: RoutablePieces["pieceIdsByConnection"], pieceRoutes: Routes): Routes
 ```
 
-The routes of the whole connections from those of their pieces; a connection with a piece missing is left out.
+A connection with a piece missing is left out.
 
 <a id="interface-splitAtBorders"></a>
 
-**`splitAtBorders`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:35-56` · function · ×1 files · ×1 uses
+**`splitAtBorders`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:28-49` · function · ×1 files · ×1 uses
 
 ```ts
 export function splitAtBorders(cards: readonly PlacedCard[], connections: readonly DiagramConnection[]): RoutablePieces
@@ -46,7 +46,7 @@ export function splitAtBorders(cards: readonly PlacedCard[], connections: readon
 
 <a id="interface-RoutablePieces"></a>
 
-**`RoutablePieces`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:15-22` · interface · ×0 files · ×0 uses
+**`RoutablePieces`** · `src/frontend/features/factory/panel/planGraph/planGraphCrossings.ts:9-16` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface RoutablePieces

@@ -51,18 +51,18 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:21-25` |
-| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The dot of every row in `rows`, keyed by row key, with the subagents at work read again while the page is visible. | `src/frontend/features/threads/threadSessions.ts:103-108` |
-| [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session's state at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:58-77` |
-| [`isSessionNamed`](#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:36-39` |
-| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×2 | ×2 | The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:28-33` |
-| [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot: its tone, whether only its ring shows, and its accessible name. | `src/frontend/features/threads/threadSessions.ts:42-46` |
-| [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:83-86` |
-| [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×2 | The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen. | `src/frontend/features/threads/threadSessions.ts:89-98` |
+| [`useSessionRows`](#interface-useSessionRows) | function | ×11 | ×13 | The rows of `filter`, newest first, kept live. | `src/frontend/features/threads/threadSessions.ts:18-22` |
+| [`useSessionStatuses`](#interface-useSessionStatuses) | function | ×6 | ×6 | The status of every row by its key, kept current while the page is visible. | `src/frontend/features/threads/threadSessions.ts:123-128` |
+| [`sessionStatusMark`](#interface-sessionStatusMark) | function | ×5 | ×5 | The dot of a session at `now`, null while idle, read and cold. | `src/frontend/features/threads/threadSessions.ts:76-95` |
+| [`isSessionNamed`](#interface-isSessionNamed) | function | ×2 | ×2 | Whether every word of `query` stands in the title or folder of `row`, ignoring case. | `src/frontend/features/threads/threadSessions.ts:33-36` |
+| [`useThreadSessionStatus`](#interface-useThreadSessionStatus) | function | ×2 | ×2 | The status of thread `threadId`, idle and read for null or a thread not listed. | `src/frontend/features/threads/threadSessions.ts:25-30` |
+| [`SessionStatusMark`](#interface-SessionStatusMark) | interface | ×1 | ×1 | A session's dot. | `src/frontend/features/threads/threadSessions.ts:39-45` |
+| [`sessionGroupMark`](#interface-sessionGroupMark) | function | ×1 | ×1 | The most pressing mark of `statuses` at `now`, null when none has one. | `src/frontend/features/threads/threadSessions.ts:98-101` |
+| [`useNowUntil`](#interface-useNowUntil) | function | ×1 | ×2 | The current time in ms, updated when the earliest of `untils` still ahead passes. | `src/frontend/features/threads/threadSessions.ts:109-118` |
 
 <a id="interface-useSessionRows"></a>
 
-**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:21-25` · function · ×11 files · ×13 uses
+**`useSessionRows`** · `src/frontend/features/threads/threadSessions.ts:18-22` · function · ×11 files · ×13 uses
 
 ```ts
 export function useSessionRows(filter: ThreadListFilter = {}): { rows: SessionRow[]; loading: boolean; error: string | null; retry: () => void }
@@ -72,32 +72,31 @@ The rows of `filter`, newest first, kept live.
 
 <a id="interface-useSessionStatuses"></a>
 
-**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:103-108` · function · ×6 files · ×6 uses
+**`useSessionStatuses`** · `src/frontend/features/threads/threadSessions.ts:123-128` · function · ×6 files · ×6 uses
 
 ```ts
 export function useSessionStatuses(rows: readonly SessionRow[]): ReadonlyMap<string, SessionStatus>
 ```
 
-The dot of every row in `rows`, keyed by row key, with the subagents at work read again while the page is visible.
+The status of every row by its key, kept current while the page is visible.
 
 <a id="interface-sessionStatusMark"></a>
 
-**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:58-77` · function · ×5 files · ×5 uses
+**`sessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:76-95` · function · ×5 files · ×5 uses
 
 ```ts
 export function sessionStatusMark(status: MarkedStatus, now = Date.now()): SessionStatusMark | null
 ```
 
-The dot of a session's state at `now`, null while idle, read and cold.
+The dot of a session at `now`, null while idle, read and cold.
 
-- Waiting wins, then a review or merge of the session's work (yellow), running (pulsing) and failed
-- Subagents at work after its turn count as running; a failed turn or merge still shows first, as it needs the user
-- The session's waves count like its own work, but hide no failure of the session: both at once pulse in turns
-- Otherwise filled means unread, hollow read; green means ready: the prompt cache is warm, so going on is cheap
+- Waves the session started count like its own work, but hide no failure of the session
+- Subagents still at work hide no failure either
+- Ready: the prompt cache is warm, so going on is cheap
 
 <a id="interface-isSessionNamed"></a>
 
-**`isSessionNamed`** · `src/frontend/features/threads/threadSessions.ts:36-39` · function · ×2 files · ×2 uses
+**`isSessionNamed`** · `src/frontend/features/threads/threadSessions.ts:33-36` · function · ×2 files · ×2 uses
 
 ```ts
 export function isSessionNamed(row: SessionRow, query: string): boolean
@@ -107,27 +106,27 @@ Whether every word of `query` stands in the title or folder of `row`, ignoring c
 
 <a id="interface-useThreadSessionStatus"></a>
 
-**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:28-33` · function · ×2 files · ×2 uses
+**`useThreadSessionStatus`** · `src/frontend/features/threads/threadSessions.ts:25-30` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadSessionStatus(threadId: string | null): SessionStatus
 ```
 
-The dot of thread `threadId` from the list of every session, idle and read for null or a thread not listed.
+The status of thread `threadId`, idle and read for null or a thread not listed.
 
 <a id="interface-SessionStatusMark"></a>
 
-**`SessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:42-46` · interface · ×1 files · ×1 uses
+**`SessionStatusMark`** · `src/frontend/features/threads/threadSessions.ts:39-45` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface SessionStatusMark
 ```
 
-A session's dot: its tone, whether only its ring shows, and its accessible name.
+A session's dot.
 
 <a id="interface-sessionGroupMark"></a>
 
-**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:83-86` · function · ×1 files · ×1 uses
+**`sessionGroupMark`** · `src/frontend/features/threads/threadSessions.ts:98-101` · function · ×1 files · ×1 uses
 
 ```ts
 export function sessionGroupMark(statuses: readonly MarkedStatus[], now = Date.now()): SessionStatusMark | null
@@ -137,10 +136,10 @@ The most pressing mark of `statuses` at `now`, null when none has one.
 
 <a id="interface-useNowUntil"></a>
 
-**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:89-98` · function · ×1 files · ×2 uses
+**`useNowUntil`** · `src/frontend/features/threads/threadSessions.ts:109-118` · function · ×1 files · ×2 uses
 
 ```ts
 export function useNowUntil(untils: readonly (number | undefined)[]): number
 ```
 
-The current time, moved on when the earliest of `untils` still ahead passes, so a warm cache turns cold on screen.
+The current time in ms, updated when the earliest of `untils` still ahead passes.

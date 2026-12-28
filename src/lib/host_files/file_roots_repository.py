@@ -1,8 +1,4 @@
-"""Where a user's file root registry lives. File root file contents never pass through here.
-
-Each write touches only the folders it names, never the whole registry: requests overlap (a clone runs for minutes), so
-a list read earlier must not decide about other folders. Folders the user unmounted are remembered in ``removed_mounts``.
-"""
+"""Stores which folders a user mounted as file roots and which they unmounted. File contents never pass through here."""
 
 from __future__ import annotations
 
@@ -16,36 +12,32 @@ if TYPE_CHECKING:
 
 
 def all_mounted_folders(pool: ConnectionPool) -> list[str]:
-    """The mounted folders of every user, as registered: `~` may stand for the home directory."""
+    """The mounted folders of every user as registered, some with `~` for the home directory."""
     with pool.connection() as connection:
         rows = connection.execute("SELECT DISTINCT path FROM vault_roots ORDER BY path").fetchall()
     return [path for (path,) in rows]
 
 
 class FileRootRepository(Protocol):
-    """Where the *root registry* lives. File root file contents never pass through here."""
+    """The folders one user mounted.
+
+    Requests overlap, so a write must change only the folders it names, never replace the whole list.
+    """
 
     def load(self) -> list[str]:
-        """Registered root paths in registration order."""
+        """The mounted folders as registered, oldest first."""
 
     def add(self, folder: str) -> None:
         """Register *folder* and forget that the user unmounted it."""
 
     def add_unless_removed(self, folders: list[str]) -> list[str]:
-        """Register *folders* but those the user unmounted, return the newly registered ones."""
+        """Register *folders* except those the user unmounted, return the newly registered ones."""
 
     def remove(self, folder: str, registered_as: list[str]) -> None:
-        """Delete the root paths *registered_as*, all spellings of *folder*, and remember it as unmounted if one was there."""
+        """Delete *registered_as*, the registered spellings of *folder*, and remember it as unmounted if one existed."""
 
 
 class PostgresFileRootRepository:
-    """The registry is ``vault_roots`` rows for one authenticated user.
-
-    Stored paths are whatever spelling the caller registered; ``FileRoots``
-    re-resolves them on load, so a row migrated from another host is resolved
-    against *this* host's filesystem.
-    """
-
     def __init__(self, scope: UserScope) -> None:
         self._scope = scope
 
@@ -82,7 +74,6 @@ class PostgresFileRootRepository:
                 self._scope.record(connection, kind="vault_root", key=path, operation="delete")
 
     def _insert_unless_removed(self, connection: Connection, folders: list[str]) -> list[str]:
-        """Insert the missing rows of *folders* and record each, return their paths."""
         inserted = connection.execute(
             """
             INSERT INTO vault_roots (user_id, path)

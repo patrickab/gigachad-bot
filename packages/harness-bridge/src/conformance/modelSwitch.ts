@@ -1,22 +1,18 @@
-// Conformance suite: changing a session's model and thinking level with `setModel`; runs only when the subject's
-// harness declares `modelSwitch`. The second model and the thinking levels come from `engine.harnesses()` (a model of
-// the subject's harness other than `subject.model`); a harness whose models list no thinking levels is checked for
-// the model switch and for `invalid_input` on every level. Uses the `Engine` contract only.
+// Conformance suite: `setModel` changes a session's model and thinking level. Needs a second model listed for the
+// subject's harness.
 import { describe, expect, test } from "bun:test";
-import {
-  EngineError,
-  type AgentDefinition,
-  type EngineEvent,
-  type Model,
-  type ModelId,
-  type SessionSummary,
-  type ThinkingLevel,
-} from "harness-bridge";
+import type { EngineEvent, Model, ModelId, SessionSummary, ThinkingLevel } from "harness-bridge";
 
-import { textMessage, useEngine, useHarnessCapabilities, type ConformanceSubject } from "./subject";
+import {
+  createSubjectSession,
+  rejectionOf,
+  textMessage,
+  useEngine,
+  useHarnessCapabilities,
+  type ConformanceSubject,
+} from "./subject";
 
 const TURN_TIMEOUT_MS = 60_000;
-const EMPTY_AGENT: AgentDefinition = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
 const ALL_THINKING_LEVELS: ThinkingLevel[] = ["off", "minimal", "low", "medium", "high", "xhigh", "max"];
 
 export function registerModelSwitchSuite(subject: ConformanceSubject): void {
@@ -25,15 +21,8 @@ export function registerModelSwitchSuite(subject: ConformanceSubject): void {
     const harnessCapabilities = useHarnessCapabilities(subject, engine);
     const isModelSwitchDeclared = () => harnessCapabilities().has("modelSwitch");
 
-    const newSession = async (): Promise<SessionSummary> =>
-      engine().createSession({
-        agent: EMPTY_AGENT,
-        harness: subject.harness,
-        model: subject.model,
-        workspace: await subject.workspace(),
-      });
+    const newSession = (): Promise<SessionSummary> => createSubjectSession(engine(), subject);
 
-    /** The subject's model and another model of its harness, as `harnesses()` lists them. */
     const harnessModels = async (): Promise<{ subjectModel: Model; secondModel: Model }> => {
       const harness = (await engine().harnesses()).find((candidate) => candidate.id === subject.harness);
       const subjectModel = harness?.models.find((model) => model.id === subject.model);
@@ -143,12 +132,7 @@ function thinkingField(thinking: ThinkingLevel | undefined): { thinking?: Thinki
 }
 
 async function expectInvalidInput(operation: Promise<unknown>): Promise<void> {
-  const error = await operation.then(
-    () => undefined,
-    (rejection: unknown) => rejection,
-  );
-  expect(error).toBeInstanceOf(EngineError);
-  expect(error).toMatchObject({ code: "invalid_input" });
+  expect(await rejectionOf(operation)).toMatchObject({ code: "invalid_input" });
 }
 
 /** The summary of the first `session.updated` event that `isWanted` accepts. */

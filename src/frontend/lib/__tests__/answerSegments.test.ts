@@ -1,4 +1,3 @@
-// Answers with a model's reasoning: a line added to an answer that broke off must count as answer text.
 // @vitest-environment node
 import { describe, expect, it } from "vitest"
 import { answerText, appendAnswerLine } from "@/lib/answerSegments"

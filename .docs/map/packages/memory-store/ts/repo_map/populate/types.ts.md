@@ -12,9 +12,6 @@ Provides:
 Invariants:
 - Types only, no behaviour
 
-Facts:
-- The comment on a group's outcome defines written by file state alone; the check also requires that a note exists and, in a rewrite, that its version is new
-
 ## Directory
 
 - [`packages/memory-store/ts/repo_map/populate/`](../populate.md)
@@ -35,25 +32,23 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`GroupOutcome`](#interface-GroupOutcome) | interface | ×3 | ×3 | written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the… | `packages/memory-store/ts/repo_map/populate/types.ts:11-16` |
-| [`PassName`](#interface-PassName) | type | ×3 | ×10 | One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an… | `packages/memory-store/ts/repo_map/populate/types.ts:19` |
+| [`GroupOutcome`](#interface-GroupOutcome) | interface | ×3 | ×3 | What the notes pass did with one group; `scoutRuns`: the first run, then the retry if one was made. | `packages/memory-store/ts/repo_map/populate/types.ts:6-11` |
+| [`PassName`](#interface-PassName) | type | ×3 | ×10 |  | `packages/memory-store/ts/repo_map/populate/types.ts:13` |
 
 <a id="interface-GroupOutcome"></a>
 
-**`GroupOutcome`** · `packages/memory-store/ts/repo_map/populate/types.ts:11-16` · interface · ×3 files · ×3 uses
+**`GroupOutcome`** · `packages/memory-store/ts/repo_map/populate/types.ts:6-11` · interface · ×3 files · ×3 uses
 
 ```ts
 export interface GroupOutcome
 ```
 
-written: the group's files no longer unexplored or stale; missed: those that still are; scoutRuns: first run, then the retry if one was made.
+What the notes pass did with one group; `scoutRuns`: the first run, then the retry if one was made.
 
 <a id="interface-PassName"></a>
 
-**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:19` · type · ×3 files · ×10 uses
+**`PassName`** · `packages/memory-store/ts/repo_map/populate/types.ts:13` · type · ×3 files · ×10 uses
 
 ```ts
 export type PassName
 ```
-
-One pass of a run: writing the notes of files or the overviews of directories, checking both against the source, or an exploring pass.

@@ -1,4 +1,4 @@
-// The phone's canvas channel `/m/canvases`: the global and per-project canvases, each opening `/m/canvas`.
+// The phone's list of drawing canvases, `/m/canvases`.
 "use client"
 
 import { MobileScreen } from "@/features/mobile/MobileScreen"

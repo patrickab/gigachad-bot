@@ -64,69 +64,67 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×64 | Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes… | `src/frontend/features/threads/useThread.ts:107-112` |
-| [`useThreadActions`](#interface-useThreadActions) | function | ×5 | ×5 | The actions on `threadId`, stable for the thread. | `src/frontend/features/threads/useThread.ts:124-127` |
-| [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read. | `src/frontend/features/threads/useThread.ts:133-140` |
-| [`useThreadConfiguration`](#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, read on mount and by `readAgain`; undefined meanwhile, after a failure and for a null id. | `src/frontend/features/threads/useThread.ts:23-28` |
-| [`useWholeTranscript`](#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`, again after each reload; whether some of it is still… | `src/frontend/features/threads/useThread.ts:117-121` |
-| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:30-50` |
-| [`useThread`](#interface-useThread) | function | ×0 | ×0 | Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the… | `src/frontend/features/threads/useThread.ts:145-157` |
+| [`useThreadSelector`](#interface-useThreadSelector) | function | ×17 | ×64 | Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes. | `src/frontend/features/threads/useThread.ts:94-99` |
+| [`useThreadActions`](#interface-useThreadActions) | function | ×5 | ×5 |  | `src/frontend/features/threads/useThread.ts:110-113` |
+| [`useThreadCapabilities`](#interface-useThreadCapabilities) | function | ×2 | ×2 | What the thread's harness can do, empty until known. Features gate on it, never on a harness name. | `src/frontend/features/threads/useThread.ts:119-126` |
+| [`useThreadConfiguration`](#interface-useThreadConfiguration) | function | ×2 | ×2 | The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read. | `src/frontend/features/threads/useThread.ts:14-17` |
+| [`useWholeTranscript`](#interface-useWholeTranscript) | function | ×2 | ×2 | Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing. | `src/frontend/features/threads/useThread.ts:104-108` |
+| [`ThreadActions`](#interface-ThreadActions) | interface | ×1 | ×1 |  | `src/frontend/features/threads/useThread.ts:19-36` |
+| [`useThread`](#interface-useThread) | function | ×0 | ×0 | Hold `threadId` live while mounted; re-renders on every change of the thread. `summary` is null until first read. | `src/frontend/features/threads/useThread.ts:131-143` |
 
 <a id="interface-useThreadSelector"></a>
 
-**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:107-112` · function · ×17 files · ×64 uses
+**`useThreadSelector`** · `src/frontend/features/threads/useThread.ts:94-99` · function · ×17 files · ×64 uses
 
 ```ts
 export function useThreadSelector<T>(threadId: string, select: (state: LiveThreadState) => T): T
 ```
 
-Hold `threadId` live while mounted and read what `select` picks of its state; re-renders only when the pick changes (`Object.is`).
+Hold `threadId` live while mounted and re-render only when what `select` picks of its state changes.
 
-`select` must answer the same value for an unchanged state: a field of it, or a primitive derived from it, never a new object.
+`select` answers a field of the state or a primitive derived from it, never a new object.
 
 <a id="interface-useThreadActions"></a>
 
-**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:124-127` · function · ×5 files · ×5 uses
+**`useThreadActions`** · `src/frontend/features/threads/useThread.ts:110-113` · function · ×5 files · ×5 uses
 
 ```ts
 export function useThreadActions(threadId: string): ThreadActions
 ```
 
-The actions on `threadId`, stable for the thread.
-
 <a id="interface-useThreadCapabilities"></a>
 
-**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:133-140` · function · ×2 files · ×2 uses
+**`useThreadCapabilities`** · `src/frontend/features/threads/useThread.ts:119-126` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadCapabilities(threadId: string): ReadonlySet<Capability>
 ```
 
-The capabilities of the thread's harness; empty until both the harness catalog and the thread's summary are read.
+What the thread's harness can do, empty until known. Features gate on it, never on a harness name.
 
 <a id="interface-useThreadConfiguration"></a>
 
-**`useThreadConfiguration`** · `src/frontend/features/threads/useThread.ts:23-28` · function · ×2 files · ×2 uses
+**`useThreadConfiguration`** · `src/frontend/features/threads/useThread.ts:14-17` · function · ×2 files · ×2 uses
 
 ```ts
 export function useThreadConfiguration(threadId: ThreadId | null)
 ```
 
-The thread's configuration, read on mount and by `readAgain`; undefined meanwhile, after a failure and for a null id.
+The thread's configuration, not kept live: read on mount and by `readAgain`, undefined until read.
 
 <a id="interface-useWholeTranscript"></a>
 
-**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:117-121` · function · ×2 files · ×2 uses
+**`useWholeTranscript`** · `src/frontend/features/threads/useThread.ts:104-108` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWholeTranscript(threadId: string, isShown = true): boolean
 ```
 
-Load the rest of the transcript in the background while `isShown`, again after each reload; whether some of it is still missing.
+Load the rest of the transcript in the background while `isShown`; answers whether some of it is still missing.
 
 <a id="interface-ThreadActions"></a>
 
-**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:30-50` · interface · ×1 files · ×1 uses
+**`ThreadActions`** · `src/frontend/features/threads/useThread.ts:19-36` · interface · ×1 files · ×1 uses
 
 ```ts
 export interface ThreadActions
@@ -134,10 +132,10 @@ export interface ThreadActions
 
 <a id="interface-useThread"></a>
 
-**`useThread`** · `src/frontend/features/threads/useThread.ts:145-157` · function · ×0 files · ×0 uses
+**`useThread`** · `src/frontend/features/threads/useThread.ts:131-143` · function · ×0 files · ×0 uses
 
 ```ts
 export function useThread(threadId: string)
 ```
 
-Hold `threadId` live while mounted. `summary` is null until the first read answers. Re-renders on every change of the thread.
+Hold `threadId` live while mounted; re-renders on every change of the thread. `summary` is null until first read.

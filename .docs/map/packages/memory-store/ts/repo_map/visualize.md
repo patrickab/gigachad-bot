@@ -46,7 +46,6 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 ## Imports from
 
 - [`packages/memory-store/ts/repo_map/`](../repo_map.md)
-- [`packages/memory-store/ts/repo_map/module-map/`](module-map.md)
 - [`packages/memory-store/ts/repo_map/notes/`](notes.md)
 - [`packages/memory-store/ts/repo_map/views/`](views.md)
 
@@ -58,47 +57,44 @@ Both forms load the same page, stylesheet and browser code, which is bundled on 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`exportViewer`](visualize/export.ts.md#interface-exportViewer) | function | ×1 | ×1 | Write the static copy of the repositories' documents of this moment to `outputDir`. | `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` |
-| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:201-208` |
-| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 | Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`. | `packages/memory-store/ts/repo_map/visualize/server.ts:260-262` |
-| [`loadViewerAssets`](visualize/assets.ts.md#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:69-84` |
-| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no free… | `packages/memory-store/ts/repo_map/visualize/server.ts:297-324` |
+| [`exportViewer`](visualize/export.ts.md#interface-exportViewer) | function | ×1 | ×1 | An unknown repository or a failing read rejects before anything is written. | `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` |
+| [`findAvailableRepository`](visualize/graph.ts.md#interface-findAvailableRepository) | function | ×1 | ×1 | Throws RepositoryNotFoundError when no repository has the name or it is not available. | `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` |
+| [`isValidAllowedHost`](visualize/server.ts.md#interface-isValidAllowedHost) | function | ×1 | ×1 |  | `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` |
+| [`loadViewerAssets`](visualize/assets.ts.md#interface-loadViewerAssets) | function | ×1 | ×2 |  | `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` |
+| [`startViewer`](visualize/server.ts.md#interface-startViewer) | function | ×1 | ×1 | Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port. | `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` |
 
-**`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:68-76` · function · ×1 files · ×1 uses
+**`exportViewer`** · `packages/memory-store/ts/repo_map/visualize/export.ts:57-65` · function · ×1 files · ×1 uses
 
 ```ts
 export async function exportViewer(viewerExport: ViewerExport): Promise<void>
 ```
 
-Write the static copy of the repositories' documents of this moment to `outputDir`.
+An unknown repository or a failing read rejects before anything is written.
 
-**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:201-208` · function · ×1 files · ×1 uses
+**`findAvailableRepository`** · `packages/memory-store/ts/repo_map/visualize/graph.ts:172-180` · function · ×1 files · ×1 uses
 
 ```ts
 export function findAvailableRepository(repositories: readonly KnownRepository[], name: string): KnownRepository
 ```
 
-The entry of `repositories` named `name`; throws RepositoryNotFoundError when there is none or it is not available.
+Throws RepositoryNotFoundError when no repository has the name or it is not available.
 
-**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:260-262` · function · ×1 files · ×1 uses
+**`isValidAllowedHost`** · `packages/memory-store/ts/repo_map/visualize/server.ts:225-227` · function · ×1 files · ×1 uses
 
 ```ts
 export function isValidAllowedHost(entry: string): boolean
 ```
 
-Whether `entry` is a valid entry of `ViewerOptions.allowedHosts`.
-
-**`loadViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/assets.ts:69-84` · function · ×1 files · ×2 uses
+**`loadViewerAssets`** · `packages/memory-store/ts/repo_map/visualize/assets.ts:52-67` · function · ×1 files · ×2 uses
 
 ```ts
 export async function loadViewerAssets(): Promise<ViewerAssets>
 ```
 
-**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:297-324` · function · ×1 files · ×1 uses
+**`startViewer`** · `packages/memory-store/ts/repo_map/visualize/server.ts:256-283` · function · ×1 files · ×1 uses
 
 ```ts
 export async function startViewer(options: ViewerOptions): Promise<Viewer>
 ```
 
-Serve the viewer until stop(); rejects for an invalid host or allowed host, an address that cannot be bound or no
-free port.
+Serves until `stop()`; rejects for an invalid host or allowed host, an address that cannot be bound or no free port.

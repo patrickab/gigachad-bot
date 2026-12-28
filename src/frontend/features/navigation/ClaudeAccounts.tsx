@@ -1,7 +1,5 @@
 // The Claude subscriptions of the usage section: a list of which one Pi uses (and so is billed), switching to another,
 // adding and removing one, the API key of each, and the banked limit resets of the one in use.
-// - The list comes from `claudeAccountsResource`, read again on every opening of the list: another host may have switched
-// - Adding one is the shared sign-in (`features/sign-in`), which can be done after its dialog was closed
 "use client"
 
 import { useState } from "react"
@@ -28,18 +26,14 @@ const RESET_OUTCOMES: Record<string, string> = {
   unavailable: "Not confirmed, try again",
 }
 
-/** What a redemption came to, or why it failed: shown by the parent, which outlives the grant and the expanded row. */
+/** What spending a reset came to, or why it failed. The parent shows it, as the reset and its row may be gone by then. */
 export type ResetOutcome = { text: string; failed?: boolean }
 
-/**
- * Where the request id of a claim Anthropic has not settled is kept, by account and grant: a retry must repeat it, else it
- * can spend a second reset. Session storage keeps it over a reload.
- */
+/** Where the request id of an unconfirmed claim is stored: a retry with another id could spend a second reset. */
 const claimKey = (account: string, grant: string) => `claude-reset-claim:${account}:${grant}`
 
 export const minutesUntil = (time: string) => Math.max(0, Math.round((Date.parse(time) - Date.now()) / 60_000))
 
-/** One banked reset: redeeming asks first, since it cannot be taken back. */
 function ResetRow({ reset, account, onOutcome }: { reset: UsageReset; account: string; onOutcome: (outcome?: ResetOutcome) => void }) {
   const [asking, setAsking] = useState(false)
   const [busy, setBusy] = useState(false)
@@ -60,7 +54,7 @@ function ResetRow({ reset, account, onOutcome }: { reset: UsageReset; account: s
     } catch (cause) {
       onOutcome({ text: describeError(cause), failed: true })
     }
-    // Also after a failure: the reset may have been spent all the same.
+    // Also after a failure: the reset may be spent all the same
     await refreshProviderUsage()
     setBusy(false)
   }
@@ -87,12 +81,11 @@ export function ClaudeResets({ resets, onOutcome }: { resets: UsageReset[]; onOu
   </div>
 }
 
-/** Read the accounts anew, and the usage of the one Pi uses past its cache. */
 async function refreshAccounts() {
   await Promise.all([refresh(claudeAccountsResource), refreshProviderUsage()])
 }
 
-/** Opens the API key of `account`; an account that has one shows it without hovering. */
+/** Without a key it shows only on hover. */
 function ApiKeyButton({ account, hasKey, onOpen }: { account: string; hasKey: boolean; onOpen: () => void }) {
   return <button
     aria-label={`API key of ${account}`} onClick={onOpen}
@@ -104,7 +97,6 @@ function ApiKeyButton({ account, hasKey, onOpen }: { account: string; hasKey: bo
   </button>
 }
 
-/** The accounts below Anthropic's name, on one left edge with it and the limits. */
 export function ClaudeAccounts() {
   const { value: accounts, error: readError } = useResourceOnMount(claudeAccountsResource)
   const { value: credits, error: creditsError } = useResourceOnMount(claudeApiKeysResource)

@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/snap-view/TabView.tsx`
 
-A view filling a tab: the center of a workspace, for every kind without a surface of its own (`viewTabItem`).
+A view filling a tab: `navigateView` changes what the tab shows, `closeView` gives the tab back to its chat.
 
 ## Directory
 
@@ -21,11 +21,11 @@ A view filling a tab: the center of a workspace, for every kind without a surfac
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TabView`](#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:34-39` |
+| [`TabView`](#interface-TabView) | function | ×1 | ×1 |  | `src/frontend/components/ui/snap-view/TabView.tsx:33-38` |
 
 <a id="interface-TabView"></a>
 
-**`TabView`** · `src/frontend/components/ui/snap-view/TabView.tsx:34-39` · function · ×1 files · ×1 uses
+**`TabView`** · `src/frontend/components/ui/snap-view/TabView.tsx:33-38` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TabView({ item }: { item: WorkspaceItem })

@@ -17,7 +17,7 @@ Measures the script bytes each page of an existing static build of the web front
 | --- | --- | --- | --- | --- | --- |
 | [`BUILD_FOLDER`](#interface-BUILD_FOLDER) | constant | ×0 | ×0 |  | `perf/bench/bundle_size.py:21` |
 | [`ScriptSources`](#interface-ScriptSources) | class | ×0 | ×0 | Collects the scripts of a page that a modern browser loads, each once. | `perf/bench/bundle_size.py:24-35` |
-| [`commit_time`](#interface-commit_time) | function | ×0 | ×0 | When the checkout's commit was made, in seconds since 1970. | `perf/bench/bundle_size.py:80-83` |
+| [`commit_timestamp_seconds`](#interface-commit_timestamp_seconds) | function | ×0 | ×0 |  | `perf/bench/bundle_size.py:80-82` |
 | [`main`](#interface-main) | function | ×0 | ×0 |  | `perf/bench/bundle_size.py:38-54` |
 | [`measure_pages`](#interface-measure_pages) | function | ×0 | ×0 |  | `perf/bench/bundle_size.py:57-71` |
 | [`script_sources`](#interface-script_sources) | function | ×0 | ×0 |  | `perf/bench/bundle_size.py:74-77` |
@@ -40,15 +40,13 @@ class ScriptSources(HTMLParser)
 
 Collects the scripts of a page that a modern browser loads, each once.
 
-<a id="interface-commit_time"></a>
+<a id="interface-commit_timestamp_seconds"></a>
 
-**`commit_time`** · `perf/bench/bundle_size.py:80-83` · function · ×0 files · ×0 uses
+**`commit_timestamp_seconds`** · `perf/bench/bundle_size.py:80-82` · function · ×0 files · ×0 uses
 
 ```python
-def commit_time(checkout: Path) -> int
+def commit_timestamp_seconds(checkout: Path) -> int
 ```
-
-When the checkout's commit was made, in seconds since 1970.
 
 <a id="interface-main"></a>
 

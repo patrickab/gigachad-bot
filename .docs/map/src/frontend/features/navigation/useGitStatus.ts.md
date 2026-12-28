@@ -40,7 +40,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one. | `src/frontend/features/navigation/useGitStatus.ts:32-64` |
+| [`useGitStatus`](#interface-useGitStatus) | function | ×1 | ×1 | The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is… | `src/frontend/features/navigation/useGitStatus.ts:32-64` |
 | [`GitMark`](#interface-GitMark) | type | ×0 | ×0 |  | `src/frontend/features/navigation/useGitStatus.ts:9` |
 
 <a id="interface-useGitStatus"></a>
@@ -51,10 +51,10 @@ Facts:
 export function useGitStatus(roots: readonly string[], active: boolean): (path: string) => GitMark | undefined
 ```
 
-Git state of every changed file under the `roots` (absolute paths), and "dirty" for each folder above one.
-- Reads when `active` turns true (the sidebar opens), a root again whenever its state changes on disk, all when the window regains focus; nothing while the page is hidden
+The mark of a file or folder under the `roots` (absolute paths), undefined when clean. A folder holding changes is "dirty".
+
+- Follows changes on disk while `active` and the page is visible
 - A root that is no git repository or cannot be read has no marks
-Returns `markOf(path)`: the mark of a file or folder, undefined when clean.
 
 <a id="interface-GitMark"></a>
 

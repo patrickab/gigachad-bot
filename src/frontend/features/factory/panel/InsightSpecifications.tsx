@@ -1,10 +1,5 @@
-// The analytics page's specifications table (contract insights-metrics-ui): each specification's inputs beside its outcome.
-// - All waves only; renders nothing without specifications (`specifications` of the `insights` answer, null for one wave)
-// - Every figure is the answer's: this file formats and sorts, it computes nothing
-// - The answer has no specification title: a row shows its id, its plan on hover; the map shows its current files, the
-//   other states on hover
-// - A header click sorts ascending, then descending, then back to the answer's order; nulls sort last in both directions
-// - A null (inputs not recorded, a wave still running) reads NOT_RECORDED (./InsightCharts), never 0
+// The analytics page's table of each specification's inputs beside its outcome, sortable by column.
+// A null reads "not recorded"; without specifications it renders nothing.
 "use client"
 
 import { useState, type ReactNode } from "react"
@@ -48,7 +43,7 @@ const FIGURE_COLUMNS: Column[] = [
 
 const COLUMNS = [ID_COLUMN, ...FIGURE_COLUMNS]
 
-/** Ascending, then descending, then off. */
+/** Ascending, then descending, then the answer's order. */
 function nextSort(sort: Sort, key: string): Sort {
   if (sort?.key !== key) return { key, direction: "asc" }
   return sort.direction === "asc" ? { key, direction: "desc" } : null

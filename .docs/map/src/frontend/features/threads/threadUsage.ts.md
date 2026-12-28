@@ -30,11 +30,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while… | `src/frontend/features/threads/threadUsage.ts:8-17` |
+| [`useThreadUsage`](#interface-useThreadUsage) | function | ×1 | ×1 | The thread's sums, kept current while mounted; null until read, `error` when the read failed. | `src/frontend/features/threads/threadUsage.ts:7-16` |
 
 <a id="interface-useThreadUsage"></a>
 
-**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:8-17` · function · ×1 files · ×1 uses
+**`useThreadUsage`** · `src/frontend/features/threads/threadUsage.ts:7-16` · function · ×1 files · ×1 uses
 
 ```ts
 export function useThreadUsage(
@@ -42,4 +42,4 @@ export function useThreadUsage(
 ): { usage: ThreadUsage | null; cacheHitRate: number | null; error: string | null }
 ```
 
-The thread's token and cost sums, null until read (`error` says why when the read failed); holds the thread live while mounted.
+The thread's sums, kept current while mounted; null until read, `error` when the read failed.

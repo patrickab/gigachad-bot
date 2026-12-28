@@ -32,13 +32,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OCRRequest`](#interface-OCRRequest) | class | ×0 | ×0 |  | `src/backend/routes/ocr.py:23-25` |
-| [`ocr`](#interface-ocr) | function | ×0 | ×0 | Stream OCR text and LaTeX from an image as SSE, defaulting to the configured vision model. | `src/backend/routes/ocr.py:29-38` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/ocr.py:20` |
+| [`OCRRequest`](#interface-OCRRequest) | class | ×0 | ×0 |  | `src/backend/routes/ocr.py:19-21` |
+| [`ocr`](#interface-ocr) | function | ×0 | ×0 | Stream the text and LaTeX of an image as SSE. Without `model` the user's default vision model reads it. | `src/backend/routes/ocr.py:25-33` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/ocr.py:16` |
 
 <a id="interface-OCRRequest"></a>
 
-**`OCRRequest`** · `src/backend/routes/ocr.py:23-25` · class · ×0 files · ×0 uses
+**`OCRRequest`** · `src/backend/routes/ocr.py:19-21` · class · ×0 files · ×0 uses
 
 ```python
 class OCRRequest(BaseModel)
@@ -46,17 +46,17 @@ class OCRRequest(BaseModel)
 
 <a id="interface-ocr"></a>
 
-**`ocr`** · `src/backend/routes/ocr.py:29-38` · function · ×0 files · ×0 uses
+**`ocr`** · `src/backend/routes/ocr.py:25-33` · function · ×0 files · ×0 uses
 
 ```python
 async def ocr(req: OCRRequest, store: ModelProviderStore = Depends(get_model_provider_store)) -> EventSourceResponse
 ```
 
-Stream OCR text and LaTeX from an image as SSE, defaulting to the configured vision model.
+Stream the text and LaTeX of an image as SSE. Without `model` the user's default vision model reads it.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/ocr.py:20` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/ocr.py:16` · constant · ×0 files · ×0 uses
 
 ```python
 router

@@ -1,10 +1,5 @@
-// One file's chat as an agent thread (contract workbench-chat): which thread shows, the lead its first prompt owes, PDF pending state.
-// Shared by the desktop workbench chat (`features/workbench`) and the phone's document chat (`features/mobile/workbench`).
-// - The item's binding keeps its session names, the ids it holds are thread ids (old Pi session ids are carried over by the backend)
-// - The lead's rules (its lines, when it is owed) live in `lib/workbenchLead`, shared with the phone's document chat
-// - Whether a thread holds a user message comes from its live thread (imported history included), held while `enabled`,
-//   and is kept from its first load: a command sent meanwhile leaves the lead owed. The composers stay disabled until
-//   that load, so no prompt goes out before it is known
+// One file's chat as an agent thread: which thread shows, the lines its first prompt still owes and whether a PDF's text is
+// still being extracted.
 "use client"
 
 import { useEffect, useEffectEvent, useState, useSyncExternalStore } from "react"
@@ -14,10 +9,9 @@ import type { ModelRef } from "@/lib/domain/threads"
 import { hasFileMoved, holdsUserMessage, isLeadOwed, workbenchLead } from "@/lib/workbenchLead"
 import { errorMessage } from "@/lib/utils"
 
-/** Poll interval while the backend extracts a PDF chat's text. */
 const PDF_TEXT_POLL_MS = 5000
 
-/** The thread a tab's item shows, for owners that keep it (a workbench or notebook item), and how the item learns another one. */
+/** The thread id a tab's item keeps, and how the item learns another one. */
 export interface DocumentChatBinding {
   sessionId: string | undefined
   onSessionChange: (sessionId: string) => void
@@ -33,7 +27,6 @@ export async function openChatOn(path: string, threadId: string | undefined): Pr
   }
 }
 
-/** What `DocumentChat` and the chat's owner share about one file's chat thread. */
 export interface DocumentChat {
   /** The chat's link key: an absolute file, a LaTeX project folder or a canvas key. */
   path: string
@@ -57,12 +50,12 @@ export interface DocumentChat {
 
 const subscribeToNothing = () => () => {}
 
-/** Whether the thread holds a user message, null while it is not loaded. Turns left out count as one: a thread that long was told its file. */
+/** Null while the thread is not loaded. Turns left out count as a message: a thread that long was told its file. */
 function hasLoadedUserMessage({ isLoaded, thread }: LiveThreadState): boolean | null {
   return isLoaded ? thread.earlier !== null || holdsUserMessage(thread.transcript.items) : null
 }
 
-/** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. */
+/** Whether the thread of `chat` held a user message when first loaded after `chat` opened, null until then. A command sent meanwhile leaves the lead owed. */
 function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): boolean | null {
   const live = chat && isHeld ? liveThread(chat.thread.threadId) : null
   useEffect(() => live?.attach(), [live])
@@ -76,13 +69,10 @@ function useHadUserMessage(chat: OpenedWorkbenchChat | null, isHeld: boolean): b
 }
 
 /**
- * The chat of `path` (`openWorkbenchChat`): the thread `binding` names, else the file's active one, else a new one.
+ * The chat of `path`: the thread `binding` names, else the file's active one, else a new one.
  *
- * - The backend links every thread to `path`, so every device reopens the same thread and lists the same ones
- * - `lead(cwd)`, given the folder the thread runs in (an attached one runs where it began), names the file to a thread without a user message (`File:`, `Project:`, `Canvas:`), and once more to a thread `path` moved to (a renamed file, `markWorkbenchChatInformed`).
- *   A PDF's lead also names its extracted text (`Text: <path>`, G3), a LaTeX chat's the template sets (`Templates: <path>`); while a PDF's text is extracted the chat is `pending` and polls until it is ready
- * - A thread the item names that the user or the engine no longer has (404) falls back to the file's active one
- * - Nothing opens (no thread starts) while `enabled` is false, e.g. while a workbench's chat drawer is closed. A thread already open stays
+ * - `lead(cwd)`, given the folder the thread runs in, names the file to a thread without a user message, and once more after the file moved
+ * - Nothing opens (no thread starts) while `enabled` is false; a thread already open stays
  */
 export function useDocumentChat(path: string, lead: (cwd: string) => string, binding?: DocumentChatBinding, enabled = true): DocumentChat {
   const [opened, setOpened] = useState<{ path: string; chat: OpenedWorkbenchChat } | null>(null)

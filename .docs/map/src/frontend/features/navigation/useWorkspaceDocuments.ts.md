@@ -12,6 +12,7 @@ Consumes:
 
 Provides:
 - File creation: LaTeX on disk (a plain file, or a folder with `main.tex` from a template set), Markdown and unknown kinds stored in the project
+- The file type and template choice for a new file; without loaded template sets LaTeX has no template step
 - Uploads that store every picked file the backend accepts and name each refused one with its reason
 - Moves of canvases, stored files and chats into another project, and of stored files into a folder on disk
 - Opening a project's architecture, which creates its first source file when it has none
@@ -55,12 +56,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 | Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists,… | `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-154` |
-| [`isStoredProjectFile`](#interface-isStoredProjectFile) | constant | ×1 | ×2 | Whether `path` is a file stored in a project (not a canvas or a file on disk), the kind that can move into a folder. | `src/frontend/features/navigation/useWorkspaceDocuments.ts:26` |
+| [`useWorkspaceDocuments`](#interface-useWorkspaceDocuments) | function | ×2 | ×2 |  | `src/frontend/features/navigation/useWorkspaceDocuments.ts:42-149` |
+| [`isStoredProjectFile`](#interface-isStoredProjectFile) | constant | ×1 | ×2 | Whether `path` is a file stored in a project, neither a canvas nor a file on disk. | `src/frontend/features/navigation/useWorkspaceDocuments.ts:22` |
 
 <a id="interface-useWorkspaceDocuments"></a>
 
-**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:49-154` · function · ×2 files · ×2 uses
+**`useWorkspaceDocuments`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:42-149` · function · ×2 files · ×2 uses
 
 ```ts
 export function useWorkspaceDocuments({
@@ -68,14 +69,12 @@ export function useWorkspaceDocuments({
 }: WorkspaceDocumentsOptions)
 ```
 
-Loose notes and project documents of the sidebar, with the actions that change them. Every tab shares the lists, `watchDocumentLists` keeps them current.
-
 <a id="interface-isStoredProjectFile"></a>
 
-**`isStoredProjectFile`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:26` · constant · ×1 files · ×2 uses
+**`isStoredProjectFile`** · `src/frontend/features/navigation/useWorkspaceDocuments.ts:22` · constant · ×1 files · ×2 uses
 
 ```ts
 export const isStoredProjectFile
 ```
 
-Whether `path` is a file stored in a project (not a canvas or a file on disk), the kind that can move into a folder.
+Whether `path` is a file stored in a project, neither a canvas nor a file on disk.

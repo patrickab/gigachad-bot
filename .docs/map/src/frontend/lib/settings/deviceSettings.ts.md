@@ -59,15 +59,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×18 | ×29 |  | `src/frontend/lib/settings/deviceSettings.ts:64-99` |
-| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×12 | ×15 | One device setting's value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:117-121` |
-| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×4 | ×5 | One device setting's value now, for event handlers that must not act on a rendered value that went stale. | `src/frontend/lib/settings/deviceSettings.ts:107-109` |
-| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×2 | Set one device setting from outside a component. | `src/frontend/lib/settings/deviceSettings.ts:112-114` |
-| [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting read through `useDeviceSetting`: stored as a string under `key`, `fallback` while unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:13-19` |
+| [`DEVICE_SETTINGS`](#interface-DEVICE_SETTINGS) | constant | ×18 | ×29 |  | `src/frontend/lib/settings/deviceSettings.ts:61-95` |
+| [`useDeviceSetting`](#interface-useDeviceSetting) | function | ×12 | ×15 | The value and its setter, in sync across components and tabs. | `src/frontend/lib/settings/deviceSettings.ts:112-116` |
+| [`readDeviceSetting`](#interface-readDeviceSetting) | function | ×4 | ×5 | The value now, for event handlers whose rendered value may be stale. | `src/frontend/lib/settings/deviceSettings.ts:103-105` |
+| [`writeDeviceSetting`](#interface-writeDeviceSetting) | function | ×1 | ×2 |  | `src/frontend/lib/settings/deviceSettings.ts:107-109` |
+| [`DeviceSetting`](#interface-DeviceSetting) | interface | ×0 | ×0 | A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable. | `src/frontend/lib/settings/deviceSettings.ts:10-16` |
 
 <a id="interface-DEVICE_SETTINGS"></a>
 
-**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:64-99` · constant · ×18 files · ×29 uses
+**`DEVICE_SETTINGS`** · `src/frontend/lib/settings/deviceSettings.ts:61-95` · constant · ×18 files · ×29 uses
 
 ```ts
 export const DEVICE_SETTINGS
@@ -75,40 +75,38 @@ export const DEVICE_SETTINGS
 
 <a id="interface-useDeviceSetting"></a>
 
-**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:117-121` · function · ×12 files · ×15 uses
+**`useDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-116` · function · ×12 files · ×15 uses
 
 ```ts
 export function useDeviceSetting<T>(setting: DeviceSetting<T>): [T, (value: T) => void]
 ```
 
-One device setting's value and its setter, in sync across components and tabs.
+The value and its setter, in sync across components and tabs.
 
 <a id="interface-readDeviceSetting"></a>
 
-**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:107-109` · function · ×4 files · ×5 uses
+**`readDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:103-105` · function · ×4 files · ×5 uses
 
 ```ts
 export function readDeviceSetting<T>(setting: DeviceSetting<T>): T
 ```
 
-One device setting's value now, for event handlers that must not act on a rendered value that went stale.
+The value now, for event handlers whose rendered value may be stale.
 
 <a id="interface-writeDeviceSetting"></a>
 
-**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:112-114` · function · ×1 files · ×2 uses
+**`writeDeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:107-109` · function · ×1 files · ×2 uses
 
 ```ts
 export function writeDeviceSetting<T>(setting: DeviceSetting<T>, value: T)
 ```
 
-Set one device setting from outside a component.
-
 <a id="interface-DeviceSetting"></a>
 
-**`DeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:13-19` · interface · ×0 files · ×0 uses
+**`DeviceSetting`** · `src/frontend/lib/settings/deviceSettings.ts:10-16` · interface · ×0 files · ×0 uses
 
 ```ts
 export interface DeviceSetting<T>
 ```
 
-A setting read through `useDeviceSetting`: stored as a string under `key`, `fallback` while unset or unreadable.
+A setting stored as a string under `key`; `fallback` applies while it is unset or unreadable.

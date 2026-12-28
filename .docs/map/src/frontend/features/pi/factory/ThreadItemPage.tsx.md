@@ -1,6 +1,6 @@
 # `src/frontend/features/pi/factory/ThreadItemPage.tsx`
 
-A factory entry's page (`FactoryItemPage`) as its thread sees it: changes run as the thread's session, and selected…
+A factory entry's page as its thread sees it: changes run as the thread's session, and selected text is asked about in…
 
 ## Directory
 

@@ -117,7 +117,7 @@ describe("createResource", () => {
     const first = resource.load()
     const second = resource.load()
 
-    // One invalidation per task, as file events arrive: before the read was aborted and sent again each time (6 reads).
+    // One invalidation per task, as file events arrive
     for (let count = 0; count < 5; count += 1) {
       await Promise.resolve()
       resource.invalidate()
@@ -171,6 +171,32 @@ describe("createResource", () => {
       expect(requests[0].signal.aborted).toBe(true)
       requests[1].resolve(2)
       await expect(first).resolves.toBe(2)
+    } finally {
+      vi.useRealTimers()
+    }
+  })
+
+  it("rereads for a poll: a value never loaded too, not over a read under way, and in place of one that hangs", async () => {
+    vi.useFakeTimers({ toFake: ["Date"] })
+    try {
+      const { read, requests } = manualRead<number>()
+      const resource = createResource(read)
+
+      resource.reread()
+      expect(requests).toHaveLength(1)
+      await Promise.resolve()
+      resource.reread()
+      requests[0].resolve(1)
+      await vi.waitFor(() => expect(resource.get()).toBe(1))
+      expect(requests).toHaveLength(1)
+
+      resource.reread()
+      vi.setSystemTime(Date.now() + 15_001)
+      resource.reread()
+      expect(requests[1].signal.aborted).toBe(true)
+      requests[2].resolve(3)
+      await vi.waitFor(() => expect(resource.get()).toBe(3))
+      expect(requests).toHaveLength(3)
     } finally {
       vi.useRealTimers()
     }

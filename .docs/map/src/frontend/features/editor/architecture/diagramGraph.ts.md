@@ -26,7 +26,8 @@ Facts:
 - Reparenting keeps the element's name, so its layout is written under the id it will have afterwards
 - A connection that merges several relationships cannot be relabelled in the diagram, and a draft cannot be connected
 - A node's parent is the box around it in this view, which can differ from its parent in the model
-- The frame paddings mirror the C4 service's own layout
+- The frame paddings equal those of the C4 service's layout (`src/c4/layout.ts`), which a test compares
+- A delete names only what the surface removed: the C4 service removes the other uses, and it decides the scope of a node drawn outside every element
 
 ## Directory
 
@@ -53,14 +54,16 @@ Facts:
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
 | [`DiagramEdge`](#interface-DiagramEdge) | interface | ×5 | ×7 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:21-29` |
-| [`DiagramNode`](#interface-DiagramNode) | interface | ×5 | ×20 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` |
+| [`DiagramNode`](#interface-DiagramNode) | interface | ×5 | ×22 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:4-19` |
 | [`DiagramGraph`](#interface-DiagramGraph) | interface | ×4 | ×11 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:31-34` |
 | [`isDraft`](#interface-isDraft) | constant | ×3 | ×7 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:38` |
-| [`isBeingCreated`](#interface-isBeingCreated) | constant | ×2 | ×2 | A titled draft: the write that creates its element is under way, so `diffGraph` writes no further change to it. | `src/frontend/features/editor/architecture/diagramGraph.ts:40` |
+| [`isBeingCreated`](#interface-isBeingCreated) | constant | ×2 | ×2 | Whether the write that creates the node's element is under way; no further change to the node is written until it ends. | `src/frontend/features/editor/architecture/diagramGraph.ts:40` |
 | [`nextDraftId`](#interface-nextDraftId) | function | ×2 | ×3 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:42-47` |
-| [`diffGraph`](#interface-diffGraph) | function | ×1 | ×1 | Turns one surface edit into operations. A delete names only the nodes and connections the surface removed, and the C4… | `src/frontend/features/editor/architecture/diagramGraph.ts:114-173` |
-| [`graphFromView`](#interface-graphFromView) | function | ×1 | ×1 | The view as the surface draws it; LikeC4 already applied the saved positions. | `src/frontend/features/editor/architecture/diagramGraph.ts:50-72` |
-| [`growFrames`](#interface-growFrames) | function | ×1 | ×1 | Grows each frame on the sides where a child lies outside it, innermost first. Every other node is drawn as saved, and… | `src/frontend/features/editor/architecture/diagramGraph.ts:81-93` |
+| [`diffGraph`](#interface-diffGraph) | function | ×1 | ×1 | The operations that turn `before` into `after`. A delete names only what was removed, not the other uses of it in the… | `src/frontend/features/editor/architecture/diagramGraph.ts:107-165` |
+| [`graphFromView`](#interface-graphFromView) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/diagramGraph.ts:49-71` |
+| [`growFrames`](#interface-growFrames) | function | ×1 | ×1 | Grows each frame on the sides where a child lies outside it. Every other node comes back as the same object. | `src/frontend/features/editor/architecture/diagramGraph.ts:79-91` |
+| [`FRAME_PADDING`](#interface-FRAME_PADDING) | constant | ×0 | ×0 | Room a frame that grows keeps around its children, equal to `COMPOUND_PADDING` of src/c4/layout.ts, which a test… | `src/frontend/features/editor/architecture/diagramGraph.ts:74` |
+| [`FRAME_TITLE`](#interface-FRAME_TITLE) | constant | ×0 | ×0 | The same above them, for the frame's title: `COMPOUND_TITLE`. | `src/frontend/features/editor/architecture/diagramGraph.ts:76` |
 
 <a id="interface-DiagramEdge"></a>
 
@@ -72,7 +75,7 @@ export interface DiagramEdge
 
 <a id="interface-DiagramNode"></a>
 
-**`DiagramNode`** · `src/frontend/features/editor/architecture/diagramGraph.ts:5-19` · interface · ×5 files · ×20 uses
+**`DiagramNode`** · `src/frontend/features/editor/architecture/diagramGraph.ts:4-19` · interface · ×5 files · ×22 uses
 
 ```ts
 export interface DiagramNode
@@ -102,7 +105,7 @@ export const isDraft
 export const isBeingCreated
 ```
 
-A titled draft: the write that creates its element is under way, so `diffGraph` writes no further change to it.
+Whether the write that creates the node's element is under way; no further change to the node is written until it ends.
 
 <a id="interface-nextDraftId"></a>
 
@@ -114,34 +117,48 @@ export function nextDraftId(taken: Iterable<string>): string
 
 <a id="interface-diffGraph"></a>
 
-**`diffGraph`** · `src/frontend/features/editor/architecture/diagramGraph.ts:114-173` · function · ×1 files · ×1 uses
+**`diffGraph`** · `src/frontend/features/editor/architecture/diagramGraph.ts:107-165` · function · ×1 files · ×1 uses
 
 ```ts
 export function diffGraph(before: DiagramGraph, after: DiagramGraph, view: string, kinds: readonly string[]): GraphChange
 ```
 
-Turns one surface edit into operations. A delete names only the nodes and
-connections the surface removed, and the C4 service takes every other use of
-them along. A node drawn outside every element goes into the view's scope;
-the server knows which.
+The operations that turn `before` into `after`. A delete names only what was removed, not the other uses of it in the model.
 
 <a id="interface-graphFromView"></a>
 
-**`graphFromView`** · `src/frontend/features/editor/architecture/diagramGraph.ts:50-72` · function · ×1 files · ×1 uses
+**`graphFromView`** · `src/frontend/features/editor/architecture/diagramGraph.ts:49-71` · function · ×1 files · ×1 uses
 
 ```ts
 export function graphFromView(view: ArchitectureView): DiagramGraph
 ```
 
-The view as the surface draws it; LikeC4 already applied the saved positions.
-
 <a id="interface-growFrames"></a>
 
-**`growFrames`** · `src/frontend/features/editor/architecture/diagramGraph.ts:81-93` · function · ×1 files · ×1 uses
+**`growFrames`** · `src/frontend/features/editor/architecture/diagramGraph.ts:79-91` · function · ×1 files · ×1 uses
 
 ```ts
 export function growFrames(nodes: DiagramNode[]): DiagramNode[]
 ```
 
-Grows each frame on the sides where a child lies outside it, innermost first.
-Every other node is drawn as saved, and comes back as the same object.
+Grows each frame on the sides where a child lies outside it. Every other node comes back as the same object.
+
+<a id="interface-FRAME_PADDING"></a>
+
+**`FRAME_PADDING`** · `src/frontend/features/editor/architecture/diagramGraph.ts:74` · constant · ×0 files · ×0 uses
+
+```ts
+export const FRAME_PADDING
+```
+
+Room a frame that grows keeps around its children, equal to `COMPOUND_PADDING` of src/c4/layout.ts, which a test compares.
+
+<a id="interface-FRAME_TITLE"></a>
+
+**`FRAME_TITLE`** · `src/frontend/features/editor/architecture/diagramGraph.ts:76` · constant · ×0 files · ×0 uses
+
+```ts
+export const FRAME_TITLE
+```
+
+The same above them, for the frame's title: `COMPOUND_TITLE`.

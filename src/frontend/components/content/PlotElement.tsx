@@ -1,35 +1,29 @@
-// Draws a Plotly figure in the app's theme, for chats, canvases, documents, notebooks and the phone.
-// - Plotly and MathJax load on demand: MathJax only for a figure with a `$…$` text, before its first draw
-// - MathJax must be configured before its import, otherwise it typesets the text of the whole page
-// - Plotly redraws when `data`, `layout` or `config` changes identity, so all three stay stable per figure
-// - Works with `plotTheme.ts`, which adapts the figure's colors, computes the layout's theme and height,
-//   and builds the figure for reports
-// - Copy and Download export that figure for reports: the colors as the script wrote them, on white
+// Draws a Plotly figure in the app's theme, following a change of it. Scrolling and pinching zoom, and the plot can fill the screen.
+// Copy and Download give an image for reports: on white, in the colors the figure was written in.
 "use client"
 
 import dynamic from "next/dynamic"
 import { memo, useCallback, useEffect, useMemo, useRef, useState } from "react"
-import { Download, Maximize2, Minimize2 } from "lucide-react"
+import { useActionFeedback } from "@gigachad/chat-ui/useActionFeedback"
+import { CircleAlert, Download, Maximize2, Minimize2 } from "lucide-react"
 import { PLOT_EXTENSION } from "@/components/content/visualFiles"
 import { useEventListener } from "@/hooks/useEventListener"
 import { usePaletteKey } from "@/hooks/usePaletteKey"
 import { useThemeName } from "@/hooks/useThemeName"
 import { useTwoFingerGesture } from "@/hooks/useTwoFingerGesture"
-import { VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
+import { FAILED_BUTTON, VisualActions, VISUAL_BUTTON, type Visual } from "@/components/content/VisualActions"
+import { ErrorText } from "@/components/ui/ErrorText"
 import type { PlotFigure } from "@/lib/domain/types"
 import { saveBlob } from "@/lib/download"
 import { cn } from "@/lib/utils"
-import { chartHeightFor, readPlotTheme, reportFigure, subplotRowsFor, themedPlotLayout, withAppColors, withoutModelSizing } from "./plotTheme"
+import { chartHeightFor, readPlotTheme, reportFigure, subplotRowsFor, themedPlotLayout, withAppColors, withoutModelSizing, type PlotTheme } from "./plotTheme"
 
-/** What Plotly keeps on the element it draws in. */
 interface DrawnPlot {
   data?: unknown[]
   layout?: Record<string, unknown>
 }
 
-// Plotly touches `window` and is sizable (a few hundred KB minified even with the
-// "dist-min" bundle), so it must load lazily, client-only, and only for chats that
-// actually show a plot, never in the server bundle or an idle chat's payload.
+// Plotly touches `window` when it loads, so it must never be imported at the top of a module
 async function loadPlot() {
   const [{ default: createPlotlyComponent }, { default: Plotly }] = await Promise.all([
     import("react-plotly.js/factory"),
@@ -38,8 +32,8 @@ async function loadPlot() {
   return createPlotlyComponent(Plotly)
 }
 
-/** Load MathJax for Plotly's use only: by default it typesets the whole page, nodes of React and CodeMirror included. */
 async function loadMathJax() {
+  // Must be set before the import: by default MathJax typesets the whole page, nodes of React and CodeMirror included
   const mathJaxHost = window as Window & { MathJax?: { startup: { typeset?: boolean; promise?: Promise<void> } } }
   mathJaxHost.MathJax = { startup: { typeset: false } }
   await import("mathjax/es5/tex-svg.js")
@@ -68,9 +62,9 @@ export function hasFormula(figurePart: unknown): boolean {
 
 interface PlotElementProps {
   figure: PlotFigure
-  /** Take the height of the parent, which must have a definite one, instead of the width-based aspect ratio. */
+  /** Take the height of the parent, which must have a definite one, instead of one that follows the width. */
   fill?: boolean
-  /** The plot's name, proposed when it is saved; left out: its title. */
+  /** Proposed when the plot is saved; left out: its title. */
   name?: string
 }
 
@@ -81,14 +75,13 @@ function titleOf(figure: PlotFigure): string {
   return typeof text === "string" && text.replace(/<[^>]*>/g, "").trim() || "Plot"
 }
 
-// react-plotly calls `Plotly.react` whenever `data`, `layout` or `config` changes identity,
-// so these must stay module-level: an inline object redraws every plot on every host render.
+// Shared objects: react-plotly redraws whenever `data`, `layout` or `config` changes identity
 const PLOT_CONFIG = { responsive: false, displaylogo: false, displayModeBar: false, scrollZoom: true } as const
 const PINCH_WHEEL_DELTA = 200 // Plotly zooms by exp(-deltaY / 200) per wheel event
 const PINCH_ZOOM_GAIN = 4.5 // zoom = fingerRatio ** gain; 1 tracks the fingers exactly but feels slow
 const NO_TRACES: unknown[] = []
 
-/** Host size updater: the width, plus the height in fullscreen or fill mode. Zero widths (hidden/collapsed host) are ignored so Plot never mounts at 0px. */
+/** State update to the host's new size, its height 0 unless the plot fills it. A hidden host, 0 wide, keeps the last size. */
 const sizeUpdate = (host: HTMLElement, width: number, height: number, fill: boolean) => (current: { width: number; height: number }) => {
   const next = {
     width: Math.round(width),
@@ -98,18 +91,24 @@ const sizeUpdate = (host: HTMLElement, width: number, height: number, fill: bool
   return next.width > 0 && !isUnchanged ? next : current
 }
 
-/** Renders a figure a plot tool produced. Theme values remain defaults the model can
- *  override; dimensions and hover behavior are controlled by the chat host. Memoized: canvas
- *  pan/zoom re-renders its host every frame while the figure stays the same object. */
+/** The colors to draw with, read anew when the theme changes; null on the server. */
+function usePlotTheme(): PlotTheme | null {
+  const themeName = useThemeName()
+  const paletteKey = usePaletteKey()
+  const read = () => ({ themeName, paletteKey, theme: typeof window === "undefined" ? null : readPlotTheme(themeName === "light") })
+  const [shown, setShown] = useState(read)
+  const isOutdated = shown.themeName !== themeName || shown.paletteKey !== paletteKey
+  if (isOutdated) setShown(read())
+  return shown.theme
+}
+
+// Memoized: a canvas renders its plots anew on every frame of a pan or zoom
 export const PlotElement = memo(function PlotElement({ figure, fill = false, name }: PlotElementProps) {
   const hostRef = useRef<HTMLDivElement>(null)
   const graphRef = useRef<HTMLElement | null>(null)
-  // Height only counts in fullscreen or fill mode; inline it follows the width-based aspect ratio.
   const [hostSize, setHostSize] = useState({ width: 0, height: 0 })
   const [isFullscreen, setIsFullscreen] = useState(false)
-  // Theme colors are read once in the layout memo below, so a theme flip must re-run it.
-  const themeName = useThemeName()
-  const paletteKey = usePaletteKey()
+  const theme = usePlotTheme()
 
   useEffect(() => {
     const host = hostRef.current
@@ -125,7 +124,7 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
     return () => observer.disconnect()
   }, [fill])
 
-  // Measure in the same batch as the flag so the plot redraws once at its final size.
+  // Measured together with the flag, so the plot redraws once, at its final size
   useEventListener("document", "fullscreenchange", () => {
     const host = hostRef.current
     if (!host) return
@@ -139,16 +138,15 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
     change?.catch(() => {})
   }, [])
 
-  /** The plot as the user sees it as a PNG for a report: light on white also in dark mode. Rejects while nothing is drawn yet. */
   const reportImage = useCallback(async () => {
     const graph = graphRef.current as (HTMLElement & DrawnPlot) | null
-    if (!graph) throw new Error("The plot is not drawn yet")
+    if (!graph || !theme) throw new Error("The plot is not drawn yet")
     const { default: Plotly } = await import("plotly.js-dist-min")
     const size = { width: graph.clientWidth, height: graph.clientHeight }
-    const report = reportFigure(figure, graph, readPlotTheme(themeName === "light"), size)
+    const report = reportFigure(figure, graph, theme, size)
     const href = await Plotly.toImage(report as Parameters<typeof Plotly.toImage>[0], { format: "png", ...size, scale: 2 })
     return (await fetch(href)).blob()
-  }, [figure, themeName])
+  }, [figure, theme])
   const visual = useMemo<Visual>(() => ({
     name: name ?? titleOf(figure),
     extension: PLOT_EXTENSION,
@@ -157,28 +155,28 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
       await navigator.clipboard.write([new ClipboardItem({ "image/png": await reportImage() })])
     },
   }), [figure, name, reportImage])
+  const { outcome: downloadOutcome, run: runDownload } = useActionFeedback()
+  const hasDownloadFailed = downloadOutcome === "failed"
+  const DownloadIcon = hasDownloadFailed ? CircleAlert : Download
   const downloadPng = () => {
-    // Nothing to download before the plot is drawn
-    reportImage().then((png) => saveBlob(png, `${visual.name}.png`)).catch(() => {})
+    const isDrawn = graphRef.current !== null
+    if (isDrawn) runDownload(async () => saveBlob(await reportImage(), `${visual.name}.png`))
   }
 
-  // A scroll gesture zooms the plot, inline and fullscreen alike. Trackpad pinches arrive as trusted
-  // ctrl+wheel events, which Plotly zooms far too slowly and the browser would turn into page zoom,
-  // so both are swallowed: pinch is a touchscreen gesture only.
-  // Two-finger touches are hidden from Plotly, whose own drag would rotate or pan mid-pinch.
+  // A trackpad pinch arrives as a trusted ctrl+wheel event: Plotly would zoom far too slowly, the browser the whole page
   useEventListener(hostRef, "wheel", (event) => {
     if (!event.ctrlKey || !event.isTrusted) return
     event.preventDefault()
     event.stopPropagation()
   }, { capture: true, passive: false })
+  // Plotly's own drag would rotate or pan the plot during a pinch
   const hideMultiTouch = (event: TouchEvent) => {
     if (event.touches.length >= 2) event.stopPropagation()
   }
   useEventListener(hostRef, "touchstart", hideMultiTouch, { capture: true })
   useEventListener(hostRef, "touchmove", hideMultiTouch, { capture: true })
 
-  // Touch pinch has no Plotly equivalent, so replay it as a wheel, which cartesian, 3D and geo
-  // plots all zoom around the cursor on.
+  // Plotly knows no pinch, but every kind of plot zooms around the cursor on a wheel
   useTwoFingerGesture(hostRef, {
     begin: () => ({ previousRatio: 1 }),
     update: (gesture, { ratio, mx, my }) => {
@@ -207,13 +205,11 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
   // Without the dimensions: a resize must not go through every color again
   const { data, layout: ownLayout, frames } = useMemo(() => {
     const written = { data: figure.data ?? NO_TRACES, layout: withoutModelSizing(figure.layout), frames: figure.frames }
-    return typeof window === "undefined" ? written : withAppColors(written, readPlotTheme(themeName === "light"))
-  // eslint-disable-next-line react-hooks/exhaustive-deps -- a custom theme changes the colors readPlotTheme reads from the document
-  }, [figure.data, figure.layout, figure.frames, themeName, paletteKey])
+    return theme ? withAppColors(written, theme) : written
+  }, [figure.data, figure.layout, figure.frames, theme])
   const layout = useMemo(
-    () => typeof window === "undefined" ? ownLayout : themedPlotLayout(ownLayout ?? {}, readPlotTheme(themeName === "light"), dimensions),
-    // eslint-disable-next-line react-hooks/exhaustive-deps -- as above
-    [dimensions, ownLayout, themeName, paletteKey],
+    () => theme ? themedPlotLayout(ownLayout ?? {}, theme, dimensions) : ownLayout,
+    [dimensions, ownLayout, theme],
   )
 
   return (
@@ -234,16 +230,17 @@ export const PlotElement = memo(function PlotElement({ figure, fill = false, nam
           onInitialized={(_figure, graph) => { graphRef.current = graph }}
         />
       )}
-      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 [@media(hover:none)]:opacity-100">
+      <div className="absolute right-2 top-2 z-10 flex gap-1 opacity-0 transition-opacity focus-within:opacity-100 group-hover:opacity-100 has-[[aria-expanded=true]]:opacity-100 has-[[role=alert]]:opacity-100 [@media(hover:none)]:opacity-100">
         <VisualActions visual={visual} />
         <button
           type="button"
-          onClick={() => void downloadPng()}
+          onClick={downloadPng}
           aria-label="Download plot"
-          className={VISUAL_BUTTON}
+          className={cn(VISUAL_BUTTON, hasDownloadFailed && FAILED_BUTTON)}
         >
-          <Download className="h-3.5 w-3.5" aria-hidden="true" />
+          <DownloadIcon className="h-3.5 w-3.5" aria-hidden="true" />
         </button>
+        <ErrorText className="sr-only">{hasDownloadFailed && "Could not download the plot"}</ErrorText>
         {/* A frame without the fullscreen permission cannot enter it */}
         {dimensions && document.fullscreenEnabled !== false && (
           <button

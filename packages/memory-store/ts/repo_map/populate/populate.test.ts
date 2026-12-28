@@ -1,20 +1,4 @@
-/**
- * Tests of `repo-map populate` end to end, through the command line of ../cli.ts on a temp git repository.
- *
- * - The full run is all real processes: the command, and scouts that write through repo-map from a process of their
- *   own, so it alone shows that populate reads what others wrote. The other cases run the command in this process
- * - Fake `repomix` and fake `factory` commands go first on PATH; the real ones never run. Only in the full run are they
- *   processes, elsewhere this process plays them
- *   - The fake factory plays every kind of scout (./test-support.ts), except the paths in `omittedPaths`:
- *     - a check scout: every page holds, but for the overviews of `correctedDirectories`, which it corrects
- *     - a scout that lists or follows a workflow, examines folders: one workflow, "Load"
- *     - an explainer: every finding real, rated and explained
- *     - another call with `writes` is an overviews scout, any other a notes scout
- *   - A writing scout of the kind `stillRunningKind` writes its pages, but is never seen to end
- *   - It lists that it takes typed answers: a scout asked by a contract hands over a value, the explainer a JSON block
- *   - A scout asked for findings reports one, titled "Found by <kind of scout>"
- * - repo-map's store root (MEMORY_STORE_ROOT) and the system temp directory (TMPDIR) point into the test's world
- */
+/** Tests of `repo-map populate` end to end, through the command line of ../cli.ts on a temporary git repository. */
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { existsSync, mkdirSync, readFileSync, readdirSync, rmSync, statSync } from "node:fs";
 import { delimiter, join } from "node:path";
@@ -56,7 +40,7 @@ const MODULE_MAP_RELATIVE_PATH = join(".docs", "module-map.md");
 const RENDERED_PAGES_RELATIVE_PATH = join(".docs", "map");
 /** An import across folders, so that the decoupling pass has the folders lib and src to examine. */
 const COUPLED_FILES = { ...REPOSITORY_FILES, "src/a.ts": 'import { c } from "../lib/c.ts";\nexport const a = c;\n' };
-/** How the concern of each exploring scout opens. */
+/** How the task of each exploring scout opens. */
 const EXPLORING_SCOUTS = [
   { opening: "List the workflows", kind: "workflow-list" },
   { opening: "Follow the workflow", kind: "workflow" },
@@ -64,7 +48,6 @@ const EXPLORING_SCOUTS = [
   { opening: "Check these findings about this repository", kind: "explain" },
 ] as const;
 type ExploringScoutKind = (typeof EXPLORING_SCOUTS)[number]["kind"];
-/** The directories of the map of REPOSITORY_FILES, the root as "". */
 const REPOSITORY_DIRECTORIES = ["", "lib", "src"];
 const EXPLANATION = {
   problem: "Loading fails.", impact: "Every user.", recommended: 0, recommendation: "It is small.",
@@ -78,7 +61,7 @@ let systemTempDirectory: string;
 let omittedPaths: string[];
 let correctedDirectories: string[];
 let stillRunningKind: "notes" | "overviews" | null;
-/** Each call the fake factory played, in call order: the kind of scout, then the pages, folders or findings it was given. */
+/** Per call, in order: the kind of scout, then the pages, folders or findings it was given. */
 let factoryCalls: string[];
 /** Kind of scout -> the list of known findings its request named, null when it named none. */
 let knownFindingsByKind: Map<string, string | null>;
@@ -159,7 +142,7 @@ describe("repo-map populate", () => {
   test("a full run renders the map pages and names them; a rerun on the unchanged map rewrites none", async () => {
     const firstRun = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
     const pagePaths = renderedPagePaths();
-    const modificationTimesAfterFirstRun = renderedFileModificationTimes();
+    const modificationTimesAfterFirstRun = renderedModificationTimesByFile();
     const secondRun = await runCli([repositoryDir, "--target", TARGET_TOKENS]);
 
     expect(firstRun.exitCode).toBe(0);
@@ -167,7 +150,7 @@ describe("repo-map populate", () => {
     expect(pagePaths.length).toBeGreaterThan(0);
     for (const pagePath of pagePaths) expect(firstRun.stdout).toContain(pagePath);
     expect(secondRun.exitCode).toBe(0);
-    expect(renderedFileModificationTimes()).toEqual(modificationTimesAfterFirstRun);
+    expect(renderedModificationTimesByFile()).toEqual(modificationTimesAfterFirstRun);
   }, TEST_TIMEOUT_MS);
 
   test("a full run checks the notes before the overviews are written, then the overviews, and renders what the check corrected", async () => {
@@ -322,7 +305,7 @@ describe("repo-map populate", () => {
     expect(kindsInOrder).toEqual([
       "notes", "check-notes", "overviews", "check-overviews", "workflow-list", "workflow", "decoupling", "explain",
     ]);
-    expect(await findingStatuses()).toEqual({
+    expect(await findingStatusesByTitle()).toEqual({
       "Found by check-notes": "confirmed",
       "Found by check-overviews": "confirmed",
       "Found by workflow": "confirmed",
@@ -347,7 +330,7 @@ describe("repo-map populate", () => {
     }
 
     expect(factoryCalls).toEqual(["workflow-list", "workflow", "decoupling src", "explain finding-1 finding-2"]);
-    expect(await findingStatuses()).toEqual({ "Found by workflow": "confirmed", "Found by decoupling": "confirmed" });
+    expect(await findingStatusesByTitle()).toEqual({ "Found by workflow": "confirmed", "Found by decoupling": "confirmed" });
     expect(await unexplainedTitles()).toEqual([]);
   }, TEST_TIMEOUT_MS);
 
@@ -503,7 +486,7 @@ function runCli(args: string[]): Promise<CommandRun> {
   return runCommandInProcess(["populate", ...args], world, commandEnvironment());
 }
 
-/** The fakes first on PATH, every other `repomix` or `factory` taken off it; temp files and the store in the test's world. */
+/** The fakes first on PATH and the real `repomix` and `factory` off it. */
 function commandEnvironment(): Record<string, string> {
   return {
     PATH: [binDirectory, ...pathWithoutRealTools()].join(delimiter),
@@ -538,8 +521,7 @@ async function writePagesOfSource(): Promise<void> {
   factoryCalls = [];
 }
 
-/** Title -> status of every finding of the exploration. */
-async function findingStatuses(): Promise<Record<string, string>> {
+async function findingStatusesByTitle(): Promise<Record<string, string>> {
   const findings = await readFindings(await trialExploration(), { root: join(world, "store") });
   return Object.fromEntries(findings.map(({ title, status }) => [title, status]));
 }
@@ -553,12 +535,10 @@ async function explorationReport(): Promise<string> {
   return renderReport(await trialExploration(), { root: join(world, "store") });
 }
 
-/** The memory_store path of the exploration "trial". */
 async function trialExploration(): Promise<string> {
   return explorationPath(await resolveStore(repositoryDir), "trial");
 }
 
-/** The kind of scout of each factory call, e.g. "notes", "check-overviews" or "explain". */
 function factoryCallKinds(): string[] {
   return factoryCalls.map((call) => call.split(" ")[0]!);
 }
@@ -568,7 +548,6 @@ async function overviewVersions(): Promise<Map<string, string | undefined>> {
   return new Map(directories.map((directory) => [directory.path, directory.overview?.version]));
 }
 
-/** The directories of the map that have no structured overview, or a stale one. */
 async function directoriesWithoutCurrentStructuredOverview(): Promise<string[]> {
   const { directories } = await readRepository(repositoryDir);
   expect(directories.map((directory) => directory.path)).toEqual(REPOSITORY_DIRECTORIES);
@@ -577,7 +556,6 @@ async function directoriesWithoutCurrentStructuredOverview(): Promise<string[]> 
   return directories.filter((directory) => !isCurrentStructured(directory.overview)).map((directory) => directory.path);
 }
 
-/** The page files under .docs/map/, relative to .docs/ as the render reports them. */
 function renderedPagePaths(): string[] {
   const pagesDirectory = join(repositoryDir, RENDERED_PAGES_RELATIVE_PATH);
   const pageFiles = readdirSync(pagesDirectory, { recursive: true, withFileTypes: true }).filter((entry) => entry.isFile());
@@ -585,8 +563,7 @@ function renderedPagePaths(): string[] {
   return pageFiles.map((entry) => join(entry.parentPath, entry.name).slice(docsDirectory.length + 1)).sort();
 }
 
-/** Rendered file (relative to .docs/) -> its modification time in milliseconds. */
-function renderedFileModificationTimes(): Record<string, number> {
+function renderedModificationTimesByFile(): Record<string, number> {
   const renderedPaths = ["module-map.md", ...renderedPagePaths()];
   const modificationTimes = renderedPaths.map((path) => [path, statSync(join(repositoryDir, ".docs", path)).mtimeMs]);
   return Object.fromEntries(modificationTimes);
@@ -597,7 +574,7 @@ function untrackedOrChangedPaths(): string[] {
   return status.split("\n").filter(Boolean).map((line) => line.slice(3));
 }
 
-/** Replaces the played repomix by a bun script: a token count tree of 100 tokens per file, or a pack of the files. */
+/** Replaces the played repomix by a script that runs as a process of its own. */
 function writeRepomixProcess(): void {
   writeExecutable(
     join(binDirectory, "repomix"),
@@ -635,7 +612,6 @@ console.log(lines.join("\\n") + "\\n");
   );
 }
 
-/** Plays the scout a call asks for and logs it. */
 async function playScout({ params }: FactoryCall): Promise<FactoryReply> {
   const pageKind = params.params.writes === undefined ? "notes" : "overviews";
   const exploringKind = EXPLORING_SCOUTS.find(({ opening }) => params.task.startsWith(opening))?.kind;
@@ -689,7 +665,6 @@ function exploringAnswer(kind: ExploringScoutKind, params: ScoutParams): { repor
   }
 }
 
-/** The ids an explainer's request opens with. */
 function givenFindingIds(params: ScoutParams): string[] {
   return params.task.split("\n", 1)[0]!.match(/finding-\d+/g)!;
 }
@@ -703,7 +678,7 @@ function findingsBy(kind: string, params: ScoutParams): Record<string, unknown> 
   return { findings: [finding] };
 }
 
-/** Replaces the fake factory by one whose scouts write through repo-map from the called process itself; its checks hold. */
+// Only scouts in a process of their own show that populate reads what another process wrote
 function writeFactoryOfSeparateProcesses(): void {
   const testSupportPath = join(import.meta.dir, "test-support.ts");
   writeExecutable(

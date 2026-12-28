@@ -28,48 +28,47 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 
 ## Contents
 
-| Name                                                    | Description |
-| ------------------------------------------------------- | --- |
-| [`btw.ts`](service/btw.ts.md)                           | Asks a Pi session's model a side question with the session's whole context, without adding to its conversation. |
-| [`checkpoints.ts`](service/checkpoints.ts.md)           | Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn. |
-| [`commands.ts`](service/commands.ts.md)                 | Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name. |
-| [`connectorRelay.ts`](service/connectorRelay.ts.md)     | Lets agent sessions reach MCP servers that need a login without any session holding the login. |
-| [`contextEdits.ts`](service/contextEdits.ts.md)         | Declares that Pi sessions report folded and pruned context as transcript items. |
-| [`contextUsage.ts`](service/contextUsage.ts.md)         | Answers how full a session's context window is and what fills it, and announces changes. |
-| [`dialogs.ts`](service/dialogs.ts.md)                   | Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers. |
-| [`eventLog.ts`](service/eventLog.ts.md)                 | Stores the engine's events on disk and delivers them to clients, replaying from where they left off. |
-| [`fork.ts`](service/fork.ts.md)                         | Creates a new session that continues a copy of an existing one, whole or up to a checkpoint. |
-| [`images.ts`](service/images.ts.md)                     | Returns an image of a session's conversation by its id, and declares image support for messages. |
-| [`injectedContext.ts`](service/injectedContext.ts.md)   | Puts information from outside, such as a finished background process, into a running or idle session. |
-| [`lifecycle.ts`](service/lifecycle.ts.md)               | Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service. |
-| [`liveProgress.ts`](service/liveProgress.ts.md)         | Tells clients what a running Pi session is doing right now and shows the output of tools still running. |
-| [`liveSession.ts`](service/liveSession.ts.md)           | Runs one session's Pi process: feeds it turns and turns its event stream into transcript events. |
-| [`longPoll.ts`](service/longPoll.ts.md)                 | The wait behind the Pi service's long polls: a poll sleeps until woken, at most ten seconds. |
-| [`main.ts`](service/main.ts.md)                         | Starts the background service that runs Pi sessions, as a process of its own. |
-| [`marks.ts`](service/marks.ts.md)                       | Archives and pins sessions, or takes the mark off again. |
-| [`modelRequests.ts`](service/modelRequests.ts.md)       | Operation group of `modelRequests` (capability `modelRequests`): a page of the requests of the session's conversation… |
-| [`modelSwitch.ts`](service/modelSwitch.ts.md)           | Changes a session's model and thinking level, also while a turn runs. |
-| [`models.ts`](service/models.ts.md)                     | Knows which models Pi offers, with their context windows and thinking levels. |
-| [`moveSession.ts`](service/moveSession.ts.md)           | Moves an idle session to another working folder, writable or read-only. |
-| [`outsideWriters.ts`](service/outsideWriters.ts.md)     | Decides whether a Pi started outside the service, such as one in a terminal, has a session open. |
-| [`recordedChange.ts`](service/recordedChange.ts.md)     | Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file. |
-| [`rename.ts`](service/rename.ts.md)                     | Operation group of a session's name: `rename` (capability `rename`). |
-| [`resourceUsage.ts`](service/resourceUsage.ts.md)       | Operation group of `resourceUsage` (capability `resourceUsage`): what a session's running Pi process and the processes… |
-| [`runUsage.ts`](service/runUsage.ts.md)                 | Reports the tokens and cost of a running turn while it runs. |
-| [`search.ts`](service/search.ts.md)                     | Finds the sessions whose conversation contains a text, newest first. |
-| [`server.ts`](service/server.ts.md)                     | Serves the Pi service's clients over a local socket and gives session code its shared basics. |
-| [`sessionDeletion.ts`](service/sessionDeletion.ts.md)   | Deletes a session and what the service keeps for it, except its earlier events in the overall stream. |
-| [`sessionFiles.ts`](service/sessionFiles.ts.md)         | Caches parsed session files so that long conversations are not read from disk again each time. |
-| [`sessionMethods.ts`](service/sessionMethods.ts.md)     | Assembles the Pi service's session features and registers the methods clients can call. |
-| [`sessions.ts`](service/sessions.ts.md)                 | Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes. |
-| [`setAgent.ts`](service/setAgent.ts.md)                 | Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on. |
-| [`stepHooks.ts`](service/stepHooks.ts.md)               | Holds an agent's run after each tool step until a connected client decides whether it continues or stops. |
-| [`structuredOutput.ts`](service/structuredOutput.ts.md) | Declares that Pi sessions can answer a message in a requested output schema. |
-| [`toolHooks.ts`](service/toolHooks.ts.md)               | Holds an agent's tool calls until a client allows or denies them. |
-| [`toolLimit.ts`](service/toolLimit.ts.md)               | Takes the sessions and setups whose agent definition limits its tools. |
-| [`turnControl.ts`](service/turnControl.ts.md)           | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
-| [`visibility.ts`](service/visibility.ts.md)             | Sets a session's visibility, and creates, forks and lists sessions with one. |
-| [`writerLock.ts`](service/writerLock.ts.md)             | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
+| Name                                                  | Description |
+| ----------------------------------------------------- | --- |
+| [`btw.ts`](service/btw.ts.md)                         | Asks a Pi session's model a side question with the session's whole context, without adding to its conversation. |
+| [`checkpoints.ts`](service/checkpoints.ts.md)         | Lists a session's checkpoints and cuts its conversation back to one, or to before a chosen turn. |
+| [`commands.ts`](service/commands.ts.md)               | Lists the slash commands, prompt templates and skills a Pi session offers, and runs one by name. |
+| [`connectorRelay.ts`](service/connectorRelay.ts.md)   | Lets agent sessions reach MCP servers that need a login without any session holding the login. |
+| [`contextUsage.ts`](service/contextUsage.ts.md)       | Answers how full a session's context window is and what fills it, and announces changes. |
+| [`dialogs.ts`](service/dialogs.ts.md)                 | Carries the questions, status lines and notices of Pi's extensions to clients and takes back the answers. |
+| [`eventLog.ts`](service/eventLog.ts.md)               | Stores the engine's events on disk and delivers them to clients, replaying from where they left off. |
+| [`fork.ts`](service/fork.ts.md)                       | Creates a new session that continues a copy of an existing one, whole or up to a checkpoint. |
+| [`images.ts`](service/images.ts.md)                   | Returns an image of a session's conversation by its id, and declares image support for messages. |
+| [`injectedContext.ts`](service/injectedContext.ts.md) | Puts information from outside, such as a finished background process, into a running or idle session. |
+| [`lifecycle.ts`](service/lifecycle.ts.md)             | Closes Pi processes that sit idle and cleans up after a crash of a Pi process or of the service. |
+| [`liveProgress.ts`](service/liveProgress.ts.md)       | Tells clients what a running Pi session is doing right now and shows the output of tools still running. |
+| [`liveSession.ts`](service/liveSession.ts.md)         | Runs one session's Pi process: feeds it turns and turns its event stream into transcript events. |
+| [`longPoll.ts`](service/longPoll.ts.md)               | The wait behind the Pi service's long polls: a poll sleeps until woken, at most ten seconds. |
+| [`main.ts`](service/main.ts.md)                       | Starts the background service that runs Pi sessions, as a process of its own. |
+| [`marks.ts`](service/marks.ts.md)                     | Archives and pins sessions, or takes the mark off again. |
+| [`modelRequests.ts`](service/modelRequests.ts.md)     | Pages through the model requests of a session's current conversation, also of turns that ran before this service. |
+| [`modelSwitch.ts`](service/modelSwitch.ts.md)         | Changes a session's model and thinking level, also while a turn runs. |
+| [`models.ts`](service/models.ts.md)                   | Knows which models Pi offers, with their context windows and thinking levels. |
+| [`moveSession.ts`](service/moveSession.ts.md)         | Moves an idle session to another working folder, writable or read-only. |
+| [`outsideWriters.ts`](service/outsideWriters.ts.md)   | Decides whether a Pi started outside the service, such as one in a terminal, has a session open. |
+| [`recordedChange.ts`](service/recordedChange.ts.md)   | Makes a change that Pi records in the session file, such as a new model or name, through whoever may write the file. |
+| [`rename.ts`](service/rename.ts.md)                   | Renames a session as Pi's own `/name` does: line breaks become spaces, and a blank name rejects `invalid_input`. |
+| [`resourceUsage.ts`](service/resourceUsage.ts.md)     | What a session's running Pi process and the processes it started used; `null` while the session has none. |
+| [`runUsage.ts`](service/runUsage.ts.md)               | Reports the tokens and cost of a running turn while it runs. |
+| [`search.ts`](service/search.ts.md)                   | Finds the sessions whose conversation contains a text, newest first. |
+| [`sendOnce.ts`](service/sendOnce.ts.md)               | Sends a message to a Pi session at most once per caller's key, and answers which turn holds a key. |
+| [`server.ts`](service/server.ts.md)                   | Serves the Pi service's clients over a local socket and gives session code its shared basics. |
+| [`sessionDeletion.ts`](service/sessionDeletion.ts.md) | Deletes a session and what the service keeps for it, or only answers whether that deletion would be refused. |
+| [`sessionFiles.ts`](service/sessionFiles.ts.md)       | Caches parsed session files so that long conversations are not read from disk again each time. |
+| [`sessionMethods.ts`](service/sessionMethods.ts.md)   | Assembles the Pi service's session features and registers the methods clients can call. |
+| [`sessions.ts`](service/sessions.ts.md)               | Holds the state of all Pi sessions: creates and lists them, runs their turns and owns their Pi processes. |
+| [`setAgent.ts`](service/setAgent.ts.md)               | Replaces a session's agent setup, such as its prompt and tools, for the Pi processes started from then on. |
+| [`stepHooks.ts`](service/stepHooks.ts.md)             | Holds an agent's run after each tool step until a connected client decides whether it continues or stops. |
+| [`toolHooks.ts`](service/toolHooks.ts.md)             | Holds an agent's tool calls until a client allows or denies them. |
+| [`toolLimit.ts`](service/toolLimit.ts.md)             | Takes the sessions and setups whose agent definition limits its tools. |
+| [`turnControl.ts`](service/turnControl.ts.md)         | Handles messages sent to a session: start a turn, steer the running one, queue a follow-up or interrupt. |
+| [`visibility.ts`](service/visibility.ts.md)           | Sets a session's visibility, and creates, forks and lists sessions with one. |
+| [`writerLock.ts`](service/writerLock.ts.md)           | Makes those who write a session file under its lock take turns and refuses sessions open in another Pi. |
 
 ## Entry points
 
@@ -90,16 +89,16 @@ A turn's message goes from turn control to the sessions, which take the lock, ge
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:54-57` |
-| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:74` |
+| [`OperationGroup`](service/sessionMethods.ts.md#interface-OperationGroup) | type | ×1 | ×3 |  | `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` |
+| [`ServiceModule`](service/server.ts.md#interface-ServiceModule) | type | ×1 | ×2 |  | `packages/harness-bridge/src/pi/service/server.ts:59` |
 
-**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:54-57` · type · ×1 files · ×3 uses
+**`OperationGroup`** · `packages/harness-bridge/src/pi/service/sessionMethods.ts:44-47` · type · ×1 files · ×3 uses
 
 ```ts
 export type OperationGroup
 ```
 
-**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:74` · type · ×1 files · ×2 uses
+**`ServiceModule`** · `packages/harness-bridge/src/pi/service/server.ts:59` · type · ×1 files · ×2 uses
 
 ```ts
 export type ServiceModule

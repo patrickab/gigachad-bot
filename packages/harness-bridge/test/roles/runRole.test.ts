@@ -1,11 +1,9 @@
-// Tests `runRole` (contracts `role-files`, `tool-server`) against the in-memory fake engine, with `Role` values written
-// as literals (or loaded from a fixture for per-harness blocks) and tool servers faked as object literals of the
-// `ToolServer` type.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import {
+  awaitHandoff,
   EngineError,
   RoleRunError,
   runRole,
@@ -40,7 +38,6 @@ const plainRole: Role<string> = {
   serverTools: {},
 };
 
-// The cast only retypes the type-only handoff member the spread carries over from `plainRole`.
 const handoffRole = {
   ...plainRole,
   name: "reviewer",
@@ -265,6 +262,22 @@ describe("the handoff", () => {
     expect(engine.handoffCalls).toHaveLength(1);
   });
 
+  const failedRequests = [
+    { error: new EngineError("unavailable", "connection closed"), expected: expect.stringMatching(/bad output.*connection closed/) },
+    { error: new EngineError("unsupported", "no handoff here", "handoff"), expected: "bad output" },
+  ];
+  test.each(failedRequests)("asking for it that fails with $error.code leaves the turn failed, saying why unless the harness cannot", async ({ error, expected }) => {
+    const engine = engineWithAllCapabilities();
+    engine.scriptTurn({ result: invalidTurn });
+    engine.handoff = () => Promise.reject(error);
+    const run = await runRole(engine, handoffRole, { workspace, task: "t" });
+
+    await expect(run.handoff).rejects.toMatchObject({ code: "handoff_invalid", message: expected });
+    const turn = await engine.send(run.session.id, { message: [] });
+    engine.awaitTurn = async () => invalidTurn;
+    expect(await awaitHandoff(engine, run.session.id, turn, HANDOFF_SCHEMA)).toEqual({ ...invalidTurn, message: expected });
+  });
+
   test("an engine error while waiting rejects the handoff unchanged", async () => {
     const engine = engineWithAllCapabilities();
     const unavailable = new EngineError("unavailable", "connection closed");
@@ -300,7 +313,7 @@ type FakeGrant = {
   isRevoked: boolean;
 };
 
-/** A `ToolServer` that records every grant it issues; `sendCount` reads the engine's sends at bind time. */
+/** `sendCount` is read when a grant is bound. */
 function fakeToolServer(name: string, sendCount: () => number, issueError?: Error): ToolServer & { grants: FakeGrant[] } {
   const grants: FakeGrant[] = [];
   return {

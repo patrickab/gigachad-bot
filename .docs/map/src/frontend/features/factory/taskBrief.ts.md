@@ -37,11 +37,11 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 | `task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:9-16` |
+| [`taskBrief`](#interface-taskBrief) | function | ×3 | ×3 | `lastMessage` shows as the final message once the task is finished. | `src/frontend/features/factory/taskBrief.ts:7-14` |
 
 <a id="interface-taskBrief"></a>
 
-**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:9-16` · function · ×3 files · ×3 uses
+**`taskBrief`** · `src/frontend/features/factory/taskBrief.ts:7-14` · function · ×3 files · ×3 uses
 
 ```ts
 export function taskBrief(
@@ -51,4 +51,4 @@ export function taskBrief(
 ): string
 ```
 
-`task` as markdown; `lastMessage` is the core's, shown as the final message once the task is finished.
+`lastMessage` shows as the final message once the task is finished.

@@ -59,12 +59,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ArchitectureNodeCard`](#interface-ArchitectureNodeCard) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx:69-183` |
+| [`ArchitectureNodeCard`](#interface-ArchitectureNodeCard) | function | ×1 | ×1 |  | `src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx:91-202` |
 
 <a id="interface-ArchitectureNodeCard"></a>
 
-**`ArchitectureNodeCard`** · `src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx:69-183` · function · ×1 files · ×1 uses
+**`ArchitectureNodeCard`** · `src/frontend/features/editor/architecture/ArchitectureNodeCard.tsx:91-202` · function · ×1 files · ×1 uses
 
 ```tsx
-export function ArchitectureNodeCard({ data, selected }: NodeProps<GraphFlowNode>)
+export function ArchitectureNodeCard({ data, selected, width: measuredWidth }: NodeProps<GraphFlowNode>)
 ```

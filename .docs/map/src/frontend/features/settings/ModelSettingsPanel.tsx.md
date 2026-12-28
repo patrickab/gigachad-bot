@@ -53,14 +53,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 | Provider/model admin view of the model dropdown: providers, Pi picks and default models. | `src/frontend/features/settings/ModelSettingsPanel.tsx:24-39` |
+| [`ModelSettingsPanel`](#interface-ModelSettingsPanel) | function | ×0 | ×0 |  | `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` |
 
 <a id="interface-ModelSettingsPanel"></a>
 
-**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:24-39` · function · ×0 files · ×0 uses
+**`ModelSettingsPanel`** · `src/frontend/features/settings/ModelSettingsPanel.tsx:23-38` · function · ×0 files · ×0 uses
 
 ```tsx
 export function ModelSettingsPanel({ settings, models, choices }: { settings: ModelSettings; models: ModelsResponse; choices: string[] })
 ```
-
-Provider/model admin view of the model dropdown: providers, Pi picks and default models.

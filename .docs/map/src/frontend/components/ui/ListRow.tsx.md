@@ -1,6 +1,6 @@
 # `src/frontend/components/ui/ListRow.tsx`
 
-One entry of a list in a sidebar on a single line, with an optional second one, and the card that carries such a line…
+One entry of a sidebar list on a line: state dot, title, details, and icon buttons that take the details' place on…
 
 ## Directory
 
@@ -23,16 +23,16 @@ One entry of a list in a sidebar on a single line, with an optional second one, 
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ListRow`](#interface-ListRow) | function | ×3 | ×4 |  | `src/frontend/components/ui/ListRow.tsx:51-77` |
-| [`RowAction`](#interface-RowAction) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ListRow.tsx:15-21` |
-| [`StatusCard`](#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it; `name` is its accessible name. | `src/frontend/components/ui/ListRow.tsx:80-82` |
-| [`StatusCardHead`](#interface-StatusCardHead) | function | ×1 | ×2 | The line at the top of a `StatusCard`. A child of its own, since a tree draws it as its root row. | `src/frontend/components/ui/ListRow.tsx:85-87` |
-| [`entryTitleClass`](#interface-entryTitleClass) | constant | ×1 | ×1 | The title of an entry in a sidebar: bright for the one that is open. | `src/frontend/components/ui/ListRow.tsx:13` |
-| [`ListRowProps`](#interface-ListRowProps) | interface | ×0 | ×0 |  | `src/frontend/components/ui/ListRow.tsx:23-45` |
+| [`ListRow`](#interface-ListRow) | function | ×3 | ×4 |  | `src/frontend/components/ui/ListRow.tsx:46-72` |
+| [`RowAction`](#interface-RowAction) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ListRow.tsx:11-17` |
+| [`StatusCardHead`](#interface-StatusCardHead) | function | ×2 | ×2 | The line at the top of a `StatusCard`. | `src/frontend/components/ui/ListRow.tsx:80-82` |
+| [`ListRowProps`](#interface-ListRowProps) | interface | ×1 | ×1 |  | `src/frontend/components/ui/ListRow.tsx:19-40` |
+| [`StatusCard`](#interface-StatusCard) | function | ×1 | ×4 | The card around a `StatusCardHead` and what belongs below it. | `src/frontend/components/ui/ListRow.tsx:75-77` |
+| [`entryTitleClass`](#interface-entryTitleClass) | constant | ×1 | ×1 |  | `src/frontend/components/ui/ListRow.tsx:9` |
 
 <a id="interface-ListRow"></a>
 
-**`ListRow`** · `src/frontend/components/ui/ListRow.tsx:51-77` · function · ×3 files · ×4 uses
+**`ListRow`** · `src/frontend/components/ui/ListRow.tsx:46-72` · function · ×3 files · ×4 uses
 
 ```tsx
 export function ListRow({ title, mark, meta, end, note, actions = [], label, hint, isShown = false, isMuted = false, onOpen, className }: ListRowProps)
@@ -40,46 +40,44 @@ export function ListRow({ title, mark, meta, end, note, actions = [], label, hin
 
 <a id="interface-RowAction"></a>
 
-**`RowAction`** · `src/frontend/components/ui/ListRow.tsx:15-21` · interface · ×2 files · ×2 uses
+**`RowAction`** · `src/frontend/components/ui/ListRow.tsx:11-17` · interface · ×2 files · ×2 uses
 
 ```tsx
 export interface RowAction
 ```
 
-<a id="interface-StatusCard"></a>
-
-**`StatusCard`** · `src/frontend/components/ui/ListRow.tsx:80-82` · function · ×1 files · ×4 uses
-
-```tsx
-export function StatusCard({ name, children }: { name: string; children: ReactNode })
-```
-
-The card around a `StatusCardHead` and what belongs below it; `name` is its accessible name.
-
 <a id="interface-StatusCardHead"></a>
 
-**`StatusCardHead`** · `src/frontend/components/ui/ListRow.tsx:85-87` · function · ×1 files · ×2 uses
+**`StatusCardHead`** · `src/frontend/components/ui/ListRow.tsx:80-82` · function · ×2 files · ×2 uses
 
 ```tsx
 export function StatusCardHead(row: Omit<ListRowProps, "className">)
 ```
 
-The line at the top of a `StatusCard`. A child of its own, since a tree draws it as its root row.
-
-<a id="interface-entryTitleClass"></a>
-
-**`entryTitleClass`** · `src/frontend/components/ui/ListRow.tsx:13` · constant · ×1 files · ×1 uses
-
-```tsx
-export const entryTitleClass
-```
-
-The title of an entry in a sidebar: bright for the one that is open.
+The line at the top of a `StatusCard`.
 
 <a id="interface-ListRowProps"></a>
 
-**`ListRowProps`** · `src/frontend/components/ui/ListRow.tsx:23-45` · interface · ×0 files · ×0 uses
+**`ListRowProps`** · `src/frontend/components/ui/ListRow.tsx:19-40` · interface · ×1 files · ×1 uses
 
 ```tsx
 export interface ListRowProps
+```
+
+<a id="interface-StatusCard"></a>
+
+**`StatusCard`** · `src/frontend/components/ui/ListRow.tsx:75-77` · function · ×1 files · ×4 uses
+
+```tsx
+export function StatusCard({ name, children }: { name: string; children: ReactNode })
+```
+
+The card around a `StatusCardHead` and what belongs below it.
+
+<a id="interface-entryTitleClass"></a>
+
+**`entryTitleClass`** · `src/frontend/components/ui/ListRow.tsx:9` · constant · ×1 files · ×1 uses
+
+```tsx
+export const entryTitleClass
 ```

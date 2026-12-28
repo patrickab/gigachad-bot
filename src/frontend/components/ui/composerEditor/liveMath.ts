@@ -1,17 +1,11 @@
-// Composer live math: `$…$` and `$$…$$` render with KaTeX in place while no cursor or selection touches them,
-// and show their LaTeX source, coloured, while one does (Obsidian-style live preview). Rendering never changes the document.
-// - Which `$` open and close inline math is the message renderer's rule (`singleDollarEnd` in
-//   components/content/markdown/math.ts), so the draft shows the formulas the sent message will
-// - Inline code and code fences (from the markdown syntax tree) are never math: assumes the markdown language
-// - Decorations come from a state field, not a view plugin: replace decorations that span line breaks must come from a state field
-// - Standalone extension; markdownDraft.ts wires it in next to markdownEditing() and composerHighlighting()
+// Live math for a markdown editor: `$…$` and `$$…$$` outside of code show as rendered formulas, and as coloured LaTeX
+// source while the cursor or a selection touches them. The text itself never changes.
 import { syntaxTree } from "@codemirror/language"
 import { type EditorState, type Extension, RangeSetBuilder, StateField } from "@codemirror/state"
 import { Decoration, type DecorationSet, EditorView, WidgetType } from "@codemirror/view"
 import { formulaSource, katexIfLoaded, loadKatex } from "@/components/content/markdown/katex"
 import { singleDollarEnd } from "@/components/content/markdown/math"
 
-/** Markdown syntax nodes whose text is code, never math. */
 const CODE_NODE_NAMES = new Set(["InlineCode", "FencedCode", "CodeBlock"])
 const DISPLAY_DELIMITER = "$$"
 
@@ -56,7 +50,6 @@ function mathRangesOfText(text: string, start: number): MathRange[] {
   return ranges
 }
 
-/** Document ranges of inline code and code fences, in document order. */
 function codeRanges(state: EditorState): { from: number; to: number }[] {
   const ranges: { from: number; to: number }[] = []
   syntaxTree(state).iterate({
@@ -69,7 +62,7 @@ function codeRanges(state: EditorState): { from: number; to: number }[] {
   return ranges
 }
 
-/** Every math range of the document, outside code. */
+/** The formulas outside of code, in document order. */
 export function mathRanges(state: EditorState): MathRange[] {
   const ranges: MathRange[] = []
   let textStart = 0
@@ -103,7 +96,7 @@ class MathWidget extends WidgetType {
     return element
   }
 
-  /** Let the editor handle clicks, so a click puts the cursor at the math and reveals its source. */
+  /** False hands clicks to the editor, so one on a formula reveals its source. */
   ignoreEvent(): boolean {
     return false
   }
@@ -113,14 +106,13 @@ function isTouchedBySelection(state: EditorState, range: MathRange): boolean {
   return state.selection.ranges.some((selection) => selection.from <= range.to && selection.to >= range.from)
 }
 
-/** The parts of LaTeX that get a colour, one group for each of `TEX_MARKS`. */
+/** One group for each of `TEX_MARKS`, in their order. */
 const TEX_TOKEN = /((?<!\\)%.*)|(\\(?:[a-zA-Z]+\*?|[^a-zA-Z]))|(\d+(?:\.\d+)?)|([{}[\]()^_&=+\-*/<>|,])/g
 const texMark = (name: string) => Decoration.mark({ class: `cm-tex cm-tex-${name}` })
 const TEX_MARKS = [texMark("comment"), texMark("command"), texMark("number"), texMark("sign")]
 const TEX_TEXT = texMark("text")
 const TEX_DELIMITER = texMark("delimiter")
 
-/** Colour the source of the formula at `range`. */
 function addTexMarks(builder: RangeSetBuilder<Decoration>, { from, to, tex, isDisplay }: MathRange) {
   const texFrom = from + (isDisplay ? DISPLAY_DELIMITER.length : 1)
   const texTo = texFrom + tex.length
@@ -148,6 +140,7 @@ function renderedMath(state: EditorState): DecorationSet {
   return builder.finish()
 }
 
+// A state field, not a view plugin: CodeMirror takes replacements across line breaks only from a field
 const renderedMathField = StateField.define<DecorationSet>({
   create: renderedMath,
   update(decorations, transaction) {
@@ -175,7 +168,7 @@ const liveMathTheme = EditorView.baseTheme({
   ".cm-liveMath-display .katex-display": { margin: "0.25em 0", overflowX: "auto", overflowY: "hidden" },
 })
 
-/** Render `$…$` and `$$…$$` math with KaTeX while no cursor or selection touches it, else show its coloured LaTeX. */
+/** Needs a markdown language in the editor. */
 export function liveMath(): Extension {
   return [renderedMathField, liveMathTheme]
 }

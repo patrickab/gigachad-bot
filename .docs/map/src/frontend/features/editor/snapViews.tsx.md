@@ -1,6 +1,6 @@
 # `src/frontend/features/editor/snapViews.tsx`
 
-The editor's views that float and snap (`components/ui/snap-view`): drawings, C4 diagrams, documents and files on disk.
+The editor's views that float and snap: drawings, C4 diagrams, documents and files on disk. The start page's bundle…
 
 ## Directory
 

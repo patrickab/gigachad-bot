@@ -1,8 +1,5 @@
-// The views open beside the tabs: floating over the app, docked as a tab of one tab's side panel, or docked in the left sidebar (one at a time).
-// - Holds only which view is shown where; what it shows belongs to its kind (`defineSnapView`)
-// - A view keeps its `id` while its path changes (a renamed file, a diagram moving to another system), so its content stays mounted
-// - The array is the stacking order, the last one lies on top
-// - Kept in `sessionStorage` like the open tabs: a reload brings them back, another browser tab has its own
+// Which views are open beside the tabs and where: floating over the app, docked in a tab's side panel, or docked in the left sidebar (one at a time).
+// A reload brings them back; another browser tab has its own.
 import { onFileMove, onFileRemoval } from "@/lib/client"
 import { isInside, sessionKey } from "@/lib/paths"
 import { createStore } from "@/lib/store"
@@ -13,29 +10,29 @@ export interface SnapRect { x: number; y: number; width: number; height: number 
 export interface SnapParams {
   path: string
   projectSlug: string | null
-  /** Name for a view whose path does not tell it, e.g. a plugin's title. */
+  /** For a view whose path does not name it, e.g. a plugin's title. */
   title?: string
 }
 
 export interface OpenView extends SnapParams {
+  /** Stays the same while what the view shows changes. */
   id: string
-  /** The `kind` of its `defineSnapView`. */
   kind: string
-  /** The floating window's place in client px; kept while docked, so floating again returns there. */
+  /** The floating window's place in client px, also its last one while docked. */
   rect: SnapRect
-  /** Id of the tab whose side panel shows it or `SIDEBAR_DOCK`, null while it floats. */
+  /** Id of the tab whose side panel shows it, `SIDEBAR_DOCK` or `PUT_AWAY`; null while it floats. */
   dockedIn: string | null
-  /** Id of the tab that renders its content and shows it again once no frame does; the view lives as long as that tab. */
+  /** Id of the tab that renders its content itself; the view lives as long as that tab. */
   owner?: string
-  /** Counts how often it was docked: each time its tab comes to the front. */
+  /** How often it was docked: each time it comes to the front of its side panel. */
   shown?: number
-  /** Opened from an overview and not taken elsewhere since: the next thing opened there replaces it (`showBeside`). */
+  /** Opened from an overview and not taken elsewhere since: the next thing opened there replaces it. */
   isPreview?: boolean
 }
 
 /** `dockedIn` of the view in the left sidebar. */
 export const SIDEBAR_DOCK = "sidebar"
-/** `dockedIn` of a tab's own view that shows nowhere: closing it would lose what the tab holds in it, e.g. unsaved text. */
+/** `dockedIn` of a closed view that its tab renders: it shows nowhere but keeps e.g. unsaved text. */
 export const PUT_AWAY = "away"
 
 const STORAGE_KEY = sessionKey("gigachad:snap-views")
@@ -47,6 +44,7 @@ const TOP_BAR_PX = 64
 const CASCADE_PX = 28
 const CASCADE_STEPS = 6
 
+/** In stacking order, the last one on top. */
 export const openViews = createStore<readonly OpenView[]>([])
 
 function update(next: readonly OpenView[]) {
@@ -54,11 +52,10 @@ function update(next: readonly OpenView[]) {
   try {
     sessionStorage.setItem(STORAGE_KEY, JSON.stringify(next))
   } catch {
-    // Unavailable or full: the windows then last until the reload
+    // Unavailable or full: the views then last until the reload
   }
 }
 
-/** A new window's place: upper right, away from the sidebar and the text being read. */
 function nextRect(openCount: number): SnapRect {
   const width = Math.max(MIN_VIEW_SIZE.width, Math.min(DEFAULT_SIZE.width, window.innerWidth - 2 * EDGE_GAP_PX))
   const height = Math.max(MIN_VIEW_SIZE.height, Math.min(DEFAULT_SIZE.height, window.innerHeight - TOP_BAR_PX - 2 * EDGE_GAP_PX))
@@ -89,12 +86,12 @@ export function openView(kind: string, params: SnapParams, rect?: SnapRect): str
   return id
 }
 
-/** Id of the view of `kind` tab `owner` renders itself, open or not. */
+/** Id of the view of `kind` that tab `owner` renders itself, open or not. */
 export function ownedViewId(kind: string, owner: string): string {
   return `${kind}:${owner}`
 }
 
-/** Take the view tab `owner` renders itself out of it into a window on top. Returns its id. */
+/** Show the view that tab `owner` renders itself as a window on top. Returns its id. */
 export function floatOwnView(kind: string, owner: string, params: SnapParams, rect?: SnapRect): string {
   const id = ownedViewId(kind, owner)
   if (!openViews.get().some((view) => view.id === id)) {
@@ -127,9 +124,7 @@ export function dockView(id: string, dock: string) {
 
 /**
  * Show a view of `kind` in front in the side panel of tab `tabId`, or as a window for null. Returns its id.
- *
- * - One already open comes to the front, a window stays one
- * - Else it takes the place of the last preview of its kind there, so browsing leaves no pile of tabs
+ * An open window stays one; a newly opened view replaces the last preview of its kind there.
  */
 export function showBeside(kind: string, params: SnapParams, tabId: string | null): string {
   const open = findView(kind, params)
@@ -152,7 +147,6 @@ export function placeView(id: string, rect?: SnapRect) {
   raise(id, (view) => rect ? { ...view, rect } : view)
 }
 
-/** What acts on a view that fills a tab: it is no open view, the tab holds it. */
 interface TabViewActions { navigate: (params: Partial<SnapParams>) => void; close: () => void }
 const tabViews = new Map<string, TabViewActions>()
 
@@ -179,7 +173,7 @@ function closing(views: readonly OpenView[], isClosed: (view: OpenView) => boole
   return views.filter((view) => view.owner || !isClosed(view)).map((view) => isClosed(view) ? { ...view, dockedIn: PUT_AWAY } : view)
 }
 
-/** Close the view's window or panel; what it shows stays. */
+/** Close the view wherever it shows; one that its tab renders is only put away. */
 export function closeView(id: string) {
   const inTab = tabViews.get(id)
   if (inTab) return inTab.close()
@@ -191,19 +185,19 @@ export function returnView(id: string) {
   update(openViews.get().filter((view) => view.id !== id))
 }
 
-/** Give the view tab `owner` renders itself back to it when its window was closed; one still in a window or panel stays there. */
+/** Give tab `owner` its own view back when that was closed; one still in a window or panel stays there. */
 export function returnClosedView(owner: string) {
   const view = openViews.get().find((open) => open.owner === owner && open.dockedIn === PUT_AWAY)
   if (view) returnView(view.id)
 }
 
-/** Show the views docked in tab `tabId` as windows, for one that goes without the user closing it; its own view goes with it. */
+/** For a tab that goes without the user closing it: the views docked in it become windows, its own one goes with it. */
 export function floatViewsOfTab(tabId: string) {
   const views = openViews.get()
   if (views.some((view) => view.dockedIn === tabId || view.owner === tabId)) update(views.filter((view) => view.owner !== tabId).map((view) => view.dockedIn === tabId ? { ...view, dockedIn: null } : view))
 }
 
-/** Close the views docked in tab `tabId` and its own one, for a tab the user closes. */
+/** For a tab the user closes: closes the views docked in it and its own one. */
 export function closeViewsOfTab(tabId: string) {
   const views = openViews.get()
   if (views.some((view) => view.dockedIn === tabId || view.owner === tabId)) update(closing(views.filter((view) => view.owner !== tabId), (view) => view.dockedIn === tabId))
@@ -218,7 +212,7 @@ export function relocateViewProject(oldSlug: string, newSlug: string) {
   }))
 }
 
-/** The views in `raw`, none when it is absent or malformed. */
+/** The well-formed views in `raw`. */
 function parseOpenViews(raw: string | null): OpenView[] {
   try {
     const saved: unknown = JSON.parse(raw ?? "[]")

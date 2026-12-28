@@ -1,6 +1,6 @@
 # `src/frontend/components/content/passages/shownText.ts`
 
-The text a container shows, with the way between its offsets and DOM ranges: what a passage's anchor is kept against.
+The text a container shows, without the interface inside it, and the way between its offsets and DOM ranges.
 
 ## Directory
 

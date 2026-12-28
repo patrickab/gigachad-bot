@@ -41,13 +41,13 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`explorer`](#interface-explorer) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:18-20` |
-| [`read_explorer`](#interface-read_explorer) | function | ×0 | ×0 | The explorer's page, one of its assets or one of its documents. | `src/backend/routes/repo_map.py:26-40` |
-| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:22` |
+| [`explorer`](#interface-explorer) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:13-15` |
+| [`read_explorer`](#interface-read_explorer) | function | ×0 | ×0 | The explorer's answer, a refusal with its status and message as plain text. 503 when it cannot be reached. | `src/backend/routes/repo_map.py:22-37` |
+| [`router`](#interface-router) | constant | ×0 | ×0 |  | `src/backend/routes/repo_map.py:18` |
 
 <a id="interface-explorer"></a>
 
-**`explorer`** · `src/backend/routes/repo_map.py:18-20` · constant · ×0 files · ×0 uses
+**`explorer`** · `src/backend/routes/repo_map.py:13-15` · constant · ×0 files · ×0 uses
 
 ```python
 explorer
@@ -55,17 +55,17 @@ explorer
 
 <a id="interface-read_explorer"></a>
 
-**`read_explorer`** · `src/backend/routes/repo_map.py:26-40` · function · ×0 files · ×0 uses
+**`read_explorer`** · `src/backend/routes/repo_map.py:22-37` · function · ×0 files · ×0 uses
 
 ```python
 async def read_explorer(path: str, request: Request) -> Response
 ```
 
-The explorer's page, one of its assets or one of its documents.
+The explorer's answer, a refusal with its status and message as plain text. 503 when it cannot be reached.
 
 <a id="interface-router"></a>
 
-**`router`** · `src/backend/routes/repo_map.py:22` · constant · ×0 files · ×0 uses
+**`router`** · `src/backend/routes/repo_map.py:18` · constant · ×0 files · ×0 uses
 
 ```python
 router

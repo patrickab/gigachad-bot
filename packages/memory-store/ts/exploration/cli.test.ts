@@ -1,4 +1,3 @@
-/** `memory-store exploration ...` as its own processes: concurrent finders, the way to a report, and exit codes. */
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { mkdtemp, readdir, rm } from "node:fs/promises";
 import { tmpdir } from "node:os";
@@ -27,13 +26,11 @@ afterEach(async () => {
   await rm(root, { recursive: true, force: true });
 });
 
-/** Confirms the findings as an explainer's report does. */
 async function confirm(...ids: string[]): Promise<void> {
   const findings = ids.map((id) => ({ id, ...RATED, explanation: EXPLANATION }));
   await applyExplainerReport({ exploration: EXPLORATION, kind: "explain", ids, commit: "abc1234" }, { findings }, "setup", { root });
 }
 
-/** Runs `memory-store exploration <argv>`, with `data` as JSON on stdin. */
 async function exploration(argv: string[], data?: unknown, env: Record<string, string> = {}): Promise<{ exitCode: number; stdout: string; stderr: string }> {
   const child = Bun.spawn([process.execPath, MAIN_PATH, "--root", root, "exploration", ...argv], {
     stdin: new TextEncoder().encode(data === undefined ? "" : JSON.stringify(data)), stdout: "pipe", stderr: "pipe",
@@ -66,7 +63,6 @@ test("a finding names the session it was added from, and a session's list of exp
   expect(await listExplorations("shop", { root, sessions: ["session-1", "other"] })).toEqual([EXPLORATION]);
   expect(await listExplorations("shop", { root, sessions: ["other"] })).toEqual([]);
 
-  // An unreadable exploration hides only itself
   await Bun.write(`${root}/shop/explorations/broken/exploration.jsonl`, "no json\n");
   expect(await listExplorations("shop", { root })).toHaveLength(2);
   expect(await listExplorations("shop", { root, sessions: ["session-1"] })).toEqual([EXPLORATION]);

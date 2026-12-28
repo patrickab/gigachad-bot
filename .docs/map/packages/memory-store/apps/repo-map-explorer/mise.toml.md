@@ -15,7 +15,6 @@ Invariants:
 
 Facts:
 - The old AppImage folder is removed first, because the install step picks the image by a wildcard
-- The header comment says to run it in `app/`; the file's folder is `apps/repo-map-explorer/`
 
 ## Directory
 

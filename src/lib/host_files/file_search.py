@@ -1,9 +1,6 @@
-"""Fuzzy search over the names and paths of every file-root file, for clients too slow to load and rank the whole list.
+"""Fuzzy search over the names and paths of every file in the mounted folders. New files can be missing for a few minutes.
 
-Consumes `FileRoots.list_files`, provides `search_files` and `prepare_search`. The ranking is the one of the file pickers
-(`src/frontend/lib/fuzzy.ts`): change both together.
-
-Walking large mounts takes seconds, so a listing is kept per set of roots and renewed in the background while it is used.
+The ranking is the one of the file pickers.
 """
 
 from __future__ import annotations
@@ -18,9 +15,9 @@ from typing import TYPE_CHECKING
 if TYPE_CHECKING:
     from lib.host_files.file_roots import FileRoots
 
-# A listing older than this is renewed in the background, the search under way still reads it.
+# An older listing is renewed in the background while the search still reads it
 _RENEWED_AFTER_S = 30
-# A search waits for a new listing rather than read one older than this, which would miss too many new files.
+# For an older listing the search waits until it is renewed
 _USABLE_FOR_S = 300
 _MAX_LISTINGS = 4
 
@@ -43,7 +40,7 @@ _walking = threading.Lock()
 
 
 def _walk(roots: FileRoots) -> _Listing:
-    """A listing of *roots* under `_RENEWED_AFTER_S` old. Callers that arrive during a walk share its result."""
+    """A listing of *roots* under `_RENEWED_AFTER_S` old, shared by all callers that wait for it."""
     key = tuple(roots.roots())
     with _walking:
         known = _listings.get(key)
@@ -68,7 +65,7 @@ def _listing_of(roots: FileRoots) -> _Listing:
 
 
 def prepare_search(roots: FileRoots) -> None:
-    """Have a listing ready for the searches about to come."""
+    """List the files now, so that the first search need not wait for it."""
     _listing_of(roots)
 
 

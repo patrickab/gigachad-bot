@@ -1,37 +1,6 @@
 /**
- * Turn-start refresh (contract thread-config): before an engine call that can start a role thread's agent process,
- * the thread's place is resolved again; when its config version changed since the last applied one, the new
- * definition, model and thinking are applied. Without it a thread kept the setup of the day it was created. What the
- * version covers, among it copied agent dir files and the skills in listed folders: `roleDefinition.ts`.
- *
- * - Consumes: the backend's thread records (role, deviations and agent, `ThreadRecords`) over its internal routes; the tool server's
- *   `latestGrant`, to adopt a thread without record and to keep its gigachad grant; the place resolver (`roleDefinition.ts`); agent-factory's grants and
- *   their recorded MCP entries (`factoryGrants.ts`); `Engine.setAgent`, the only way a definition reaches the engine
- * - Provides: `createThreadSetup`, whose `refresh` the engine bridge (`index.ts`) awaits before such a call;
- *   `configVersionStore`, the config version each thread last applied, which the bridge also sets at thread start;
- *   `backendThreadRecords`, the records over the backend's request function (`../tools/backend.ts`);
- *   `runnableThinking`, the one rule for the thinking level under the preview model pin, here and in the bridge
- *
- * Invariants:
- * - genai-host never reads a definition back from the engine: the thread's grants are the last gigachad grant bound to
- *   it (`latestGrant`) and the last factory grant recorded with its entry (`factoryGrants.ts`)
- * - A thread without record is adopted only when it has a bound gigachad grant: role from the last bound one,
- *   deviations `{harness, model, thinking}` of the session now; a 409 means the backend created one meanwhile, which
- *   is read again. Without record and grant: left untouched
- * - A running thread is skipped: a running turn is never changed
- * - An unchanged version does nothing else: no `setAgent`, no `setModel`
- * - A changed version applies only when the resolved harness is the thread's (a thread's harness never changes); then
- *   the bound gigachad and factory grants are kept unless their tools differ from the place's (or are unknown), in
- *   which case a fresh grant is bound before `setAgent` and revoked when it fails; old tokens stay valid, so a running
- *   agent process keeps its tools. Factory grants are looked up and bound with the thread's Pi session id (its
- *   summary's `harnessSessionId`, contract factory-pi-engine), so a moved thread's grant recorded without it is renewed. `setModel` only when model or thinking differ (the preview pin replaces the
- *   resolved model, `runnableThinking` the level it lacks). The version is stored after both
- * - `refresh` never rejects: a failure stores no version, is logged in full and gives the thread one notice until a
- *   refresh succeeds; the caller goes on with the thread's previous definition. Refreshes of one thread run one after
- *   another
- * - A thread's agent is read again like its files; one that is gone or broken is such a failure
- * - `setAgent` applies from the thread's next agent process start, so a running process is not disturbed
- * - Versions persist in their state file (a `jsonFileRecord` of `../json.ts`); without one they live in memory
+ * Brings a role thread up to date before a turn: when its role, places or agent changed, the new setup, model and
+ * thinking level are applied. A running thread is left alone; a failed refresh keeps the setup and posts a notice.
  */
 import type { AgentRegistry, Engine, McpServer, ModelId, ResolvedPlace, SessionId, SessionSummary, ThinkingLevel } from "harness-bridge";
 import type { BoundGrant, RunningToolServer } from "harness-bridge/tools";
@@ -49,13 +18,10 @@ const HTTP_CONFLICT = 409;
 /** Every thread start and turn waits for this lookup. */
 const PLUGIN_LOOKUP_TIMEOUT_MS = 3000;
 
-/** The backend's thread records (contract thread-config, internal routes). */
 export type ThreadRecords = {
-  /** The thread's record; undefined when it has none. */
   threadConfig(threadId: string): Promise<ThreadConfig | undefined>;
-  /** Create the thread's record; false when one exists already. */
+  /** False when the thread has a record already. */
   createThreadConfig(threadId: string, config: ThreadConfig): Promise<boolean>;
-  /** Whether the project `workspace` belongs to has a gigachad plugin. */
   hasPlugins(workspace: string): Promise<boolean>;
 };
 
@@ -87,7 +53,6 @@ export function backendThreadRecords(requestBackend: BackendRequest): ThreadReco
   };
 }
 
-/** The config version each thread last applied. */
 export type ConfigVersions = {
   get(session: SessionId): Promise<string | undefined>;
   set(session: SessionId, version: string): Promise<void>;
@@ -101,19 +66,16 @@ export type ThreadSetupOptions = {
   places: PlaceOptions;
   agents: AgentRegistry;
   factoryGrants: FactoryGrants;
-  /** The preview model pin, which decides the model a model change names in place of the resolved one. */
   previewPin?: PreviewPin;
 };
 
 export type ThreadSetup = {
-  /** Apply `session`'s place when its config version changed; never rejects. */
+  /** Never rejects. */
   refresh(engine: Engine, session: SessionId): Promise<void>;
 };
 
-/** What a refresh learned of the thread so far; `summary` is read at most once. */
 type ThreadState = {
   session: SessionId;
-  /** The gigachad grant last bound to the thread. */
   gigachadGrant: BoundGrant | undefined;
   summary(): Promise<SessionSummary>;
 };
@@ -153,14 +115,16 @@ async function refreshThread(engine: Engine, session: SessionId, options: Thread
     gigachadGrant: options.toolServer.latestGrant(session),
     summary: once(() => engine.getSession(session)),
   };
-  const config = await threadConfig(thread, options);
+  const config = await readOrAdoptConfig(thread, options);
   if (config === undefined) return;
   const summary = await thread.summary();
   if (summary.status === "running") return;
 
   const ref = recordedAgent(config.agent);
   const agent = ref && { ref, registry: options.agents };
-  const place = await resolveThreadPlace(summary.workspace, config.role, parseDeviations(config.deviations), options.places, agent);
+  // A failed plugin lookup has to fail the refresh: taken as "no plugin", it would take the tools away
+  const places = { ...options.places, hasPlugins: (workspace: string) => options.records.hasPlugins(workspace) };
+  const place = await resolveThreadPlace(summary.workspace, config.role, parseDeviations(config.deviations), places, agent);
   if (place.version === (await options.versions.get(session))) return;
   if (place.harness === summary.harness) {
     await applyDefinition(engine, thread, config.role, place, options);
@@ -171,8 +135,7 @@ async function refreshThread(engine: Engine, session: SessionId, options: Thread
   await options.versions.set(session, place.version);
 }
 
-/** The thread's record, adopting a thread without one that has a bound gigachad grant; undefined: leave it. */
-async function threadConfig(thread: ThreadState, options: ThreadSetupOptions): Promise<ThreadConfig | undefined> {
+async function readOrAdoptConfig(thread: ThreadState, options: ThreadSetupOptions): Promise<ThreadConfig | undefined> {
   const recorded = await options.records.threadConfig(thread.session);
   if (recorded !== undefined || thread.gigachadGrant === undefined) return recorded;
 
@@ -234,7 +197,6 @@ async function applyDefinition(
   }
 }
 
-/** Switch the thread to `place`'s model and thinking where they differ from its own. */
 async function applyModel(engine: Engine, summary: SessionSummary, place: ResolvedPlace, pin: PreviewPin | undefined): Promise<void> {
   const model = pin ? ((await pin.runs(place.model)) as ModelId) : place.model;
   const thinking = pin ? await runnableThinking(engine, model, place.thinking) : place.thinking;
@@ -245,10 +207,8 @@ async function applyModel(engine: Engine, summary: SessionSummary, place: Resolv
 }
 
 /**
- * The thinking level to ask of the engine in place of `thinking` for a thread on `modelId` under the preview model pin.
- *
- * - A level the model lacks becomes its nearest one, the lower of two equally near; undefined when it has none
- * - For a model or level the engine does not know, `thinking` stays: the engine judges it
+ * The thinking level to ask for in place of `thinking` under the preview model pin: the nearest one `modelId` has,
+ * the lower of two equally near, undefined when it has none. Unchanged for a model or level the engine does not know.
  */
 export async function runnableThinking(
   engine: Engine,
@@ -266,7 +226,7 @@ export async function runnableThinking(
   return supportedLevels.sort((left, right) => distance(left) - distance(right))[0];
 }
 
-/** Versions kept in `statePath`, read on first use and written whole after each change; in memory without one. */
+/** The config version each thread last applied, forgotten on restart without `statePath`. */
 export function configVersionStore(statePath?: string): ConfigVersions {
   const versions = jsonFileRecord<Map<string, string>>(statePath, {
     empty: () => new Map(),
@@ -285,13 +245,12 @@ export function configVersionStore(statePath?: string): ConfigVersions {
   };
 }
 
-/** `read` called on first use only, its answer kept. */
 function once<T>(read: () => Promise<T>): () => Promise<T> {
   let answer: Promise<T> | undefined;
   return () => (answer ??= read());
 }
 
-/** Whether a grant on `granted` serves exactly the tools a place lists; a place listing none needs no grant. */
+/** True also when the place lists none: it then needs no grant. */
 function isSameToolSet(granted: readonly string[], listed: readonly string[] | undefined): boolean {
   if (listed === undefined) return true;
   const grantedTools = new Set(granted);

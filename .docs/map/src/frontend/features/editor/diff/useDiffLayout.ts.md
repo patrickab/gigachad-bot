@@ -30,12 +30,12 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`LAYOUTS`](#interface-LAYOUTS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:4` |
-| [`useDiffLayout`](#interface-useDiffLayout) | function | ×1 | ×1 | The per-user `diff_layout` setting, with auto resolved from the pane's width. | `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` |
+| [`LAYOUTS`](#interface-LAYOUTS) | constant | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:5` |
+| [`useDiffLayout`](#interface-useDiffLayout) | function | ×1 | ×1 |  | `src/frontend/features/editor/diff/useDiffLayout.ts:9-20` |
 
 <a id="interface-LAYOUTS"></a>
 
-**`LAYOUTS`** · `src/frontend/features/editor/diff/useDiffLayout.ts:4` · constant · ×1 files · ×1 uses
+**`LAYOUTS`** · `src/frontend/features/editor/diff/useDiffLayout.ts:5` · constant · ×1 files · ×1 uses
 
 ```ts
 export const LAYOUTS
@@ -48,5 +48,3 @@ export const LAYOUTS
 ```ts
 export function useDiffLayout(container: RefObject<HTMLElement | null>)
 ```
-
-The per-user `diff_layout` setting, with auto resolved from the pane's width.

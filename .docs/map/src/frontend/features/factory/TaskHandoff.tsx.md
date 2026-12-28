@@ -35,15 +35,16 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`TaskHandoff`](#interface-TaskHandoff) | function | ×1 | ×1 | The coder's last message rendered as markdown, with the files it changed below: a file opens the diff. `onShowChanges`… | `src/frontend/features/factory/TaskHandoff.tsx:18-54` |
+| [`TaskHandoff`](#interface-TaskHandoff) | function | ×1 | ×1 | `start` is what `files` are compared with: since the session start they also hold what was merged in from the target. | `src/frontend/features/factory/TaskHandoff.tsx:11-48` |
 
 <a id="interface-TaskHandoff"></a>
 
-**`TaskHandoff`** · `src/frontend/features/factory/TaskHandoff.tsx:18-54` · function · ×1 files · ×1 uses
+**`TaskHandoff`** · `src/frontend/features/factory/TaskHandoff.tsx:11-48` · function · ×1 files · ×1 uses
 
 ```tsx
 export function TaskHandoff({ task, text, files, start, onShowChanges }: {
   task: FactoryTask
+  /** The detail's `lastMessage`; the timeline's last coder entry may be a commit message the coder was asked for. */
   text: string
   files: readonly BranchDiffFile[]
   start: DiffStart
@@ -51,6 +52,4 @@ export function TaskHandoff({ task, text, files, start, onShowChanges }: {
 })
 ```
 
-The coder's last message rendered as markdown, with the files it changed below: a file opens the diff.
-`onShowChanges` switches the surface to the diff. `start` is what `files` are compared with: since the session start they
-also hold what was merged in from the target.
+`start` is what `files` are compared with: since the session start they also hold what was merged in from the target.

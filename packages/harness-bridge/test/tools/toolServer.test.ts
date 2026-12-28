@@ -1,5 +1,3 @@
-// The tool server kit against a FakeEngine (contract `tool-server`): MCP spoken with the SDK's own client, the event
-// stream and the order of calls with plain requests, their ids chosen by the test. Every test creates its own servers and clients, closed in `afterEach`.
 import { afterEach, beforeEach, describe, expect, test } from "bun:test";
 import { McpClient, StreamableHttpTransport } from "@earendil-works/pi-mcp";
 import { Client } from "@modelcontextprotocol/sdk/client/index.js";
@@ -71,7 +69,6 @@ const STEERING_HARNESS = fakeHarness("steering", ["steer"]);
 const INJECTING_HARNESS = fakeHarness("injecting", ["steer", "injectContext"]);
 const IDLE_CONTEXT_HARNESS = fakeHarness("idle-context", ["steer", "injectContext", "idleContext"]);
 
-/** A FakeEngine that answers `getSession` and records `injectContext`, as a wake needs. */
 class WakeableEngine extends FakeEngine {
   readonly injectContextCalls: { session: SessionId; input: InjectedContext }[] = [];
   private readonly summaries = new Map<SessionId, SessionSummary>();
@@ -107,7 +104,6 @@ async function startServer(overrides: Partial<ToolServerOptions> = {}) {
   return { server, engine };
 }
 
-/** Creates a session on the fake engine, which a wake needs. */
 async function createEngineSession(engine: FakeEngine, harness: HarnessId = STEERING_HARNESS.id): Promise<SessionId> {
   const agent = { systemPrompt: "", tools: [], mcpServers: [], skills: [], contextFiles: [] };
   const created = await engine.createSession({
@@ -130,7 +126,7 @@ function tokenOf(mcpServer: McpServer): string {
   return mcpServer.headers!.Authorization!.slice("Bearer ".length);
 }
 
-/** An SDK client connected (initialized) with `token`, plus any extra headers on every request. */
+/** `headers` go with every request. */
 async function connectClient(server: ToolServer, token: string, headers: Record<string, string> = {}) {
   const transport = new StreamableHTTPClientTransport(new URL(`${server.url}/mcp`), {
     requestInit: { headers: { Authorization: `Bearer ${token}`, ...headers } },
@@ -156,7 +152,6 @@ async function temporaryStatePath(): Promise<string> {
 
 type StreamEvent = { id: string; event: string; data: any };
 
-/** Reads server-sent events from an event stream response. */
 function eventReader(response: Response) {
   const reader = response.body!.getReader();
   const decoder = new TextDecoder();
@@ -788,30 +783,40 @@ describe("calls of tools marked inOrder", () => {
     },
   };
 
+  const initialize = {
+    id: 1,
+    method: "initialize",
+    params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "c", version: "1" } },
+  };
+
   beforeEach(() => {
     effects = [];
   });
 
   async function startOrderingServer() {
-    // Short: an answer's headers arrive with its first event, so a waiting call shows it is taken in by progress
-    const { server } = await startServer({ tools: [orderedTool, recordingTool("alpha")], fixedTokens: [], progressIntervalMs: 20 });
+    const { server } = await startServer({
+      tools: [orderedTool, recordingTool("alpha")],
+      fixedTokens: [{ token: FIXED_TOKEN, role: "terminal", tools: ["ordered"] }],
+      // Short: an answer's headers arrive with its first event, so a waiting call shows it is taken in by progress
+      progressIntervalMs: 20,
+    });
     const grant = server.issue({ role: "worker", tools: ["ordered", "alpha"] });
     await grant.bind(SESSION);
     const token = tokenOf(grant.mcpServer);
-    await answered(server, token, { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "c", version: "1" } } });
+    await answered(server, token, initialize);
     return { server, token, grant };
   }
 
   /** Posts one message; resolves once the server has taken it in and, for a call, reports on it. */
-  function post(server: ToolServer, token: string, message: { [key: string]: Json }): Promise<Response> {
+  function post(server: ToolServer, token: string, message: { [key: string]: Json }, headers: Record<string, string> = {}): Promise<Response> {
     return fetch(`${server.url}/mcp`, {
       method: "POST",
-      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream" },
+      headers: { Authorization: `Bearer ${token}`, "Content-Type": "application/json", Accept: "application/json, text/event-stream", ...headers },
       body: JSON.stringify({ jsonrpc: "2.0", ...message }),
     });
   }
 
-  const answered = async (server: ToolServer, token: string, message: { [key: string]: Json }) => (await post(server, token, message)).text();
+  const answered = async (...posted: Parameters<typeof post>) => (await post(...posted)).text();
 
   const call = (id: number, name = "ordered", input: { [key: string]: Json } = {}) => ({
     id,
@@ -826,7 +831,7 @@ describe("calls of tools marked inOrder", () => {
       const later = await post(server, token, call(3));
       await Promise.all([answered(server, token, call(2, "ordered", { slow })), later.text()]);
       expect(effects).toEqual([2, 3]);
-      await answered(server, token, { id: 1, method: "initialize", params: { protocolVersion: "2025-06-18", capabilities: {}, clientInfo: { name: "c", version: "1" } } });
+      await answered(server, token, initialize);
     }
   });
 
@@ -841,6 +846,21 @@ describe("calls of tools marked inOrder", () => {
     await Promise.all([answered(server, token, call(2)), waiting.text()]);
     expect(effects).toEqual([1, 2, 3]);
   });
+
+  // The time limit lies below the wait for a missing id, so no call here waited for one.
+  test("are neither delayed nor reordered by requests that name no session", async () => {
+    const { server } = await startOrderingServer();
+    const named = { "Harness-Bridge-Session": SESSION };
+    await answered(server, FIXED_TOKEN, initialize, named);
+    const later = await post(server, FIXED_TOKEN, call(3), named);
+    await answered(server, FIXED_TOKEN, call(2));
+    await answered(server, FIXED_TOKEN, { ...initialize, id: 9 });
+    expect(effects).toEqual([]);
+
+    await Promise.all([answered(server, FIXED_TOKEN, call(2), named), later.text()]);
+    await answered(server, FIXED_TOKEN, call(4), named);
+    expect(effects).toEqual([2, 3, 4]);
+  }, 1_500);
 
   test("give up a missing id", async () => {
     const { server, token } = await startOrderingServer();

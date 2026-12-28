@@ -1,5 +1,4 @@
-// Plots through the real react-plotly component, with only Plotly itself faked: the layout and the redraws it receives.
-import { act, render } from "@testing-library/react"
+import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
@@ -17,6 +16,8 @@ vi.mock("next/dynamic", async () => {
   const Plot = createPlotlyComponent(fakePlotly as never)
   return { default: () => Plot }
 })
+
+vi.mock("plotly.js-dist-min", () => ({ default: { toImage: async () => { throw new Error("no canvas") } } }))
 
 import { hasFormula, PlotElement } from "@/components/content/PlotElement"
 
@@ -62,7 +63,6 @@ describe("PlotElement", () => {
     vi.unstubAllGlobals()
   })
 
-  /** The layout Plotly draws `figure` with. */
   async function drawnLayout(figure: React.ComponentProps<typeof PlotElement>["figure"]) {
     render(<PlotElement figure={figure} />)
     await act(async () => {})
@@ -103,7 +103,22 @@ describe("PlotElement", () => {
     expect(layout).toMatchObject({ paper_bgcolor: "transparent", plot_bgcolor: "transparent", scene: { bgcolor: "transparent", xaxis: { showbackground: false } } })
   })
 
-  // On a canvas the host re-renders on every pan and draw event, and react-plotly redraws whenever data, layout or config change identity
+  it.each([
+    ["the light theme", () => document.documentElement.classList.add("light")],
+    ["a custom theme", () => { document.documentElement.dataset.palette = "custom" }],
+  ])("recolors an open plot for %s", async (_theme, switchTheme) => {
+    const before = await drawnLayout({ data: [], layout: {} })
+    vi.stubGlobal("getComputedStyle", () => ({ getPropertyValue: (property: string) => property === "--chart-grid" ? "#123456" : "" }))
+    try {
+      await act(async () => { switchTheme() })
+      expect(before.xaxis).toMatchObject({ gridcolor: "#d8d0c4" })
+      expect(draws.at(-1)!.layout.xaxis).toMatchObject({ gridcolor: "#123456" })
+    } finally {
+      document.documentElement.classList.remove("light")
+      delete document.documentElement.dataset.palette
+    }
+  })
+
   it("does not redraw the plot when its host re-renders with the same figure", async () => {
     const figure = { data: [{ type: "scatter", x: [1], y: [1] }], layout: {} }
     let rerenderHost = () => {}
@@ -120,5 +135,16 @@ describe("PlotElement", () => {
     await act(async () => {})
 
     expect(draws).toHaveLength(1)
+  })
+
+  it("shows that a drawn plot could not be exported, and nothing before it is drawn", async () => {
+    render(<PlotElement figure={{ data: [], layout: {} }} />)
+    const download = screen.getByRole("button", { name: "Download plot" })
+    fireEvent.click(download)
+    await act(async () => {})
+    expect(screen.queryByRole("alert")).toBeNull()
+
+    fireEvent.click(download)
+    expect(await screen.findByRole("alert")).toHaveTextContent("Could not download the plot")
   })
 })

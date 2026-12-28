@@ -22,6 +22,7 @@ State:
 Facts:
 - The render that renews the text store must not open a session yet, since it still reads the old store
 - Notebook changes are followed even while Neovim is closed, so a new session starts on current text
+- The backend picks the chat's folder to match where the notebook's kernel runs, so relative links resolve there
 
 ## Directory
 
@@ -29,6 +30,7 @@ Facts:
 
 ## Imports
 
+- [`src/frontend/components/ui/pages.ts`](../../components/ui/pages.ts.md)
 - [`src/frontend/contexts/SettingsContext.tsx`](../../contexts/SettingsContext.tsx.md)
 - [`src/frontend/contexts/tabWorkingDirectory.ts`](../../contexts/tabWorkingDirectory.ts.md)
 - [`src/frontend/features/editor/NeovimEditor.tsx`](../editor/NeovimEditor.tsx.md)
@@ -37,7 +39,6 @@ Facts:
 - [`src/frontend/features/workbench/WorkbenchChat.tsx`](WorkbenchChat.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchFrame.tsx`](WorkbenchFrame.tsx.md)
 - [`src/frontend/features/workbench/WorkbenchSplit.tsx`](WorkbenchSplit.tsx.md)
-- [`src/frontend/features/workbench/pages.ts`](pages.ts.md)
 - [`src/frontend/features/workbench/quote.ts`](quote.ts.md)
 - [`src/frontend/lib/paths.ts`](../../lib/paths.ts.md)
 - [`src/frontend/lib/utils.ts`](../../lib/utils.ts.md)
@@ -51,19 +52,15 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | A notebook (`.ipynb`) shown by the tab `tabId`, with the workbench's Pi chat drawer. | `src/frontend/features/workbench/NotebookWorkbench.tsx:37-97` |
+| [`NotebookWorkbench`](#interface-NotebookWorkbench) | function | ×0 | ×0 | The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it. `:q`… | `src/frontend/features/workbench/NotebookWorkbench.tsx:31-91` |
 
 <a id="interface-NotebookWorkbench"></a>
 
-**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:37-97` · function · ×0 files · ×0 uses
+**`NotebookWorkbench`** · `src/frontend/features/workbench/NotebookWorkbench.tsx:31-91` · function · ×0 files · ×0 uses
 
 ```tsx
 export function NotebookWorkbench({ path, tabId, ...chatProps }: NotebookWorkbenchProps)
 ```
 
-A notebook (`.ipynb`) shown by the tab `tabId`, with the workbench's Pi chat drawer.
-
-- With Neovim on, a buffer holds the notebook as percent text (`<notebook>.ipynb<ext>`, never on disk). The notebook stays the source of truth: `:w` applies the text, every change of the notebook reaches the buffer
-- `:q` leaves a "Start Neovim" button that opens a fresh buffer of the notebook as it is then
-- The chat runs where the notebook's kernel runs (the mount root holding it, else its folder, picked by the backend), so relative links resolve there
-- Visual-mode `<leader>a` quotes the selected lines into the chat draft
+The notebook stays the source of truth: Neovim's buffer of its percent text is never on disk, `:w` applies it.
+`:q` leaves a button that opens a fresh buffer.

@@ -1,4 +1,4 @@
-// Copying without the clipboard API, as on a page served over plain http.
+// Copying text with the clipboard API and without it, as on a page served over plain http, and what the caller learns of it.
 import { afterEach, expect, it, vi } from "vitest"
 import { copyText } from "../copyText"
 
@@ -23,4 +23,21 @@ it("copies through a textarea without navigator.clipboard and gives the focus ba
   expect(copied).toBe("yanked line")
   expect(document.querySelector("textarea")).toBeNull()
   expect(document.activeElement).toBe(field)
+})
+
+const accepts = async () => {}
+const refuses = async () => { throw new DOMException("Write permission denied", "NotAllowedError") }
+
+it.each([
+  ["the clipboard takes it", { clipboard: { writeText: accepts } }, false, true],
+  ["there is no clipboard and the textarea copies", {}, true, true],
+  ["the clipboard refuses and the textarea copies", { clipboard: { writeText: refuses } }, true, true],
+  ["there is no clipboard and the textarea refuses", {}, false, false],
+  ["both refuse", { clipboard: { writeText: refuses } }, false, false],
+])("tells the caller the outcome when %s", async (_case, browser, textareaCopies, isCopied) => {
+  vi.stubGlobal("navigator", browser)
+  document.execCommand = () => textareaCopies
+
+  expect(await copyText("line").then(() => true, () => false)).toBe(isCopied)
+  expect(document.querySelector("textarea")).toBeNull()
 })

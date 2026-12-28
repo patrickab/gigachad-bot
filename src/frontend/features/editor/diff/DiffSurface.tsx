@@ -1,10 +1,5 @@
-// The diff view itself: the changed files beside per-file diff sections with review comments.
-// - While it shows, the files take over the app's sidebar (components/ui/SidebarTakeover); where there is none they lie in a card beside the diff
-// - ./DiffViewer (a folder) and ./BranchDiff (a branch) feed it files and a review; only the folder diff adds editing and a footer
-// - Undefined `files` means no file list was read: pending notes are then not reported as "no longer in diff"
-// - `files` keeps its identity while unchanged, the memoized tree relies on it
-// - The left and right arrow keys jump between notes, except in an open comment field
-// - Built from ./FileSection, ./ReviewAnnotations, ./diffTree and the scroll and layout hooks beside it
+// The diff view: the changed files as a tree, in the app's sidebar where there is one, beside one section of diff and
+// review comments per file.
 "use client"
 
 import { useCallback, useEffect, useRef, useState, type ReactNode } from "react"
@@ -18,7 +13,7 @@ import { SIDEBAR_CARD_CLASS, SidePanelScroll } from "@/components/ui/SidePanel"
 import { SidebarTakeoverContent, useSidebarTakeover } from "@/components/ui/SidebarTakeover"
 import { ViewSwitch } from "@/components/ui/ViewSwitch"
 import { useTabActive } from "@/contexts/TabContext"
-import { useSelectionAction } from "@/hooks/useSelectionAction"
+import { useLiveSelection } from "@/hooks/useSelectionAction"
 import type { DiffStart, RootDiffFiles } from "@/lib/domain/files"
 import { cancelInteraction, interactionPainted, showSurface } from "@/lib/perf"
 import { cn, isModKey } from "@/lib/utils"
@@ -35,12 +30,12 @@ import type { FilePatch } from "./useRootDiff"
 
 export type DiffSurfaceFile = RootDiffFiles["files"][number] & { isTooLarge?: boolean }
 
-/** Stable while the first read runs, so the memoized tree skips renders. */
+// Stable while the first read runs, so the memoized tree skips renders
 const NO_FILES: DiffSurfaceFile[] = []
 
 const noEdit = () => {}
 
-/** The choice of what a branch's changes are compared with; the end is always its current state. */
+/** What a branch's current state is compared with. */
 export interface DiffStartChoice {
   value: DiffStart
   onChange: (start: DiffStart) => void
@@ -48,7 +43,6 @@ export interface DiffStartChoice {
 
 const DIFF_STARTS = [["target", "Target branch"], ["session", "Session start"]] as const
 
-/** The pending review comments, the open draft, what edits them, and the patches they are anchored in. */
 export interface DiffReview {
   notesByPath: Map<string, ReviewNote[]>
   draft: Draft | null
@@ -57,14 +51,12 @@ export interface DiffReview {
   patches: Record<string, FilePatch>
 }
 
-/** What the ask card gets for selected code; `path` names the file. */
 function askedPassage({ anchor, bounds, lines }: SelectedComment): AskProps["passage"] {
   const text = anchor.selectedText ?? anchor.lineText
   const name = anchor.side === "old" ? `${anchor.path} before the change` : anchor.path
   return { document: { key: anchor.path, name, isReadable: anchor.side === "new" }, text, lines, bounds, anchor: { quote: text, before: "", after: "", at: 0, hash: "" } }
 }
 
-/** Tell the performance records that the diff is in front, and end `open_diff` once its first file shows. */
 function useDiffRecords({ files, patches, unavailable, isInFront }: {
   files: DiffSurfaceFile[] | undefined
   patches: Record<string, FilePatch>
@@ -85,7 +77,7 @@ function useDiffRecords({ files, patches, unavailable, isInFront }: {
   }, [unavailable, isInFront, hasContent, fileCount])
 }
 
-/** Editing files from the diff; while a file opens or is edited, file selection is blocked. */
+/** While a file opens or is edited, no other file can be selected. */
 export interface DiffEditing {
   isEditable: (file: DiffSurfaceFile) => boolean
   editFile: (path: string) => void
@@ -102,12 +94,10 @@ function Placeholder({ children }: { children: string }) {
 }
 
 /**
- * Changed files as a tree and one section per file, unified or split.
- *
- * - `files` is undefined until a listing was read; `unavailable` says why there is no diff to read
- * - `root` names the folder or branch in the tree's label
- * - Selected code offers a question (`renderAsk`) and a comment on its line; comments show under their line, those whose line or file left the diff
- *   above their file or under the tree
+ * - `files` is undefined until a list was read and keeps its identity while unchanged; `unavailable` says why there is no diff
+ * - `root` names the folder or branch
+ * - Comments whose line or file left the diff show above their file or under the tree
+ * - Left and right arrows jump between comments
  */
 export function DiffSurface({ files, root, review, unavailable, editing, footer, renderAsk, onClose, isShown = true, start }: {
   files: DiffSurfaceFile[] | undefined
@@ -116,13 +106,11 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   unavailable?: string
   editing?: DiffEditing
   footer?: ReactNode
-  /** Answers a question about selected code, absent where nobody does. */
   renderAsk?: (props: AskProps) => ReactNode
-  /** Closes the diff when the user shuts the sidebar on its changed files; without it only the files hide. Keep it stable. */
+  /** Closes the diff when the user shuts the sidebar on its files; without it only the files hide. Keep it stable. */
   onClose?: () => void
-  /** False while its place in the tab hides it, e.g. behind another panel tab. */
+  /** False while e.g. another panel tab hides it. */
   isShown?: boolean
-  /** Absent where there is one start only. */
   start?: DiffStartChoice
 }) {
   const scrollContainer = useRef<HTMLDivElement>(null)
@@ -135,14 +123,14 @@ export function DiffSurface({ files, root, review, unavailable, editing, footer,
   const { layout, choose: chooseLayout, split } = useDiffLayout(scrollContainer)
   const { width: columnWidth, startResize } = useColumnWidth()
   const { notesByPath, draft, setDraft, actions, patches } = review
-  const { selected: selectionAction, clear: clearSelectionAction } = useSelectionAction(scrollContainer, (container) => selectedComment(container, patches), { live: true })
+  const { selected: selectionAction, clear: clearSelectionAction } = useLiveSelection(scrollContainer, (container) => selectedComment(container, patches))
 
   const isTabActive = useTabActive()
   const surface = useRef<HTMLDivElement>(null)
   const claim = useSidebarTakeover(surface, isTabActive, onClose)
   useDiffRecords({ files, patches, unavailable, isInFront: isTabActive && isShown })
   const [asked, setAsked] = useState<SelectedComment | null>(null)
-  /** The selected code grown to whole words; the selection is given up for the card or note opened on it. */
+  // The card or comment opened on it replaces the selection, grown to whole words
   const takeSelection = (seen: SelectedComment): SelectedComment => {
     const selection = window.getSelection()
     if (selection && selection.rangeCount > 0) {

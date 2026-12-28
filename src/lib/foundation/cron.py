@@ -22,7 +22,7 @@ _SEARCHED_DAYS = 8 * 366 + 1
 
 
 class CronInvalid(ValueError):
-    """The text is no cron expression; the message says why."""
+    """The text is no cron expression, the message says why."""
 
 
 @dataclass(frozen=True)
@@ -32,8 +32,7 @@ class Cron:
     days: frozenset[int]
     months: frozenset[int]
     weekdays: frozenset[int]
-    is_either_day: bool
-    """Both days are restricted: one of them is enough."""
+    is_either_day_enough: bool
 
     @classmethod
     def parse(cls, expression: str) -> Self:
@@ -47,11 +46,11 @@ class Cron:
             days=_values(day, 1, 31),
             months=_values(month, 1, 12, _MONTH_NUMBERS),
             weekdays=frozenset(number % 7 for number in _values(weekday, 0, 7, _WEEKDAY_NUMBERS)),
-            is_either_day=not day.startswith("*") and not weekday.startswith("*"),
+            is_either_day_enough=not day.startswith("*") and not weekday.startswith("*"),
         )
 
     def slots(self, after: datetime, zone: ZoneInfo) -> Iterator[datetime]:
-        """The slots later than *after* in UTC, ascending; it ends when none comes within eight years."""
+        """The slots later than *after* in UTC, ascending. It ends when no further one comes within eight years of *after*."""
         first_day = after.astimezone(zone).date()
         for offset in range(_SEARCHED_DAYS):
             day = first_day + timedelta(days=offset)
@@ -65,7 +64,7 @@ class Cron:
         if day.month not in self.months:
             return False
         is_day, is_weekday = day.day in self.days, day.isoweekday() % 7 in self.weekdays
-        return is_day or is_weekday if self.is_either_day else is_day and is_weekday
+        return is_day or is_weekday if self.is_either_day_enough else is_day and is_weekday
 
 
 def _values(field: str, low: int, high: int, names: dict[str, int] | None = None) -> frozenset[int]:

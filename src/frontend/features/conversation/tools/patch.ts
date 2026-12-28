@@ -14,9 +14,7 @@ function isCodeLine({ kind }: PatchLine): boolean {
 
 /**
  * Pi's display diff (`details.diff` of the `edit` tool), null when the text is not one.
- *
- * - Lines are `<+|-| ><padded line number> <text>`, a skipped gap is ` <padding> ...`
- * - Context lines carry the old line number only, the new one is derived from the running offset
+ * Lines are `<+|-| ><padded line number> <text>`, a skipped gap is ` <padding> ...`.
  */
 export function parsePiDisplayDiff(text: string): PatchFile[] | null {
   const lines: PatchLine[] = []
@@ -38,22 +36,19 @@ export function parsePiDisplayDiff(text: string): PatchFile[] | null {
       lines.push({ kind: "added", text: content, oldNumber: null, newNumber: lineNumber })
       offset++
     } else {
+      // Context lines carry the old number only
       lines.push({ kind: "context", text: content, oldNumber: lineNumber, newNumber: lineNumber + offset })
     }
   }
   return lines.some(isCodeLine) ? [{ lines }] : null
 }
 
-/** How many lines a diff adds and removes. */
 export function diffStats(files: readonly PatchFile[]): { added: number; removed: number } {
   const count = (kind: PatchLine["kind"]) => files.reduce((sum, file) => sum + file.lines.filter((line) => line.kind === kind).length, 0)
   return { added: count("added"), removed: count("removed") }
 }
 
-/**
- * What an edit call's arguments (`edits: [{ oldText, newText }]`, or one pair directly) replace, without line numbers:
- * shown while the call is written, and for a result without a diff. Null while no text is there yet.
- */
+/** What an edit call's arguments replace, without line numbers; null while no text is there yet. */
 export function editPreview(input: Record<string, unknown>): PatchFile[] | null {
   const lines: PatchLine[] = []
   const add = (kind: "removed" | "added", text: unknown) => {

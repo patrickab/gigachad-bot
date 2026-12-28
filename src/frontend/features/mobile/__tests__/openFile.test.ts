@@ -2,13 +2,15 @@
 // @vitest-environment node
 import { expect, it } from "vitest"
 import { openFileHref } from "../files/FileBrowser"
-import { canvasHref, diskFileHref, documentHref, fileHref } from "../routes"
+import { canvasHref, diskFileHref, documentHref, fileHref, projectHref } from "../routes"
+
+const LISTED_IN = projectHref("shop")
 
 it.each([
   ["project/p/document/board.canvas", canvasHref],
-  ["graph/shop/backend/api.c4", (path: string) => fileHref("architecture", path)],
+  ["graph/shop/backend/api.c4", (path: string) => fileHref("architecture", path, LISTED_IN)],
   ["/work/main.tex", documentHref],
   ["/work/app.py", diskFileHref],
 ])("opens %s in its viewer", (path, hrefOf) => {
-  expect(openFileHref(path)).toBe(hrefOf(path))
+  expect(openFileHref(path, LISTED_IN)).toBe(hrefOf(path))
 })

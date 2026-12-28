@@ -39,27 +39,27 @@ This puts the stored map, which lives outside the repository, into documentation
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`renderMap`](render/render.ts.md#interface-renderMap) | function | ×3 | ×2 | Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change. | `packages/memory-store/ts/repo_map/render/render.ts:38-45` |
-| [`RenderResult`](render/render.ts.md#interface-RenderResult) | interface | ×2 | ×2 | What the output directory holds, wrote and removed; paths relative to `outDir`, POSIX, sorted. | `packages/memory-store/ts/repo_map/render/render.ts:28-35` |
-| [`RenderOptions`](render/render.ts.md#interface-RenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/render/render.ts:20-25` |
+| [`renderMap`](render/render.ts.md#interface-renderMap) | function | ×3 | ×2 | Touches only the files that change. | `packages/memory-store/ts/repo_map/render/render.ts:31-38` |
+| [`RenderResult`](render/render.ts.md#interface-RenderResult) | interface | ×2 | ×2 | Paths are relative to `outDir`, POSIX, sorted. | `packages/memory-store/ts/repo_map/render/render.ts:22-28` |
+| [`RenderOptions`](render/render.ts.md#interface-RenderOptions) | interface | ×1 | ×0 |  | `packages/memory-store/ts/repo_map/render/render.ts:14-19` |
 
-**`renderMap`** · `packages/memory-store/ts/repo_map/render/render.ts:38-45` · function · ×3 files · ×2 uses
+**`renderMap`** · `packages/memory-store/ts/repo_map/render/render.ts:31-38` · function · ×3 files · ×2 uses
 
 ```ts
 export async function renderMap(repositoryDir: string, options: RenderOptions = {}): Promise<RenderResult>
 ```
 
-Write the map of the repository at `repositoryDir` into the output directory, touching only the files that change.
+Touches only the files that change.
 
-**`RenderResult`** · `packages/memory-store/ts/repo_map/render/render.ts:28-35` · interface · ×2 files · ×2 uses
+**`RenderResult`** · `packages/memory-store/ts/repo_map/render/render.ts:22-28` · interface · ×2 files · ×2 uses
 
 ```ts
 export interface RenderResult extends SyncResult
 ```
 
-What the output directory holds, wrote and removed; paths relative to `outDir`, POSIX, sorted.
+Paths are relative to `outDir`, POSIX, sorted.
 
-**`RenderOptions`** · `packages/memory-store/ts/repo_map/render/render.ts:20-25` · interface · ×1 files · ×0 uses
+**`RenderOptions`** · `packages/memory-store/ts/repo_map/render/render.ts:14-19` · interface · ×1 files · ×0 uses
 
 ```ts
 export interface RenderOptions extends Partial<StoreOptions>

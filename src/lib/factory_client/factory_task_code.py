@@ -1,17 +1,4 @@
-"""A factory task's code and diff, computed from the repo's refs instead of the core's worktree folder.
-
-- Consumes the core's `TaskView` (`repo`, `branch`, `settings.branch`, `merged`) as `FactoryTaskRef`, and `git` in the
-  repo's checkout. The factory reuses worktree folders, so the only folder ever read is the one `git worktree list`
-  shows on the task's branch now
-- Provides `task_head` (the commit or tree of the task's code now), `task_diff` (`TaskDiff` against the base its caller got
-  from the factory, which alone knows a stacked task's; else against where it branched), `require_diffable` (its refusals)
-  and `export_task_code` (the head's files as plain files in a new folder). `TaskCodeUnavailable` when the code is gone
-  or the task has no target yet
-- A diff over `MAX_PATCH_CHARS` leaves out whole files and names them in `TaskDiff.omitted`
-- `task_folder` is where an agent can read the task's code: that worktree, or the repo's checkout once the task merged
-- Never writes into the worktree: its snapshot is staged in a scratch copy of the folder's index
-- Blocking git: async callers use `asyncio.to_thread`
-"""
+"""A factory task's code: its diff, its files and the folder that holds it, read from the repository with blocking git."""
 
 from dataclasses import dataclass
 import io
@@ -33,13 +20,13 @@ _FILE_SECTION_START = re.compile(r"^(?=diff --git )", re.MULTILINE)
 
 @dataclass(frozen=True)
 class FactoryTaskRef:
-    """What locates a task's code. `target` is the branch it merges into, None until the task started."""
+    """What locates a task's code."""
 
     id: str
     repo: str
     branch: str
-    target: str | None
-    merged: str | None
+    target: str | None  # the branch it merges into, None until the task started
+    merged: str | None  # the commit it landed as
 
 
 class TaskCodeUnavailable(LookupError):
@@ -67,7 +54,7 @@ class OmittedFile(BaseModel):
 
 
 class TaskDiff(BaseModel):
-    """*files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit."""
+    """*files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit."""
 
     model_config = ConfigDict(frozen=True)
 
@@ -82,13 +69,13 @@ def _has_ref(repo: Path, ref: str) -> bool:
 
 
 def _task_worktree(task: FactoryTaskRef) -> Path | None:
-    """The worktree of the repo that has the task's branch checked out."""
+    # The factory reuses worktree folders, so only git tells which one stands on the task's branch now.
     worktrees = list_worktrees(Path(task.repo))
     return next((Path(worktree.path) for worktree in worktrees if worktree.branch == task.branch), None)
 
 
 def task_folder(task: FactoryTaskRef) -> Path:
-    """The folder that holds the task's code now; `TaskCodeUnavailable` when an unmerged task has none."""
+    """The folder that holds the task's code now: its worktree, or the repository's checkout once it merged."""
     if task.merged:
         return Path(task.repo)
     folder = _task_worktree(task)
@@ -98,7 +85,7 @@ def task_folder(task: FactoryTaskRef) -> Path:
 
 
 def task_head(task: FactoryTaskRef) -> str:
-    """Commit or tree id of the task's code now."""
+    """Commit or tree id of the task's code now, uncommitted work included."""
     if task.merged:
         return task.merged
     worktree = _task_worktree(task)
@@ -126,7 +113,7 @@ def require_diffable(task: FactoryTaskRef) -> None:
     _target_ref(task)
     if _has_ref(Path(task.repo), f"refs/heads/{task.branch}"):
         return
-    # A worktree can stand on a branch without a commit (unborn) or whose ref was deleted under it
+    # A worktree can stand on a branch without a commit, or whose ref was deleted under it.
     problem = "is gone" if _task_worktree(task) is None else "has no commit"
     raise TaskCodeUnavailable(f"Branch {task.branch} of task {task.id[:SHORT_ID_LENGTH]} {problem}")
 
@@ -155,7 +142,7 @@ def _file_counts(repo: Path, base: str, head: str) -> list[FileCounts]:
 
 
 def _patch(repo: Path, base: str, head: str, pathspecs: list[str]) -> str:
-    # Git quotes non-ASCII paths by default, which would not match the plain paths of `_file_counts`
+    # Git quotes non-ASCII paths by default, which would not match the plain paths of `_file_counts`.
     return git_text(
         repo, "-c", "core.quotePath=false", "diff", "--no-color", "--no-ext-diff", "--no-renames",
         "--src-prefix=a/", "--dst-prefix=b/", base, head, "--", *pathspecs, timeout=None, errors="replace",
@@ -172,7 +159,7 @@ def _file_sections(patch: str) -> dict[str, str]:
 
 
 def _sections_within_limit(sections: dict[str, str]) -> dict[str, str]:
-    """The sections that fit into `MAX_PATCH_CHARS` together, taken in order: one that does not fit is skipped."""
+    """The sections that fit into `MAX_PATCH_CHARS` together; one that does not fit is skipped."""
     fitting: dict[str, str] = {}
     size = 0
     for header, section in sections.items():
@@ -183,7 +170,7 @@ def _sections_within_limit(sections: dict[str, str]) -> dict[str, str]:
 
 
 def _files_without_section(repo: Path, base: str, head: str, sections: dict[str, str]) -> list[OmittedFile]:
-    """Changed files *sections* does not hold, among them any whose name git quotes: no reader finds its section either."""
+    # A file whose name git quotes counts as left out too: no reader finds its section.
     records = git_text(repo, "diff", "--no-renames", "--no-ext-diff", "--name-status", "-z", base, head).split("\0")
     status_by_letter: dict[str, FileStatus] = {"A": "added", "D": "deleted"}
     return [
@@ -194,7 +181,7 @@ def _files_without_section(repo: Path, base: str, head: str, sections: dict[str,
 
 
 def task_diff(task: FactoryTaskRef, factory_base: str | None = None) -> TaskDiff:
-    """The task's code against its base, lockfiles last. A diff over the limit leaves out whole files.
+    """The task's code against its base, lockfiles last; a diff over `MAX_PATCH_CHARS` leaves out whole files.
 
     factory_base : str | None
         str -> the commit the factory diffs an unmerged task against; a merged task ignores it
