@@ -84,6 +84,17 @@ test(
   ENGINE_TEST_TIMEOUT_MS,
 );
 
+test("the runner of a final wave whose figures cannot be computed ends by itself and keeps no record", async () => {
+  const repo = await waveRepo();
+  const wave = WAVE();
+  const scoutSession = await endedScout({ kind: "wave", id: wave }, repo, null, "2026-01-01T00:00:04.000Z", []);
+  writeFileSync(join(scoutSession, "..", "..", "scout.jsonl"), "");
+  await appendWaveEvent(wave, { kind: "stage", stage: "merged", reason: null });
+
+  await runWave(wave);
+  expect((await readWave(wave)).fold.kept).toBeUndefined();
+});
+
 test("a round's gates written together at its end count their summed time as gates, none of it as coding", async () => {
   await waveRepo();
   // After the wave's declaration (now), so the task's time on the chain is not clipped away.

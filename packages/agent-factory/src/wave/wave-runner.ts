@@ -18,8 +18,8 @@
  *   no more turns, so that undelivered messages go back at once; a hint, whose failure is only logged
  * - Ends without a word only when its own wave was removed; a record the plan stage of a final wave misses is noted to the
  *   supervisor once and the wave rests (`landPlanOrNote`), as looking again brings none back
- * - A final wave without a kept record, a transcript having been out of reach, records it on a later look; the runner
- *   waits until it can (`recordWaveKept`)
+ * - A final wave without a kept record records it on a later look (`recordWaveKept`): the runner waits while a transcript
+ *   is out of reach; any other failure is logged once and the runner rests
  * - A wave blocked by gates is retried once its target's tip passed a gate proof (`retryOnGreenTarget`); a passing
  *   proof's end pokes it
  * - The process's composition root: it hands its stages what lies above them: the index of the waves around the wave
@@ -123,7 +123,7 @@ async function whileAt<T>(id: string, stage: WaveStage, act: () => Promise<T>): 
   }
 }
 
-/** What this runner told others of its wave. */
+/** What this runner told others of its wave, and what it gave up on. */
 interface Reported {
   /** What it reported moved last; null before its first report. */
   tips: SyncedTips | null;
@@ -131,6 +131,8 @@ interface Reported {
   isBuilt: boolean;
   /** It told the message pools that the wave ended. */
   isEnd: boolean;
+  /** Recording the wave's kept figures failed; this runner does not try again. */
+  hasKeptFailed: boolean;
 }
 
 // DECISION GATE: Which stage runs next (start, ruling, orchestrate, build, review, merge): factory, from the wave's stage and events
@@ -169,8 +171,8 @@ async function step(id: string, reported: Reported): Promise<Next> {
   if (rejection !== null) return settleRejection(wave, rejection);
   if (waveRests(fold.stage)) {
     if (await retriedOnGreenTarget(fold)) return "again";
-    const isKeptMissing = waveFinal(fold.stage) && fold.kept === undefined && !(await recordWaveKept(id));
-    return isLandingWaiting || isKeptMissing ? "wait" : "rest";
+    const isKeptPending = waveFinal(fold.stage) && fold.kept === undefined && (await isKeptRecordWaiting(id, reported));
+    return isLandingWaiting || isKeptPending ? "wait" : "rest";
   }
   if (fold.stage === "orchestrating" || fold.stage === "building") return build(fold, upstreams, surroundingsText);
   if (fold.stage === "merging") await recordChangelog(fold, events);
@@ -186,6 +188,18 @@ async function step(id: string, reported: Reported): Promise<Next> {
   // The review folder is released unless the wave goes on to merge, also when the runner is stopping.
   if (chosen?.to !== "merging") await releaseReviewSlot();
   return "again";
+}
+
+/** Records the final wave's kept figures; true while a transcript is out of reach, so that a later look has to. */
+async function isKeptRecordWaiting(id: string, reported: Reported): Promise<boolean> {
+  if (reported.hasKeptFailed) return false;
+  try {
+    return !(await recordWaveKept(id));
+  } catch (error) {
+    reported.hasKeptFailed = true;
+    log(id, `recording its kept figures: ${errorText(error)}`);
+    return false;
+  }
 }
 
 /** Has scouts update the stale pages of the wave's own change; nothing waits for them and the wave does not change by it. */
@@ -344,7 +358,7 @@ export async function runWave(id: string): Promise<number> {
   };
   process.on("SIGTERM", stop);
   process.on("SIGINT", stop);
-  const reported: Reported = { tips: null, isBuilt: false, isEnd: false };
+  const reported: Reported = { tips: null, isBuilt: false, isEnd: false, hasKeptFailed: false };
   try {
     for (;;) {
       await drive(id, reported);
