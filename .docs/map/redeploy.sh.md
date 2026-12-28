@@ -49,7 +49,7 @@ Facts:
 - A landed deploy takes everything between production's commit and origin/master, so earlier pushed work goes live with it
 - Uncommitted changes to tracked files in the production worktree fail a run that has something to deploy; a landed branch other than master is only pushed
 - The genai-host restart job starts from the user manager's environment, so the three folder variables are handed to it explicitly
-- Full and landed deploys request the genai-host restart by the mapping of changed files, which counts packages/ except the agent factory and the merge queue; a full deploy also requests it when the installed Pi version differs from the served one or genai-host is down
+- Full and landed deploys request the genai-host restart by the mapping of changed files, which counts packages/ except the agent factory and the merge queue, and the agents' hand-over contracts (.ts files below agents/, agents/package.json); a full deploy also requests it when the installed Pi version differs from the served one or genai-host is down
 - A request made while the restart job runs is taken as already pending, also when the job has restarted genai-host already and only waits for it
 - A full deploy does not promote the factory release, also when its packages changed
 - A landed deploy promotes the factory release also while factory work runs, unlike the factory's own promote action
