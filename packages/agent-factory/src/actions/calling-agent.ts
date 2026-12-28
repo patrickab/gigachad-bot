@@ -1,14 +1,14 @@
 /**
  * Who calls a graph action and which brainstorm the call is about (contract graph-agents), from the agent
  * values or the calling session, never from a parameter.
- * - An architect, orchestrator or planner is known by its values, before any session: an orchestrator's call runs with
+ * - An architect, orchestrator or planner is known by its role value, before any session: an orchestrator's call runs with
  *   its supervisor's origin (`onOwnWave` of `factory-tool.ts`)
  * - Such an agent works in the brainstorm its plan belongs to, although its folder may be of another repository
- * Consumes `agentValue` and the plan stores. Provides `actions-graph.ts` its caller.
+ * Consumes the agent values and the plan stores. Provides `actions-graph.ts` its caller.
  */
 import { primaryOf, type ActionContext } from "./action.ts";
 import type { PlanState } from "../answers.ts";
-import { AGENT_VALUE, agentValue, type AgentValueName } from "../base/agent-values.ts";
+import { AGENT_VALUE, agentValue, requiredAgentValue } from "../base/agent-values.ts";
 import { FactoryError } from "../base/util.ts";
 import type { GraphAuthor } from "../plan/graph-apply.ts";
 import { readPlanState } from "../plan/plan-state.ts";
@@ -23,33 +23,26 @@ type CallerIdentity = Exclude<GraphAuthor, { role: "architect" }> | { role: "arc
 /** `repo`: the brainstorm's. */
 type FactoryAgent = { repo: string; identity: CallerIdentity };
 
-function requiredValue(name: AgentValueName): string {
-  const value = agentValue(name);
-  if (value === undefined) throw new FactoryError("refused", `the calling agent lacks its value ${name}`);
-  return value;
-}
-
 async function planStateOf(store: string): Promise<PlanState> {
   const state = await readPlanState(store);
   if (state === null) throw new FactoryError("not_found", `${store} is no plan store`);
   return state;
 }
 
-/** The architect, orchestrator or planner the agent values name; null for any other caller. */
-async function factoryAgent(): Promise<FactoryAgent | null> {
-  const architectStore = agentValue(AGENT_VALUE.architectPlan);
-  if (architectStore !== undefined) {
-    const state = await planStateOf(architectStore);
+/** The architect, orchestrator or planner of the role `role`; null for any other caller. */
+async function factoryAgent(role: string | undefined): Promise<FactoryAgent | null> {
+  if (role === "architect") {
+    const state = await planStateOf(requiredAgentValue(AGENT_VALUE.architectPlan));
     const { record } = await planRecordOf(state);
-    return { repo: state.brainstormRepo, identity: { role: "architect", plan: record.id } };
+    return { repo: state.brainstormRepo, identity: { role, plan: record.id } };
   }
-  const orchestratorStore = agentValue(AGENT_VALUE.orchestratorPlan);
-  if (orchestratorStore !== undefined) {
-    const { brainstormRepo } = await planStateOf(orchestratorStore);
-    return { repo: brainstormRepo, identity: { role: "orchestrator", wave: requiredValue(AGENT_VALUE.orchestratorWave) } };
+  if (role === "orchestrator") {
+    const { brainstormRepo } = await planStateOf(requiredAgentValue(AGENT_VALUE.orchestratorPlan));
+    return { repo: brainstormRepo, identity: { role, wave: requiredAgentValue(AGENT_VALUE.orchestratorWave) } };
   }
-  const plannerRun = agentValue(AGENT_VALUE.plannerRun);
-  if (plannerRun !== undefined) return { repo: requiredValue(AGENT_VALUE.plannerRepo), identity: { role: "planner", run: plannerRun } };
+  if (role === "planner") {
+    return { repo: requiredAgentValue(AGENT_VALUE.plannerRepo), identity: { role, run: requiredAgentValue(AGENT_VALUE.plannerRun) } };
+  }
   return null;
 }
 
@@ -62,15 +55,15 @@ async function ownRepoOf(agent: FactoryAgent, repo: string | undefined, cwd: str
 
 /** Only the repository: for reads, which need no session. */
 export async function brainstormRepoOfCall(repo: string | undefined, { cwd }: ActionContext): Promise<string> {
-  const agent = await factoryAgent();
+  const agent = await factoryAgent(agentValue(AGENT_VALUE.agentRole));
   return agent === null ? primaryOf(repo ?? ".", cwd) : ownRepoOf(agent, repo, cwd);
 }
 
 async function identifyCaller(repo: string | undefined, { cwd, origin }: ActionContext): Promise<FactoryAgent> {
-  const agent = await factoryAgent();
+  const role = agentValue(AGENT_VALUE.agentRole) ?? "supervisor";
+  const agent = await factoryAgent(role);
   if (agent !== null) return { repo: await ownRepoOf(agent, repo, cwd), identity: agent.identity };
 
-  const role = agentValue(AGENT_VALUE.agentRole) ?? "supervisor";
   if (role !== "supervisor") throw new FactoryError("refused", `only a supervisor, architect, orchestrator or planner may call this, not the ${role}`);
   if (!origin) throw new FactoryError("invalid", "this call needs the calling session (origin)");
   return { repo: await primaryOf(repo ?? ".", cwd), identity: { role: "supervisor", session: origin } };
@@ -78,6 +71,6 @@ async function identifyCaller(repo: string | undefined, { cwd, origin }: ActionC
 
 export async function callingAgent(repo: string | undefined, context: ActionContext): Promise<CallingAgent> {
   const { repo: brainstormRepo, identity } = await identifyCaller(repo, context);
-  const author = identity.role === "architect" ? { ...identity, run: requiredValue(AGENT_VALUE.architectRun) } : identity;
+  const author = identity.role === "architect" ? { ...identity, run: requiredAgentValue(AGENT_VALUE.architectRun) } : identity;
   return { repo: brainstormRepo, author };
 }

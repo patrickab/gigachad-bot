@@ -4,7 +4,7 @@ import { mkdir, mkdtemp, rm, writeFile } from "node:fs/promises";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import { AGENT_ROLES, type ContextRole, ROLES, roleTools, threadServerTools, visibleTools } from "./agent-roles.ts";
-import { AGENT_TOOLS, isToolOfRole } from "../actions/agent-tools.ts";
+import { AGENT_TOOLS } from "../actions/agent-tools.ts";
 import { compose } from "./context-launcher.ts";
 import { MESSAGE_TOOL_NAME } from "./session-figures.ts";
 import { restoreEnv } from "../base/base-test-kit.ts";
@@ -89,28 +89,19 @@ test("the explainer is granted neither report_finding nor map_write", () => {
   expect(threadServerTools("explainer")).not.toContain("map_write");
 });
 
-test("every role but the committer, the explainer and the planner is granted report_finding, none feedback", () => {
+test("every role but the committer, the explainer and the planner is granted report_finding", () => {
   const rolesWith = (tool: string) => AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool));
   expect(rolesWith("report_finding").sort()).toEqual(["architect", "coder", "documenter", "orchestrator", "reviewer", "scout"]);
-  expect(rolesWith("feedback")).toEqual([]);
 });
 
-test("every role that decides or changes something is granted intercom, no role ask_supervisor", () => {
+test("every role that decides or changes something is granted intercom", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
   expect(rolesWith(MESSAGE_TOOL_NAME)).toEqual(["coder", "documenter", "reviewer", "orchestrator", "architect", "planner", "supervisor"]);
-  expect(rolesWith("ask_supervisor")).toEqual([]);
 });
 
-test("only orchestrator and supervisor list spawn_subagent, no role scout", () => {
+test("only orchestrator and supervisor list spawn_subagent", () => {
   const rolesWith = (tool: string) => [...AGENT_ROLES, "supervisor" as const].filter((role) => roleTools(role).factoryTools.includes(tool));
   expect(rolesWith("spawn_subagent")).toEqual(["orchestrator", "supervisor"]);
-  expect(rolesWith("scout")).toEqual([]);
-});
-
-test.each(["factory_ask_supervisor", "factory_note"])("%s is granted to no new thread; the coders and documenters that have it can still call it", (tool) => {
-  expect(AGENT_ROLES.filter((role) => threadServerTools(role).includes(tool))).toEqual([]);
-  expect(AGENT_TOOLS.map(({ name }) => name)).toContain(tool);
-  expect([...AGENT_ROLES, "supervisor"].filter((role) => isToolOfRole(role, tool))).toEqual(["coder", "documenter"]);
 });
 
 test.each([...AGENT_ROLES])("no context of %s names map_read unless the role is offered it", async (role) => {

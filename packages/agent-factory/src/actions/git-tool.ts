@@ -1,7 +1,7 @@
 /**
  * A scout's read-only `git` tool: runs `git <args>` without a shell, for the history the read tools cannot see.
  * - Which commands it refuses stands in `base/git-rules.ts` (`gitRefusal`)
- * - A definition of the agent tool table (`agent-tools.ts`): it runs in the call's `cwd`, on Pi and on a thread
+ * - A definition of the agent tool table (`agent-tools.ts`): it runs in the call's `cwd`
  */
 import { arr, obj, str, type Static } from "harness-bridge/schema";
 import type { AgentTool, AgentToolResult } from "./agent-tools.ts";
@@ -21,9 +21,7 @@ const GIT_PARAMS = obj({ args: arr(str(), { description: "The arguments after `g
 
 export const GIT_TOOL: AgentTool = {
   name: "git",
-  label: "Git",
   description: `Run one read-only git command in the repository, e.g. args ["log", "--oneline", "-5", "--", "src/a.ts"]. No shell; ${ALLOWED_GIT_TEXT}.`,
-  promptSnippet: "Read the git history: log, show, diff, blame, grep and other read-only git commands",
   parameters: GIT_PARAMS,
   async execute({ args }: Static<typeof GIT_PARAMS>, { cwd, signal }): Promise<AgentToolResult> {
     const refusal = gitRefusal(args);

@@ -28,8 +28,9 @@ import { agentError } from "../views/agent-view.ts";
 
 /**
  * `cwd`: where relative `repo` params start. `signal`: aborts a `tasks.start` before its runner is spawned. `env`: the
- * environment of every runner the action starts. `origin`: the calling Pi session's id. `sender`: who a message to a
- * task is from.
+ * environment of every runner the action starts (undefined: `process.env`). `origin`: the calling Pi session's id
+ * (`tasks.start` and `waves.start` record it); the CLI gives none. `sender`: who a message to a task is from: the
+ * orchestrator when its `factory` tool calls.
  */
 export interface ActionContext {
   cwd: string | undefined;

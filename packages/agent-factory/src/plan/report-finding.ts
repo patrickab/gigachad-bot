@@ -6,13 +6,11 @@
  * - The chat of a finding is the one its plan came from: the plan's `origin`, else the first session of its plan record
  * - A thread of an older release has no categories in its record, also after a resume: it has the factory's defaults,
  *   in the listing and in the check of its calls
- * - A call of the old tool `feedback` (`feedback.ts`) has no evidence and need not fit the repository's categories, so
- *   it is stored as an import of its own
  * - Every stored report wakes the repository's explainer (`agents/explainers.ts`). The agent waits for that start alone,
  *   and a failure of it goes to the factory's tool failures, never to the agent: its report is stored
  */
 import type { Schema } from "harness-bridge/schema";
-import { importFindings, reportAnswer, reportFinding, type ReportSource } from "memory-store/exploration";
+import { reportAnswer, reportFinding, type ReportSource } from "memory-store/exploration";
 import { headCommit, repoStoreName } from "memory-store/repo-map";
 import { checkedReport, findingCategories, reportFindingSpec, type FindingCategories } from "memory-store/report-finding";
 import { wakeExplainers } from "../agents/explainers.ts";
@@ -25,7 +23,7 @@ import { runCommand } from "../base/run.ts";
 import { errorText, FactoryError } from "../base/util.ts";
 import { readTask, type TaskRecord } from "../task/tasks.ts";
 import { sessionsOf } from "./brainstorm.ts";
-import { feedbackFinding, storePlanRecord, type FeedbackParams } from "./feedback.ts";
+import { storePlanRecord } from "./feedback.ts";
 import { readPlanState } from "./plan-state.ts";
 
 /** The factory work an agent does; a missing or empty field: none. `plan`: the plan store's name. */
@@ -67,21 +65,6 @@ export async function threadFindingCategories(session: string): Promise<FindingC
 export async function reportThreadFinding(input: Record<string, unknown>, session: string, cwd: string): Promise<string> {
   const record = await requireThreadRecord(session);
   return reportAgentFinding(input, { session, role: record.role, cwd, categories: categoriesOf(record), work: await workOf(record.values) });
-}
-
-/** Stores a call of the old tool `feedback` of the engine thread `session`; answers the text for the agent. */
-export async function reportThreadFeedback(feedback: FeedbackParams, session: string, cwd: string): Promise<string> {
-  if (feedback.what.trim() === "") throw new FactoryError("invalid", "what must not be empty");
-  const { role, values } = await requireThreadRecord(session);
-  const work = await workOf(values);
-  if (!work.task && !work.wave) throw new FactoryError("refused", "this session holds no task");
-
-  const source = await reportSource({ session, role, cwd, work });
-  const { chat = "", task = "", wave = "", plan = "" } = source;
-  // An id no brainstorm record and no other call has.
-  const imported = { ...source, ...feedbackFinding(feedback), imported_from: `feedback-call/${crypto.randomUUID()}`, date: new Date().toISOString(), chat, task, wave, plan };
-  await importFindings(await repoStoreName(cwd), [imported]);
-  return "Feedback recorded.";
 }
 
 async function requireThreadRecord(session: string): Promise<ThreadRecord> {
