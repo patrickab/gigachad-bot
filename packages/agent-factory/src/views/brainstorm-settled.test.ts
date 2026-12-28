@@ -97,6 +97,12 @@ test("a settled wave that a live node waits for stays in work alone, and its pla
   expect(ids(planDetails(whole, ["older"]).older!.part.workNodes)).toEqual(["older-task", "older-wave"]);
 });
 
+test("a wave of an ended plan that a node outside it names only in `waitsFor` stays in work", () => {
+  const whole = wholeAnswer();
+  whole.work.nodes.find(({ id }) => id === "new")!.waitsFor = ["old-wave"];
+  expect(ids(slimAnswer(whole).work.nodes)).toEqual(["empty", "new", "new-task", "new-wave", "old", "old-wave", "older", "older-wave"]);
+});
+
 test("what names several ended plans belongs to the first it names", () => {
   const { old, older } = planDetails(wholeAnswer(), ENDED_PLANS);
   expect(ids(old!.part.points)).toEqual(["point-closed", "point-old"]);

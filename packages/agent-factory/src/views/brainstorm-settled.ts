@@ -100,7 +100,7 @@ function settledPlan(part: BrainstormPlanPart): BrainstormSettledPlan {
   };
 }
 
-/** The settled nodes that a node outside their plan's part names in `after`, with their holders below the plan. */
+/** The settled nodes that a node outside their plan's part names in `after` or `waitsFor`, with their holders below the plan. */
 function awaitedFromOutside(nodes: readonly WorkNode[], partOf: Settlement["partOf"]): Set<string> {
   const nodeById = new Map(nodes.map((node) => [node.id, node]));
   const awaited = new Set<string>();
@@ -110,7 +110,8 @@ function awaitedFromOutside(nodes: readonly WorkNode[], partOf: Settlement["part
     keepWithHolders(nodeById.get(id)?.parent ?? null);
   };
   for (const node of nodes) {
-    for (const { id } of node.after) if (partOf(id) !== partOf(node.id)) keepWithHolders(id);
+    const awaitedIds = [...node.after.map(({ id }) => id), ...(node.waitsFor ?? [])];
+    for (const id of awaitedIds) if (partOf(id) !== partOf(node.id)) keepWithHolders(id);
   }
   return awaited;
 }
