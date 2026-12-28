@@ -1,5 +1,3 @@
-"""What the backend records of its git, factory and model calls, and that genai-host receives the current trace."""
-
 from collections.abc import Iterator
 import json
 from pathlib import Path

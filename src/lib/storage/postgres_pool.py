@@ -1,10 +1,4 @@
-"""The process-wide PostgreSQL connection pool, and listening to a NOTIFY channel on a connection outside it.
-
-- Records slow statements and slow waits for a pooled connection as `db.query` and `db.wait` (`lib.foundation.perf`)
-- A record names only the verb and the first table: never add the statement or its values
-- COMMIT and the other transaction commands are only reachable through psycopg's private `_exec_command`
-- The time of a COPY includes what the caller takes to feed or read it; `cursor.stream` and named cursors are not timed
-"""
+"""The process's PostgreSQL connection pool, which records slow statements, and listening to a NOTIFY channel."""
 
 from __future__ import annotations
 
@@ -28,7 +22,7 @@ if TYPE_CHECKING:
     from psycopg.pq.abc import PGresult
 
 SLOW_MILLISECONDS = 50
-# Removed before the verb and table are read, so that no word of a value is taken for one.
+# Removed before the verb and table are read: no word of a value may get into a performance record.
 COMMENTS_AND_STRINGS = re.compile(r"--[^\n]*|/\*.*?\*/|'(?:[^']|'')*'|(\$\w*\$).*?\1", re.DOTALL)
 VERB = re.compile(r"[A-Za-z]+")
 TABLE = re.compile(
@@ -41,7 +35,7 @@ _postgres_pool: ConnectionPool | None = None
 
 
 def _statement_name(statement: Query) -> str:
-    """The verb and the first table of *statement*, e.g. `SELECT documents`; empty for an empty statement."""
+    """The verb and the first table of *statement*, e.g. `SELECT documents`. Empty for an empty statement."""
     if isinstance(statement, sql.Composable):
         text = statement.as_string()
     elif isinstance(statement, bytes):
@@ -58,7 +52,7 @@ def _statement_name(statement: Query) -> str:
 
 @contextmanager
 def _record_if_slow(area: str, statement: Query | None = None) -> Iterator[None]:
-    """Record the block as *area* when it is slow, named after *statement*, or `pool` without one."""
+    """Record the time of the block in *area* when it is slow, under the name of *statement*, or `pool` without one."""
     started = perf_counter()
     outcome: perf.Outcome = "ok"
     try:
@@ -97,7 +91,7 @@ class _TimedCursor(psycopg.Cursor):
 
 class _TimedConnection(psycopg.Connection):
     def _exec_command(self, command: QueryNoTemplate, result_format: pq.Format = pq.Format.TEXT) -> PQGen[PGresult | None]:
-        """Time BEGIN, COMMIT, ROLLBACK and savepoints, which no cursor runs."""
+        # Private to psycopg, but the only way BEGIN, COMMIT, ROLLBACK and savepoints take: no cursor runs them.
         with _record_if_slow("db.query", command):
             return (yield from super()._exec_command(command, result_format))
 
@@ -109,7 +103,6 @@ class _TimedPool(ConnectionPool):
 
 
 def get_postgres_pool() -> ConnectionPool:
-    """Return the process-wide connection pool for Postgres storage."""
     global _postgres_pool
     if _postgres_pool is None:
         _postgres_pool = _TimedPool(
@@ -126,7 +119,6 @@ def get_postgres_pool() -> ConnectionPool:
 
 
 def close_postgres_pool() -> None:
-    """Release database connections during backend shutdown."""
     global _postgres_pool
     if _postgres_pool is not None:
         _postgres_pool.close()
@@ -135,10 +127,11 @@ def close_postgres_pool() -> None:
 
 @asynccontextmanager
 async def listen(pool: ConnectionPool, channel: str) -> AsyncIterator[AsyncIterator[str]]:
-    """Listen to *channel* of the pool's database on one dedicated connection; yields the payloads committed from now on."""
+    """The payloads sent to *channel* of the pool's database from now on, over a connection outside the pool."""
     assert isinstance(pool.conninfo, str), "the app's pools are opened with a connection string"
     async with await psycopg.AsyncConnection.connect(pool.conninfo, autocommit=True) as connection:
         await connection.execute(sql.SQL("LISTEN {}").format(sql.Identifier(channel)))
-        # Closed before the connection: a suspended `notifies()` holds the connection's lock (see `lib.threads.thread_secrets`).
+        # Closed before the connection: a `notifies()` its reader left midway holds the connection's lock, on which closing
+        # the connection would hang.
         async with aclosing(connection.notifies()) as notifications:
             yield (notification.payload async for notification in notifications)

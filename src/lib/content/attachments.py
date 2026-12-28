@@ -1,6 +1,6 @@
 """Chat attachments: uploads, parsed to markdown on demand, and mounted files and project PDFs as live references.
 
-PDFs also go into the shared library (``attachment_materialize``), which caches their MinerU markdown.
+Each attached PDF is also kept in the user's PDF library.
 """
 
 import asyncio
@@ -14,6 +14,7 @@ from pydantic import BaseModel
 from lib.content import extract_queue
 from lib.content.attachment_materialize import (
     OnMarkdown,
+    cached_markdown,
     extraction_lock,
     is_library_pdf,
     materialize,
@@ -39,18 +40,18 @@ _TEXT_EXTS = {".csv", ".json", ".yaml", ".yml", ".xml", ".toml", ".ini", ".cfg",
 class AttachResult(BaseModel):
     name: str
     mime: str
-    # Set by file-root attaches only, stored on the Attachment and used to re-read content
+    # Where the content is read again. Not set for uploads.
     path: str | None = None
     content: str | None = None
     parsedMd: str | None = None
-    # The PDF has no markdown because its extraction failed, for a file-root attach recently
+    # The PDF has no markdown because its extraction failed, for a live reference within the last minutes.
     extractionFailed: bool = False
-    # What the user can do about it, when the cause is not the PDF
+    # What the user can do about it, when the cause is not the PDF.
     extractionAdvice: str | None = None
 
 
 def decode_text(content: bytes) -> str | None:
-    """The UTF-8 text of *content*, `None` when it is not valid UTF-8."""
+    """None when *content* is not UTF-8."""
     try:
         return content.decode("utf-8")
     except UnicodeDecodeError:
@@ -58,7 +59,7 @@ def decode_text(content: bytes) -> str | None:
 
 
 def read_text_or_none(path: Path) -> str | None:
-    """The UTF-8 text of *path* (universal newlines), `None` when it is not valid UTF-8."""
+    """None when *path* is not UTF-8."""
     try:
         return path.read_text(encoding="utf-8")
     except UnicodeDecodeError:
@@ -66,7 +67,7 @@ def read_text_or_none(path: Path) -> str | None:
 
 
 def kind_of(name: str, mime: str = "") -> AttachmentKind:
-    """What an attachment is, by *mime* when given, else by the suffix of *name* alone."""
+    """The kind of an attachment by its *mime* and suffix. An image is only known by its *mime*."""
     suffix = Path(name).suffix.lower()
     if mime == "application/pdf" or (not mime and suffix == ".pdf"):
         return "pdf"
@@ -78,17 +79,17 @@ def kind_of(name: str, mime: str = "") -> AttachmentKind:
 
 
 def sync_pdf(assets: AssetStore, name: str, content: bytes, on_markdown: OnMarkdown | None = None) -> str | None:
-    """Sync a PDF into the shared library and queue its extraction, returning the parsed markdown when already cached.
+    """Store a PDF in the library and return its markdown, or None and its extraction is queued.
 
-    *on_markdown* receives the markdown once it is cached, see `materialize`.
+    *on_markdown* receives the markdown now or after the extraction.
     """
     sha256 = sync_library_pdf(assets, name, content)
-    return materialize(name, sha256, assets, enqueue_on_miss=True, on_markdown=on_markdown)
+    return materialize(name, sha256, assets, on_markdown=on_markdown)
 
 
 def _add_markdown(assets: AssetStore, result: AttachResult, sha256: str) -> None:
-    """Fill in the cached markdown of the library PDF *result* names, else queue its extraction unless that failed recently."""
-    result.parsedMd = materialize(result.name, sha256, assets, enqueue_on_miss=True)
+    """Fill in the markdown of the library PDF *result* names, or why it has none. Queues a missing extraction."""
+    result.parsedMd = materialize(result.name, sha256, assets)
     failure = extract_queue.current_failure(result.name, sha256) if result.parsedMd is None else None
     if failure is not None:
         result.extractionFailed = True
@@ -96,7 +97,7 @@ def _add_markdown(assets: AssetStore, result: AttachResult, sha256: str) -> None
 
 
 def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
-    """A mounted *file* as a live reference: a PDF with its cached markdown, anything else with its UTF-8 text."""
+    """A mounted *file* as a live reference: a PDF with its markdown if extracted, anything else with its text if UTF-8."""
     result = AttachResult(name=file.name, mime=mime_for(file), path=str(file))
     if kind_of(file.name) == "pdf":
         _add_markdown(assets, result, sync_library_pdf(assets, file.name, file.read_bytes()))
@@ -106,14 +107,14 @@ def attach_host_file(assets: AssetStore, file: Path) -> AttachResult:
 
 
 def attach_project_pdf(assets: AssetStore, key: str, content: bytes) -> AttachResult:
-    """The stored project PDF *key* with its cached markdown, its bytes *content* first synced into the shared library."""
+    """The project PDF *key*, whose bytes are *content*, as a live reference with its markdown if extracted."""
     result = AttachResult(name=PurePosixPath(key).name, mime=mime_for(key), path=key)
     _add_markdown(assets, result, sync_library_pdf(assets, result.name, content))
     return result
 
 
 def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
-    """A library PDF key (`PDFs/<name>`, what older chats stored) with its cached markdown. Raises StorageNotFoundError."""
+    """The library PDF at *path* (`PDFs/<name>`, as older chats name it). Raises `StorageNotFoundError` when it is gone."""
     name = Path(path).name
     key = library_pdf(name)
     stored = assets.stat(key)
@@ -124,13 +125,12 @@ def attach_library_pdf(assets: AssetStore, path: str) -> AttachResult:
     return result
 
 
-# A free name is found by listing the taken ones: uploads sent together must not find the same one.
-# One lock for all chats, as they share the PDF library that `store` also writes.
+# Uploads sent together must not find the same free name. One lock for all chats, as they share the PDF library.
 _STORE_LOCK = "chat-uploads"
 
 
 class ChatUploads:
-    """The files uploaded into one chat. A filename that would escape the chat's prefix raises InvalidStorageKey."""
+    """The files uploaded into one chat. A filename that leaves the chat's folder raises `InvalidStorageKey`."""
 
     def __init__(self, assets: AssetStore, chat_id: str, slug: str | None = None) -> None:
         self._assets = assets
@@ -143,7 +143,7 @@ class ChatUploads:
         return {PurePosixPath(asset.logical_path).name for asset in self._assets.list(self._prefix)}
 
     def _free_name(self, filename: str) -> str:
-        """*filename*, or the first free ``stem (N).suffix`` when an upload already has it."""
+        """*filename*, or the first free `stem (N).suffix` when it is taken."""
         taken = self._taken_names()
         if filename not in taken:
             return filename
@@ -154,7 +154,7 @@ class ChatUploads:
         return f"{stem} ({n}){suffix}"
 
     def _image_name(self, filename: str) -> str:
-        """``img-NN`` plus *filename*'s suffix, NN the first index no upload of the chat uses, whatever its suffix."""
+        """`img-NN` with *filename*'s suffix, NN unused by any upload of the chat, whatever its suffix."""
         used_stems = {PurePosixPath(name).stem for name in self._taken_names()}
         index = 1
         while f"img-{index:02d}" in used_stems:
@@ -162,13 +162,9 @@ class ChatUploads:
         return f"img-{index:02d}{Path(filename).suffix.lower()}"
 
     def store(self, filename: str, content: bytes, mime: str, *, overwrite: bool) -> AttachResult:
-        """Store an upload under *filename*, returning text content inline.
+        """Store an upload and return the name it got, with the content of a text file.
 
-        - An image is renamed ``img-NN`` unless *overwrite*
-        - Any other file is deduplicated as ``stem (N).suffix`` unless *overwrite*
-
-        A PDF is mirrored into the library at once: it must reach Nextcloud whether or not
-        the user ever sends or parses it, and MinerU needs a real file to read.
+        Unless *overwrite*, an image is named `img-NN` and any other file gets a free name. A PDF also enters the library.
         """
         with file_lock(_STORE_LOCK):
             return self._store(filename, content, mime, overwrite=overwrite)
@@ -190,10 +186,7 @@ class ChatUploads:
         return result
 
     async def parse(self, filenames: list[str]) -> list[AttachResult]:
-        """Parse uploads to markdown, stopping the batch when MinerU is cancelled.
-
-        The PDF library row is already written by `store`, MinerU only needs a real file in a temp dir.
-        """
+        """The uploads with their markdown, extracted now where missing. Ends early, with fewer results, when the backend stops."""
         results: list[AttachResult] = []
         with tempfile.TemporaryDirectory() as tmpdir:
             work = Path(tmpdir)
@@ -205,10 +198,6 @@ class ChatUploads:
         return results
 
     async def _parse_one(self, filename: str, work: Path) -> AttachResult:
-        """One upload with its markdown: a PDF's (cached or freshly extracted), a text file's content.
-
-        Store and file work runs in a worker thread, before and after the MinerU await.
-        """
         read = await asyncio.to_thread(self._read_parsed, filename, work)
         if isinstance(read, AttachResult):
             return read
@@ -223,7 +212,7 @@ class ChatUploads:
         return await asyncio.to_thread(self._store_parsed, filename, read, md_path, images_dir)
 
     def _read_parsed(self, filename: str, work: Path) -> AttachResult | Path:
-        """The upload's result when it needs no MinerU parse (missing, no PDF, markdown cached), else its PDF spooled into *work*."""
+        """The upload's result, or its PDF written into *work* when that is still to be parsed."""
         mime = mime_for(filename)
         try:
             asset = self._assets.read(self._key(filename))
@@ -234,9 +223,8 @@ class ChatUploads:
         if kind != "pdf":
             return AttachResult(name=filename, mime=mime, parsedMd=decode_text(content) if kind == "text" else None)
         # Another chat may have replaced the library's PDF of this name: its text is not this upload's.
-        parsed_md = None
-        if is_library_pdf(self._assets, filename, content):
-            parsed_md = materialize(filename, asset.sha256, self._assets, enqueue_on_miss=False)
+        is_in_library = is_library_pdf(self._assets, filename, content)
+        parsed_md = cached_markdown(self._assets, filename) if is_in_library else None
         if parsed_md is not None:
             return AttachResult(name=filename, mime=mime, parsedMd=parsed_md)
         pdf_path = work / Path(filename).name
@@ -251,6 +239,5 @@ class ChatUploads:
         return AttachResult(name=filename, mime=mime_for(filename), parsedMd=md_path.read_text(encoding="utf-8"))
 
     def stored_key(self, filename: str) -> str | None:
-        """The storage key of an upload, `None` when there is no such upload."""
         key = self._key(filename)
         return key if self._assets.stat(key) else None

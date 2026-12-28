@@ -306,7 +306,7 @@ interface = [
   "lib.threads.workspace_reviews",
   "lib.threads.workbench_chats",
 ]
-internal = ["lib.threads.factory_agents_migration", "lib.threads.workbench_prompts"]
+internal = ["lib.threads.factory_agents_migration"]
 may_import = ["foundation", "storage", "host_files", "content", "model_access", "factory_client", "previews"]
 uses_config = true
 

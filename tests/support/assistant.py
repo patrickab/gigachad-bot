@@ -1,4 +1,4 @@
-"""One turn of the plain chat's tool loop, with the tools and their runner chosen by the test (package assistant)."""
+"""One turn of the plain chat's tool loop, with the tools and their runner chosen by the test."""
 
 from typing import Any
 
@@ -11,12 +11,11 @@ def tool(name: str = "web_search") -> toolcalling.Tool:
 
 
 async def evidence(_call: toolcalling.ToolCall, _stage: toolcalling.Stage) -> toolcalling.ToolOutcome:
-    """A tool that always finds something."""
     return toolcalling.ToolOutcome(content="evidence")
 
 
 def tool_turn(**overrides: Any) -> Any:
-    """The event generator of one turn; the caller fakes ``completions.stream``."""
+    """The events of one turn. The caller fakes ``completions.stream``."""
     turn: dict[str, Any] = {
         "model": TEST_MODEL,
         "user_msg": "who won?",

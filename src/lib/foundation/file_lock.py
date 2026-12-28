@@ -1,10 +1,7 @@
 """Locks held across processes: production runs several backend workers, which no lock in memory excludes from each other.
 
-- A lock is known by its name. Its file lies under `state_dir()`, so locking never writes into a user's folder
-- The kernel releases a lock with its process: a killed worker leaves none behind
-- Lock files stay: deleting one would let two holders lock different files of one name
+- A killed holder leaves no lock behind
 - Not reentrant: a holder that takes its own lock again waits forever
-- `lib.previews.preview_runtime` and `lib.previews.app_slots` lock their state folders themselves
 """
 
 from __future__ import annotations
@@ -19,35 +16,52 @@ from config import state_dir
 
 if TYPE_CHECKING:
     from collections.abc import AsyncIterator, Iterator
+    from pathlib import Path
 
 _POLL_SECONDS = 0.05
-
-
-def _open_lock_file(name: str) -> IO[bytes]:
-    folder = state_dir() / "locks"
-    folder.mkdir(parents=True, exist_ok=True)
-    # Hashed: a name may be a path, too long or with separators.
-    return (folder / hashlib.sha256(name.encode()).hexdigest()).open("wb")
 
 
 @contextmanager
 def file_lock(name: str) -> Iterator[None]:
     """Hold the lock *name*. Blocks the thread while another holds it, so never call it on the event loop."""
-    with _open_lock_file(name) as file:
-        fcntl.flock(file, fcntl.LOCK_EX)
+    with path_lock(_named_lock_path(name)):
         yield
 
 
 @asynccontextmanager
 async def async_file_lock(name: str, poll_seconds: float = _POLL_SECONDS) -> AsyncIterator[None]:
-    """Hold the lock *name* without blocking the event loop while another holds it.
-
-    Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
-    """
-    with _open_lock_file(name) as file:
+    """Hold the lock *name* without blocking the event loop while another holds it."""
+    with _open_lock_file(_named_lock_path(name)) as file:
+        # Polls: a thread waiting in `flock` could not be cancelled and would take the lock for a caller that is gone.
         while not _try_lock(file):
             await asyncio.sleep(poll_seconds)
         yield
+
+
+@contextmanager
+def path_lock(path: Path) -> Iterator[None]:
+    """Hold the lock file *path*, made when missing. Blocks the thread while another holds it."""
+    with _open_lock_file(path) as file:
+        fcntl.flock(file, fcntl.LOCK_EX)
+        yield
+
+
+@contextmanager
+def try_path_lock(path: Path) -> Iterator[bool]:
+    """Hold the lock file *path* when it is free; yields whether it is held now."""
+    with _open_lock_file(path) as file:
+        yield _try_lock(file)
+
+
+def _named_lock_path(name: str) -> Path:
+    # Hashed: a name may be a path, too long or with separators.
+    return state_dir() / "locks" / hashlib.sha256(name.encode()).hexdigest()
+
+
+def _open_lock_file(path: Path) -> IO[bytes]:
+    # Never deleted: two holders could then lock different files of one path.
+    path.parent.mkdir(parents=True, exist_ok=True)
+    return path.open("wb")
 
 
 def _try_lock(file: IO[bytes]) -> bool:

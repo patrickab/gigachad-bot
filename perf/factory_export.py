@@ -23,7 +23,7 @@ sys.path.append(str(Path(__file__).resolve().parents[1] / "src"))
 
 from lib.factory_client.factory_cli import (  # noqa: E402
     FactoryCallError,
-    FactoryPluginMissing,
+    FactoryCliMissing,
     factory_actions,
     factory_call,
 )
@@ -163,7 +163,7 @@ def main() -> None:
     is_full = parser.parse_args().all
     try:
         asyncio.run(export_figures(is_full))
-    except FactoryPluginMissing as missing:
+    except FactoryCliMissing as missing:
         print(f"Skipped the factory figures export: {missing}")
 
 

@@ -6,6 +6,7 @@ import shutil
 import signal
 import subprocess
 import sys
+import threading
 
 import pytest
 
@@ -117,6 +118,52 @@ def terminal_program_environment(folder: Path) -> dict[str, str]:
             await terminal.close()
 
     return asyncio.run(run())
+
+
+def open_file_descriptors() -> set[str]:
+    return set(os.listdir("/proc/self/fd"))
+
+
+async def test_waiting_for_a_terminal_process_answers_its_exit_code(tmp_path):
+    terminal = PtyProcess.spawn(["/bin/sh", "-c", "read line; exit 7"], cwd=tmp_path, rows=24, cols=80)
+    try:
+        waiting = asyncio.create_task(terminal.wait())
+        await asyncio.sleep(0)
+        assert not waiting.done()
+        terminal.write_input(b"\n")
+
+        assert await asyncio.wait_for(waiting, 10) == 7
+    finally:
+        await terminal.close()
+
+
+@pytest.mark.parametrize("is_exit_noticed", [False, True])
+async def test_a_terminal_process_that_ended_before_the_wait_answers_its_exit_code(tmp_path, is_exit_noticed):
+    terminal = PtyProcess.spawn(["/bin/sh", "-c", "exit 7"], cwd=tmp_path, rows=24, cols=80)
+    try:
+        os.waitid(os.P_PID, terminal._process.pid, os.WEXITED | os.WNOWAIT)
+        if is_exit_noticed:
+            assert terminal.returncode == 7
+
+        assert await asyncio.wait_for(terminal.wait(), 10) == 7
+    finally:
+        await terminal.close()
+
+
+async def test_a_cancelled_wait_for_a_terminal_process_leaves_nothing_behind(tmp_path):
+    terminal = PtyProcess.spawn(["sleep", "600"], cwd=tmp_path, rows=24, cols=80)
+    try:
+        before = open_file_descriptors(), threading.active_count()
+        waiting = asyncio.create_task(terminal.wait())
+        await asyncio.sleep(0)
+        waiting.cancel()
+        await asyncio.wait([waiting])
+
+        assert waiting.cancelled()
+        assert (open_file_descriptors(), threading.active_count()) == before
+        assert terminal.returncode is None
+    finally:
+        await terminal.close()
 
 
 def jupyter_server_environment(folder: Path) -> dict[str, str]:

@@ -46,12 +46,12 @@ class FileMeta(BaseModel):
 
 
 def file_meta(path: str | Path, **override: str) -> FileMeta:
-    """The API description of *path*, with any `path`/`name`/`mime` field replaced by *override*."""
+    """The API description of the document at *path*, its fields replaced by those in *override*."""
     return FileMeta(**{**document_meta(path), **override})
 
 
 def folder_meta(path: str | Path, name: str) -> FileMeta:
-    """The API description of the folder entry *path* shown as *name*, with the tree of its files."""
+    """The API description of the folder *path* shown as *name*, with the tree of its files."""
     return FileMeta(**{**document_meta(path), "name": name, "mime": "inode/directory", "children": build_tree(path)})
 
 
@@ -100,7 +100,7 @@ class CanvasRevision(BaseModel):
 
 
 class CanvasDocument(BaseModel):
-    """The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them."""
+    """A stored canvas. Its entities are what the clients stored."""
 
     version: Literal[1]
     viewport: dict[str, Any] | None = None

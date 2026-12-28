@@ -1,5 +1,3 @@
-"""The background sweep has the factory start due plans and wake its explainers; the factory call is fake."""
-
 import asyncio
 from collections.abc import Callable
 from typing import Any

@@ -1,5 +1,3 @@
-"""Factory change notices: `lib.factory_client.factory_changes` and its socket `WS /api/factory/changes`."""
-
 import asyncio
 from collections.abc import Callable
 from pathlib import Path
@@ -14,23 +12,19 @@ from backend import websocket_origin
 from backend.identity import get_request_identity
 from backend.routes.factory import get_factory_changes, router
 from lib.factory_client import factory_changes
-from lib.factory_client.factory_changes import FactoryChanges, Topics, WatchSet, scan
+from lib.factory_client.factory_changes import FactoryChanges, WatchSet, scan
+from tests.support.factory_changes import PROBE_INTERVAL_SECONDS, Notices, write_as_one_event
 from tests.support.routes import request_identity, route_client
 
 WINDOW_SECONDS = 0.1
-# How much longer than the window a quiet phase lasts: the watch's batching and its jitter on a busy host.
-QUIET_MARGIN_SECONDS = 0.6
 # The burst's writes are further apart than the watch's batching, so only the window can join them into one notice.
 # Its window is much longer than the burst, so a busy host does not stretch the burst past it.
 BURST_WRITES = 4
 BURST_GAP_SECONDS = 0.12
 BURST_WINDOW_SECONDS = 1.0
-PROBE_ATTEMPTS = 20
-PROBE_WRITES = 4
-PROBE_INTERVAL_SECONDS = 0.05
 NOTICE_TIMEOUT_SECONDS = 10.0
 
-# A short window for the test that changes many files one after another.
+# For the test that changes many files one after another.
 FAST_WINDOW_SECONDS = 0.02
 
 ID = "3b6f0c1a-0d5e-4c55-9a59-0f3f7f1c2d4e"
@@ -127,70 +121,12 @@ def roots(tmp_path) -> tuple[Path, Path]:
     return factory_root, memory_store_root
 
 
-def write_as_one_event(path: Path, text: str, unwatched_folder: Path) -> None:
-    """Move a finished file to *path*. A plain write is two events, which a busy host can spread over two notices."""
-    unwatched_file = unwatched_folder / "unwatched"
-    unwatched_file.write_text(text)
-    unwatched_file.replace(path)
-
-
-class Notices:
-    """Counts the notices of *changes*, whose own window *window_seconds* must equal: the quiet time follows from it.
-
-    `topics` are those of the latest notice.
-    """
-
-    def __init__(self, changes: FactoryChanges, window_seconds: float = WINDOW_SECONDS) -> None:
-        self.count = 0
-        self.topics: Topics = None
-        self._noticed = asyncio.Event()
-        self._quiet_seconds = window_seconds + QUIET_MARGIN_SECONDS
-        self._stop = changes.listen(self._notice)
-
-    def _notice(self, topics: Topics) -> None:
-        self.count += 1
-        self.topics = topics
-        self._noticed.set()
-
-    async def comes_within(self, seconds: float) -> bool:
-        """Whether a notice comes in the next *seconds*, answered as soon as it does."""
-        self._noticed.clear()
-        try:
-            await asyncio.wait_for(self._noticed.wait(), seconds)
-        except TimeoutError:
-            return False
-        return True
-
-    async def quiet_count(self) -> int:
-        """The notices once none came for the quiet time, counted from zero again afterwards."""
-        while await self.comes_within(self._quiet_seconds):
-            pass
-        counted, self.count = self.count, 0
-        return counted
-
-    async def running(self, probe: Path) -> None:
-        """Rewrite *probe* until a notice comes, which shows the watch is up, then wait for quiet.
-
-        The watch is mostly up after some hundredths of a second, so a few quick writes save a second quiet time.
-        """
-        for _ in range(PROBE_ATTEMPTS):
-            for _ in range(PROBE_WRITES):
-                probe.write_text("probe")
-                await asyncio.sleep(PROBE_INTERVAL_SECONDS)
-            if await self.quiet_count():
-                return
-        pytest.fail(f"{probe} was never noticed")
-
-    def close(self) -> None:
-        self._stop()
-
-
 async def test_records_and_runner_locks_are_noticed_with_their_topics_temporary_files_and_other_locks_not(
     tmp_path, roots,
 ):
     for path in [*TOPICS_BY_NOTICED_PATH, *SILENT_PATHS]:
         (tmp_path / path).parent.mkdir(parents=True, exist_ok=True)
-    notices = Notices(FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS), FAST_WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(*roots, window_seconds=FAST_WINDOW_SECONDS))
     try:
         await notices.running(tmp_path / "factory" / "tasks" / "probe.json")
 
@@ -235,7 +171,7 @@ async def test_agent_activity_is_noticed_again_and_again(roots, written_path, wr
     writing = asyncio.create_task(keep_writing())
     try:
         for _ in range(3):
-            assert await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
+            assert await notices.comes_within(notices.quiet_seconds)
             assert notices.topics == {SESSION_TOPIC}
     finally:
         writing.cancel()
@@ -253,7 +189,7 @@ async def test_agent_activity_is_noticed_again_and_again(roots, written_path, wr
 async def test_changes_of_one_window_are_one_notice_with_all_their_topics(tmp_path, roots, changed_paths, topics):
     factory_root, _ = roots
     (factory_root / "decisions").mkdir()
-    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS), BURST_WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 
@@ -305,7 +241,7 @@ async def test_record_written_between_scan_and_running_watch_is_noticed(roots):
         assert record.exists()
         # The watch tells of its start once and stays quiet from then on.
         await notices.quiet_count()
-        assert not await notices.comes_within(WINDOW_SECONDS + QUIET_MARGIN_SECONDS)
+        assert not await notices.comes_within(notices.quiet_seconds)
     finally:
         notices.close()
 
@@ -325,8 +261,6 @@ async def test_folder_created_between_scan_and_running_watch_is_watched(tmp_path
 
 
 class CountedScans(FactoryChanges):
-    """Counts the full scans."""
-
     full_scan_count = 0
 
     def watch_set(self) -> WatchSet:
@@ -440,7 +374,7 @@ def test_scan_skips_releases_and_links_leaving_the_roots(tmp_path, roots):
 
 async def test_burst_of_writes_is_one_notice_per_window(roots):
     factory_root, _ = roots
-    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS), BURST_WINDOW_SECONDS)
+    notices = Notices(FactoryChanges(*roots, window_seconds=BURST_WINDOW_SECONDS))
     try:
         await notices.running(factory_root / "tasks" / "probe.json")
 

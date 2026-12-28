@@ -1,8 +1,4 @@
-"""A committed copy of this working tree in which a test runs factory/gates.sh, shared by the tests/test_gates_*.py that need it.
-
-The import graph and the selected test files are the real ones. Only the TypeScript outside READ_TYPESCRIPT is emptied
-there: no test may expect an import in it.
-"""
+"""A committed copy of this working tree in which tests run factory/gates.sh, and the sample tests they plant there."""
 
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -15,7 +11,7 @@ import pytest
 
 from tests.shell import REPOSITORY, environment_with, fake_command
 
-# The TypeScript whose imports a test here asks about. Parsing the rest would take most of this file's time.
+# TypeScript outside these folders is emptied in the copy, to save parsing it: no test may expect an import in it.
 READ_TYPESCRIPT = (
     "genai-host/",
     "packages/machine-settings/",
@@ -41,7 +37,7 @@ def test_third() -> None: pass
 """
 
 
-# An error between tests, which bun's --retry does not repeat, in the first run only.
+# Fails in the first run only, with an error between tests, which bun's --retry does not repeat.
 FLAKY_TEST = """
 import { test } from "bun:test";
 import { existsSync, writeFileSync } from "node:fs";
@@ -52,6 +48,7 @@ if (!existsSync(marker)) {
 }
 test("passes", () => {});
 """
+PASSING_BUN = 'import { test } from "bun:test";\ntest("runs", () => {});\n'
 
 
 def git(directory: Path, *arguments: str) -> str:
@@ -62,7 +59,7 @@ def git(directory: Path, *arguments: str) -> str:
 @pytest.fixture(scope="module", name="repository_copy")
 def repository_copy_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
     copy = tmp_path_factory.mktemp("gates") / "repository"
-    # No step reads the documentation, half of the repository's files.
+    # No step reads .docs, half of the repository's files.
     listed_files = ["ls-files", "-z", "--cached", "--others", "--exclude-standard", "--", ".", ":!.docs"]
     for name in git(REPOSITORY, *listed_files).split("\0"):
         source = REPOSITORY / name
@@ -82,24 +79,25 @@ def repository_copy_fixture(tmp_path_factory: pytest.TempPathFactory) -> Path:
 
 
 def gates_result(repository: Path, *arguments: str, **variables: str) -> subprocess.CompletedProcess[str]:
-    """A finished run with an empty home and a Docker without images, so it starts no database.
-
-    The import graph's command is this repository's, as the copy's is emptied. It parses without workers: each costs more
-    CPU time to start than it saves here. The number of test workers is given: reading it from the machine file starts
-    another bun.
-    """
+    """A finished run with an empty home and a Docker without images, so it starts no database."""
     home = repository.parent / "home"
     home.mkdir(exist_ok=True)
     fake_command(home, "docker", "echo 'No such image' >&2; exit 1")
+    # The copy's import graph command is emptied. Parse workers and reading the worker count would cost more than they save.
     bun = f"""
         [[ $1 != {IMPORT_GRAPH_COMMAND} ]] || set -- {REPOSITORY}/"$@"
         REPO_MAP_PARSE_WORKERS=0 exec {shutil.which("bun")} "$@"
     """
-    if not (home / "bun").exists():  # `recorded_runners` has one of its own
+    if not (home / "bun").exists():  # a test may have put its own there
         fake_command(home, "bun", bun)
     environment = environment_with(home, **{"HOME": str(home), "FACTORY_SLOT_HELD": "1", "FACTORY_TEST_JOBS": "2", **variables})
     command = ["bash", "factory/gates.sh", *arguments]
     return subprocess.run(command, cwd=repository, env=environment, text=True, capture_output=True, check=False)
+
+
+def undo_changes(repository: Path) -> None:
+    git(repository, "checkout", "-q", ".")
+    git(repository, "clean", "-fdq")
 
 
 def run_gates(repository: Path, *arguments: str, **variables: str) -> str:
@@ -121,6 +119,13 @@ def run_events(repository: Path) -> list[str]:
     """What the fake commands of the last run recorded, in order."""
     events = repository.parent / "home/events"
     return events.read_text().splitlines() if events.exists() else []
+
+
+@pytest.fixture(scope="module", name="passed_run")
+def passed_run_fixture(repository_copy: Path) -> str:
+    """The output of the run that recorded PYTEST_SAMPLE's pass on the committed files."""
+    # A named test is the only step quick enough to really run.
+    return run_gates(repository_copy, "--reuse", PYTEST_SAMPLE)
 
 
 @pytest.fixture(name="sample_package")

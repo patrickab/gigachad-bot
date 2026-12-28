@@ -1,6 +1,3 @@
-"""The still image of a figure (`lib.assistant.plot_image`): its layout, and why it could not be drawn. A real Chrome only
-draws in the tests of a draft, which are skipped without one."""
-
 from pathlib import Path
 
 import pytest
@@ -53,7 +50,6 @@ def test_file_stem_needs_no_quoting_in_markdown_or_latex(name: str, stem: str) -
 
 
 async def test_a_browser_that_never_starts_is_gone_after_the_time_limit(monkeypatch: pytest.MonkeyPatch, tmp_path: Path) -> None:
-    pytest.importorskip("choreographer")
     pid_file, browser, mathjax = tmp_path / "pid", tmp_path / "chrome", tmp_path / "mathjax.js"
     browser.write_text(f"#!/bin/sh\necho $$ > {pid_file}\nexec sleep 300\n")
     browser.chmod(0o755)
@@ -96,7 +92,6 @@ async def test_only_an_error_of_plotly_is_the_fault_of_the_figure(
 
 @pytest.fixture
 def _needs_chrome() -> None:
-    pytest.importorskip("choreographer")
     try:
         plot_image._browser()
     except PlotImageFailed as error:

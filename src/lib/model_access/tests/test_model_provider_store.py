@@ -1,5 +1,3 @@
-"""`ModelProviderStore`: the stored catalog, model defaults and tab order, legacy files included."""
-
 import pytest
 import yaml
 
@@ -77,7 +75,6 @@ def test_a_defaults_file_of_another_shape_keeps_the_other_choices_and_is_not_rew
 
 
 def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(data_store):
-    """The chat, sandbox (also as pre-Pi `omp_model`) and memory defaults go; every other key stays in the file."""
     stored = {
         "default_model": "a/chat",
         "small_model": "a/small",
@@ -100,7 +97,6 @@ def test_legacy_default_keys_are_dropped_once_and_the_other_defaults_survive(dat
 
 
 def test_legacy_gateway_rows_migrate_once_into_the_pi_row(data_store):
-    """Pre-Pi `omp` rows, per login or already folded, become one `Pi` row; stored selectors keep their spelling."""
     catalog = ModelProviderStore(data_store)
     catalog.save({
         "OMP · Anthropic": {"provider_id": "litellm_proxy", "models": ["anthropic/claude-opus-5"], "source": "omp"},
@@ -114,7 +110,6 @@ def test_legacy_gateway_rows_migrate_once_into_the_pi_row(data_store):
 
     providers = catalog.load()
 
-    # Merged in row order at the first legacy row's position, deduped, the other provider untouched.
     assert list(providers) == ["Pi", "Gemini"]
     assert providers["Pi"] == {
         "provider_id": "litellm_proxy",
@@ -127,7 +122,6 @@ def test_legacy_gateway_rows_migrate_once_into_the_pi_row(data_store):
 
 
 def test_legacy_litellm_id_key_migrates_once_and_keeps_its_value(data_store):
-    """A pre-Pi `litellm_id` prefix is stored as `provider_id`, the `litellm_proxy` value and row order unchanged."""
     legacy = {
         "Pi": {"litellm_id": "litellm_proxy", "models": ["anthropic/claude-opus-5"], "source": "pi"},
         "Gemini": {"litellm_id": "gemini", "models": ["gemini-3.1-pro"]},

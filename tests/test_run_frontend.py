@@ -1,5 +1,3 @@
-"""run-frontend.sh, mostly under run.sh (FRONTEND_FOLLOW_DEPS=1), against a real git repository and a fake npm."""
-
 from collections.abc import Callable
 import json
 from pathlib import Path

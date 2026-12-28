@@ -61,6 +61,8 @@ const MAX_WAKE_CHARS = 500;
 const STOP_GRACE_MS = 3_000;
 const STOP_CHECK_MS = 100;
 const MAX_RETRY_DELAY_MS = 60_000;
+/** A report refused this often as `unavailable` by an engine that answers is dropped: each try may start a failing turn. */
+const MAX_UNAVAILABLE_REFUSALS = 5;
 const KILL_TIMEOUT_MS = 2_000;
 const LOST_GRACE_MS = 5_000;
 const SECRET_HANDOFF_TIMEOUT_MS = 10_000;
@@ -139,7 +141,7 @@ type RunState = { isRunning: true } | { isRunning: false; exit: string };
 
 type EndedRun = { record: RunRecord; exit: string };
 
-type Retry = { delayMs: number; dueAt: number };
+type Retry = { delayMs: number; dueAt: number; refusalCount: number };
 
 /** What tmux listed, and the runs whose window was open before it was asked: only those can be found lost by it. */
 type WindowListing = { windowIds: Map<string, string>; openedRuns: Map<string, RunRecord> };
@@ -475,6 +477,13 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     }
   }
 
+  async function isEngineAnswering(session: SessionId): Promise<boolean> {
+    return deps.sessionWorkspace(session).then(
+      () => true,
+      () => false,
+    );
+  }
+
   /** Whether `send` is done with: it reached the agent, or was refused for good. Otherwise `record` waits for its next try. */
   async function reachAgent(record: RunRecord, what: string, send: () => Promise<void>): Promise<boolean> {
     try {
@@ -482,10 +491,14 @@ export function createProcessTools(deps: ToolDeps, options: ProcessToolsOptions,
     } catch (error) {
       logFailure(what)(error);
       if (isTransientEngineError(error)) {
-        const previousDelayMs = retries.get(record)?.delayMs;
-        const delayMs = previousDelayMs === undefined ? options.pollIntervalMs : Math.min(2 * previousDelayMs, MAX_RETRY_DELAY_MS);
-        retries.set(record, { delayMs, dueAt: Date.now() + delayMs });
-        return false;
+        const previous = retries.get(record);
+        const isRefusal = isUnavailableError(error) && (await isEngineAnswering(record.session));
+        const refusalCount = (previous?.refusalCount ?? 0) + (isRefusal ? 1 : 0);
+        if (refusalCount < MAX_UNAVAILABLE_REFUSALS) {
+          const delayMs = previous === undefined ? options.pollIntervalMs : Math.min(2 * previous.delayMs, MAX_RETRY_DELAY_MS);
+          retries.set(record, { delayMs, dueAt: Date.now() + delayMs, refusalCount });
+          return false;
+        }
       }
     }
     retries.delete(record);
@@ -740,8 +753,12 @@ function isSessionClosedToInjection(error: unknown): boolean {
   return error instanceof EngineError && (error.code === "unsupported" || error.code === "not_found" || error.code === "conflict");
 }
 
+function isUnavailableError(error: unknown): boolean {
+  return error instanceof EngineError && error.code === "unavailable";
+}
+
 function isTransientEngineError(error: unknown): boolean {
-  return error instanceof EngineError && (error.code === "unavailable" || error.code === "outdated");
+  return isUnavailableError(error) || (error instanceof EngineError && error.code === "outdated");
 }
 
 function describeExit(exit: string): string {

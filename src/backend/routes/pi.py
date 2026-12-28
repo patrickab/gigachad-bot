@@ -1,24 +1,6 @@
-"""`/api/pi/*`: what the thread-based Pi tab needs besides threads, for logins with host access (`backend.identity.HOST_CAPABILITY`).
+"""`/api/pi/*`: what the agent tab needs besides threads: repositories, files, pastes, findings, user memory and notes.
 
-- `repo` is a name from `repository_index.list_repositories` (folders under `~/git` and `~/dev`, Git checkouts under `~`),
-  resolved to the session folder here (`repository_index.resolve`)
-- `GET /repos` orders repositories by the user's agent threads (`lib.threads.user_threads`): the most recently
-  updated thread per repository first; the engine down keeps the discovery order
-- `GET /agents`: the agents a thread can start with on this host (contract thread-agents), genai-host's list unchanged
-- `GET /files` answers the composer's `@` completion itself: the folder's files, ignore-aware as the file tree lists
-  them (`lib.host_files.file_walk`), never above the folder; also takes an absolute `cwd` for workbench chats: inside the file
-  roots or the workbench folder only
-- `POST /pastes` stores a video pasted into a Pi composer in the session folder's `.pi/pastes/` (`lib.threads.pi_pastes`), the
-  composer mentions it and the user's Pi extension `~/.pi/agent/extensions/video-paste.ts` (from `~/.os`) previews it
-- `GET /packages`: the `packages` of Pi's user `settings.json` (read only), for the installed marks of the store's Pi packages tab
-- `/findings/panel`, `details`, `dismiss`, `reopen`, `clean-up`: the Findings panel's relay (contract findings-panel);
-  `repo` is a folder, answered for by its primary checkout, and only refs of that repository's explorations pass
-- `/memory/tree`, `/memory/topic`, `/memory/edit`: the Memory window's relay to genai-host's user memory routes
-  (contract user-memory-wiring); genai-host's answers, and its refusal status with its `{code, message}` body, pass
-  through unchanged. Memory exists only for the host, hence these routes too sit behind host access
-- `/zettelkasten/*`: the same relay to genai-host's zettelkasten routes, the user's folder of notes on this host
-
-Host code execution: `host_access_only` on every route.
+Only for logins with host access.
 """
 
 import asyncio
@@ -27,6 +9,7 @@ from collections.abc import Awaitable
 from datetime import datetime
 from itertools import islice
 import json
+import logging
 from pathlib import Path
 import re
 from typing import Annotated
@@ -49,7 +32,8 @@ from lib.threads import engine, pi_pastes, repository_index, user_threads
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadOwners
 
-# Keeps a listing of a huge folder bounded when the request names no limit.
+log = logging.getLogger(__name__)
+
 MAX_COMPLETION_FILES = 20_000
 # Rendered map pages and repomix dumps would crowd out the files a user means.
 GENERATED_FILE = re.compile(r"(^|/)\.docs/map/|(^|/)repomix-output[^/]*$")
@@ -68,7 +52,7 @@ class RepositoryOut(BaseModel):
 
 
 class FileMatch(BaseModel):
-    """A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks."""
+    """A file, `path` relative to the folder; `score` is always 0."""
 
     path: str
     score: float = 0
@@ -79,7 +63,7 @@ class FileList(BaseModel):
 
 
 class PastedVideo(BaseModel):
-    """A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`)."""
+    """A stored paste: `path` absolute, `mention` relative to the session folder."""
 
     path: str
     mention: str
@@ -93,7 +77,7 @@ def _cwd(repo: str) -> str:
 
 
 class InstalledPackage(BaseModel):
-    """A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source."""
+    """A package of Pi's user settings: its source as written, and the npm name of an `npm:` source."""
 
     source: str
     npm: str | None
@@ -133,10 +117,7 @@ async def get_repositories(
     imports: Annotated[ThreadImports, Depends(get_thread_imports)],
     secrets: Secrets,
 ) -> list[RepositoryOut]:
-    """Start folders, the most recently used (newest thread activity) first, never-used ones after.
-
-    Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
-    """
+    """Folders a thread can start in, the most recently used first. Worktrees in `~/git/worktrees` are left out."""
     worktrees = repository_index.REPOSITORIES_ROOT / "worktrees"
     repositories = [
         repository for repository in await asyncio.to_thread(repository_index.list_repositories)
@@ -144,12 +125,13 @@ async def get_repositories(
     ]
     try:
         threads = await user_threads.list_threads(owners, imports, secrets)
-    except (engine.EngineUnavailable, engine.EngineBadResponse):
-        threads = []  # no usage history without the engine: keep the discovery order
+    except (engine.EngineUnavailable, engine.EngineBadResponse) as error:
+        log.warning("The repositories are not ordered by their last use: %s", error)
+        threads = []
     last_used: dict[str, str] = {}
     for thread in threads:
         last_used[thread.cwd] = max(last_used.get(thread.cwd, ""), thread.updated_at)
-    repositories.sort(key=lambda repository: last_used.get(repository.path, ""), reverse=True)  # stable: ties keep order
+    repositories.sort(key=lambda repository: last_used.get(repository.path, ""), reverse=True)
     return [
         RepositoryOut(
             name=repository.name,
@@ -161,7 +143,7 @@ async def get_repositories(
 
 
 def _allowed_cwd(cwd: str, roots: FileRoots) -> str:
-    """The absolute folder *cwd* resolved, 400 when relative, 404 unless it is a folder in the file roots or the workbench."""
+    """The absolute folder *cwd* resolved, refused unless it is a folder in the file roots or the workbench."""
     folder = Path(cwd)
     if not folder.is_absolute():
         raise HTTPException(status_code=400, detail="cwd must be absolute")
@@ -172,7 +154,7 @@ def _allowed_cwd(cwd: str, roots: FileRoots) -> str:
 
 
 def _completion_files(folder: Path, limit: int) -> list[str]:
-    """Paths relative to *folder* of the files the file tree lists below it, generated ones left out, at most *limit*."""
+    """Paths relative to *folder* of the files the file tree lists below it, generated ones left out."""
     relative_paths = (Path(entry.path).relative_to(folder).as_posix() for entry in walk_files(folder))
     candidates = (path for path in relative_paths if not GENERATED_FILE.search(path))
     return list(islice(candidates, limit))
@@ -185,8 +167,7 @@ async def get_files(
     cwd: str | None = None,
     limit: int | None = Query(default=None, ge=1, le=500),
 ) -> FileList:
-    """Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI
-    ranks it), cut to *limit* when given."""
+    """Files of the repository `repo`, or of the absolute folder `cwd`, unranked."""
     if (repo is None) == (cwd is None):
         raise HTTPException(status_code=400, detail="Give either repo or cwd")
     folder = await asyncio.to_thread(_cwd, repo) if repo is not None else await asyncio.to_thread(_allowed_cwd, cwd, roots)
@@ -201,8 +182,7 @@ async def post_paste(
     repo: str | None = None,
     cwd: str | None = None,
 ) -> PastedVideo:
-    """Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as
-    `.pi/pastes/<YYYYMMDD-HHMMSS>-<name>.<ext>`. Unknown folder 404, no mp4/webm/mov/mkv 400, over 200 MB 413."""
+    """Store an mp4, webm, mov or mkv video of at most 200 MB in the repository `repo` or the absolute folder `cwd`."""
     if (repo is None) == (cwd is None):
         raise HTTPException(status_code=400, detail="Give either repo or cwd")
     filename = file.filename or ""
@@ -223,7 +203,7 @@ async def post_paste(
 
 
 class MemoryEditRequest(BaseModel):
-    """The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result."""
+    """Edits of the user memory; a bad one is answered in its result."""
 
     edits: list[dict[str, JsonValue]]
 
@@ -238,19 +218,18 @@ async def _relayed_store[Answer](answer: Awaitable[Answer]) -> Answer | JSONResp
 
 @http_router.get("/memory/tree", response_model=list[genai_host.TopicNode])
 async def get_memory_tree(path: str | None = None) -> list[genai_host.TopicNode] | JSONResponse:
-    """The user memory's topics below *path*, the whole tree without it."""
+    """The user memory's topics below `path`, the whole tree without it."""
     return await _relayed_store(genai_host.memory_tree(path))
 
 
 @http_router.get("/memory/topic", response_model=genai_host.Topic)
 async def get_memory_topic(path: str | None = None) -> genai_host.Topic | JSONResponse:
-    """The user memory's topic *path* with its facts."""
     return await _relayed_store(genai_host.memory_topic(path))
 
 
 @http_router.post("/memory/edit", response_model=genai_host.EditResults, response_model_exclude_none=True)
 async def post_memory_edit(request: MemoryEditRequest) -> genai_host.EditResults | JSONResponse:
-    """Apply *edits* to the user memory as the user, one result per edit."""
+    """Apply edits to the user memory as the user, one result per edit."""
     return await _relayed_store(genai_host.memory_edit(list(request.edits)))
 
 
@@ -268,9 +247,8 @@ class ZettelkastenMove(ZettelkastenNoteName):
 
 
 class ZettelkastenPlot(BaseModel):
-    """The key of a saved plot."""
-
     plot: str
+    """The key of a saved plot."""
 
 
 class ZettelkastenFolderName(BaseModel):
@@ -283,7 +261,7 @@ class ZettelkastenFolderRename(ZettelkastenFolderName):
 
 @http_router.get("/zettelkasten/notes", response_model=list[genai_host.ZettelkastenEntry])
 async def get_zettelkasten_notes(query: str = "") -> list[genai_host.ZettelkastenEntry] | JSONResponse:
-    """The zettelkasten's notes that match every regular expression in *query*, all of them without one."""
+    """The zettelkasten's notes that match every regular expression in `query`, all of them without one."""
     return await _relayed_store(genai_host.zettelkasten_notes(query))
 
 
@@ -291,7 +269,7 @@ async def get_zettelkasten_notes(query: str = "") -> list[genai_host.Zettelkaste
 async def post_zettelkasten_plot(
     request: ZettelkastenPlot, docs: DataStore = Depends(get_document_store), roots: FileRoots = Depends(get_file_roots)
 ) -> genai_host.ZettelkastenImage | JSONResponse:
-    """Store a saved plot as a still image in the zettelkasten; the caller puts its reference into a note."""
+    """Store a saved plot as a still image in the zettelkasten and answer the reference that shows it in a note."""
     name, figure = await asyncio.to_thread(saved_plot, request.plot, docs, roots)
     with http_errors((plot_image.PlotImageFailed, 422, None)):
         image = await plot_image.render(figure, "png")
@@ -301,7 +279,6 @@ async def post_zettelkasten_plot(
 
 @http_router.get("/zettelkasten/image", response_class=Response)
 async def get_zettelkasten_image(name: str) -> Response:
-    """The PNG *name* of the zettelkasten's `imgs` folder."""
     answer = await _relayed_store(genai_host.zettelkasten_image(name))
     if isinstance(answer, JSONResponse):
         return answer
@@ -310,19 +287,16 @@ async def get_zettelkasten_image(name: str) -> Response:
 
 @http_router.get("/zettelkasten/note", response_model=genai_host.ZettelkastenNote)
 async def get_zettelkasten_note(name: str) -> genai_host.ZettelkastenNote | JSONResponse:
-    """The note *name* with its text."""
     return await _relayed_store(genai_host.zettelkasten_note(name))
 
 
 @http_router.post("/zettelkasten/read", response_model=genai_host.ZettelkastenDone)
 async def post_zettelkasten_read(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
-    """Mark a note as read."""
     return await _relayed_store(genai_host.zettelkasten_mark_read(note.name))
 
 
 @http_router.post("/zettelkasten/delete", response_model=genai_host.ZettelkastenDone)
 async def post_zettelkasten_delete(note: ZettelkastenNoteName) -> genai_host.ZettelkastenDone | JSONResponse:
-    """Delete a note from disk."""
     return await _relayed_store(genai_host.zettelkasten_delete(note.name))
 
 
@@ -346,7 +320,6 @@ async def get_zettelkasten_folders() -> list[str] | JSONResponse:
 
 @http_router.post("/zettelkasten/folders/create", response_model=genai_host.ZettelkastenDone)
 async def post_zettelkasten_folder(folder: ZettelkastenFolderName) -> genai_host.ZettelkastenDone | JSONResponse:
-    """Create an empty folder."""
     return await _relayed_store(genai_host.zettelkasten_create_folder(folder.folder))
 
 
@@ -363,7 +336,7 @@ async def post_zettelkasten_folder_delete(folder: ZettelkastenFolderName) -> gen
 
 
 async def _primary_checkout(repo: str) -> Path:
-    """The primary checkout of the repository at folder *repo*, the folder itself outside a work tree."""
+    """The primary checkout of the repository at folder *repo*, the folder itself outside a repository."""
     folder = Path(repo)
     return await asyncio.to_thread(git.main_checkout, folder) or folder
 
@@ -400,7 +373,7 @@ async def get_findings_panel(
     exploration: str | None = None,
     open_sections: Annotated[list[genai_host.PanelSection] | None, Query(alias="open")] = None,
 ) -> genai_host.FindingsPanel | JSONResponse:
-    """The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill."""
+    """The Findings panel of the repository at folder `repo`; `open` names the collapsed sections to fill."""
     checkout = await _primary_checkout(repo)
     return await _relayed_store(genai_host.findings_panel(checkout.name, checkout, session, exploration, open_sections))
 

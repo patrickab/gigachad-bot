@@ -1,8 +1,3 @@
-"""What `factory/preview_seed.py` leaves in a claimed app's empty database and data folder.
-
-The script runs as the claim runs it, a process of its own with the preview's environment, on a database of the test's own.
-"""
-
 from base64 import urlsafe_b64decode
 from collections.abc import Iterator
 import json

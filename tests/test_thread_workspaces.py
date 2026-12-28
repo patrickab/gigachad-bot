@@ -1,5 +1,3 @@
-"""A workspace thread's life (contract thread-workspaces) over a faked factory CLI, engine and preview module."""
-
 import asyncio
 from contextlib import nullcontext
 from datetime import timedelta
@@ -70,7 +68,7 @@ def _summary(
 
 
 class FakeFactory:
-    """The factory CLI's `workspaces.*` actions over one workspace, as contract factory-workspaces shapes them."""
+    """The factory CLI's `workspaces.*` actions over one workspace."""
 
     def __init__(self, repo: Path, worktree: Path) -> None:
         self.calls: list[tuple[str, dict[str, Any]]] = []
@@ -206,7 +204,7 @@ class FakeEngine:
         return await self.get_thread(thread_id)
 
     def place_of(self, thread_id: str) -> tuple[str, bool]:
-        """The thread's folder and whether it only reads there."""
+        """The thread's folder and whether it is read-only there."""
         return self.cwd_by_thread[thread_id], thread_id in self.reading
 
     async def checkpoints(self, thread_id: str) -> list[engine.Checkpoint]:
@@ -654,7 +652,7 @@ def test_an_ended_workspace_is_told_once_and_takes_commands_only_after_a_landing
     factory.end(ended_state)
 
     async def read_concurrently() -> None:
-        await asyncio.gather(*(thread_workspaces.workspace_of(pool, thread_id) for _ in range(4)))
+        await asyncio.gather(*(thread_workspaces.reconciled_workspace_of(pool, thread_id) for _ in range(4)))
 
     asyncio.run(read_concurrently())
     state = client.get(f"/api/threads/{thread_id}/workspace").json()
@@ -704,9 +702,10 @@ def _advance(pool, rounds: int = 1) -> None:
 
 
 def _land_after_review(pool, factory, thread_id: str, after_merge: str, *, new_worktree: bool | None = None) -> None:
-    """Bring the thread's workspace from the agent's review request to its landing, not noticed yet.
+    """Bring the workspace from the agent's review request to its landing, not noticed yet.
 
-    Work left goes on in a new worktree unless *new_worktree* says otherwise."""
+    By default work left goes on in a new worktree.
+    """
     new_worktree = bool(after_merge) if new_worktree is None else new_worktree
     asyncio.run(thread_workspaces.start_review(pool, thread_id, "brief", after_merge, new_worktree=new_worktree))
     _advance(pool, rounds=2)
@@ -911,9 +910,7 @@ def test_a_new_keyed_message_takes_the_place_of_the_planned_turn(client, folders
 
 def test_a_repeat_during_the_first_attempt_waits_for_it_and_changes_nothing(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
-    planned_turn = workspace_follow_up_store.PendingFollowUp(
-        kind="continue", attempt=None, step="landed", after_merge="Build the table."
-    )
+    planned_turn = workspace_follow_up_store.PendingWake(wake_notes="Build the table.")
 
     async def send_twice_at_once() -> None:
         first_reached_engine, engine_answers = asyncio.Event(), asyncio.Event()
@@ -929,7 +926,7 @@ def test_a_repeat_during_the_first_attempt_waits_for_it_and_changes_nothing(clie
             with pool.connection() as connection:
                 connection.execute(
                     "UPDATE thread_workspaces SET follow_up = %s WHERE thread_id = %s",
-                    (Jsonb(planned_turn.model_dump(mode="json")), thread_id),
+                    (Jsonb(planned_turn.model_dump(mode="json", by_alias=True)), thread_id),
                 )
             factory.view["behind"] = 1
             asked_before = len(fake_engine.asked_keys)
@@ -1258,7 +1255,7 @@ def test_an_unused_workspace_is_parked_once_and_its_thread_told(client, folders,
 
 def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, folders, fake_engine, factory, pool, monkeypatch):
     thread_id = _start(client, folders)
-    read_workspace = thread_workspaces.workspace_of
+    read_workspace = thread_workspaces.reconciled_workspace_of
     parked = []
 
     async def park_after_the_read(pool, thread_id):
@@ -1268,7 +1265,7 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
             await workspace_follow_ups.park_unused(pool)
         return workspace
 
-    monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", park_after_the_read)
     asyncio.run(thread_sends.send(pool, thread_id, "go on"))
 
     assert parked == [WORKSPACE_ID]
@@ -1279,7 +1276,7 @@ def test_a_message_that_meets_the_parking_goes_on_in_a_new_workspace(client, fol
 
 def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, fake_engine, factory, pool, monkeypatch):
     thread_id = _start(client, folders)
-    read_workspace = thread_workspaces.workspace_of
+    read_workspace = thread_workspaces.reconciled_workspace_of
     parked = []
 
     async def park_after_the_read(pool, thread_id):
@@ -1289,7 +1286,7 @@ def test_a_review_click_that_meets_the_parking_starts_no_turn(client, folders, f
             await workspace_follow_ups.park_unused(pool)
         return workspace
 
-    monkeypatch.setattr(thread_workspaces, "workspace_of", park_after_the_read)
+    monkeypatch.setattr(thread_workspaces, "reconciled_workspace_of", park_after_the_read)
     response = client.post(f"/api/threads/{thread_id}/workspace/review")
 
     assert (response.status_code, parked) == (409, [WORKSPACE_ID])
@@ -1349,7 +1346,7 @@ def test_a_landing_under_a_running_turn_opens_nothing_until_it_ended(client, fol
 def test_a_failed_move_releases_the_fresh_workspace_and_the_next_message_tries_again(client, folders, fake_engine, factory, pool):
     thread_id = _start(client, folders)
     factory.end("released")
-    asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
+    asyncio.run(thread_workspaces.reconciled_workspace_of(pool, thread_id))
     released_view = dict(factory.view)
     fake_engine.move_failure = engine.EngineUnavailable("down")
 
@@ -1457,11 +1454,11 @@ def test_a_late_read_of_the_released_workspace_does_not_end_the_fresh_one(
         return answer
 
     monkeypatch.setattr(factory_cli, "factory_call", answer_after_the_move)
-    asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
+    asyncio.run(thread_workspaces.reconciled_workspace_of(pool, thread_id))
     context_file = _context_file(pool, thread_id)
     notices_before = len(_notices(pool, thread_id))
     factory.end("landed")
-    asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
+    asyncio.run(thread_workspaces.reconciled_workspace_of(pool, thread_id))
 
     assert notices_before == 2  # the release and the move, each once
     assert len(_notices(pool, thread_id)) == 3
@@ -1769,10 +1766,8 @@ def test_the_diff_since_the_session_start_also_shows_what_the_target_brought_in(
 
 @pytest.fixture
 def write_record(folders, factory, scratch_pi_agent_dir) -> "Callable[..., None]":
-    """Puts the workspace on a real repository and in a record file, replaced on each call as the factory does.
-
-    A call writes what the factory answers now; with `added`, the record on disk with only those fields on top.
-    """
+    """Put the workspace on a real repository and write its record file: what the factory answers now, or only `added` on top
+    of the last record."""
     repo, _ = folders
     git(repo, "init", "-q", "-b", "master")
     git(repo, "commit", "-q", "--allow-empty", "-m", "base")
@@ -1800,7 +1795,7 @@ def test_an_open_workspace_is_asked_for_again_only_after_a_change(client, folder
     thread_id = _start(client, folders)
 
     def read() -> str:
-        return asyncio.run(thread_workspaces.workspace_of(pool, thread_id)).title
+        return asyncio.run(thread_workspaces.reconciled_workspace_of(pool, thread_id)).title
 
     titles = [read(), read()]
     calls_unchanged = factory.actions().count("workspaces.get")
@@ -1868,7 +1863,7 @@ def test_a_job_under_way_is_asked_for_every_30_seconds_without_a_change(
     calls = []
     for seconds in (0, 29, 30, 59, 60):
         monkeypatch.setattr(factory_workspaces, "time", SimpleNamespace(monotonic=lambda now=started_at + seconds: now))
-        asyncio.run(thread_workspaces.workspace_of(pool, thread_id))
+        asyncio.run(thread_workspaces.reconciled_workspace_of(pool, thread_id))
         calls.append(factory.actions().count("workspaces.get"))
 
     assert calls == [1, 1, 2, 2, 3]

@@ -1,9 +1,3 @@
-"""Tests of the way between PDF points and source lines, with real and faked synctex output.
-
-The real output comes from two documents, each built once for the module: an article and a beamer deck, whose build takes
-seconds. A test of its own slides adds a file to the deck.
-"""
-
 from dataclasses import dataclass
 from pathlib import Path
 import shutil
@@ -16,11 +10,10 @@ from backend.routes import latex as latex_route
 from backend.routes.deps import get_file_roots, get_user_scope
 from lib.host_files import synctex
 from tests.support.file_roots import mounted_roots
-from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture  # noqa: F401
+from tests.support.latex import document_fixture, scope_fixture, tex_client_fixture, vault_fixture, write_files  # noqa: F401
 from tests.support.routes import request_identity, route_client
 from tests.support.scope import RecordingScope
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
-from tests.test_latex import write_files
 
 SYNCTEX_DOCUMENT = (
     "\\documentclass{article}\n"
@@ -41,14 +34,13 @@ needs_synctex = pytest.mark.skipif(
 
 @dataclass(frozen=True)
 class BuiltDocument:
-    """The `main.tex` of a built document, and a client whose only mount holds it."""
+    """A built root document, and a client whose only mount holds it."""
 
     client: TestClient
     root: Path
 
 
 def build_document(vault: Path, files: dict[str, str]) -> BuiltDocument:
-    """Write *files* to *vault* and build its `main.tex`."""
     write_files(vault, files)
     root = vault / "main.tex"
     overrides = {
@@ -169,7 +161,7 @@ def test_synctex_finds_the_clicked_word_in_a_beamer_frame(deck):
 
     assert source_of() == {"path": str(deck.root.parent / "slides" / "words.tex"), "line": 7, "column": 0}
     assert source_of(word="Second")["line"] == 4
-    # The "h" of the second "the" the slide shows: `\the` is a command, "é" two bytes
+    # The "h" of the second "the" on the slide: `\the` is a command, "é" two bytes
     text = WORDS_SLIDE.splitlines()[3]
     clicked = source_of(word="the", offset=1, occurrence=1)
     assert (clicked["line"], clicked["column"]) == (4, len(text[:text.index("the slide") + 1].encode()))

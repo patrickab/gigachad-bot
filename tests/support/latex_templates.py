@@ -1,4 +1,4 @@
-"""LaTeX template sets standing in for `templates/latex` (package host_files)."""
+"""LaTeX template sets for tests, in place of `templates/latex`."""
 
 from pathlib import Path
 
@@ -28,13 +28,7 @@ label = "Words"
 
 @pytest.fixture(name="template_sets")
 def template_sets_fixture(tmp_path, monkeypatch) -> Path:
-    """Template sets in `<tmp_path>/sets` standing in for `templates/latex`.
-
-    - `demo`: primitives in every order, malformed ones and previews
-    - `compact`: its own label, image macro and group order
-    - `letter`: a document template without primitives, its `sender.lco` copied into new documents
-    - not sets: `bare` without `template.toml` and `skeleton.tex`, `broken` whose `files` names a missing file
-    """
+    """The presentation sets `demo` (with malformed slides) and `compact`, the plain `letter`, the invalid `bare` and `broken`."""
     base = tmp_path / "sets"
     files = {
         "demo/template.toml": _DEMO_MANIFEST,

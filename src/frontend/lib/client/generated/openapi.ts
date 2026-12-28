@@ -50,7 +50,7 @@ export interface paths {
         };
         /**
          * Get Chat Tools
-         * @description The names of the tools this login's chats may enable: genai-host's list (`chatTools.ts`).
+         * @description The names of the tools this login's chats may enable.
          */
         get: operations["get_chat_tools_api_chat_tools_get"];
         put?: never;
@@ -72,7 +72,7 @@ export interface paths {
         put?: never;
         /**
          * Chat
-         * @description Stream a completion as SSE, running the tool loop when `req.tools` is non-empty.
+         * @description Stream the model's answer as SSE, with the calls it makes when `tools` names any.
          */
         post: operations["chat_api_chat_post"];
         delete?: never;
@@ -112,10 +112,9 @@ export interface paths {
         put?: never;
         /**
          * Apply Operations
-         * @description Model, view and layout edits (``{"op": "layout", ...}``), applied all or nothing. New files come
-         *     from ``createSystem`` (``<id>/<id>.c4``: one system and its view; the first also declares the
-         *     element kinds), ``createModule`` (beside its system, extending it with one container) and
-         *     ``createView`` (an empty ``views/<id>.c4``); ``created`` holds their paths.
+         * @description Apply edits of the model, its views and layouts, all or nothing.
+         *
+         *     `createSystem`, `createModule` and `createView` add a source file, whose path is in `created`.
          */
         post: operations["apply_operations_api_architecture__slug__ops_post"];
         delete?: never;
@@ -134,11 +133,10 @@ export interface paths {
         get?: never;
         /**
          * Write Source
-         * @description Hand edits must parse cleanly; the model is never saved in a state the diagram cannot show.
-         *     Connections and view entries left naming an element the edit removed are dropped with it; any
-         *     other name that does not resolve, like a typo, refuses the save.
+         * @description Save a hand edit; one that does not parse is refused.
          *
-         *     With a `base` the changes the source got since are merged in, 409 and nothing written when they touch the same lines.
+         *     - Connections and view entries naming an element the edit removed go with it. Any other unknown name refuses the save
+         *     - With a `base`, changes the source got since are merged in; 409 when they touch the same lines
          */
         put: operations["write_source_api_architecture__slug__source_put"];
         /**
@@ -148,12 +146,10 @@ export interface paths {
         post: operations["create_source_api_architecture__slug__source_post"];
         /**
          * Delete Source
-         * @description Deletes every ``path`` together (a system with its modules). Connections and view
-         *     entries naming their elements go with them; it is refused only while the remaining
-         *     files still need something else in them, e.g. the element kinds a ``specification`` declares.
+         * @description Delete every `path` together, with the connections, view entries and views that name their elements.
          *
-         *     The layouts of views they declared go with them. Deleting the last file
-         *     leaves an empty model.
+         *     Only the layouts of views that are gone afterwards are deleted.
+         *     Refused while the remaining files need something else in them, such as the element kinds a `specification` declares.
          */
         delete: operations["delete_source_api_architecture__slug__source_delete"];
         options?: never;
@@ -185,14 +181,20 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /** Get Settings */
+        /**
+         * Get Settings
+         * @description Only the settings the user has set.
+         */
         get: operations["get_settings_api_settings_get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Settings */
+        /**
+         * Update Settings
+         * @description Set the settings `changes` names; null resets one.
+         */
         patch: operations["update_settings_api_settings_patch"];
         trace?: never;
     };
@@ -225,7 +227,7 @@ export interface paths {
         };
         /**
          * Get Theme Css
-         * @description The user's ~/.os color scheme; 404 without it, so the stylesheet link is a no-op and the bundled fallback stays.
+         * @description The color scheme of the user's desktop as CSS. 404 without one, and the app keeps its own colors.
          */
         get: operations["get_theme_css_api_theme_css_get"];
         put?: never;
@@ -245,22 +247,17 @@ export interface paths {
         };
         /**
          * List Documents
-         * @description The project's referenced documents plus every architecture source, found
-         *     from the workspace root downward and named by their path inside it.
-         *
-         *     - A referenced mount file that moved is followed and the project's reference rewritten
+         * @description The project's documents and its architecture sources, these named by their path in the workspace.
          */
         get: operations["list_documents_api_documents_get"];
         put?: never;
         post?: never;
         /**
          * Remove Document
-         * @description Unassign a document from a project, then delete it with what was derived from it (library PDF copy,
-         *     extraction, annotations, a canvas's references) once nothing else references it. Empty slug = non-project
-         *     note, deleted directly since there's no project to unlink from.
+         * @description Remove a document from a project, and delete it with what was derived from it once nothing else references it.
          *
-         *     - `removed` lists the keys and absolute paths that are gone, a mounted file only unlinked stays out of it
-         *     - Each removed absolute path records a `delete` change (stored keys record their own), so other devices close what shows it
+         *     - An empty slug names a note, which is deleted outright
+         *     - `removed` lists what was deleted. A mounted file outside the workbench folders stays on disk and out of the list
          */
         delete: operations["remove_document_api_documents_delete"];
         options?: never;
@@ -297,7 +294,7 @@ export interface paths {
         };
         /**
          * List Notes
-         * @description List non-project canvases/notes.
+         * @description Every note, a document outside of projects.
          */
         get: operations["list_notes_api_documents_notes_get"];
         put?: never;
@@ -319,8 +316,7 @@ export interface paths {
         put?: never;
         /**
          * Write Document
-         * @description Create or overwrite a document. Empty slug = non-project note,
-         *     otherwise the project's documents/ directory.
+         * @description Create or overwrite a document of a project, or a note when the slug is empty.
          *
          *     - With `create` a taken name answers 409 and the existing document stays as it is
          *     - With a `base` the changes the document got since are merged in, 409 and nothing written when they cannot be
@@ -343,11 +339,9 @@ export interface paths {
         put?: never;
         /**
          * Write Binary Document
-         * @description Store a new binary file (e.g. PDF) in the project's documents/ directory.
+         * @description Store a new binary file as a document of the project, 409 when the name is taken.
          *
-         *     - A taken name answers 409 and nothing of the file is stored
-         *     - PDFs are also synced into the shared library and queued for extraction, as on add-to-project,
-         *       and their Markdown joins the project's files once done
+         *     The Markdown extracted from a PDF joins the project's documents once it is done.
          */
         post: operations["write_binary_document_api_documents_write_binary_post"];
         delete?: never;
@@ -367,7 +361,7 @@ export interface paths {
         put?: never;
         /**
          * Add Document
-         * @description Assign an existing document (from the global pool/library) to a project.
+         * @description Add an existing document of the library or of another project to a project.
          */
         post: operations["add_document_api_documents_add_post"];
         delete?: never;
@@ -387,9 +381,7 @@ export interface paths {
         put?: never;
         /**
          * Move Document
-         * @description Move a canvas or file between projects, or to/from the unassigned root notes collection (empty slug = notes).
-         *
-         *     - Chats, canvases and other projects referencing it follow it to its new key
+         * @description Move a document between projects or to and from the notes (empty slug). Whatever references it follows.
          */
         post: operations["move_document_api_documents_move_post"];
         delete?: never;
@@ -409,9 +401,7 @@ export interface paths {
         put?: never;
         /**
          * Move Document To Folder
-         * @description Move a stored project file into a file-root folder, where it then behaves as if it had always been mounted.
-         *
-         *     - PDFs are synced into the shared library and queued for extraction, as on add-to-project
+         * @description Move a stored project document into a mounted folder, where it is a mounted file from then on.
          */
         post: operations["move_document_to_folder_api_documents_move_to_folder_post"];
         delete?: never;
@@ -431,12 +421,9 @@ export interface paths {
         put?: never;
         /**
          * Rename Document
-         * @description Rename a stored document or a file-root file in place, repointing every reference to it.
+         * @description Rename a stored document, or a mounted file on disk. Whatever references it follows.
          *
-         *     - A stored file or note takes the new key, a mounted or workbench file is renamed on disk where saving is allowed
-         *     - Chats, canvases, project file lists, workbench sessions and other projects follow the new key or path
-         *     - An existing file of that name answers 409, a path the roots refuse 403, a PDF's library copy follows its name
-         *     - `changed` lists the project files the rename rewrote on disk (LaTeX references), empty for stored documents
+         *     A taken name answers 409, a mounted file that may not be saved 403.
          */
         post: operations["rename_document_api_documents_rename_post"];
         delete?: never;
@@ -491,7 +478,7 @@ export interface paths {
         post?: never;
         /**
          * Delete Single File
-         * @description Delete an upload, then its library PDF copy, extraction and annotations unless still used.
+         * @description Delete an upload, and its library PDF, extraction and annotations unless something else uses them.
          */
         delete: operations["delete_single_file_api_files_chat__chat_id__att__filename__delete"];
         options?: never;
@@ -561,11 +548,9 @@ export interface paths {
         put?: never;
         /**
          * Open Pdf Annotations
-         * @description Return the annotation canvas key of the PDF at *path*, creating the empty canvas on first use.
+         * @description The key of the canvas with the annotations of the PDF at *path*, created empty on first use.
          *
-         *     - Keyed by the SHA-256 of the PDF bytes: every copy shares annotations, renames keep them
-         *     - Changed PDF content gets a new, empty canvas
-         *     - A host file is recorded in the canvas's meta, so delete cleanup keeps the canvas while that file still has the hash
+         *     PDFs with the same content share one canvas, and a PDF whose content changes gets a new one.
          */
         post: operations["open_pdf_annotations_api_fileviewer_annotations_post"];
         delete?: never;
@@ -637,7 +622,7 @@ export interface paths {
         };
         /**
          * Search Chats
-         * @description Chats whose question or answer text holds *q*, case-insensitive, at most *limit* of them, newest first.
+         * @description The chats whose question or answer text holds *q*, case-insensitive, newest first.
          */
         get: operations["search_chats_api_chat_histories_search_get"];
         put?: never;
@@ -659,7 +644,9 @@ export interface paths {
         get: operations["load_chat_history_api_chat_histories__filename__get"];
         /**
          * Save Chat History
-         * @description Save a chat: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         * @description Save a chat.
+         *
+         *     409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
          */
         put: operations["save_chat_history_api_chat_histories__filename__put"];
         post?: never;
@@ -682,7 +669,7 @@ export interface paths {
         post?: never;
         /**
          * Cascade Delete
-         * @description Delete a chat and all its descendant branches, purging uploads and sandbox state.
+         * @description Delete a chat and all its descendant branches, with the uploads and files only they use.
          */
         delete: operations["cascade_delete_api_chat_histories_cascade__filename__delete"];
         options?: never;
@@ -735,7 +722,7 @@ export interface paths {
         put?: never;
         /**
          * Merge Branch
-         * @description Merge a branch back into its parent and delete the child, 409 when the parent diverged.
+         * @description Merge a branch back into its parent and delete it, 409 when the parent went on after the branch point.
          */
         post: operations["merge_branch_api_chat_histories_merge_post"];
         delete?: never;
@@ -794,7 +781,7 @@ export interface paths {
         };
         /**
          * Get Provider Usage
-         * @description Subscription rate-limit usage of Pi's login; `refresh` bypasses genai-host's 60 s cache.
+         * @description Subscription rate-limit usage of Pi's login; `refresh` reads it anew instead of up to a minute old.
          */
         get: operations["get_provider_usage_api_provider_usage_get"];
         put?: never;
@@ -1006,10 +993,7 @@ export interface paths {
         };
         /**
          * Get Pi Models
-         * @description Providers genai-host's gateway serves, and their models.
-         *
-         *     Reachability is part of the payload, never an HTTP error: genai-host can be
-         *     stopped, and the settings panel renders that instead of failing to load.
+         * @description Providers genai-host's gateway serves, and their models. A stopped genai-host is part of the answer, no error.
          */
         get: operations["get_pi_models_api_models_pi_get"];
         put?: never;
@@ -1188,7 +1172,7 @@ export interface paths {
         };
         /**
          * Get Template Sets
-         * @description The template sets a new presentation can start from, by name.
+         * @description The template sets a new document can start from, by name.
          */
         get: operations["get_template_sets_api_latex_template_sets_get"];
         put?: never;
@@ -1208,7 +1192,7 @@ export interface paths {
         };
         /**
          * Get Templates
-         * @description The template set the root document *root* is a presentation of and its slides, null and none for any other root.
+         * @description The template set the root document *root* uses, with its slides.
          */
         get: operations["get_templates_api_latex_templates_get"];
         put?: never;
@@ -1228,7 +1212,7 @@ export interface paths {
         };
         /**
          * Get Template Preview
-         * @description The preview PNG of primitive `<group>/<name>` of template set *theme*, 404 for an unknown set or primitive or without one.
+         * @description The preview PNG of slide `<group>/<name>` of template set *theme*, 404 without one.
          */
         get: operations["get_template_preview_api_latex_templates__theme__previews__group___name__png_get"];
         put?: never;
@@ -1250,7 +1234,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex
-         * @description The source line and column that typeset a point of the last build of the root document *path*, 404 without a match.
+         * @description The source line and column of a point of the last built PDF, 404 without a match.
          */
         post: operations["post_synctex_api_latex_synctex_post"];
         delete?: never;
@@ -1270,7 +1254,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex View
-         * @description Where a line of *file* lands in the last build of the root document *path*, 404 without a match.
+         * @description Where a source line lands in the last built PDF, 404 without a match.
          */
         post: operations["post_synctex_view_api_latex_synctex_view_post"];
         delete?: never;
@@ -1290,7 +1274,7 @@ export interface paths {
         put?: never;
         /**
          * Post Root
-         * @description Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` line.
+         * @description Make *root* the root document of the `.tex` file *path* by writing its `% !TEX root` comment.
          */
         post: operations["post_root_api_latex_root_post"];
         delete?: never;
@@ -1310,7 +1294,7 @@ export interface paths {
         put?: never;
         /**
          * Post File
-         * @description Create the empty file *name* in *folder*, a `.tex` file pointing at the folder's root, and record the change.
+         * @description Create a file in *folder*. A `.tex` file names the folder's root document, or is a new document in a folder without one.
          */
         post: operations["post_file_api_latex_file_post"];
         delete?: never;
@@ -1330,7 +1314,7 @@ export interface paths {
         put?: never;
         /**
          * Post Synctex Slide
-         * @description The source line after the slide on a page of the last build of the root document *path*: where a new frame goes, else 404.
+         * @description The source line below which a new frame follows the slide on a page of the last built PDF, 404 without one.
          */
         post: operations["post_synctex_slide_api_latex_synctex_slide_post"];
         delete?: never;
@@ -1350,12 +1334,10 @@ export interface paths {
         put?: never;
         /**
          * Post Prepare
-         * @description The disk file to open for `path`: an absolute file resolved in place, a stored project document moved into its workbench folder.
+         * @description The file to open for `path`. A stored Markdown or LaTeX document moves to its workbench folder on disk for good.
          *
-         *     - A stored PDF is never moved, its library copy on disk is read where it is, for a project PDF with that document's bytes
-         *     - A stored canvas stays stored and answers its key, its sessions see it through screenshots
-         *     - Notes stay stored and open in the document editor, so their keys answer 400
-         *     - A workbench folder the file roots cannot reach answers 403 and nothing moves
+         *     - A stored PDF answers its library copy on disk, a stored canvas its key
+         *     - A note answers 400, a workbench folder outside the file roots 403
          */
         post: operations["post_prepare_api_workbench_prepare_post"];
         delete?: never;
@@ -1375,13 +1357,10 @@ export interface paths {
         put?: never;
         /**
          * Post Create
-         * @description Create the document `name` of project `slug` in its workbench folder and list it in the project's files.
+         * @description Create the document `name` of project `slug` and list it in the project's files.
          *
-         *     - With `template` the document is a LaTeX project folder, listed as such: `main.tex` from the set's skeleton,
-         *       its theme `.sty` and `imgs/`
-         *     - A template for a Markdown document or one that is no template set answers 400
-         *     - A folder that exists already answers 409 even without a file of that name, a leftover is never adopted
-         *     - A failure to list it removes the new folder with everything written into it
+         *     - With `template` it is a LaTeX project folder, listed as such
+         *     - A folder left over from an earlier document of that name answers 409
          */
         post: operations["post_create_api_workbench_create_post"];
         delete?: never;
@@ -1401,11 +1380,9 @@ export interface paths {
         put?: never;
         /**
          * Post Promote
-         * @description Replace the listed `.tex` directly inside `<slug>/<folder>/` of a project by that folder, where it was in the list.
-         *     There is no way back.
+         * @description List the folder of a project's LaTeX document in place of the document. There is no way back.
          *
-         *     - A file the project does not list answers 404, any other path 400, a folder that is listed already 409
-         *     - A display name `X.tex` becomes `X`, other display names stay
+         *     A file the project does not list answers 404, one outside its workbench folders 400, a folder listed already 409.
          */
         post: operations["post_promote_api_workbench_promote_post"];
         delete?: never;
@@ -1425,11 +1402,10 @@ export interface paths {
         put?: never;
         /**
          * Post Image
-         * @description Store the PNG `file` pasted into the workbench file `path` as `imgs/img-<YYYYMMDD-HHMMSS>.png` and say how to reference it.
+         * @description Store the PNG `file` pasted into the workbench file `path` and say how to reference it.
          *
-         *     - A LaTeX file stores into its project folder and is referenced by `\includegraphics`, a Markdown file next to itself with `![]()`
-         *     - A LaTeX presentation of a template set is referenced by the set's image macro
-         *     - A LaTeX root that does not load `graphicx` gets it, so the reference builds. Beamer, so every presentation, loads it
+         *     - It goes into `imgs/` of the LaTeX project folder, or beside the Markdown file
+         *     - A LaTeX root file that does not load `graphicx` gets it
          *     - Anything but a PNG answers 400, more than 20 MB 413, a name already taken 409
          */
         post: operations["post_image_api_workbench_image_post"];
@@ -1450,10 +1426,9 @@ export interface paths {
         put?: never;
         /**
          * Post Plot
-         * @description Store a saved plot as a still image beside the file, like a pasted one, and say how to reference it.
+         * @description Store a saved plot like a pasted image, a PDF for LaTeX and a PNG for Markdown, and say how to reference it.
          *
-         *     - A LaTeX file gets a PDF, whose lines and texts stay sharp in print, a Markdown file a PNG
-         *     - The image does not follow later changes of the plot; inserting again stores another one
+         *     - The image does not follow later changes of the plot
          *     - A figure that cannot be drawn answers 422
          */
         post: operations["post_plot_api_workbench_plot_post"];
@@ -1474,9 +1449,9 @@ export interface paths {
         put?: never;
         /**
          * Post Diagram
-         * @description Store a diagram the app has drawn as a PDF for a LaTeX file, like a plot, and say how to reference it.
+         * @description Store a diagram the app has drawn as a PDF, like a pasted image, and say how to reference it.
          *
-         *     A small diagram stays small and a tall one fits the page: its share of the line's width follows its size.
+         *     A small diagram stays small and a tall one fits the page.
          */
         post: operations["post_diagram_api_workbench_diagram_post"];
         delete?: never;
@@ -1496,17 +1471,10 @@ export interface paths {
         put?: never;
         /**
          * Post Chat
-         * @description Open the chat of `path` and make its thread the file's active one (`ChatTarget`).
+         * @description Open the chat of a file and make its thread the file's active one.
          *
-         *     - Linked Pi session ids become their imported threads first, so no file loses its chats
-         *     - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message,
-         *       wherever that is typed
-         *     - A new thread runs role `workbench-<kind>` in the chat's folder and is registered to the user before it is linked
-         *     - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
-         *       a named one answers 404 instead
-         *     - Engine down answers 503 before any link changes
-         *     - A PDF answers where its extracted text is, or that the extraction is pending (G3)
-         *     - Two tabs opening a file at once share one new thread, also when different workers serve them
+         *     - A lost active thread is replaced by a new one, a lost `thread_id` answers 404
+         *     - 503 while the engine is down, no link changes then
          */
         post: operations["post_chat_api_workbench_chat_post"];
         delete?: never;
@@ -1524,8 +1492,7 @@ export interface paths {
         };
         /**
          * Get Chats
-         * @description The threads linked to the absolute file, LaTeX project folder or canvas key `path` (`SessionLinks.of`) that the
-         *     user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out.
+         * @description The chats of `path`, an absolute file, a LaTeX project folder or the key of a stored canvas.
          */
         get: operations["get_chats_api_workbench_chats_get"];
         put?: never;
@@ -1547,7 +1514,7 @@ export interface paths {
         put?: never;
         /**
          * Post Chat Informed
-         * @description The thread `thread_id` knows where the file `path` is now, so its messages stop naming it.
+         * @description Record that the thread knows where the file is now, so that its messages stop naming the path.
          */
         post: operations["post_chat_informed_api_workbench_chat_informed_post"];
         delete?: never;
@@ -1567,7 +1534,7 @@ export interface paths {
         put?: never;
         /**
          * Post Redeploy
-         * @description Deploy everything on this host; its other hosts are told by the run.
+         * @description Deploy everything on this host; the run tells the other hosts of the network.
          */
         post: operations["post_redeploy_api_deploy_redeploy_post"];
         delete?: never;
@@ -1587,7 +1554,7 @@ export interface paths {
         put?: never;
         /**
          * Post Catch Up
-         * @description Take in what another host of the network landed; that host's `redeploy.sh` calls this.
+         * @description Take in what another host of the network landed.
          */
         post: operations["post_catch_up_api_deploy_catch_up_post"];
         delete?: never;
@@ -1626,7 +1593,7 @@ export interface paths {
         };
         /**
          * Get Machine Statuses
-         * @description Ask every machine now, which takes seconds when one does not answer.
+         * @description Ask every machine that has a task now, which takes seconds when one does not answer.
          */
         get: operations["get_machine_statuses_api_machines_status_get"];
         put?: never;
@@ -1646,7 +1613,7 @@ export interface paths {
         };
         /**
          * Get Hosts
-         * @description The hosts the composer offers, each asked now whether gigachad answers there.
+         * @description The hosts of the network, each asked now whether gigachad answers there.
          */
         get: operations["get_hosts_api_machines_hosts_get"];
         put?: never;
@@ -1668,7 +1635,7 @@ export interface paths {
         put?: never;
         /**
          * Post Logins
-         * @description Answer another host of the owner with the logins this one has newer (`lib.machine_sync.login_sync`). Holds secrets.
+         * @description The logins this host has newer than the asking one. Holds secrets.
          */
         post: operations["post_logins_api_machines_logins_post"];
         delete?: never;
@@ -1688,7 +1655,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Api Keys
-         * @description Answer another host of the owner with the Claude API keys this one has newer, and their spending. Holds secrets.
+         * @description The Claude API keys this host has newer than the asking one, and their spending. Holds secrets.
          */
         post: operations["post_claude_api_keys_api_machines_claude_api_keys_post"];
         delete?: never;
@@ -1708,7 +1675,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Limit
-         * @description Look at the Claude accounts now, since a call was refused on the asking host; null unless this one may switch them.
+         * @description Until when all Claude accounts are used up, checked now; null unless this host may switch them.
          */
         post: operations["post_claude_limit_api_machines_claude_limit_post"];
         delete?: never;
@@ -1914,7 +1881,7 @@ export interface paths {
         };
         /**
          * Search
-         * @description The files that match *query* best, only those in *folder* when given. A blank query only prepares the next search.
+         * @description The files that match *query* best, in *folder* when given. A blank query finds nothing but speeds up the next one.
          */
         get: operations["search_api_fileroots_search_get"];
         put?: never;
@@ -1934,7 +1901,7 @@ export interface paths {
         };
         /**
          * Roots Enabled
-         * @description Whether any root is mounted, without walking it: the file list loads when the picker opens.
+         * @description Whether any mounted folder exists.
          */
         get: operations["roots_enabled_api_fileroots_enabled_get"];
         put?: never;
@@ -1954,7 +1921,7 @@ export interface paths {
         };
         /**
          * List Roots
-         * @description The mounts that exist as folders, in their registered order, without walking them.
+         * @description The mounted folders that exist, oldest first.
          */
         get: operations["list_roots_api_fileroots_roots_get"];
         put?: never;
@@ -1976,11 +1943,10 @@ export interface paths {
         };
         /**
          * List Tree
-         * @description Every root's tree, a root shows one of its *worktree* paths instead of its own files when listed.
+         * @description The files and folders of every root. A root with a checkout in *worktree* shows that checkout instead.
          *
-         *     *shallow* lists the roots' own entries, those of the *expanded* folders and of the folders in them, and everything
-         *     in the *whole* ones. Without it every folder is listed, tens of megabytes for a large mount: older desktop apps
-         *     still ask that way.
+         *     With *shallow* only the roots, the *expanded* folders, the folders directly in them and everything in the *whole*
+         *     ones are listed.
          */
         get: operations["list_tree_api_fileroots_tree_get"];
         put?: never;
@@ -2002,7 +1968,7 @@ export interface paths {
         put?: never;
         /**
          * Clone Root
-         * @description Clone an https or ssh repository link into `~/git/<repository>`, mount it and offer it to Pi sessions.
+         * @description Clone an https or ssh link into `~/git/<repository>` and mount it.
          */
         post: operations["clone_root_api_fileroots_clone_post"];
         delete?: never;
@@ -2020,7 +1986,7 @@ export interface paths {
         };
         /**
          * Browse Directories
-         * @description List the subdirectories of *path* on the backend host, to pick a new root.
+         * @description The subdirectories of *path* anywhere on the backend's host.
          */
         get: operations["browse_directories_api_fileroots_browse_get"];
         put?: never;
@@ -2042,9 +2008,7 @@ export interface paths {
         put?: never;
         /**
          * Write File
-         * @description Write a file-root file and record the change for the user's other devices.
-         *
-         *     With a `base` the changes the file got since are merged in, 409 and nothing written when they cannot be.
+         * @description Write a file. With a `base` the changes the file got since are merged in, or 409 and nothing written.
          */
         post: operations["write_file_api_fileroots_file_post"];
         delete?: never;
@@ -2081,14 +2045,11 @@ export interface paths {
         put?: never;
         /**
          * Attach File
-         * @description Attach a file as a live reference: validate the path, return current content.
+         * @description Answer the current content of a file. Call it again to refresh the content.
          *
-         *     - Idempotent and copy-free, the frontend re-calls it at send time to refresh content
-         *     - A file that moved inside its mount is followed, the returned `path` is where it is now
-         *     - PDFs are synced into the shared library (`PDFs/<name>`), which drops the cached extraction when the file changed
-         *     - `extractionFailed` tells a PDF whose extraction failed recently from one that is still extracted
-         *     - A stored project PDF (`project/<slug>/document/<name>`) is synced the same way and keeps its key as `path`
-         *     - A library key (`PDFs/<name>`, what older chats stored) is still accepted and reads the library copy
+         *     - `path` is a mounted file, a project PDF (`project/<slug>/document/<name>`) or a library PDF (`PDFs/<name>`)
+         *     - A file that moved inside its mount is followed: the returned `path` is where it is now
+         *     - A PDF without `parsedMd` is still being extracted, unless `extractionFailed` is set
          */
         post: operations["attach_file_api_fileroots_attach_post"];
         delete?: never;
@@ -2108,14 +2069,11 @@ export interface paths {
         put?: never;
         /**
          * Add To Project
-         * @description Reference file-root files and LaTeX project folders from a project.
+         * @description List mounted files and folders in a project, without copying them.
          *
-         *     - A folder holding a root `.tex` stays one folder entry, any other folder expands to its files recursively
-         *     - Every entry is stored as its absolute path, so the project always sees the mounted file or folder
-         *       and removing it from the project never touches the filesystem
-         *     - PDFs are also synced into the shared library and queued for extraction, as on attach,
-         *       and their Markdown joins the project's files once done
-         *     - Files that are neither PDF nor valid UTF-8 text are skipped
+         *     - A LaTeX project folder becomes one entry, any other folder is replaced by all files below it
+         *     - The Markdown of a PDF joins the project once it is extracted
+         *     - Files that are neither PDF nor UTF-8 text are skipped
          */
         post: operations["add_to_project_api_fileroots_add_to_project_post"];
         delete?: never;
@@ -2133,7 +2091,7 @@ export interface paths {
         };
         /**
          * List Changed Files
-         * @description Files of the git working tree at *root* that differ from HEAD; `counts=false` skips line counts and stamps.
+         * @description Files at or below *root* that differ from HEAD. `counts=false` leaves out line counts and stamps.
          */
         get: operations["list_changed_files_api_fileroots_diff_files_get"];
         put?: never;
@@ -2153,7 +2111,7 @@ export interface paths {
         };
         /**
          * Read File Diff
-         * @description Unified patch of *path* (relative to *root*) against HEAD, `supported=false` for binary or oversized files.
+         * @description Unified patch of *path*, relative to *root*, against HEAD. `supported=false` without a text diff.
          */
         get: operations["read_file_diff_api_fileroots_diff_get"];
         put?: never;
@@ -2173,7 +2131,7 @@ export interface paths {
         };
         /**
          * Read Diff Content
-         * @description HEAD and working-tree text of *path* (relative to *root*) for the native Neovim diff.
+         * @description HEAD and working-tree text of *path*, relative to *root*. 422 when it cannot be compared as text.
          */
         get: operations["read_diff_content_api_fileroots_diff_content_get"];
         put?: never;
@@ -2195,14 +2153,13 @@ export interface paths {
          * List Worktrees
          * @description Worktrees of the clone mounted at *root*.
          *
-         *     Uncommitted files and commits ahead/behind the base are read only for the worktrees the sidebar shows:
-         *     the clone, the default branch's checkout, file mounts and *checkout*, the one the page has selected.
+         *     Only the clone, the default branch's checkout, mounted folders and *checkout* have counts.
          */
         get: operations["list_worktrees_api_fileroots_worktrees_get"];
         put?: never;
         /**
          * Create Worktree
-         * @description Pull *base* and branch a new worktree off it, `name` is the branch.
+         * @description Pull `base` and create a worktree off it with the new branch `name`.
          */
         post: operations["create_worktree_api_fileroots_worktrees_post"];
         /**
@@ -2226,7 +2183,7 @@ export interface paths {
         put?: never;
         /**
          * Default Worktree
-         * @description Open the inferred default branch, creating its checkout only when needed.
+         * @description The checkout of the default branch, created when there is none.
          */
         post: operations["default_worktree_api_fileroots_worktrees_default_post"];
         delete?: never;
@@ -2266,7 +2223,7 @@ export interface paths {
         put?: never;
         /**
          * Ocr
-         * @description Stream OCR text and LaTeX from an image as SSE, defaulting to the configured vision model.
+         * @description Stream the text and LaTeX of an image as SSE. Without `model` the user's default vision model reads it.
          */
         post: operations["ocr_api_ocr_post"];
         delete?: never;
@@ -2286,7 +2243,7 @@ export interface paths {
         put?: never;
         /**
          * Dictation
-         * @description Transcribe a WAV recording with the host's voxtype, which runs on its GPU transcription setup.
+         * @description Transcribe a WAV recording.
          */
         post: operations["dictation_api_dictation_post"];
         delete?: never;
@@ -2397,7 +2354,9 @@ export interface paths {
         get?: never;
         /**
          * Save Project Tab
-         * @description Save a project's chat and its tab: 409 when the file holds another chat, 412 when it no longer has the expected revision.
+         * @description Save a project's chat and its tab.
+         *
+         *     409 when the file holds another chat or the stored chat cannot be read, 412 when it no longer has the expected revision.
          */
         put: operations["save_project_tab_api_projects__slug__tabs__filename__put"];
         post?: never;
@@ -2467,7 +2426,12 @@ export interface paths {
         };
         /**
          * Stream Changes
-         * @description Replay missed changes (or announce the head cursor without `since`), then stream live ones, for the requesting user only.
+         * @description Stream the user's changes as `change` events: which resource changed, not its content.
+         *
+         *     - With `since`, the latest change of each resource after that `seq` comes first. A client resumes with the highest
+         *       `seq` it applied
+         *     - Without it, a `cursor` event with the current `seq` comes first. State read after it misses no change
+         *     - `device_id` is the device that made the change, `moved_to` the new key on the event of a renamed resource's old key
          */
         get: operations["stream_changes_api_sync_stream_get"];
         put?: never;
@@ -2543,7 +2507,7 @@ export interface paths {
         };
         /**
          * Describe Shared
-         * @description What the link opens and how. The owner's full key stays private, only its name is shown.
+         * @description What the link opens and how.
          */
         get: operations["describe_shared_api_shared__secret__get"];
         put?: never;
@@ -2668,9 +2632,7 @@ export interface paths {
         };
         /**
          * Get Repositories
-         * @description Start folders, the most recently used (newest thread activity) first, never-used ones after.
-         *
-         *     Worktrees in `~/git/worktrees` are left out: the sidebar lists them under their clone, and their sessions belong to it.
+         * @description Folders a thread can start in, the most recently used first. Worktrees in `~/git/worktrees` are left out.
          */
         get: operations["get_repositories_api_pi_repos_get"];
         put?: never;
@@ -2690,8 +2652,7 @@ export interface paths {
         };
         /**
          * Get Files
-         * @description Files of *repo*, or of the absolute folder *cwd* of a workbench chat, for `@` completion: unranked (the UI
-         *     ranks it), cut to *limit* when given.
+         * @description Files of the repository `repo`, or of the absolute folder `cwd`, unranked.
          */
         get: operations["get_files_api_pi_files_get"];
         put?: never;
@@ -2713,8 +2674,7 @@ export interface paths {
         put?: never;
         /**
          * Post Paste
-         * @description Store a video pasted into the composer of a session in *repo* or the absolute folder *cwd* as
-         *     `.pi/pastes/<YYYYMMDD-HHMMSS>-<name>.<ext>`. Unknown folder 404, no mp4/webm/mov/mkv 400, over 200 MB 413.
+         * @description Store an mp4, webm, mov or mkv video of at most 200 MB in the repository `repo` or the absolute folder `cwd`.
          */
         post: operations["post_paste_api_pi_pastes_post"];
         delete?: never;
@@ -2732,7 +2692,7 @@ export interface paths {
         };
         /**
          * Get Memory Tree
-         * @description The user memory's topics below *path*, the whole tree without it.
+         * @description The user memory's topics below `path`, the whole tree without it.
          */
         get: operations["get_memory_tree_api_pi_memory_tree_get"];
         put?: never;
@@ -2750,10 +2710,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Memory Topic
-         * @description The user memory's topic *path* with its facts.
-         */
+        /** Get Memory Topic */
         get: operations["get_memory_topic_api_pi_memory_topic_get"];
         put?: never;
         post?: never;
@@ -2774,7 +2731,7 @@ export interface paths {
         put?: never;
         /**
          * Post Memory Edit
-         * @description Apply *edits* to the user memory as the user, one result per edit.
+         * @description Apply edits to the user memory as the user, one result per edit.
          */
         post: operations["post_memory_edit_api_pi_memory_edit_post"];
         delete?: never;
@@ -2792,7 +2749,7 @@ export interface paths {
         };
         /**
          * Get Zettelkasten Notes
-         * @description The zettelkasten's notes that match every regular expression in *query*, all of them without one.
+         * @description The zettelkasten's notes that match every regular expression in `query`, all of them without one.
          */
         get: operations["get_zettelkasten_notes_api_pi_zettelkasten_notes_get"];
         put?: never;
@@ -2814,7 +2771,7 @@ export interface paths {
         put?: never;
         /**
          * Post Zettelkasten Plot
-         * @description Store a saved plot as a still image in the zettelkasten; the caller puts its reference into a note.
+         * @description Store a saved plot as a still image in the zettelkasten and answer the reference that shows it in a note.
          */
         post: operations["post_zettelkasten_plot_api_pi_zettelkasten_plot_post"];
         delete?: never;
@@ -2830,10 +2787,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Zettelkasten Image
-         * @description The PNG *name* of the zettelkasten's `imgs` folder.
-         */
+        /** Get Zettelkasten Image */
         get: operations["get_zettelkasten_image_api_pi_zettelkasten_image_get"];
         put?: never;
         post?: never;
@@ -2850,10 +2804,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Zettelkasten Note
-         * @description The note *name* with its text.
-         */
+        /** Get Zettelkasten Note */
         get: operations["get_zettelkasten_note_api_pi_zettelkasten_note_get"];
         put?: never;
         post?: never;
@@ -2872,10 +2823,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Read
-         * @description Mark a note as read.
-         */
+        /** Post Zettelkasten Read */
         post: operations["post_zettelkasten_read_api_pi_zettelkasten_read_post"];
         delete?: never;
         options?: never;
@@ -2892,10 +2840,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Delete
-         * @description Delete a note from disk.
-         */
+        /** Post Zettelkasten Delete */
         post: operations["post_zettelkasten_delete_api_pi_zettelkasten_delete_post"];
         delete?: never;
         options?: never;
@@ -2972,10 +2917,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Zettelkasten Folder
-         * @description Create an empty folder.
-         */
+        /** Post Zettelkasten Folder */
         post: operations["post_zettelkasten_folder_api_pi_zettelkasten_folders_create_post"];
         delete?: never;
         options?: never;
@@ -3032,7 +2974,7 @@ export interface paths {
         };
         /**
          * Get Findings Panel
-         * @description The Findings panel of the repository at folder *repo*; *open* names the collapsed sections to fill.
+         * @description The Findings panel of the repository at folder `repo`; `open` names the collapsed sections to fill.
          */
         get: operations["get_findings_panel_api_pi_findings_panel_get"];
         put?: never;
@@ -3137,16 +3079,15 @@ export interface paths {
         };
         /**
          * Get Threads
-         * @description The user's threads but side questions, newest registered first; a filter left out does not filter.
+         * @description The user's threads but side questions, newest registered first; *thread_id* asks for these alone.
          *
-         *     - *thread_id* names the threads to answer, so a client re-reads the changed ones alone; one no list shows is left out
-         *     - Mounts the repositories of the threads read, those *archived* and *cwd* filter out included
+         *     Mounts the repositories of the threads as file roots with a project, also of those *archived* and *cwd* filter out.
          */
         get: operations["get_threads_api_threads_get"];
         put?: never;
         /**
          * Post Thread
-         * @description Start a thread in *cwd*, or in a workspace of its own when its place sets `worktree`; at once when a spare fits.
+         * @description Start a thread in *cwd*, or in a workspace of its own where the settings of *cwd* ask for a worktree.
          */
         post: operations["post_thread_api_threads_post"];
         delete?: never;
@@ -3164,9 +3105,7 @@ export interface paths {
         };
         /**
          * Get Defaults
-         * @description The harness, model and thinking a new thread of *role* and *agent* in *cwd* starts on without deviations.
-         *
-         *     With the layer that set the model.
+         * @description What a new thread of *role* and *agent* in *cwd* starts on, and which layer of settings chose the model.
          */
         get: operations["get_defaults_api_threads_defaults_get"];
         put?: never;
@@ -3188,7 +3127,7 @@ export interface paths {
          * Get Branches
          * @description The branches a new thread in *cwd* can start from, or why it gets no worktree (`no_worktree`).
          *
-         *     Null outside git, and where the place itself sets no worktree.
+         *     Null outside git, and where the settings of *cwd* ask for no worktree.
          */
         get: operations["get_branches_api_threads_branches_get"];
         put?: never;
@@ -3228,7 +3167,7 @@ export interface paths {
         };
         /**
          * Get With Subagents
-         * @description The listed threads a subagent of the factory still works for: a turn's own subagents end with it.
+         * @description The listed threads a subagent of the factory still works for.
          */
         get: operations["get_with_subagents_api_threads_subagents_get"];
         put?: never;
@@ -3285,10 +3224,9 @@ export interface paths {
         };
         /**
          * Get Legacy Items
-         * @description The conversation of a session that is not the user's thread: the active branch of each of its files.
+         * @description The conversation of a session that is not the user's thread, or what follows its item *after*.
          *
-         *     `complete` is false when a line did not parse or one of its engine threads has no file. Only what follows the item
-         *     *after* while that is in the list, for callers that read a running session again.
+         *     An unknown *after* answers the whole. `complete` is false when a line did not parse or a file is missing.
          */
         get: operations["get_legacy_items_api_threads_legacy__session_id__items_get"];
         put?: never;
@@ -3308,7 +3246,7 @@ export interface paths {
         };
         /**
          * Get Legacy Image
-         * @description An image of a legacy session entry; a stored type other than `image/*` is treated as absent.
+         * @description An image of a legacy session; a stored type other than `image/*` answers 404.
          */
         get: operations["get_legacy_image_api_threads_legacy__session_id__images__entry_id___image_index__get"];
         put?: never;
@@ -3328,9 +3266,7 @@ export interface paths {
         };
         /**
          * Get Usage Report
-         * @description Tokens and cost of all harness sessions on every host of the network, for the usage dashboard (`lib.model_access.usage_report`).
-         *
-         *     The backend refreshes the data every few minutes; `refresh` reads this host's changed session files first.
+         * @description Tokens and cost of all sessions on every host; `refresh` reads this host's changed session files first.
          */
         get: operations["get_usage_report_api_threads_usage_report_get"];
         put?: never;
@@ -3350,7 +3286,7 @@ export interface paths {
         };
         /**
          * Get Usage Changes
-         * @description This host's usage records that another host of the user does not hold yet (`lib.machine_sync.usage_sync`).
+         * @description This host's usage records that another host of the user does not hold yet.
          */
         get: operations["get_usage_changes_api_threads_usage_changes_get"];
         put?: never;
@@ -3391,11 +3327,10 @@ export interface paths {
         };
         /**
          * Get Items
-         * @description A page of the persisted transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
+         * @description A page of the transcript, oldest first: the newest, or the one before item `before` (an answer's `earlier`).
          *
-         *     `since` widens it back to that item, `whole` to the transcript's first.
-         *
-         *     Without unread extension output and with long tool outputs shortened.
+         *     `since` widens it back to that item, `whole` to the first. Long tool outputs are shortened. A read-only import
+         *     has no items here, a side question only those after its fork.
          */
         get: operations["get_items_api_threads__thread_id__items_get"];
         put?: never;
@@ -3415,7 +3350,7 @@ export interface paths {
         };
         /**
          * Get Tool Output
-         * @description The whole output of an ended tool call, whose items carry it shortened.
+         * @description The whole output of an ended tool call.
          */
         get: operations["get_tool_output_api_threads__thread_id__tool_outputs__call_id__get"];
         put?: never;
@@ -3455,7 +3390,7 @@ export interface paths {
         };
         /**
          * Get Image
-         * @description An image a transcript item refers to, served as *mime*, its `ImageRef`'s type, or as a small WebP *thumbnail*.
+         * @description An image of a transcript item, served as *mime* or as a small WebP *thumbnail*.
          */
         get: operations["get_image_api_threads__thread_id__images__image_id__get"];
         put?: never;
@@ -3477,7 +3412,7 @@ export interface paths {
         put?: never;
         /**
          * Post Send
-         * @description Send the text after the output of every `!` run since the last send, a workspace conflict not told yet first.
+         * @description Send a message, preceded by what the agent was not told yet: `!` output and a conflict of its workspace.
          *
          *     A repeat of a `message_key` the thread holds answers the same and changes nothing.
          */
@@ -3501,7 +3436,7 @@ export interface paths {
          * Post Shell
          * @description Run the command in the thread's folder and record it; with `context` its output goes with the next send.
          *
-         *     - It runs read-only in the repository's main checkout where the thread reads that; 409 after a release
+         *     Read-only while the thread reads the repository's main checkout; 409 once its workspace was released.
          */
         post: operations["post_shell_api_threads__thread_id__shell_post"];
         delete?: never;
@@ -3521,7 +3456,7 @@ export interface paths {
         put?: never;
         /**
          * Post Interrupt
-         * @description Stop the running turn; the secrets it asked for are declined, as nobody waits for them any more.
+         * @description Stop the running turn and decline the secrets it asked for.
          */
         post: operations["post_interrupt_api_threads__thread_id__interrupt_post"];
         delete?: never;
@@ -3540,7 +3475,7 @@ export interface paths {
         get?: never;
         /**
          * Put Model
-         * @description Switch the model, then pin it in the record; a switch the engine refuses (another harness) changes no record.
+         * @description Switch the thread's model; one of another harness is refused.
          */
         put: operations["put_model_api_threads__thread_id__model_put"];
         post?: never;
@@ -3557,10 +3492,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Configuration
-         * @description The thread's role, deviations and agent, and what they resolve to now with where each value comes from.
-         */
+        /** Get Configuration */
         get: operations["get_configuration_api_threads__thread_id__configuration_get"];
         put?: never;
         post?: never;
@@ -3652,7 +3584,7 @@ export interface paths {
         put?: never;
         /**
          * Post Command
-         * @description Run the harness command where the thread's next turn belongs, as it can start one; 409 after a release.
+         * @description Run the harness command, which can start a turn; 409 once the thread's workspace was released.
          */
         post: operations["post_command_api_threads__thread_id__command_post"];
         delete?: never;
@@ -3763,7 +3695,7 @@ export interface paths {
         put?: never;
         /**
          * Post Steer Pending
-         * @description Give a waiting follow-up to the running turn instead of a turn of its own; refused as a take-back.
+         * @description Give a waiting message to the running turn; 409 once the agent is taking it, 404 once it is gone.
          */
         post: operations["post_steer_pending_api_threads__thread_id__pending__message_id__steer_post"];
         delete?: never;
@@ -3799,10 +3731,7 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Tool Status
-         * @description The tool-server status lines set now on the thread.
-         */
+        /** Get Tool Status */
         get: operations["get_tool_status_api_threads__thread_id__tool_status_get"];
         put?: never;
         post?: never;
@@ -3843,7 +3772,7 @@ export interface paths {
         put?: never;
         /**
          * Post Secret Answer
-         * @description Answer an open request with a reference that resolves now or with a value genai-host takes, or decline it.
+         * @description Answer an open request or decline it; a reference that does not resolve now answers 422 with the reason.
          */
         post: operations["post_secret_answer_api_threads__thread_id__secrets__request_id__post"];
         delete?: never;
@@ -3881,7 +3810,7 @@ export interface paths {
         };
         /**
          * Get Plot
-         * @description The Plotly figure of a plot the agent showed, which the list of parts leaves out.
+         * @description The Plotly figure of a plot the agent showed.
          */
         get: operations["get_plot_api_threads__thread_id__plots__call_id__get"];
         put?: never;
@@ -3901,7 +3830,7 @@ export interface paths {
         };
         /**
          * Get Widget Page
-         * @description A widget's newest version as a page of its own; the sandbox gives it an opaque origin, so it reaches nothing of the app.
+         * @description A widget's newest version as a page of its own.
          */
         get: operations["get_widget_page_api_threads__thread_id__widgets__widget_id__page_get"];
         put?: never;
@@ -3923,7 +3852,7 @@ export interface paths {
         put?: never;
         /**
          * Post Widget Error
-         * @description A script error of the shown widget; the agent gets it with the thread's next send, each one once per version.
+         * @description Note a script error of the shown widget; the agent gets it with the thread's next send, once per version.
          */
         post: operations["post_widget_error_api_threads__thread_id__widgets__widget_id__errors_post"];
         delete?: never;
@@ -3961,7 +3890,7 @@ export interface paths {
         };
         /**
          * Get Thread Usage
-         * @description The thread's token and cost sums over its ended turns.
+         * @description Tokens and cost of the thread's ended turns.
          */
         get: operations["get_thread_usage_api_threads__thread_id__usage_get"];
         put?: never;
@@ -3983,7 +3912,7 @@ export interface paths {
         put?: never;
         /**
          * Post Fork
-         * @description A new thread from the checkpoint, which works in its parent's workspace, if any.
+         * @description A new thread from the checkpoint, in its parent's workspace, if any.
          */
         post: operations["post_fork_api_threads__thread_id__fork_post"];
         delete?: never;
@@ -4007,7 +3936,7 @@ export interface paths {
         put?: never;
         /**
          * Post Side Question
-         * @description A hidden fork of the thread for a /btw question; the thread itself is untouched.
+         * @description Fork the thread for a /btw question; no list shows the fork.
          */
         post: operations["post_side_question_api_threads__thread_id__side_questions_post"];
         delete?: never;
@@ -4025,10 +3954,7 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /**
-         * Post Rewind
-         * @description Return the thread to the checkpoint; its status and update time change.
-         */
+        /** Post Rewind */
         post: operations["post_rewind_api_threads__thread_id__rewind_post"];
         delete?: never;
         options?: never;
@@ -4098,7 +4024,7 @@ export interface paths {
         put?: never;
         /**
          * Post Retry
-         * @description Try a failed merge again, with its gates, once no session works in the worktree.
+         * @description Merge as `land` does, but with the gates: for a merge that failed.
          */
         post: operations["post_retry_api_threads__thread_id__workspace_retry_post"];
         delete?: never;
@@ -4299,7 +4225,7 @@ export interface paths {
         put?: never;
         /**
          * Post Secret Request
-         * @description Open a request in the thread's secrets card and answer once it settles or times out (then declined).
+         * @description Ask the user for a secret and answer once the request is settled or timed out.
          */
         post: operations["post_secret_request_api_internal_tools_threads__thread_id__secret_requests_post"];
         delete?: never;
@@ -4319,7 +4245,7 @@ export interface paths {
         put?: never;
         /**
          * Post Ui Part
-         * @description Store a tool call's output for people in the thread; its subscribed sockets hear `ui_parts_changed`.
+         * @description Show the user a tool call's output in the thread.
          */
         post: operations["post_ui_part_api_internal_tools_threads__thread_id__ui_parts_post"];
         delete?: never;
@@ -4337,7 +4263,7 @@ export interface paths {
         };
         /**
          * Get Widget
-         * @description The widget's newest version, which an edit changes; 404 when the thread has no such widget.
+         * @description The newest version of a page the thread's agent showed.
          */
         get: operations["get_widget_api_internal_tools_threads__thread_id__widgets__widget_id__get"];
         put?: never;
@@ -4359,7 +4285,7 @@ export interface paths {
         put?: never;
         /**
          * Post Thread Item
-         * @description Set or clear a tool server's status line, or relay its notice; subscribed sockets hear of either.
+         * @description Set or clear a tool server's status line, or show its notice once.
          */
         post: operations["post_thread_item_api_internal_tools_threads__thread_id__items_post"];
         delete?: never;
@@ -4379,7 +4305,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Review
-         * @description Start the review; its result reaches the agent and the merge follows by themselves (`lib.threads.workspace_follow_ups`).
+         * @description Start a review of the thread's workspace; the agent gets its result, and the merge follows by itself.
          */
         post: operations["post_workspace_review_api_internal_tools_threads__thread_id__workspace_review_post"];
         delete?: never;
@@ -4399,7 +4325,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Fixes
-         * @description Store which findings the agent fixed or rejected, for the user's view of the review.
+         * @description Store, for the user, which findings of the latest review the agent fixed or rejected.
          */
         post: operations["post_workspace_fixes_api_internal_tools_threads__thread_id__workspace_fixes_post"];
         delete?: never;
@@ -4419,7 +4345,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Merge
-         * @description Merge the workspace without review and gates once the agent's running turn ended and every session bound to it is idle.
+         * @description Merge the workspace without review and gates as soon as every session in it is idle.
          */
         post: operations["post_workspace_merge_api_internal_tools_threads__thread_id__workspace_merge_post"];
         delete?: never;
@@ -4439,7 +4365,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Hold
-         * @description Hold the merge that is to follow by itself, since the user objects to it.
+         * @description Hold the merge that is to follow by itself.
          */
         post: operations["post_workspace_hold_api_internal_tools_threads__thread_id__workspace_hold_post"];
         delete?: never;
@@ -4459,7 +4385,7 @@ export interface paths {
         put?: never;
         /**
          * Post Workspace Resume
-         * @description Let the held merge follow the running review again, since the user wants it after all.
+         * @description Let the held merge follow the running review again.
          */
         post: operations["post_workspace_resume_api_internal_tools_threads__thread_id__workspace_resume_post"];
         delete?: never;
@@ -4499,7 +4425,7 @@ export interface paths {
         put?: never;
         /**
          * Post Worktree Request
-         * @description Have the reading agent woken in a worktree with its task once its turn ended; 409 when it can already change files.
+         * @description Have an agent that may only read go on with `task` in a worktree once its turn ended.
          */
         post: operations["post_worktree_request_api_internal_tools_threads__thread_id__workspace_worktree_post"];
         delete?: never;
@@ -4515,15 +4441,12 @@ export interface paths {
             path?: never;
             cookie?: never;
         };
-        /**
-         * Get Thread Config
-         * @description The thread's role, deviations and agent, null without one; 404 when it has no record.
-         */
+        /** Get Thread Config */
         get: operations["get_thread_config_api_internal_tools_threads__thread_id__config_get"];
         put?: never;
         /**
          * Post Thread Config
-         * @description Create the record of a thread that has none (adoption); 409 when it has one, which stays unchanged.
+         * @description Store the configuration of a thread that has none; 409 when it has one, which stays unchanged.
          */
         post: operations["post_thread_config_api_internal_tools_threads__thread_id__config_post"];
         delete?: never;
@@ -4560,7 +4483,7 @@ export interface paths {
         put?: never;
         /**
          * Post Resolve
-         * @description The value of an allow-listed name, or of an answered request's handle of that thread.
+         * @description The value of a secret on the owner's allow list, or of the thread's answered request.
          */
         post: operations["post_resolve_api_internal_tools_secrets_resolve_post"];
         delete?: never;
@@ -4578,7 +4501,7 @@ export interface paths {
         };
         /**
          * Get Plugins
-         * @description The plugins a thread in *workspace* can use; runs none of their code.
+         * @description The plugins a thread in *workspace* can use, without their actions; runs none of their code.
          */
         get: operations["get_plugins_api_internal_tools_plugins_get"];
         put?: never;
@@ -4598,7 +4521,7 @@ export interface paths {
         };
         /**
          * Get Plugin Actions
-         * @description The same with each plugin's actions, which starts their servers.
+         * @description The plugins a thread in *workspace* can use with their actions, for which it starts their servers.
          */
         get: operations["get_plugin_actions_api_internal_tools_plugins_actions_get"];
         put?: never;
@@ -4657,7 +4580,7 @@ export interface paths {
         put?: never;
         /**
          * Post Plot Image
-         * @description The figure as the image its agent checks it by. 422: Plotly fails on it, 503: no image can be drawn here.
+         * @description The figure as an image; 422 when Plotly fails on it, 503 when no image can be drawn here.
          */
         post: operations["post_plot_image_api_internal_tools_plots_image_post"];
         delete?: never;
@@ -4746,7 +4669,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Account
-         * @description Add the subscription of `{login}`, a credential as in `auth.json`; Pi keeps the one it uses.
+         * @description Add a further Claude subscription: `{login}`, a credential as in Pi's `auth.json`.
          */
         post: operations["post_claude_account_api_internal_tools_claude_accounts_post"];
         delete?: never;
@@ -4770,7 +4693,7 @@ export interface paths {
         put?: never;
         /**
          * Post Claude Relief
-         * @description How a call goes on that reached the limit of Pi's Claude login. May hold an API key.
+         * @description How a call that reached the limit of Pi's Claude login goes on; may hold an API key.
          */
         post: operations["post_claude_relief_api_internal_tools_claude_relief_post"];
         delete?: never;
@@ -4810,7 +4733,11 @@ export interface paths {
         put?: never;
         /**
          * Post Call
-         * @description Run the core action *action* with *params* as the Pi session *origin*, if given; the answer is its result.
+         * @description Run the factory's *action* with *params*, for the Pi session *origin* if given, and answer its result.
+         *
+         *     - `tasks.start` without a tag gets the login as its tag
+         *     - `tasks.remove` also stops the task's preview and reverts its merged commit. It answers 409 and removes nothing
+         *       for a merged task of a wave or when the revert would not apply
          */
         post: operations["post_call_api_factory_call_post"];
         delete?: never;
@@ -4828,9 +4755,7 @@ export interface paths {
         };
         /**
          * Get Read
-         * @description The answer of one of the lists views read again on every factory change, *params* as JSON.
-         *
-         *     A GET, unlike `/call`, so an unchanged answer is a 304 without its megabytes.
+         * @description The answer of a shared read, with *params* as JSON; 304 while it is unchanged, 400 for any other action.
          */
         get: operations["get_read_api_factory_read_get"];
         put?: never;
@@ -4850,7 +4775,7 @@ export interface paths {
         };
         /**
          * Get Actions
-         * @description The core's actions: name -> `{summary, params (JSON schema), mutates}`.
+         * @description The factory's actions by name; `params` is a JSON schema.
          */
         get: operations["get_actions_api_factory_actions_get"];
         put?: never;
@@ -4872,7 +4797,7 @@ export interface paths {
         put?: never;
         /**
          * Post Image
-         * @description Store an image attached to a task's request or message, answer its absolute path.
+         * @description Store an image attached to a task's request or message and answer its path. At most 20 MB of png, jpg, gif or webp.
          */
         post: operations["post_image_api_factory_images_post"];
         delete?: never;
@@ -4890,7 +4815,7 @@ export interface paths {
         };
         /**
          * Get Task Diff
-         * @description The task's own code: a merged task's commit, else its branch or worktree against the core's base for *since*.
+         * @description The task's own changes, uncommitted ones included; a merged task's are those of its commit.
          */
         get: operations["get_task_diff_api_factory_tasks__task_id__diff_get"];
         put?: never;
@@ -4912,7 +4837,7 @@ export interface paths {
         put?: never;
         /**
          * Post Task Question
-         * @description A thread for one question about the task's changes: it can read the task's folder but not change it.
+         * @description Start a hidden thread for one question about the task's changes, which can read its folder but not change it.
          */
         post: operations["post_task_question_api_factory_tasks__task_id__questions_post"];
         delete?: never;
@@ -5117,7 +5042,7 @@ export interface components {
         };
         /**
          * AgentChoice
-         * @description An agent a thread can start with; `origin` tells where an installed one came from.
+         * @description An agent a thread can start with.
          */
         AgentChoice: {
             /** Id */
@@ -5135,10 +5060,7 @@ export interface components {
             /** Issues */
             issues: (components["schemas"]["MissingLayerIssue"] | components["schemas"]["SignInIssue"] | components["schemas"]["UnappliedFieldIssue"])[];
         };
-        /**
-         * AnnotationCanvas
-         * @description The canvas key holding a PDF's annotations.
-         */
+        /** AnnotationCanvas */
         AnnotationCanvas: {
             /** Key */
             key: string;
@@ -5268,20 +5190,11 @@ export interface components {
         /**
          * BackendConfig
          * @description The stored model defaults and what this login may use.
-         *
-         *     The store always holds every model default; the empty defaults only serve stub stores in tests,
-         *     so the schema still lists the model defaults as required.
          */
         BackendConfig: {
-            /**
-             * Small Model
-             * @default
-             */
+            /** Small Model */
             small_model: string;
-            /**
-             * Vision Model
-             * @default
-             */
+            /** Vision Model */
             vision_model: string;
             /** Host Access */
             host_access: boolean;
@@ -5393,7 +5306,7 @@ export interface components {
         };
         /**
          * C4Model
-         * @description The model as the UI draws it; only its parse errors are read here, the rest passes through to the browser as is.
+         * @description The model as the UI draws it; all but its parse errors passes through to the browser as is.
          */
         C4Model: {
             /** Errors */
@@ -5403,7 +5316,7 @@ export interface components {
         };
         /**
          * CanvasDocument
-         * @description The canonical v1 canvas (`lib.content.canvas_store.canonical_snapshot`); its entities stay as the client stored them.
+         * @description A stored canvas. Its entities are what the clients stored.
          */
         CanvasDocument: {
             /**
@@ -5529,7 +5442,7 @@ export interface components {
         };
         /**
          * ChatList
-         * @description The file's link and its linked threads the user owns and the engine still has, unarchived, in link order.
+         * @description The file's link, and those of its threads that still exist and are not archived, in link order.
          */
         ChatList: {
             link: components["schemas"]["LinkedSession"];
@@ -5670,10 +5583,10 @@ export interface components {
         };
         /**
          * ChatTarget
-         * @description Open the chat of `path` (an absolute file, LaTeX project folder or notebook, or a stored canvas key).
+         * @description The chat to open beside `path`, an absolute file, a LaTeX project folder or the key of a stored canvas.
          *
-         *     `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes (a new one without).
-         *     `model` applies to a new thread only (None: the role's defaults), a resumed one keeps its own
+         *     - `thread_id` resumes that thread, `new` starts one, otherwise the active thread resumes
+         *     - `model` applies to a new thread only
          */
         ChatTarget: {
             /** Path */
@@ -5689,7 +5602,7 @@ export interface components {
         };
         /**
          * Checkpoint
-         * @description harness-bridge's `Checkpoint`: the thread's state once *turn* completed, captured *at* (ISO).
+         * @description The thread's state once *turn* completed.
          */
         Checkpoint: {
             /** Id */
@@ -5795,7 +5708,7 @@ export interface components {
         };
         /**
          * ContextBreakdown
-         * @description harness-bridge's `ContextBreakdown`: where the thread's context tokens go.
+         * @description Where the thread's context tokens go.
          */
         ContextBreakdown: {
             /** Usedtokens */
@@ -5858,7 +5771,7 @@ export interface components {
         };
         /**
          * CustomTheme
-         * @description The user's own colors; the frontend derives every color from these (`src/frontend/lib/theme/customTheme.ts`).
+         * @description The user's own colors, from which the frontend derives all others.
          */
         CustomTheme: {
             /** Hue */
@@ -5948,7 +5861,7 @@ export interface components {
         };
         /**
          * DiagramInsertion
-         * @description The drawing `svg` of the diagram `name`, `width` by `height` CSS pixels, goes into the LaTeX file `path`.
+         * @description The drawing of the diagram `name`, its size in CSS pixels, to insert into the LaTeX file `path`.
          */
         DiagramInsertion: {
             /** Path */
@@ -6100,7 +6013,7 @@ export interface components {
         };
         /**
          * FactoryActionSpec
-         * @description One core action; the core's other keys (`help`, `repair`, ...) pass through unchanged.
+         * @description One action; the factory's other keys (`help`, `repair`, ...) pass through unchanged.
          */
         FactoryActionSpec: {
             /** Summary */
@@ -6135,10 +6048,7 @@ export interface components {
             /** Origin */
             origin?: string | null;
         };
-        /**
-         * FactoryImage
-         * @description The stored image's absolute path.
-         */
+        /** FactoryImage */
         FactoryImage: {
             /** Path */
             path: string;
@@ -6187,7 +6097,7 @@ export interface components {
         };
         /**
          * FileMatch
-         * @description A completion candidate: *path* relative to the folder; *score* is always 0, the UI ranks.
+         * @description A file, `path` relative to the folder; `score` is always 0.
          */
         FileMatch: {
             /** Path */
@@ -6358,7 +6268,7 @@ export interface components {
         };
         /**
          * FindingOutcome
-         * @description What the agent did about the finding of this number: fixed it, or rejected it, and how or why in a few words.
+         * @description How the agent fixed the finding of this number, or why it rejected it; findings count from 1.
          */
         FindingOutcome: {
             /** Finding */
@@ -6431,10 +6341,7 @@ export interface components {
             /** Findings */
             findings: components["schemas"]["FindingRef"][];
         };
-        /**
-         * FixReportBody
-         * @description What the agent made of its latest review's findings.
-         */
+        /** FixReportBody */
         FixReportBody: {
             /** Summary */
             summary: string;
@@ -6443,7 +6350,7 @@ export interface components {
         };
         /**
          * FixedFinding
-         * @description The outcome of the finding of this number, and how it was fixed or why it was rejected in a few words.
+         * @description What became of the finding with this number: `note` says how it was fixed or why it was rejected.
          */
         FixedFinding: {
             /** Finding */
@@ -6458,8 +6365,7 @@ export interface components {
          * @description What the backend does next by itself: `merge` once no session works in the worktree, or `fix` a failed landing.
          *
          *     - `attempt`: which fix this is, from 1 to `max_attempts`; None for a merge
-         *     - `waits_for`: the bound sessions that work now, the asking and the reading one included. Filled by
-         *       `as_shown` for the UI only
+         *     - `waits_for`: the sessions that work in the worktree now, the asking one included; empty before `as_shown`
          */
         FollowUp: {
             /**
@@ -6509,7 +6415,7 @@ export interface components {
         };
         /**
          * GateTests
-         * @description What the running gate did of its tests; `unit` is what it counts, `%` when it tells only a share.
+         * @description How far the running gate is; `unit` is what it counts, `%` when it tells only a share.
          */
         GateTests: {
             /** Done */
@@ -6539,10 +6445,7 @@ export interface components {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
         };
-        /**
-         * Harness
-         * @description A harness for the model picker; `capabilities` a plain list, so it dumps to the browser's JSON string array.
-         */
+        /** Harness */
         Harness: {
             /** Id */
             id: string;
@@ -6643,7 +6546,7 @@ export interface components {
         };
         /**
          * InstalledPackage
-         * @description A `packages` entry of Pi's user `settings.json`: its source as written, the npm name for an `npm:` source.
+         * @description A package of Pi's user settings: its source as written, and the npm name of an `npm:` source.
          */
         InstalledPackage: {
             /** Source */
@@ -6710,7 +6613,7 @@ export interface components {
         };
         /**
          * LatexBuild
-         * @description Outcome of one build, `pdf_path` is the PDF of the last successful build (possibly an earlier one) or None.
+         * @description Outcome of one build. A failed one still names the PDF of the last successful build, if there is one.
          */
         LatexBuild: {
             /** Ok */
@@ -6732,9 +6635,7 @@ export interface components {
         };
         /**
          * LatexIssue
-         * @description One TeX error, `line` is None when the log does not name a line of a project file.
-         *
-         *     `file` is None when the log does not name the file.
+         * @description One TeX error, with the line and file as far as the log names them.
          */
         LatexIssue: {
             /** Line */
@@ -6746,7 +6647,7 @@ export interface components {
         };
         /**
          * LatexPrimitive
-         * @description One slide of a template set: id `<group>/<name>`, its group's label, the label and description of its header line, the description's plain first clause, its frame and the version (mtime in ms) of its preview PNG, None without one.
+         * @description A ready-made slide of a template set, *text* is its LaTeX and *preview* the version of its preview PNG, if it has one.
          */
         LatexPrimitive: {
             /** Id */
@@ -6768,7 +6669,7 @@ export interface components {
         };
         /**
          * LatexTemplates
-         * @description The template set a root document is a presentation of (null for any other root) and that set's slides.
+         * @description The template set a presentation uses and that set's slides, null and none for any other document.
          */
         LatexTemplates: {
             /** Theme */
@@ -6808,7 +6709,8 @@ export interface components {
         };
         /**
          * LinkedSession
-         * @description The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path.
+         * @description The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those
+         *     still to be told the file's new path.
          */
         LinkedSession: {
             /** Session Id */
@@ -6869,7 +6771,7 @@ export interface components {
         };
         /**
          * Machine
-         * @description One machine; `ssh` is what follows `ssh` on the command line, None for the machine gigachad runs on.
+         * @description A machine of the user. A `host` runs gigachad itself, a `workhorse` only takes jobs.
          */
         Machine: {
             /** Name */
@@ -6894,7 +6796,7 @@ export interface components {
         };
         /**
          * MachineStatus
-         * @description What a machine reported just now; `problem` says why it cannot take work, the rest is then unknown or partial.
+         * @description What a machine reported just now; with a `problem` it takes no work and the rest is unknown or partial.
          */
         MachineStatus: {
             /** Id */
@@ -6952,7 +6854,7 @@ export interface components {
         };
         /**
          * MemoryEditRequest
-         * @description The plugin's `TopicEdit` list, passed on unchecked: the plugin answers a bad edit in its result.
+         * @description Edits of the user memory; a bad one is answered in its result.
          */
         MemoryEditRequest: {
             /** Edits */
@@ -6967,7 +6869,7 @@ export interface components {
         };
         /**
          * MessageImage
-         * @description An image of a message: its bytes as base64.
+         * @description An image of a message, its bytes as base64.
          */
         MessageImage: {
             /** Mimetype */
@@ -7129,7 +7031,7 @@ export interface components {
         };
         /**
          * NewDocument
-         * @description The document `name` of project `slug`, a LaTeX presentation of the template set `template` when given.
+         * @description A document of project `slug`, a LaTeX presentation when it names a template set in `template`.
          */
         NewDocument: {
             /** Slug */
@@ -7151,11 +7053,9 @@ export interface components {
         };
         /**
          * NewThreadBody
-         * @description `model` None starts on what the places resolve for the role; `role` None is the coding role.
+         * @description `role` None is the coding role, `model` None its configured default. `agent` is an `AgentChoice`'s id.
          *
-         *     `agent` is an `AgentChoice`'s id, None starts the role alone.
-         *
-         *     `branch` is the one a workspace of its own forks from and merges into; None is the repository's default branch.
+         *     `branch`: where a workspace of the thread's own starts and merges into, None for the repository's default branch.
          */
         NewThreadBody: {
             /** Cwd */
@@ -7172,9 +7072,7 @@ export interface components {
         };
         /**
          * NewThreadDefaults
-         * @description A new thread's harness, model and thinking, and the layer that set the model.
-         *
-         *     The launcher lets the user's most recently used model override a global or role default, never a project's or an agent's.
+         * @description What a new thread runs on, and the layer that set its model.
          */
         NewThreadDefaults: {
             /** Harness */
@@ -7258,8 +7156,7 @@ export interface components {
         };
         /**
          * OpenedChat
-         * @description The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
-         *     absolute folder of the template sets.
+         * @description The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets.
          */
         OpenedChat: {
             thread: components["schemas"]["ThreadSummary"];
@@ -7360,7 +7257,7 @@ export interface components {
         };
         /**
          * PastedVideo
-         * @description A stored paste: `path` absolute, `mention` relative to the session folder (what the composer puts after `@`).
+         * @description A stored paste: `path` absolute, `mention` relative to the session folder.
          */
         PastedVideo: {
             /** Path */
@@ -7370,8 +7267,7 @@ export interface components {
         };
         /**
          * PdfText
-         * @description The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
-         *     when it failed recently.
+         * @description The PDF's extracted text: at the absolute `path` when `ready`, still being extracted when `pending`.
          */
         PdfText: {
             /**
@@ -7384,7 +7280,7 @@ export interface components {
         };
         /**
          * PendingMessage
-         * @description harness-bridge's `PendingMessage`: a message waiting for delivery; `queue` is a follow-up.
+         * @description A message waiting for delivery; `queue` is a follow-up.
          */
         PendingMessage: {
             /** Id */
@@ -7448,10 +7344,10 @@ export interface components {
         };
         /**
          * PlaceSource
-         * @description harness-bridge's `PlaceSource`: a layer read; `name` for a role, `commit` for a project place.
+         * @description A layer of settings that was read.
          *
-         *     The `thread` place is the thread's deviations and the `agent` place the agent named by `id` and `version`: they have
-         *     no `path`.
+         *     - `global`, `role` and `project` have a `path`, a role also its `name`, a project its `commit`
+         *     - `agent` has the agent's `id` and `version`, `thread` (the thread's own deviations) nothing more
          */
         PlaceSource: {
             /**
@@ -7470,7 +7366,10 @@ export interface components {
             /** Version */
             version?: string | null;
         };
-        /** PlotImage */
+        /**
+         * PlotImage
+         * @description A PNG in base64, and a sentence on each thing a reader could not read in it.
+         */
         PlotImage: {
             /** Data */
             data: string;
@@ -7486,7 +7385,7 @@ export interface components {
         };
         /**
          * PlotInsertion
-         * @description The saved plot `plot` (a document key) goes into the workbench file `path`.
+         * @description The saved plot `plot` (a document key or a file on disk) to insert into the workbench file `path`.
          */
         PlotInsertion: {
             /** Path */
@@ -7555,7 +7454,7 @@ export interface components {
         };
         /**
          * PreparedFile
-         * @description The file on disk and its kind.
+         * @description The file to open, on disk or the key of a stored canvas.
          */
         PreparedFile: {
             /** Path */
@@ -7591,17 +7490,14 @@ export interface components {
             /** Picked */
             picked: string[];
         };
-        /**
-         * PreviewOpenBody
-         * @description The address the agent's browser is about to open.
-         */
+        /** PreviewOpenBody */
         PreviewOpenBody: {
             /** Url */
             url: string;
         };
         /**
          * PreviewOpened
-         * @description Why the preview at the address does not answer; None when it does or the address is none of a preview.
+         * @description Why the preview at the address does not answer; null when it does or no preview has the address.
          */
         PreviewOpened: {
             /** Error */
@@ -7618,7 +7514,7 @@ export interface components {
             /** Tabs */
             tabs: components["schemas"]["ProjectTab"][];
             /** Linked Root */
-            linked_root?: string | null;
+            linked_root: string | null;
         };
         /** ProjectDocumentList */
         ProjectDocumentList: {
@@ -7670,7 +7566,7 @@ export interface components {
         };
         /**
          * Promotion
-         * @description The LaTeX file `path` of project `slug` becomes a project folder.
+         * @description The LaTeX file `path` of project `slug` to turn into a project folder.
          */
         Promotion: {
             /** Slug */
@@ -7726,7 +7622,7 @@ export interface components {
         };
         /**
          * ProvenanceEntry
-         * @description harness-bridge's `ProvenanceEntry`: the layer that set a value (`from`), and the one that hid it.
+         * @description The layer that set a value, and the one that hid it.
          */
         ProvenanceEntry: {
             /** Field */
@@ -7864,10 +7760,7 @@ export interface components {
             /** Name */
             name: string;
         };
-        /**
-         * RenameWorkspace
-         * @description The new name of the workspace's branch.
-         */
+        /** RenameWorkspace */
         RenameWorkspace: {
             /** Branch */
             branch: string;
@@ -7904,7 +7797,7 @@ export interface components {
         };
         /**
          * RequestedSchedule
-         * @description A `Schedule` whose timezone, left out, is the one the task has.
+         * @description A `Schedule` whose timezone may be left out for the one the task has.
          */
         RequestedSchedule: {
             /** Cron */
@@ -7940,10 +7833,7 @@ export interface components {
         };
         /**
          * ReviewFinding
-         * @description One finding.
-         *
-         *     - `place`: file with its line
-         *     - `problem`, `implications`: `text` in short, None and empty until the cheap model wrote them
+         * @description One finding; `problem` and `implications` are its `text` in short, None and empty until that is written.
          */
         ReviewFinding: {
             /** Severity */
@@ -7969,9 +7859,9 @@ export interface components {
          * @description One review with the fix that followed it.
          *
          *     - `state`: `failed` when the review broke off
-         *     - `summary`: the review in one sentence; `is_summarizing` while the cheap model writes it
-         *     - `fix`: None until the agent reported it, for good when it never does
-         *     - Times are None for a review of before rounds were recorded
+         *     - `summary`: the review in one sentence; `is_summarizing` while it is being written
+         *     - `fix`: None until the agent reported it
+         *     - `started_at`, `ended_at`: also None for a review from before rounds were recorded
          */
         ReviewRound: {
             /** Number */
@@ -8083,9 +7973,7 @@ export interface components {
         };
         /**
          * RunnerRequest
-         * @description What a task needs.
-         *
-         *     `machine` names one by its id, or by its name where only one has it. It is the only way to one with preference `manual`.
+         * @description What a job needs. `machine` is an id or an unambiguous name, and the only way to one with preference `manual`.
          */
         RunnerRequest: {
             /**
@@ -8207,7 +8095,7 @@ export interface components {
         };
         /**
          * SearchHit
-         * @description The *ordinal*th hit (0-based) within item *item_id*; None when the engine names no item.
+         * @description The *ordinal*th hit (0-based) within the item, if the engine names one.
          */
         SearchHit: {
             /** Itemid */
@@ -8478,7 +8366,7 @@ export interface components {
         };
         /**
          * StartedReview
-         * @description The review's number since the user last had a say, and how many the agent may start.
+         * @description The review's number since the user last had a say, of the `limit` the agent may start until then.
          */
         StartedReview: {
             /** Number */
@@ -8613,8 +8501,9 @@ export interface components {
         };
         /**
          * StoredImage
-         * @description Where a pasted image went, its path relative to the folder it is stored under (the project folder for LaTeX)
-         *     and the text that references it from the file it was pasted into.
+         * @description The stored image, the text that shows it in the document, and the other files this changed.
+         *
+         *     `placeholder_path` is relative to the LaTeX project folder, or to the folder of the Markdown file.
          */
         StoredImage: {
             /** Path */
@@ -8652,7 +8541,7 @@ export interface components {
         };
         /**
          * SynctexClickedSource
-         * @description The source spot of a double-clicked PDF point, with the 0-based UTF-8 byte *column* of the clicked character (0 if unknown).
+         * @description The source of a clicked character, *column* counts UTF-8 bytes from 0 and is 0 when unknown.
          */
         SynctexClickedSource: {
             /** Path */
@@ -8664,7 +8553,7 @@ export interface components {
         };
         /**
          * SynctexLine
-         * @description A 1-based *line* of the source *file* typeset by the root document *path*, both absolute.
+         * @description A 1-based line of the source *file* of the root document *path*, both absolute.
          */
         SynctexLine: {
             /** Path */
@@ -8676,7 +8565,7 @@ export interface components {
         };
         /**
          * SynctexPage
-         * @description A 1-based *page* of the PDF of the root document *path*.
+         * @description A 1-based page of the PDF of the root document *path*.
          */
         SynctexPage: {
             /** Path */
@@ -8686,8 +8575,9 @@ export interface components {
         };
         /**
          * SynctexPoint
-         * @description A point of the PDF of the root document *path*: 1-based *page*, PDF points from its top-left corner, the clicked *word*,
-         *     the clicked character's 0-based *offset* in it and the word's 0-based *occurrence* among equal words of its rendered line.
+         * @description A clicked point of the PDF of the root document *path*, in PDF points from the top-left corner of the 1-based *page*.
+         *
+         *     *offset* is the clicked character in *word*, *occurrence* counts equal words of the rendered line before it, both from 0.
          */
         SynctexPoint: {
             /** Path */
@@ -8713,7 +8603,7 @@ export interface components {
         };
         /**
          * SynctexSource
-         * @description The absolute source file and 1-based line that typeset a PDF point.
+         * @description A 1-based line of an absolute source file.
          */
         SynctexSource: {
             /** Path */
@@ -8723,7 +8613,7 @@ export interface components {
         };
         /**
          * SynctexSpot
-         * @description The 1-based *page* and top-left corner of what a source line typeset, in PDF points from the page's top-left, and its *words*.
+         * @description The page and top-left corner of what a source line typeset, and the first *words* to find there.
          */
         SynctexSpot: {
             /** Page */
@@ -8760,7 +8650,7 @@ export interface components {
         };
         /**
          * TaskDiff
-         * @description *files* are all changed files, *omitted* those of them that `diff` leaves out to stay within its size limit.
+         * @description *files* are all changed files, *omitted* those that `diff` leaves out to stay within its size limit.
          */
         TaskDiff: {
             /** Base */
@@ -8774,10 +8664,10 @@ export interface components {
         };
         /**
          * TaskRequest
-         * @description What an agent wants of a task; a field left out stays as it is, or is the default of a new task.
+         * @description A new task or a change of one, in which a field left out stays as it is.
          *
-         *     `target` is where runs go: the calling session, or new ones in `cwd`, by default the task's folder, for a new task
-         *     the session's repository.
+         *     Runs go to the calling session or to new ones in `cwd`, by default the task's folder, for a new task the session's
+         *     repository.
          */
         TaskRequest: {
             /** Title */
@@ -8826,7 +8716,7 @@ export interface components {
         };
         /**
          * TemplateSetEntry
-         * @description A template set a presentation starts from: its folder *name* and the *label* it is shown as.
+         * @description A template set a new document can start from, shown as *label*.
          */
         TemplateSetEntry: {
             /** Name */
@@ -8836,7 +8726,7 @@ export interface components {
         };
         /**
          * TexFileRequest
-         * @description The new file *name* (one segment) in the absolute *folder*.
+         * @description A new file in the absolute *folder*.
          */
         TexFileRequest: {
             /** Folder */
@@ -8846,7 +8736,7 @@ export interface components {
         };
         /**
          * TexPath
-         * @description Absolute path of a file.
+         * @description An absolute path.
          */
         TexPath: {
             /** Path */
@@ -8854,7 +8744,7 @@ export interface components {
         };
         /**
          * TexProjectResponse
-         * @description Absolute paths of a tex project's folder, root (null when unknown) and root candidates.
+         * @description The absolute paths of a tex project, with candidates for an unknown root.
          */
         TexProjectResponse: {
             /** Folder */
@@ -8866,7 +8756,7 @@ export interface components {
         };
         /**
          * TexRootChoice
-         * @description The `.tex` file *path* and the root document *root* it belongs to, both absolute.
+         * @description The `.tex` file *path* and the root document it belongs to, both absolute.
          */
         TexRootChoice: {
             /** Path */
@@ -8898,7 +8788,7 @@ export interface components {
         };
         /**
          * ThreadConfiguration
-         * @description A thread's record and what genai-host resolves it to now; `agent` is the record's, `issues` are today's.
+         * @description A thread's stored role, agent and deviations, and what they resolve to now.
          */
         ThreadConfiguration: {
             /** Harness */
@@ -8931,7 +8821,7 @@ export interface components {
         };
         /**
          * ThreadItemBody
-         * @description harness-bridge's `ThreadItemPart` but its `session` (the path names the thread).
+         * @description harness-bridge's `ThreadItemPart`, of which `session` is ignored.
          */
         ThreadItemBody: {
             /**
@@ -9006,10 +8896,12 @@ export interface components {
          * ThreadWorkspace
          * @description A thread's factory workspace: its branch, its folder (None once released) and its state.
          *
-         *     - `has_uncommitted_changes`: its folder holds changed or new files no commit holds. Filled by `as_shown` for the UI only
-         *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files. Filled by `as_shown` for the UI only
-         *     - `gate_progress`: how far the gates of its landing or full run are. Filled by `as_shown` for the UI only
-         *     - `review_rounds`: every review with its fix, the oldest first. Filled by `as_shown` for the UI only
+         *     These hold their defaults until `as_shown` fills them:
+         *
+         *     - `has_uncommitted_changes`: new files count too
+         *     - `has_unmerged_work`: its target lacks commits of its branch or uncommitted files
+         *     - `gate_progress`: how far the gates of its landing or full run are
+         *     - `review_rounds`: the oldest first
          */
         ThreadWorkspace: {
             /** Id */
@@ -9057,7 +8949,7 @@ export interface components {
         };
         /**
          * ThreadWorkspaceState
-         * @description A thread's workspace (None: it has none) and its preview (None: no workspace, no preview offered, or ended).
+         * @description A thread's workspace, None without one, and its preview, None when the workspace ended or offers none.
          */
         ThreadWorkspaceState: {
             workspace: components["schemas"]["ThreadWorkspace"] | null;
@@ -9077,7 +8969,7 @@ export interface components {
         };
         /**
          * TokenUsage
-         * @description harness-bridge's `TurnUsage`, here the sums over a thread's turns; `cost_usd` None: no cost reported.
+         * @description The sums over a thread's turns; without a reported cost `cost_usd` is None.
          */
         TokenUsage: {
             /**
@@ -9103,10 +8995,7 @@ export interface components {
             /** Costusd */
             costUsd?: number | null;
         };
-        /**
-         * ToolOptions
-         * @description The per-request settings the browser owns.
-         */
+        /** ToolOptions */
         ToolOptions: {
             /**
              * Search System Instructions
@@ -9194,7 +9083,7 @@ export interface components {
         };
         /**
          * UiOnlyPartBody
-         * @description harness-bridge's `UiOnlyPart`; its `session` and `role` are not stored (the path names the thread).
+         * @description harness-bridge's `UiOnlyPart`, of which `session` and `role` are ignored.
          */
         UiOnlyPartBody: {
             /** Callid */
@@ -9283,8 +9172,9 @@ export interface components {
         };
         /**
          * UsageChanges
-         * @description The files changed after change `after` up to `change`. `after` is 0 instead of the one asked for when the asking
-         *     host's copy does not continue this feed: it then drops the copy and starts over.
+         * @description The files changed after `after` up to `change`.
+         *
+         *     `after` is 0 instead of the one asked for when the asking host has to drop its copy and start over.
          */
         UsageChanges: {
             /**
@@ -9385,10 +9275,7 @@ export interface components {
             /** Message */
             message: string;
         };
-        /**
-         * WidgetView
-         * @description One version of a page `show_widget` shows.
-         */
+        /** WidgetView */
         WidgetView: {
             /** Widget */
             widget: string;
@@ -9451,8 +9338,7 @@ export interface components {
         };
         /**
          * WorkspaceLanding
-         * @description The outcome of the workspace's last landing: `reason` and `detail` say why one failed, `detail` of a successful one
-         *     what stayed on the branch.
+         * @description The outcome of the workspace's last landing; `detail` of a successful one says what stayed on the branch.
          */
         WorkspaceLanding: {
             /** Ok */
@@ -9464,10 +9350,7 @@ export interface components {
             /** Detail */
             detail: string | null;
         };
-        /**
-         * WorkspaceMergeBody
-         * @description The agent's changelog entry of the work, empty when it wrote none.
-         */
+        /** WorkspaceMergeBody */
         WorkspaceMergeBody: {
             /**
              * Changelog
@@ -9522,7 +9405,7 @@ export interface components {
         };
         /**
          * WorkspaceReview
-         * @description The workspace's review: running, or done with its verdict and findings; `has_brief`: the agent's brief went with it.
+         * @description The workspace's review; `has_brief` when it was given the agent's brief.
          */
         WorkspaceReview: {
             /**
@@ -9573,7 +9456,7 @@ export interface components {
         };
         /**
          * WorktreeEntry
-         * @description The counts are null for a worktree the sidebar does not show, whose status is not read.
+         * @description The counts are null for a worktree whose status was not read.
          */
         WorktreeEntry: {
             /** Path */
@@ -9608,10 +9491,7 @@ export interface components {
              */
             worktrees: components["schemas"]["WorktreeEntry"][];
         };
-        /**
-         * WorktreeRequestBody
-         * @description What the user wants changed, as the plan the agent goes on with.
-         */
+        /** WorktreeRequestBody */
         WorktreeRequestBody: {
             /** Task */
             task: string;
@@ -9767,10 +9647,7 @@ export interface components {
             /** Name */
             name: string;
         };
-        /**
-         * ZettelkastenPlot
-         * @description The key of a saved plot.
-         */
+        /** ZettelkastenPlot */
         ZettelkastenPlot: {
             /** Plot */
             plot: string;

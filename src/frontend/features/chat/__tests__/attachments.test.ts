@@ -2,10 +2,13 @@
 // @vitest-environment node
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest"
 
-import { applyReferenceReads, buildAttachedSend, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
+import { applyReferenceReads, buildAttachedSend, buildHiddenContent, composeUserMessage, deactivateSentImages, deleteOwnUpload, normalizeAttachment, withAttachments, withParsedAttachments } from "@/features/chat/attachments"
 import { liveReferencePaths, readReferences, type AttachReference } from "@/features/conversation/attachments"
 import { ApiError } from "@/lib/client"
 import type { Attachment, Message } from "@/lib/domain/types"
+
+// Shared with src/lib/assistant/tests/test_chat_tools.py: the backend takes these messages apart
+import attachedFilesCases from "./attachedFilesCases.json"
 
 vi.mock("@/lib/client/setup", async (importOriginal) => ({
   ...(await importOriginal<object>()),
@@ -64,6 +67,15 @@ describe("normalizeAttachment", () => {
     expect(fresh.url).toBe(
       "https://gigachad-backend.tail8cc40f.ts.net/api/assets/attachment/project/my-project/chat/chat-123/image.png",
     )
+  })
+})
+
+describe("attached files of a message", () => {
+  it.each(attachedFilesCases)("are built as the backend reads them: $name", ({ attachments, text, block, message }) => {
+    const built = buildHiddenContent(attachments)
+
+    expect(built).toBe(block)
+    expect(composeUserMessage(text, built)).toBe(message)
   })
 })
 

@@ -6,12 +6,16 @@ import { BtwPanel } from "../BtwPanel"
 import { parseSideQuestion, sideQuestionText, sideQuestionThread, type BtwThread } from "../btw"
 import type { ThreadItem, ThreadStatus, ThreadSummary, Transcript } from "@/lib/client"
 import { useThreadSideQuestion } from "../useThreadSideQuestion"
-import { backend, bodiesOf, installFakeThreadBackend, resetFakeThreadBackend, threadSummary } from "./fakeThreadBackend"
+import { backend, bodiesOf, FakeSocket, installFakeThreadBackend, resetFakeThreadBackend, threadSummary, userItem } from "./fakeThreadBackend"
 
 vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: ({ content }: { content: string }) => <div>{content}</div> }))
 
 const revealPanelTab = vi.hoisted(() => vi.fn())
-vi.mock("@/features/editor/FilePanel", () => ({ useOpenFile: () => () => {}, useRevealPanelTab: () => revealPanelTab, PinnedPanel: ({ children }: { children: ReactNode }) => <>{children}</> }))
+vi.mock("@/features/editor/FilePanel", () => ({
+  useOpenFile: () => () => {},
+  useRevealPanelTab: () => revealPanelTab,
+  PinnedPanel: ({ children, onClose }: { children: ReactNode; onClose: () => void }) => <><button onClick={onClose}>Close tab</button>{children}</>,
+}))
 
 const thread = (over: Partial<BtwThread> = {}): BtwThread => ({ id: "btw-1", question: "why?", answer: "because", status: "done", followUps: [], createdAt: "2026-01-01T00:00:00Z", ...over })
 
@@ -37,29 +41,34 @@ describe("BtwPanel", () => {
   })
 })
 
+const engineDown = () => Response.json({ detail: "The engine is down" }, { status: 503 })
+
+/**
+ * Answer `POST failingPath` with a failure, the side-question route with fork `t-fork` and its list with `listForks`;
+ * the rest goes to the fake backend.
+ */
+function answerFork(failingPath: string | null, listForks: () => Response | Promise<Response> = () => Response.json([])) {
+  installFakeThreadBackend()
+  const threadBackend = vi.mocked(fetch).getMockImplementation()!
+  vi.mocked(fetch).mockImplementation(async (input, init) => {
+    const path = new URL(String(input)).pathname.replace(/^.*\/api/, "")
+    if (init?.method === "POST" && path === failingPath) return engineDown()
+    if (path === "/threads/t1/side-questions") return init?.method === "POST" ? Response.json(threadSummary("t-fork")) : listForks()
+    return threadBackend(input, init)
+  })
+}
+
+beforeEach(() => {
+  backend.threads.set("t1", { summary: threadSummary("t1"), items: [] })
+  backend.threads.set("t-fork", { summary: threadSummary("t-fork"), items: [] })
+})
+afterEach(() => {
+  resetFakeThreadBackend()
+  vi.unstubAllGlobals()
+})
+
 describe("a /btw question with an image", () => {
   const IMAGE = { mimeType: "image/png", data: btoa("frog") }
-
-  /** Answer `POST path` with a failure, or the side-question route with fork `t-fork`; the rest goes to the fake backend. */
-  function answerFork(failingPath: string | null) {
-    installFakeThreadBackend()
-    const threadBackend = vi.mocked(fetch).getMockImplementation()!
-    vi.mocked(fetch).mockImplementation(async (input, init) => {
-      const path = new URL(String(input)).pathname.replace(/^.*\/api/, "")
-      if (init?.method === "POST" && path === failingPath) return Response.json({ detail: "The engine is down" }, { status: 503 })
-      if (init?.method === "POST" && path === "/threads/t1/side-questions") return Response.json(threadSummary("t-fork"))
-      return threadBackend(input, init)
-    })
-  }
-
-  beforeEach(() => {
-    backend.threads.set("t1", { summary: threadSummary("t1"), items: [] })
-    backend.threads.set("t-fork", { summary: threadSummary("t-fork"), items: [] })
-  })
-  afterEach(() => {
-    resetFakeThreadBackend()
-    vi.unstubAllGlobals()
-  })
 
   it("reaches the fork with the image", async () => {
     answerFork(null)
@@ -87,16 +96,50 @@ describe("a /btw question with an image", () => {
 })
 
 describe("reading earlier side questions", () => {
-  afterEach(() => vi.unstubAllGlobals())
+  let ask: (text: string) => Promise<void>
 
-  it("shows why they could not be read, until that is dismissed", async () => {
-    vi.stubGlobal("fetch", vi.fn(async () => Response.json({ detail: "The engine is down" }, { status: 503 })))
-    const { result } = renderHook(() => useThreadSideQuestion("t1"))
-    await waitFor(() => expect(result.current.panel).not.toBeNull())
+  function SideQuestionTab() {
+    const { onSideQuestion, panel } = useThreadSideQuestion("t1")
+    ask = (text) => onSideQuestion(text, [])
+    return <>{panel}</>
+  }
 
-    render(<>{result.current.panel}</>)
+  const closeTab = () => fireEvent.click(screen.getByRole("button", { name: "Close tab" }))
 
-    expect(screen.getByRole("alert")).toHaveTextContent("The engine is down")
+  it("shows why they could not be read, until the tab is closed", async () => {
+    answerFork(null, engineDown)
+    render(<SideQuestionTab />)
+    expect(await screen.findByRole("alert")).toHaveTextContent("The engine is down")
+
+    closeTab()
+
+    expect(screen.queryByRole("alert")).toBeNull()
+  })
+
+  it("clears that reason too when the tab closes on a side question", async () => {
+    answerFork(null, engineDown)
+    render(<SideQuestionTab />)
+    await screen.findByRole("alert")
+    await act(() => ask("/btw why?"))
+
+    closeTab()
+
+    await waitFor(() => expect(screen.queryByRole("button", { name: "Close tab" })).toBeNull())
+  })
+
+  it("keeps a question asked while they are still being read", async () => {
+    backend.threads.set("t-old", { summary: threadSummary("t-old"), items: [userItem("u1", "turn", sideQuestionText("old question"))] })
+    let answerList = () => {}
+    const listHeld = new Promise<void>((resolve) => { answerList = resolve })
+    answerFork(null, () => listHeld.then(() => Response.json([threadSummary("t-old")])))
+    render(<SideQuestionTab />)
+    await act(() => ask("/btw new question"))
+
+    answerList()
+    act(() => FakeSocket.instances.at(-1)!.open())
+
+    expect(await screen.findByText("Earlier (1)")).toBeTruthy()
+    expect(screen.getByText("new question")).toBeTruthy()
   })
 })
 

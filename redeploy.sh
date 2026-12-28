@@ -7,7 +7,7 @@
 #   redeploy.sh catch-up                                           deploy what other hosts landed; nothing new: no report
 #   redeploy.sh restart-genai-host <report file>                   the genai-host restart that a deploy requests
 #
-# Each run writes `<status> <step>: <detail>` lines to deploys/<time>-<mode>.log in the state folder and prints its path.
+# Each run writes `<status> <step>: <detail>` lines to deploys/<UTC time>-<mode>-<6 random characters>.log in the state folder and prints its path.
 # Exit 0 when no step failed (skips and deferrals included), 1 when one failed, 2 on a usage error.
 # How areas, packages and failures are handled: .docs/deployment.md.
 set -euo pipefail
@@ -403,7 +403,7 @@ is_genai_host_stale() {
 start_report() {
     local name=$1 summary=$2
     mkdir -p "$state_dir/deploys"
-    report_file="$state_dir/deploys/$(date -u +%Y%m%dT%H%M%SZ)-$name.log"
+    report_file="$(mktemp --suffix=.log "$state_dir/deploys/$(date -u +%Y%m%dT%H%M%SZ)-$name-XXXXXX")"
     printf 'report: %s\n' "$report_file"
     printf 'deploy %s %s %s\n' "$name" "$summary" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" | tr -s ' ' >"$report_file"
 }

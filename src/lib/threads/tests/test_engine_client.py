@@ -1,5 +1,3 @@
-"""lib.threads.engine against a faked genai-host: summaries and send modes map, items are read whole, events resume, errors map."""
-
 import asyncio
 import base64
 from collections.abc import Callable
@@ -138,7 +136,7 @@ async def test_search_threads_names_the_wanted_threads_to_the_engine(monkeypatch
 
 
 def _directory_stream(monkeypatch) -> asyncio.Queue:
-    """Fakes the all-threads stream: events put on the returned queue arrive on it, `None` ends it."""
+    """Fake the all-threads stream: events put on the returned queue arrive on it, `None` ends it."""
     events: asyncio.Queue = asyncio.Queue()
 
     async def stream():
@@ -180,8 +178,8 @@ async def test_the_directory_fetches_each_asked_thread_once(monkeypatch):
     assert [summary.thread_id for summary in again] == [THREAD_ID]
     assert later == first
     assert sorted(args[0] for args in fake.args_of("getSession")) == ["gone", THREAD_ID, "thread-2"]
-    assert fake.args_of("list") == []  # never a fill of every thread
-    assert fake.args_of("pendingDialogs") == [[THREAD_ID]]  # only the running thread
+    assert fake.args_of("list") == []
+    assert fake.args_of("pendingDialogs") == [[THREAD_ID]]
 
 
 async def test_the_directory_follows_the_event_stream(monkeypatch):
@@ -212,7 +210,7 @@ async def test_a_reconnected_stream_forgets_what_it_may_have_missed(monkeypatch)
     engine.start_directory()
     try:
         await engine.list_threads([THREAD_ID])
-        await events.put(None)  # the stream ends; the directory reconnects
+        await events.put(None)
         await _settled()
         await engine.list_threads([THREAD_ID])
     finally:
@@ -234,7 +232,7 @@ async def test_a_list_during_a_long_outage_answers_the_last_known_state(monkeypa
         before = await engine.list_threads([THREAD_ID])
         monkeypatch.setattr(engine, "open_all_events", refused)
         monkeypatch.setattr(engine, "TIMEOUT_SECONDS", 0.05)
-        await events.put(None)  # the stream ends and cannot be opened again
+        await events.put(None)
         await _settled()
         during = await engine.list_threads([THREAD_ID])
     finally:
@@ -580,7 +578,7 @@ async def test_image_reads_the_bytes_with_their_mime_type_and_an_unknown_one_is_
 
 
 class FakeEventSocket:
-    """genai-host's event socket: sends `frames`, then keeps every client frame until the client closes."""
+    """genai-host's event socket: sends `frames`, then records the client's frames until it closes."""
 
     def __init__(self, frames: list[dict]) -> None:
         self.frames = frames
@@ -597,7 +595,7 @@ class FakeEventSocket:
 
 
 async def _serve_events(monkeypatch, handler, **options):
-    """A local socket server as genai-host; closing it waits until every connection's handler is done."""
+    """Serve genai-host's event socket; closing the server waits until every connection's handler is done."""
     server = await serve(handler, "127.0.0.1", 0, **options)
     port = next(iter(server.sockets)).getsockname()[1]
     monkeypatch.setenv("GIGACHAD_GENAI_HOST_URL", f"http://127.0.0.1:{port}")
@@ -676,7 +674,7 @@ def test_only_extension_output_no_view_reads_is_emptied():
         *_extension_output("card", "pi.custom/factory-notice", "card"),
     ]
 
-    sent = engine.without_unread_output(items)
+    sent = engine.transcript_page(items).items
 
     assert [item["id"] for item in sent] == [item["id"] for item in items]
     assert {item["id"]: item["output"] for item in sent if item["type"] == "tool_result"} == {
@@ -704,9 +702,8 @@ def test_only_long_outputs_of_ordinary_calls_are_shortened():
         *with_card,
         _extension_output("unseen", "bash", long_output)[1],
     ]
-    shortener = engine.OutputShortener()
 
-    sent = [shortener.shorten(item) for item in items]
+    sent = engine.transcript_page(items).items
 
     assert [item["id"] for item in sent if "outputChars" in item] == ["shell"]
     shortened = sent[1]
@@ -714,6 +711,29 @@ def test_only_long_outputs_of_ordinary_calls_are_shortened():
     assert str(shortened["output"]).startswith("first line\n") and str(shortened["output"]).endswith("\nexit 1")
     assert len(str(shortened["output"])) < engine.MAX_INLINE_OUTPUT_CHARS
     assert [item for item in sent if "outputChars" not in item] == [item for item in items if item["id"] != "shell"]
+
+
+def test_a_result_on_another_page_than_its_call_is_shown_as_on_one_page():
+    long_output = "x" * (engine.MAX_INLINE_OUTPUT_CHARS + 1)
+    shell_call, shell_result = _extension_output("shell", "bash", long_output)
+    old_call, old_result = _extension_output("old", "pi.widget/board", "old")
+    new_call, new_result = _extension_output("new", "pi.widget/board", "new")
+    filler: list[engine.Item] = [{"id": f"i{n}", "type": "assistant"} for n in range(engine.TRANSCRIPT_PAGE_ITEMS)]
+    turns = {"t1": [old_call, old_result, shell_call], "t2": [shell_result, new_call, new_result, *filler]}
+    stored = [{**item, "turn": turn} for turn, items in turns.items() for item in items]
+
+    newest = engine.transcript_page(stored)
+    assert newest.earlier is not None
+    oldest = engine.transcript_page(stored, newest.earlier.cursor)
+
+    pages = [*oldest.items, *newest.items]
+    assert newest.items[0]["id"] == "shell"
+    assert [item["id"] for item in pages] == [item["id"] for item in stored]
+    assert pages == engine.transcript_page(stored, whole=True).items
+    outputs = {item["id"]: item["output"] for item in pages if item["type"] == "tool_result"}
+    assert (outputs["old"], outputs["new"]) == ("", "new")
+    assert newest.items[0]["outputChars"] == len(long_output)
+    assert len(str(outputs["shell"])) < len(long_output)
 
 
 async def test_the_skill_library_is_read_from_genai_host_and_an_unknown_skill_is_none(monkeypatch):
@@ -733,7 +753,6 @@ async def test_the_skill_library_is_read_from_genai_host_and_an_unknown_skill_is
     assert await engine.skills() == [engine.SkillSummary(name="review", description=None)]
     assert await engine.skill("review") == engine.Skill.model_validate(skill)
     assert await engine.skill("a/b") is None
-    # Never asked for: as path segments they would reach another route
     assert await engine.skill(".") is None
     assert await engine.skill("..") is None
 

@@ -1,5 +1,3 @@
-"""Tool-server thread items: status lines stored per (thread, server, key) and read by the owner, notices relayed live."""
-
 import asyncio
 from collections.abc import AsyncIterator
 from uuid import UUID

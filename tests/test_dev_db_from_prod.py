@@ -1,8 +1,4 @@
-"""`scripts/dev-db-from-prod.sh` leaves nothing pending in the copy that would wake production's threads.
-
-`docker` and `systemctl` are fakes on `PATH`: `docker` records the SQL the script sends to `psql`, no container is touched.
-The recorded statements then run in the test database, on a temporary table that hides the real `thread_workspaces`.
-"""
+"""`scripts/dev-db-from-prod.sh` leaves nothing pending in the copy that would wake production's threads."""
 
 from pathlib import Path
 
@@ -14,7 +10,7 @@ from tests.shell import REPOSITORY, environment_with, fake_command, run_script
 from tests.support.database import database_url_fixture  # noqa: F401
 
 SCRIPT = REPOSITORY / "scripts" / "dev-db-from-prod.sh"
-# Statements hold line breaks at will, so a NUL ends each.
+# A fake `docker`: records the SQL the script sends to `psql`, a NUL behind each statement.
 RECORD_STATEMENTS = r"""
 while (( $# )); do
   if [[ $1 == -c || $1 == -qc ]]; then printf '%s\0' "$2" >>"$STATEMENTS"; shift; fi
@@ -46,6 +42,7 @@ def test_the_copy_carries_no_pending_wake(
     database_url: str, clearing_statements: list[str], present: list[str], missing: list[str]
 ) -> None:
     with psycopg.connect(database_url, autocommit=True) as connection:
+        # Hides the real table from the statements.
         connection.execute("CREATE TEMP TABLE thread_workspaces (LIKE public.thread_workspaces INCLUDING DEFAULTS)")
         connection.execute(
             "INSERT INTO thread_workspaces"

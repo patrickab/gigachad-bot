@@ -1,5 +1,3 @@
-"""Reading performance records from raw lines and compacted days (`perf/store.py`)."""
-
 from datetime import UTC, date, datetime
 import json
 from pathlib import Path
@@ -43,8 +41,7 @@ def write_parquet(path: Path, frame: pl.DataFrame) -> None:
     frame.write_parquet(path)
 
 
-def compact(day: date) -> None:
-    """Store a day as Parquet and leave its raw files in place."""
+def compact_keeping_raw_files(day: date) -> None:
     write_parquet(store.day_records_path(day), store.scan_raw_day(day).collect())
 
 
@@ -54,7 +51,7 @@ def names(start: date, end: date) -> list[str]:
 
 def test_compacted_days_and_raw_lines_read_as_one_frame() -> None:
     write_raw(FIRST_DAY, "backend-1-a.jsonl", raw_line("compacted", FIRST_DAY, ms=1.5))
-    compact(FIRST_DAY)
+    compact_keeping_raw_files(FIRST_DAY)
     (store.raw_day_dir(FIRST_DAY) / "backend-1-a.jsonl").unlink()
     # The same process file name on another day is another file.
     write_raw(SECOND_DAY, "backend-1-a.jsonl", raw_line("raw", SECOND_DAY, bytes=7, count=2, detail={"status": 200}))
@@ -97,7 +94,7 @@ def test_an_older_parquet_file_without_newer_columns_still_reads() -> None:
     write_raw(SECOND_DAY, "backend-2-b.jsonl", raw_line("new", SECOND_DAY, trace="12345678", count=3))
     older_records = store.scan_raw_day(FIRST_DAY).drop("trace", "count").collect()
     write_parquet(store.day_records_path(FIRST_DAY), older_records)
-    compact(SECOND_DAY)
+    compact_keeping_raw_files(SECOND_DAY)
 
     records = store.scan_records(FIRST_DAY, SECOND_DAY).collect().sort("date")
 
@@ -106,7 +103,7 @@ def test_an_older_parquet_file_without_newer_columns_still_reads() -> None:
 
 def test_a_raw_file_already_compacted_counts_once() -> None:
     write_raw(FIRST_DAY, "backend-1-a.jsonl", raw_line("compacted", FIRST_DAY))
-    compact(FIRST_DAY)
+    compact_keeping_raw_files(FIRST_DAY)
     write_raw(FIRST_DAY, "backend-2-b.jsonl", raw_line("late", FIRST_DAY))
 
     assert names(FIRST_DAY, FIRST_DAY) == ["compacted", "late"]

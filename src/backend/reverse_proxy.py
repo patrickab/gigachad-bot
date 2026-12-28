@@ -1,9 +1,4 @@
-"""Reverse-proxy plumbing shared by the factory preview gate and the Jupyter proxy route.
-
-- `streaming_response` relays an upstream answer unbuffered, hop-by-hop fields dropped (`lib.foundation.upstream.forwardable_headers`)
-- `METHODS` is the gate's route methods, `LOGIN_HEADER` the login Tailscale Serve vouches for
-- `relay_websocket` joins a browser WebSocket to an upstream one the caller opened
-"""
+"""Relays HTTP answers and WebSockets between the browser and a server behind the backend."""
 
 import asyncio
 from collections.abc import Callable
@@ -25,7 +20,6 @@ PROXIED_METHODS = ["GET", "HEAD", "POST", "PUT", "PATCH", "DELETE"]
 
 
 def has_body(request: Request) -> bool:
-    """Whether the browser sent a request body, an empty one is not forwarded as a chunked stream."""
     return "transfer-encoding" in request.headers or request.headers.get("content-length", "0") != "0"
 
 
@@ -47,7 +41,7 @@ async def _upstream_to_browser(websocket: WebSocket, upstream: ClientConnection)
 
 
 async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> None:
-    """Accept *websocket* with the subprotocol the open *upstream* chose, relay both ways until either side closes, close both."""
+    """Accept *websocket* and relay both ways until either side closes, then close both."""
     try:
         await websocket.accept(subprotocol=upstream.subprotocol)
         relays = [
@@ -70,9 +64,9 @@ async def relay_websocket(websocket: WebSocket, upstream: ClientConnection) -> N
 
 
 def streaming_response(upstream: httpx.Response, drop: Callable[[str], bool] | None = None) -> StreamingResponse:
-    """Relay the open streaming *upstream* answer, closed when the response is done. *drop* refuses more lowercase header names."""
+    """Relay the open *upstream* answer unbuffered, without the headers whose lowercase name *drop* refuses."""
     response = StreamingResponse(upstream.aiter_raw(), status_code=upstream.status_code, background=BackgroundTask(upstream.aclose))
-    # Raw headers keep repeated fields (several `set-cookie`) that a mapping would merge.
+    # Raw headers keep repeated fields, such as `set-cookie`
     response.raw_headers = [
         (name.lower().encode("latin-1"), value.encode("latin-1"))
         for name, value in forwardable_headers(upstream.headers.multi_items())

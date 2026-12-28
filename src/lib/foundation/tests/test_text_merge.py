@@ -1,4 +1,4 @@
-"""`text_merge`: which side's text a merge keeps, and that a git that cannot merge raises instead of answering a text."""
+"""Which side's text a merge keeps, and that a git that cannot merge raises instead of answering a text."""
 
 import subprocess
 

@@ -1,14 +1,4 @@
-"""Where Pi sessions may start: the folders `scan_repositories` finds on disk, stored in the `repositories` table.
-
-- The scan walks the home folder (`~/git`, `~/dev`, Git checkouts under `~`) itself; it never asks genai-host
-- Requests read the stored list, so none walks `~` (a scan takes seconds on a full home folder)
-- `sweep` scans the disk and writes the difference: new folders are added, vanished ones removed. The backend sweeps
-  once at startup in the background, serving the list of the last run meanwhile
-- A name the stored list lacks sweeps once more before it is refused (a folder created since), and a clone is added at once
-- Any folder may hold sessions: an absolute path resolves to itself and is stored (`add`), as is a mounted folder.
-  A sweep keeps added folders while they exist
-- Tests swap in a store through `use`, None is the database
-"""
+"""The folders where agent sessions may start: those found under the home folder and those added by hand, stored by name."""
 
 from __future__ import annotations
 
@@ -41,7 +31,7 @@ def _is_folder(directory: Path) -> bool:
 
 
 def _git_repositories(directory: Path, depth: int) -> list[Path]:
-    """Folders under *directory* holding a `.git`, not descending into a repository or `SCAN_SKIP`."""
+    """The Git checkouts up to *depth* levels below *directory*, without those inside another checkout."""
     try:
         children = sorted(directory.iterdir(), key=lambda child: child.name.lower())
     except OSError:
@@ -58,18 +48,16 @@ def _git_repositories(directory: Path, depth: int) -> list[Path]:
 
 
 def repository_name(folder: Path) -> str:
-    """The name `scan_repositories` gives *folder*: plain `<folder>` directly under `~/git` or `~/dev`, else
-    `<path from ~>`, the absolute path outside `~`."""
+    """The folder's own name directly under `~/git` or `~/dev`, else its path from `~`, outside of it the absolute path."""
     if folder.parent in (REPOSITORIES_ROOT, REPOSITORIES_ROOT.resolve(), DEV_ROOT, DEV_ROOT.resolve()):
         return folder.name
     return str(folder.relative_to(HOME)) if folder.is_relative_to(HOME) else str(folder)
 
 
 def scan_repositories() -> list[Repository]:
-    """Walk the disk for where a session may start, by name: every folder directly under `~/git`, every folder
-    directly under `~/dev` and every Git checkout found within `SCAN_DEPTH` levels of `~` (names: `repository_name`).
+    """Every folder directly under `~/git` and `~/dev` and every Git checkout within `SCAN_DEPTH` levels of `~`.
 
-    - Takes seconds on a full home folder: requests read the stored list, never this
+    Takes seconds on a full home folder.
     """
     paths: dict[str, Path] = {}
     for parent in (REPOSITORIES_ROOT, DEV_ROOT):
@@ -78,7 +66,7 @@ def scan_repositories() -> list[Repository]:
                 if _is_folder(child):
                     paths.setdefault(repository_name(child), child)
     for checkout in _git_repositories(HOME, SCAN_DEPTH):
-        if checkout.parent not in (REPOSITORIES_ROOT, DEV_ROOT):  # those are listed above, unless hidden
+        if checkout.parent not in (REPOSITORIES_ROOT, DEV_ROOT):
             paths.setdefault(repository_name(checkout), checkout)
     return [Repository(name=name, path=str(path)) for name, path in paths.items()]
 
@@ -88,14 +76,14 @@ class RepositoryStore(Protocol):
         """Stored repositories in scan order."""
 
     def replace(self, repositories: list[Repository]) -> tuple[int, int]:
-        """Store exactly *repositories*, returning how many were added and removed."""
+        """Store exactly *repositories* and return how many were added and removed."""
 
     def add(self, repository: Repository) -> None:
         """Store *repository* after the others, replacing one of the same name."""
 
 
 class PostgresRepositoryStore:
-    """The `repositories` rows, host-wide: every user with host access sees the same folders."""
+    """The stored repositories, the same for every user."""
 
     def __init__(self, pool: ConnectionPool) -> None:
         self._pool = pool
@@ -154,7 +142,7 @@ def _current() -> RepositoryStore:
 
 
 def sweep() -> list[Repository]:
-    """Scan the disk and store what it holds now. Concurrent sweeps run one after the other."""
+    """Scan the disk, store what it holds now and return it. Folders added by hand stay while they exist."""
     with _sweeping:
         found = scan_repositories()
         names = {repository.name for repository in found}
@@ -167,7 +155,7 @@ def sweep() -> list[Repository]:
 
 
 def sweep_quietly() -> None:
-    """`sweep` for the startup task: a failure is logged, the stored list stays."""
+    """`sweep`, a failure only logged."""
     try:
         sweep()
     except Exception:
@@ -175,14 +163,14 @@ def sweep_quietly() -> None:
 
 
 def list_repositories() -> list[Repository]:
-    """The stored repositories, scanned first when none are stored (the first start)."""
+    """The stored repositories, after a sweep when there are none."""
     return _current().load() or sweep()
 
 
 def resolve(name: str) -> Path | None:
-    """The folder of the repository *name*, sweeping once when it is not stored or gone. None for an unknown name.
+    """The folder of the repository *name*, None when there is none; an unknown name sweeps first.
 
-    An absolute *name* is the folder itself: any existing directory, stored on first use.
+    An absolute path of any existing folder is a name too and is stored on first use.
     """
     if Path(name).is_absolute():
         folder = Path(name)
@@ -199,5 +187,4 @@ def resolve(name: str) -> Path | None:
 
 
 def add(folder: Path) -> None:
-    """Store *folder* (a clone, a mounted or picked folder) without a sweep."""
     _current().add(Repository(name=repository_name(folder), path=str(folder)))

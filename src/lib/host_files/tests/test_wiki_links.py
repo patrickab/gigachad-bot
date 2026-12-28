@@ -1,5 +1,3 @@
-"""Tests of `lib.host_files.wiki_links`: which file a wiki link opens, how it is rewritten, and how often the mounts are walked."""
-
 from __future__ import annotations
 
 from collections import Counter
@@ -32,7 +30,7 @@ def mounts(tmp_path: Path) -> list[Path]:
 
 @pytest.fixture
 def walks(monkeypatch: pytest.MonkeyPatch) -> Counter[Path]:
-    """How often each mount was walked."""
+    """How often each mount was walked, by its path."""
     counts: Counter[Path] = Counter()
 
     def counting_walk(base: Path):
@@ -66,7 +64,7 @@ def test_file_beside_the_note_needs_access_and_else_falls_back_to_the_mounts(not
 
 
 def test_earlier_mount_wins(note: Path, mounts: list[Path]) -> None:
-    # The earlier mount wins even with the less preferred name.
+    # The earlier mount wins even with the less preferred name
     first = _file(mounts[0] / "deep" / "target")
     _file(mounts[1] / "target.md")
     assert _resolve("[[target]]", note, mounts) == f"[target](#file:{first})"
@@ -79,7 +77,7 @@ def test_markdown_file_wins_over_the_bare_name_within_a_mount(note: Path, mounts
 
 
 def test_file_wins_over_its_namesakes_in_subfolders(note: Path, mounts: list[Path]) -> None:
-    # Subfolders on both sides of the file, since directory order is arbitrary.
+    # Subfolders on both sides of the file, since directory order is arbitrary
     for index in range(10):
         _file(mounts[0] / f"before{index}" / "dir" / "target.md")
     upper = _file(mounts[0] / "dir" / "target.md")
@@ -112,7 +110,7 @@ def test_mount_folder_itself_is_no_part_of_a_match(note: Path, mounts: list[Path
         ("![[target]]", "[target](#file:{target})"),
         ("![[target|Alias]]", "[target](#file:{target})"),
         ("![[my plot.png|300]]", "![my plot.png](/api/fileviewer/raw?path={plot})"),
-        # The embed pass leaves it as written, then the link pass rewrites the `[[missing]]` in it.
+        # The embed itself is left alone, but the `[[missing]]` in it is rewritten as a link
         ("![[missing.png]]", "![missing.png](#)"),
         ("![[target]] and [[target]]", "[target](#file:{target}) and [target](#file:{target})"),
     ],

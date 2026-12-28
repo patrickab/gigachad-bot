@@ -1,11 +1,3 @@
-"""The preview cleanup drops the previews of ended workspaces and removed tasks, overaged task and review previews, and
-nothing else.
-
-- The factory's answer is fake, the databases are real ones on the test server (`POSTGRES_TEST_DATABASE_URL`)
-- That server may hold the real previews of open workspaces: every sweep runs under a database prefix of the
-  test's own (`preview_runtime.DATABASE_PREFIX`), never under the real one
-"""
-
 import asyncio
 from collections.abc import Callable, Iterator
 import os
@@ -20,7 +12,7 @@ import pytest
 import yaml
 
 from lib.factory_client import factory_cli
-from lib.factory_client.factory_cli import FactoryCallError, FactoryPluginMissing
+from lib.factory_client.factory_cli import FactoryCallError, FactoryCliMissing
 from lib.foundation.upstream import UpstreamContractError
 from lib.previews import preview_cleanup, preview_runtime, workspace_preview
 from tests.support.database import database_url_fixture  # noqa: F401
@@ -34,7 +26,7 @@ PREVIEW_SECTION = {
 
 
 class PreviewServer:
-    """The test server's databases of live previews under this test's own prefix."""
+    """The test server's databases of live previews, under a prefix of the test's own."""
 
     def __init__(self, url: str, prefix: str) -> None:
         self.url = url
@@ -66,6 +58,7 @@ class PreviewServer:
 
 @pytest.fixture
 def server(database_url: str, monkeypatch: pytest.MonkeyPatch) -> Iterator[PreviewServer]:
+    # The server may hold the real previews of open workspaces, which a sweep under the real prefix would drop.
     prefix = f"cleanup_{uuid4().hex[:8]}_"
     monkeypatch.setenv("GIGACHAD_PREVIEW_DATABASE_URL", database_url)
     monkeypatch.setattr(preview_runtime, "DATABASE_PREFIX", prefix)
@@ -123,7 +116,6 @@ def _fake_factory(
 
 
 def _select(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, workspace_id: str) -> workspace_preview.LiveState:
-    """The state of a running live preview of the workspace, with a database."""
     monkeypatch.setattr(preview_runtime, "PREVIEW_PORTS", free_ports(5))
     worktree = tmp_path / "worktree"
     worktree.mkdir()
@@ -150,7 +142,6 @@ def test_an_ended_workspaces_preview_goes_with_its_processes_directory_and_datab
 
 
 def _start(state_root: Path, tmp_path: Path, key: str) -> preview_runtime.PreviewState:
-    """The state of a running task or review preview under state key *key*, with a database."""
     checkout = tmp_path / f"checkout-{key}"
     checkout.mkdir()
     (state_root / key).mkdir()
@@ -263,7 +254,7 @@ def test_an_unreadable_state_does_not_keep_an_ended_workspaces_preview(server, s
     "answer",
     [
         FactoryCallError("refused", "The factory is stopping."),
-        FactoryPluginMissing("The factory is not installed."),
+        FactoryCliMissing("The factory is not installed."),
         None,
         [],
         {"version": 1},
@@ -286,7 +277,7 @@ def test_a_failed_or_malformed_answer_drops_nothing(server, state_root, monkeypa
 
     _fake_factory(monkeypatch, answered)
 
-    with pytest.raises((FactoryCallError, FactoryPluginMissing, UpstreamContractError, ValueError)):
+    with pytest.raises((FactoryCallError, FactoryCliMissing, UpstreamContractError, ValueError)):
         asyncio.run(preview_cleanup.sweep())
 
     assert server.ids() == {workspace_id}

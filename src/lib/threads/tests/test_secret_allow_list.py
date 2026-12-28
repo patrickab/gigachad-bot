@@ -1,5 +1,3 @@
-"""The owner's secret allow list: parsing, literals vs references (over a stubbed `op` CLI), refused files."""
-
 import os
 from pathlib import Path
 import sys

@@ -53,7 +53,6 @@ def _manifest(
 
 
 def _put_manifest(data_store: DataStore, chat_id: str, manifest: SandboxManifest, scope: str = DEFAULT_SANDBOX_SCOPE) -> None:
-    """Store *manifest* under its own ID, as a checkpoint would."""
     JsonDocs(data_store).write(sandbox_manifest(chat_id, manifest.manifest_id, scope), manifest_to_dict(manifest))
 
 

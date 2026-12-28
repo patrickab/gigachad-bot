@@ -1,4 +1,4 @@
-"""Working-tree changes of a git directory, as the file list and unified patches the diff viewer shows."""
+"""Uncommitted changes of a folder in a git repository: the changed files, their patches, line counts and full texts."""
 
 from __future__ import annotations
 
@@ -7,7 +7,7 @@ from dataclasses import dataclass
 import os
 from pathlib import Path
 import subprocess
-from typing import Literal
+from typing import Literal, NamedTuple
 
 from lib.foundation.git import GitError, git_text, repository_top, run_git
 
@@ -19,11 +19,34 @@ _CONFLICT_PAIRS = frozenset({"DD", "AU", "UD", "UA", "DU", "AA", "UU"})
 
 @dataclass(frozen=True)
 class ChangedFile:
-    """*path* is relative to the inspected directory, *original_path* is set for renames."""
+    """A changed file, its path relative to the inspected directory. *original_path* is set for renames."""
 
     path: str
     status: ChangeStatus
     original_path: str | None = None
+
+
+class FilePatch(NamedTuple):
+    status: ChangeStatus
+    patch: str
+
+
+class LineCounts(NamedTuple):
+    added: int
+    removed: int
+
+
+class FileContents(NamedTuple):
+    head: str
+    working: str
+
+
+class _StatusEntry(NamedTuple):
+    """One entry of `git status`, its paths relative to the repository's top."""
+
+    path: str
+    pair: str
+    original_path: str | None
 
 
 def _classify(pair: str) -> ChangeStatus:
@@ -40,10 +63,10 @@ def _classify(pair: str) -> ChangeStatus:
     return "modified"
 
 
-def _parse_porcelain(output: str) -> list[tuple[str, str, str | None]]:
-    """`git status --porcelain=v1 -z` as ``(repository-relative path, XY pair, original path)``."""
+def _parse_porcelain(output: str) -> list[_StatusEntry]:
+    """The entries in the output of `git status --porcelain=v1 -z`."""
     records = output.split("\0")
-    entries: list[tuple[str, str, str | None]] = []
+    entries: list[_StatusEntry] = []
     index = 0
     while index < len(records):
         record = records[index]
@@ -55,7 +78,7 @@ def _parse_porcelain(output: str) -> list[tuple[str, str, str | None]]:
         if pair[0] in "RC" or pair[1] in "RC":
             original = records[index] or None
             index += 1
-        entries.append((path, pair, original))
+        entries.append(_StatusEntry(path, pair, original))
     return entries
 
 
@@ -66,8 +89,8 @@ def _relative_to(directory: Path, path: Path) -> str:
 def changed_files(directory: Path, only: str | None = None, repository: Path | None = None) -> list[ChangedFile] | None:
     """Changed files at or below *directory*, None when it is not inside a git repository.
 
-    - *only* limits the scan to one file below *directory*, but then git cannot pair a staged rename
-    - *repository* is the already known top level of *directory*'s repository, saving the git call that finds it
+    - *only* limits the answer to one file below *directory*, but shows a staged rename as an added file
+    - *repository* is the top of *directory*'s repository, looked up when not given
     """
     repository = repository or repository_top(directory)
     if repository is None:
@@ -87,7 +110,6 @@ def changed_files(directory: Path, only: str | None = None, repository: Path | N
 
 
 def _added_file_patch(path: str, content: str) -> str:
-    """Patch that adds *content* as a new file."""
     lines = content.split("\n")
     has_trailing_newline = content.endswith("\n")
     if has_trailing_newline:
@@ -105,18 +127,19 @@ def _added_file_patch(path: str, content: str) -> str:
 
 
 def _find_change(directory: Path, relative_path: str, repository: Path | None = None) -> ChangedFile | None:
-    """Change of one file, scanning the whole tree only when it may be the new side of a staged rename."""
+    """The change of one file, None when it is unchanged or outside a repository."""
     repository = repository or repository_top(directory)
     if repository is None:
         return None
     change = next(iter(changed_files(directory, relative_path, repository) or []), None)
     if change is None or change.status != "added":
         return change
+    # Only the whole status tells whether an added file is the new side of a staged rename
     return next((file for file in changed_files(directory, repository=repository) or [] if file.path == relative_path), None)
 
 
 def _read_text_candidate(target: Path) -> bytes | None:
-    """Bytes of a file small enough and free of NUL bytes to diff as text, else None."""
+    """The content of *target*, None when it is unreadable, too large or binary."""
     try:
         if target.stat().st_size > MAX_DIFF_BYTES:
             return None
@@ -126,7 +149,7 @@ def _read_text_candidate(target: Path) -> bytes | None:
     return None if b"\0" in content else content
 
 
-def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] | None:
+def file_patch(directory: Path, relative_path: str) -> FilePatch | None:
     """Unified patch of one changed file against HEAD, None when it is unchanged, binary or too large."""
     change = _find_change(directory, relative_path)
     if change is None:
@@ -136,7 +159,7 @@ def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] 
         content = _read_text_candidate(target)
         if content is None:
             return None
-        return change.status, _added_file_patch(relative_path, content.decode("utf-8", errors="replace"))
+        return FilePatch(change.status, _added_file_patch(relative_path, content.decode("utf-8", errors="replace")))
     paths = [change.original_path, relative_path] if change.original_path else [relative_path]
     try:
         patch = git_text(
@@ -147,7 +170,7 @@ def file_patch(directory: Path, relative_path: str) -> tuple[ChangeStatus, str] 
         return None
     if "\n@@ " not in patch or len(patch) > MAX_DIFF_BYTES:
         return None
-    return change.status, patch
+    return FilePatch(change.status, patch)
 
 
 def head_commit(directory: Path) -> str:
@@ -159,7 +182,7 @@ def head_commit(directory: Path) -> str:
 
 
 def file_stamp(directory: Path, relative_path: str, head: str) -> str:
-    """Fingerprint of a file's patch against the commit *head*, lets clients spot content edits and a moved HEAD."""
+    """A fingerprint that changes when the file is written or *head*, the commit it is compared with, is another."""
     try:
         stat = (directory / relative_path).stat()
     except OSError:
@@ -167,10 +190,10 @@ def file_stamp(directory: Path, relative_path: str, head: str) -> str:
     return f"{head}-{stat.st_mtime_ns}-{stat.st_size}"
 
 
-def _parse_numstat(output: str) -> dict[str, tuple[int, int]]:
-    """`git diff --numstat -z` as ``{path: (added, removed)}``, binary files are left out."""
+def _parse_numstat(output: str) -> dict[str, LineCounts]:
+    """The counts by path in the output of `git diff --numstat -z`, without binary files."""
     records = output.split("\0")
-    counts: dict[str, tuple[int, int]] = {}
+    counts: dict[str, LineCounts] = {}
     index = 0
     while index < len(records):
         parts = records[index].split("\t", 2)
@@ -182,49 +205,46 @@ def _parse_numstat(output: str) -> dict[str, tuple[int, int]]:
             path = records[index + 1] if index + 1 < len(records) else ""
             index += 2
         if added.isdigit() and removed.isdigit():
-            counts[path] = (int(added), int(removed))
+            counts[path] = LineCounts(int(added), int(removed))
     return counts
 
 
-def _added_line_count(target: Path) -> tuple[int, int] | None:
-    """Line count of a file that is new, None when `file_patch` would show no text diff."""
+def _new_file_line_counts(target: Path) -> LineCounts | None:
+    """The counts of a new file, None when it is unreadable, too large or binary."""
     content = _read_text_candidate(target)
     if content is None:
         return None
-    return content.count(b"\n") + (0 if not content or content.endswith(b"\n") else 1), 0
+    has_unterminated_line = bool(content) and not content.endswith(b"\n")
+    return LineCounts(added=content.count(b"\n") + has_unterminated_line, removed=0)
 
 
-def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, tuple[int, int]]:
-    """``{path: (added, removed)}`` of *files* against HEAD, one git call for all tracked files.
-
-    *head* is the directory's `head_commit`, empty before the first commit.
-    """
-    tracked: dict[str, tuple[int, int]] = {}
+def line_counts(directory: Path, files: list[ChangedFile], head: str) -> dict[str, LineCounts]:
+    """The counts against HEAD by path, without files that have no text diff. *head* is the directory's `head_commit`."""
+    tracked: dict[str, LineCounts] = {}
     if head:
         with contextlib.suppress(GitError):
             output = git_text(directory, "diff", "--numstat", "-z", "--no-color", "--no-ext-diff", "--relative", "HEAD")
             tracked = _parse_numstat(output)
-    counts: dict[str, tuple[int, int]] = {}
+    counts: dict[str, LineCounts] = {}
     for file in files:
         is_new = file.status == "untracked" or (file.status == "added" and not head)
-        count = _added_line_count(directory / file.path) if is_new else tracked.get(file.path)
+        count = _new_file_line_counts(directory / file.path) if is_new else tracked.get(file.path)
         if count is not None:
             counts[file.path] = count
     return counts
 
 
 class UnsupportedDiffContent(ValueError):
-    """The file cannot be edited in a native diff (outside the mount, deleted, binary, oversized, not UTF-8)."""
+    """The file cannot be compared as text: outside the folder, deleted, binary, too large or not UTF-8."""
 
 
 _HEAD_UNREADABLE = "Could not read the HEAD version"
 
 
 def _head_blob(repository: Path, repository_path: str) -> bytes:
-    """Bytes of *repository_path* at HEAD; empty when HEAD or the path does not exist there."""
+    """Bytes of *repository_path* at HEAD, empty when there is no HEAD or no such path in it."""
     spec = f"HEAD:{repository_path}"
     env = {"GIT_EXTERNAL_DIFF": "", "GIT_LITERAL_PATHSPECS": "1"}
-    # Bytes, not text, so git_text does not apply: a timeout, an odd size or a failed blob read is an unreadable HEAD.
     try:
         probe = run_git(repository, "--no-pager", "cat-file", "-s", spec, check=False, env=env)
         if probe.returncode:
@@ -246,7 +266,7 @@ def _decode(data: bytes) -> str:
 
 
 def _checked_target(directory: Path, relative_path: str) -> Path:
-    """*relative_path* below the resolved *directory*, refused when it escapes it or passes through a symlink."""
+    """*relative_path* below the resolved *directory*. Refused when it leaves it or passes through a symlink."""
     if not relative_path or "\0" in relative_path or Path(relative_path).is_absolute():
         raise UnsupportedDiffContent("Invalid path")
     lexical = Path(os.path.normpath(directory / relative_path))
@@ -258,11 +278,11 @@ def _checked_target(directory: Path, relative_path: str) -> Path:
 
 
 def _head_baseline(repository: Path, directory: Path, target: Path) -> str:
-    """HEAD text of *target*: empty when untracked, the original path's for a staged rename."""
+    """HEAD text of *target*, empty for an untracked file, that of the original path for a staged rename."""
     try:
         change = _find_change(directory, target.relative_to(directory).as_posix(), repository)
     except (GitError, ValueError) as exc:
-        # ValueError covers non-UTF-8 porcelain output, such as a staged rename's undecodable original path.
+        # ValueError: git's answer holds a path that is not UTF-8
         raise UnsupportedDiffContent(_HEAD_UNREADABLE) from exc
     if change is not None and change.status == "untracked":
         return ""
@@ -275,12 +295,10 @@ def _head_baseline(repository: Path, directory: Path, target: Path) -> str:
     return _decode(_head_blob(repository, target.relative_to(repository).as_posix()))
 
 
-def file_contents(directory: Path, relative_path: str) -> tuple[str, str]:
-    """``(HEAD content, working content)`` of one regular file below *directory*.
+def file_contents(directory: Path, relative_path: str) -> FileContents:
+    """The text of one file below *directory* at HEAD and now. UnsupportedDiffContent when there is no text to show.
 
-    The baseline is empty for untracked files and unborn HEAD, and follows renames to the original path.
-    Raises UnsupportedDiffContent for paths escaping *directory* (including through symlinks), deleted,
-    binary, non-UTF-8 or oversized files.
+    The HEAD text is empty when the file is new there, and that of the original path for a staged rename.
     """
     directory = directory.resolve()
     target = _checked_target(directory, relative_path)
@@ -294,8 +312,8 @@ def file_contents(directory: Path, relative_path: str) -> tuple[str, str]:
         raise UnsupportedDiffContent(str(exc)) from exc
     repository = repository_top(directory)
     if repository is None:
-        return "", content
+        return FileContents("", content)
     repository = repository.resolve()
     if not target.is_relative_to(repository):
-        return "", content
-    return _head_baseline(repository, directory, target), content
+        return FileContents("", content)
+    return FileContents(_head_baseline(repository, directory, target), content)

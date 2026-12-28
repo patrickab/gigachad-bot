@@ -1,8 +1,4 @@
-"""Authenticated byte serving for stored assets, always scoped to the requesting user's store.
-
-``fileviewer.StoredAsset`` answers revalidations and byte ranges without reading the whole content, and sandboxes
-everything but PDFs through ``http_plumbing.content_policy``.
-"""
+"""Serves the requesting user's stored assets, such as uploads, library PDFs and extracted images."""
 
 from fastapi import APIRouter, Depends, Request, Response
 
@@ -19,7 +15,7 @@ router = APIRouter(prefix="/api/assets", tags=["assets"])
 
 
 def _stat_or_restore(assets: AssetStore, logical_path: str, *, host_access: bool) -> Asset:
-    """The stored asset, else a MinerU image restored from the host's Nextcloud copy, for host-access logins only."""
+    """The stored asset, or with *host_access* a MinerU image restored from its Nextcloud copy."""
     asset = assets.stat(logical_path)
     if asset is None and host_access:
         asset = restore_library_image(assets, logical_path)
@@ -35,13 +31,11 @@ def get_asset(
     assets: AssetStore = Depends(get_asset_store),
     identity: RequestIdentity = Depends(get_request_identity),
 ) -> Response:
-    # The store is scoped to this user, so another user's asset is absent here.
-    # Answer 404 so it stays undiscoverable.
     with http_errors(((InvalidStorageKey, StorageNotFoundError), 404, "Asset not found")):
         asset = _stat_or_restore(assets, logical_path, host_access=identity.has_host_access)
         response = StoredAsset.of(assets, asset, asset.mime).response(request)
     if response.status_code == 200 and asset.mime == PLOTLY_MEDIA_TYPE:
-        # Named by its hash, so it never changes. The weak ETag lets `TransferMiddleware` compress it.
+        # Named by its hash, so it never changes. Only an answer with a weak ETag may be compressed.
         response.headers["ETag"] = f'W/"{asset.sha256}"'
         response.headers["Cache-Control"] = "private, max-age=31536000, immutable"
         del response.headers["Accept-Ranges"]

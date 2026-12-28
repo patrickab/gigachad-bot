@@ -1,4 +1,4 @@
-"""PostgreSQL implementation of the application DataStore contract."""
+"""The `DataStore` that keeps a user's files in PostgreSQL."""
 
 from __future__ import annotations
 
@@ -26,7 +26,7 @@ if TYPE_CHECKING:
 
 
 class PostgresDataStore:
-    """A document store permanently scoped to one authenticated user."""
+    """One user's files. Every write and delete is logged for the user's devices."""
 
     def __init__(self, scope: UserScope) -> None:
         self._scope = scope
@@ -54,7 +54,6 @@ class PostgresDataStore:
         return bytes(row[0]), self.revision(row[1])
 
     def read_many(self, keys: Iterable[str]) -> dict[str, tuple[bytes, Revision]]:
-        """Content and revision of every file among *keys* in one query. Missing keys and directories are left out."""
         keys = [validate_key(key) for key in keys]
         if not keys:
             return {}
@@ -67,11 +66,9 @@ class PostgresDataStore:
         return {key: (bytes(content), self.revision(version)) for key, content, version in rows}
 
     def list_meta(self, prefix: str) -> dict[str, Meta | None]:
-        """Meta of every file under *prefix* in listing order, None when none was stored with its current content."""
         prefix = validate_key(prefix, allow_empty=True)
         with self._scope.connection() as connection:
-            # Meta is stamped with the version it was written for: a writer that leaves the column alone
-            # (code predating it, project rename, canvas mutations) bumps the version and so retires it.
+            # Meta carries the version it was written for: some writers leave the column alone, which makes it stale.
             rows = connection.execute(
                 """
                 SELECT key, CASE WHEN meta -> 'version' = to_jsonb(version) THEN meta - 'version' END
@@ -84,7 +81,6 @@ class PostgresDataStore:
         return dict(rows)
 
     def write_meta(self, entries: Mapping[str, tuple[Meta, str]]) -> None:
-        """Store ``(meta, sha256)`` per key on each file whose content still has that hex SHA-256, without a new revision."""
         params = [
             (stored, self._scope.user_id, validate_key(key), bytes.fromhex(sha256))
             for key, (meta, sha256) in entries.items()
@@ -92,8 +88,7 @@ class PostgresDataStore:
         ]
         if not params:
             return
-        # Guarded by content, not version, so meta derived from replaced content never lands on its successor.
-        # Neither the version nor the change log moves: this is a cache fill, not a write.
+        # Derived from the content, so no change to log.
         with self._scope.connection() as connection, connection.transaction(), connection.cursor() as cursor:
             cursor.executemany(
                 """
@@ -107,13 +102,10 @@ class PostgresDataStore:
         self, connection: Connection, key: str, content: bytes, expected: Revision | None, meta: Meta | None,
         continued: Revision | None = None,
     ) -> Revision:
-        """Upsert when *expected* is None, otherwise write only if the stored version matches, else raise StorageConflictError.
-
-        `ABSENT` matches a key that is not stored. Its version starts at 1, or behind *continued*, the revision of a file moved there.
-        """
+        """Write one file as in `apply`, *continued* being the revision of the file that moves to *key*."""
         key = validate_key(key)
         stored = _jsonb(meta)
-        # Meta is stamped with the version this statement writes, see `read_meta`.
+        # Meta counts only with the version of its content, see `list_meta`.
         if expected is None:
             row = connection.execute(
                 """
@@ -158,7 +150,6 @@ class PostgresDataStore:
         return self.revision(version)
 
     def _delete(self, connection: Connection, key: str, recursive: bool, expected: Revision | None = None) -> None:
-        """Delete *key*, only in the version *expected* names when given, else raise StorageConflictError."""
         key = validate_key(key)
         expected_version = None if expected is None else _version(key, expected)
         if not recursive:
@@ -168,7 +159,7 @@ class PostgresDataStore:
             ).fetchone()
             if child is not None:
                 raise OSError(f"Directory not empty: {key}")
-        # Non-recursive deletes only the exact key, since an empty LIKE pattern matches nothing.
+        # An empty LIKE pattern matches no key.
         deleted = connection.execute(
             "DELETE FROM documents WHERE user_id = %s AND (key = %s OR key LIKE %s ESCAPE '\\')"
             " AND version = COALESCE(%s, version)",
@@ -267,7 +258,6 @@ class PostgresDataStore:
             ).fetchone()[0]
 
     def exists(self, key: str) -> bool:
-        """A file or directory at *key*, or any descendant of it: is_file or is_dir in one query."""
         key = validate_key(key)
         with self._scope.connection() as connection:
             return connection.execute(
@@ -276,7 +266,6 @@ class PostgresDataStore:
             ).fetchone()[0]
 
     def stat(self, key: str) -> Entry | None:
-        """The file or directory at *key*, or None: `exists` plus the file's size, revision and last write, without its content."""
         key = validate_key(key)
         with self._scope.connection() as connection:
             row = connection.execute(
@@ -297,7 +286,6 @@ class PostgresDataStore:
         return Entry(key, is_dir=False, size=size, revision=self.revision(version), modified=modified)
 
     def read_range(self, key: str, start: int, length: int) -> bytes:
-        """Up to *length* bytes from offset *start*, sliced in the database: uncompressed TOAST fetches only the chunks it covers."""
         key = validate_key(key)
         with self._scope.connection() as connection:
             row = connection.execute(
@@ -310,7 +298,6 @@ class PostgresDataStore:
         return bytes(row[0])
 
     def sha256(self, key: str) -> str:
-        """Hex SHA-256 of the file at *key*, kept by the database on every write, so the content is never read."""
         key = validate_key(key)
         with self._scope.connection() as connection:
             row = connection.execute(
@@ -350,7 +337,7 @@ class PostgresDataStore:
 
 
 def _version(key: str, revision: Revision) -> int:
-    """The stored version *revision* names. StorageConflictError when it names none."""
+    """The version *revision* names, StorageConflictError when it names none."""
     try:
         return int(revision.token)
     except ValueError as exc:
@@ -359,16 +346,15 @@ def _version(key: str, revision: Revision) -> int:
 
 def _jsonb(meta: Meta | None) -> Jsonb | None:
     """*meta* as a jsonb parameter, None when absent or when jsonb would not hand its values back unchanged."""
-    # Top-level key order is free (readers pick fields by name), nested values must survive exactly.
+    # The order of the top-level keys may change: readers pick fields by name.
     if meta is None or not all(isinstance(key, str) and _jsonb_exact(key) and _jsonb_exact(value) for key, value in meta.items()):
         return None
     return Jsonb(meta)
 
 
 def _jsonb_exact(value: object) -> bool:
-    """Whether *value* survives a jsonb round trip as the same Python value with the same key order."""
-    # jsonb rejects NUL and lone surrogates, may turn a float into an int, and sorts object keys
-    # (shorter first, then bytewise). Such meta is not stored: readers derive it from the content.
+    """Whether jsonb hands *value* back as the same Python value with the same key order."""
+    # It refuses NUL and lone surrogates, may turn a float into an int and sorts keys, shorter ones first, then by bytes.
     if value is None or isinstance(value, (bool, int)):
         return True
     if isinstance(value, str):
@@ -386,7 +372,7 @@ def _jsonb_exact(value: object) -> bool:
 
 
 def _encodes(text: str) -> bool:
-    """Whether *text* encodes as UTF-8, which a lone surrogate does not."""
+    # A lone surrogate has no UTF-8 form.
     try:
         text.encode("utf-8")
     except UnicodeEncodeError:

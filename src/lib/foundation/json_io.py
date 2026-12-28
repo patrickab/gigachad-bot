@@ -1,7 +1,4 @@
-"""The codec of stored JSON documents, shared by ``JsonDocs`` and atomic multi-document writes.
-
-orjson does the work; what it refuses goes through stdlib ``json``, so every document that can be stored or read stays so.
-"""
+"""Reads and writes JSON in the format of stored documents. It accepts all that Python's own `json` accepts."""
 
 import json
 from typing import Any
@@ -10,7 +7,7 @@ import orjson
 
 
 def load_json(content: bytes) -> Any:  # noqa: ANN401 - untyped until the caller checks it
-    """Parse a stored document. ValueError when it is malformed."""
+    """Parse *content*, ValueError when it is malformed."""
     try:
         return orjson.loads(content)
     except orjson.JSONDecodeError:
@@ -19,7 +16,7 @@ def load_json(content: bytes) -> Any:  # noqa: ANN401 - untyped until the caller
 
 
 def dump_json(data: dict[str, Any] | list[Any]) -> bytes:
-    """Serialize *data* in the stored format: compact, unescaped unicode, UTF-8. ValueError when a text cannot be encoded."""
+    """*data* as compact UTF-8, ValueError when a text cannot be encoded."""
     try:
         return orjson.dumps(data)
     except orjson.JSONEncodeError:

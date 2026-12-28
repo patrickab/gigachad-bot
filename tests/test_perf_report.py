@@ -1,5 +1,3 @@
-"""What the two commands over performance records conclude: `perf.report` and `perf.follow`."""
-
 from collections.abc import Sequence
 from datetime import date, datetime, timedelta
 import json

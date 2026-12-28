@@ -1,9 +1,3 @@
-"""A claimed app's sample plan is read through the stand-in for the `factory` command, and nothing leaves the app's data folder.
-
-The records come from the real factory modules and the answers from the real CLI of this checkout; HOME is an empty folder
-in the place of the owner's.
-"""
-
 import json
 from pathlib import Path
 import shutil
@@ -49,7 +43,6 @@ class SampledApp:
         self._run([sys.executable, "-c", CALL_SAMPLE, *arguments], PYTHONPATH=search_path).check_returncode()
 
     def call(self, action: str, params: dict[str, Any], origin: str | None = None) -> dict[str, Any]:
-        """The stand-in's JSON answer: `result` or `error`."""
         command = [str(FedFolders(self.data_folder, self.stores).stand_in), action, json.dumps(params), "--call"]
         ended = self._run(command, **({"PI_SESSION_ID": origin} if origin else {}))
         return json.loads(ended.stdout)

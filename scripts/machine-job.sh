@@ -24,12 +24,7 @@ fail() {
     exit 1
 }
 
-# Finds the sessions as `_SESSIONS` in `src/lib/machine_sync/machines.py` does, which reserves them.
-read -r -d '' session_functions <<'SCRIPT' || true
-own_tmux() { env -u TMUX_TMPDIR tmux -L gigachad -f /dev/null "$@"; }
-in_tmux() { command -v tmux >/dev/null && own_tmux has-session -t "=$1" 2>/dev/null; }
-is_reserved() { in_tmux "$1" || { command -v screen >/dev/null && screen -ls | grep -qF ".$1"; }; }
-SCRIPT
+session_functions="$(<"$(dirname -- "${BASH_SOURCE[0]}")/machine-sessions.sh")"
 
 on_machine() {
     { printf '%s\n' "$session_functions"; cat; } | run_bash "$@"
@@ -201,7 +196,11 @@ case $action in
         ;;
     follow) cd "$(git rev-parse --show-toplevel)" ;;
     stop)
-        on_machine "$session" <<<'if in_tmux "$1"; then own_tmux kill-session -t "=$1"; else screen -S "$1" -X quit; fi'
+        on_machine "$session" <<'SCRIPT'
+# `screen -S` would also take the beginning of another session's name.
+is_reserved "$1" || { echo "there is no reservation $1" >&2; exit 1; }
+if in_tmux "$1"; then own_tmux kill-session -t "=$1"; else screen -S "$1" -X quit; fi
+SCRIPT
         exit
         ;;
     *) usage ;;

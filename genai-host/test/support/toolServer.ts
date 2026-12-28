@@ -1,6 +1,7 @@
 /** Test support for tool modules: a tool server over a test's tools, an MCP client for it, a fake engine and fake `ToolDeps`. */
 import { EngineError, type Engine, type InjectedContext, type Json, type McpServer, type SessionId, type SessionSummary, type TurnId } from "harness-bridge";
 import { createToolServer, type RunningToolServer, type Tool, type ToolServer } from "harness-bridge/tools";
+import type { ThreadRecords } from "../../src/engine/threadSetup";
 import type { BackendRequest } from "../../src/tools/backend";
 import type { PublishedUiPart, SecretStore, ToolDeps } from "../../src/tools/deps";
 
@@ -10,6 +11,13 @@ const CLIENT_INFO = { name: "genai-host-tool-test", version: "0.0.0" };
 
 export const TEST_SESSION = "tool-test-session" as SessionId;
 export const TEST_ROLE = "worker";
+
+/** Thread records of a backend that stores nothing about any thread. */
+export const NO_RECORDS: ThreadRecords = {
+  threadConfig: async () => undefined,
+  createThreadConfig: async () => true,
+  hasPlugins: async () => false,
+};
 
 export type ListedTool = { name: string; description?: string; inputSchema?: Json };
 /** `images`: the base64 data of each image, left out without one. */

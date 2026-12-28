@@ -157,14 +157,14 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
     return finish(statusKey, entry);
   }
 
-  async function resumeInBackground(statusKey: string, entry: WriteEntry): Promise<void> {
+  async function workInBackground(statusKey: string, entry: WriteEntry): Promise<void> {
     keysOfOwnWrites.add(statusKey);
     await resume(statusKey, entry).catch((error) => console.error("ending a zettelkasten write failed:", error));
   }
 
   async function resumeInterrupted(): Promise<void> {
     const interrupted = [...(await writes.value())].filter(([statusKey]) => !keysOfOwnWrites.has(statusKey));
-    await Promise.all(interrupted.map(([statusKey, entry]) => resumeInBackground(statusKey, entry)));
+    await Promise.all(interrupted.map(([statusKey, entry]) => workInBackground(statusKey, entry)));
   }
 
   deps.lifecycle.onStarted(resumeInterrupted);
@@ -222,7 +222,7 @@ export function createZettelkastenTools(deps: ToolDeps, writesPath: string): App
       if ((await deps.sessionWorkspace(session)) === undefined) return refusal("Only a gigachad thread can write notes.");
       const folder = textOf(input.folder);
       if (folder && !(await canBeFolder(folder))) return refusal("`folder` is one folder name, without a path, and no file may have it.");
-      void resumeInBackground(`zettelkasten-${crypto.randomUUID()}`, { session, role, topic, focus: textOf(input.focus), folder });
+      void workInBackground(`zettelkasten-${crypto.randomUUID()}`, { session, role, topic, focus: textOf(input.focus), folder });
       return { text: "The note is being written. The user gets a link to it in this thread." };
     },
   };

@@ -1,12 +1,8 @@
-"""What the backend stores of a page's performance records, read from the recorder's files.
-
-The app is the route alone: the login is the development one of a localhost request.
-"""
-
 from collections.abc import Callable, Iterator
 from datetime import UTC, datetime, timedelta
 import json
 from pathlib import Path
+from uuid import UUID
 
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
@@ -46,7 +42,7 @@ def record_as(tmp_path: Path, monkeypatch: pytest.MonkeyPatch) -> Iterator[Calla
 def client() -> TestClient:
     app = FastAPI()
     app.include_router(perf_routes.router)
-    app.dependency_overrides[get_request_identity] = lambda: RequestIdentity(None, "alice", None)  # ty: ignore[invalid-argument-type]
+    app.dependency_overrides[get_request_identity] = lambda: RequestIdentity(UUID(int=1), "alice", None)
     return TestClient(app, raise_server_exceptions=False)
 
 

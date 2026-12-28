@@ -6,10 +6,11 @@ import { join } from "node:path";
 import { EngineError, type Engine, type EngineEvent, type ErrorCode, type HarnessId, type SessionId } from "harness-bridge";
 import * as piEngine from "harness-bridge/pi";
 import type { RunningToolServer } from "harness-bridge/tools";
+import { NO_RECORDS } from "../../test/support/toolServer.ts";
 import { createPreviewPin } from "../gateway/previewModel.ts";
 import { createEngineBridge, EVENTS_PATH, type EngineBridge, type EngineSocketData } from "./index.ts";
 import type { FactoryGrants } from "./factoryGrants.ts";
-import { configVersionStore, type ThreadRecords } from "./threadSetup.ts";
+import { configVersionStore } from "./threadSetup.ts";
 
 /** An event stream the test feeds; `isEnded` turns true once the bridge ends the iteration. */
 class FakeEventStream implements AsyncIterator<EngineEvent> {
@@ -473,11 +474,6 @@ function startOwnThreadsBridge(ownThreadsFile: string | undefined) {
   return { reached, call, connection };
 }
 
-const NO_RECORDS: ThreadRecords = {
-  threadConfig: async () => undefined,
-  createThreadConfig: async () => true,
-  hasPlugins: async () => false,
-};
 const NEW_THREAD = { role: null, harness: "pi-bare", model: "m", workspace: "/w" };
 const FOREIGN_THREAD_REFUSAL = {
   code: "conflict",

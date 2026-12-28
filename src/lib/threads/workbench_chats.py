@@ -1,16 +1,6 @@
-"""The agent chats of a workbench file: opening, resuming and listing them (contract workbench-chat).
+"""The agent chats beside a workbench file: opens, resumes and lists them, each an agent thread linked to its file.
 
-- `DocumentChats` serves one user; a chat is an agent thread of role `workbench-<kind>` (the role carries the kind's
-  prompt), linked to its file in `workbench/chats.json` (`lib.content.workbench_links`, G4)
-- A PDF chat gets the path of the PDF's extracted text (G3), a LaTeX chat the folder of the template sets
-- A new thread is started by `lib.threads.user_threads`, so it has its owner and config record (its role, a chosen model as
-  deviations) before it is linked or answered; a linked id the user does not own is treated like a thread the engine lost
-- Pi session ids linked before chats were threads are carried over: each becomes the user's continuable thread recorded
-  as imported from the session file named after that id (`lib.threads.thread_imports`); nothing is imported, an id without
-  such a record stays linked by its session id
-- Project PDFs of one name share the disk path of the library copy, so they also share the threads linked to it
-- Refusals are `UnsupportedPath`, `PathNotAllowed`, `ChatFileNotFound` and `ChatThreadNotFound`, their messages fit for
-  the user. Engine failures pass through; no chat is unlinked or made active before the engine answered
+A refusal is `UnsupportedPath`, `PathNotAllowed`, `ChatFileNotFound` or `ChatThreadNotFound`, with a message fit for the user.
 """
 
 import asyncio
@@ -26,7 +16,7 @@ from lib.content import extract_queue
 from lib.content.attachment_materialize import cached_markdown, extraction_lock
 from lib.content.attachments import sync_pdf
 from lib.content.workbench import UnsupportedPath, kind_directory, require_kind
-from lib.content.workbench_links import Link, SessionLinks
+from lib.content.workbench_links import Link, ThreadLinks
 from lib.foundation.file_lock import async_file_lock
 from lib.host_files import latex, latex_templates
 from lib.host_files.file_roots import FileRoots
@@ -37,9 +27,10 @@ from lib.threads import engine, user_threads
 from lib.threads.thread_configs import Deviations, ThreadConfig, ThreadConfigs
 from lib.threads.thread_imports import ThreadImports
 from lib.threads.thread_owners import ThreadNotOwned, ThreadOwners
-from lib.threads.workbench_prompts import ChatKind
 
-_ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread that is in use
+ChatKind = Literal["latex", "markdown", "pdf", "canvas", "notebook"]
+
+_ENGINE_CONFLICT = "conflict"  # harness-bridge's `ErrorCode` for a thread in use
 
 
 class PathNotAllowed(Exception):
@@ -55,7 +46,8 @@ class ChatThreadNotFound(Exception):
 
 
 class LinkedSession(BaseModel):
-    """The active thread (None: a new one), every thread the file had (first linked first) and those owed its new path."""
+    """The threads of a file: the active one (null: a new one starts), all in the order they were linked, and in `moved` those
+    still to be told the file's new path."""
 
     session_id: str | None
     session_ids: list[str]
@@ -63,16 +55,14 @@ class LinkedSession(BaseModel):
 
 
 class PdfText(BaseModel):
-    """The PDF's extracted text: `ready` at the absolute `path`, `pending` while the extraction runs, or `failed`
-    when it failed recently."""
+    """The PDF's extracted text: at the absolute `path` when `ready`, still being extracted when `pending`."""
 
     state: Literal["ready", "pending", "failed"]
     path: str | None = None
 
 
 class OpenedChat(BaseModel):
-    """The thread (camelCase), the file's link, the chat's kind and folder, for a PDF its text and for LaTeX the
-    absolute folder of the template sets."""
+    """The opened chat of a file. Only a PDF has `pdf_text`, only LaTeX has `templates`, the folder of the template sets."""
 
     thread: engine.ThreadSummary
     link: LinkedSession
@@ -83,7 +73,7 @@ class OpenedChat(BaseModel):
 
 
 class ChatList(BaseModel):
-    """The file's link and its linked threads the user owns and the engine still has, unarchived, in link order."""
+    """The file's link, and those of its threads that still exist and are not archived, in link order."""
 
     link: LinkedSession
     threads: list[engine.ThreadSummary]
@@ -110,17 +100,16 @@ class DocumentChats:
     configs: ThreadConfigs
 
     async def open(self, path: str, *, thread_id: str | None, new: bool, model: engine.ModelRef | None) -> OpenedChat:
-        """Open the chat of *path* (`_chat_of`) and make its thread the file's active one.
+        """Open the chat of *path* and make its thread the file's active one.
 
-        - *thread_id* resumes that thread, *new* starts one, otherwise the active thread resumes; *model* applies to a new one
-        - The active thread is unlinked and replaced by a new one when the user does not own it or the engine lost it;
-          a named one raises `ChatThreadNotFound` instead
-        - A named thread that began elsewhere (any chat the document is attached to) owes the file's path to its next message
-        - Opens of one file take turns across worker processes: two tabs opening it at once share one new thread
+        - *thread_id* resumes that thread, *new* starts one, otherwise the active thread resumes
+        - *model* applies to a new thread only
+        - A lost active thread is replaced by a new one, a lost *thread_id* raises `ChatThreadNotFound`
         """
         chat, pdf_text = await asyncio.to_thread(self._prepare, path)
         key = chat.file
 
+        # Two tabs opening one file at once, also in different workers, share one new thread.
         async with async_file_lock(f"workbench-chat:{key}"):
             link = await self._carried_over_link(key)
             wanted = None if new else thread_id or link.active
@@ -143,11 +132,10 @@ class DocumentChats:
         )
 
     async def of(self, path: str) -> ChatList:
-        """The threads linked to the absolute file, LaTeX project folder or canvas key *path* (`SessionLinks.of`) that the
-        user owns and the engine still has, linked Pi sessions as their imported threads; archived ones are left out."""
+        """The chats of *path*, an absolute file, LaTeX project folder or canvas key."""
         link = await self._carried_over_link(_link_key(path))
         owned = set(await asyncio.to_thread(self.owners.owned))
-        linked = await engine.list_threads(thread_id for thread_id in link.sessions if thread_id in owned)
+        linked = await engine.list_threads(thread_id for thread_id in link.threads if thread_id in owned)
         threads = await user_threads.with_records(self.configs, [thread for thread in linked if not thread.archived])
         return ChatList(link=_linked_session(link), threads=threads)
 
@@ -156,8 +144,8 @@ class DocumentChats:
         return _linked_session(self._links.inform(_link_key(path), thread_id))
 
     @property
-    def _links(self) -> SessionLinks:
-        return SessionLinks(self.docs)
+    def _links(self) -> ThreadLinks:
+        return ThreadLinks(self.docs)
 
     def _prepare(self, path: str) -> tuple[Chat, PdfText | None]:
         """The chat of *path* with its folder made and, for a PDF, its text."""
@@ -168,11 +156,10 @@ class DocumentChats:
         return chat, pdf_text
 
     async def _carried_over_link(self, key: str) -> Link:
-        """The link of *key* with every Pi session id stored before chats were threads replaced by the thread recorded as
-        imported from that session, stored so. An id with no such thread of the user's stays."""
+        """The link of *key*, with each Pi session linked before chats were threads replaced by the thread imported from it."""
         link = await asyncio.to_thread(self._links.of, key, self.roots)
         owned = set(await asyncio.to_thread(self.owners.owned))
-        unowned = [linked_id for linked_id in link.sessions if linked_id not in owned]
+        unowned = [linked_id for linked_id in link.threads if linked_id not in owned]
         if not unowned:
             return link
         originals = await asyncio.to_thread(self.imports.of_originals, unowned)
@@ -186,7 +173,7 @@ class DocumentChats:
         return await asyncio.to_thread(self._links.rename, key, renamed)
 
     async def _resumable(self, thread_id: str) -> engine.ThreadSummary | None:
-        """The thread *thread_id* when the user owns it and the engine still has it, else None. Engine down raises."""
+        """The thread *thread_id*, None when the user does not own it or the engine lost it."""
         try:
             await asyncio.to_thread(self.owners.require, thread_id)
             return await engine.get_thread(thread_id)
@@ -194,13 +181,12 @@ class DocumentChats:
             return None
 
     async def _start_thread(self, chat: Chat, model: engine.ModelRef | None) -> engine.ThreadSummary:
-        """A new thread of role `workbench-<kind>` in the chat's folder."""
         thread_config = ThreadConfig(role=f"workbench-{chat.kind}", deviations=Deviations.of_model(model))
         return await user_threads.start(self.owners, self.configs, chat.cwd, thread_config)
 
 
 def canvas_key(path: str) -> str | None:
-    """*path* as a stored `.canvas` key, None for anything else. Its chat is linked by the key, which renames and moves rewrite."""
+    """*path* as the key of a stored canvas, None when it is none."""
     try:
         key = validate_key(path)
     except InvalidStorageKey:
@@ -209,23 +195,19 @@ def canvas_key(path: str) -> str | None:
 
 
 def _link_key(path: str) -> str:
-    """*path*, `UnsupportedPath` unless it is absolute or a stored canvas key (`canvas_key`)."""
     if not PurePosixPath(path).is_absolute() and canvas_key(path) is None:
         raise UnsupportedPath("Path must be absolute or a canvas key")
     return path
 
 
 def _linked_session(link: Link) -> LinkedSession:
-    return LinkedSession(session_id=link.active, session_ids=list(link.sessions), moved=list(link.moved))
+    return LinkedSession(session_id=link.active, session_ids=list(link.threads), moved=list(link.moved))
 
 
 def _chat_of(path: str, docs: DataStore, roots: FileRoots) -> Chat:
-    """The chat of *path*, validated: `UnsupportedPath` for a relative path or a file the workbench does not chat about,
-    `PathNotAllowed` outside the file roots, `ChatFileNotFound` when missing.
+    """The chat of *path*, a file the user may reach, a LaTeX project folder or a canvas key.
 
-    - A canvas (stored or on disk), Markdown and PDF chat in their kind's directory, created when missing
-    - A LaTeX file chats in its project folder, a LaTeX project folder in itself (it holds a `.tex`)
-    - A notebook chats where its kernel runs
+    A LaTeX chat runs in the project folder, a notebook's where its kernel runs, any other in the folder of its kind.
     """
     if not PurePosixPath(path).is_absolute():
         canvas = canvas_key(path)
@@ -267,8 +249,7 @@ def _allowed_file(path: str, roots: FileRoots) -> Path:
 
 
 def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
-    """The PDF's MinerU markdown on disk (`<Documents>/Mineru/<stem>.md`), written when missing or stale. Pending
-    while it is extracted, queued here when needed, and failed when that extraction failed recently."""
+    """The extracted text of *pdf*, whose extraction starts here when it is missing."""
     content = pdf.read_bytes()
     is_extracted = sync_pdf(assets, pdf.name, content) is not None
     text = _write_text_copy(assets, pdf.name) if is_extracted else None
@@ -279,7 +260,7 @@ def _pdf_text(pdf: Path, assets: AssetStore) -> PdfText:
 
 
 def _write_text_copy(assets: AssetStore, name: str) -> Path | None:
-    """Bring `<Documents>/Mineru/<stem>.md` up to the cached markdown of the library PDF *name*, None when there is none."""
+    """Write the extracted text of the library PDF *name* to the user's documents, None when there is no text."""
     key = library_markdown(pdf_stem(name))
     copy = config.DOCUMENTS / key
     # Replacing the PDF drops its markdown and the copy under this lock: an unlocked write could bring old text back.
@@ -293,10 +274,7 @@ def _write_text_copy(assets: AssetStore, name: str) -> Path | None:
 
 
 async def _in_existing_folder(thread: engine.ThreadSummary, folder: Path) -> engine.ThreadSummary:
-    """*thread*, moved to *folder* when its own is gone: a project rename moves a LaTeX document's folder.
-
-    A thread in use cannot be moved and stays as it is; the next open tries again.
-    """
+    """*thread*, moved to *folder* when its own is gone, as after a project rename. One in use stays where it is."""
     if await asyncio.to_thread(Path(thread.cwd).is_dir):
         return thread
     try:

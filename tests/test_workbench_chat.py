@@ -1,5 +1,3 @@
-"""Workbench chats as role threads: the `/api/workbench/chat*` routes with engine and ownership faked, and the PDF text."""
-
 import asyncio
 from concurrent.futures import ThreadPoolExecutor
 from contextlib import suppress
@@ -26,7 +24,7 @@ from backend.routes.deps import (
 )
 import config
 from lib.content import attachment_materialize, extract_queue, workbench_links
-from lib.content.workbench_links import SessionLinks
+from lib.content.workbench_links import ThreadLinks
 from lib.foundation.git import run_git
 from lib.host_files import latex_templates
 from lib.model_access import pi_session_files
@@ -41,41 +39,44 @@ from tests.support.stores import MemoryAssetStore, MemoryDataStore, MirroringAss
 from tests.support.threads import idle_all_threads_events_fixture, repository_store_fixture  # noqa: F401
 
 
-class RevisionedDocs(MemoryDataStore):
-    """Refuses a stale `expected` revision like `PostgresDataStore` (None writes unguarded), each write atomic.
+class SimultaneousWritersDocs(MemoryDataStore):
+    """Two concurrent writers of the links both read them before either writes. A lone reader goes on after a short wait."""
 
-    - With *meet*, reads of the links meet in pairs: two concurrent requests both read before either writes (a lone
-      reader goes on after a short wait)
-    - *interloper* (path, link) is stored once just before the first guarded write of the links, as by another worker
-    """
-
-    def __init__(self, *, meet: bool = False, interloper: tuple[str, dict] | None = None) -> None:
+    def __init__(self) -> None:
         super().__init__()
-        self._meeting = threading.Barrier(2, timeout=0.5) if meet else None
-        self._interloper = interloper
+        self._both_have_read = threading.Barrier(2, timeout=0.5)
         self._writing = threading.Lock()
 
     def read_bytes(self, key):
         try:
             return super().read_bytes(key)
         finally:
-            if key == WORKBENCH_CHATS and self._meeting is not None:
+            if key == WORKBENCH_CHATS:
                 with suppress(threading.BrokenBarrierError):
-                    self._meeting.wait()
+                    self._both_have_read.wait()
 
     def write_bytes(self, key, content, *, expected=None, meta=None):
-        if key == WORKBENCH_CHATS and expected is not None and self._interloper is not None:
-            path, link = self._interloper
-            self._interloper = None
-            stored = json.loads(super().read_bytes(key)[0])
-            super().write_bytes(key, json.dumps({**stored, path: link}).encode())
         with self._writing:
             return super().write_bytes(key, content, expected=expected, meta=meta)
 
 
-class FakeOwners:
-    """`ThreadOwners` of one user: `owned` holds the user's thread ids, registration order."""
+class OvertakenWriterDocs(MemoryDataStore):
+    """Another worker links *link* to *path* just before the first guarded write of the links."""
 
+    def __init__(self, path: str, link: dict) -> None:
+        super().__init__()
+        self._overtaking_links = {path: link}
+
+    def write_bytes(self, key, content, *, expected=None, meta=None):
+        if key == WORKBENCH_CHATS and expected is not None and self._overtaking_links:
+            stored = json.loads(self.read_bytes(key)[0])
+            overtaking = {**stored, **self._overtaking_links}
+            self._overtaking_links = {}
+            super().write_bytes(key, json.dumps(overtaking).encode())
+        return super().write_bytes(key, content, expected=expected, meta=meta)
+
+
+class FakeOwners:
     def __init__(self) -> None:
         self.owned_ids: list[str] = []
 
@@ -92,9 +93,9 @@ class FakeOwners:
 
 
 class FakeEngine:
-    """The `lib.threads.engine` thread calls of the routes: new threads get ids `t1`, `t2`, ...; `down` makes every call fail.
+    """The engine's thread calls. New threads get the ids `t1`, `t2`, ...
 
-    `created` records each `create_thread` as (cwd, deviations, role); `other_calls` every other engine method asked.
+    `created` records `(cwd, deviations, role)` of each, `other_calls` the name of every other engine method called.
     """
 
     def __init__(self) -> None:
@@ -193,8 +194,6 @@ def fake(monkeypatch):
 
 
 class FakeConfigs:
-    """`ThreadConfigs` in memory: `records` holds each thread's record."""
-
     def __init__(self) -> None:
         self.records: dict[str, ThreadConfig] = {}
 
@@ -209,7 +208,7 @@ class FakeConfigs:
 
 
 class FakeImports:
-    """`ThreadImports` in memory, by original session id; `configs` is the thread config store the routes get beside it."""
+    """Imported threads by original session id, and the thread configs the routes get with them."""
 
     def __init__(self) -> None:
         self.records: dict[str, ImportedThread] = {}
@@ -264,9 +263,6 @@ def _stored(docs, key):
 
 def _seeded(docs, links):
     docs.write_bytes(WORKBENCH_CHATS, json.dumps(links).encode())
-
-
-# Routes
 
 
 def test_a_markdown_chat_starts_a_role_thread_in_its_kind_directory_registered_before_it_is_linked(
@@ -528,9 +524,9 @@ def test_a_pdf_chat_names_its_extracted_text_or_says_it_is_pending_or_failed(cli
 
 
 class ReplacedWhileRead(MirroringAssets):
-    """Replaces the PDF `paper.pdf` on another thread right after the *at_read*-th read of its cached text.
+    """Another thread replaces `paper.pdf` right after the *at_read*-th read of its cached text.
 
-    The read returns once the replacement is done, or after a short wait when the replacement has to wait for a lock.
+    The read returns once that is done, or after a short wait when the replacement has to wait for a lock.
     """
 
     def __init__(self, at_read: int) -> None:
@@ -576,9 +572,6 @@ def test_a_thread_told_the_new_path_stops_owing_it(client, root, docs):
     told = client.post("/api/workbench/chat/informed", json={"path": str(file), "thread_id": "t1"}).json()
 
     assert told == {"session_id": "t1", "session_ids": ["t1"], "moved": []}
-
-
-# Pi sessions linked before chats were threads
 
 
 def test_a_file_chat_lists_owned_and_imported_threads_without_searching_session_folders(
@@ -641,9 +634,6 @@ def test_logins_without_host_access_cannot_open_chats(root, vault, docs, owners,
     assert fake.created == []
 
 
-# Concurrent opens
-
-
 def _async_client(root, vault, docs, owners):
     overrides = _overrides(root, vault, docs, MirroringAssets(), owners, FakeImports())
     app = route_client(workbench_route.router, overrides=overrides).app
@@ -652,7 +642,7 @@ def _async_client(root, vault, docs, owners):
 
 @pytest.mark.parametrize("seeded", [False, True], ids=["first-links", "stored-links"])
 async def test_concurrent_first_opens_of_two_files_keep_both_links(root, vault, documents, owners, fake, seeded):
-    docs = RevisionedDocs(meet=True)
+    docs = SimultaneousWritersDocs()
     other = {"/elsewhere.md": {"active": "t0", "sessions": ["t0"]}} if seeded else {}
     if seeded:
         _seeded(docs, other)
@@ -672,7 +662,7 @@ async def test_concurrent_first_opens_of_two_files_keep_both_links(root, vault, 
 
 @pytest.mark.parametrize("seeded", [False, True], ids=["first-links", "stored-links"])
 async def test_concurrent_first_opens_of_one_file_share_one_thread(root, vault, documents, owners, fake, seeded):
-    docs = RevisionedDocs(meet=True)
+    docs = SimultaneousWritersDocs()
     other = {"/elsewhere.md": {"active": "t0", "sessions": ["t0"]}} if seeded else {}
     if seeded:
         _seeded(docs, other)
@@ -688,7 +678,7 @@ async def test_concurrent_first_opens_of_one_file_share_one_thread(root, vault, 
 
 
 def _imported_by_another_worker(module: ModuleType, monkeypatch) -> ModuleType:
-    """A second import of *module*: it shares no in-memory lock with the first, as in another worker process."""
+    """A second import of *module*, which shares no in-memory state with the first."""
     spec = importlib.util.spec_from_file_location(f"{module.__name__}_of_another_worker", module.__file__)
     imported = importlib.util.module_from_spec(spec)
     monkeypatch.setitem(sys.modules, spec.name, imported)
@@ -697,7 +687,7 @@ def _imported_by_another_worker(module: ModuleType, monkeypatch) -> ModuleType:
 
 
 async def test_opens_of_one_file_in_two_workers_start_one_thread(root, vault, documents, owners, fake, monkeypatch):
-    docs = RevisionedDocs(meet=True)
+    docs = SimultaneousWritersDocs()
     imports = FakeImports()
     file = _markdown(root)
     workers = (workbench_chats, _imported_by_another_worker(workbench_chats, monkeypatch))
@@ -713,20 +703,20 @@ async def test_opens_of_one_file_in_two_workers_start_one_thread(root, vault, do
 
 
 def test_first_links_two_workers_store_at_once_are_both_kept(monkeypatch):
-    docs = RevisionedDocs(meet=True)
+    docs = SimultaneousWritersDocs()
     workers = (workbench_links, _imported_by_another_worker(workbench_links, monkeypatch))
 
     with ThreadPoolExecutor() as pool:
-        list(pool.map(lambda worker, path: worker.SessionLinks(docs).activate(path, "t1"), workers, ("/a.md", "/b.md")))
+        list(pool.map(lambda worker, path: worker.ThreadLinks(docs).activate(path, "t1"), workers, ("/a.md", "/b.md")))
 
     assert set(_stored(docs, WORKBENCH_CHATS)) == {"/a.md", "/b.md"}
 
 
 def test_a_link_another_worker_stored_meanwhile_is_kept():
-    docs = RevisionedDocs(interloper=("/c.md", {"active": "t3", "sessions": ["t3"]}))
+    docs = OvertakenWriterDocs("/c.md", {"active": "t3", "sessions": ["t3"]})
     _seeded(docs, {"/b.md": {"active": "t2", "sessions": ["t2"]}})
 
-    SessionLinks(docs).activate("/a.md", "t1")
+    ThreadLinks(docs).activate("/a.md", "t1")
 
     assert _stored(docs, WORKBENCH_CHATS) == {
         "/b.md": {"active": "t2", "sessions": ["t2"]},

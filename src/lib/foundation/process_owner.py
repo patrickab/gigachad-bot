@@ -1,14 +1,6 @@
-"""What host processes the backend starts inherit from it, and the end of those it owns: they never outlive it.
+"""What the programs a process starts inherit from it, and the end of those it owns.
 
-- `user_program_environment` is the environment of every program started for a user (terminal, Neovim, Jupyter, plugins, `!`
-  commands, the factory CLI): the backend's without `BACKEND_ONLY_ENV` and without its virtualenv on PATH. What a program
-  needs on top its starter adds. Previews build their own (`lib.previews.preview_runtime`)
-- `owned_environment` marks a child's environment with `GIGACHAD_PROCESS_OWNER=<pid>:<start time>` of the calling process.
-  The child's own children (kernels, language servers, programs a notebook or Neovim runs) inherit the mark
-- Children end with the backend by themselves where they can (see the Jupyter Server bootstrap and Neovim's PTY hangup).
-  `stop_owned` at the end of the backend SIGKILLs what still carries its mark (a language server Neovim left running),
-  `reap_orphans` at startup what carries the mark of a process that no longer runs (a backend killed without its shutdown)
-- Neither touches the caller or its ancestors. Both read `/proc` (Linux), elsewhere they find nothing
+Owned programs are found by a mark in their environment, which their own children inherit. Outside Linux none is found.
 """
 
 from __future__ import annotations
@@ -26,8 +18,7 @@ if TYPE_CHECKING:
 OWNER_VARIABLE = "GIGACHAD_PROCESS_OWNER"
 _PROC = Path("/proc")
 
-# What run-backend.sh sets for the backend alone, never in genai-host's environment: a program inheriting them would
-# reach the backend's database (production's, from the production unit) and believe it is the backend.
+# With these a user's program would reach the backend's database, in production the real one, and believe it is the backend.
 BACKEND_ONLY_ENV = frozenset({
     "GIGACHAD_DATABASE_URL",
     "GIGACHAD_PREVIEW_DATABASE_URL",
@@ -43,6 +34,7 @@ BACKEND_ONLY_ENV = frozenset({
     "C4_SERVICE_URL",
     "GIGACHAD_SESSION_OWNER_LOGIN",
     "GIGACHAD_ALLOWED_LOGINS",
+    "GIGACHAD_PERF_INSTANCE",
     "VIRTUAL_ENV",  # the backend's .venv: uv and other tools would use it in the program's other repository
 })
 
@@ -63,7 +55,7 @@ def _identity(pid: int) -> str | None:
 
 
 def user_program_environment() -> dict[str, str]:
-    """The backend's environment without what only the backend has, for a program started for a user."""
+    """This process's environment without `BACKEND_ONLY_ENV` and without its virtualenv on PATH."""
     environment = {name: value for name, value in os.environ.items() if name not in BACKEND_ONLY_ENV}
     if "PATH" in environment:
         environment["PATH"] = _path_without_backend_virtualenv(environment["PATH"])
@@ -71,7 +63,7 @@ def user_program_environment() -> dict[str, str]:
 
 
 def _path_without_backend_virtualenv(path: str) -> str:
-    """*path* without the backend's virtualenv `bin`: a program's bare `python` must not resolve to gigachad's."""
+    # A program's bare `python` must not resolve to gigachad's.
     virtualenv_roots = {sys.prefix, os.environ.get("VIRTUAL_ENV", sys.prefix)}
     virtualenv_bins = {os.path.abspath(os.path.join(root, "bin")) for root in virtualenv_roots}
     entries = [entry for entry in path.split(os.pathsep) if os.path.abspath(entry) not in virtualenv_bins]
@@ -79,7 +71,7 @@ def _path_without_backend_virtualenv(path: str) -> str:
 
 
 def owned_environment(environment: Mapping[str, str]) -> dict[str, str]:
-    """*environment* for a child of this process, marked as owned by it."""
+    """*environment* for a child of this process, marked so that `stop_owned` and `reap_orphans` find it and its descendants."""
     return {**environment, OWNER_VARIABLE: _identity(os.getpid()) or str(os.getpid())}
 
 
@@ -140,11 +132,11 @@ def _kill_marked(doomed: Callable[[str], bool]) -> list[int]:
 
 
 def stop_owned() -> list[int]:
-    """SIGKILL what is left of this process's marked children and their descendants, for its end, return their pids."""
+    """SIGKILL what still runs of this process's marked children and their descendants, return their pids."""
     identity = _identity(os.getpid())
     return _kill_marked(lambda owner: owner == identity) if identity is not None else []
 
 
 def reap_orphans() -> list[int]:
-    """SIGKILL the processes of this user whose owner no longer runs (left behind by an earlier backend), return their pids."""
+    """SIGKILL this user's marked processes whose owner no longer runs, return their pids."""
     return _kill_marked(_outlived)

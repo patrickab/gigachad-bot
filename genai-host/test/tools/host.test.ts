@@ -6,14 +6,13 @@ import { join } from "node:path";
 import { EngineError, type AgentDefinition, type Engine, type Json, type SessionId } from "harness-bridge";
 import type { Tool } from "harness-bridge/tools";
 import { createEngineBridge, type EngineBridge } from "../../src/engine/index.ts";
-import type { ThreadRecords } from "../../src/engine/threadSetup.ts";
 import { registerBrowserTools } from "../../src/tools/browser.ts";
 import type { ToolDeps, ToolFactory, ToolLifecycle } from "../../src/tools/deps.ts";
 import { createBrowserSessions, type BrowserCommandRunner } from "../../src/tools/browserSessions.ts";
 import { startToolHost, type ToolHost, type ToolHostOptions } from "../../src/tools/host.ts";
 import { registerProcessTools, runningTerminal } from "../../src/tools/process.ts";
 import { createZettelkastenTools } from "../../src/tools/zettelkasten.ts";
-import { connectMcpServer, connectSession, connectTerminal, fakeSession, FakeSessionEngine, TEST_SESSION, type ToolClient } from "../support/toolServer.ts";
+import { connectMcpServer, connectSession, connectTerminal, fakeSession, FakeSessionEngine, NO_RECORDS, TEST_SESSION, type ToolClient } from "../support/toolServer.ts";
 import { cleanUpTerminals, temporaryTerminalOptions, waitFor } from "./terminalHarness.ts";
 
 const BACKEND_TOKEN = "full-token";
@@ -28,12 +27,6 @@ serverTools:
   gigachad: [alpha, beta]
 ---
 You work.`;
-
-const NO_RECORDS: ThreadRecords = {
-  threadConfig: async () => undefined,
-  createThreadConfig: async () => true,
-  hasPlugins: async () => false,
-};
 
 const cleanups: (() => unknown)[] = [];
 

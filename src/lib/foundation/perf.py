@@ -1,13 +1,10 @@
-"""The app's way to the performance recorder, `perf/recorder.py` at the repository's root, whose names it hands on.
-
-The recorder lies outside `src/` because benchmarks and reports use it without the app. This module puts the root on the
-import path, first: a worktree on the main checkout's `.venv` would else load the main checkout's recorder.
-"""
+"""The performance recorder (`perf/recorder.py` at the repository's root) for the app's code."""
 
 from pathlib import Path
 import sys
 
 _REPOSITORY = str(Path(__file__).resolve().parents[3])
+# First on the path: a worktree on the main checkout's `.venv` would else load the main checkout's recorder.
 if _REPOSITORY not in sys.path:
     sys.path.insert(0, _REPOSITORY)
 
