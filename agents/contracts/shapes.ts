@@ -1,5 +1,13 @@
 /** The shapes several contracts use, each defined here once. */
-import { obj, oneOf, str } from "harness-bridge/schema";
+import { arr, int, obj, oneOf, opt, str, union } from "harness-bridge/schema";
+
+/** A text that must not be blank. */
+export const filledText = (description: string) => str({ pattern: "\\S", description });
+
+/** How much a finding matters; no severity of a review. */
+export const IMPACTS = ["critical", "high", "medium"] as const;
+
+export const EXPLORATION_CATEGORIES = ["bug", "security", "performance", "structure", "map error"] as const;
 
 /** A decision with the reason a later reader needs; the receiver refuses a blank one. */
 export const decision = obj({
@@ -20,4 +28,44 @@ export const AUDIENCE_ENTRY = obj({
   audience: oneOf([...AUDIENCES], {
     description: "owner: the owner sees, uses or must decide it (it goes into the plan's owner notes); internal: how the factory or the code is built",
   }),
+});
+
+const fileEvidence = obj({
+  file: filledText("One path relative to the repository's root"),
+  line: int({ minimum: 1, description: "The line of that file itself, from 1 (look it up with `grep -n`)" }),
+});
+
+const commandEvidence = obj({
+  command: filledText("A command you ran"),
+  input: opt(str({ description: "What the command was given, cut to what matters; give input, output or both" })),
+  output: opt(str({ description: "What the command printed, cut to what matters; give input, output or both" })),
+});
+
+/** A problem of the code that an agent reports for an exploration. */
+export const codeFinding = obj({
+  title: filledText("The problem or opportunity in one plain sentence, on one line"),
+  category: oneOf(EXPLORATION_CATEGORIES, {
+    description:
+      "bug: the code does something other than what its callers or users rely on. security: someone reaches data or actions they should not. " +
+      "performance: time or memory spent without need. structure: knowledge kept in several places, a missing or too costly abstraction, mixed concerns. " +
+      "map error: a page of the repository's map that you may not correct says something the source contradicts",
+  }),
+  impact: oneOf(IMPACTS, {
+    description:
+      "critical: data loss, a security hole or a bottleneck that slows the whole system. high: a clear gain in a frequently used path, one abstraction " +
+      "that replaces several copies, or a separation that lets a frequently changed part be understood on its own. medium: a real but local gain at " +
+      "little added complexity. Low impact is not recorded; between two take the lower one",
+  }),
+  area: filledText("The deepest directory of the repository that holds all code concerned, as its path (`.` for the root), on one line"),
+  problem: filledText("What happens, when and for whom, with the lines quoted that prove it; may be Markdown. Say what is wrong, not what to change"),
+  evidence: arr(union([fileEvidence, commandEvidence]), {
+    minItems: 1,
+    description: "The places that show it, the clearest first; each either a file and line, or a command with its input or output",
+  }),
+  boundary: opt(
+    arr(filledText("A folder relative to the repository's root"), {
+      description:
+        "Only for a finding of category structure about a line to draw between parts, else left out: the folders on its sides, at least two different ones",
+    }),
+  ),
 });
