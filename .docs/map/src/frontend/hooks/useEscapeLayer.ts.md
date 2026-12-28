@@ -2,7 +2,7 @@
 
 React hooks that give the Escape key to the innermost open modal, form, panel or overlay only
 
-Modals, forms and panels can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key. A box that handles Escape with its own key handlers, such as a diagram with its details panel, registers a layer that only keeps the key from what lies beneath.
+Modals, forms and panels can be open inside each other. Each registers as a layer when it activates, and Escape closes only the most recent one while nothing underneath sees the key. A box or menu that handles Escape with its own key handlers, such as a diagram with its details panel, registers a layer that only keeps the key from what lies beneath.
 
 Consumes:
 - Whether the surrounding workspace tab is the active one
@@ -10,10 +10,12 @@ Consumes:
 Provides:
 - At most one layer handles an Escape press, and layers below it never see it
 - A layer bound to a box counts only for a key pressed inside that box, and leaves the event to the elements there
+- A menu made of several boxes closes on an Escape pressed outside them and leaves one pressed inside to their key handlers
 
 Invariants:
 - The listener sits on the window in the capture phase, ahead of document and React handlers
 - Layers of a hidden tab are skipped but keep their place: a child's effects run before its parent's, so registering them anew would put the parent's layer on top
+- A menu registers its pass-through layer after its closing layer, so the former lies on top
 
 State:
 - A module-level stack of active layers shared by the whole page, the innermost last

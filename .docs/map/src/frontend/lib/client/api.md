@@ -40,7 +40,7 @@ Each call sends its request through the shared HTTP client and returns the answe
 | [`index.ts`](api/index.ts.md)                     | Collects the backend call modules, one per route family, into one import. |
 | [`jupyter.ts`](api/jupyter.ts.md)                 | Backend calls that list, start and shut down the Jupyter kernel of a notebook. |
 | [`latex.ts`](api/latex.ts.md)                     | Backend calls that build LaTeX documents, jump between source and PDF, and offer slide templates. |
-| [`library.ts`](api/library.ts.md)                 | What the store offers and the owner installed: agents, skills and connectors (contract library-http). Host access only. |
+| [`library.ts`](api/library.ts.md)                 | Calls to the store: find, read, install and remove agents, skills and connectors. |
 | [`logins.ts`](api/logins.ts.md)                   | The sign-in flow for everything that needs a login (contract sign-in). Host-access logins only. |
 | [`memory.ts`](api/memory.ts.md)                   | Backend calls that read and edit the memory agents keep about the user. |
 | [`models.ts`](api/models.ts.md)                   | Backend calls for the model catalogue, model settings and the system prompts. |

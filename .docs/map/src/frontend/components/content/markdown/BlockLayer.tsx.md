@@ -15,18 +15,18 @@ Provides:
 Invariants:
 - Editing is offered only when rendered blocks and source blocks match one to one
 - Blocks must be the direct children of the root's first `div` level, as Streamdown renders them
-- Saving a changed block replaces only a whole source block with exactly the original text, never a part of a block
+- Saving replaces the text last written: at its old place while the source before or after it is unchanged, else at a place holding it that cuts no block, the one nearest to where it was
+- The host must keep the rendered text still while a block is open, or a half-typed code fence swallows what follows
 
 State:
 - The open block with its original and edited text, and the hovered block
 
 Facts:
-- The source may change under an open block: with no block of exactly the original text left, saving writes nothing and the editor stays open
-- Among several blocks with the original text, the one whose start is nearest to where the edited block began is replaced
-- A source changed to hold `\[…\]` or `\(…\)` math has no block positions, so a changed block cannot be saved and stays open
+- The source may change under an open block: with neither the text last written nor the text as opened left, saving writes nothing and the editor stays open
 - The rendered block is hidden, not removed, and given the editor's height so the text below moves along
 - Links, form fields, images, tables and diagrams keep their own click and do not open the block
 - Ctrl/Cmd+S saves the block and still reaches the host's shortcut; Ctrl/Cmd+Enter does not
+- A host that sets `savesWhileTyping` gets the typed text every 250 ms and on Escape; an emptied block is written only when the editor closes
 
 ## Directory
 

@@ -1,17 +1,17 @@
 # `src/frontend/components/ui/Disclosure.tsx`
 
-A row with a chevron that opens and closes the content below it.
+The app's fold-out row with a chevron, and a static row that lines up with it.
 
 Provides:
-- Content mounts only while open, so anything it loads waits until asked for
-- A static or clickable row of the same alignment when there is no content to fold
-- Hover actions beside the row, outside the toggle, whose space is always reserved
+- A row that opens and closes the content below it, which mounts only while open, so anything it loads waits until asked for
+- A static row of the same alignment for where there is nothing to fold
+- Hover actions beside either row, outside the toggle, whose space is reserved while hidden
 
 State:
-- Whether it is open: local, starting at `defaultOpen`, unless the owner passes `open` and follows `onOpenChange`
+- Whether a row is open: local, starting at `defaultOpen`; the owner is only told of a toggle through `onOpenChange`
 
 Facts:
-- Only omitted (undefined) children make the row static: null children still give it a toggle
+- Closing a row discards the state of its content
 
 ## Directory
 

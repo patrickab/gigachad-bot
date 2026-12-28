@@ -13,13 +13,14 @@ Provides:
 - The picker groups: served models only, Pi's split by Pi provider, sorted by display name, in the saved tab order, without empty groups
 
 Invariants:
-- Id translation, the Pi source name and the Pi label mirror the backend's pi_models module and must change with it
+- Id translation and the Pi source name mirror the backend's pi_models module and must change with it
 - Group labels are what the saved tab order stores, so renaming a label loses its saved place
 
 Facts:
 - Stored ids keep the old litellm_proxy prefix and the provider name gemini, which the gateway calls google; renaming them would orphan stored choices
 - A Pi model's display name keeps its provider segment, which also decides its group
 - Groups missing from the saved order come last, alphabetically
+- The gateway id of a stored selector and the Pi source are held equal to the backend's by the shared cases in `lib/__tests__/piModelCases.json`
 
 ## Directory
 
