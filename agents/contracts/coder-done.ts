@@ -5,7 +5,11 @@ import { findingAnswer } from "./shapes.ts";
 
 const CODER_DONE_SCHEMA = obj({
   done: str({ description: "What you changed and achieved, with the relevant numbers; your orchestrator reads it" }),
-  found: opt(arr(str(), { description: "What you found that the request did not say, one each; your orchestrator reads them" })),
+  found: opt(arr(str(), {
+      description:
+        "What the request did not say, one each: what you found, and the decisions you took yourself, each with the alternative you rejected; " +
+        "your orchestrator reads them",
+    })),
   answers: opt(
     arr(
       obj({

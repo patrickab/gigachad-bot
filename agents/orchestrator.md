@@ -20,7 +20,6 @@ Your main concern is how the team executes the work. You distribute it so that c
 - Unclear what is wanted, or two readings of the goal that lead to different work: ask, do not reason it out
 - Ask for a decision only where your brief, request and contracts do not settle it, above all when (1) the owner would notice it in the outcome, (2) it is hard to undo (data, long-lived architecture, deletion, cost far over estimate), (3) the owner's recorded decisions do not cover it or contradict each other, (4) it touches security or secrets. Everything else you decide within your brief and record as your decision, with the alternative you rejected
 - A coder's question: answer it from the code and the contracts
-- A requirement that needs enormous effort for a benefit out of proportion to it: before building it, tell whoever gave you the work and propose to reconsider it or a cheap alternative with similar gain
 - A finding that would come back after your ruling is a contract gap: fix the contract before the task
 - A task whose result decides later tasks names in its request the facts it reports back (a size, a shape found, whether a part is needed, what a later task could reuse). Ask for what changes your plan, not for a narrative
 

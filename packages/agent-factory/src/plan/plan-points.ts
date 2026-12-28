@@ -165,7 +165,7 @@ const minorsKey = (madeFor: string) => `minors-${madeFor.slice(0, ID_LENGTH)}`;
 function minorsTask(fold: Pick<WaveFold, "tasks">, madeFor: string, title: string, points: readonly Point[], closing: boolean): { key: string; events: NewWaveEvent[] } | null {
   const key = minorsKey(madeFor);
   if (fold.tasks.some((task) => task.key === key)) return null;
-  const request = `The plan's reviews kept these medium findings. Fix the valid ones. Answer every point in \`findings\` of \`coder_done\`, its id without the brackets as \`finding\`: \`fixed\`, \`rejected\` when it is wrong or needs no change, or \`left_open\` when it is valid but not done, each with the reason. A point you do not answer counts as open.\n\n${points.map(pointLine).join("\n")}`;
+  const request = `The plan's reviews kept these medium findings. Fix the valid ones, and answer every point when you hand over; its id stands in the brackets.\n\n${points.map(pointLine).join("\n")}`;
   // No final review follows the closing one: it gets a review of its own.
   const tasks = validateTaskSpecs([{ key, title, request, model: "small", ...(closing ? { review: true } : {}) }], fold.tasks);
   const event: NewWaveEvent = { kind: "tasks", tasks, by: "plan", points: points.map((point) => point.id), ...(closing ? { closing: true as const } : {}) };
