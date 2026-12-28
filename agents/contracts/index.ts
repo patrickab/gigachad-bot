@@ -5,6 +5,7 @@
 import type { Schema } from "harness-bridge/schema";
 import { ARCHITECT_DONE } from "./architect-done.ts";
 import type { AgentContract } from "./contract.ts";
+import { findingTranslation, translatedFinding } from "./finding-translation.ts";
 import { ORCHESTRATION_DONE } from "./orchestration-done.ts";
 import { PLANNER_DONE } from "./planner-done.ts";
 import { finding, severity } from "./shapes.ts";
@@ -14,6 +15,7 @@ import { WAVE_CHANGELOG } from "./wave-changelog.ts";
 
 export { ARCHITECT_DONE, type ArchitectDone } from "./architect-done.ts";
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
+export { FINDING_TRANSLATION, type FindingTranslation } from "./finding-translation.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
 export { AUDIENCES, finding, isRejecting, readSeverity, severity, type Finding, type Severity } from "./shapes.ts";
@@ -21,7 +23,10 @@ export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";
 export { SUBMIT_VERDICT, type SubmitVerdict } from "./submit-verdict.ts";
 export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";
 
-/** All contracts by name; a retired one stays while a thread may still hold it. */
+/**
+ * All contracts by name; a retired one stays while a thread may still hold it. The factory makes a tool of each, so
+ * `FINDING_TRANSLATION`, which only genai-host's cheap model answers, is not among them.
+ */
 export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> } = {
   [ARCHITECT_DONE.name]: ARCHITECT_DONE,
   [PLANNER_DONE.name]: PLANNER_DONE,
@@ -35,4 +40,6 @@ export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> 
 export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   Severity: severity,
   Finding: finding,
+  TranslatedFinding: translatedFinding,
+  FindingTranslation: findingTranslation,
 };

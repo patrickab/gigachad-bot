@@ -1,7 +1,7 @@
 // The shapes of the answers genai-host gives the backend. `PYTHON_MODELS` names those the backend's Python models are
 // generated from; genai-host's own answer types are the `Static` of these schemas.
 import {
-  arr, bool, int, lit, nullable, obj, oneOf, opt, recursive, str, union, type Schema, type Static, type StaticObject,
+  arr, bool, int, lit, nullable, num, obj, oneOf, opt, recursive, str, union, type Schema, type Static, type StaticObject,
 } from "harness-bridge/schema";
 
 // The user memory
@@ -87,7 +87,11 @@ const storeItemDetail = obj({
 });
 const storeItemPage = obj({ items: arr(storeItem), nextCursor: nullable(str()), notice: nullable(str()) });
 
-const cheapAnswer = obj({ text: str() });
+const cheapAnswer = obj({
+  text: str(),
+  model: opt(str({ description: "The model that answered." })),
+  usd: opt(nullable(num(), { description: "What the answer cost in dollars; null when unknown." })),
+});
 
 // The zettelkasten
 

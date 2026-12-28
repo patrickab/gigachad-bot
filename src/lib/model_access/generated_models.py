@@ -177,6 +177,10 @@ class StoreItemPage(ContractModel):
 
 class CheapAnswer(ContractModel):
     text: str
+    # The model that answered.
+    model: str | None = None
+    # What the answer cost in dollars; null when unknown.
+    usd: float | None = None
 
 
 class ZettelkastenEntry(ContractModel):
