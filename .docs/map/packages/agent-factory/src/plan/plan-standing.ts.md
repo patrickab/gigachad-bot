@@ -88,8 +88,8 @@ Facts:
 | [`planStoreWaves`](#interface-planStoreWaves) | function | ×5 | ×5 | The waves of every store the plan records of `look` name, whatever their age or stage, by store; their events are not… | `packages/agent-factory/src/plan/plan-standing.ts:65-67` |
 | [`planStandings`](#interface-planStandings) | function | ×4 | ×4 | The standing of every plan record of `look`, by record id in brainstorm order; `wavesOfStore` holds the waves of every… | `packages/agent-factory/src/plan/plan-standing.ts:306-359` |
 | [`planStatusOf`](#interface-planStatusOf) | function | ×3 | ×3 | The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`. | `packages/agent-factory/src/plan/plan-standing.ts:125-136` |
+| [`hasEverLanded`](#interface-hasEverLanded) | function | ×2 | ×2 | Whether the work of the plan `record` landed once, also when a later wave reopened it. | `packages/agent-factory/src/plan/plan-standing.ts:110-116` |
 | [`hasDeclarableGoal`](#interface-hasDeclarableGoal) | function | ×1 | ×1 | Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in… | `packages/agent-factory/src/plan/plan-standing.ts:281-288` |
-| [`hasEverLanded`](#interface-hasEverLanded) | function | ×1 | ×1 | Whether the work of the plan `record` landed once, also when a later wave reopened it. | `packages/agent-factory/src/plan/plan-standing.ts:110-116` |
 | [`recordedReposOnce`](#interface-recordedReposOnce) | function | ×1 | ×1 | `recordedRepo` that asks git once per repository the records name. | `packages/agent-factory/src/plan/plan-standing.ts:83-91` |
 | [`standingLandingFailure`](#interface-standingLandingFailure) | function | ×1 | ×1 | The failed landing no later wave end made obsolete; undefined when there is none. | `packages/agent-factory/src/plan/plan-standing.ts:139-142` |
 
@@ -135,6 +135,16 @@ export async function planStatusOf(brainstorm: Brainstorm, plan: PlanParts, wave
 
 The status of `plan` in the relation graph, its stores each with their waves in `wavesOfStore`.
 
+<a id="interface-hasEverLanded"></a>
+
+**`hasEverLanded`** · `packages/agent-factory/src/plan/plan-standing.ts:110-116` · function · ×2 files · ×2 uses
+
+```ts
+export async function hasEverLanded(brainstorm: Brainstorm, record: Item, specifications: readonly Item[]): Promise<boolean>
+```
+
+Whether the work of the plan `record` landed once, also when a later wave reopened it.
+
 <a id="interface-hasDeclarableGoal"></a>
 
 **`hasDeclarableGoal`** · `packages/agent-factory/src/plan/plan-standing.ts:281-288` · function · ×1 files · ×1 uses
@@ -144,16 +154,6 @@ export async function hasDeclarableGoal(brainstorm: Brainstorm, look: Brainstorm
 ```
 
 Whether a goal of the started plan may get the wave it lacks now: its store needs no architect turn and nothing in another repository holds it back.
-
-<a id="interface-hasEverLanded"></a>
-
-**`hasEverLanded`** · `packages/agent-factory/src/plan/plan-standing.ts:110-116` · function · ×1 files · ×1 uses
-
-```ts
-export async function hasEverLanded(brainstorm: Brainstorm, record: Item, specifications: readonly Item[]): Promise<boolean>
-```
-
-Whether the work of the plan `record` landed once, also when a later wave reopened it.
 
 <a id="interface-recordedReposOnce"></a>
 

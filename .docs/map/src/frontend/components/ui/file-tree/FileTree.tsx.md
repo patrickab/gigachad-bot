@@ -72,7 +72,7 @@ Facts:
 | [`FileTree`](#interface-FileTree) | function | ×4 | ×6 | Shows `items` as a tree. A failed create, move or rename shows its reason in the tree. | `src/frontend/components/ui/file-tree/FileTree.tsx:190-453` |
 | [`DEFAULT_DRAG_KIND`](#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:121` |
 | [`FileTreeCreateChoice`](#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-32` |
-| [`TreeActionButton`](#interface-TreeActionButton) | function | ×1 | ×5 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
+| [`TreeActionButton`](#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
 
 <a id="interface-FileTreeItem"></a>
 
@@ -112,7 +112,7 @@ A second input of a create form, e.g. the branch a new worktree starts from.
 
 <a id="interface-TreeActionButton"></a>
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×5 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

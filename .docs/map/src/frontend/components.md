@@ -166,6 +166,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`useShownContent`](components/ui/snap-view/content.ts.md#interface-useShownContent) | function | ×4 | ×4 | The `path` of `kind` last opened beside the tab in front or in a window, null without one. | `src/frontend/components/ui/snap-view/content.ts:19-22` |
 | [`useTopBarFit`](components/ui/top-bar/TopBarFit.tsx.md#interface-useTopBarFit) | function | ×4 | ×4 |  | `src/frontend/components/ui/top-bar/TopBarFit.tsx:19-21` |
 | [`COMPOSER_ICON_BUTTON`](components/ui/ComposerMicButton.tsx.md#interface-COMPOSER_ICON_BUTTON) | constant | ×3 | ×3 |  | `src/frontend/components/ui/ComposerMicButton.tsx:8` |
+| [`ConfirmDialog`](components/ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×3 | ×3 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
 | [`EditorPage`](components/ui/EditorPage.tsx.md#interface-EditorPage) | function | ×3 | ×6 |  | `src/frontend/components/ui/EditorPage.tsx:12-34` |
 | [`EditorProperty`](components/ui/EditorPage.tsx.md#interface-EditorProperty) | function | ×3 | ×26 |  | `src/frontend/components/ui/EditorPage.tsx:36-43` |
 | [`ElevatedContainer`](components/ui/ElevatedContainer.tsx.md#interface-ElevatedContainer) | function | ×3 | ×8 |  | `src/frontend/components/ui/ElevatedContainer.tsx:22-43` |
@@ -203,7 +204,6 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`BoardColumn`](components/ui/BoardColumn.tsx.md#interface-BoardColumn) | function | ×2 | ×4 |  | `src/frontend/components/ui/BoardColumn.tsx:27-47` |
 | [`ComposerEditorHandle`](components/ui/ComposerEditor.tsx.md#interface-ComposerEditorHandle) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ComposerEditor.tsx:32-37` |
 | [`ComposerMicButton`](components/ui/ComposerMicButton.tsx.md#interface-ComposerMicButton) | function | ×2 | ×2 | Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended… | `src/frontend/components/ui/ComposerMicButton.tsx:14-44` |
-| [`ConfirmDialog`](components/ui/Dialog.tsx.md#interface-ConfirmDialog) | function | ×2 | ×2 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
 | [`ConnectionStatus`](components/ui/ConnectionStatus.tsx.md#interface-ConnectionStatus) | function | ×2 | ×2 |  | `src/frontend/components/ui/ConnectionStatus.tsx:15-24` |
 | [`DataTable`](components/ui/DataTable.tsx.md#interface-DataTable) | function | ×2 | ×2 |  | `src/frontend/components/ui/DataTable.tsx:51-110` |
 | [`DiagramCard`](components/diagram/DiagramCard.tsx.md#interface-DiagramCard) | function | ×2 | ×4 |  | `src/frontend/components/diagram/DiagramCard.tsx:19-36` |
@@ -229,7 +229,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`ReadPassage`](components/content/passages/Passages.tsx.md#interface-ReadPassage) | interface | ×2 | ×2 | What a surface knows about a selected range. | `src/frontend/components/content/passages/Passages.tsx:20-26` |
 | [`ResizeEdges`](components/ui/columnResize.tsx.md#interface-ResizeEdges) | function | ×2 | ×2 | Drag strips on the side edges of the closest `relative` element, none without `onResizeStart`. | `src/frontend/components/ui/columnResize.tsx:64-74` |
 | [`ResizeStart`](components/ui/columnResize.tsx.md#interface-ResizeStart) | type | ×2 | ×2 |  | `src/frontend/components/ui/columnResize.tsx:12` |
-| [`RowAction`](components/ui/ListRow.tsx.md#interface-RowAction) | interface | ×2 | ×2 |  | `src/frontend/components/ui/ListRow.tsx:11-17` |
+| [`RowAction`](components/ui/ListRow.tsx.md#interface-RowAction) | interface | ×2 | ×3 |  | `src/frontend/components/ui/ListRow.tsx:11-17` |
 | [`SESSION_TEXT_WIDTH`](components/ui/SessionCard.tsx.md#interface-SESSION_TEXT_WIDTH) | constant | ×2 | ×2 |  | `src/frontend/components/ui/SessionCard.tsx:5` |
 | [`SelectedPassage`](components/content/passages/Passages.tsx.md#interface-SelectedPassage) | interface | ×2 | ×3 |  | `src/frontend/components/content/passages/Passages.tsx:28` |
 | [`SnapRect`](components/ui/snap-view/openViews.ts.md#interface-SnapRect) | interface | ×2 | ×3 |  | `src/frontend/components/ui/snap-view/openViews.ts:7` |
@@ -342,7 +342,7 @@ The parts divide by what they show. `ui/` holds the controls and frames around c
 | [`TopBarFit`](components/ui/top-bar/TopBarFit.tsx.md#interface-TopBarFit) | interface | ×1 | ×1 | What of a bar would cover the chat column under it. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:12` |
 | [`TopBarFitContext`](components/ui/top-bar/TopBarFit.tsx.md#interface-TopBarFitContext) | constant | ×1 | ×2 | The surrounding bar's fit; null outside a bar, where controls stay expanded. | `src/frontend/components/ui/top-bar/TopBarFit.tsx:17` |
 | [`TopBarTransparent`](components/ui/top-bar/TopBar.tsx.md#interface-TopBarTransparent) | function | ×1 | ×11 | Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for… | `src/frontend/components/ui/top-bar/TopBar.tsx:164-166` |
-| [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
+| [`TreeActionButton`](components/ui/file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
 | [`TreeContinuingGuides`](components/ui/TreeGuides.tsx.md#interface-TreeContinuingGuides) | function | ×1 | ×1 | The guides of the levels above, for a block below a row that has no mark of its own. | `src/frontend/components/ui/TreeGuides.tsx:41-43` |
 | [`WindowHeader`](components/ui/FloatingWindow.tsx.md#interface-WindowHeader) | function | ×1 | ×1 | The header of a floating window, for content that decides itself what it shows. Outside a window it has no close button. | `src/frontend/components/ui/FloatingWindow.tsx:68-70` |
 | [`WorktreesIcon`](components/ui/WorktreesIcon.tsx.md#interface-WorktreesIcon) | function | ×1 | ×1 | Icon of one node branching into three, drawn like lucide icons. | `src/frontend/components/ui/WorktreesIcon.tsx:2-16` |
@@ -969,6 +969,20 @@ export function useTopBarFit(): TopBarFit | null
 export const COMPOSER_ICON_BUTTON
 ```
 
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×3 files · ×3 uses
+
+```tsx
+export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
+  open: boolean
+  icon: LucideIcon
+  title: string
+  body: string
+  confirmLabel: string
+  onConfirm: () => void
+  onCancel: () => void
+})
+```
+
 **`EditorPage`** · `src/frontend/components/ui/EditorPage.tsx:12-34` · function · ×3 files · ×6 uses
 
 ```tsx
@@ -1288,20 +1302,6 @@ export function ComposerMicButton({ value, onValueChange, disabled }: { value: s
 Starts and stops a dictation. The transcript streams in a panel above the nearest positioned ancestor and is appended
 to `value` on stop. `disabled` blocks starting only: a running recording can always be stopped.
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×2 files · ×2 uses
-
-```tsx
-export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {
-  open: boolean
-  icon: LucideIcon
-  title: string
-  body: string
-  confirmLabel: string
-  onConfirm: () => void
-  onCancel: () => void
-})
-```
-
 **`ConnectionStatus`** · `src/frontend/components/ui/ConnectionStatus.tsx:15-24` · function · ×2 files · ×2 uses
 
 ```tsx
@@ -1482,7 +1482,7 @@ Drag strips on the side edges of the closest `relative` element, none without `o
 export type ResizeStart
 ```
 
-**`RowAction`** · `src/frontend/components/ui/ListRow.tsx:11-17` · interface · ×2 files · ×2 uses
+**`RowAction`** · `src/frontend/components/ui/ListRow.tsx:11-17` · interface · ×2 files · ×3 uses
 
 ```tsx
 export interface RowAction
@@ -2436,7 +2436,7 @@ export function TopBarTransparent({ children, ref, fitIgnore = false }: { childr
 
 Holds icon buttons without a backing, hidden when empty. With `fitIgnore` an adaptive bar does not count its room, for a control invisible until hovered.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×5 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

@@ -128,6 +128,9 @@ const decisionRecord = formattedRecord("decision", {
 /** Whether the plan record names a plan store: its start was claimed. */
 export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolean => ((plan?.factory_plans as string[] | undefined) ?? []).length > 0;
 
+/** The stores a stopped plan (`plans.stop`) takes up again once approved. */
+export const stoppedStores = (plan: Record<string, unknown> | undefined): string[] => (plan?.stopped_plans as string[] | undefined) ?? [];
+
 /**
  * Refuses a withdrawn approval or a new name of a plan that has started: its stores and waves are found by its name.
  * For the same reason no plan is renamed to the name of a started one, whose specifications it would join.
@@ -136,13 +139,15 @@ export const isStartedPlan = (plan: Record<string, unknown> | undefined): boolea
 function validatePlanWrite({ id, values, changes, items }: Pick<RecordWrite, "id" | "values" | "changes" | "items">): void {
   const current = items.find((plan) => plan.id === id);
   const isStarted = isStartedPlan(current);
-  if (isStarted && changes.approved === "no") throw new FactoryError("refused", `${id} has started: its approval can no longer change`);
+  const isStop = (changes.factory_plans as string[] | undefined)?.length === 0;
+  if (isStarted && changes.approved === "no" && !isStop) throw new FactoryError("refused", `${id} has started: its approval can no longer change`);
   const isRename = changes.plan_name !== undefined && changes.plan_name !== current?.plan_name;
   if (isStarted && isRename) throw new FactoryError("refused", `${id} has started: its name ${current?.plan_name} can no longer change, its stores and waves are found by it`);
+  if (isRename && stoppedStores(current).length > 0) throw new FactoryError("refused", `${id} was stopped: its name ${current?.plan_name} can no longer change, its finished work is found by it`);
   const isNameOfStartedPlan = items.some((plan) => plan.plan_name === changes.plan_name && isStartedPlan(plan));
   if (current && isRename && isNameOfStartedPlan) throw new FactoryError("refused", `${id} can not be renamed to ${changes.plan_name}: a started plan has that name`);
   const isParking = changes.parked === "yes";
-  if (isStarted && isParking) throw new FactoryError("refused", `${id} has started: it can no longer be parked; cancel its waves to stop it`);
+  if (isStarted && isParking) throw new FactoryError("refused", `${id} has started: it can no longer be parked; stop it first`);
   const isParkedAndApproved = values.parked === "yes" && values.approved === "yes";
   if (isParkedAndApproved && isParking) throw new FactoryError("refused", `${id} is approved: withdraw its approval (approved no) before parking it`);
   if (isParkedAndApproved) throw new FactoryError("refused", `${id} is parked: unpark it (parked no) before approving it`);
@@ -157,6 +162,7 @@ const planRecord = formattedRecord("plan", {
     approved: choice(["yes", "no"], { describe: "yes once the user approved the plan" }),
     architect: choice(["yes", "no"], { describe: "yes: the architect writes the contracts between the specifications before their waves start", initial: "no" }),
     factory_plans: lines({ describe: "factory plan stores the approval created for this plan; only the approval writes it", editable: false }),
+    stopped_plans: lines({ describe: "factory plan stores of the plan when it was stopped, which its next approval takes up again", editable: false }),
     target: line({ describe: "the branch the plan's work in this repository starts from and lands on; stored with the approval, empty before", editable: false }),
     priority: priority({ describe: "ordering, higher first" }),
     parked: choice(["yes", "no"], { describe: "yes while the owner has set the unapproved plan aside", initial: "no" }),
@@ -343,7 +349,8 @@ class PlanLog extends LinkedLog<typeof planRecord.fields> {
 
   /** The `target` stored with an approval of a plan that has not started. */
   protected override async derivedFields(changes: Changes<typeof planRecord.fields>, plan: Item | undefined): Promise<{ target?: string }> {
-    const isApproval = changes.approved === "yes" && !isStartedPlan(plan);
+    // A stopped plan goes on in its stores, which keep their target.
+    const isApproval = changes.approved === "yes" && !isStartedPlan(plan) && stoppedStores(plan).length === 0;
     return isApproval && this.approvalTarget !== null ? { target: await this.approvalTarget() } : {};
   }
 

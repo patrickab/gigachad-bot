@@ -2,8 +2,8 @@
  * The approval of a plan's specifications: `startApprovedPlan` (idempotent) gives an approved plan a store per
  * repository, a wave per specification, queued behind the waves its links name, and changed goals to waves that still take
  * one; an edit of a specification whose wave reviews, merges or merged is refused, except of its links until its plan
- * landed, and so is moving one with a wave to another plan (`requireSpecificationEditable`); a started plan is deleted only once it landed or was cancelled
- * (`purgePlan`).
+ * landed, and so is moving one with a wave to another plan (`requireSpecificationEditable`); a started plan is deleted only once it landed, was cancelled
+ * (`purgePlan`) or was stopped (`stopPlan`), which makes it an unapproved plan again.
  * What refuses a start is `plan-startable.ts`. No plan waits for another; its waves wait for the upstreams of their goals
  * (`wave-links.ts`), of any plan.
  * - A plan belongs to the session its record names first, whoever approves it: its store, architect and new waves report
@@ -45,6 +45,7 @@ import { card } from "../base/card.ts";
 import { connectEngine } from "../base/engine.ts";
 import { git, nulList } from "../base/git.ts";
 import { withLock } from "../base/lock.ts";
+import { stopJob } from "../base/job.ts";
 import { runCommand } from "../base/run.ts";
 import type { MapCoverage } from "../answers.ts";
 import { appendToolFailure, recordRunFact } from "../base/run-facts.ts";
@@ -52,27 +53,28 @@ import { startInRelease } from "../base/release-call.ts";
 import { currentFactoryRoot } from "../base/release-roots.ts";
 import { factoryHome } from "../base/home.ts";
 import { loadTaskFiles } from "../base/config.ts";
-import { errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
+import { attemptUndo, errorText, FactoryError, ifMissing, writeAtomic } from "../base/util.ts";
 import type { BrainstormRecordName, PlanState, SpecificationContracts, WaveDependency, WaveStage } from "../answers.ts";
 import { removeLeftover, RULES } from "../central-worktree/central.ts";
 import { pushPlanCentral } from "../task/land-hook.ts";
 import { localBranchExists, type RunnerEnv } from "../task/launch.ts";
 import { waveClosed, waveFinal, type WaveFile, type WaveFold } from "../wave/wave-record.ts";
-import { listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave } from "../wave/wave-store.ts";
+import { appendWaveEvents, listWaves, liveWaveRunners, noteToSupervisor, pokeWave, readWave } from "../wave/wave-store.ts";
+import { cancelWave } from "../wave/wave-cancel.ts";
 import { declareWave, waveCentralBranchName } from "../wave/wave-declare.ts";
 import type { WaveUpstream } from "../wave/wave-links.ts";
 import { updateWave } from "../wave/wave-update.ts";
 import { goalLinksOf } from "../wave-graph/goal-links.ts";
 import { upstreamText } from "../wave-graph/upstreams.ts";
 import { readSupervisorBinding } from "../agents/tool-server.ts";
-import { architectContracts, architectPending, startArchitect } from "./architect.ts";
-import { findBrainstorm, lookBrainstorm, sessionsOf, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
+import { architectContracts, architectJob, architectPending, startArchitect } from "./architect.ts";
+import { findBrainstorm, lookBrainstorm, sessionsOf, stoppedStores, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { tellDroppedPlanLinks, turnPlanLinks } from "./plan-links.ts";
 import { supervisorOf } from "./plan-supervisors.ts";
-import { planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
+import { hasEverLanded, planStandings, planStoreWaves, type PlanStanding } from "./plan-standing.ts";
 import { approvedSpecifications, elsewhereWithWave, goalUpstreams, holdingDeclaration, requireStartable, type GoalUpstreams, storeOf, storeTarget, waveDependencies, type ApprovedPlan, type ApprovedSpecification } from "./plan-startable.ts";
 import { readPlanState, runDir } from "./plan-state.ts";
-import { createPlanStore, lastEndedWave, specificationMarkdown, specificationRepo, wavePlanSteps, WAVE_PLAN_STEPS } from "./plan-store.ts";
+import { createPlanStore, landingLockPath, lastEndedWave, specificationMarkdown, specificationRepo, unfinishedLanding, wavePlanSteps, WAVE_PLAN_STEPS } from "./plan-store.ts";
 
 const USER_ROLE = "user";
 
@@ -147,9 +149,11 @@ function claimPlanStart(brainstorm: Brainstorm, planName: string): Promise<Appro
     const claimedStores = plan.factory_plans as string[];
     const repos = [...new Set(specifications.map((specification) => specification.repo))];
     const unclaimedRepos = repos.filter((repo) => !claimedStores.includes(storeOf(repo, planName)));
-    const newStores = new Set(unclaimedRepos.map((repo) => storeOf(repo, planName)));
+    const resumedStores = stoppedStores(plan);
+    for (const store of resumedStores) await releaseCancelledGoals(store);
+    const newStores = new Set([...resumedStores, ...unclaimedRepos.map((repo) => storeOf(repo, planName))]);
     const claim = {
-      ...(newStores.size > 0 ? { factory_plans: [...claimedStores, ...newStores] } : {}),
+      ...(newStores.size > 0 ? { factory_plans: [...claimedStores, ...newStores], stopped_plans: [] } : {}),
       ...((await lacksTarget(approved, planName)) ? { target: await storeTarget(approved, brainstorm.repo) } : {}),
     };
     if (Object.keys(claim).length === 0) return approved;
@@ -157,6 +161,14 @@ function claimPlanStart(brainstorm: Brainstorm, planName: string): Promise<Appro
     const claimedPlan = await brainstorm.logs.plan.edit(plan.id, claim, "factory", plan.seq, reason);
     return { ...approved, plan: claimedPlan };
   });
+}
+
+/** Lets the goals of the store's cancelled waves get new waves: a cancelled wave else stays the wave of its goals. */
+async function releaseCancelledGoals(store: string): Promise<void> {
+  for (const { fold } of await listWaves({ plan: store })) {
+    const holdsGoals = fold.stage === "cancelled" && (fold.specifications ?? []).length > 0;
+    if (holdsGoals) await appendWaveEvents(fold.id, () => [{ kind: "update", specifications: [] }]);
+  }
 }
 
 /** Whether the plan has yet to get its store in the brainstorm's repository and stores no target for it. */
@@ -507,8 +519,7 @@ async function storedOrigin(plan: Item): Promise<string | undefined> {
 
 /** `startApprovedPlan` in this process's release. */
 async function startPlanHere(brainstormRepo: string, planName: string, context: { origin?: string; env?: RunnerEnv }): Promise<PlanStart> {
-  const lock = join(factoryHome(), "locks", `approval-${basename(brainstormRepo)}-${planName}`);
-  return withLock(lock, `the plan ${planName} is being started`, Infinity, async () => {
+  return withLock(approvalLockPath(brainstormRepo, planName), `the plan ${planName} is being started`, Infinity, async () => {
     const brainstorm = findBrainstorm(brainstormRepo);
     if (brainstorm === null) return { declared: [], updated: [], waiting: [] };
     const approved = await claimPlanStart(brainstorm, planName);
@@ -567,26 +578,103 @@ export function approvalPlanName(record: string, item: Item | null): string | un
 /** One user op of `brainstorm.call`: the item id it names, the seq it was based on, its data and reason. */
 type UserBrainstormCall = { op: string; id?: string; based_on_seq?: number; data?: Record<string, unknown>; reason?: string };
 
-/** Whether the call only parks or unparks an idea or a plan, or purges an idea. */
+/** Whether the call only parks, unparks or purges an idea or a plan. */
 function isOwnerHousekeeping(record: BrainstormRecordName, call: UserBrainstormCall): boolean {
   const changedFields = Object.keys(call.data ?? {});
   const isParkedOnly = changedFields.length === 1 && changedFields[0] === "parked";
-  if (record === "idea") return call.op === "purge" || isParkedOnly;
-  return record === "plan" && call.op === "edit" && isParkedOnly;
+  return (record === "idea" || record === "plan") && (call.op === "purge" || isParkedOnly);
 }
 
 /**
  * Runs `purge` on the plan record `id`, `refused` while the plan has started and neither landed nor was cancelled: its
  * waves could then never land. No start of the plan comes between the check and the purge.
+ * Its specifications go with it, except those a goal of another plan links to: that goal would wait for a deleted one.
  */
 function purgePlan(brainstorm: Brainstorm, id: string, purge: () => Promise<Item | null>): Promise<Item | null> {
   return withPlanRecordsLock(brainstorm.repo, async () => {
     const standing = await standingOf(brainstorm, id);
     const isUnfinished = standing?.isStarted === true && standing.state !== "done" && standing.state !== "cancelled";
-    if (!isUnfinished) return purge();
+    if (!isUnfinished) {
+      const planName = (await brainstorm.logs.plan.get(id))?.plan_name;
+      const purged = await purge();
+      await purgeSpecifications(brainstorm, planName);
+      return purged;
+    }
     const why = standing.why === null ? "" : ` (${standing.why})`;
-    throw new FactoryError("refused", `${id} has started and is ${standing.state}${why}: it can be deleted once it landed or all its waves are cancelled`);
+    throw new FactoryError("refused", `${id} has started and is ${standing.state}${why}: stop it first`);
   });
+}
+
+/** Deletes the specifications under `planName` that no other plan needs, unless another plan record has the name too. */
+async function purgeSpecifications({ logs }: Brainstorm, planName: unknown): Promise<void> {
+  if ((await logs.plan.state()).some((plan) => plan.plan_name === planName)) return;
+  const goals = await logs.specification.state();
+  const others = goals.filter((goal) => goal.plan_name !== planName);
+  const linkedIds = new Set(others.flatMap((goal) => goalLinksOf(goal, goals).map((link) => link.id)));
+  for (const goal of goals) {
+    if (goal.plan_name === planName && !linkedIds.has(goal.id)) await logs.specification.purge(goal.id, USER_ROLE, "its plan was deleted");
+  }
+}
+
+/** The lock one start or stop of the plan holds. */
+const approvalLockPath = (brainstormRepo: string, planName: string) => join(factoryHome(), "locks", `approval-${basename(brainstormRepo)}-${planName}`);
+
+/** Runs `act` while none of `stores` lands; `busy` when one does. */
+function withoutLanding(stores: readonly string[], act: () => Promise<void>): Promise<void> {
+  const [store, ...others] = stores;
+  if (store === undefined) return act();
+  return withLock(landingLockPath(store), `the plan ${store} is landing right now and can no longer be stopped`, 0, () => withoutLanding(others, act));
+}
+
+/** Cancels every open wave of `stores`; answers their tags, and into `failures` what a clean-up left behind. */
+async function cancelOpenWaves(stores: readonly string[], env: RunnerEnv | undefined, failures: string[]): Promise<string[]> {
+  const waves = (await Promise.all(stores.map((store) => listWaves({ plan: store })))).flat();
+  const open = waves.filter(({ fold }) => !waveFinal(fold.stage));
+  for (const { fold } of open) await attemptUndo(failures, fold.tag, () => cancelWave(fold.id, env));
+  return open.map(({ fold }) => fold.tag);
+}
+
+/**
+ * Stops the started plan `planId`: its open waves are cancelled and it is an unapproved plan again (`plans.stop`).
+ * - Merged waves and every branch stay; the next approval goes on from them, with new waves for the other goals
+ * - A plan that landed before and was reopened stays landed: only its open waves are cancelled
+ * - Refused while the plan has not started or has landed, `busy` while it is landing
+ */
+export async function stopPlan(brainstorm: Brainstorm, planId: string, env: RunnerEnv | undefined): Promise<{ cancelled: string[] }> {
+  const planName = String((await brainstorm.logs.plan.get(planId))?.plan_name);
+  const lock = approvalLockPath(brainstorm.repo, planName);
+  return withLock(lock, `the plan ${planName} is being started`, Infinity, async () => {
+    const standing = await standingOf(brainstorm, planId);
+    if (standing === undefined) throw new FactoryError("not_found", `plans.stop: ${planId} is no plan of this brainstorm`);
+    if (!standing.isStarted || standing.state === "done") throw new FactoryError("refused", `plans.stop: ${planId} is ${standing.state}: only a plan being built can be stopped`);
+    const plan = (await brainstorm.logs.plan.get(planId))!;
+    const stores = plan.factory_plans as string[];
+    const specifications = (await brainstorm.logs.specification.state()).filter((goal) => goal.plan_name === planName);
+    const staysLanded = await hasEverLanded(brainstorm, plan, specifications);
+    const failures: string[] = [];
+    const cancelled: string[] = [];
+    await withoutLanding(stores, async () => {
+      await requireNoUnfinishedLanding(stores);
+      for (const store of stores) await attemptUndo(failures, `the architect of ${store}`, () => stopJob(architectJob, store));
+      cancelled.push(...(await cancelOpenWaves(stores, env, failures)));
+      if (staysLanded) return;
+      const current = (await brainstorm.logs.plan.get(planId))!;
+      await brainstorm.logs.plan.edit(planId, { approved: "no", factory_plans: [], stopped_plans: stores }, "factory", current.seq, "stopped by the owner");
+      // A sync may have declared a fix wave since the waves were read.
+      cancelled.push(...(await cancelOpenWaves(stores, env, failures)));
+    });
+    if (failures.length > 0) throw new FactoryError("failed", `the plan ${planName} is stopped, but cleaning up failed: ${failures.join("; ")}`);
+    return { cancelled };
+  });
+}
+
+/** Throws `refused` when a landing of one of `stores` was cut off after it moved the target. */
+async function requireNoUnfinishedLanding(stores: readonly string[]): Promise<void> {
+  for (const store of stores) {
+    const state = await readPlanState(store);
+    const isUnfinished = state !== null && (await unfinishedLanding(state)) !== null;
+    if (isUnfinished) throw new FactoryError("refused", `plans.stop: ${store} has moved its target already and finishes its landing by itself`);
+  }
 }
 
 /**

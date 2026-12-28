@@ -54,7 +54,7 @@ A caller passes its rows as data with optional callbacks; an action without a ca
 | [`usePathTree`](file-tree/useFileTree.ts.md#interface-usePathTree) | function | ×2 | ×2 | Open folders by path: all start collapsed, and collapsing one collapses what lies in it. With `storageKey` they are… | `src/frontend/components/ui/file-tree/useFileTree.ts:62-82` |
 | [`DEFAULT_DRAG_KIND`](file-tree/FileTree.tsx.md#interface-DEFAULT_DRAG_KIND) | constant | ×1 | ×1 |  | `src/frontend/components/ui/file-tree/FileTree.tsx:121` |
 | [`FileTreeCreateChoice`](file-tree/FileTree.tsx.md#interface-FileTreeCreateChoice) | interface | ×1 | ×1 | A second input of a create form, e.g. the branch a new worktree starts from. | `src/frontend/components/ui/file-tree/FileTree.tsx:22-32` |
-| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×5 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
+| [`TreeActionButton`](file-tree/FileTree.tsx.md#interface-TreeActionButton) | function | ×1 | ×4 | A row's small icon button. | `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` |
 
 **`FileTreeItem`** · `src/frontend/components/ui/file-tree/FileTree.tsx:47-101` · interface · ×6 files · ×26 uses
 
@@ -108,7 +108,7 @@ export interface FileTreeCreateChoice
 
 A second input of a create form, e.g. the branch a new worktree starts from.
 
-**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×5 uses
+**`TreeActionButton`** · `src/frontend/components/ui/file-tree/FileTree.tsx:137-148` · function · ×1 files · ×4 uses
 
 ```tsx
 export function TreeActionButton({ icon: Icon, label, onClick, disabled, danger }: {

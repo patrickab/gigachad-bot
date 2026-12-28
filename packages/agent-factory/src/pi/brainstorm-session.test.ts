@@ -95,9 +95,10 @@ test("a view parks, unparks and purges another session's idea, which stays that 
   expect((await sessionless.logs.idea.state()).map((idea) => idea.id)).not.toContain(ideaOfA.id);
 });
 
-test("a view's purge of another session's plan is refused", async () => {
+test("a view deletes another session's plan", async () => {
   const planOfA = await sessionA.logs.plan.add({ plan_name: "plan-of-a", approved: "no" }, "supervisor");
-  await expect(viewCall(SESSION_B, "plan", { op: "purge", id: planOfA.id })).rejects.toMatchObject({ code: "refused" });
+  await viewCall(SESSION_B, "plan", { op: "purge", id: planOfA.id });
+  expect(await sessionA.logs.plan.get(planOfA.id)).toBeUndefined();
 });
 
 test("a record without sessions is adopted by the first session that edits it in a view", async () => {

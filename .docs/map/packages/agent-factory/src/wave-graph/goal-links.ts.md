@@ -32,7 +32,7 @@ The pure rules of links between goals (contract wave-links): goal A needs the re
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`goalLinksOf`](#interface-goalLinksOf) | function | ×8 | ×16 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
+| [`goalLinksOf`](#interface-goalLinksOf) | function | ×8 | ×17 | The links of a stored specification, in stored order, older records included. | `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` |
 | [`GoalLink`](#interface-GoalLink) | type | ×4 | ×6 | One goal another needs; `reason` null when none was given. | `packages/agent-factory/src/wave-graph/goal-links.ts:13` |
 | [`linkFaults`](#interface-linkFaults) | function | ×3 | ×3 | Every reason why the links of `changedIds` may not stand in this state of all live specification records; empty: they… | `packages/agent-factory/src/wave-graph/goal-links.ts:230-239` |
 | [`LinkChains`](#interface-LinkChains) | type | ×2 | ×2 |  | `packages/agent-factory/src/wave-graph/goal-links.ts:140` |
@@ -55,7 +55,7 @@ The pure rules of links between goals (contract wave-links): goal A needs the re
 
 <a id="interface-goalLinksOf"></a>
 
-**`goalLinksOf`** · `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` · function · ×8 files · ×16 uses
+**`goalLinksOf`** · `packages/agent-factory/src/wave-graph/goal-links.ts:45-47` · function · ×8 files · ×17 uses
 
 ```ts
 export function goalLinksOf(specification: Item, specifications: readonly Item[]): GoalLink[]

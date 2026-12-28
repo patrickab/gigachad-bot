@@ -38,7 +38,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`callFactory`](#interface-callFactory) | function | ×22 | ×36 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:17-27` |
+| [`callFactory`](#interface-callFactory) | function | ×22 | ×37 | Run a factory action and answer its result unchecked as `T`. | `src/frontend/lib/client/api/factory.ts:17-27` |
 | [`uploadFactoryImage`](#interface-uploadFactoryImage) | function | ×2 | ×2 | Store an image for a task's request or message on the host, resolves to its absolute path. | `src/frontend/lib/client/api/factory.ts:55-60` |
 | [`getFactoryPreview`](#interface-getFactoryPreview) | function | ×1 | ×1 | The task's preview, null when none was started. | `src/frontend/lib/client/api/factory.ts:42-44` |
 | [`getFactoryTaskDiff`](#interface-getFactoryTaskDiff) | function | ×1 | ×1 | The task's code changes against its target branch or the commit it started on. | `src/frontend/lib/client/api/factory.ts:32-34` |
@@ -48,7 +48,7 @@ Facts:
 
 <a id="interface-callFactory"></a>
 
-**`callFactory`** · `src/frontend/lib/client/api/factory.ts:17-27` · function · ×22 files · ×36 uses
+**`callFactory`** · `src/frontend/lib/client/api/factory.ts:17-27` · function · ×22 files · ×37 uses
 
 ```ts
 export function callFactory<T>(

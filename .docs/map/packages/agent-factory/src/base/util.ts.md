@@ -256,7 +256,7 @@ Facts:
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`FactoryError`](#interface-FactoryError) | class | ×123 | ×414 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
+| [`FactoryError`](#interface-FactoryError) | class | ×123 | ×420 | One sentence with a code (`core.ts` names them). | `packages/agent-factory/src/base/util.ts:41-50` |
 | [`errorText`](#interface-errorText) | function | ×94 | ×220 |  | `packages/agent-factory/src/base/util.ts:62-64` |
 | [`short`](#interface-short) | function | ×47 | ×206 | An id as the views show it: its first 8 characters. | `packages/agent-factory/src/base/util.ts:149-151` |
 | [`ifMissing`](#interface-ifMissing) | re-export | ×42 | ×80 |  | `packages/agent-factory/src/base/util.ts:16` |
@@ -271,7 +271,7 @@ Facts:
 | [`NO_USAGE`](#interface-NO_USAGE) | constant | ×9 | ×13 |  | `packages/agent-factory/src/base/util.ts:168` |
 | [`addUsage`](#interface-addUsage) | function | ×9 | ×11 | `a` plus `b`, null when both are. | `packages/agent-factory/src/base/util.ts:171` |
 | [`dollars`](#interface-dollars) | function | ×8 | ×34 | `$2.10`; `?` for an unknown cost. | `packages/agent-factory/src/base/util.ts:159-161` |
-| [`attemptUndo`](#interface-attemptUndo) | function | ×6 | ×18 | Runs one step of an undo or clean-up: a failure adds `what` with its error to `leftovers` instead of throwing. | `packages/agent-factory/src/base/util.ts:67-73` |
+| [`attemptUndo`](#interface-attemptUndo) | function | ×7 | ×20 | Runs one step of an undo or clean-up: a failure adds `what` with its error to `leftovers` instead of throwing. | `packages/agent-factory/src/base/util.ts:67-73` |
 | [`byId`](#interface-byId) | function | ×6 | ×6 | The item whose id is `id` or starts with it; an empty id is `invalid`, none `not_found`, several `invalid`. | `packages/agent-factory/src/base/util.ts:194-203` |
 | [`duration`](#interface-duration) | function | ×6 | ×37 | Milliseconds as whole minutes, rounded: `41m`, `1h06m`. | `packages/agent-factory/src/base/util.ts:125-128` |
 | [`fileStamp`](#interface-fileStamp) | function | ×6 | ×11 | What changes when a file is written: size and mtime; null when it is gone. | `packages/agent-factory/src/base/util.ts:19-22` |
@@ -296,7 +296,7 @@ Facts:
 
 <a id="interface-FactoryError"></a>
 
-**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×123 files · ×414 uses
+**`FactoryError`** · `packages/agent-factory/src/base/util.ts:41-50` · class · ×123 files · ×420 uses
 
 ```ts
 export class FactoryError extends Error
@@ -418,7 +418,7 @@ export function dollars(cost: number | null): string
 
 <a id="interface-attemptUndo"></a>
 
-**`attemptUndo`** · `packages/agent-factory/src/base/util.ts:67-73` · function · ×6 files · ×18 uses
+**`attemptUndo`** · `packages/agent-factory/src/base/util.ts:67-73` · function · ×7 files · ×20 uses
 
 ```ts
 export async function attemptUndo(leftovers: string[], what: string, step: () => Promise<unknown>): Promise<void>

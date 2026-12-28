@@ -69,13 +69,13 @@ genai-host, the app's local service for models and agents, takes model calls fro
 | [`factoryHome`](packages/agent-factory/src/base/home.ts.md#interface-factoryHome) | function | ×1 | ×1 | The folder of the factory's machine state, its links followed: a session harness-bridge launched has an agent dir of… | `packages/agent-factory/src/base/home.ts:21-24` |
 | [`handLockFile`](packages/agent-factory/src/base/lock.ts.md#interface-handLockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
 | [`lockFile`](packages/agent-factory/src/base/lock.ts.md#interface-lockFile) | re-export | ×1 | ×1 |  | `packages/agent-factory/src/base/lock.ts:20` |
-| [`openBrainstorm`](packages/agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:474-479` |
+| [`openBrainstorm`](packages/agent-factory/src/plan/brainstorm.ts.md#interface-openBrainstorm) | function | ×1 | ×1 | The brainstorm of `repo` (its primary checkout), its store created when missing; with `origin`, each add is stamped as… | `packages/agent-factory/src/plan/brainstorm.ts:481-486` |
 | [`recordExplainFailure`](packages/memory-store/ts/exploration/index.ts.md#interface-recordExplainFailure) | function | ×1 | ×1 | Adds one failure to those of `run.ids` that are still open and unexplained; nothing for a clean-up. | `packages/memory-store/ts/exploration/index.ts:384-388` |
 | [`registerRepo`](packages/agent-factory/src/base/home.ts.md#interface-registerRepo) | function | ×1 | ×1 | Registers `repo` (a primary checkout): its registration file, empty. | `packages/agent-factory/src/base/home.ts:83-85` |
 | [`repoDirName`](packages/agent-factory/src/base/home.ts.md#interface-repoDirName) | function | ×1 | ×1 | Pi's directory name of a path (`/a/b` -> `--a-b--`): one sessions folder per repository, as genai-host names it. | `packages/agent-factory/src/base/home.ts:69-71` |
 | [`reportFinding`](packages/memory-store/ts/exploration/index.ts.md#interface-reportFinding) | function | ×1 | ×2 | Stores what an agent noticed in `repository`, or counts it as one more sighting of the finding it repeats. | `packages/memory-store/ts/exploration/index.ts:284-300` |
 | [`resolveFindings`](packages/memory-store/ts/exploration/index.ts.md#interface-resolveFindings) | function | ×1 | ×1 | Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced. Those… | `packages/memory-store/ts/exploration/index.ts:394-416` |
-| [`specificationMarkdown`](packages/agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:109-113` |
+| [`specificationMarkdown`](packages/agent-factory/src/plan/plan-store.ts.md#interface-specificationMarkdown) | function | ×1 | ×1 | What was asked of one specification as markdown, a wave's `goal`: its heading, its own id as `From`, then Today,… | `packages/agent-factory/src/plan/plan-store.ts:117-121` |
 | [`startExploration`](packages/memory-store/ts/exploration/index.ts.md#interface-startExploration) | function | ×1 | ×1 | Starts the exploration at the path `exploration` with `start`, an object of the texts `goal`, `yardstick` and… | `packages/memory-store/ts/exploration/index.ts:172-183` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | function | ×1 | ×1 | The wave runner's lock: whoever holds it is the wave's one runner. | `packages/agent-factory/src/base/home.ts:64-66` |
 | [`waveLockPath`](packages/agent-factory/src/base/home.ts.md#interface-waveLockPath) | re-export | ×1 | ×1 | from packages/agent-factory/src/base/home.ts | `packages/agent-factory/src/wave/wave-store.ts:52` |
@@ -298,7 +298,7 @@ its own whose `factory` links to the user's, and below that long path a socket e
 
 **`lockFile`** · `packages/agent-factory/src/base/lock.ts:20` · re-export · ×1 files · ×1 uses
 
-**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:474-479` · function · ×1 files · ×1 uses
+**`openBrainstorm`** · `packages/agent-factory/src/plan/brainstorm.ts:481-486` · function · ×1 files · ×1 uses
 
 ```ts
 export async function openBrainstorm(repo: string, origin?: string): Promise<Brainstorm>
@@ -358,7 +358,7 @@ export async function resolveFindings(
 Marks the findings `ids` resolved, all or none; their verdicts stay and an earlier resolution is replaced.
 Those `isIncluded` refuses are left as they are.
 
-**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:109-113` · function · ×1 files · ×1 uses
+**`specificationMarkdown`** · `packages/agent-factory/src/plan/plan-store.ts:117-121` · function · ×1 files · ×1 uses
 
 ```ts
 export function specificationMarkdown(specification: PlanSpecification): string

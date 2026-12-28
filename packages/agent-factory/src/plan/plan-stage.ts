@@ -18,7 +18,7 @@
  * - A landing that waits on uncommitted files of the target's checkout is poked by nothing: the runner of the wave that
  *   ran it keeps looking (`landFinishedPlan` answers true) instead of resting
  */
-import { isPlanLanded, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
+import { isPlanLanded, isPlanSetAside, lastEndedWave, planConflictOf, planStoresInLandingOrder, unfinishedLanding, wavesOfPlan } from "./plan-store.ts";
 import { removePlanCheckouts } from "../base/dependency-checkouts.ts";
 import { startApprovedPlan } from "./plan-approval.ts";
 import { pokeDuePlans } from "./plan-due.ts";
@@ -64,6 +64,7 @@ async function landPlanStores(plan: PlanState, fold: WaveFold, landPlanStore: La
   } catch (error) {
     await noteToSupervisor(fold.id, `the approval of plan ${planNameOf(plan.plan)} failed: ${errorText(error)}`, null, "plan_failed");
   }
+  if (await isPlanSetAside(plan)) return false;
   const shares = await planStoresInLandingOrder(plan);
   for (const { store } of shares) {
     const isFinished = await finishInterruptedLanding(store, fold, landPlanStore);

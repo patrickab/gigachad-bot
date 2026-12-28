@@ -1,10 +1,10 @@
 /**
- * The plans namespace: `plans.start`, `plans.finish`, `plans.get`, `plans.report` and `points.close` over the plan's domain
+ * The plans namespace: `plans.start`, `plans.stop`, `plans.finish`, `plans.get`, `plans.report` and `points.close` over the plan's domain
  * (`plan-approval.ts`, `plan-landing.ts`, `plan-answer.ts`, `plan-report.ts`, `plan-points.ts`), and the notice of an
  * ended landing's push and hook.
  * - `plans.start` is how another release's process has an approved plan started here (`startApprovedPlan`, contract
  *   release-starts), and without `plan` how every due plan is (`startDuePlans`), also by the
- *   backend's sweep; without a view it is offered to no agent
+ *   backend's sweep; without a view it is offered to no agent, nor is `plans.stop`, the owner's
  */
 import { arr, bool, opt, type Static, str } from "harness-bridge/schema";
 import { action, namespace, primaryOf, REPO } from "./action.ts";
@@ -17,7 +17,8 @@ import type { MapReport } from "../agents/map-use.ts";
 import type { Notice } from "../notify/notify.ts";
 import { closePoints, type Point } from "../plan/plan-points.ts";
 import { coldResumeText, planReport, toolFailureText } from "../stats/plan-report.ts";
-import { startApprovedPlan } from "../plan/plan-approval.ts";
+import { requireBrainstorm } from "../plan/brainstorm.ts";
+import { startApprovedPlan, stopPlan } from "../plan/plan-approval.ts";
 import { startDuePlans } from "../plan/plan-due.ts";
 import { PLAN_FIX_WAVES } from "../plan/plan-landing.ts";
 import { planStageText } from "../detail-text.ts";
@@ -93,6 +94,19 @@ export const PLANS = namespace({
         if (params.plan !== undefined) return startApprovedPlan(repo, params.plan, { env, origin });
         return (await startDuePlans(repo, { env })) satisfies Static<typeof duePlansSchema>;
       },
+    }),
+    "plans.stop": action({
+      summary: "Stop a plan that is being built: its open waves are cancelled and it is an unapproved plan again",
+      help: [
+        "- Merged waves and all branches stay; approving the plan again goes on from them, with new waves for its other goals",
+        "- A plan that landed before and was reopened stays landed: only its open waves are cancelled",
+        "- Answers {cancelled}: the tags of the waves cancelled",
+        "- Refused: the plan has not started or has landed; busy: it is landing right now",
+        "- Failed: stopped, but cleaning up after a wave failed; the error names what is left",
+      ].join("\n"),
+      params: { repo: { ...REPO, description: "A path inside the brainstorm's repository. Default: the current directory" }, plan: str({ description: "The plan's record id, `plan-<n>`" }) },
+      mutates: true,
+      run: async (params, { cwd, env }) => stopPlan(requireBrainstorm(await primaryOf(params.repo, cwd)), params.plan, env),
     }),
     "plans.finish": action({
       summary: "Land a finished plan's central branch on its target, after merging the target into it",

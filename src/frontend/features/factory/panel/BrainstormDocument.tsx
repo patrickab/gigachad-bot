@@ -249,7 +249,7 @@ export function BrainstormDocument({ document, tab, onSelectTab, refusal, onDism
   return (
     <article ref={setPage} aria-label={card.title} className="flex min-w-0 flex-col gap-3 px-4 text-xs text-ink-muted">
       <header className="flex min-w-0 flex-col gap-1">
-        <RecordRow entry={recordOf(card)} actions={actions}
+        <RecordRow entry={recordOf(card)} plan={card.kind === "plan" ? card : undefined} actions={actions}
           extraButtons={<ParkToggle card={card} actions={actions} />}>
           <h2 className="min-w-0 flex-1 break-words text-sm font-semibold text-ink">{card.title}</h2>
         </RecordRow>

@@ -213,6 +213,13 @@ The factory then merges the target into the plan's branch, proves the result wit
 | `done` | has landed |
 | `cancelled` | ended because all its waves were cancelled |
 
+### Stopping and deleting a plan
+
+- **Stop** (`plans.stop`, the owner's): cancels the plan's open waves and makes it a `draft` again. It neither lands nor is synced with its target from then on
+  - Merged waves and all branches stay. Approved again, it goes on from them, with new waves for its other goals
+  - Refused while the plan lands. One that landed before and was reopened only loses its open waves
+- **Delete**: only a plan that is not being built. Its goals go with it, except those a goal of another plan links to. Code and branches stay
+
 ### Nothing is lost by a crash
 
 `plans.start` without a plan starts and wakes whatever is due. The factory calls it after each landing and change of links; gigachad's backend also calls it every 5 minutes.

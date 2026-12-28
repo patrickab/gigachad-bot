@@ -81,6 +81,8 @@ export interface PlanCard extends CardBase {
   /** What the factory offers for the plan; null for neither. */
   parkAction: ParkAction | null
   hasStarted: boolean
+  /** Started, and neither landed nor cancelled. */
+  isBuilding: boolean
   /** Every wave of its factory plans cancelled, none landed: set aside, no live work. */
   isCancelled: boolean
   ideas: CardReference[]
@@ -573,6 +575,7 @@ export function brainstormOverview(brainstorm: Brainstorm): OverviewSection[] {
       isParked: item.parked === "yes",
       parkAction: parkActionOf(item.id, brainstorm.work),
       hasStarted: hasStarted(item),
+      isBuilding: hasStarted(item) && node.status !== "landed" && !isCancelled(node),
       isCancelled: isCancelled(node),
       ideas: (ideaIdsOfPlan.get(item.id) ?? []).map(referenceTo),
       get chain() { return chain() },

@@ -23,17 +23,18 @@ Facts:
 ## Imported by
 
 - [`src/frontend/features/conversation/TurnQuestion.tsx`](../../features/conversation/TurnQuestion.tsx.md)
+- [`src/frontend/features/factory/panel/BrainstormCards.tsx`](../../features/factory/panel/BrainstormCards.tsx.md)
 - [`src/frontend/features/pi/useUnmergedConfirmation.tsx`](../../features/pi/useUnmergedConfirmation.tsx.md)
 
 ## Interfaces
 
 | Name | Kind | Imported by (files) | Uses | Description | Location |
 | --- | --- | --- | --- | --- | --- |
-| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×2 | ×2 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
+| [`ConfirmDialog`](#interface-ConfirmDialog) | function | ×3 | ×3 |  | `src/frontend/components/ui/Dialog.tsx:11-42` |
 
 <a id="interface-ConfirmDialog"></a>
 
-**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×2 files · ×2 uses
+**`ConfirmDialog`** · `src/frontend/components/ui/Dialog.tsx:11-42` · function · ×3 files · ×3 uses
 
 ```tsx
 export function ConfirmDialog({ open, icon, title, body, confirmLabel, onConfirm, onCancel }: {

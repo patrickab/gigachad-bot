@@ -12,7 +12,7 @@
  */
 import { basename, join } from "node:path";
 import type { Item } from "memory-store";
-import { requireBrainstorm, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
+import { findBrainstorm, requireBrainstorm, stoppedStores, withPlanRecordsLock, type Brainstorm } from "./brainstorm.ts";
 import { appendPlanEvent, lastLandingCovers, readLandingIntent, readPlanState, type LandingIntent } from "./plan-state.ts";
 import { checkedOutBranch, isAncestor, primaryCheckout } from "../base/git.ts";
 import { runCommand } from "../base/run.ts";
@@ -35,6 +35,14 @@ export function planNamesByStore(planRecords: readonly Item[]): Map<string, stri
     for (const store of record.factory_plans as string[]) if (!planNames.has(store)) planNames.set(store, String(record.plan_name));
   }
   return planNames;
+}
+
+/** Whether the store's plan was stopped or its record deleted: nothing of it lands or is synced. */
+export async function isPlanSetAside({ plan, brainstormRepo }: PlanState): Promise<boolean> {
+  const brainstorm = findBrainstorm(brainstormRepo);
+  if (brainstorm === null) return false;
+  const record = (await brainstorm.logs.plan.state()).find((item) => item.plan_name === planNameOf(plan));
+  return record === undefined || stoppedStores(record).includes(plan);
 }
 
 /** The plan record of `plan` in the brainstorm of `plan.brainstormRepo`. */

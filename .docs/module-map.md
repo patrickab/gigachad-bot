@@ -167,6 +167,7 @@ One command, `run.sh`, starts the development stack; production runs from a git 
 │   ├── run-production-genai-host.sh              Launcher of production's genai-host: loads secrets and the environment file, then starts the common launcher.
 │   └── tailscale-serve.sh                        Opens a local port to the private Tailnet over HTTPS, for the backend or the preview gate.
 ├── explorations/                                 ?
+│   ├── code-cleanup-factory.md                   ?
 │   └── test-and-merge-cost/                      ?
 │       └── .memory_store                         ?
 ├── factory.yaml                                  Tells the agent factory how to handle this repository: hooks, checks, protected files, previews and claimable apps.
