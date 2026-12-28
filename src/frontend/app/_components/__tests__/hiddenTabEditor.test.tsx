@@ -3,9 +3,10 @@
 // - The tab manager is stood in for by a tab context that holds the opened item and `isActive`
 import { act, fireEvent, render, screen } from "@testing-library/react"
 import { useState } from "react"
-import { beforeAll, expect, it, vi } from "vitest"
+import { expect, it, vi } from "vitest"
+import { fakeTabContext } from "@/__tests__/tabFixtures"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
-import { showingItem, TabContext, type TabContextValue, type WorkspaceItem } from "@/contexts/TabContext"
+import { showingItem, TabContext, type WorkspaceItem } from "@/contexts/TabContext"
 import { closeView, floatOwnView, openViews } from "@/components/ui/snap-view/openViews"
 import { SidebarProvider } from "@/features/navigation/SidebarContext"
 
@@ -18,14 +19,13 @@ vi.mock("@/lib/client/api", async (importOriginal) => ({
   fetchHarnesses: async () => [],
   fetchSkills: async () => [],
 }))
-vi.mock("@/hooks/useResource", async (importOriginal) => ({
-  ...await importOriginal<typeof import("@/hooks/useResource")>(),
-  useResource: (label: string | null) => label === "Root files" ? true : undefined,
-  useResourceState: () => ({ value: undefined, error: null }),
-  useResourceFamily: () => ({}),
-  useQuietResource: () => undefined,
-  useQuietResourceFamily: () => ({}),
-}))
+vi.mock("@/hooks/useResource", async (importOriginal) => {
+  const { unreadResources } = await import("@/__tests__/unreadResources")
+  return {
+    ...unreadResources(await importOriginal<typeof import("@/hooks/useResource")>()),
+    useResource: (label: string | null) => label === "Root files" ? true : undefined,
+  }
+})
 vi.mock("@/features/navigation/BranchContext", () => ({ useBranchActions: () => ({ refreshAll: async () => {} }) }))
 vi.mock("@/contexts/UndoDeleteContext", () => ({ useUndoDelete: () => ({ schedule: () => {}, pending: () => false }) }))
 vi.mock("@/contexts/SettingsContext", async (importOriginal) => ({
@@ -38,24 +38,17 @@ vi.mock("@/components/content/LaTeXMarkdown", () => ({ LaTeXMarkdown: () => null
 vi.mock("@/features/workbench/LazyWorkbench", () => ({ LazyMarkdownWorkbench: () => null, LazyFileChat: () => null, LazyNotebookWorkbench: () => null }))
 vi.mock("@/features/editor/ShellTerminal", () => ({ openAgentTerminal: () => {} }))
 
-vi.stubGlobal("ResizeObserver", class { observe() {} disconnect() {} })
 vi.stubGlobal("WebSocket", class { static OPEN = 1; readyState = 0; send() {} close() {} })
-beforeAll(() => { Element.prototype.scrollIntoView = () => {} })
 
 const { TabContent } = await import("../TabContent")
 
 const noop = () => {}
 function Tab({ isActive, shows = null }: { isActive: boolean; shows?: WorkspaceItem | null }) {
   const [item, setItem] = useState(shows)
-  const value: TabContextValue = {
-    tab: {
-      id: "t1", chatId: "c1", historyFile: null, title: null,
-      config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, projectSlug: null, chatProjectSlug: null, workspaceItem: null, itemHidden: false,
-      ...(item && showingItem(item)),
-    },
-    isActive,
-    updateConfig: noop, hideItem: noop, dropItem: noop, setWorkspaceItem: setItem, setHistoryFile: noop, setTitle: noop,
-  }
+  const value = fakeTabContext(
+    { id: "t1", config: { ...DEFAULT_TAB_CONFIG, selectedModel: "m" }, ...(item && showingItem(item)) },
+    { isActive, setWorkspaceItem: setItem },
+  )
   return (
     <SidebarProvider>
       <TabContext.Provider value={value}><TabContent onOpenChat={noop} onOpenItem={setItem} reveal={null as never} /></TabContext.Provider>

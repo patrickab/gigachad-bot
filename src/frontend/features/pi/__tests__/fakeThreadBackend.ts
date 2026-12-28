@@ -2,6 +2,7 @@
 // Install it with `installFakeThreadBackend` and reset it in every test with `resetFakeThreadBackend`.
 import { act } from "@testing-library/react"
 import { vi } from "vitest"
+import { assistantItem, AT, threadSummary, userItem } from "@/__tests__/threadFixtures"
 import { dropRestingThreads } from "@/lib/client"
 import { DEFAULT_TAB_CONFIG } from "@/contexts/SettingsContext"
 import type { TabContextValue } from "@/contexts/TabContext"
@@ -12,7 +13,8 @@ import type {
 /** An engine event without the fields the fake socket fills in. */
 export type EventBody = EngineEvent extends infer Event ? (Event extends unknown ? Omit<Event, "cursor" | "session" | "at"> : never) : never
 
-const AT = "2026-01-01T00:00:00Z"
+export { assistantItem, threadSummary, userItem }
+
 let cursor = 0
 
 /** The backend's end of the page's socket. */
@@ -97,21 +99,6 @@ export const backend = {
   requests: [] as FakeRequest[],
   /** Answers `POST /threads`; by default registers and answers thread `t-new` on the posted cwd and model (else `THREAD_DEFAULTS`). */
   create: null as ((body: NewThreadBody) => Promise<Response>) | null,
-}
-
-export function threadSummary(threadId: string, overrides: Partial<ThreadSummary> = {}): ThreadSummary {
-  return {
-    threadId, title: null, cwd: "/w/repo", harness: "pi-bare", model: { harness: "pi-bare", model: "anthropic/claude", thinking: "medium" }, role: null,
-    createdAt: AT, updatedAt: AT, status: "idle", archived: false, pinned: false, isReadOnly: false, parentThreadId: null, imported: null, ...overrides,
-  }
-}
-
-export function userItem(id: string, turn: string, text: string): TranscriptItem {
-  return { id, turn, at: AT, type: "user", content: [{ type: "text", text }] }
-}
-
-export function assistantItem(id: string, turn: string, text: string): TranscriptItem {
-  return { id, turn, at: AT, type: "assistant", text }
 }
 
 function json(body: unknown, status = 200): Response {
