@@ -81,7 +81,7 @@ class Finding(AnswerModel):
 class EarlierFinding(AnswerModel):
     # The id of the earlier finding, exactly as your brief lists it
     finding: str
-    # true: it is closed, whatever its answer was. false: it stays open, do not report it again as a new finding
+    # true: it is closed, whatever its answer was: it is fixed, was wrong or no longer applies; one a ruling decided has to be fixed is settled only by a fix. false: it stays open, do not report it again as a new finding
     is_settled: bool = Field(validation_alias="is_settled", serialization_alias="is_settled")
     # Why it is settled or still open; whoever fixes and the next reviewer read it
     reason: str

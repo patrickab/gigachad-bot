@@ -101,9 +101,7 @@ export function earlierFindingsSection(earlier: readonly FindingToSettle[]): str
     "",
     "## Earlier findings to settle",
     "",
-    "Say of each one in `earlier` of your verdict, by its id and exactly once, whether it is settled. An answer is a claim: check it in the code, and weigh the reason of a rejected one.",
-    "- `is_settled: true` closes it, whatever its answer was: it is fixed, was wrong or no longer applies. One decided to be fixed is settled only by a fix",
-    "- `is_settled: false` keeps it open under its id and counts for the verdict by its severity: do not report it again in `findings`",
+    "Settle each one in `earlier` of your verdict. An answer is a claim: check it in the code.",
     "",
     ...toSettle.map(earlierFindingText),
   ];
