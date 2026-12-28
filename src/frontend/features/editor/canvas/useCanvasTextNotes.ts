@@ -68,7 +68,7 @@ export function useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, appl
     endGesture()
   }, [liveRef, applyChange, endGesture])
 
-  const handleCanvasKeyDown = useCallback((e: ReactKeyboardEvent<HTMLDivElement>) => {
+  const handleCanvasKeyDown = (e: ReactKeyboardEvent<HTMLDivElement>) => {
     // One printable character starts a note; Space stays the tab picker's and the pan's
     if (isModKey(e) || e.altKey || e.nativeEvent.isComposing || Array.from(e.key).length !== 1 || e.key.trim() === "") return
     if (!isOwnTarget(e.target) || isEditableTarget(e.target, { includeSelect: true })) return
@@ -77,7 +77,7 @@ export function useCanvasTextNotes({ liveRef, snapshot, snapshotUnlessOpen, appl
     const centered = pointAtCenter(TEXT_DEFAULT_WIDTH, TEXT_DEFAULT_HEIGHT / TEXT_DEFAULT_WIDTH)
     const [x, y] = pointerPointRef.current ?? [centered.cx, centered.cy]
     addText(x, y, e.key)
-  }, [addText, pointAtCenter, isOwnTarget])
+  }
 
   return { pointerPointRef, autoFocusId, editingTextId, startEditing, editText, focusText, blurText, handleCanvasKeyDown }
 }
