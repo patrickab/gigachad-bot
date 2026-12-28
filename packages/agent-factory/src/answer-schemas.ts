@@ -3,7 +3,7 @@
  * `scripts/sync-factory-answers.sh` generates the backend's Python models and the published types in
  * `generated-answers.ts` from the two lists at the end (contract generated-models); rerun it after a change.
  */
-import { finding, severity } from "agent-definitions/contracts";
+import { earlierFinding, finding, severity } from "agent-definitions/contracts";
 import { arr, bool, int, lit, nullable, num, obj, oneOf, opt, type Schema, str, union } from "harness-bridge/schema";
 import { WORKSPACE_ACTIONS } from "./answers.ts";
 
@@ -52,6 +52,11 @@ const workspaceReviewDoneSchema = obj({
   verdict: oneOf(["approve", "changes"]),
   findings: arr(str()),
   typedFindings: opt(arr(finding, { description: "The findings in full; absent for a review an older release recorded." })),
+  earlier: opt(
+    arr(earlierFinding, {
+      description: "What the reviewer said of the earlier findings; empty when it was asked for none, absent in an answer of an older release.",
+    }),
+  ),
   failure: opt(nullable(str(), { description: "Why the review failed, so that nothing was judged; null when it did not, absent in an answer of an older release." })),
   brief: reviewBrief,
 });
@@ -312,6 +317,7 @@ export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
 export const PUBLISHED_TYPES: { readonly [typeName: string]: Schema } = {
   Severity: severity,
   Finding: finding,
+  EarlierFinding: earlierFinding,
   WorkspaceState: workspaceStateSchema,
   WorkspaceActionName: workspaceActionNameSchema,
   WorkspaceConflict: workspaceConflictSchema,

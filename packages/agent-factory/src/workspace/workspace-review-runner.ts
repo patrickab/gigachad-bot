@@ -33,7 +33,7 @@ import { dropReviewSnapshot, reviewDir, reviewJob, reviewSnapshotRef } from "./w
 import { catchUp } from "./workspace-sync.ts";
 import { findWorkspace, restingState, updateWorkspace, type WorkspaceRecord } from "./workspaces.ts";
 
-type ReviewOutcome = Required<Omit<WorkspaceReviewDone, "state" | "brief">> & { usd: number };
+type ReviewOutcome = Required<Omit<WorkspaceReviewDone, "state" | "brief" | "earlier">> & { usd: number };
 
 const findingLine = (finding: Finding): string => {
   const { file, line, severity, text } = answeredFinding(finding);

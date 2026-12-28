@@ -9,7 +9,7 @@ import { COMMIT_MESSAGE } from "./commit-message.ts";
 import type { AgentContract } from "./contract.ts";
 import { ORCHESTRATION_DONE } from "./orchestration-done.ts";
 import { PLANNER_DONE } from "./planner-done.ts";
-import { finding, severity } from "./shapes.ts";
+import { earlierFinding, finding, findingAnswer, findingRuling, findingToSettle, ruling, severity } from "./shapes.ts";
 import { SUBMIT_REPORT } from "./submit-report.ts";
 import { SUBMIT_VERDICT } from "./submit-verdict.ts";
 import { WAVE_CHANGELOG } from "./wave-changelog.ts";
@@ -20,7 +20,22 @@ export { CHANGELOG_FORMAT, COMMIT_BODY_MAX_CHARS, COMMIT_BODY_MAX_LINES, COMMIT_
 export { checkWritten, readStored, type AgentContract } from "./contract.ts";
 export { ORCHESTRATION_DONE, type OrchestrationDone } from "./orchestration-done.ts";
 export { PLANNER_DONE, type PlannerDone } from "./planner-done.ts";
-export { finding, findingAnswer, isRejecting, readSeverity, severity, type Finding, type FindingAnswer, type Severity } from "./shapes.ts";
+export {
+  earlierFinding,
+  finding,
+  findingAnswer,
+  findingRuling,
+  findingToSettle,
+  isRejecting,
+  readSeverity,
+  severity,
+  type EarlierFinding,
+  type Finding,
+  type FindingAnswer,
+  type FindingRuling,
+  type FindingToSettle,
+  type Severity,
+} from "./shapes.ts";
 export { SUBMIT_REPORT, type SubmitReport } from "./submit-report.ts";
 export { SUBMIT_VERDICT, type SubmitVerdict } from "./submit-verdict.ts";
 export { WAVE_CHANGELOG, type WaveChangelog } from "./wave-changelog.ts";
@@ -41,4 +56,9 @@ export const AGENT_CONTRACTS: { readonly [name: string]: AgentContract<unknown> 
 export const PYTHON_MODELS: { readonly [className: string]: Schema } = {
   Severity: severity,
   Finding: finding,
+  FindingAnswer: findingAnswer,
+  EarlierFinding: earlierFinding,
+  Ruling: ruling,
+  FindingRuling: findingRuling,
+  FindingToSettle: findingToSettle,
 };
