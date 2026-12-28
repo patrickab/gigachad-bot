@@ -1,5 +1,4 @@
-// Tests of the diagram's operations through `applyOperations`, on real LikeC4 parses: the source text
-// they leave, the model and its errors, and saved positions.
+// Tests of the diagram's operations on real LikeC4 parses: the sources, model and saved positions they leave.
 import assert from 'node:assert/strict'
 import { describe, it } from 'node:test'
 import { readLayouts, snapshotPath, type Pins, type Snapshots } from './layout.ts'
@@ -48,7 +47,6 @@ const readPins = (snapshots: Snapshots) => readLayouts(snapshots).pins
 const apply = (ops: Operation[], pins: Pins = {}, source = SOURCE) =>
   applyOperations({ 'model.c4': source }, pins, ops, 'model.c4')
 
-/** What saving `edited` over `before` leaves. */
 const prune = (before: string, edited: string) =>
   applyOperations({ 'model.c4': edited }, {}, [{ op: 'pruneDangling', before: { 'model.c4': before } }], 'model.c4')
 

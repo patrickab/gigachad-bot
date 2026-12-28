@@ -1,9 +1,19 @@
+// What a recording process writes, including the line of each record case both recorders are held to.
 import { afterEach, beforeEach, expect, test } from "bun:test";
 import { execFileSync } from "node:child_process";
 import { existsSync, mkdtempSync, readdirSync, readFileSync, rmSync, writeFileSync } from "node:fs";
 import { tmpdir } from "node:os";
 import { join } from "node:path";
 import type { PerfRecord } from "perf";
+
+interface RecordCase {
+  name: string;
+  event: { at: string };
+  line: Omit<PerfRecord, "commit">;
+}
+
+const recordCasesFile = join(import.meta.dirname, "../../perf/record-cases.json");
+const recordCases = JSON.parse(readFileSync(recordCasesFile, "utf8")) as RecordCase[];
 
 let perfDir: string;
 
@@ -34,6 +44,18 @@ function writtenRecords(): PerfRecord[] {
   expect(files).toHaveLength(1);
   const lines = readFileSync(join(perfDir, "raw", day, files[0]!), "utf8").trimEnd().split("\n");
   return lines.map((line) => JSON.parse(line) as PerfRecord);
+}
+
+for (const { name, event, line } of recordCases) {
+  test(`writes the line of its case: ${name}`, () => {
+    runScript(`
+      startRecording("pi-service", "dev");
+      const event = ${JSON.stringify(event)};
+      record({ ...event, at: new Date(event.at) });
+    `);
+
+    expect(writtenRecords()).toEqual([{ ...line, commit: expect.any(String) }]);
+  });
 }
 
 test("records nothing without an instance, and still runs the measured code", () => {

@@ -1,7 +1,7 @@
 """Shrinks what older versions stored: `compact_stored_data.py [--apply --backup <fresh dump>]`, once per database.
 
-- Canvas ink to the precision new ink has (`inkPoint` in `src/frontend/lib/drawing.ts`)
-- Plot figures out of the chats that hold them into sandbox files, as new plots are stored (`sandbox_files.py`)
+- Canvas ink to the precision new ink has
+- Plot figures out of the chats that hold them into sandbox files, as new plots are stored
 - Reads the database of `GIGACHAD_DATABASE_URL`. Without `--apply` it only reports what it would save
 - Run it only once the version that reads `figureAsset` is live: an older frontend shows none of the moved plots
 - Safe beside a running backend and to run again: each document is locked, changed and recorded on its own, and keeps its
@@ -21,6 +21,7 @@ from typing import TYPE_CHECKING, Any
 from psycopg.types.json import Jsonb
 from psycopg_pool import ConnectionPool
 
+# Run by its path, which gives it no other import root.
 sys.path.insert(0, str(Path(__file__).resolve().parents[1] / "src"))
 
 from lib.assistant.sandbox_files import PLOTLY_MEDIA_TYPE
@@ -43,7 +44,7 @@ _MAX_BACKUP_AGE_SECONDS = 3600
 _DECIMALS = (2, 2, 3)
 
 
-def _rounded(point: Any) -> Any:  # noqa: ANN401 - stored JSON
+def _rounded(point: object) -> object:
     if not isinstance(point, list):
         return point
     head = [round(value, digits) if isinstance(value, float) else value for value, digits in zip(point, _DECIMALS, strict=False)]
@@ -51,11 +52,8 @@ def _rounded(point: Any) -> Any:  # noqa: ANN401 - stored JSON
 
 
 def compact_canvas(content: bytes) -> dict[str, Any] | None:
-    """The canvas with its ink rounded, None when nothing changes or no version of the app opens it.
-
-    `canonical_snapshot` names strokes without an id by a hash of their exact points, so it runs before the rounding and
-    its ids are stored: open windows go on naming the same strokes.
-    """
+    """The canvas with its ink rounded, None when nothing changes or no version of the app opens it."""
+    # Before rounding: strokes without an id are named by a hash of their exact points, which open windows go on using.
     try:
         document = canonical_snapshot(content)
     except InvalidCanvasSnapshot:

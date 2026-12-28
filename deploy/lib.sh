@@ -1,4 +1,4 @@
-# Shared helpers for the launcher scripts. Source it, do not run it.
+# Shared helpers for the launcher, deploy and check scripts. Source it, do not run it.
 
 # Prints `<host>:<port>` of an entry in deploy/addresses.json, or its `host` or `port` alone. Fails on an unknown name.
 # Usage: address <development|production|shared> <entry> [host|port]
@@ -22,8 +22,8 @@ print(found[part[0]] if part else f"{found['host']}:{found['port']}")
 PYTHON
 }
 
-# Prints this machine's own address in the tailnet, `https://<name>.<tailnet>`, nothing without a tailnet. Settings that cannot
-# be read (a refused machine file, no bun) print nothing either, their reason goes to stderr: a service starts without them.
+# Prints this machine's own address in the tailnet, `https://<name>.<tailnet>`, nothing without a tailnet. Unreadable
+# machine settings print only a warning to stderr and succeed: a service starts without them.
 machine_origin() {
     local settings name tailnet
     settings="$(dirname -- "${BASH_SOURCE[0]}")/../scripts/machine-settings.sh"
@@ -34,39 +34,36 @@ machine_origin() {
     [[ -z "$tailnet" ]] || printf 'https://%s.%s\n' "$name" "$tailnet"
 }
 
-# Prints gigachad's state folder: `$XDG_STATE_HOME/gigachad-bot`, below ~/.local/state when it is unset or empty.
 state_dir() {
     printf '%s\n' "${XDG_STATE_HOME:-$HOME/.local/state}/gigachad-bot"
 }
 
-# Prints Pi's agent folder: PI_CODING_AGENT_DIR, a leading `~` expanded as Pi does, else ~/.pi/agent.
 pi_agent_dir() {
     local folder="${PI_CODING_AGENT_DIR:-$HOME/.pi/agent}"
+    # Pi expands a leading `~` in the variable
     if [[ $folder == "~" || $folder == "~/"* ]]; then
         folder="$HOME${folder:1}"
     fi
     printf '%s\n' "$folder"
 }
 
-# Succeeds when host:port accepts a TCP connection.
 port_open() {
     local host="${1%%:*}" port="${1##*:}"
     (exec 3<>"/dev/tcp/$host/$port") 2>/dev/null
 }
 
-# Runs `cmd` up to `tries` times, `interval` seconds apart, plus once more at the deadline.
-# True as soon as it passes.
+# Retries a command until it succeeds: wait_until <tries> <interval_seconds> <command...>
 wait_until() {
-    local tries=$1 interval=$2 attempt
+    local tries=$1 interval_seconds=$2 attempt
     shift 2
     for ((attempt = 0; attempt < tries; attempt++)); do
         "$@" && return 0
-        sleep "$interval"
+        sleep "$interval_seconds"
     done
     "$@"
 }
 
-# Prints every descendant of `pid`, deepest first.
+# Deepest first.
 descendants() {
     ps -eo pid=,ppid= | awk -v root="$1" '
         { children[$2] = children[$2] " " $1 }
@@ -77,7 +74,7 @@ descendants() {
         END { walk(root) }'
 }
 
-# Whether `pid` still runs: an exited child its parent has not reaped yet (a zombie) does not.
+# A zombie (exited, not yet reaped) does not count as running.
 running() {
     local stat
     { read -r stat <"/proc/$1/stat"; } 2>/dev/null || return 1
@@ -85,8 +82,7 @@ running() {
     [[ "$stat" != Z* ]]
 }
 
-# Waits up to 2 seconds until none of `pids` runs: SIGKILL takes effect asynchronously. The bound keeps a
-# process stuck in uninterruptible sleep from hanging the caller.
+# SIGKILL takes effect asynchronously. Gives up after 2 s: a process in uninterruptible sleep must not hang the caller.
 wait_until_not_running() {
     local pid tick
     for ((tick = 0; tick < 40; tick++)); do
@@ -97,13 +93,13 @@ wait_until_not_running() {
     done
 }
 
-# Stops `pids`: TERM, up to `grace` seconds to exit, then KILL for the rest.
+# TERM, then KILL for what still runs after the grace: stop_processes <grace_seconds> <pid...>
 stop_processes() {
-    local grace=$1 pid alive tick
+    local grace_seconds=$1 pid alive tick
     shift
     (($# > 0)) || return 0
     kill -TERM "$@" 2>/dev/null || true
-    for ((tick = 0; tick < grace * 4; tick++)); do
+    for ((tick = 0; tick < grace_seconds * 4; tick++)); do
         alive=()
         for pid in "$@"; do running "$pid" && alive+=("$pid"); done
         ((${#alive[@]} == 0)) && return 0
@@ -113,26 +109,25 @@ stop_processes() {
     wait_until_not_running "$@"
 }
 
-# Stops `pid` and its descendants: TERM to `pid`, up to `grace` seconds for the whole tree, then KILL for the rest.
+# TERM to the root alone, then KILL for what of its tree still runs after the grace: stop_tree <grace_seconds> <root_pid>
 stop_tree() {
-    local grace=$1 pid tick
+    local grace_seconds=$1 root_pid=$2 pid tick
     local -a tree alive
-    mapfile -t tree < <(descendants "$2"; printf '%s\n' "$2")
-    kill -TERM "$2" 2>/dev/null || true
+    mapfile -t tree < <(descendants "$root_pid"; printf '%s\n' "$root_pid")
+    kill -TERM "$root_pid" 2>/dev/null || true
     for ((tick = 0; ; tick++)); do
         alive=()
         for pid in "${tree[@]}"; do running "$pid" && alive+=("$pid"); done
         ((${#alive[@]} == 0)) && return 0
-        ((tick < grace * 4)) || break
+        ((tick < grace_seconds * 4)) || break
         sleep 0.25
     done
-    printf 'warning: %s did not stop within %ss, killing it\n' "${alive[*]}" "$grace" >&2
+    printf 'warning: %s did not stop within %ss, killing it\n' "${alive[*]}" "$grace_seconds" >&2
     kill -KILL "${alive[@]}" 2>/dev/null || true
     wait_until_not_running "${alive[@]}"
 }
 
-# Kills what listens on `port` when it was started from `dir` and no `run*.sh` launcher owns it any more:
-# the leftovers of a run that was killed before its cleanup ran. A live stack's processes are left alone.
+# Kills what listens on `port` when it was started from `dir` and no `run*.sh` launcher owns it any more.
 free_orphaned_port() {
     local port=$1 dir=$2 pid ancestor owned
     for pid in $(ss -Hltnp "sport = :$port" 2>/dev/null | grep -o 'pid=[0-9]*' | cut -d= -f2 | sort -u); do
@@ -150,8 +145,7 @@ free_orphaned_port() {
 }
 
 # Repairs a stale development uv.lock, then runs `uv sync --locked` with the given options.
-# run.sh syncs once and exports GIGACHAD_DEPS_SYNCED=1, so the scripts it starts skip
-# their own sync, which would race it on the shared venv.
+# Does nothing under GIGACHAD_DEPS_SYNCED: the caller synced, and a second sync would race on the shared venv.
 sync_python_deps() {
     if [[ -n "${GIGACHAD_DEPS_SYNCED:-}" ]]; then
         return 0
@@ -162,25 +156,22 @@ sync_python_deps() {
     uv --directory "$root" sync --locked "$@"
 }
 
-# Installs the environment of the programs that need MinerU (src/heavy_jobs/.venv) of the checkout
-# <root>. A current one is kept; uv itself keeps two installs from running at once.
 install_heavy_jobs_deps() {
-    (cd -- "$1" && uv sync --locked --project src/heavy_jobs)
+    local checkout_root=$1
+    (cd -- "$checkout_root" && uv sync --locked --project src/heavy_jobs)
 }
 
-# Runs `npm ci` for src/frontend, which deletes and rewrites its node_modules. A current install is kept. Holds the lock
-# of factory.yaml's `after_merge`, for which a deploy waits before it copies the packages.
+# Installs src/frontend's packages unless they are current, under the packages.lock that copies of node_modules wait for.
 install_frontend_deps() {
     local root
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
-    # The frontend imports the deepfocus-ambient submodule's source (src/frontend/packages/deepfocus-ambient)
+    # The frontend imports the deepfocus-ambient submodule's source
     git -C "$root" submodule update --init
     flock "$(git -C "$root" rev-parse --absolute-git-dir)/packages.lock" uv --directory "$root" run --no-sync gigachad-install
 }
 
-# Runs an install into the root's node_modules of the checkout <root> while it holds packages.lock of the checkout's git folder,
-# like factory.yaml's `after_merge`: copies of the main checkout's node_modules wait for it. Production is a worktree with a
-# git folder, and so a lock, of its own: its launchers never wait for the deploy that restarts them.
+# Runs an install into a checkout's node_modules under its packages.lock, which copies of them (factory.yaml) wait for.
+# A worktree has its own lock: production's launchers never wait for the deploy that restarts them.
 # Usage: hold_workspace_packages <root> <command...>
 hold_workspace_packages() {
     local root=$1 git_folder
@@ -193,9 +184,8 @@ hold_workspace_packages() {
     flock "$git_folder/packages.lock" "$@"
 }
 
-# Installs the bun workspace of the repository root (agents, genai-host, packages/*, perf and src/c4: one lockfile, one node_modules)
-# when node_modules is missing or older than a manifest or the lockfile. The launchers of genai-host, the Pi engine and the
-# backend (for the C4 service) call it: a lock on the root package.json keeps two installs from running at once.
+# Installs the root's bun workspace when node_modules is missing or older than a manifest or the lockfile.
+# Callers running at once install one after the other.
 install_workspace_deps() {
     local root lock
     root="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -210,9 +200,8 @@ install_workspace_deps() {
     exec {lock}<&-
 }
 
-# ZK is short for zettelkasten, the user's folder of notes. genai-host keeps the notes there, and the Pi engine hands the
-# variable on to every thread's shell. Call it after deploy/load-env.sh, which leaves exported variables alone.
-export_zk_root() {
+# Call it after deploy/load-env.sh, which leaves exported variables alone.
+export_zettelkasten_root() {
     export ZK_ROOT="${ZK_ROOT:-$HOME/zettelkasten}"
 }
 
@@ -245,14 +234,13 @@ export_pi_gateway_environment() {
     export PI_GATEWAY_TOKEN="$token"
 }
 
-# Loads ~/.secrets into the caller's shell when it exists.
 load_secrets() {
     if [[ -f "$HOME/.secrets" ]]; then
         source "$HOME/.secrets"
     fi
 }
 
-# Sets pg_host, pg_port and password_var for the development or production PostgreSQL.
+# Sets pg_host, pg_port and password_var (the password's variable name): postgres_profile <development|production>
 postgres_profile() {
     pg_host="$(address "$1" postgres host)" || return
     pg_port="$(address "$1" postgres port)" || return
@@ -264,8 +252,7 @@ postgres_profile() {
 }
 
 # Reads changed repository paths on stdin, prints each deploy area they need once, in the order
-# backend, genai-host, factory, frontend, heavy-jobs. The one kind is `gigachad`.
-# heavy-jobs restarts nothing: the backend starts its programs from the checkout for each job.
+# backend, genai-host, factory, frontend, heavy-jobs: deploy_areas gigachad
 # A path no rule names needs the backend (fail safe); docs and tests need nothing.
 deploy_areas() {
     local kind=$1 path backend=false genai_host=false factory=false frontend=false heavy_jobs=false
@@ -275,17 +262,17 @@ deploy_areas() {
     fi
     while IFS= read -r path; do
         [[ -z $path ]] && continue
-        # agents/ is a workspace dependency of the factory: its release holds the agent definitions.
+        # agents/ is part of the factory's release
         if [[ $path == agents/* || $path == packages/agent-factory/* || $path == packages/merge-queue/* ]]; then
             factory=true
         elif [[ $path == genai-host/* || $path == packages/* ]]; then
             genai_host=true
         elif [[ $path == package.json || $path == bun.lock ]]; then
-            # The backend's launcher runs the C4 service on the same packages.
+            # The C4 service, which the backend's launcher runs, uses these packages
             backend=true
             genai_host=true
         elif [[ $path == perf/* ]]; then
-            # Its recorders run in both, one per language.
+            # perf/ records in both processes
             backend=true
             genai_host=true
         elif [[ $path == src/frontend/* || $path == scripts/compress_ui.py ]]; then

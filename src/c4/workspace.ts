@@ -1,5 +1,5 @@
-// Parses a LikeC4 workspace held in memory and indexes the syntax-tree nodes
-// that ops/ edits surgically; payload.ts projects it into JSON for the UI.
+// Parses a LikeC4 workspace held in memory and finds its elements, connections and views
+// in the model and in the source text.
 import type { LikeC4Model } from '@likec4/core/model'
 import type { RelationId } from '@likec4/core/types'
 import { fromSources, type LikeC4 } from '@likec4/language-services/node'
@@ -12,21 +12,19 @@ export type Sources = Record<string, string>
 export interface WorkspaceError {
   message: string
   file: string
-  /** Zero-based, as LikeC4 reports it; shown to people as `line + 1`. */
+  /** Zero-based. */
   line: number
 }
 
-/** Sources load under this virtual folder. Stripping it gives workspace-relative paths. */
 const WORKSPACE_URI_PREFIX = '/workspace/'
 
 type SourceLocation = { uri: string, range: { start: { line: number, character: number } } }
 
-/** One parsed workspace: LikeC4's model plus the syntax-tree nodes `ops/` edits. Dispose when done. */
+/** One parsed workspace; dispose it when done. */
 export class Workspace {
   readonly sources: Sources
   readonly errors: WorkspaceError[]
   private readonly lc: LikeC4
-  /** FQN -> `Element` node and back, filled by `index()`. */
   private readonly elementNodes = new Map<string, ElementNode>()
   private readonly fqnByNode = new Map<AstNode, string>()
   private readonly viewNodes = new Map<string, ViewNode>()
@@ -69,18 +67,17 @@ export class Workspace {
     return this.relativePath(AstUtils.getDocument(node).uri.path)
   }
 
-  /** Computed (not laid-out) model, memoized. */
+  /** The model without layout. */
   async model() {
     this.computed ??= await this.lc.computedModel()
     return this.computed
   }
 
-  /** Laid-out model, for drawing. */
   layoutedModel() {
     return this.lc.layoutedModel()
   }
 
-  /** The nearest node matching `is` at or above a `locate` result, which lands on a leaf inside it. */
+  // A `locate` result lands on a leaf inside the node looked for, hence the walk up.
   private enclosing<T extends AstNode>(location: SourceLocation | null, is: (node: AstNode) => node is T): T | undefined {
     for (let node = location ? this.nodeAt(location) : undefined; node; node = node.$container) if (is(node)) return node
     return undefined
@@ -95,8 +92,8 @@ export class Workspace {
     return root ? CstUtils.findLeafNodeAtOffset(root, offset)?.astNode : undefined
   }
 
-  /** Indexes views (first declaration of a name wins) and element FQN <-> syntax node. */
   private async index(): Promise<void> {
+    // The first declaration of a view name wins.
     for (const { document } of this.documents()) {
       for (const node of AstUtils.streamAst(document.parseResult.value)) {
         if (isView(node) && node.name && !this.viewNodes.has(node.name)) this.viewNodes.set(node.name, node)
@@ -134,23 +131,21 @@ export class Workspace {
     return declared.filter((fqn) => !declared.some((other) => other !== fqn && isWithin(fqn, other)))
   }
 
-  /** The `view <id> { ... }` declaration, for element views written in source. */
   viewNode(id: string): ViewNode | undefined {
     return this.viewNodes.get(id)
   }
 
-  /** Ids of the element views written in source, in declaration order. */
+  /** Only element views written in source, in declaration order. */
   viewIds(): Set<string> {
     return new Set(this.viewNodes.keys())
   }
 
-  /** Element ids a view currently draws, from the computed (not laid-out) model. */
   async viewElements(id: string): Promise<Set<string>> {
     const view = (await this.model()).findView(id)
     return new Set(view ? [...view.nodes()].map((node) => node.id as string) : [])
   }
 
-  /** True for element views built only from element includes and excludes (plus autoLayout). */
+  /** Whether the view is built only from element includes, excludes and autoLayout. */
   isEditable(id: string): boolean {
     const view = this.viewNodes.get(id)
     if (!view || view.extends) return false

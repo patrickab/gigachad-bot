@@ -1,0 +1,38 @@
+[
+  {
+    "name": "every field",
+    "event": {
+      "area": "search",
+      "name": "scan",
+      "ms": 12.5,
+      "bytes": 7,
+      "count": 2,
+      "outcome": "cancelled",
+      "trace": "trace-1234",
+      "at": "2026-01-02T05:04:05.678+02:00",
+      "detail": { "sessions": 3, "cached": true, "ratio": 0.5, "folder": "home", "parts": [1, { "size": 2 }] }
+    },
+    "line": {
+      "at": "2026-01-02T03:04:05.678Z",
+      "instance": "dev",
+      "area": "search",
+      "name": "scan",
+      "ms": 12.5,
+      "bytes": 7,
+      "count": 2,
+      "outcome": "cancelled",
+      "trace": "trace-1234",
+      "detail": { "sessions": 3, "cached": true, "ratio": 0.5, "folder": "home", "parts": [1, { "size": 2 }] }
+    }
+  },
+  {
+    "name": "only area and name",
+    "event": { "area": "search", "name": "scan", "at": "2026-01-02T03:04:05.000Z" },
+    "line": { "at": "2026-01-02T03:04:05.000Z", "instance": "dev", "area": "search", "name": "scan", "outcome": "ok" }
+  },
+  {
+    "name": "a single count, an invalid trace and an empty detail are left out",
+    "event": { "area": "search", "name": "scan", "count": 1, "trace": "bad trace", "detail": {}, "at": "2026-01-02T03:04:05.000Z" },
+    "line": { "at": "2026-01-02T03:04:05.000Z", "instance": "dev", "area": "search", "name": "scan", "outcome": "ok" }
+  }
+]

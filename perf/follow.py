@@ -1,11 +1,6 @@
 """Follow one figure over time and name the commits where it jumped: `uv run python -m perf.follow --area A --name N`.
 
-- Consumes the day summaries of `perf/store.py`, so months are read without their single records
-- Provides one line per day or week as text, with the formats of `perf/report.py`
-- Without `--instance` previews and agents' browsers are left out, as in the report
-- A summary holds one percentile per day, instance and commit. Several of them are averaged, weighted by their count:
-  close to the real percentile, not equal to it
-- `count`, `bytes` and `total` are sums over a period; `bytes-per-event` does not grow with how often something happened
+Reads the daily summaries: a percentile over several of them is their average weighted by count, close to the real one.
 """
 
 import argparse
@@ -16,7 +11,7 @@ from datetime import UTC, date, datetime, timedelta
 import polars as pl
 
 from perf import store
-from perf.report import (
+from perf.report_parts import (
     MIN_EVENTS_FOR_PERCENTILES,
     add_range_arguments,
     complete_range,
@@ -113,7 +108,7 @@ def _periods_of(summaries: pl.DataFrame, figure: str, *, by_week: bool, end: dat
         Period(
             start=start,
             value=_figure_of(period_summaries, figure),
-            events=_sum_of(period_summaries, "count"),
+            events=int(period_summaries["count"].sum()),
             is_complete=first_day <= start and start + period_length <= last_finished_day + timedelta(days=1),
             summaries=period_summaries,
         )
@@ -123,18 +118,17 @@ def _periods_of(summaries: pl.DataFrame, figure: str, *, by_week: bool, end: dat
 
 def _figure_of(summaries: pl.DataFrame, figure: str) -> float | None:
     if figure == "bytes-per-event":
-        event_count = _sum_of(summaries, "count")
-        return _sum_of(summaries, "bytes") / event_count or None if event_count else None
+        byte_count, event_count = _sum_of(summaries, "bytes"), _sum_of(summaries, "count")
+        return None if byte_count is None or not event_count else byte_count / event_count
     if figure in SUMS:
-        # A summary holds 0 where no record had a value.
-        return _sum_of(summaries, "total_ms" if figure == "total" else figure) or None
+        return _sum_of(summaries, "total_ms" if figure == "total" else figure)
     timed_summaries = summaries.drop_nulls(figure)
     weighted_mean = (pl.col(figure) * pl.col("count")).sum() / pl.col("count").sum()
     return None if timed_summaries.is_empty() else timed_summaries.select(weighted_mean).item()
 
 
-def _sum_of(summaries: pl.DataFrame, column: str) -> int:
-    return summaries.select(pl.col(column).sum()).item()
+def _sum_of(summaries: pl.DataFrame, column: str) -> float | None:
+    return summaries.select(store.sum_or_null(column)).item()
 
 
 def _is_jump(previous: Period, period: Period, figure: str) -> bool:
@@ -161,13 +155,13 @@ def _commits_behind_jump(previous: Period, period: Period, first_starts: dict[st
     """Return the new commits that explain the jump, sorted.
 
     - A sum depends on how long a commit ran: every commit first seen in the period counts
-    - A percentile or bytes per event: the commits whose own one jumped the same way against the other commits before.
-      One first seen in the previous period counts too, as it may have arrived there so late that the effect shows only now
+    - Else those first seen in this or the previous period whose own figure jumped the same way against the other commits before
     """
     commits = period.summaries["commit"].unique().sort().to_list()
     if figure in SUMS:
         return [commit for commit in commits if first_starts[commit] == period.start]
 
+    # A commit of the previous period counts too: it may have arrived there so late that its effect shows only now.
     direction = _jump_direction(previous.value, period.value)
 
     def is_behind_jump(commit: str) -> bool:

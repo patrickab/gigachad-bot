@@ -1,5 +1,5 @@
 #!/usr/bin/env bash
-# Configures Tailnet-only HTTPS ingress; it never makes the backend public.
+# Opens a local port to the Tailnet over HTTPS, never to the public: tailscale-serve.sh <local-port> [https-port]
 set -euo pipefail
 
 if ! command -v tailscale >/dev/null 2>&1; then
@@ -14,8 +14,5 @@ if (($# < 1 || $# > 2)); then
     exit 2
 fi
 
-# --bg persists the named HTTPS listener and replaces its handler on repeated runs.
-# Tailscale Serve rejects unavailable or unauthenticated daemons. Any HTTPS port works for Serve, only Funnel (never used
-# here) is limited to 443, 8443 and 10000.
-# --accept-app-caps (Tailscale v1.92+) forwards the host grant as `Tailscale-App-Capabilities`, see backend/identity.py.
+# --accept-app-caps (Tailscale v1.92+) forwards the host grant as the `Tailscale-App-Capabilities` header
 exec tailscale serve --bg --https="${2:-443}" --accept-app-caps=gigachad.local/cap/host "http://127.0.0.1:${1}"
