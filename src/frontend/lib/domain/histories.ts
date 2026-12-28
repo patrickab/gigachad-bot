@@ -1,5 +1,4 @@
-// Saved-chat wire shapes of `/api/chat-histories`: aliases of the backend's generated schema.
-// - `ChatHistory` narrows the schema's loose `messages` and `usage` dicts to the frontend's `Message` and `Usage`
+// Types of saved chats as `/api/chat-histories` answers them.
 import type { components } from "@/lib/client/generated/openapi"
 import type { Message, Usage } from "./types"
 

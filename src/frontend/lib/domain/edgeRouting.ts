@@ -1,13 +1,8 @@
-// Geometry of the connections between cards, and the door to their routing.
-// - Routing runs in web workers (edgeRoutingWorker.ts, the only module that
-//   imports libavoid), since a dense diagram takes seconds. Without a worker or
-//   the library every request answers null and connections stay unrouted
-// - Geometry: attach slots on card sides, elbows, bends, rounded paths, and what
-//   is drawn until a route arrives: a route stretched after its cards, or for a
-//   left-to-right diagram one stepped around the cards
+// Geometry of the connections between diagram cards, and requests to route them around the cards in the background.
+// Without a working router a request answers null, and callers draw what needs no routes.
 import { appPath } from "@/lib/paths"
 import { centre, type Point, type Rect } from "./edgeBend"
-import type { RoutingAnswer, RoutingRequest } from "./edgeRoutingWorker"
+import type { RoutingAnswer, RoutingRequest } from "./libavoidRouting"
 
 export { bendPoint, bendThrough, centre, normalOffset, normalPoint, type Point, type Rect } from "./edgeBend"
 
@@ -43,10 +38,9 @@ export interface RoutingStyle {
   nudgeGap: number
 }
 
-/** Of a left-to-right diagram with narrow gaps between its columns; its layout sizes those gaps by these. */
+/** For a left-to-right diagram with narrow gaps between its columns. */
 export const RIGHTWARD_ROUTING: RoutingStyle = { sides: "rightward", clearance: 10, nudgeGap: 6 }
 
-/** What to route: every connection around every card, all in one go. */
 export interface RouteInput {
   cards: readonly RouteCard[]
   edges: readonly RouteEdge[]
@@ -63,7 +57,7 @@ type RouteRequester = (input: RouteInput) => Promise<Routes | null>
 
 const routers = new Map<RouterName, RouteRequester>()
 
-/** Routes in the background, in the order asked; null when routing is unavailable or failed. A router's worker starts with its first request. */
+/** Routes in the background, in the order asked; null when routing is unavailable or failed. */
 export function requestRoutes(name: RouterName, input: RouteInput): Promise<Routes | null> {
   const router = routers.get(name) ?? startRouter()
   routers.set(name, router)
@@ -72,7 +66,7 @@ export function requestRoutes(name: RouterName, input: RouteInput): Promise<Rout
 
 let loading: Promise<boolean> | null = null
 
-/** Starts the settled router once; resolves false if it cannot route, leaving connections unrouted. */
+/** Starts the settled router ahead of its first request; resolves false if it cannot route. */
 export function loadRouter(): Promise<boolean> {
   loading ??= requestRoutes("settled", { cards: [], edges: [] }).then((routes) => routes !== null)
   return loading
@@ -121,7 +115,7 @@ const carriedAlong = (point: Point, before: Rect, after: Rect): Point => ({
 /** Two cards a route joins. */
 export interface RouteEnds { source: Rect, target: Rect }
 
-/** A right-angled route whose cards moved: its ends stay attached and its segments right-angled, cards in the way are ignored. */
+/** A right-angled route after its cards moved: still attached and right-angled, but ignoring cards in the way. */
 export function stretchedRoute(route: Point[], before: RouteEnds, after: RouteEnds): Point[] {
   const [first, last] = [route[0], route[route.length - 1]]
   const from = carriedAlong(first, before.source, after.source)
@@ -187,7 +181,7 @@ function passingHeight(y: number, { cards }: CardColumn): number {
 }
 
 /**
- * A right-angled route from the right side of `source` to the left side of `target` that steps past the columns in between.
+ * A right-angled route from the right side of `source` to the left side of `target` that steps past the cards in between.
  *
  * Routes to one target share their last turn and stretch. `cards` are all of the diagram's, `source` and `target` among them.
  */
@@ -209,9 +203,7 @@ export function steppedRoute(source: Rect, target: Rect, cards: readonly Rect[])
   return [...route, end]
 }
 
-// Soft avoidance: connections sharing a card side get their own slot on it
-// instead of all leaving from the midpoint, so their paths run in separate
-// lanes. Lines may still cross. This is the fallback before libavoid loads.
+/** Share of a card side over which the connections leaving it are spread. */
 const SIDE_SPREAD = 0.68
 
 interface AttachPoint extends Point {
@@ -242,8 +234,8 @@ function sideToward(rect: Rect, toward: Rect): Side {
 }
 
 /**
- * Slot points for every edge, keyed by edge id. An edge with an endpoint
- * missing from `cards` is omitted.
+ * Unrouted ends for every edge, keyed by edge id: edges sharing a card side get their own point on it. An edge with an
+ * endpoint missing from `cards` is omitted.
  */
 export function edgeAttachments(cards: readonly RouteCard[], edges: ReadonlyArray<Pick<RouteEdge, "id" | "source" | "target">>): Map<string, EdgeAttachment> {
   const byId = new Map(cards.map((card) => [card.id, card]))
@@ -323,12 +315,12 @@ export function arrowHeadPath(tip: Point, from: Point): string {
   return `M ${left.x} ${left.y} L ${tip.x} ${tip.y} L ${right.x} ${right.y} Z`
 }
 
-// Orthogonal connector, like a flowchart: leave each card perpendicular to its
-// side. Facing sides give a Z whose middle lane `bend` shifts along the axis;
-// perpendicular sides give a single L. Corners are rounded.
 export const CORNER_RADIUS = 8
 
-/** The unrouted elbow between two attach points; `axis` is the way a Z's middle lane slides, null for an L. */
+/**
+ * The unrouted elbow between two attach points: a Z between facing sides, whose middle lane `bend` shifts, else an L.
+ * `axis` is the way that lane slides, null for a route without one.
+ */
 export function orthogonalRoute(from: AttachPoint, to: AttachPoint, bend: number) {
   const horizontal = (side: Side) => side === "left" || side === "right"
   let axis: "x" | "y" | null = null

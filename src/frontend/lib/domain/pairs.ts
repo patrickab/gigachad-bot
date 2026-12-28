@@ -1,3 +1,4 @@
+// Groups a chat's messages into question and answer pairs with stable keys.
 import type { Message } from "@/lib/domain/types"
 
 /** One question and its answer. Messages alternate user, assistant, so a pair starts at an even message index. */
@@ -10,7 +11,7 @@ export interface Pair {
   qaIndex: number
 }
 
-/** Pair user/assistant messages, padding a missing assistant reply with an empty one. */
+/** A missing assistant reply is padded with an empty one. */
 export function pairMessages(messages: Message[]): Pair[] {
   const pairs: Pair[] = []
   for (let i = 0; i < messages.length; i += 2) {
@@ -20,17 +21,14 @@ export function pairMessages(messages: Message[]): Pair[] {
   return pairs
 }
 
-/** Stable keys of the pairs of one message list, and what the next list's keys derive from. */
+/** `keys` has one per pair; the whole object is passed back for the next message list. */
 export interface PairKeys {
   keys: string[]
   byMessage: ReadonlyMap<Message, string>
   next: number
 }
 
-/**
- * A key per pair that survives the delete of an earlier pair and the replacement of one of its messages (a streamed answer,
- * a toggled attachment): a pair keeps the key of the earlier pair that shares a message with it, else it takes a new one.
- */
+/** A key per pair that survives the delete of an earlier pair and the replacement of one of its two messages. */
 export function keyPairs(pairs: readonly Pair[], previous?: PairKeys): PairKeys {
   const byMessage = new Map<Message, string>()
   const used = new Set<string>()

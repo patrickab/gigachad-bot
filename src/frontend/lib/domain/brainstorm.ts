@@ -1,15 +1,5 @@
-// The factory's brainstorm as `brainstorm.get {repo}` and `waves.list`'s `brainstorm` answer it, and what of it is gigachad-bot's own:
-// the per-record fields, what a card edits and the diff notice.
-// - The answer, its logs, graph and record names are the factory release's (`agent-factory/answers`, the
-//   committed copy in `lib/factory-answers`, contract factory-answer-types); import graph types from there. Type imports only: the bundle
-//   carries nothing of the release
-// - The package types an item as its meta plus `Record<string, unknown>`; `BrainstormFields` narrows it per record (`narrowBrainstorm`)
-// - `Brainstorm` reads `version` as optional: an answer without it counts as 1 (contract answer-version)
-// - An item's record fields are optional (`BrainstormItem`): items written before a field existed lack it; readers default it
-// - A graph node's cache token kinds are optional (`BrainstormGraphTokens`): an older factory sends only input and output;
-//   readers take an absent kind as unknown
-// - `work` and a plan's `after` are absent from an older factory's answer
-// - `settledPlans` names what of a slim answer is not loaded; `BrainstormDetails` is what loads it
+// The factory's brainstorm answers with the fields of each record type, and which of them a card edits.
+// Types of the factory release are imported as types only, so the bundle carries none of it.
 
 import type {
   BrainstormAnswer, BrainstormDetails as FactoryBrainstormDetails, BrainstormGraph, BrainstormItem as FactoryBrainstormItem, BrainstormLog,
@@ -17,19 +7,17 @@ import type {
 } from "agent-factory/answers"
 import type { FactoryVersioned } from "./factory"
 
-/** Records a plan's stores report back under its plan record: open points of merged waves and the agents' feedback. */
+/** Records reported back under a plan: open points of merged waves and the agents' feedback. */
 export type PlanNoteRecord = "point" | "feedback"
 /** The records a card edits; plan notes are only shown. */
 export type EditableRecordKind = Exclude<BrainstormRecordName, PlanNoteRecord>
 
 /**
- * The fields per record, the factory's items narrowed to what the frontend reads. Refs are item ids; `from` (parent ids) links
- * records, only links between specifications order plans. Extends the record names so a record the factory adds fails the type check until it is named here.
+ * The fields per record the frontend reads. `from` holds the ids of parent items; only links between specifications order plans.
  *
  * - decision: answers the questions its `from` names
- * - plan: `factory_plans` non-empty once the plan started; its `after` is a leftover of older factories
- * - specification: `repo` empty = the brainstorm's repo; the factory's `after` lines name the specifications it waits
- *   for, read them as links from `Brainstorm.work`
+ * - plan: `factory_plans` is non-empty once the plan started
+ * - specification: an empty `repo` is the brainstorm's repo; what it waits for is in `Brainstorm.work`
  */
 export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   idea: { title: string; text: string; priority: number; parked: "yes" | "no"; from: string[] }
@@ -37,6 +25,7 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   decision: { title: string; text: string; priority: number; from: string[] }
   plan: {
     plan_name: string; approved: "yes" | "no"; architect: "yes" | "no"; factory_plans: string[]; priority: number; from: string[]
+    /** Only older factories write it. */
     after: string[]; parked: "yes" | "no"
   }
   specification: {
@@ -49,7 +38,7 @@ export interface BrainstormFields extends Record<BrainstormRecordName, object> {
   }
   feedback: { kind: string; what: string; cost: string; suggestion: string; task: string; wave: string; from: string[] }
 }
-/** An item of record `R`: meta always, record fields only when the factory wrote them (an old item lacks newer ones). */
+/** An item of record `R`. Record fields are optional: an item written before a field existed lacks it. */
 export type BrainstormItem<R extends BrainstormRecordName> = FactoryBrainstormItem & Partial<BrainstormFields[R]> & {
   /** The ids of the sessions the record belongs to; absent on a record older than the field. */
   sessions?: string[]
@@ -62,32 +51,29 @@ export type BrainstormSpecification = BrainstormItem<"specification">
 export type BrainstormPoint = BrainstormItem<"point">
 export type BrainstormFeedback = BrainstormItem<"feedback">
 
-/**
- * A graph node's status. "cancelled": a plan whose factory plans had waves, all cancelled, none landed; or a specification
- * whose only plan is so.
- */
+/** "cancelled": a plan whose waves were all cancelled with none landed, or a specification whose only plan is so. */
 export type BrainstormStatus = GraphStatus
 
-/** A graph node's tokens; `cacheRead` and `cacheWrite` absent from an older factory (unknown). */
+/** `cacheRead` and `cacheWrite` are absent, so unknown, from an older factory. */
 export type BrainstormGraphTokens = Pick<GraphTokens, "input" | "output"> & Partial<Pick<GraphTokens, "cacheRead" | "cacheWrite">>
 export type BrainstormGraphNode = Omit<GraphNode, "tokens"> & { tokens: BrainstormGraphTokens | null }
 
-/** The factory's `brainstorm.get` answer with each log's items narrowed to their record's fields and its graph's tokens widened. */
+/** The `brainstorm.get` answer, also part of `waves.list`. */
 export type Brainstorm = Omit<FactoryVersioned<BrainstormAnswer>, "logs" | "graph" | "work"> & {
   logs: { [R in BrainstormRecordName]: Omit<BrainstormLog, "items"> & { items: BrainstormItem<R>[] } }
   graph: Omit<BrainstormGraph, "nodes"> & { nodes: BrainstormGraphNode[] }
-  /** The plans, waves and tasks with their dependencies; absent from an older factory. */
+  /** Absent from an older factory. */
   work?: WorkGraph
   /** The ended plans whose part is not loaded, by plan id; a loaded plan is not in it. Absent from a whole answer. */
   settledPlans?: Record<string, BrainstormSettledPlan>
 }
-/** What hangs under one ended plan, narrowed like `Brainstorm`. */
+/** What hangs under one ended plan. */
 export type BrainstormPlanPart = Omit<FactoryBrainstormPlanPart, "graphNodes" | "points" | "feedback"> & {
   graphNodes: BrainstormGraphNode[]
   points: BrainstormPoint[]
   feedback: BrainstormFeedback[]
 }
-/** The factory's `brainstorm.details` answer with its parts narrowed. */
+/** The `brainstorm.details` answer: loads the parts that `settledPlans` names. */
 export type BrainstormDetails = Omit<FactoryBrainstormDetails, "plans"> & { plans: Record<string, { key: string; part: BrainstormPlanPart }> }
 /** The repository and store of a session's brainstorm. */
 export type BrainstormRef = Pick<BrainstormAnswer, "repo" | "store">
@@ -97,7 +83,7 @@ export const narrowBrainstorm = (answer: BrainstormAnswer): Brainstorm => answer
 
 /** The Pi custom message type of the diff the supervisor received at a turn. */
 export const BRAINSTORM_DIFF_TYPE = "brainstorm-diff"
-/** The records a diff notice lists, in this order; keyed by every record name so the type check catches one the factory adds. */
+/** The records a diff notice lists, in this order. */
 const DIFF_RECORD_ORDER: Record<BrainstormRecordName, true> = {
   idea: true, question: true, decision: true, plan: true, specification: true, point: true, feedback: true,
 }
@@ -109,7 +95,7 @@ export type EditableFields = { [R in EditableRecordKind]: { title: keyof Brainst
 
 const TEXT_FIELD = { field: "text", label: "Text", isLines: false } as const
 
-/** The one table of what a card edits: its title field and its text fields. */
+/** The title field and text fields a card edits, per record. */
 export const EDITABLE_FIELDS: EditableFields = {
   idea: { title: "title", texts: [TEXT_FIELD] },
   question: { title: "title", texts: [TEXT_FIELD] },

@@ -1,29 +1,25 @@
-// The canvas document model shared by the desktop editor, PDF annotations, exports and the phone viewer: its entities,
-// the server's per-entity mutation protocol, loading of saved (and legacy) canvases, diffing and undo history.
-// - Every entity carries a stable `id`; mutations, diffs and history all match by it
-// - Text that is no canvas is refused with an error, never read as an empty canvas
+// The canvas document: its entities and their mutations, reading saved canvases including legacy ones, diffing and undo.
+// Entities are matched by their `id`.
 import type { EdgeStyle } from "./edgeRouting"
 import type { StrokeData } from "@/lib/drawing"
 
 export const A4_WIDTH = 794
-export const A4_ASPECT = 1123 / 794 // height / width — page frames are locked to this
-export const FALLBACK_ASPECT = 1.3 // height/width used until an image's or PDF's real aspect is measured
-export const CANVAS_ASPECT = 0.7 // nested canvas windows have no intrinsic aspect — fix one
-export const TEXT_DEFAULT_WIDTH = 240 // box size for a new text note
+export const A4_ASPECT = 1123 / 794 // height / width
+/** Height / width of an image or PDF until its real aspect is measured. */
+export const FALLBACK_ASPECT = 1.3
+/** Height / width of a nested canvas window. */
+export const CANVAS_ASPECT = 0.7
+export const TEXT_DEFAULT_WIDTH = 240
 export const TEXT_DEFAULT_HEIGHT = 80
 
-// CanvasFrame  = content that IS the artwork (page or image). Rasterized into the PDF/image export.
-// CanvasAttachment = a live, scrollable file reference (PDF, document, architecture), or a
-//                nested canvas window carrying its own CanvasDocument inline. NOT baked into export.
-// CanvasText = handwriting-style note in a resizable box, rasterized into export.
-
+/** A page or image that is part of the artwork and so of the export. */
 export interface CanvasFrame {
   id: string
   kind: "page" | "image"
   x: number
   y: number
   width: number
-  path?: string // image source (library/project path); pages have none
+  path?: string // image source; pages have none
 }
 
 type AttachmentBase = {
@@ -31,14 +27,14 @@ type AttachmentBase = {
   x: number
   y: number
   width: number
-  height?: number // Architecture Diagrams and documents own their viewport height; legacy attachments retain their aspect
-  title?: string // user label, independent of the backing document filename
+  height?: number // only architecture and document windows own their height
+  title?: string // user label, independent of the file name
 }
 
 export type PdfAttachment = AttachmentBase & {
   kind: "pdf"
   path: string
-  page?: number // selected PDF page, persisted with the canvas
+  page?: number // selected page
 }
 
 export type NestedCanvasAttachment = AttachmentBase & {
@@ -58,12 +54,13 @@ export type DocumentAttachment = AttachmentBase & {
   path: string
 }
 
+/** A live window on a file or nested canvas, not part of the export. */
 export type CanvasAttachment = PdfAttachment | NestedCanvasAttachment | ArchitectureAttachment | DocumentAttachment
 export type AttachmentKind = CanvasAttachment["kind"]
 
-/** Fields a placed attachment window may change. */
 export type AttachmentPatch = { path?: string; title?: string; page?: number; edgeStyle?: EdgeStyle; canvas?: CanvasDocument }
 
+/** A note in a resizable box, part of the export. */
 export interface CanvasText {
   id: string
   x: number
@@ -86,7 +83,7 @@ export interface CanvasDocument {
 
 type CanvasEntity = CanvasFrame | StrokeData | CanvasAttachment | CanvasText
 
-/** The document's id-keyed entity arrays. Order is the order mutations are derived in. */
+/** The document's entity arrays, in the order mutations are derived in. */
 export const CANVAS_COLLECTIONS = ["strokes", "frames", "attachments", "texts"] as const
 export type CanvasCollection = (typeof CANVAS_COLLECTIONS)[number]
 
@@ -122,13 +119,12 @@ export interface CanvasAcceptedBatch {
   mutations: CanvasMutation[]
 }
 
-/** A canonical materialized canvas: every entity carries a stable `id`. */
 export interface CanvasSnapshot {
   revision: number
   document: CanvasDocument
 }
 
-/** Apply upserts and deletes in order to a copy of `document`, touching only affected collections. */
+/** Copy of `document` with the upserts and deletes applied in order; unaffected collections stay the same arrays. */
 export function applyCanvasMutations(document: CanvasDocument, mutations: CanvasMutation[]): CanvasDocument {
   const next = { ...document }
   for (const change of mutations) {
@@ -155,12 +151,11 @@ export function canvasEntityId(): string {
   return crypto.randomUUID()
 }
 
-// --- Persistence -----------------------------------------------------------
-
-// Legacy on-disk shape (pages / pdfEmbeds / imageEmbeds) — migrated on load.
+// Older stored canvases hold pages, pdfEmbeds and imageEmbeds instead of frames and attachments
 type LegacyEmbed = { id: string; path: string; x: number; y: number; width: number }
-// earlier point-text model saved notes without width/height
+// Older stored notes have no width and height
 type LegacyText = Omit<CanvasText, "width" | "height"> & { width?: number; height?: number }
+// Older stored strokes have no id
 type LegacyStroke = Omit<StrokeData, "id"> & { id?: string }
 type LegacyDoc = {
   version: 1
@@ -184,7 +179,7 @@ export function omitKey<T extends object>(value: T, key: string): T {
 }
 
 function migrateAttachment(attachment: CanvasAttachment): CanvasAttachment {
-  // Nested frames once carried an `embeddingScale` mode; they now always scale with their host.
+  // Older stored canvases carry an `embeddingScale`, which is dropped
   const rest = omitKey(attachment, "embeddingScale")
   return rest.kind === "canvas" && rest.canvas
     ? { ...rest, canvas: migrate(rest.canvas) }
@@ -199,7 +194,7 @@ function isJsonObject(value: unknown): value is Record<string, unknown> {
   return typeof value === "object" && value !== null && !Array.isArray(value)
 }
 
-/** Refuse entity lists a save would drop or garble. */
+/** Refuses entity lists a save would drop or garble. */
 function checkCollections(document: LegacyDoc): void {
   for (const name of [...CANVAS_COLLECTIONS, "pages", "imageEmbeds", "pdfEmbeds"] as const) {
     const entities: unknown = document[name] ?? []
@@ -207,7 +202,7 @@ function checkCollections(document: LegacyDoc): void {
   }
 }
 
-/** Upgrade to the current shape. Unknown top-level fields stay, so a save never loses what a newer version stored. */
+// Unknown top-level fields stay, so a save never loses what a newer version stored
 function migrate(d: LegacyDoc): CanvasDocument {
   checkCollections(d)
   const { pages, imageEmbeds, pdfEmbeds, ...kept } = d
@@ -227,10 +222,7 @@ function migrate(d: LegacyDoc): CanvasDocument {
   return { ...kept, frames, strokes: migrateStrokes(d.strokes), attachments, texts: migrateTexts(d.texts) }
 }
 
-/**
- * Parse and migrate a saved canvas; blank text is a new, empty one.
- * Throws for anything else that is no version 1 canvas, like `canonical_snapshot` in `src/lib/content/canvas_store.py`: shown as empty, the next save would overwrite it.
- */
+/** Reads a saved canvas, upgrading a legacy one; blank text is a new, empty one. Throws for anything else that is no version 1 canvas. */
 export function parseCanvasDoc(text: string): CanvasDocument {
   if (!text.trim()) return emptyCanvasDoc()
   let parsed: unknown
@@ -247,8 +239,6 @@ export function serializeCanvasDoc(doc: CanvasDocument): string {
   return JSON.stringify(doc)
 }
 
-// --- Diffing ---------------------------------------------------------------
-
 interface EntityChange<T extends { id: string }> {
   id: string
   before: T | null
@@ -257,7 +247,7 @@ interface EntityChange<T extends { id: string }> {
   afterIndex: number
 }
 
-/** Whether two values are the same JSON. The key order does not count: the server's log stores entities as jsonb, which reorders their keys. */
+/** Whether two values are the same JSON. Key order does not count: the server returns stored entities with reordered keys. */
 function jsonEqual(a: unknown, b: unknown): boolean {
   if (a === b) return true // Not Object.is: -0 and 0 are the same JSON
   if (typeof a !== "object" || typeof b !== "object" || a === null || b === null) return false
@@ -271,8 +261,8 @@ function jsonEqual(a: unknown, b: unknown): boolean {
 }
 
 /**
- * Per-entity delta between two id-keyed lists. Unchanged references and entities `same` calls equal are ignored.
- * Upserts and new entities come first in `after` order, deletions follow in `before` order.
+ * The entities that differ between two lists, ignoring those `same` calls equal. Changed and new ones come first in
+ * `after` order, deleted ones follow in `before` order.
  */
 export function diffEntities<T extends { id: string }>(
   before: readonly T[],
@@ -293,13 +283,11 @@ export function diffEntities<T extends { id: string }>(
   return changes
 }
 
-// --- History ---------------------------------------------------------------
-
 interface CanvasHistoryChange extends EntityChange<CanvasEntity> {
   collection: CanvasCollection
 }
 
-/** Page-only attachment edits are navigation, never a conflicting artwork edit. */
+// Turning an attachment's page is navigation, not an edit
 function sameForHistory(collection: CanvasCollection, a: CanvasEntity | null, b: CanvasEntity | null): boolean {
   if (collection === "attachments" && a && b) {
     const withoutPageA = omitKey(a as CanvasAttachment, "page")
@@ -309,7 +297,6 @@ function sameForHistory(collection: CanvasCollection, a: CanvasEntity | null, b:
   return jsonEqual(a, b)
 }
 
-/** Per-entity delta between two docs, matched by id. */
 export function historyChanges(before: CanvasDocument, after: CanvasDocument): CanvasHistoryChange[] {
   return CANVAS_COLLECTIONS.flatMap((collection) => {
     const beforeItems: CanvasEntity[] = before[collection]
@@ -320,8 +307,8 @@ export function historyChanges(before: CanvasDocument, after: CanvasDocument): C
 }
 
 /**
- * Replay a recorded delta onto the live doc. A change is skipped when its entity was edited since
- * (no longer equals the expected state), and removed entities return at their recorded index.
+ * Undoes or redoes a recorded delta on the live document. A change whose entity was edited since is skipped; removed
+ * entities return at their recorded index.
  */
 export function restoreHistory(doc: CanvasDocument, changes: CanvasHistoryChange[], direction: "undo" | "redo"): CanvasDocument {
   const undoing = direction === "undo"

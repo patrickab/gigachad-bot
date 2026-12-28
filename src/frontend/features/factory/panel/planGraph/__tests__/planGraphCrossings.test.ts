@@ -5,7 +5,7 @@ import { act, cleanup, renderHook, waitFor } from "@testing-library/react"
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest"
 import { useFrameRoutes } from "@/components/diagram/useConnectionRoutes"
 import { isClearOfCards, type Point, type Routes } from "@/lib/domain/edgeRouting"
-import { answerRequest, loadLibrary, type RoutingRequest } from "@/lib/domain/edgeRoutingWorker"
+import { answerRequest, loadRouting, type RoutingRequest } from "@/lib/domain/libavoidRouting"
 import { joinPieces, splitAtBorders } from "../planGraphCrossings"
 import { FRAME_HEADER_HEIGHT, FRAME_PADDING, layoutPlanGraph, type LayoutCard, type PlacedCard } from "../planGraphLayout"
 
@@ -21,7 +21,7 @@ vi.stubGlobal("Worker", class {
   }
 })
 
-beforeAll(() => loadLibrary(path.resolve(__dirname, "../../../../../node_modules/libavoid-js/dist/libavoid.wasm")))
+beforeAll(async () => { await loadRouting(path.resolve(__dirname, "../../../../../node_modules/libavoid-js/dist/libavoid.wasm")) })
 afterEach(() => {
   cleanup()
   router.routedPieceIds.clear()

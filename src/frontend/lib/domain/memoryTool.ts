@@ -1,9 +1,7 @@
-// The text of a memory tool call's row (`list_memories`, `read_memories`, `apply_memory_ops`), shared by the chat's
-// tool element and the Pi tab's row: one summary line and one line per op.
+// The text a memory tool call shows as: one summary line and one line per op.
 
 import { isRecord } from "@/lib/utils"
 
-/** The memory tools' names; the backend expands the chat's `memory` toggle into these. */
 export const MEMORY_TOOL_NAMES = ["list_memories", "read_memories", "apply_memory_ops"] as const
 
 /** How Pi names the memory MCP server's tools: `mcp__<server>__<tool>`. */
