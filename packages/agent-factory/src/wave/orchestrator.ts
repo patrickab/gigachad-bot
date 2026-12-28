@@ -167,9 +167,7 @@ async function waveContractLines(fold: WaveFold & { plan: string }): Promise<str
 /** What a turn that can end with a closing reads of the decisions in force: their keys alone. */
 async function decisionKeysLine(fold: WaveFold & { plan: string }): Promise<string> {
   const { decisions } = await readWaveDecisions(fold.plan, fold.tag);
-  if (decisions.length === 0) return "No decision is in force yet: a closing states all decisions of the wave, each under a key of your own.";
-  const keys = decisions.map(({ key }) => key).join(", ");
-  return `Decisions in force, by key: ${keys}. A closing states only what is new (under a new key), changed (whole, under its key) or withdrawn (its key in withdrawn); every other decision still holds.`;
+  return `Decisions in force, by key: ${decisions.map(({ key }) => key).join(", ") || "(none)"}`;
 }
 
 /** The waves of the upstreams, without those cancelled. */
@@ -235,19 +233,19 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   const { before, tasks } = situation;
   const isGoalChanged = before !== null && before !== fold.goal;
   const isTasksShown = before !== null || tasks.length > 0;
-  const startNowFirst = "Write first the tasks that can start now (they wait for no task, and no running task holds their files), the longest first, then those that wait.";
-  const instruction =
+  const work =
     before === null
-      ? `Write the wave's contracts and tasks, then end the turn with ${ORCHESTRATION_DONE_TOOL}. ${startNowFirst} The wave may start with a first task or a few and no further plan: close with plan_complete: false then, and you are woken on the coders' handoffs to add the next tasks. After plan_complete: true a handoff that leaves nothing open wakes you no more: the wave starts its remaining tasks and goes to its review without you.`
+      ? "Write the wave's contracts and tasks"
       : isGoalChanged
-        ? `The goal changed: write the tasks for what was added or changed (waves.add; waves.add with replaces for a task not done that no longer fits; tasks.update for a task of yours whose fields change; tasks.message for a started task the changed goal affects without changing its fields; contract_write for a contract that changes), add none for what the tasks cover already, then end the turn with ${ORCHESTRATION_DONE_TOOL}. ${startNowFirst}`
-        : `The goal did not change: add the tasks the wave still lacks, from the code as it is now (waves.add), then end the turn with ${ORCHESTRATION_DONE_TOOL}. ${startNowFirst}`;
+        ? "The goal changed: bring the wave's contracts and tasks to what was added or changed"
+        : "The goal did not change: add the tasks the wave still lacks, from the code as it is now";
+  const instruction = `${work}, then end the turn with ${ORCHESTRATION_DONE_TOOL}.`;
   const specifications = fold.specifications ?? [];
   const earlierWaves = standingWaves(await waveUpstreams(fold));
   const header = [
     `# Wave ${fold.tag}: ${fold.title}`,
     "",
-    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: its index of directories is in your system prompt, the full views of the directories your goal names follow the goal, map_read reads any other directory with the list of its files, or a file.`,
+    `The code is in ${folder} (the wave's central branch, read only). The memory store ${fold.plan} is the plan's (contracts, run/); the map is the repository's: the full views of the directories your goal names follow the goal.`,
     ...(await waveContractLines(fold)),
     ...(await upstreamLines(fold, earlierWaves)),
   ];
@@ -270,7 +268,7 @@ async function orchestratingBrief(fold: WaveFold & { plan: string }, folder: str
   return composedPrompt(context);
 }
 
-/** Heading of what a turn is told before its own text; `protocol/orchestrator.md` names it. */
+/** Heading of what a turn is told before its own text; `protocol/orchestrator.md` names it: change both together. */
 const SINCE_HEADING = "## Since your last turn (oldest first)";
 
 /** Told for a `done` task whose coder wrote nothing: the orchestrator still learns that it ended. */
@@ -658,19 +656,8 @@ export async function runOrchestrator(fold: WaveFold & { plan: string }, surroun
 export async function ruleOn(fold: WaveFold & { plan: string }, task: { id: string; key: string } | null, detail: string, deps: TurnDeps): Promise<{ closing: OrchestrationClosing | null } | null> {
   const isRejected = fold.reason === "rejected";
   const waveSubject = !isRejected ? `Wave ${fold.tag} had its suites fail before its merge` : `Wave ${fold.tag} was rejected after its fix tasks`;
-  const howToRule = !isRejected && task === null
-    ? "Read the output file the detail names and rule with waves.add of a fix task that names the failing tests. What you leave unruled goes to the supervisor."
-    : "Rule with tasks.retry (another round, with your message), waves.add with replaces (a new task in place of the blocked one) or waves.add of a fix task. What you leave unruled goes to the supervisor.";
-  const closing = `Then end the turn with ${ORCHESTRATION_DONE_TOOL}, restating its other fields in full for the code and the tasks as they stand after this ruling: the deviations, owner changes and breaking changes the wave's code does not contradict. Its decisions follow the rule below, this ruling's included.`;
   const subject = task === null ? waveSubject : `Task ${task.key} (${task.id}) of wave ${fold.tag} is blocked after its rounds`;
-  const prompt = [
-    `${subject}; rule on it:`,
-    "",
-    detail,
-    "",
-    howToRule,
-    closing,
-  ].join("\n");
+  const prompt = [`${subject}; rule on it:`, "", detail, "", `Then end the turn with ${ORCHESTRATION_DONE_TOOL}.`].join("\n");
   const waveReason = isRejected ? "wave_rejected" : "suites_failed";
   const wakeReason = task === null ? waveReason : "task_blocked";
   const run = await orchestratorTurn(fold, { kind: task === null ? "rule_on_rejection" : "rule_on_block", reason: wakeReason, subject: "ruling", prompt: async () => ({ text: prompt }) }, deps);
@@ -688,10 +675,8 @@ function disputePrompt(fold: WaveFold, review: WaveTaskReview | WaveFinalReview,
     "",
     disputes,
     "",
-    `Weigh both reasons against the code the finding cites. ${code}`,
-    `- \`must_fix: true\`: the finding goes to ${fixer} with your reason and is not disputed again`,
-    "- `must_fix: false`: it is closed for good, and no later review raises it again",
-    `This turn is for the dispute alone: change nothing else. Then end it with ${RULE_ON_FINDINGS.name}, each finding by its id exactly once. Without your ruling the reviewer's rejection stands.`,
+    `${code} What must be fixed goes to ${fixer}.`,
+    `End the turn with ${RULE_ON_FINDINGS.name}.`,
   ].join("\n");
 }
 
@@ -726,11 +711,10 @@ export async function ruleOnFindings(fold: WaveFold & { plan: string }, review: 
 function standstillLines({ reason, tasks, next, waiting }: Standstill): string[] {
   const waitingWaves = waiting.map(({ id, tag }) => `${tag} (${short(id)})`).join(", ");
   return [
-    `The wave stands still: ${reason}. Nothing of it runs or can start and nobody was asked, so no handoff will come:`,
+    `The wave stands still: ${reason}`,
     `- Tasks it stands still on: ${tasks.join(", ")}`,
     `- What helps: ${next}`,
     `- Waves that wait for this one: ${waitingWaves || "(none)"}`,
-    "Get it going in this turn, or ask your supervisor. You are not woken for this standstill again: left as it is, it goes to your supervisor.",
     "",
   ];
 }
@@ -750,11 +734,8 @@ export async function relayChanges(fold: WaveFold & { plan: string }, tasks: Orc
     ...tasks.map((task) => `- ${task.key} (${task.state}): ${task.title}`),
     "",
     ...(standstill === null ? [] : standstillLines(standstill)),
-    `Answer each question above with \`reply\` of ${MESSAGE_TOOL_NAME}; one that the code and the contracts do not settle goes to your supervisor first, by your rule on a coder's question.`,
-    "Pass each change above on to the coders it affects: a message with what it means for their task, tasks.update for a task whose fields change, waves.add for work the wave lacks. Tell no coder a change that does not affect its task.",
-    `Act on each handoff by your rule After each coder's handoff: continue, or change what is pending.`,
-    `For each sync: its running coders get it from the factory; re-brief or re-plan the pending tasks it affects (tasks.update, a message, waves.add).`,
-    `Call ${ORCHESTRATION_DONE_TOOL} at the end only when this turn changed the plan or whether it is complete: a closing may change plan_complete alone. Otherwise end the turn without it.`,
+    "Settle what is told above: answer each question, pass each change on to the coders it affects, act on each handoff and sync.",
+    `End the turn with ${ORCHESTRATION_DONE_TOOL} only when it changed the plan or whether it is complete, else without a call.`,
   ].join("\n");
   const run = await orchestratorTurn(fold, { kind: "relay", reason: wakeUp.reason, subject: "relaying", prompt: async () => ({ text: prompt }), standstill }, deps);
   if (run === null) return null;
@@ -782,12 +763,12 @@ export type WaveTexts = { entry: string; summary?: string };
 /** The question for the summary, and for the changelog entry when the repository `keepsChangelog`; `format`: the user's story format. */
 function waveTextsQuestion(fold: WaveFold, keepsChangelog: boolean, format: string | null): string[] {
   const wanted = keepsChangelog ? "its changelog entry and a summary for the user" : "a summary of it for the user";
-  const entryRequest = keepsChangelog ? ["The changelog entry goes into `entry`:", CHANGELOG_FORMAT] : ["`entry` stays empty: the repository keeps no changelog."];
+  const entryRequest = keepsChangelog ? ["The changelog entry:", CHANGELOG_FORMAT] : ["The repository keeps no changelog."];
   return [
     `Wave ${fold.tag} passed its review and is about to merge. Write ${wanted}, from what you know of the wave as it was built, the handoffs and the review reports; call no tool and change nothing.`,
     ...entryRequest,
     "",
-    "The summary goes into `summary`. The user reads it once the wave merged and did not follow its work. Condense, in plain words:",
+    "The summary: the user reads it once the wave merged and did not follow its work. Condense, in plain words:",
     "- what changed: what the user can see or do differently now",
     "- how to try it",
     "- numbers that matter, only measured ones",
@@ -833,7 +814,7 @@ export async function writeChangelog(fold: WaveFold & { plan: string }, deps: Tu
   if (texts !== null) return texts;
   if (!keepsChangelog) return { entry: "" };
   const prompt = [
-    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry, from what you know of the wave as it was built, and hand it over with ${WAVE_CHANGELOG.name}; call no other tool and change nothing:`,
+    `Wave ${fold.tag} passed its review and is about to merge. Write its changelog entry, from what you know of the wave as it was built, and end the turn with ${WAVE_CHANGELOG.name}:`,
     CHANGELOG_FORMAT,
   ].join("\n");
   const run = await orchestratorTurn(fold, { kind: "changelog", reason: "changelog", subject: "changelog", prompt: async () => ({ text: prompt }) }, deps);

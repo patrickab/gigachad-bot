@@ -41,9 +41,14 @@ export const isRejecting = (level: Severity): boolean => level !== "medium";
 /** The names older records and threads still hold. */
 const OLDER_NAMES: ReadonlyMap<string, Severity> = new Map([["blocker", "critical"], ["major", "high"], ["minor", "medium"]]);
 
-/** The severity of a stored or received name, an older one included; throws on a name that never was one. */
+/** The severity of a stored or received name, an older one included; undefined on a name that never was one. */
+export function findSeverity(name: string): Severity | undefined {
+  return SEVERITIES.find((candidate) => candidate === name) ?? OLDER_NAMES.get(name);
+}
+
+/** As `findSeverity`, but throws on a name that never was a severity. */
 export function readSeverity(name: string): Severity {
-  const known = SEVERITIES.find((candidate) => candidate === name) ?? OLDER_NAMES.get(name);
+  const known = findSeverity(name);
   if (known === undefined) throw new Error(`unknown severity ${JSON.stringify(name)}, expected one of ${SEVERITIES.join(", ")}`);
   return known;
 }
@@ -62,14 +67,14 @@ export type Finding = Static<typeof finding>;
 
 export const earlierFinding = obj({
   finding: str({ description: "The id of the earlier finding, exactly as your brief lists it" }),
-  is_settled: bool({ description: "true: it is closed, whatever its answer was. false: it stays open, do not report it again as a new finding" }),
+  is_settled: bool({ description: "true: it is closed, whatever its answer was: it is fixed, was wrong or no longer applies; one a ruling decided has to be fixed is settled only by a fix. false: it stays open, do not report it again as a new finding" }),
   reason: str({ minLength: 1, description: "Why it is settled or still open; whoever fixes and the next reviewer read it" }),
 });
 export type EarlierFinding = Static<typeof earlierFinding>;
 
 const rulingFields = {
-  must_fix: bool({ description: "true: the finding stays open and has to be fixed. false: it is closed, do not report it anew" }),
-  reason: str({ minLength: 1, description: "Why you decide so; whoever fixes and the next reviewer read it" }),
+  must_fix: bool({ description: "true: the finding stays open, has to be fixed and is not disputed again. false: it is closed for good, do not report it anew" }),
+  reason: str({ minLength: 1, description: "What decided it, for true also what counts as fixed; whoever fixes and the next reviewer read it" }),
 };
 
 export const ruling = obj(rulingFields);
@@ -90,8 +95,8 @@ export type FindingToSettle = Static<typeof findingToSettle>;
 
 export const KEYED_DECISION = obj({
   key: str({ description: "Your short name for the decision, kept for it: a-z 0-9 -, at most 40, e.g. sync-wakes-on-conflict" }),
-  decision: str({ description: "What you decided" }),
-  reason: str({ description: "Why, as far as a later reader needs it not to undo the decision" }),
+  decision: str({ description: "What you decided, not blank" }),
+  reason: str({ description: "Why, as far as a later reader needs it not to undo the decision; not blank" }),
 });
 
 export const AUDIENCE_ENTRY = obj({

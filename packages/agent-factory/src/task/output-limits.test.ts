@@ -51,6 +51,10 @@ test("the orchestrator is told once past its limit; a factory call resets the co
   expect(dueOrchestratorNotice([past, told(ORCHESTRATOR_NOTICE_TYPE), output(10, "factory"), below, output(1)])).not.toBeNull();
 });
 
+test("a ruling on disputed findings is a result that resets the orchestrator's count", () => {
+  expect(dueOrchestratorNotice([output(ORCHESTRATOR_NOTICE_TOKENS), output(10, "rule_on_findings")])).toBeNull();
+});
+
 test("the stop and its refusals ask for coder_done, an agent without the tool for text", () => {
   const requests = (hasHandOverTool: boolean) => [tellingDraft("stop", limits(0, 1000), hasHandOverTool).content, outputStopRefusal(hasHandOverTool)];
   for (const request of requests(true)) expect(request).toContain("coder_done");

@@ -4,13 +4,13 @@ import type { AgentContract } from "./contract.ts";
 
 const PLANNER_DONE_SCHEMA = obj({
   summary: str({ description: "What you changed and why, or why nothing" }),
-  proposals: arr(str(), { description: "What you did not or may not do yourself, one sentence each" }),
+  proposals: arr(str(), { description: "What you did not or may not do yourself, such as the split of a goal, one sentence each" }),
   goal_conflicts: arr(
     obj({
       goals: arr(str(), { description: "The ids of the specifications; each one must be a specification of the repository's brainstorm" }),
       conflict: str({ description: "What contradicts, for the owner who settles it" }),
     }),
-    { description: "Goals that contradict each other, which only the owner can settle" },
+    { description: "Goals that contradict each other, which only the owner can settle: one entry per pair" },
   ),
 });
 

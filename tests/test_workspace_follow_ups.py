@@ -32,6 +32,7 @@ from lib.model_access.generated_models import CheapAnswer
 from lib.previews import workspace_preview
 from lib.threads import (
     engine,
+    review_translations,
     thread_sends,
     thread_shell,
     thread_workspaces,
@@ -496,6 +497,24 @@ def test_a_rejection_the_reviewer_does_not_accept_is_the_users(client, pool, fac
     with pytest.raises(DisputeUndecided, match="f-one"):
         _start_review(pool)
     assert (len(factory.reviews), workspace_follow_up_store.pending_follow_ups(pool)) == (2, {})
+
+
+def test_a_rounds_translation_is_told_which_findings_were_carried_over(client, pool, factory, fake_engine, monkeypatch):
+    told_ids = []
+
+    async def translate(findings, repository, reviewed_tree, carried_over_ids):
+        told_ids.append(carried_over_ids)
+        raise UpstreamUnavailable("no model in tests")
+
+    async def show_rounds() -> None:
+        await workspace_reviews.shown_rounds(pool, f"ws-{THREAD}", Path(), None)
+        await asyncio.gather(*workspace_reviews._translating.values())
+
+    _finish_with_dispute(pool, factory)
+    monkeypatch.setattr(review_translations, "translate", translate)
+    asyncio.run(show_rounds())
+
+    assert told_ids == [frozenset(), frozenset({"f-one", "f-two"})]
 
 
 def test_a_finding_to_be_fixed_by_ruling_is_no_dispute_again(client, pool, factory, fake_engine):
