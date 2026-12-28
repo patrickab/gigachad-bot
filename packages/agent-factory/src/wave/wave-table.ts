@@ -29,7 +29,7 @@ import { lookWave, waveTaskViews, type WaveLook } from "./wave-views.ts";
 
 type Entry = Record<string, unknown>;
 
-const ESTIMATED = `Estimated: tool argument and result tokens (tool_*_out_tokens, tool_*_in_tokens, output toolArguments and text) are characters divided by ${CHARS_PER_TOKEN}.`;
+export const ESTIMATED = `Estimated: tool argument and result tokens (tool_*_out_tokens, tool_*_in_tokens, output toolArguments and text) are characters divided by ${CHARS_PER_TOKEN}.`;
 const TOKENS_PER_THOUSAND = 1000;
 
 /** The wave `waveId`'s table: its kept one once final, else computed now. */

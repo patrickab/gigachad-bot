@@ -39,7 +39,7 @@ import { CHARS_PER_TOKEN } from "../agents/agent-contexts.ts";
 import { card, type FactoryCard } from "../base/card.ts";
 import { dollars, duration, kiloTokens, oneLine, plural, short } from "../base/util.ts";
 import { RATE_DECIMALS, row } from "../views/cards.ts";
-import { BYTES_PER_GIB, orUnknown, unmeasuredText } from "./insights-machine.ts";
+import { BYTES_PER_GIB, lowestKnown, orUnknown, unmeasuredText } from "./insights-machine.ts";
 
 const PERCENT = 100;
 const knownDuration = (ms: number | null): string => (ms === null ? "?" : duration(ms));
@@ -389,8 +389,7 @@ function machineLines({ from, to, machines }: Insights["machine"]): string[] {
 
 function machineFigureLines({ commands, roles, stalled, pressure, samples, recorderCpuMs }: MachineInsight): string[] {
   const roleLines = Object.entries(roles).map(([role, usage]) => `  ${role}: ${agentUsageText(usage!)}`);
-  const availableBytes = pressure.flatMap(({ memoryAvailableBytes }) => memoryAvailableBytes ?? []);
-  const lowestAvailable = availableBytes.length === 0 ? null : Math.min(...availableBytes);
+  const lowestAvailable = lowestKnown(pressure.map((point) => point.memoryAvailableBytes));
   return [
     ...(commands.length === 0 ? ["Commands: none measured"] : ["Commands by CPU time (cores used, core wait: median / 95th percentile):"]),
     ...commands.slice(0, SHOWN_ITEMS).map((command) => `  ${commandText(command)}`),

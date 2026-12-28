@@ -19,6 +19,7 @@ import { memoryStoreRoot } from "../base/store.ts";
 import type { Usage } from "../answers.ts";
 import { callUsage, modelCall } from "../agents/metrics.ts";
 import { isRecord } from "../base/util.ts";
+import { isTaskRole } from "../base/run-facts.ts";
 
 const CACHE_LIFETIME_MS: Record<typeof CACHE_RETENTION, number> = { short: 5 * 60_000, long: 60 * 60_000 };
 
@@ -56,7 +57,7 @@ const ORCHESTRATOR_CAUSES = { relaying: "relay", ruling: "ruling", orchestrating
 function causeOf(entry: Entry, before: readonly Entry[], role: AgentRole, waveEvents: readonly WaveEvent[]): string {
   if (message(before.at(-1) ?? {})?.role === "toolResult") return "tool_wait";
   if (role === "reviewer") return "next_review";
-  if (role === "coder" || role === "documenter") {
+  if (isTaskRole(role)) {
     const state = before.findLast((entry) => entry.type === "custom" && entry.customType === "factory-state");
     const reason = state !== undefined && isRecord(state.data) ? state.data.reason : undefined;
     return typeof reason === "string" ? reason : "other";

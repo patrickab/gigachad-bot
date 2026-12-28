@@ -1,6 +1,7 @@
 /**
  * The recorded run facts (contract run-facts): their types and enumerations, the one writer (`recordRunFact`)
- * and the one reader (`readRunFacts`, `readRecentCommands`, `readCommands`); also the tool-failure log's record and location,
+ * and the one reader (`readRunFacts`, `readRecentCommands`, `readCommands`), with the rules of which launch a reading
+ * belongs to and which agents work on a task; also the tool-failure log's record and location,
  * which `agents/tool-failures.ts` builds on, so a failed write here can land in it.
  * - Store under `<factoryHome()>/run-facts/`, outside every session folder: `waves/<wave>.jsonl` (a wave's facts),
  *   `plans/<plan>.jsonl` (spec inputs), `unscoped.jsonl` (facts of no wave), `sessions/<session>` (the wave of a
@@ -198,6 +199,34 @@ async function logFailedWrite(action: string, error: unknown): Promise<void> {
   }
 }
 
+// Rules over the facts
+
+/** Whether an agent of `role` works on one task. */
+export function isTaskRole(role: string): boolean {
+  return TASK_ROLES.some((taskRole) => taskRole === role);
+}
+
+/** The task a coder's or documenter's handle (`<role>:<task id>`) names; null for any other agent. */
+export function handleTask({ agent, role }: Pick<LaunchFact, "agent" | "role">): string | null {
+  return isTaskRole(role) ? agent.slice(`${role}:`.length) : null;
+}
+
+const byAt = <T extends { at: string }>(first: T, second: T) => first.at.localeCompare(second.at);
+const bySession = (launches: readonly LaunchFact[]) => Map.groupBy(launches.toSorted(byAt), (launch) => launch.session);
+
+/** The latest launch of `session` at or before `at`. */
+function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string, at: string): LaunchFact | undefined {
+  return (launchesBySession.get(session) ?? []).findLast((launch) => launch.at <= at);
+}
+
+/** Each launch's readings, oldest first: a reading belongs to the latest launch of its session at or before it. */
+export function readingsByLaunch(launches: readonly LaunchFact[], readings: readonly AgentReading[]): Map<LaunchFact, AgentReading[]> {
+  const launchesBySession = bySession(launches);
+  const joined = Map.groupBy(readings.toSorted(byAt), (reading) => launchAt(launchesBySession, reading.session, reading.at));
+  joined.delete(undefined);
+  return joined as Map<LaunchFact, AgentReading[]>;
+}
+
 // Writing
 
 async function appendLine(file: string, value: unknown): Promise<void> {
@@ -216,9 +245,8 @@ export async function launchedSubject(session: string): Promise<UsageSubject | n
   const launches = facts.filter((stored) => stored.fact === "launch");
   const launch = launches.findLast((stored) => stored.session === session);
   if (launch === undefined) return null;
-  const { wave, plan, agent, role } = launch;
-  const isTaskAgent = TASK_ROLES.some((taskRole) => taskRole === role);
-  return { wave, plan, task: isTaskAgent ? agent.slice(`${role}:`.length) : null, agent };
+  const { wave, plan, agent } = launch;
+  return { wave, plan, task: handleTask(launch), agent };
 }
 
 async function storeFact(input: RunFactInput): Promise<void> {
@@ -270,11 +298,6 @@ function charsByKind(parts: PromptPart[]): Record<ContextPartKind, number> {
   return chars;
 }
 
-/** The latest launch of `session` at or before `at`. */
-function launchAt(launchesBySession: Map<string, LaunchFact[]>, session: string, at: string): LaunchFact | undefined {
-  return (launchesBySession.get(session) ?? []).filter((launch) => launch.at <= at).at(-1);
-}
-
 function foldFacts(lines: RunFactInput[]): RunFacts {
   const facts: RunFacts = { coveredWaves: [], launches: [], spans: [], gates: [], providerEvents: [], specInputs: [], waves: [], contextChanges: [], orchestratorTurns: [], handOvers: [], commands: [], agentReadings: [], machineSamples: [] };
   const sessionAdditions: (({ fact: "launch_parts" } & LaunchParts) | ({ fact: "prices" } & SessionPrices))[] = [];
@@ -298,18 +321,15 @@ function foldFacts(lines: RunFactInput[]): RunFacts {
       default: break;
     }
   }
-  const byAt = <T extends { at: string }>(a: T, b: T) => a.at.localeCompare(b.at);
-  const launchesBySession = Map.groupBy([...facts.launches].sort(byAt), (launch) => launch.session);
+  const launchesBySession = bySession(facts.launches);
   for (const addition of sessionAdditions.sort(byAt)) {
     const launch = launchAt(launchesBySession, addition.session, addition.at);
     if (launch === undefined) continue;
     if (addition.fact === "prices") launch.prices = addition.prices;
     else launch.parts.push(...addition.parts);
   }
-  for (const reading of facts.agentReadings.sort(byAt)) {
-    const launch = launchAt(launchesBySession, reading.session, reading.at);
-    if (launch !== undefined) launch.usage = reading.usage;
-  }
+  facts.agentReadings.sort(byAt);
+  for (const [launch, readings] of readingsByLaunch(facts.launches, facts.agentReadings)) launch.usage = readings.at(-1)!.usage;
   for (const launch of facts.launches) launch.chars = charsByKind(launch.parts);
   facts.coveredWaves = facts.waves.map((wave) => wave.wave);
   return facts;
