@@ -34,7 +34,7 @@ hooks:
   # The dev servers may be running from that checkout, so every command installs in place: no `npm ci`, which deletes
   # `node_modules` first. `--no-save` keeps npm from writing `package-lock.json`.
   after_merge:
-    - [uv, sync, --locked]
+    - [flock, .git/packages.lock, uv, sync, --locked]
     - [flock, .git/packages.lock, npm, install, --prefix, src/frontend, --no-save, --ignore-scripts, --prefer-offline, --no-audit, --no-fund]
     - [flock, .git/packages.lock, bun, install, --frozen-lockfile]
 # Each merge into the default branch adds its entry to CHANGELOG.md in the same commit.
@@ -70,7 +70,7 @@ task_gates:
 # machine's shared one. It binds nothing of the dev genai-host's.
 preview:
   # A task's preview runs in a plain export of the task's code, which has no `node_modules`. A workspace's live preview
-  # (src/lib/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
+  # (src/lib/previews/workspace_preview.py) runs in the workspace's worktree itself and uses `live` below in place of what it names.
   setup:
     - [cp, -a, --reflink=auto, "{repo_path}/src/frontend/node_modules", src/frontend/node_modules]
     - [cp, -a, --reflink=auto, "{repo_path}/node_modules", node_modules]
@@ -85,7 +85,7 @@ preview:
     - name: genai_host
       argv: [bun, --cwd, genai-host, src/server.ts]
       ready_url: "http://127.0.0.1:{port.genai_host}/health"
-      restart_on: ["genai-host/*", "packages/*", perf/recorder.ts, bun.lock, package.json]
+      restart_on: ["genai-host/*", "packages/*", "agents/contracts/*", perf/recorder.ts, bun.lock, package.json]
     - name: backend
       argv: ["{repo_path}/.venv/bin/python3", -m, uvicorn, src.backend.server:app, --host, 127.0.0.1, --port, "{port.backend}"]
       ready_url: "http://127.0.0.1:{port.backend}/healthz"
@@ -178,7 +178,7 @@ preview:
       GIGACHAD_OWN_THREADS_FILE: "{data_dir}/own-threads.json"
       # It shows the owner's threads: the shared engine, not one of its own.
       GIGACHAD_ENGINE_DIR: ""
-  # The apps agents claim (src/lib/app_slots.py): warm processes whose code is switched to the claimant's worktree. An
+  # The apps agents claim (src/lib/previews/app_slots.py): warm processes whose code is switched to the claimant's worktree. An
   # agent sees name and description only.
   apps:
     main:
