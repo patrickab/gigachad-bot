@@ -1,8 +1,7 @@
 #!/usr/bin/env bash
-# Production genai-host (run-genai-host.sh): the completion gateway, usage service and engine bridge of the production
-# backend, on 127.0.0.1:$GENAI_HOST_PORT. It shares development's token file and Pi's agent folder: one host user. Its tool
-# server listens on $GIGACHAD_TOOLS_PORT and calls the production backend at $GIGACHAD_BACKEND_URL.
-# gigachad-bot-genai-host.service sets all three to the production addresses of deploy/addresses.json.
+# Starts production's genai-host with ~/.secrets and the environment file loaded. It shares development's token file and
+# Pi's agent folder: one host user.
+# The caller sets GENAI_HOST_PORT, GIGACHAD_TOOLS_PORT and GIGACHAD_BACKEND_URL to production's addresses.
 set -euo pipefail
 
 readonly script_dir="$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")" && pwd)"
@@ -12,9 +11,8 @@ if [[ -z ${GIGACHAD_ENV_FILE+x} ]]; then
     GIGACHAD_ENV_FILE="${XDG_CONFIG_HOME:-"$HOME/.config"}/gigachad-bot/env"
 fi
 source "${repo_root}/deploy/lib.sh"
-# Like run.sh, ~/.secrets first: the gateway's API-key providers read their keys from genai-host's environment. Tool
-# processes get only genai-host's child allowlist (M6), never these keys. ~/.secrets also carries GIGACHAD_TOOLS_TOKEN, terminal
-# Pi's fixed tool-server token; a missing one leaves the tool server without it.
+# ~/.secrets first, so it wins over the environment file: the gateway reads API keys and GIGACHAD_TOOLS_TOKEN from it.
+# Tool processes get only genai-host's child allowlist, never these keys.
 load_secrets
 source "${repo_root}/deploy/load-env.sh"
 

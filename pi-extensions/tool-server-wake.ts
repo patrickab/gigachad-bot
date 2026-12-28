@@ -1,30 +1,13 @@
 /**
- * Connects terminal Pi to what gigachad's MCP tool server has for its session: wake lines and other agents' messages.
- *
- * - Consumes the kit's `GET /sessions/<sessionId>/events` (harness-bridge contracts `tool-server` and
- *   `outside-session-messages`) and `POST /sessions/<sessionId>/messages/<messageId>/confirm` of
- *   development's tool server in `deploy/addresses.json` (`GIGACHAD_TOOLS_PORT` overrides the port) with the fixed
- *   token `GIGACHAD_TOOLS_TOKEN`; unset: the extension stays idle
- * - Pi loads a linked extension from its real location, so the relative import of the addresses holds through the link
- * - Provides `GIGACHAD_TOOLS_SESSION` in Pi's own environment: the `Harness-Bridge-Session` header of the `gigachad`
- *   entry in `~/.pi/agent/mcp.json` reads it, so the server knows which session calls (README.md)
- *   - Set first thing in `session_start`: user extensions run before `builtin:mcp`, whose connections resolve their
- *     headers only after a `setImmediate`, and reconnect per session
- * - A wake line becomes one follow-up message that triggers a turn
- * - A `message` event reaches the agent once: its id lies in the details of the session's entry, so a resumed session
- *   recognises it too. It is confirmed once that entry is there, repeated until the server recorded it
- *   - Pi reports neither the append nor a queue the user's interrupt cleared: the entries are looked at every
- *     `CONFIRM_INTERVAL_MS`, and what was queued and is not held when the run settles is given again
- *   - `/compact` interrupts a run without clearing the queue: the copy left there becomes a short note at `message_end`
- * - The stream's other events are ignored
- * - A dropped stream resumes from its last event id after `RECONNECT_DELAY_MS`; 410 (the cursor is gone, e.g. genai-host
- *   restarted) reconnects without one; 401 stops with a notice (wrong token); `session_shutdown` ends the stream and
- *   the confirmations
+ * Gives a terminal Pi session what gigachad's tool server has for it: wake lines and other agents' messages.
+ * Needs `GIGACHAD_TOOLS_TOKEN` (unset: stays idle) and development's tool server (`GIGACHAD_TOOLS_PORT` overrides its port).
+ * Sets `GIGACHAD_TOOLS_SESSION`, which the server's entry in `~/.pi/agent/mcp.json` reads.
  */
 import { existsSync } from "node:fs";
 import { setTimeout as sleep } from "node:timers/promises";
 import type { ExtensionAPI, ExtensionContext } from "@earendil-works/pi-coding-agent";
 import { Box, Text } from "@earendil-works/pi-tui";
+// Relative import: holds through the link in `~/.pi/agent/extensions/`, as Pi loads a linked file from its real location
 import addresses from "../deploy/addresses.json";
 
 export const SESSION_ENV = "GIGACHAD_TOOLS_SESSION";
@@ -32,6 +15,7 @@ const TOOLS_ADDRESS = addresses.development.tools;
 const WAKE_TYPE = "gigachad-tools-wake";
 const MESSAGE_TYPE = "gigachad-tools-message";
 const RECONNECT_DELAY_MS = 2_000;
+// Pi does not report when the session holds a message, so confirming looks for it at this interval
 const CONFIRM_INTERVAL_MS = 1_000;
 const HTTP_NO_CONTENT = 204;
 const HTTP_UNAUTHORIZED = 401;
@@ -40,13 +24,13 @@ const HTTP_GONE = 410;
 
 type ServerSentEvent = { id?: string; event: string; data: string };
 
-/** Data of a `message` event: `text` is for the agent, `summary` one line for people. */
+/** `text` is for the agent, `summary` one line for people. */
 type AgentMessage = { id: string; text: string; summary: string };
 type MessageDetails = Pick<AgentMessage, "id" | "summary">;
 
 type SessionManager = ExtensionContext["sessionManager"];
 
-/** The tool server as one session reaches it; `signal` aborts when the session ends or the token is refused. */
+/** `signal` aborts when the session ends or the token is refused. */
 type ServerConnection = {
   sessionUrl: string;
   authorization: string;
@@ -66,6 +50,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("session_start", (_event, ctx) => {
     const session = ctx.sessionManager.getSessionId();
+    // Set before anything async: `builtin:mcp` runs after user extensions and reads it one `setImmediate` later
     process.env[SESSION_ENV] = session;
     disconnect();
     const token = process.env.GIGACHAD_TOOLS_TOKEN;
@@ -95,6 +80,7 @@ export default function (pi: ExtensionAPI) {
 
   pi.on("agent_settled", (event) => inbox?.giveDroppedAgain({ wasInterrupted: event.aborted }));
 
+  // `/compact` interrupts a run but keeps Pi's queue, so a message given again can still arrive from there
   pi.on("message_end", ({ message }, ctx) => {
     if (message.role !== "custom" || message.customType !== MESSAGE_TYPE) return;
     const { id } = message.details as MessageDetails;
@@ -118,16 +104,15 @@ function wake(pi: ExtensionAPI, { line }: { line: string }): void {
 }
 
 interface Inbox {
-  /** Gives `message` to the agent, unless it has it or is about to, and confirms it once the session holds it. */
+  /** Gives `message` to the agent once and confirms it to the server when the session holds it. */
   receive(message: AgentMessage): void;
-  /** Gives again what left Pi's queue unread; after an interrupt without starting a turn. Called when a run settled. */
+  /** For a settled run: gives again what left Pi's queue unread, after an interrupt without starting a turn. */
   giveDroppedAgain(options: { wasInterrupted: boolean }): void;
 }
 
-/** The messages of the session of `ctx`. */
 function createInbox(pi: ExtensionAPI, ctx: ExtensionContext, server: ServerConnection): Inbox {
   const unconfirmed = new Set<string>();
-  /** Given to a running agent, so in Pi's queue until the agent takes them. */
+  // Given to a running agent. Pi does not report that an interrupt cleared its queue, so these are checked on settling
   const queued = new Map<string, AgentMessage>();
 
   function give({ id, text, summary }: AgentMessage, options: { triggerTurn: boolean }): void {
@@ -139,7 +124,7 @@ function createInbox(pi: ExtensionAPI, ctx: ExtensionContext, server: ServerConn
     while (!server.signal.aborted) {
       const isDone = isMessageStored(ctx.sessionManager, id) && (await confirmMessage(server, id));
       if (isDone) break;
-      await delay(CONFIRM_INTERVAL_MS, server.signal);
+      await sleepUnlessAborted(CONFIRM_INTERVAL_MS, server.signal);
     }
     unconfirmed.delete(id);
   }
@@ -183,7 +168,7 @@ function isMessageStored(sessionManager: SessionManager, id: string): boolean {
   return isSessionWritten && holdsMessage(sessionManager, id);
 }
 
-/** Answers whether confirming is over: recorded, or nothing left to record. */
+/** True when confirming is over: recorded, or nothing left to record. */
 async function confirmMessage(server: ServerConnection, id: string): Promise<boolean> {
   try {
     const { status } = await fetch(`${server.sessionUrl}/messages/${encodeURIComponent(id)}/confirm`, {
@@ -198,7 +183,7 @@ async function confirmMessage(server: ServerConnection, id: string): Promise<boo
   }
 }
 
-/** Reads the session's event stream until the connection's signal aborts, reconnecting after every drop. */
+/** Follows the session's events until the connection's signal aborts, reconnecting after every drop. */
 async function followEvents(server: ServerConnection, onEvent: (event: ServerSentEvent) => void): Promise<void> {
   const { signal } = server;
   let cursor: string | undefined;
@@ -208,6 +193,7 @@ async function followEvents(server: ServerConnection, onEvent: (event: ServerSen
     try {
       const response = await fetch(`${server.sessionUrl}/events`, { headers, signal });
       if (response.status === HTTP_GONE) {
+        // The server no longer has the cursor, e.g. genai-host restarted
         cursor = undefined;
         continue;
       }
@@ -224,11 +210,10 @@ async function followEvents(server: ServerConnection, onEvent: (event: ServerSen
     } catch {
       // A refused connection (genai-host restarting) or a dropped stream: try again below, unless shutting down.
     }
-    await delay(RECONNECT_DELAY_MS, signal);
+    await sleepUnlessAborted(RECONNECT_DELAY_MS, signal);
   }
 }
 
-/** Parses a `text/event-stream` body; comments and events without data are skipped. */
 async function* readServerSentEvents(body: ReadableStream<Uint8Array>): AsyncGenerator<ServerSentEvent> {
   const decoder = new TextDecoder();
   let buffered = "";
@@ -261,7 +246,6 @@ function parseEvent(block: string): ServerSentEvent | undefined {
   return event;
 }
 
-/** Waits `milliseconds`, or less when `signal` aborts. */
-function delay(milliseconds: number, signal: AbortSignal): Promise<void> {
+function sleepUnlessAborted(milliseconds: number, signal: AbortSignal): Promise<void> {
   return sleep(milliseconds, undefined, { signal }).catch(() => undefined);
 }

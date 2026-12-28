@@ -1,3 +1,4 @@
+// Builds the APK around the Rust library; signs a release only when the environment holds the keystore.
 import java.util.Base64
 import java.util.Properties
 import org.jetbrains.kotlin.gradle.dsl.JvmTarget

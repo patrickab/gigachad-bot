@@ -1,5 +1,3 @@
-"""The Python performance recorder: when it records, what lands on disk, and that it never disturbs the measured code."""
-
 import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime
@@ -29,6 +27,7 @@ for size in (10, 5):
     perf.tally("ws.sent", "/ws chat", size)
 perf.record("search", "scan")
 """
+RECORD_CASES = json.loads((REPOSITORY / "perf" / "record-cases.json").read_text())
 
 
 @pytest.fixture
@@ -118,6 +117,32 @@ def test_a_process_leaves_its_records_as_whole_lines_in_its_own_file_of_the_day(
         "search": {"area": "search", "name": "scan", "outcome": "ok"},
         "ws.sent": {"area": "ws.sent", "name": "/ws chat", "outcome": "ok", "bytes": 15, "count": 2},
     }
+
+
+@pytest.mark.parametrize("case", RECORD_CASES, ids=[case["name"] for case in RECORD_CASES])
+def test_an_event_is_written_as_the_line_of_its_case(perf_dir, case) -> None:
+    event = case["event"] | {"at": datetime.fromisoformat(case["event"]["at"])}
+
+    perf.start_recording("backend", "dev")
+    perf.record(**event)
+    perf.stop_recording()
+
+    [line] = written_records(perf_dir)
+    del line["commit"]
+    assert line == case["line"]
+
+
+def test_a_detail_changed_after_the_call_is_recorded_as_it_was_passed(perf_dir, monkeypatch) -> None:
+    monkeypatch.setattr(recorder, "FLUSH_INTERVAL_SECONDS", 3600)
+    detail = {"files": 1, "names": ["first"]}
+
+    perf.start_recording("backend", "dev")
+    perf.record("search", "scan", detail=detail)
+    detail["files"] = 2
+    detail["names"].append("second")
+    perf.stop_recording()
+
+    assert [record["detail"] for record in written_records(perf_dir)] == [{"files": 1, "names": ["first"]}]
 
 
 def test_an_unwritable_folder_never_raises(tmp_path, monkeypatch, caplog) -> None:

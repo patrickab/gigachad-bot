@@ -1,15 +1,5 @@
-//! The desktop app's two modes and its one stored setting, the server origin (contract desktop-mode).
-//!
-//! - prod: the main window shows the bundled static export, no menu bar
-//! - dev: the main window loads the server origin itself (`dev_mode.rs`)
-//! - Settings live in `desktop-settings.json` in the app config dir; whatever cannot be read as a valid
-//!   state reads as prod without an origin
-//! - Every page load of the main window gets `window.__GIGACHAD_DESKTOP__` before its scripts, so the frontend's
-//!   platform module reads mode and origin synchronously
-//! - Every settings change restarts the process
-//! - Android has prod mode only: no menu bar leads back from a server's page there. Its window opens the phone UI (`/m`,
-//!   tauri.android.conf.json)
-//! - No address is built in: the only origin is the one the owner enters
+//! The app's stored mode and server origin: prod shows the bundled frontend, dev (desktop only) the server's live page.
+//! Settings that cannot be read as valid count as prod without an origin; every change restarts the app.
 
 use std::fs;
 use std::path::{Path, PathBuf};
@@ -32,7 +22,7 @@ pub enum DesktopMode {
     Dev,
 }
 
-/// The stored settings, also the shape of the page global.
+// Also the shape of `window.__GIGACHAD_DESKTOP__`, which the frontend reads
 #[derive(Clone, Debug, Default, PartialEq, Eq, Serialize, Deserialize)]
 #[serde(rename_all = "camelCase")]
 pub struct DesktopSettings {
@@ -98,6 +88,7 @@ fn apply_change(
         None => current.server_origin,
     };
     let mode = mode.unwrap_or(current.mode);
+    // On mobile no menu bar would lead back from a server's page
     if cfg!(mobile) && mode == DesktopMode::Dev {
         return Err("dev mode exists on desktop systems only".into());
     }

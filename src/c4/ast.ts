@@ -1,16 +1,15 @@
-// Narrow types for the LikeC4 syntax-tree nodes the editor reads. Every grammar
-// `$type` string and property shape lives here, so a LikeC4 grammar change
-// breaks in one place instead of silently in many.
+// Types and readers for the LikeC4 syntax tree. Its grammar's `$type` strings and node
+// shapes are kept here, so that a grammar change breaks in one place.
 import type { LikeC4 } from '@likec4/language-services/node'
 import type { AstNode, LangiumDocument, Reference } from 'langium'
 
-/** A `key value` property in an element body, like `title 'Shop'`. */
+/** Like `title 'Shop'` in an element body. */
 export interface PropertyNode extends AstNode {
   key?: string
   value?: AstNode
 }
 
-/** An element's `{ }` body: properties first, then tags, then nested elements. */
+/** The grammar orders properties first, then tags, then nested elements. */
 export interface ElementBody extends AstNode {
   props?: PropertyNode[]
   tags?: AstNode
@@ -32,7 +31,7 @@ export interface ExtendNode extends AstNode {
   element?: AstNode
 }
 
-/** `view <name> of <viewOf> { <rules> }`. */
+/** `view <name> of <viewOf> { <rules> }` */
 export interface ViewNode extends AstNode {
   readonly $type: 'ElementView'
   name?: string
@@ -48,7 +47,7 @@ export interface PredicateNode extends AstNode {
   exprs?: ExpressionsNode
 }
 
-/** A predicate's comma list, linked from its last entry backwards. */
+/** A comma list, linked from its last entry backwards. */
 export interface ExpressionsNode extends AstNode {
   value?: AstNode
   prev?: ExpressionsNode
@@ -85,32 +84,30 @@ export const isPredicate = isType<PredicateNode>('ViewRulePredicate')
 export const isFqnRef = isType<FqnRefNode>('FqnRefExpr')
 export const isElementName = (node: AstNode | undefined): node is ElementNameNode =>
   node?.$type === 'FqnRef' || node?.$type === 'StrictFqnElementRef'
-/** The dotted name written up to `node`, like `shop.api`. */
+/** The dotted name as written up to `node`, like `shop.api`. */
 export const writtenName = (node: ElementNameNode): string => {
   const name = (node.value ?? node.el)?.$refText ?? ''
   return node.parent ? `${writtenName(node.parent)}.${name}` : name
 }
 export const isAutoLayoutRule = (node: AstNode) => node.$type === 'ViewRuleAutoLayout'
 
-/** Predicates an editable view may use: `*` and element references, optionally with `.*`, `.**`, `._`. */
+/** `*` and element references, optionally with `.*`, `.**` or `._`. */
 export const isEditableExpression = (node: AstNode) => node.$type === 'WildcardExpression' || isFqnRef(node)
 
-/** Entries of a predicate's comma list, in source order. */
+/** In source order. */
 export function expressionEntries(exprs: ExpressionsNode | undefined): AstNode[] {
   const entries: AstNode[] = []
   for (let cursor = exprs; cursor; cursor = cursor.prev) if (cursor.value) entries.unshift(cursor.value)
   return entries
 }
 
-/** The body property named `key`, like an element's `title` or `description`. */
 export const bodyProperty = (element: ElementNode, key: string): PropertyNode | undefined =>
   element.body?.props?.find((prop) => prop.key === key)
 
-/** The first `model { }` block of a document. */
+/** The first one, if the document has several. */
 export const modelBlockOf = (document: LangiumDocument): AstNode | undefined =>
   (document.parseResult.value as DocumentRoot).models?.[0]
 
-/** Every Langium document LikeC4 loaded. */
 export function langiumDocuments(lc: LikeC4): LangiumDocument[] {
   // `langium` is TypeScript-protected on LikeC4, not runtime-private; the
   // public API stops at the model, but surgical edits need the syntax tree.
