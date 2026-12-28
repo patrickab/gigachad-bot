@@ -1,7 +1,7 @@
 import { afterEach, describe, expect, it, vi } from "vitest"
 import { cleanup, fireEvent, render, screen, within } from "@testing-library/react"
 import { FactoryCard } from "../FactoryCard"
-import { CARD_KINDS, cardBody, cardPoints, factoryCard, splitConventionalTitle } from "../factoryCard"
+import { CARD_KINDS, cardPoints, factoryCard, rowsWithoutPoints, splitConventionalTitle } from "../factoryCard"
 import { CARD_FIXTURES, CONTRACT_CHANGES_CARD, MERGED_POINTS_CARD, MILESTONE_POINTS_CARD, WAVE_TASKS_CARD } from "./factoryCardFixtures"
 import "@/components/content/markdown/MarkdownRenderer" // drawn at once, not loaded on use
 
@@ -96,50 +96,20 @@ describe("FactoryCard", () => {
   })
 })
 
-describe("cardBody", () => {
-  const rows = CONTRACT_CHANGES_CARD.rows
-  it.each([
-    ["the factory's contract card", CONTRACT_CHANGES_CARD, {
-      changes: [
-        { kind: "changed", place: rows[0].text, old: rows[1].text, new: rows[2].text },
-        { kind: "added", place: rows[3].text, new: rows[4].text },
-        { kind: "removed", place: rows[5].text, old: rows[6].text },
-      ],
-      rows: [rows[7], rows[8]],
-    }],
-    ["an older log's contract card", { ...CONTRACT_CHANGES_CARD, rows: [{ label: "changed", text: "a, b" }] }, {
-      changes: [{ kind: "changed", place: "a, b" }], rows: [],
-    }],
-    ["a stray old row", { ...CONTRACT_CHANGES_CARD, rows: [{ label: "old", text: "x" }, rows[7]] }, {
-      changes: [], rows: [{ label: "old", text: "x" }, rows[7]],
-    }],
-    ["a wave card", { ...CARD_FIXTURES.wave, rows: [{ label: "changed", text: "x" }, { label: "old", text: "y" }] }, {
-      changes: [], rows: [{ label: "changed", text: "x" }, { label: "old", text: "y" }],
-    }],
-  ])("reads %s", (_name, raw, expected) => {
-    expect(cardBody(cardOf(raw))).toEqual(expected)
+describe("FactoryCard contract changes", () => {
+  it("shows the changes of an old session's contract card as plain rows, in order", () => {
+    render(<FactoryCard card={cardOf(CONTRACT_CHANGES_CARD)} />)
+    fireEvent.click(screen.getByText(CONTRACT_CHANGES_CARD.title))
+    const rows = Array.from(document.querySelectorAll("dt"), (term) => ({ label: term.textContent, text: term.nextElementSibling?.textContent }))
+    expect(rows).toEqual(CONTRACT_CHANGES_CARD.rows)
   })
 })
 
-describe("FactoryCard changes", () => {
-  it("draws each change with its old and new text, the other rows below", () => {
-    const rows = CONTRACT_CHANGES_CARD.rows
-    render(<FactoryCard card={cardOf(CONTRACT_CHANGES_CARD)} />)
-    expect(screen.queryByRole("list", { name: "changes" })).toBeNull()
-    fireEvent.click(screen.getByText(CONTRACT_CHANGES_CARD.title))
-    const items = within(screen.getByRole("list", { name: "changes" })).getAllByRole("listitem")
-    expect(items).toHaveLength(3)
-    for (const [item, index] of [[items[0], 0], [items[1], 3], [items[2], 5]] as const) {
-      expect(item.textContent).toContain(rows[index].label)
-      expect(item.textContent).toContain(rows[index].text)
-    }
-    const block = (item: HTMLElement, label: string) => item.querySelector(`pre[aria-label="${label}"]`)
-    expect(block(items[0], "old")?.textContent).toBe(rows[1].text)
-    expect(block(items[0], "new")?.textContent).toBe(rows[2].text)
-    expect(block(items[1], "old")).toBeNull()
-    expect(block(items[2], "new")).toBeNull()
-    const labels = Array.from(document.querySelectorAll("dt")).map((term) => term.textContent)
-    expect(labels).toEqual(["done tasks", "next"])
+describe("FactoryCard wave summary", () => {
+  it("shows a merged wave's summary while the card is closed", () => {
+    render(<FactoryCard card={cardOf({ ...WAVE_TASKS_CARD, summary: "## What changed" })} />)
+    expect(screen.getByRole("button", { name: /was merged/ })).toHaveAttribute("aria-expanded", "false")
+    expect(screen.getByRole("heading", { name: "What changed" })).toBeTruthy()
   })
 })
 
@@ -157,11 +127,11 @@ describe("cardPoints", () => {
   it.each(cases)("reads the $name card", ({ raw, points }) => {
     const card = cardOf(raw)
     expect(cardPoints(card)).toEqual(points)
-    if (points === null) expect(cardBody(card).rows).toEqual(card.rows)
+    if (points === null) expect(rowsWithoutPoints(card)).toEqual(card.rows)
   })
 
   it("leaves the rows it read out of the body", () => {
-    expect(cardBody(cardOf(MERGED_POINTS_CARD)).rows.map((row) => row.label)).toEqual(["merged", "next"])
+    expect(rowsWithoutPoints(cardOf(MERGED_POINTS_CARD)).map((row) => row.label)).toEqual(["merged", "next"])
   })
 })
 

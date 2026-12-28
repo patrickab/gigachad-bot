@@ -19,9 +19,6 @@ function history(turnCount: number): ThreadItem[] {
 
 const transcriptOf = (items: ThreadItem[]): Transcript => ({ items, streaming: null, status: "idle", dialog: null })
 
-const piCustom = (itemId: string, customType: string, content: string, details: Json): ThreadItem =>
-  ({ kind: "harness", itemId, harness: "pi", type: `custom/${customType}`, payload: { content, details, display: true } })
-
 /** The elements a jump scrolled into view, in order. */
 let scrolled: Element[] = []
 beforeEach(() => {
@@ -32,29 +29,6 @@ afterEach(() => {
   cleanup()
   vi.restoreAllMocks()
   Reflect.deleteProperty(Element.prototype, "scrollIntoView")
-})
-
-describe("ThreadTranscript factory notices", () => {
-  const QUESTION_KEY = "task:c8eb1223:question:1"
-  const items: ThreadItem[] = [
-    { kind: "user", itemId: "u0", text: "Start the wave", images: [], contextLabels: [] },
-    piCustom("notice-question", "factory-notice", "factory: task c8eb1223 asks", { key: QUESTION_KEY, card: CARD_FIXTURES.task as unknown as Json }),
-    { kind: "user", itemId: "u1", text: "Answer it", images: [], contextLabels: [] },
-    piCustom("notice-decision", "factory-notice", "answered a coder", { key: "decision:1", card: CARD_FIXTURES.decision as unknown as Json }),
-    { kind: "contextFolded", itemId: "fold-1", fromItemId: "u0", toItemId: "notice-question", summary: "Wave start summary", freedTokens: null, title: "Wave start" },
-  ]
-
-  it("jumps from a decision to the notice it answers, opening the fold that hides it", () => {
-    const { container } = render(<ThreadTranscript transcript={{ ...transcriptOf(items), status: "running" }} fileLinks={fileLinks} />)
-    const noticeSelector = `[data-factory-notice='${QUESTION_KEY}']`
-    expect(container.querySelector(noticeSelector)).toBeNull()
-
-    act(() => fireEvent.click(screen.getByRole("button", { name: "Show what this answers" })))
-    const notice = container.querySelector(noticeSelector)
-    expect(notice).not.toBeNull()
-    expect(scrolled).toContain(notice)
-    expect(screen.getByRole("button", { name: /Folded · Wave start/ }).getAttribute("aria-expanded")).toBe("true")
-  })
 })
 
 describe("ThreadTranscript factory call", () => {
@@ -267,6 +241,24 @@ describe("pruned context", () => {
     fireEvent.click(toggle)
     expect(container.querySelector("[data-pruned-call]")).toBeNull()
   })
+
+  it("jumps to a call in a folded turn, opening the fold that hides it", () => {
+    const [prompt, reasoning, prunedCall, keptCall, summary, answer] = items
+    const foldedItems: ThreadItem[] = [
+      prompt, reasoning, prunedCall, keptCall,
+      { kind: "user", itemId: "u1", text: "Next prompt", images: [], contextLabels: [] }, summary, answer,
+      foldItem("fold-1", { ...fold("Setup", 0, 0), toItemId: keptCall.itemId }),
+    ]
+    const { container } = render(<ThreadTranscript transcript={transcriptOf(foldedItems)} fileLinks={fileLinks} />)
+    fireEvent.click(screen.getByRole("button", { name: /^Pruned context/ }))
+    expect(container.querySelector("[data-pruned-call~='c1']")).toBeNull()
+
+    act(() => fireEvent.click(screen.getByRole("button", { name: "Show in 1 answer" })))
+    const call = container.querySelector("[data-pruned-call~='c1']")
+    expect(call).not.toBeNull()
+    expect(scrolled).toContain(call)
+    expect(screen.getByRole("button", { name: /Folded · Setup/ }).getAttribute("aria-expanded")).toBe("true")
+  })
 })
 
 describe("tool images", () => {
@@ -356,17 +348,12 @@ describe("factory notices", () => {
   const merged = "factory: wave a was merged  id 11111111  merged  2/2 done  $1.50"
   const prompt = (itemId: string): ThreadItem => ({ kind: "user", itemId, text: "Go", images: [], contextLabels: [] })
 
-  it.each<[string, ThreadItem[]]>([
-    ["a thread", [
+  it("shows a merged wave's summary without a click while the rest stays folded", () => {
+    const items = [
+      prompt("u1"),
       notice("n1", "factory: task b is blocked  id 22222222  blocked\n  why: gates failed"),
       notice("n2", `${merged}\n${SUMMARY}\n  details: waves.get id=11111111`),
-    ]],
-    ["a Pi session", [
-      piCustom("n1", "factory-notice", "factory: scout", { key: "scout:1", card: { v: 1, kind: "scout", tone: "quiet", title: "scout reported", text: "gates failed" } }),
-      piCustom("n2", "factory-notice", merged, { key: "wave:1", card: { ...CARD_FIXTURES.action, rows: [{ label: "why", text: "gates failed" }], summary: SUMMARY } }),
-    ]],
-  ])("shows a merged wave's summary without a click while the rest stays folded, in %s", (_name, notices) => {
-    const items = [prompt("u1"), ...notices]
+    ]
     const { rerender } = render(<ThreadTranscript transcript={transcriptOf(items)} fileLinks={fileLinks} />)
     expect(screen.getByRole("heading", { name: "What changed" })).toBeTruthy()
     expect(screen.queryByText("gates failed")).toBeNull()
