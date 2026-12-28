@@ -104,6 +104,12 @@ describe("the kept input of final waves", () => {
     expect(nodeOf(await read(), task.id).state).toBe("blocked");
     expect(existsSync(inputCachePath(final))).toBe(false);
   });
+
+  test("a blocked task's node takes its cause from the task's stored reason", async () => {
+    const { task, read } = await brainstormWithFinalAndOpenWave();
+    writeSession(task, [TASK_ENTRY, { type: "custom", customType: "factory-state", timestamp: "2026-01-01T00:00:02.000Z", data: { state: "blocked", round: 1, reason: "max_rounds: test" } }]);
+    expect((await read()).work.nodes.find((node) => node.id === task.id)!.cause).toBe("rounds_used_up");
+  });
 });
 
 /** Records a running proof, this process standing in for its runner; its id and lock. */
