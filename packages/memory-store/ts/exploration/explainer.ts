@@ -7,12 +7,14 @@
  * - A second application of a report has to change nothing: closed findings are skipped, and a `real` outcome is compared
  *   with what is stored, or in a clean-up recognised by the name of the run that wrote last
  * - A finding is due here as `isJudgementDue` says, too: a duplicate whose original was rejected gets a new outcome
- * - Works with the records and value readers of `records.ts` and the states of `reported.ts`
+ * - An answer has the contract `finding_outcomes`. One that does not fit it is refused whole; an outcome that breaks a
+ *   rule beyond its schema is left out alone
+ * - Works with the records of `records.ts` and the states of `reported.ts`
  */
-import { MemoryStoreError } from "../plugin-kit.ts";
+import { CLOSING_OUTCOMES, FINDING_OUTCOMES, OUTCOMES, readStored, type FindingOutcomes } from "agent-definitions/contracts";
+import { MemoryStoreError, readAnswer, type AgentAnswer } from "../plugin-kit.ts";
 import {
-  choiceAt, COMPLEXITY_SCALE, explanationAt, GAIN_SCALE, isJudgementDue, isTooCostly, LEVELS, listAt, MAX_SOLUTIONS, objectAt, placesLine, textAt,
-  type Explanation, type Finding, type Level,
+  COMPLEXITY_SCALE, GAIN_SCALE, isJudgementDue, isTooCostly, LEVELS, MAX_SOLUTIONS, placesLine, type Explanation, type Finding,
 } from "./records.ts";
 import { IMPACTS } from "./report-tool.ts";
 import { isOpen, REPORTED_EXPLORATION, type FindingChange } from "./reported.ts";
@@ -35,25 +37,9 @@ export interface ExplainerRun {
   commit: string;
 }
 
-const CLOSING_OUTCOMES = ["not-real", "not-worth", "fixed", "outdated"] as const;
-const OUTCOMES = ["real", ...CLOSING_OUTCOMES, "duplicate"] as const;
-
-type RealOutcome = {
-  id: string;
-  outcome: "real";
-  reason: string;
-  gain?: Level;
-  complexity?: Level;
-  impact?: Finding["impact"];
-  explanation?: Explanation;
-};
-type ClosingOutcome = { id: string; outcome: (typeof CLOSING_OUTCOMES)[number]; reason: string };
-type DuplicateOutcome = { id: string; outcome: "duplicate"; duplicate_of: string; reason: string };
-export type FindingOutcome = RealOutcome | ClosingOutcome | DuplicateOutcome;
-
-export interface ExplainerReport {
-  findings: FindingOutcome[];
-}
+export type ExplainerReport = FindingOutcomes;
+/** An optional field that is null is the same as one left out. */
+export type FindingOutcome = ExplainerReport["findings"][number];
 
 /** A finding whose outcome could not be used, or that got none, and why. */
 export interface UnusedOutcome {
@@ -124,50 +110,23 @@ function isExplainedImpact(impact: Finding["impact"]): boolean {
 
 // Reading the answer
 
-const BLOCK_START = /^\s*```json\s*$/;
-const BLOCK_END = /^\s*```\s*$/;
+/** The typed answer of an explainer, else the last JSON block of its report; throws an Error naming the fault. */
+export function readExplainerAnswer(given: AgentAnswer): ExplainerReport {
+  return readAnswer(FINDING_OUTCOMES, given);
+}
 
-/** Reads the last JSON block of an agent's answer; throws `invalid` saying what is wrong. */
+/** `readExplainerAnswer` for a caller that holds the report alone. */
 export function parseExplainerReport(answer: string): ExplainerReport {
-  return checkedOutcomes(lastJsonBlock(answer));
+  return readExplainerAnswer({ report: answer, answer: null });
 }
 
-function lastJsonBlock(answer: string): unknown {
-  const answerLines = answer.split("\n");
-  const start = answerLines.findLastIndex((answerLine) => BLOCK_START.test(answerLine));
-  if (start === -1) throw new MemoryStoreError("invalid", "the answer has no fenced json block");
-  const end = answerLines.findIndex((answerLine, index) => index > start && BLOCK_END.test(answerLine));
-  if (end === -1) throw new MemoryStoreError("invalid", "the last json block of the answer is not closed");
-  try {
-    return JSON.parse(answerLines.slice(start + 1, end).join("\n"));
-  } catch (error) {
-    throw new MemoryStoreError("invalid", `the last json block of the answer is no valid JSON: ${(error as Error).message}`);
-  }
-}
-
-/** `report` without unknown fields; throws `invalid` naming the place of the first wrong value. */
+/** `report` without unknown fields; throws `invalid` saying what does not fit the contract. */
 export function checkedOutcomes(report: unknown): ExplainerReport {
-  return { findings: listAt(objectAt(report, "the report").findings, "findings", outcomeAt) };
-}
-
-function outcomeAt(value: unknown, place: string): FindingOutcome {
-  const fields = objectAt(value, place);
-  const id = textAt(fields.id, `${place}.id`);
-  const outcome = choiceAt(fields.outcome, `${place}.outcome`, OUTCOMES);
-  const reason = textAt(fields.reason, `${place}.reason`);
-  if (outcome === "duplicate") return { id, outcome, reason, duplicate_of: textAt(fields.duplicate_of, `${place}.duplicate_of`) };
-  if (outcome !== "real") return { id, outcome, reason };
-
-  const { gain, complexity, impact, explanation } = fields;
-  return {
-    id,
-    outcome,
-    reason,
-    ...(gain != null && { gain: choiceAt(gain, `${place}.gain`, LEVELS) }),
-    ...(complexity != null && { complexity: choiceAt(complexity, `${place}.complexity`, LEVELS) }),
-    ...(impact != null && { impact: choiceAt(impact, `${place}.impact`, IMPACTS) }),
-    ...(explanation != null && { explanation: explanationAt(explanation, `${place}.explanation`) }),
-  };
+  try {
+    return readStored(FINDING_OUTCOMES, report);
+  } catch (error) {
+    throw new MemoryStoreError("invalid", (error as Error).message);
+  }
 }
 
 // Applying the answer
@@ -201,7 +160,7 @@ export function decideExplainerReport(
   for (const isLeaving of [isClosing, isClosingOrMerging]) {
     const leavingIds = new Set([...usable].filter(([, outcome]) => isLeaving(outcome)).map(([{ id }]) => id));
     for (const [finding, outcome] of [...usable]) {
-      const fault = outcome.outcome === "duplicate" ? originalFault(outcome.duplicate_of, findingById, leavingIds) : null;
+      const fault = outcome.outcome === "duplicate" ? originalFault(outcome.duplicate_of!, findingById, leavingIds) : null;
       if (fault === null) continue;
       usable.delete(finding);
       leaveOut(finding.id, fault);
@@ -237,7 +196,13 @@ function outcomeFault(finding: Finding | undefined, [outcome, ...further]: reado
   if (outcome === undefined) return "the report has no outcome on it";
   if (further.length > 0) return "the report names it more than once";
   if (isReopened(finding) && outcome.outcome !== "real") return `the user reopened it, so it cannot become ${outcome.outcome}`;
-  return null;
+  if (outcome.outcome === "duplicate" && !outcome.duplicate_of) return "a duplicate needs duplicate_of";
+  return outcome.outcome === "real" && outcome.explanation ? recommendationFault(outcome.explanation) : null;
+}
+
+function recommendationFault({ recommended, solutions }: Explanation): string | null {
+  if (recommended < solutions.length) return null;
+  return `explanation.recommended must be the index of a solution, from 0 to ${solutions.length - 1}, got ${recommended}`;
 }
 
 function isClosing({ outcome }: FindingOutcome): boolean {
@@ -255,14 +220,14 @@ function originalFault(originalId: string, findingById: ReadonlyMap<string, Find
   return isOriginal ? null : `duplicate_of must name an open finding that is no duplicate and stays open, got ${originalId}`;
 }
 
-function assessmentFault(finding: Finding, { gain, complexity, explanation }: RealOutcome, impact: Finding["impact"]): string | null {
+function assessmentFault(finding: Finding, { gain, complexity, explanation }: FindingOutcome, impact: Finding["impact"]): string | null {
   if (!gain || !complexity) return "a real finding needs gain and complexity";
   if (isTooCostly(gain, complexity) && !isReopened(finding)) return "a small gain at high complexity is not-worth, not real";
   if (isExplainedImpact(impact) && !explanation) return `a real finding of ${impact} impact needs an explanation`;
   return null;
 }
 
-function assessmentEdit({ reason, gain, complexity, explanation }: RealOutcome, impact: Finding["impact"]): FindingEdit {
+function assessmentEdit({ reason, gain, complexity, explanation }: FindingOutcome, impact: Finding["impact"]): FindingEdit {
   return {
     status: "confirmed",
     status_reason: reason,
@@ -274,15 +239,15 @@ function assessmentEdit({ reason, gain, complexity, explanation }: RealOutcome, 
   };
 }
 
-function isStoredAlready(finding: Finding, outcome: RealOutcome, impact: Finding["impact"]): boolean {
+function isStoredAlready(finding: Finding, outcome: FindingOutcome, impact: Finding["impact"]): boolean {
   const isChecked = finding.checked_on !== "";
   return isChecked && Bun.deepEquals({ ...finding, ...assessmentEdit(outcome, impact) }, finding);
 }
 
 /** The edit of a finding that is closed or merged into another one. */
-function leavingEdit(outcome: ClosingOutcome | DuplicateOutcome, commit: string, date: string): FindingEdit {
+function leavingEdit(outcome: FindingOutcome, commit: string, date: string): FindingEdit {
   const { reason } = outcome;
-  if (outcome.outcome === "duplicate") return { status: "duplicate", status_reason: reason, duplicate_of: outcome.duplicate_of };
+  if (outcome.outcome === "duplicate") return { status: "duplicate", status_reason: reason, duplicate_of: outcome.duplicate_of! };
   if (outcome.outcome === "not-real") return { status: "rejected", status_reason: reason, duplicate_of: "", closed_by: "explainer" };
 
   const closing = { resolved_on: date.slice(0, 10), resolution_reason: oneLine(reason), closed_by: "explainer" as const };
@@ -293,7 +258,7 @@ function leavingEdit(outcome: ClosingOutcome | DuplicateOutcome, commit: string,
 /** Each original with the findings the usable outcomes merge into it. */
 function mergedByOriginal(usable: ReadonlyMap<Finding, FindingOutcome>, findingById: ReadonlyMap<string, Finding>): Map<Finding, Finding[]> {
   const merges = [...usable].flatMap(([finding, outcome]) =>
-    outcome.outcome === "duplicate" ? [{ finding, original: findingById.get(outcome.duplicate_of)! }] : []);
+    outcome.outcome === "duplicate" ? [{ finding, original: findingById.get(outcome.duplicate_of!)! }] : []);
   const mergesByOriginal = Map.groupBy(merges, ({ original }) => original);
   return new Map([...mergesByOriginal].map(([original, ofOriginal]) => [original, ofOriginal.map(({ finding }) => finding)]));
 }
