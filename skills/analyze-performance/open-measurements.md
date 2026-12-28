@@ -60,9 +60,11 @@ import polars as pl
 from perf.store import scan_records
 
 records = scan_records(date(2026, 12, 27), date.today())
-print(records.filter(pl.col("area") == "pi.call", pl.col("name") == "sessions.transcript")
-      .group_by(pl.col("at").dt.truncate("1h"), "instance").agg(pl.col("count").sum())
-      .sort("at").collect().tail(48))
+hourly_calls = (records.filter(pl.col("area") == "pi.call", pl.col("name") == "sessions.transcript")
+                .group_by(pl.col("at").dt.truncate("1h"), "instance").agg(pl.col("count").sum())
+                .sort("at").collect().tail(48))
+with pl.Config(tbl_rows=-1):  # polars elides the middle rows by default
+    print(hourly_calls)
 ```
 
 ## What is the baseline of the key wait Alt+A?
